@@ -140,10 +140,6 @@ describe('AuthController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ============ PERMISSIONS ============
 
   describe('checkPermission', () => {

@@ -96,10 +96,6 @@ describe('RolesController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== GET ROLES ==========
   // F-017 dedup: getMyRoles (GET /auth/roles) was removed — the canonical
   // handler is AuthController.getCurrentUserRoles (tenant-scoped, no role gate).

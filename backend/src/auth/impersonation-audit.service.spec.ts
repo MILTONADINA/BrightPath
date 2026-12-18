@@ -20,10 +20,6 @@ describe('ImpersonationAuditService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('fetchLogs', () => {
     it('maps DB rows to the ImpersonationLogRow shape', async () => {
       const started = new Date('2026-01-01T10:00:00.000Z');

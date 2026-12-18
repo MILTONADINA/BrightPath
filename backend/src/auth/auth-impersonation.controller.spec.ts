@@ -51,10 +51,6 @@ describe('AuthImpersonationController', () => {
     controller = module.get(AuthImpersonationController);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getImpersonationLogs', () => {
     it('passes tenant-from-JWT and the query filters', async () => {
       await controller.getImpersonationLogs(req, { limit: 20 });

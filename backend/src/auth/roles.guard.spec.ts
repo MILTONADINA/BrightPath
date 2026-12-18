@@ -80,10 +80,6 @@ describe('RolesGuard', () => {
     }
   }
 
-  it('should be defined', () => {
-    expect(guard).toBeDefined();
-  });
-
   describe('canActivate - no roles declared (fail closed)', () => {
     it('should DENY when no roles are declared and route is not @Public/@SkipRoles', async () => {
       // SKIP_ROLES_KEY => undefined, ROLES_KEY => undefined, IS_PUBLIC_KEY => undefined

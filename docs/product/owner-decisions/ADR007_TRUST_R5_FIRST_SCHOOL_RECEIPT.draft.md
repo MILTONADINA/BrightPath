@@ -1,6 +1,8 @@
 # TRUST-R5 — Amendment 5 successor to TRUST-R4
 
-Status: DRAFT — NOT ACCEPTED, NOT SIGNED. Activates nothing.
+Status: ACCEPTED BY THE OWNER 2026-12-18 CST — SIGNED (document decision only; activates nothing).
+
+Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED. Activates nothing.
 
 This proposed receipt supplements TRUST-R4 only for the four additional
 pre-principal ids named by ADR-007 Amendment 5:

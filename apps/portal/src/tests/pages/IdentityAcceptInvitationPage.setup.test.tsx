@@ -1,9 +1,11 @@
 /**
- * OWNER-INVITE-001 / US-05.3 / FR-011: the accept page runs the BFF setup
- * ceremony for an invitation link (the backend creates the invited subject),
- * signs in through the BFF, accepts the invitation, refreshes the session's
- * roles and lands on the invited role's dashboard. Every failure stays
- * identity-opaque; no provider Auth call is made.
+ * OWNER-INVITE-001 / US-05.3 / FR-011 / INV-AUTHZ-170: the accept page runs
+ * the BFF setup ceremony for an invitation link (for a new subject the backend
+ * creates it, consumes the invitation and writes the grant), signs in fresh
+ * through the BFF, refreshes the session's roles and lands on the invited
+ * role's dashboard without a separate acceptance (which the server would refuse
+ * as a replay). Only an existing tenantless account still accepts. Every
+ * failure stays identity-opaque; no provider Auth call is made.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -76,13 +78,14 @@ function submit() {
 beforeEach(() => {
   vi.clearAllMocks();
   ceremonies.completeInvitationSetup.mockResolvedValue({ ok: true, value: null });
-  session.webSessionLogin.mockResolvedValue({ userId: "u1" });
+  // A subject setup created: its fresh session is bound to the invitation tenant.
+  session.webSessionLogin.mockResolvedValue({ userId: "u1", tenantId: "t1" });
   identity.acceptIdentityInvitation.mockResolvedValue({ invitation_id: "i1", grant_id: "g1" });
   auth.refreshUserData.mockResolvedValue(undefined);
 });
 
 describe("invitation setup through the BFF", () => {
-  it("runs setup, BFF sign-in, acceptance, role refresh and then the dashboard, in order", async () => {
+  it("new subject: setup, one fresh BFF sign-in, role refresh, dashboard, and never the accept call", async () => {
     renderAt(`#t=${TOKEN}&purpose=setup`);
     fill(/your email address/i, EMAIL);
     fill(/create password/i, PASSWORD);
@@ -97,20 +100,38 @@ describe("invitation setup through the BFF", () => {
       undefined,
       expect.any(String),
     );
+    expect(session.webSessionLogin).toHaveBeenCalledTimes(1);
     expect(session.webSessionLogin).toHaveBeenCalledWith(EMAIL, PASSWORD);
-    expect(identity.acceptIdentityInvitation).toHaveBeenCalledWith({
-      intent_id: expect.any(String),
-      token: TOKEN,
-    });
+    // Setup already consumed the invitation and granted; accepting again is a refused replay.
+    expect(identity.acceptIdentityInvitation).not.toHaveBeenCalled();
     expect(auth.refreshUserData).toHaveBeenCalled();
     const order = [
       ceremonies.completeInvitationSetup.mock.invocationCallOrder[0],
       session.webSessionLogin.mock.invocationCallOrder[0],
-      identity.acceptIdentityInvitation.mock.invocationCallOrder[0],
       auth.refreshUserData.mock.invocationCallOrder[0],
       navigate.mock.invocationCallOrder[0],
     ];
     expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(screen.queryByText(IDENTITY_INVITATION_REFUSAL_COPY)).toBeNull();
+  });
+
+  it("existing tenantless account: setup grants nothing, so it signs in, accepts, signs in again and lands", async () => {
+    session.webSessionLogin
+      .mockResolvedValueOnce({ userId: "u1", tenantId: null })
+      .mockResolvedValueOnce({ userId: "u1", tenantId: "t1" });
+    renderAt(`#t=${TOKEN}&purpose=setup`);
+    fill(/your email address/i, EMAIL);
+    fill(/create password/i, PASSWORD);
+    fill(/confirm password/i, PASSWORD);
+    submit();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/dashboard", { replace: true }));
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(1);
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledWith({
+      intent_id: expect.any(String),
+      token: TOKEN,
+    });
+    expect(session.webSessionLogin).toHaveBeenCalledTimes(2);
   });
 
   it("an invalid or expired link is refused generically and never signs in", async () => {
@@ -140,7 +161,8 @@ describe("invitation setup through the BFF", () => {
     expect(identity.acceptIdentityInvitation).not.toHaveBeenCalled();
   });
 
-  it("a refused acceptance shows the generic refusal and does not leave the page", async () => {
+  it("existing tenantless account: a refused acceptance shows the generic refusal and does not leave the page", async () => {
+    session.webSessionLogin.mockResolvedValueOnce({ userId: "u1", tenantId: null });
     identity.acceptIdentityInvitation.mockRejectedValueOnce(new Error("refused"));
     renderAt(`#t=${TOKEN}&purpose=setup`);
     fill(/your email address/i, EMAIL);
@@ -148,8 +170,9 @@ describe("invitation setup through the BFF", () => {
     fill(/confirm password/i, PASSWORD);
     submit();
 
-    await waitFor(() => expect(identity.acceptIdentityInvitation).toHaveBeenCalled());
-    await waitFor(() => expect(auth.refreshUserData).not.toHaveBeenCalled());
+    expect(await screen.findByText(IDENTITY_INVITATION_REFUSAL_COPY)).toBeTruthy();
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(1);
+    expect(auth.refreshUserData).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
   });
 

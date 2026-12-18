@@ -12,7 +12,6 @@
     "TENANCY-001|backend/src/alumni/alumni-event-registration-scope.helper.ts|alumni_event_registrations.update|where:id",
     "TENANCY-001|backend/src/alumni/alumni-event-version.helper.ts|alumni_event_versions.update|where:id",
     "TENANCY-001|backend/src/alumni/alumni-events.service.ts|alumni_events.update|where:id",
-    "TENANCY-001|backend/src/alumni/alumni-records.service.ts|alumni.update|where:id",
     "TENANCY-001|backend/src/alumni/alumni-registration.helper.ts|alumni_event_registrations.count|where:event_id,attendance_status",
     "TENANCY-001|backend/src/alumni/alumni-registration.helper.ts|alumni_event_registrations.findFirst|where:alumni_id,event_id",
     "TENANCY-001|backend/src/alumni/alumni-registration.helper.ts|alumni_event_registrations.update|where:id",

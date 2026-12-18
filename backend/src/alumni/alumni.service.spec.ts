@@ -378,7 +378,7 @@ describe('AlumniService', () => {
 
       expect(result.full_name).toBe('Ama Mensah');
       expect(mockPrismaService.alumni.update).toHaveBeenCalledWith({
-        where: { id: 'alumni-1' },
+        where: { id: 'alumni-1', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           full_name: 'Ama Mensah',
           updated_at: expect.any(Date),

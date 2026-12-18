@@ -19388,8 +19388,11 @@ NEW-CLAUSE (B7 auth lows, 2026-12-18).
 **Normative:** Every `auth/mfa/*` route MUST declare the BEARER channel only
 (`@CredentialChannels('BEARER')`), so a request presenting the portal session
 cookie is refused by the global credential-channel guard with 403
-AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED before the release gate, the Bearer guard,
-the reauth guard, any handler or any provider call. A handler-level copy of the
+AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED before the route's own release guard
+(CeremonyReleaseGuard), the Bearer guard, the reauth guard, any handler or any
+provider call. The global release admission guards run earlier, so in a
+contained release runtime a cookie request gets their refusal instead; both
+are refusals. A handler-level copy of the
 refusal MUST use the same code. A Bearer request MUST still reach the route's
 own guards. Portal clients MUST NOT send any request to `auth/mfa/*`: the
 portal's replace and remove are answered locally with the same code and no

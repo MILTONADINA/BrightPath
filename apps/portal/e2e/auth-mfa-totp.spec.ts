@@ -137,7 +137,7 @@ test.describe('BPA-AUTH-CEREMONIES D4', () => {
     await expect(page.getByRole('alert').filter({ hasText: /Only an authenticator app can be used/ })).toBeVisible();
   });
 
-  // A factor removal signs the browser out ("every session has ended"), so this journey signs in for itself and
+  // INV-SEC-275: portal removal is now refused locally (no session ends); the journey still signs in for itself and
   // then drops the administrator's shared session: the next journey signs in fresh instead of restoring an ended one.
   test.describe('factor removal ends the browser session', () => {
     test.use({ freshSignIn: true });
@@ -154,15 +154,13 @@ test.describe('BPA-AUTH-CEREMONIES D4', () => {
         await page.getByRole('button', { name: 'Remove Work phone' }).click();
         await page.getByRole('dialog').getByRole('button', { name: /Remove and sign out/i }).click();
       };
+      // INV-SEC-275: /auth/mfa/remove admits only the native Bearer channel and
+      // no web-session remove ceremony exists, so the portal answers "not
+      // available" locally and sends nothing; the factor stays listed.
       await remove();
-      await expect(page.getByRole('alert').filter({ hasText: /could not confirm/i })).toBeVisible();
-      await remove();
-      await expect(page.getByText(/every session has ended/i)).toBeVisible();
-
-      const removes = rec.requests.filter((r) => r.url().endsWith('/auth/mfa/remove'));
-      expect(removes).toHaveLength(2);
-      const keys = await Promise.all(removes.map(async (r) => (await r.allHeaders())['x-idempotency-key']));
-      expect(keys[0]).toBe(keys[1]); // the lost response is retried with the same intent
+      await expect(page.getByRole('alert').filter({ hasText: /not available/i })).toBeVisible();
+      expect(rec.requests.filter((r) => r.url().includes('/auth/mfa/remove'))).toHaveLength(0);
+      await expect(page.getByRole('button', { name: 'Remove Work phone' })).toBeVisible();
 
       const enrolKeys = await Promise.all(
         rec.requests.filter((r) => r.url().endsWith('/auth/mfa/enroll')).map(async (r) => (await r.allHeaders())['x-idempotency-key']),

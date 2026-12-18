@@ -101,7 +101,6 @@
     "TENANCY-001|backend/src/library/library-fine-appeal.helper.ts|library_fine_appeals.findFirst|where:fine_id",
     "TENANCY-001|backend/src/library/library-resources.service.ts|resource_permissions.update|where:id",
     "TENANCY-001|backend/src/library/library-resources.service.ts|shared_resources.update|where:id",
-    "TENANCY-001|backend/src/library/library.helpers.ts|library_books.update|where:id",
     "TENANCY-001|backend/src/lms/lms-offline-lease.service.ts|lms_offline_leases.update|where:id",
     "TENANCY-001|backend/src/medical-records/medical-records-crypto.helper.ts|student_medical_records.findMany|where:encryption_version",
     "TENANCY-001|backend/src/medical-records/medical-records-crypto.helper.ts|student_medical_records.update|where:id",

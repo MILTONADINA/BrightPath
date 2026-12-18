@@ -1404,7 +1404,7 @@ hr; echo "[24] Lighthouse performance workflow is fail-closed."
 # The upstream action currently discards `lhci assert`'s exit status. These
 # regression tests require valid budget shape, an assertion-only follow-up
 # step, a pinned CLI, and failure propagation for both assertion passes.
-node_test_floor 'lighthouse workflow proof' scripts/lighthouse-ci.test.mjs 13
+node_test_floor 'lighthouse workflow proof' scripts/lighthouse-ci.test.mjs 14
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[25] OpenAPI freshness guard behavior."

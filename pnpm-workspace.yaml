@@ -44,6 +44,11 @@ overrides:
   # require entry and glob.sync. Its minimatch ^11 is pinned to a release
   # older than one day.
   'archiver-utils>glob': '14.0.9'
+  # One-day release cooldown (.npmrc minimum-release-age, unenforceable on
+  # pnpm 9): minimatch 11.0.13 accepts ^1.1.0, whose 1.1.3-1.1.9 were all
+  # published within the day before this lock; 1.1.0 (2026-11-05) is the
+  # newest release older than one day.
+  '@isaacs/nonrecursive-glob-match@^1.0.0': '1.1.0'
   'brace-expansion@^1.0.0': '1.1.21'
   'brace-expansion@^2.0.0': '2.1.7'
   'brace-expansion@^5.0.0': '5.0.12'
@@ -102,6 +107,11 @@ overrides:
   'proxy-addr@>=1.1.0 <2.0.8': '2.0.8'
   # SNYK-JS-QS-21755395: same-major request parser fix.
   'qs': '6.16.2'
+  # One-day release cooldown: lighthouse 13.8.0 (@lhci/cli 0.17.0) accepts
+  # puppeteer-core ^26.1.0; 26.3.0 was published 2026-12-17T10:33Z, under a
+  # day before this lock. 26.2.0 (2026-12-15) keeps @puppeteer/browsers 3.3.3
+  # (no extract-zip) and chromium-bidi 157 (zod 4).
+  'puppeteer-core@^26.0.0': '26.2.0'
   # GHSA-rfgr-cjwv-66j6: node-semver range ReDoS, fixed in each active major.
   'semver@^5.0.0': '5.7.3'
   'semver@^6.0.0': '6.3.2'

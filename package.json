@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.19.0"
   },
   "packageManager": "pnpm@9.15.4",
   "scripts": {
@@ -27,7 +27,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.4.3",
     "@eslint/js": "^9.39.5",
-    "@lhci/cli": "0.18.0",
+    "@lhci/cli": "0.17.0",
     "eslint": "^9.39.5",
     "globals": "^16.5.0",
     "husky": "^9.1.7",
@@ -116,7 +116,9 @@
       "terser@^5.0.0": "5.51.3",
       "glob@^13.0.0": "13.0.7",
       "archiver-utils>glob": "14.0.9",
-      "minimatch@^11.0.0": "11.0.13"
+      "minimatch@^11.0.0": "11.0.13",
+      "@isaacs/nonrecursive-glob-match@^1.0.0": "1.1.0",
+      "puppeteer-core@^26.0.0": "26.2.0"
     }
   }
 }

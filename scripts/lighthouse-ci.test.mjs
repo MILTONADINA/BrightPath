@@ -85,7 +85,21 @@ test('performance workflow isolates collection and runs fail-closed assertions',
 test('the repository pins the LHCI executable used by the fail-closed step', async () => {
   const packageJson = await readJson('package.json');
 
-  assert.equal(packageJson.devDependencies?.['@lhci/cli'], '0.18.0');
+  assert.equal(packageJson.devDependencies?.['@lhci/cli'], '0.17.0');
+});
+
+test('the root engines.node floor covers every locked package the LHCI toolchain installs', async () => {
+  // @lhci/cli 0.16+ (Lighthouse 13) requires Node >= 22.19; a lock that raises the
+  // workspace floor while package.json still declares a lower one hides that from
+  // every Node 20 consumer (deps-2 verdict finding 2).
+  const { readLock, importerNodeFloor, rangeFloor, compareVersions } = await import('./lock-node-engine-floor.mjs');
+  const packageJson = await readJson('package.json');
+  const declared = rangeFloor(packageJson.engines?.node ?? '*');
+  const { floor, by } = importerNodeFloor(readLock(resolve(repoRoot, 'pnpm-lock.yaml')), '.');
+  assert.ok(
+    compareVersions(declared, floor) >= 0,
+    `package.json engines.node admits ${declared.join('.')} but ${by} needs ${floor.join('.')}`,
+  );
 });
 
 test('landing-page dependencies stay out of eager manual chunks', async () => {

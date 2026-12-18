@@ -19237,10 +19237,13 @@ brief commit `1033ef052` as a need when a shallow clone lacks it.
 **Applies to:** every `docs/**/*.md` file except the bound, canonical or
 historical folders `docs/audit/`, `docs/architecture/`, `docs/product/`,
 `docs/release/` and any `ADR/` folder, and files whose first 15 lines hold a
-banner declaration: a blockquote line (`>`) whose first word, optionally bold,
-is SUPERSEDED, HISTORICAL, RETIRED or ARCHIVED in any case. A passing mention
-of those words (a title such as "Data archiving runbook", a sentence) does not
-exclude a file (`docs/release/G1_5_SUPERSEDED_EXAMPLES.md`, preflight row G1.5).
+banner declaration: a blockquote line (`>`) whose first word is SUPERSEDED,
+HISTORICAL, RETIRED or ARCHIVED in any case and either opens a bold span
+(`> **HISTORICAL — ...`) or is followed by `:`, `(` or a dash. A passing
+mention of those words (a title such as "Data archiving runbook", a sentence, a
+blockquote such as "> Archived records live in cold storage.") does not exclude
+a file, and a `SUPERSEDED (preflight G1.5` marker line is never a banner
+(`docs/release/G1_5_SUPERSEDED_EXAMPLES.md`, preflight row G1.5).
 
 **Normative:** A line showing a direct client Supabase business call
 (`supabase.from(`, `.rpc(`, `.channel(`, `.storage(`, `.functions.invoke(`), a
@@ -19250,8 +19253,9 @@ lines below a `SUPERSEDED (preflight G1.5` marker. `docs/release/g1_5_stale_exam
 MUST report every unmarked occurrence by file and line and exit non-zero.
 
 **Falsified by:** an unmarked stale example in an editable document while gates
-pass; a marker accepted more than 15 lines above the example; a file excluded
-by a passing mention rather than a banner declaration; or the checker exiting
+pass; a marker accepted more than 15 lines above the example, including a
+marker in the first 15 lines taken as a whole-file banner; a file excluded by a
+passing mention rather than a banner declaration; or the checker exiting
 zero with an unmarked occurrence.
 
 **Why:** the 2026-11-26 G1.5 sweep marked every stale example, but its checker

@@ -80,6 +80,7 @@ export class AuditSearchSnapshotService {
           principal_id: caller.principalId,
           intent_id: body.intent_id,
         },
+        tenant_id: scope.operator ? null : scope.tenantId,
       },
     });
     if (prior) {

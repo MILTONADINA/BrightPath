@@ -219,7 +219,10 @@ describe('WelfareRecordsService', () => {
         status: WelfareStatus.RESOLVED,
         resolved_by: 'Head',
       });
-      const data = prisma.welfare_records.update.mock.calls[0][0].data;
+      const call = prisma.welfare_records.update.mock.calls[0][0];
+      // The write itself is tenant-scoped, not keyed by the record id alone.
+      expect(call.where).toEqual({ id: 'w-1', tenant_id: TENANT });
+      const data = call.data;
       expect(data.status).toBe('resolved');
       expect(data.resolved_at).toBeInstanceOf(Date);
       expect(data.resolved_by).toBe('Head');

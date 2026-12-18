@@ -3,14 +3,25 @@ import { GdprController } from './gdpr.controller';
 import { GdprService } from './gdpr.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { expectRefusal, fixture } from '../auth/refusal-proof.spec-helper';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('GdprController', () => {
   let controller: GdprController;
+  // G6.4: every service entry point is a recording mock, so a refusal test can
+  // prove the handler refused BEFORE reaching the GDPR service.
+  const mockGdprService = {
+    findConsentsByUser: jest.fn(),
+    upsertConsent: jest.fn(),
+    updateConsent: jest.fn(),
+    requestDataExport: jest.fn(),
+    requestDataErasure: jest.fn(),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [GdprController],
-      providers: [{ provide: GdprService, useValue: {} }],
+      providers: [{ provide: GdprService, useValue: mockGdprService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -19,10 +30,6 @@ describe('GdprController', () => {
       .compile();
 
     controller = module.get<GdprController>(GdprController);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   describe('endpoints', () => {
@@ -145,100 +152,124 @@ describe('GdprController', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('findConsentsByUser — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockGdprService },
+      () =>
         controller.findConsentsByUser(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findConsentsByUser — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findConsentsByUser('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockGdprService },
+      () =>
+        controller.findConsentsByUser(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('createConsent — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createConsent({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockGdprService },
+      () => controller.createConsent(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('createConsent — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockGdprService },
+      () =>
         controller.createConsent(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('updateConsent — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockGdprService },
+      () =>
         controller.updateConsent(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          fixture({}),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('updateConsent — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockGdprService },
+      () =>
         controller.updateConsent(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('requestDataExport — user absent', async () => {
-    try {
-      await Promise.resolve(controller.requestDataExport({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockGdprService },
+      () => controller.requestDataExport(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('requestDataExport — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockGdprService },
+      () =>
         controller.requestDataExport(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('requestDataErasure — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.requestDataErasure({} as any, {} as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockGdprService },
+      () => controller.requestDataErasure(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('requestDataErasure — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockGdprService },
+      () =>
         controller.requestDataErasure(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 });

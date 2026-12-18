@@ -85,10 +85,6 @@ describe('AuditController', () => {
       headers: { 'user-agent': 'jest' },
     }) as any;
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // Feature 15 FR-002 / O-15-2 (DECIDED): a client-authored entry is not audit
   // evidence, so POST /audit-logs is removed from every enabled profile. The
   // legacy route refuses every caller (deny by default, OWNER-GRANT-001) with

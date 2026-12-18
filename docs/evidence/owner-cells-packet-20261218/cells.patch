@@ -1,0 +1,718 @@
+diff --git a/backend/src/common/full-platform-coverage-register.ts b/backend/src/common/full-platform-coverage-register.ts
+index d2f614d573..a6c0e4e29f 100644
+--- a/backend/src/common/full-platform-coverage-register.ts
++++ b/backend/src/common/full-platform-coverage-register.ts
+@@ -17,7 +17,7 @@ import type { CoverageFamilyRow } from './graph-full-platform-coverage-policy-he
+ 
+ // SEC-090/092: measured register bytes; lifecycle states remain unchanged.
+ export const FULL_PLATFORM_REGISTER_SOURCE_SHA256 =
+-  '24595f512b21729dddaaad750af4e798a93e49fcdd67f978aaba13b47d96b852';
++  'daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2';
+ 
+ export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
+   {
+diff --git a/backend/src/identity/identity-FR-005-FR-008.spec.ts b/backend/src/identity/identity-FR-005-FR-008.spec.ts
+index a57c540c01..8e2700d1c0 100644
+--- a/backend/src/identity/identity-FR-005-FR-008.spec.ts
++++ b/backend/src/identity/identity-FR-005-FR-008.spec.ts
+@@ -62,18 +62,23 @@ describe('FR-005 / FR-008 feature 21 release gate', () => {
+       ).includes('PENDING');
+       expect(isRequirementAdmitted(id, admitted)).toBe(!hasPending);
+     }
+-    // Every row has a PENDING cell today, so nothing activates.
++    // Every row but the owner-settled BP-INVITATION-ISSUE-001 (signed receipt
++    // OWNER-CELLS-FIRST-SCHOOL-20261218) has a PENDING cell, so only it activates,
++    // and only when the profile names it.
+     expect(
+-      IDENTITY_REQUIREMENT_IDS.some((id) =>
++      IDENTITY_REQUIREMENT_IDS.filter((id) =>
+         isRequirementAdmitted(id, admitted),
+       ),
+-    ).toBe(false);
++    ).toEqual(['BP-INVITATION-ISSUE-001']);
++    expect(isRequirementAdmitted('BP-INVITATION-ISSUE-001')).toBe(false);
+   });
+ 
+   it('matches the spec register cells for the invitation and full-scope rows', () => {
+     const issue = IDENTITY_REQUIREMENT_APPLICABILITY['BP-INVITATION-ISSUE-001'];
+-    expect(issue.cells['005']).toBe('PENDING');
++    expect(issue.cells['005']).toBe('APPLIES');
+     expect(issue.cells['006']).toBe('APPLIES');
++    const accept = IDENTITY_REQUIREMENT_APPLICABILITY['BP-INVITATION-ACCEPT-001'];
++    expect(accept.cells['005']).toBe('PENDING');
+     const pickup = IDENTITY_REQUIREMENT_APPLICABILITY['BP-PICKUP-LINK-001'];
+     expect(pickup.cells['013']).toBe('APPLIES');
+     expect(pickup.cells['001']).toBe('PENDING');
+diff --git a/backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts b/backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts
+index d8f89627c8..7e158a57f9 100644
+--- a/backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts
++++ b/backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts
+@@ -35,8 +35,15 @@ describe('feature 21 FR-008 applicability and projections', () => {
+       expect(Object.keys(row.cells).sort()).toEqual(
+         [...GLOBAL_CRITERIA].sort(),
+       );
+-      expect(Object.values(row.cells)).toContain('PENDING');
+-      expect(isRequirementAdmitted(id, new Set([id]))).toBe(false);
++      // Only the owner-settled row (signed receipt OWNER-CELLS-FIRST-SCHOOL-20261218)
++      // is free of PENDING cells; it activates only when a profile admits it.
++      const pending = Object.values(row.cells).includes('PENDING');
++      expect({ id, pending }).toEqual({
++        id,
++        pending: id !== 'BP-INVITATION-ISSUE-001',
++      });
++      expect(isRequirementAdmitted(id, new Set([id]))).toBe(!pending);
++      expect(isRequirementAdmitted(id, new Set())).toBe(false);
+     }
+     const controllers = moduleControllers(IdentityModule);
+     const paths = featureApiPaths(controllers);
+diff --git a/backend/src/identity/identity-requirement-gate.ts b/backend/src/identity/identity-requirement-gate.ts
+index 644ce284be..80103555c8 100644
+--- a/backend/src/identity/identity-requirement-gate.ts
++++ b/backend/src/identity/identity-requirement-gate.ts
+@@ -102,6 +102,9 @@ const FULL_SCOPE_PENDING = cells([
+   '012',
+ ]);
+ const INVITATION_PENDING_005 = cells(['005']);
++// BP-INVITATION-ISSUE-001 AC-005 settled APPLIES by the owner's signed receipt
++// docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md (STRUCT-GLOBAL-AC-PENDING).
++const OWNER_SETTLED_ALL_APPLIES = cells([]);
+ 
+ function pilot(position: ProfilePosition, c = PILOT_PENDING_005_006) {
+   return {
+@@ -141,7 +144,7 @@ export const IDENTITY_REQUIREMENT_APPLICABILITY: Readonly<
+   ),
+   'BP-INVITATION-ISSUE-001': pilot(
+     'LIST_A_PROPOSED_ENABLED',
+-    INVITATION_PENDING_005,
++    OWNER_SETTLED_ALL_APPLIES,
+   ),
+   'BP-IDENTITY-RECOVERY-ASSIST-001': fullScope(),
+   'BP-INVITATION-REISSUE-001': fullScope(),
+diff --git a/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts b/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
+index 0a8e01eedd..eaeb1ecb80 100644
+--- a/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
++++ b/backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts
+@@ -35,8 +35,14 @@ describe('feature 24 FR-008 applicability and projections', () => {
+       LOCALE_POLICY_APPLICABILITY,
+     )) {
+       expect(Object.keys(cells).sort()).toEqual(criteria);
+-      expect(Object.values(cells)).toContain('PENDING');
+-      expect(requirementActivatable(requirement)).toBe(false);
++      // Only the owner-settled BP-ACADEMIC-LEVEL-001 (signed receipt
++      // OWNER-CELLS-FIRST-SCHOOL-20261218) is free of PENDING cells.
++      const pending = Object.values(cells).includes('PENDING');
++      expect({ requirement, pending }).toEqual({
++        requirement,
++        pending: requirement !== 'BP-ACADEMIC-LEVEL-001',
++      });
++      expect(requirementActivatable(requirement)).toBe(!pending);
+     }
+     for (const op of LOCALE_POLICY_OPERATIONS) {
+       expect(LOCALE_POLICY_APPLICABILITY[op.requirement]).toBeDefined();
+diff --git a/backend/src/locale-policy/locale-policy-operations.catalogue.ts b/backend/src/locale-policy/locale-policy-operations.catalogue.ts
+index ac41da9fff..24d55b04b3 100644
+--- a/backend/src/locale-policy/locale-policy-operations.catalogue.ts
++++ b/backend/src/locale-policy/locale-policy-operations.catalogue.ts
+@@ -146,12 +146,15 @@ function cells(applies: number[]): Record<string, ApplicabilityCell> {
+ }
+ 
+ const ATOMIC = cells([1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13]);
++// BP-ACADEMIC-LEVEL-001 AC-005 and AC-006 settled APPLIES by the owner's signed receipt
++// docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md (STRUCT-GLOBAL-AC-PENDING).
++const OWNER_SETTLED_ALL_APPLIES = cells([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+ 
+ export const LOCALE_POLICY_APPLICABILITY: Record<
+   string,
+   Record<string, ApplicabilityCell>
+ > = {
+-  'BP-ACADEMIC-LEVEL-001': ATOMIC,
++  'BP-ACADEMIC-LEVEL-001': OWNER_SETTLED_ALL_APPLIES,
+   'BP-ACADEMIC-SUBJECT-001': ATOMIC,
+   'BP-RIGHTS-ERASE-001': ATOMIC,
+   'BP-RIGHTS-INTAKE-001': ATOMIC,
+diff --git a/backend/src/locale-policy/locale-policy.FR-008.spec.ts b/backend/src/locale-policy/locale-policy.FR-008.spec.ts
+index 7121a544af..68b0d74273 100644
+--- a/backend/src/locale-policy/locale-policy.FR-008.spec.ts
++++ b/backend/src/locale-policy/locale-policy.FR-008.spec.ts
+@@ -30,10 +30,15 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
+   });
+ 
+   it('copies the generated register: atomic rows PENDING on 005..006, the control row APPLIES only 013', () => {
++    // BP-ACADEMIC-LEVEL-001 005..006 settled APPLIES by the owner's signed receipt
++    // OWNER-CELLS-FIRST-SCHOOL-20261218; the other atomic rows stay PENDING there.
+     const level = LOCALE_POLICY_APPLICABILITY['BP-ACADEMIC-LEVEL-001'];
+-    expect(level['BP-GLOBAL-AC-005']).toBe('PENDING');
+-    expect(level['BP-GLOBAL-AC-006']).toBe('PENDING');
++    expect(level['BP-GLOBAL-AC-005']).toBe('APPLIES');
++    expect(level['BP-GLOBAL-AC-006']).toBe('APPLIES');
+     expect(level['BP-GLOBAL-AC-001']).toBe('APPLIES');
++    const subject = LOCALE_POLICY_APPLICABILITY['BP-ACADEMIC-SUBJECT-001'];
++    expect(subject['BP-GLOBAL-AC-005']).toBe('PENDING');
++    expect(subject['BP-GLOBAL-AC-006']).toBe('PENDING');
+     const control =
+       LOCALE_POLICY_APPLICABILITY['BP-SAFEGUARDING-DOMAIN-BOUNDARY-001'];
+     expect(
+@@ -45,7 +50,14 @@ describe('FR-008 applicability register and backend-owned vocabulary', () => {
+ 
+   it('blocks activation of every row while any cell is PENDING', () => {
+     for (const requirement of Object.keys(LOCALE_POLICY_APPLICABILITY)) {
+-      expect(requirementActivatable(requirement)).toBe(false);
++      const pending = Object.values(
++        LOCALE_POLICY_APPLICABILITY[requirement],
++      ).includes('PENDING');
++      expect({ requirement, pending }).toEqual({
++        requirement,
++        pending: requirement !== 'BP-ACADEMIC-LEVEL-001',
++      });
++      expect(requirementActivatable(requirement)).toBe(!pending);
+     }
+     expect(requirementActivatable('BP-UNKNOWN-001')).toBe(false);
+   });
+diff --git a/backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts b/backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts
+index bb1484db04..0ea7ed2c7b 100644
+--- a/backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts
++++ b/backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts
+@@ -7,11 +7,11 @@
+  * refusal is reported as the exact register row and criterion that refuse it.
+  *
+  * The cell terms are called through, never replaced: a call-through spy only
+- * records which register row the denying term named. The pinned refusals are
+- * open owner dispositions (STRUCT-GLOBAL-AC-PENDING, OWNER-ONLY): both review
+- * records and the K14 reconciliation propose APPLIES, and no owner receipt
+- * settles them yet. A governed register edit that settles one changes the
+- * runtime table, the CSV and this pin together.
++ * records which register row the denying term named. The three cells that
++ * refused the journey until 2026-12-18 (BP-INVITATION-ISSUE-001 AC-005,
++ * BP-ACADEMIC-LEVEL-001 AC-005 and AC-006) were settled APPLIES by the owner's
++ * signed receipt OWNER_CELLS_RECEIPT (STRUCT-GLOBAL-AC-PENDING, OWNER-ONLY);
++ * the runtime table, the CSV, the reconciliation and this pin changed together.
+  */
+ import { readFileSync } from 'node:fs';
+ import { join } from 'node:path';
+@@ -47,8 +47,14 @@ const JOURNEY = [
+   'POST /api/v1/attendance/policies/:id/publish',
+ ];
+ 
+-/** Open owner dispositions that refuse a journey operation today. */
+-const OWNER_PENDING_REFUSALS: Record<string, string[]> = {
++/** Open owner dispositions that refuse a journey operation today: none. */
++const OWNER_PENDING_REFUSALS: Record<string, string[]> = {};
++
++const OWNER_CELLS_RECEIPT =
++  'docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md';
++
++/** The cells the owner's signed receipt settled, and the operations they refused before it. */
++const OWNER_SETTLED: Record<string, string[]> = {
+   'POST /api/v1/platform/tenants/:tenantId/administrator-invitations': [
+     'BP-INVITATION-ISSUE-001/AC-005',
+   ],
+@@ -196,20 +202,35 @@ describe('INV-AUTHZ-191 the first-school journey is admitted unless a named regi
+ 
+   it('each journey operation is admitted, or refused only by its named PENDING register cells', async () => {
+     const actual: Record<string, string[]> = {};
++    const admitted: string[] = [];
+     for (const op of JOURNEY) {
+       for (const route of routes.get(op) ?? []) {
+         denied.clear();
+         const refusal = await releaseRefusal(route, true);
+-        if (!refusal) continue;
++        if (!refusal) {
++          admitted.push(op);
++          continue;
++        }
+         const cells = [...denied].flatMap(pendingCells).sort();
+         // A refusal no cell term reported is named as such, never hidden.
+         actual[op] = cells.length ? cells : [`NOT_A_CELL:${refusal}`];
+       }
+     }
+     expect(actual).toEqual(OWNER_PENDING_REFUSALS);
++    // The operations the settled cells refused before the receipt are now admitted.
++    for (const op of Object.keys(OWNER_SETTLED))
++      expect({ op, admitted: admitted.includes(op) }).toEqual({
++        op,
++        admitted: true,
++      });
+   });
+ 
+-  it('every refusing cell is PENDING in the register CSV and the K14 reconciliation proposes APPLIES (owner receipt missing)', () => {
++  it('every settled cell is APPLIES in the register CSV, the runtime table and the K14 reconciliation, under the signed owner receipt', () => {
++    expect(
++      readFileSync(join(ROOT, OWNER_CELLS_RECEIPT), 'utf8')
++        .split('\n')
++        .find((line) => line.startsWith('Status: ')),
++    ).toMatch(/^Status: ACCEPTED BY THE OWNER /);
+     const register = registerRows();
+     const reconciled = new Map(
+       (
+@@ -230,14 +251,21 @@ describe('INV-AUTHZ-191 the first-school journey is admitted unless a named regi
+         }
+       ).cells.map((c) => [`${c.row_or_control}/${c.criterion}`, c.reconciled]),
+     );
+-    const cells = [...new Set(Object.values(OWNER_PENDING_REFUSALS).flat())];
++    const cells = [...new Set(Object.values(OWNER_SETTLED).flat())];
++    expect(cells).toHaveLength(3);
+     for (const cell of cells) {
+       const [row, criterion] = cell.split('/');
+       expect({
+         cell,
+         register: register.get(row)?.[criterion],
+         reconciled: reconciled.get(cell),
+-      }).toEqual({ cell, register: 'PENDING', reconciled: 'APPLIES' });
++        runtimePending: pendingCells(row).includes(cell),
++      }).toEqual({
++        cell,
++        register: 'APPLIES',
++        reconciled: 'APPLIES',
++        runtimePending: false,
++      });
+     }
+   });
+ 
+diff --git a/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts b/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts
+index 3737fff55e..3a8ee24104 100644
+--- a/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts
++++ b/backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts
+@@ -47,7 +47,6 @@ jest.setTimeout(120_000);
+ const CELL_BLOCKED = [
+   'POST /api/v1/academic/assessments',
+   'PUT /api/v1/academic/assessments/:id',
+-  'GET /api/v1/academic/level-structures/in-force',
+   'GET /api/v1/academic/subject-versions/in-force',
+   'GET /api/v1/finance/corrections',
+   'GET /api/v1/finance/corrections/:id',
+@@ -55,8 +54,6 @@ const CELL_BLOCKED = [
+   'GET /api/v1/finance/reversals',
+   'GET /api/v1/finance/settlements/:id',
+   'PATCH /api/v1/finance/fee-policy-drafts/:id',
+-  'POST /api/v1/academic/level-structures',
+-  'POST /api/v1/academic/level-structures/:id/supersede',
+   'POST /api/v1/academic/subject-versions',
+   'POST /api/v1/academic/subject-versions/:id/archive',
+   'POST /api/v1/academic/subject-versions/:id/supersede',
+@@ -72,6 +69,13 @@ const CELL_BLOCKED = [
+   'POST /api/v1/finance/reversals/:id/decision',
+   'POST /api/v1/finance/settlements/:id/allocations',
+   'POST /api/v1/finance/settlements/manual',
++];
++// Admitted since the owner's signed receipt OWNER-CELLS-FIRST-SCHOOL-20261218
++// settled BP-ACADEMIC-LEVEL-001 AC-005/006 and BP-INVITATION-ISSUE-001 AC-005.
++const OWNER_SETTLED_ADMITTED = [
++  'GET /api/v1/academic/level-structures/in-force',
++  'POST /api/v1/academic/level-structures',
++  'POST /api/v1/academic/level-structures/:id/supersede',
+   'POST /api/v1/identity/invitations',
+   'POST /api/v1/identity/invitations/:id/revoke',
+   'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
+@@ -250,6 +254,12 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
+     recordCellDenials();
+     const actual = await refused(true);
+     expect(Object.keys(actual).sort()).toEqual([...CELL_BLOCKED].sort());
++    for (const op of OWNER_SETTLED_ADMITTED)
++      expect({ op, enabled: enabled.includes(op), refused: op in actual }).toEqual({
++        op,
++        enabled: true,
++        refused: false,
++      });
+     for (const [op, refusal] of Object.entries(actual))
+       expect({ op, cell: refusal.endsWith(':CELL') }).toEqual({
+         op,
+diff --git a/backend/src/release-authority/runtime-operation-admission.helper.spec.ts b/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
+index ceabfe6acd..4f8fed11ab 100644
+--- a/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
++++ b/backend/src/release-authority/runtime-operation-admission.helper.spec.ts
+@@ -166,11 +166,12 @@ describe('INV-AUTHZ-190 feature-21 invitation gates', () => {
+     (_name, make, route) => {
+       restricted();
+       const seen = jest.spyOn(identityGate, 'assertRequirementAdmitted');
+-      // Register cell 005 of BP-INVITATION-ISSUE-001 is PENDING: the cell
+-      // term (unchanged, deny-only) still refuses at this head.
++      // Register cell 005 of BP-INVITATION-ISSUE-001 is APPLIES since the
++      // owner's signed receipt OWNER-CELLS-FIRST-SCHOOL-20261218: the cell term
++      // (unchanged, deny-only) now passes and the decision admits.
+       expect(
+         refusal(() => make().canActivate(http(request(route, route)))),
+-      ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
++      ).toBeNull();
+       expect(seen).toHaveBeenCalledTimes(1);
+       const [requirement, admitted, overrides] = seen.mock.calls[0];
+       expect(requirement).toBe('BP-INVITATION-ISSUE-001');
+@@ -206,10 +207,15 @@ describe('INV-AUTHZ-190 feature-21 invitation gates', () => {
+     expect(refusal(() => gate.canActivate(http(request(PLATFORM, null))))).toBe(
+       ErrorCode.RELEASE_OPERATION_DISABLED,
+     );
+-    // Nor do its signed cell overrides apply there: the decision alone still meets cell 005.
++    // Nor do its signed cell overrides apply there: the cell term receives none.
++    // (Cell 005 is APPLIES in the register since the owner receipt
++    // OWNER-CELLS-FIRST-SCHOOL-20261218, so the decision alone now admits.)
++    const seen = jest.spyOn(identityGate, 'assertRequirementAdmitted');
+     expect(
+       refusal(() => gate.canActivate(http(request(PLATFORM, PLATFORM)))),
+-    ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
++    ).toBeNull();
++    expect(seen).toHaveBeenCalledTimes(1);
++    expect(seen.mock.calls[0][2]).toEqual({});
+   });
+ 
+   it.each(gates)(
+@@ -246,10 +252,22 @@ describe('INV-AUTHZ-190 feature-24 LocalePolicyAdmissionGuard', () => {
+ 
+   it('(a) restricted, manifest names the route -> admitted once the register term passes; refused by its PENDING cells today', () => {
+     restricted();
++    // BP-ACADEMIC-LEVEL-001 has no PENDING cell since the owner receipt
++    // OWNER-CELLS-FIRST-SCHOOL-20261218: the level-structure create is admitted.
+     expect(
+       refusal(() => guard().canActivate(http(request(LEVEL, LEVEL)))),
++    ).toBeNull();
++    // BP-ACADEMIC-SUBJECT-001 still has PENDING 005..006: refused by its cells.
++    const SUBJECT = '/api/v1/academic/subject-versions';
++    const subject = () =>
++      new LocalePolicyAdmissionGuard({
++        getAllAndOverride: () => 'LOCALE_SUBJECT_CREATE',
++      } as unknown as Reflector);
++    expect(
++      refusal(() => subject().canActivate(http(request(SUBJECT, SUBJECT)))),
+     ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+     jest.spyOn(localeCatalogue, 'requirementActivatable').mockReturnValue(true);
++    expect(subject().canActivate(http(request(SUBJECT, SUBJECT)))).toBe(true);
+     expect(guard().canActivate(http(request(LEVEL, LEVEL)))).toBe(true);
+   });
+ 
+diff --git a/backend/src/release-authority/staging-boot-policy.loader.spec.ts b/backend/src/release-authority/staging-boot-policy.loader.spec.ts
+index e78a3757ab..b3bd5e55ed 100644
+--- a/backend/src/release-authority/staging-boot-policy.loader.spec.ts
++++ b/backend/src/release-authority/staging-boot-policy.loader.spec.ts
+@@ -138,9 +138,21 @@ describe('INV-AUTHZ-045 staging boot verifier', () => {
+             result.cellOverrides,
+           ),
+         ).not.toThrow();
++        // BP-INVITATION-ISSUE-001 005 is APPLIES in the register since the owner
++        // receipt OWNER-CELLS-FIRST-SCHOOL-20261218, so its staged override is
++        // redundant there; a staged override still decides a PENDING cell.
+         expect(() =>
+           assertRequirementAdmitted(requirement, result.admitted),
++        ).not.toThrow();
++        const accept = new Set(['BP-INVITATION-ACCEPT-001'] as const);
++        expect(() =>
++          assertRequirementAdmitted('BP-INVITATION-ACCEPT-001', accept),
+         ).toThrow();
++        expect(() =>
++          assertRequirementAdmitted('BP-INVITATION-ACCEPT-001', accept, {
++            'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' },
++          }),
++        ).not.toThrow();
+         expect(
+           isRequirementAdmitted('BP-INVITATION-ACCEPT-001', result.admitted, {
+             'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' },
+diff --git a/docs/product/BLUEPRINT_RECONCILIATION_TASKS.json b/docs/product/BLUEPRINT_RECONCILIATION_TASKS.json
+index 98515f882e..5c51d66fb4 100644
+--- a/docs/product/BLUEPRINT_RECONCILIATION_TASKS.json
++++ b/docs/product/BLUEPRINT_RECONCILIATION_TASKS.json
+@@ -7,9 +7,9 @@
+       "sha256": "35d49fcefff07ce7baad2f8d6529c1039f8eb5e4de185d3cce3cf940c6b66d97"
+     },
+     "manifest": {
+-      "manifest_id": "7de610a0649c4e50eed3776496bcef373754cd6663d8a67335d1ab6282a8af30",
++      "manifest_id": "e0617f29360ba556e4e9cefed4124c571035b65d10510259005155572a8a121e",
+       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
+-      "sha256": "85fab0a260b91a9fa97fcfa6d81e84bc987d9307f771cefb582a5ee876e7d8ad"
++      "sha256": "f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657"
+     },
+     "product_spec": {
+       "path": "docs/product/PRODUCT_SPEC.md",
+@@ -17,7 +17,7 @@
+     },
+     "register": {
+       "path": "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
+-      "sha256": "24595f512b21729dddaaad750af4e798a93e49fcdd67f978aaba13b47d96b852"
++      "sha256": "daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2"
+     }
+   },
+   "tasks": [
+diff --git a/docs/product/PRODUCT_REQUIREMENT_REGISTER.csv b/docs/product/PRODUCT_REQUIREMENT_REGISTER.csv
+index 2269292db2..147168445d 100644
+--- a/docs/product/PRODUCT_REQUIREMENT_REGISTER.csv
++++ b/docs/product/PRODUCT_REQUIREMENT_REGISTER.csv
+@@ -2,7 +2,7 @@ schema_version,profile_id,record_kind,requirement_id,acceptance_ids,parent_id,so
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-ACADEMIC-ASSIGNMENT-001,BP-ACADEMIC-ASSIGNMENT-AC-001|BP-BLUEPRINT-0050-R03-AC-001|BP-BLUEPRINT-0087-R01-AC-001|BP-BLUEPRINT-0130-R03-AC-001|BP-BLUEPRINT-0178-R01-AC-001,BP-ACADEMIC-SCHOOL-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§6|BLUEPRINT.md§7|BLUEPRINT.md§17.3-17.5,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-ACADEMIC-CALENDAR-001,BP-ACADEMIC-CALENDAR-AC-001|BP-BLUEPRINT-0050-R01-AC-001|BP-BLUEPRINT-0173-R01-AC-001|BP-BLUEPRINT-0351-R03-AC-001,BP-ACADEMIC-SCHOOL-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§6|BLUEPRINT.md§7|BLUEPRINT.md§17.3-17.5,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-ACADEMIC-COHORT-001,BP-ACADEMIC-COHORT-AC-001|BP-BLUEPRINT-0050-R02-AC-001,BP-ACADEMIC-SCHOOL-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§6|BLUEPRINT.md§7|BLUEPRINT.md§17.3-17.5,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+-1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-ACADEMIC-LEVEL-001,BP-ACADEMIC-LEVEL-AC-001|BP-BLUEPRINT-0351-R01-AC-001,BP-ACADEMIC-SCHOOL-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§6|BLUEPRINT.md§7|BLUEPRINT.md§17.3-17.5,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
++1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-ACADEMIC-LEVEL-001,BP-ACADEMIC-LEVEL-AC-001|BP-BLUEPRINT-0351-R01-AC-001,BP-ACADEMIC-SCHOOL-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§6|BLUEPRINT.md§7|BLUEPRINT.md§17.3-17.5,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-ACADEMIC-SUBJECT-001,BP-ACADEMIC-SUBJECT-AC-001|BP-BLUEPRINT-0351-R02-AC-001,BP-ACADEMIC-SCHOOL-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§6|BLUEPRINT.md§7|BLUEPRINT.md§17.3-17.5,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-ACCOUNT-AGE-TRANSITION-001,BP-ACCOUNT-AGE-TRANSITION-AC-001|BP-BLUEPRINT-0048-R04-AC-001,BP-IDENTITY-AUTHN-001|BP-IDENTITY-SESSION-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§4|BLUEPRINT.md§17.2,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-ACCOUNT-CONTACT-001,BP-ACCOUNT-CONTACT-AC-001|BP-BLUEPRINT-0043-R01-AC-001|BP-BLUEPRINT-0048-R02-AC-001,BP-IDENTITY-AUTHN-001|BP-IDENTITY-SESSION-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§4|BLUEPRINT.md§17.2,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+@@ -74,7 +74,7 @@ schema_version,profile_id,record_kind,requirement_id,acceptance_ids,parent_id,so
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-IDENTITY-UNLINK-001,BP-IDENTITY-UNLINK-AC-001|BP-BLUEPRINT-0454-R02-AC-001,BP-IDENTITY-AUTHN-001|BP-IDENTITY-SESSION-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§4|BLUEPRINT.md§17.2,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-INCIDENT-MANAGE-001,BP-INCIDENT-MANAGE-AC-001|BP-BLUEPRINT-0439-AC-001|BP-BLUEPRINT-0490-AC-001,BP-PRIVACY-INCIDENT-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§15.10,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-INVITATION-ACCEPT-001,BP-INVITATION-ACCEPT-AC-001|BP-BLUEPRINT-0047-R02-AC-001|BP-BLUEPRINT-0469-R02-AC-001,BP-IDENTITY-AUTHN-001|BP-IDENTITY-SESSION-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§4|BLUEPRINT.md§17.2,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+-1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-INVITATION-ISSUE-001,BP-INVITATION-ISSUE-AC-001|BP-BLUEPRINT-0047-R01-AC-001|BP-BLUEPRINT-0108-R01-AC-001|BP-BLUEPRINT-0469-R01-AC-001,BP-IDENTITY-AUTHN-001|BP-IDENTITY-SESSION-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§4|BLUEPRINT.md§17.2,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
++1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-INVITATION-ISSUE-001,BP-INVITATION-ISSUE-AC-001|BP-BLUEPRINT-0047-R01-AC-001|BP-BLUEPRINT-0108-R01-AC-001|BP-BLUEPRINT-0469-R01-AC-001,BP-IDENTITY-AUTHN-001|BP-IDENTITY-SESSION-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§4|BLUEPRINT.md§17.2,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-INVITATION-REVOKE-001,BP-INVITATION-REVOKE-AC-001|BP-BLUEPRINT-0469-R03-AC-001,BP-IDENTITY-AUTHN-001|BP-IDENTITY-SESSION-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§4|BLUEPRINT.md§17.2,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-INVOICE-CREDIT-001,BP-INVOICE-CREDIT-AC-001|BP-BLUEPRINT-0256-R01-AC-001|BP-BLUEPRINT-0269-R04-AC-001,BP-FIN-FEES-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§9,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+ 1,PILOT_TEMPLATE_UNAPPROVED,ATOMIC_REQUIREMENT,BP-INVOICE-ISSUE-001,BP-INVOICE-ISSUE-AC-001|BP-BLUEPRINT-0202-R01-AC-001|BP-BLUEPRINT-0251-R02-AC-001|BP-BLUEPRINT-0252-R01-AC-001|BP-BLUEPRINT-0253-R01-AC-001|BP-BLUEPRINT-0254-R01-AC-001|BP-BLUEPRINT-0255-R01-AC-001|BP-BLUEPRINT-0476-R01-AC-001,BP-FIN-FEES-001,BLUEPRINT_DERIVED_PENDING_RECONCILIATION,BLUEPRINT.md§9,APPROVED_REQUIREMENT,APPLIES,APPLIES,APPLIES,APPLIES,PENDING,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES,APPLIES
+diff --git a/docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md b/docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md
+index 9dc65af71c..59a08abaea 100644
+--- a/docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md
++++ b/docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md
+@@ -233,6 +233,23 @@ stay disabled.
+ 
+ ## 5. Exact digests bound by PROFILE-R2 (recomputed 2026-11-28, after the amendment-set rebind)
+ 
++Rebound 2026-12-18 after the owner's signed receipt
++`docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md` settled three
++register cells APPLIES (pin values only; no row, answer or scope edited; not a
++signature). Eight bound inputs had changed since 2026-12-11; each pin below now
++carries the current bytes:
++
++- `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`: 740c8fa1ac 12-13 added row BP-IDENTITY-LOCKOUT-READ-001; the owner receipt's three cells (line 5 AC-005/AC-006, line 77 AC-005) PENDING -> APPLIES
++- `docs/product/PRODUCT_SPEC.md`: 6f22b342ba 12-14 PLATFORM first-binding fence; +1/-1
++- `docs/architecture/BLUEPRINT_RECONCILIATION.json`: register and PRODUCT_SPEC.md pin values only (74603b1550, 0a5186dfab and this rebind); +1/-1
++- `backend/src/release-catalogue/release-catalogue.entries.ts`: 21 commits 12-11..12-17 (reissue, scheduler, lockout read, onboarding, cohort and academic-year routes, MFA and step-up admission); +992/-26
++- reconciliation JSON and MD: regenerated by `reconcile.py` (`--check`: `CHECK OK`); input digests R2-R4 and the three settled cells' `register_current`
++- `docs/product/release-profiles/k14-tools/reconcile.py`: the three owner-settled cells stay in the brief's subject (counts unchanged: 346 cells; 72/288/311), fail-closed on the owner receipt
++- `features/feature-24-locale-policy.md`: its register-generated applicability table splits row 16 out (no PENDING cell)
++
++Section 8 item 2 is thereby done for row 16 only: row 17's AC-005/AC-006 stay
++PENDING. Rebinding the pins does not clear section 8.
++
+ Rebound 2026-12-11 by the CTO (pin values only; no row, answer or scope edited;
+ not a signature). Four bound inputs had changed since 2026-11-28/29; each pin
+ below and the section 10 answer-sheet pin now carry the current bytes:
+@@ -256,13 +273,13 @@ every `<set>` row reads `origin/dev`. The answer sheet is additionally bound in
+ | Role | Ref:path | SHA-256 |
+ | --- | --- | --- |
+ | Profile, after the amendment set | `<set>:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `13083608e88536ef6215a465401a6d8e87776095a6f16d914d023b5b87bbf786` |
+-| PRODUCT_SPEC.md, after the amendment set | `<set>:docs/product/PRODUCT_SPEC.md` | `007d4fe5a7cc028d1087eb78f9fab5722f90d53a29719fe57cefcb348bd1edef` |
+-| Register, after the amendment set (row 793 added) | `<set>:docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9` |
+-| BLUEPRINT_RECONCILIATION.json (R4 input; pins rebound, `manifest_id` `3f522391…d090`) | `<set>:docs/architecture/BLUEPRINT_RECONCILIATION.json` | `3d062125ae479bfd74f62a7270b6962791b13e66e94f8ea186d405637ec676ad` |
+-| Reconciliation JSON, regenerated by `reconcile.py` (`--check`: `CHECK OK`) | `<set>:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json` | `6aa2f801ee942a5af21392896eb05106340aeeaccaddc5e006b05eb5f8dbfd1f` |
+-| Reconciliation MD, regenerated by `reconcile.py` | `<set>:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md` | `09dd280be1470d15cb0b4e17e59b6358d95796815347f5eb745d904ff0c887e7` |
+-| Reconciliation tool (register-derived groups, stale-label check) | `<set>:docs/product/release-profiles/k14-tools/reconcile.py` | `c04033919a2082a880283752c4c8f1398844a8a98b13af244914ca81753c1382` |
+-| Release catalogue entries (pre-principal acceptance added) | `<set>:backend/src/release-catalogue/release-catalogue.entries.ts` | `786b8d77d5acb1915bf18f44a1c892c7ae02e5946491064c4feae87e7fa0f1a1` |
++| PRODUCT_SPEC.md, after the amendment set | `<set>:docs/product/PRODUCT_SPEC.md` | `a25d4b1dab97a127ae98832741ccdb1a1a1de56e40a19b3b8f9215147604f935` |
++| Register, after the amendment set (row 793 added) | `<set>:docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2` |
++| BLUEPRINT_RECONCILIATION.json (R4 input; pins rebound, `manifest_id` `e0617f29…121e`) | `<set>:docs/architecture/BLUEPRINT_RECONCILIATION.json` | `f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657` |
++| Reconciliation JSON, regenerated by `reconcile.py` (`--check`: `CHECK OK`) | `<set>:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json` | `c31bd6870ea8ee1166935c3d1b2bc306cdfd0156e7546b9430a1ddd94e823a5a` |
++| Reconciliation MD, regenerated by `reconcile.py` | `<set>:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md` | `b61b58c55336b833e57b13d8c76bf55c25ec040950dffabf5afb2b5d265880b9` |
++| Reconciliation tool (register-derived groups, stale-label check) | `<set>:docs/product/release-profiles/k14-tools/reconcile.py` | `ba138d29380ec7e9df48c394dc277072733a23437bcd57e254d304350aaef5ff` |
++| Release catalogue entries (pre-principal acceptance added) | `<set>:backend/src/release-catalogue/release-catalogue.entries.ts` | `de721955ef6c06ad8a25ba78cd28cb58165e7c91502a391e552f9ceb95a6e1a1` |
+ | First review record (unchanged) | `origin/dev:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT.json` | `af5dec61dff0bc9e6607c0db0b6543d149787d367e095c46d86d855d8613ea1d` |
+ | K14 review record (unchanged) | `origin/dev:docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT_K14.json` | `35f7a939f48217e68a2187b5659636a13e2eab70c68707aae92e3fea6723ec45` |
+ | Rebind delta review | `origin/dev:docs/audit/REBIND_DELTA_REVIEW_20261125.md` | `367a72e1c511ae5fc13bf29c3b5601eb546cbe8b019219d424ef7e6944963838` |
+@@ -272,7 +289,7 @@ every `<set>` row reads `origin/dev`. The answer sheet is additionally bound in
+ | Blind classifier B (rows 46, 9, 55, 50, 51) | `origin/dev:docs/audit/RECLASS_B_20261125.md` | `9bc187d9a951888646c8d6355a722be79b7938e3c18ed217294bf15b4816b163` |
+ | Comparison, resolutions and the Q1-Q3 decisions | `origin/dev:docs/audit/RECLASS_COMPARISON_20261128.md` | `0681bb478f33cce0129769f6484cc2bc6d47a0da49d069cfbdd6a6a0f6ab0e97` |
+ | ADR-007, TRUST-R4 (source of the pre-principal response requirement; not edited) | `origin/dev:docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md` | `004d69fb2fc01521e5abf1f35a575a68c4402debf1e877e936eea6e57f2f3d77` |
+-| Feature 24 (rows 16 and 17, owner-only cells; items 11 and 12) | `origin/dev:features/feature-24-locale-policy.md` | `d7652594c8ebb593c0e3b26dfb8e5cd8ebcf187a303ef3c6d62e0e2d8b171d73` |
++| Feature 24 (rows 16 and 17, owner-only cells; items 11 and 12) | `origin/dev:features/feature-24-locale-policy.md` | `3ae88d831f257f8907957317f59100e7fd4a222776efe365366bca8fb402bc1d` |
+ | Feature 96 (source of the rows 50, 51 and 55 clauses; does not stand in, Q2) | `origin/dev:features/feature-96-workflow-identity-enrolment.md` | `774cdf6e72be9b1112979b046541f985ca6db6c8c68a1c9481c49a4dd7c46f29` |
+ | K14 owner decisions (O-1..O-16) | `origin/dev:docs/product/owner-decisions/OWNER_DECISIONS_2026-11-07-K14.md` | `1ecdcccf29680ab1c3ffb75d3246e63030134849b7424ecf9b8b34ac7b288aeb` |
+ | R1 erratum (disclosures the signing request must show; LB-06 delegated decision 2) | `origin/dev:docs/product/receipts/profile-r1/ERRATA-2026-11-25.md` | `9a92d647c56db6b58c59a22a740462d48cdb02d5734a6422e7c2ed80d57debae` |
+diff --git a/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json b/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json
+index bf9328cc57..89598b19fc 100644
+--- a/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json
++++ b/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json
+@@ -25,21 +25,21 @@
+     {
+       "id": "R2",
+       "path": "docs/product/PRODUCT_SPEC.md",
+-      "sha256": "1fcd65e4d1b8a04827a30799403a3200fddef40e0a05233a8ff6bb41041fe9fb",
++      "sha256": "a25d4b1dab97a127ae98832741ccdb1a1a1de56e40a19b3b8f9215147604f935",
+       "expected_by_brief_v2": "34bd6adf9b2470617b2b06a28718eac0a449432e771cd4138cc54f79e86957a2",
+       "match": false
+     },
+     {
+       "id": "R3",
+       "path": "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
+-      "sha256": "1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9",
++      "sha256": "daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2",
+       "expected_by_brief_v2": "5d5cc38b321122a88fe48114a43cd90746714522386263fa872e7c3e145185d3",
+       "match": false
+     },
+     {
+       "id": "R4",
+       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
+-      "sha256": "7cb012e534150b9593083ea6456b684537abbbea222574c414754809b10bdb03",
++      "sha256": "f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657",
+       "expected_by_brief_v2": "af1b87eb724b477db0b87cd6c159dd40190887514761581ed2f51d4ae40b26a4",
+       "match": false
+     },
+@@ -2340,7 +2340,7 @@
+       "row_or_control": "BP-INVITATION-ISSUE-001",
+       "group": "list_A",
+       "criterion": "AC-005",
+-      "register_current": "PENDING",
++      "register_current": "APPLIES",
+       "first_record": "APPLIES",
+       "first_record_disposition": "APPLICABLE",
+       "k14": "APPLIES",
+@@ -2436,7 +2436,7 @@
+       "row_or_control": "BP-ACADEMIC-LEVEL-001",
+       "group": "list_A",
+       "criterion": "AC-005",
+-      "register_current": "PENDING",
++      "register_current": "APPLIES",
+       "first_record": "APPLIES",
+       "first_record_disposition": "APPLICABLE",
+       "k14": "APPLIES",
+@@ -2448,7 +2448,7 @@
+       "row_or_control": "BP-ACADEMIC-LEVEL-001",
+       "group": "list_A",
+       "criterion": "AC-006",
+-      "register_current": "PENDING",
++      "register_current": "APPLIES",
+       "first_record": "APPLIES",
+       "first_record_disposition": "APPLICABLE",
+       "k14": "APPLIES",
+diff --git a/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md b/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md
+index 8da2001313..a85481bb91 100644
+--- a/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md
++++ b/docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md
+@@ -7,9 +7,9 @@ Records compared: first record FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT.json
+ ## 0. Inputs and digests
+ 
+ - R1 docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md sha256 13083608e88536ef6215a465401a6d8e87776095a6f16d914d023b5b87bbf786 (DIFFERS from brief v2)
+-- R2 docs/product/PRODUCT_SPEC.md sha256 1fcd65e4d1b8a04827a30799403a3200fddef40e0a05233a8ff6bb41041fe9fb (DIFFERS from brief v2)
+-- R3 docs/product/PRODUCT_REQUIREMENT_REGISTER.csv sha256 1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9 (DIFFERS from brief v2)
+-- R4 docs/architecture/BLUEPRINT_RECONCILIATION.json sha256 7cb012e534150b9593083ea6456b684537abbbea222574c414754809b10bdb03 (DIFFERS from brief v2)
++- R2 docs/product/PRODUCT_SPEC.md sha256 a25d4b1dab97a127ae98832741ccdb1a1a1de56e40a19b3b8f9215147604f935 (DIFFERS from brief v2)
++- R3 docs/product/PRODUCT_REQUIREMENT_REGISTER.csv sha256 daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2 (DIFFERS from brief v2)
++- R4 docs/architecture/BLUEPRINT_RECONCILIATION.json sha256 f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657 (DIFFERS from brief v2)
+ - R5 docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md sha256 3b2d97ff89d3b38acb46936ad92ddf0fdeb22eb6e7317b5c285c2ca6faaf9b95 (matches brief v2)
+ - R6 docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_V2.md @ 1033ef052 sha256 a459a9191302245ce7b81d828151d0a1c174f5cb80a381a0e9c218438817233d
+ 
+@@ -19,6 +19,7 @@ Rows: list A 46. Verdicts agreed 22, disagreed 24. Reconciled list A: ACCEPT 10,
+ Conditional and added rows with a first-record verdict: 6. K14-only rows (no first verdict): 5.
+ Controls: 29 in subject. First-record verdict fields present: 0 (controls carry a note, not a verdict). NOT_COMPARABLE: 27. Not in the first record (F02): 2.
+ Register PENDING cells in subject: 346. AGREE: 220. DISAGREE: 78. K14 only (first record did not propose): 48. Reconciled APPLIES (agreed): 194. Reconciled N/A, receipt not issued (agreed): 26. Reconciled PENDING: 126.
++Of these, settled APPLIES since the brief by a signed owner receipt (docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md): 3 (BP-ACADEMIC-LEVEL-001/AC-005, BP-ACADEMIC-LEVEL-001/AC-006, BP-INVITATION-ISSUE-001/AC-005).
+ Outside the PENDING universe (register already APPLIES): 18 cells. Rows the K14 record created, K14 only: 39 cells (26 now in the register, 13 not in the register).
+ Brief section 10 reproduced: narrow 72, wide 288, wide with C5 311.
+ 
+diff --git a/docs/product/release-profiles/k14-tools/reconcile.py b/docs/product/release-profiles/k14-tools/reconcile.py
+index fabb699e42..1b8863721f 100644
+--- a/docs/product/release-profiles/k14-tools/reconcile.py
++++ b/docs/product/release-profiles/k14-tools/reconcile.py
+@@ -61,6 +61,30 @@ REG_COL = {ac: "BP_GLOBAL_" + ac.replace("-", "_") for ac in ACS}
+ 
+ NOT_IN_REGISTER = "NOT IN REGISTER"
+ 
++# Subject cells the owner settled APPLIES after the brief, each by a named signed
++# owner receipt (STRUCT-GLOBAL-AC-PENDING, OWNER-ONLY). They stay in the brief's
++# subject with their reconciled value; register_current shows the register.
++# Fail-closed: the receipt must read ACCEPTED BY THE OWNER and the register APPLIES.
++OWNER_CELLS_RECEIPT = "docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md"
++OWNER_SETTLED = {
++    ("BP-INVITATION-ISSUE-001", "AC-005"): OWNER_CELLS_RECEIPT,
++    ("BP-ACADEMIC-LEVEL-001", "AC-005"): OWNER_CELLS_RECEIPT,
++    ("BP-ACADEMIC-LEVEL-001", "AC-006"): OWNER_CELLS_RECEIPT,
++}
++
++
++def brief_pending(reg, rid, ac):
++    """True for a register PENDING cell, or a subject cell a signed owner receipt settled."""
++    value = reg[rid].get(REG_COL[ac])
++    receipt = OWNER_SETTLED.get((rid, ac))
++    if receipt is None:
++        return value == "PENDING"
++    status = next((line for line in (ROOT / receipt).read_text(encoding="utf-8").splitlines()
++                   if line.startswith("Status: ")), "")
++    assert status.startswith("Status: ACCEPTED BY THE OWNER "), f"{receipt} is not accepted by the owner: {status!r}"
++    assert value == "APPLIES", f"{rid}/{ac}: owner-settled cell reads {value!r} in the register"
++    return True
++
+ 
+ def register_label(rid, reg):
+     return "(register)" if rid in reg else "(not in register)"
+@@ -191,7 +215,7 @@ def build():
+         if rid not in reg:
+             continue
+         for ac in ACS:
+-            if reg[rid].get(REG_COL[ac]) == "PENDING":
++            if brief_pending(reg, rid, ac):
+                 universe.append((rid, ac))
+     assert len(universe) == 346, len(universe)
+ 
+@@ -219,7 +243,7 @@ def build():
+         r1v = norm_r1(r1e) if r1e else None
+         k1 = k14_value(rid, ac)
+         entry = {"row_or_control": rid, "group": group_of(rid), "criterion": ac,
+-                 "register_current": "PENDING", "first_record": r1v,
++                 "register_current": reg[rid][REG_COL[ac]], "first_record": r1v,
+                  "first_record_disposition": r1e["disposition"] if r1e else None,
+                  "k14": k1}
+         if r1v is None and k1 is None:
+@@ -251,7 +275,7 @@ def build():
+         if rid not in reg:
+             continue
+         for ac in ACS:
+-            if reg[rid].get(REG_COL[ac]) == "PENDING":
++            if brief_pending(reg, rid, ac):
+                 continue
+             r1e = r1_entry(rid, ac)
+             if r1e is None:
+@@ -376,11 +400,11 @@ def build():
+     }
+ 
+     # Section 10 of the brief, recomputed here (N/A-free narrow/wide/wide+C5 counts).
+-    narrow = sum(1 for rid in list_a for ac in ACS if reg[rid].get(REG_COL[ac]) == "PENDING")
++    narrow = sum(1 for rid in list_a for ac in ACS if brief_pending(reg, rid, ac))
+     c14 = [rid for rid in controls if k14_ctrl[rid]["group"] in ("C1", "C2", "C3", "C4")]
+     c5 = ["BP-EXPORT-001", "BP-EXPORT-DOWNLOAD-001", "BP-FILE-CAPABILITY-CUSTODY-001", "BP-FILE-REVOCATION-BOUNDARY-001"]
+-    wide = narrow + sum(1 for rid in c14 for ac in ACS if reg[rid].get(REG_COL[ac]) == "PENDING")
+-    wide5 = wide + sum(1 for rid in c5 for ac in ACS if reg[rid].get(REG_COL[ac]) == "PENDING")
++    wide = narrow + sum(1 for rid in c14 for ac in ACS if brief_pending(reg, rid, ac))
++    wide5 = wide + sum(1 for rid in c5 for ac in ACS if brief_pending(reg, rid, ac))
+     counts["brief_section_10_reproduced"] = {"narrow": narrow, "wide": wide, "wide_with_C5": wide5}
+ 
+     # Receipt tokens: a token is issuable only if no cell referencing it is in conflict.
+@@ -689,6 +713,8 @@ def render_md(data):
+     w(f"Conditional and added rows with a first-record verdict: {c['conditional_and_added_rows_with_first_verdict']}. K14-only rows (no first verdict): {c['conditional_and_added_rows_k14_only']}.")
+     w(f"Controls: {c['controls_subject']} in subject. First-record verdict fields present: {c['controls_first_verdict_present']} (controls carry a note, not a verdict). NOT_COMPARABLE: {c['controls_NOT_COMPARABLE']}. Not in the first record (F02): {c['controls_not_in_first_record']}.")
+     w(f"Register PENDING cells in subject: {c['register_pending_cells_in_subject']}. AGREE: {c['cells_status'].get('AGREE', 0)}. DISAGREE: {c['cells_status'].get('DISAGREE', 0)}. K14 only (first record did not propose): {c['cells_status'].get('K14_ONLY', 0)}. Reconciled APPLIES (agreed): {c['cells_agree_APPLIES']}. Reconciled N/A, receipt not issued (agreed): {c['cells_agree_NA_receipt_not_issued']}. Reconciled PENDING: {c['cells_reconciled_PENDING']}.")
++    settled = sorted(f"{x['row_or_control']}/{x['criterion']}" for x in data["cells"] if x["register_current"] == "APPLIES")
++    w(f"Of these, settled APPLIES since the brief by a signed owner receipt ({OWNER_CELLS_RECEIPT}): {len(settled)}" + (f" ({', '.join(settled)})." if settled else "."))
+     nr_in, nr_out = split_new_row_cells(data)
+     w(f"Outside the PENDING universe (register already APPLIES): {c['cells_outside_pending_universe']} cells. Rows the K14 record created, K14 only: {c['cells_not_in_register_K14_only']} cells ({nr_in} now in the register, {nr_out} not in the register).")
+     s10 = c["brief_section_10_reproduced"]
+diff --git a/features/feature-21-identity-relationships.md b/features/feature-21-identity-relationships.md
+index 21429f5cf0..c906323a2a 100644
+--- a/features/feature-21-identity-relationships.md
++++ b/features/feature-21-identity-relationships.md
+@@ -156,7 +156,8 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
+ |------|-----------------------|-----------|-----------|
+ | `BP-ACCOUNT-AGE-TRANSITION-001`, `BP-ACCOUNT-CONTACT-001`, `BP-ACCOUNT-MULTITENANT-001`, `BP-ACCOUNT-STATUS-001`, `BP-GUARDIAN-LINK-001`, `BP-PAYER-LINK-001`, `BP-PRINCIPAL-BIND-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+ | `BP-EMERGENCY-CONTACT-LINK-001`, `BP-PICKUP-LINK-001`, `BP-SPONSOR-LINK-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+-| `BP-INVITATION-ACCEPT-001`, `BP-INVITATION-ISSUE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 006..013 | 005 |
++| `BP-INVITATION-ACCEPT-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 006..013 | 005 |
++| `BP-INVITATION-ISSUE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..013 | none |
+ 
+ ---
+ 
+diff --git a/features/feature-24-locale-policy.md b/features/feature-24-locale-policy.md
+index 93d9184233..25eea9123a 100644
+--- a/features/feature-24-locale-policy.md
++++ b/features/feature-24-locale-policy.md
+@@ -93,7 +93,8 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
+ 
+ | Rows | Record kind / profile | `APPLIES` | `PENDING` |
+ |------|-----------------------|-----------|-----------|
+-| `BP-ACADEMIC-LEVEL-001`, `BP-ACADEMIC-SUBJECT-001`, `BP-RIGHTS-ERASE-001`, `BP-RIGHTS-INTAKE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
++| `BP-ACADEMIC-LEVEL-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..013 | none |
++| `BP-ACADEMIC-SUBJECT-001`, `BP-RIGHTS-ERASE-001`, `BP-RIGHTS-INTAKE-001` | ATOMIC_REQUIREMENT / PILOT_TEMPLATE_UNAPPROVED | 001..004, 007..013 | 005..006 |
+ | `BP-SAFEGUARDING-DOMAIN-BOUNDARY-001` | CONTROL_PREREQUISITE / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
+ 
+ ---
+diff --git a/scripts/sign-owner-receipt.py b/scripts/sign-owner-receipt.py
+index 93b1d29aa6..7137354e68 100644
+--- a/scripts/sign-owner-receipt.py
++++ b/scripts/sign-owner-receipt.py
+@@ -193,7 +193,7 @@ ITEMS = {
+     },
+     "PROFILE-R2": {
+         "title": "PROFILE-R2 owner-approval receipt (FIRST_SCHOOL_PORTAL_V1)",
+-        "pins": {PROFILE_R2: "a35339845fd68054ae3053dcae97a27121c92023e821516048b7e8fef04251a6"},
++        "pins": {PROFILE_R2: "95af2c84a32a364a881f1d1eb25f9225b5ad3dd11d91ca5e45f7eead69e4a607"},
+         "blocked": lambda: (profile_r2_stale((ROOT / PROFILE_R2).read_bytes())
+                             + profile_r2_section8((ROOT / PROFILE_R2).read_bytes())),
+         "modes": {

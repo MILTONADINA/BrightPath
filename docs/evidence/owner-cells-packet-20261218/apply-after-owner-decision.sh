@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Apply the three first-school register cells AFTER the owner's signed decision.
+#
+# Engineering runs this, never before the owner has run
+#   python3 scripts/sign-owner-receipt.py OWNER-CELLS-1218 ACCEPT --allowed-signers <path>
+# in the owner's own terminal. It applies cells.patch and runs every check the
+# change needs, stopping at the first failure. It signs nothing, pushes nothing,
+# calls no hosted service and opens no pull request. Run from the repository root.
+#
+# INV-AUTHZ-323: refuses unless the receipt reads "Status: ACCEPTED BY THE OWNER".
+set -u
+
+PACKET=docs/evidence/owner-cells-packet-20261218
+RECEIPT=docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md
+BRIEF_COMMIT=1033ef052
+# docs/architecture/BLUEPRINT_RECONCILIATION.json after the refresh, from the scratch proof.
+LEDGER_SHA256=f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657
+
+stop() { echo "STOP: $1"; exit 1; }
+step() { echo; echo "== $1"; }
+run() {
+  "$@"
+  status=$?
+  [ "$status" -eq 0 ] || stop "'$*' exited $status"
+}
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || stop "not inside a git repository"
+cd "$root" || stop "cannot enter $root"
+
+step "1. the owner's decision"
+status_line=$(grep -m1 '^Status: ' "$RECEIPT" 2>/dev/null)
+case "$status_line" in
+  "Status: ACCEPTED BY THE OWNER "*) echo "$status_line" ;;
+  *) stop "$RECEIPT is not accepted by the owner (${status_line:-no Status line}); nothing applied" ;;
+esac
+
+step "2. a clean tree and the reconciliation's brief commit"
+[ -z "$(git status --porcelain=v1 --untracked-files=all)" ] || stop "the working tree is not clean; nothing applied"
+git cat-file -e "${BRIEF_COMMIT}^{commit}" 2>/dev/null \
+  || stop "commit $BRIEF_COMMIT is missing (shallow clone?): run 'git fetch --unshallow origin' first; nothing applied"
+
+step "3. apply cells.patch and refresh the Blueprint ledger's register pin"
+run git apply --check "$PACKET/cells.patch"
+run git apply "$PACKET/cells.patch"
+# The ledger is one 3.9 MB JSON line, so the patch does not carry it: its single
+# register pin and manifest_id are refreshed by the reviewed helper and the
+# result must be the exact bytes the scratch proof produced.
+run python3 "$PACKET/refresh-register-pin.py" --root .
+ledger=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' \
+  docs/architecture/BLUEPRINT_RECONCILIATION.json) || stop "cannot hash the ledger"
+[ "$ledger" = "$LEDGER_SHA256" ] || stop "ledger is $ledger, expected $LEDGER_SHA256 (the base moved: regenerate the packet)"
+git diff --stat
+
+step "4. reconciliation, Blueprint pins and task catalogue"
+run python3 docs/product/release-profiles/k14-tools/reconcile.py --check
+run python3 scripts/masterpiece/blueprint_reconciliation.py --structure
+run python3 scripts/masterpiece/build_blueprint_task_catalog.py --check
+run python3 -m pytest -q docs/product/release-profiles/k14-tools/test_atomic_register.py
+
+step "5. receipt tests and PROFILE-R2 pins"
+run node --test scripts/sign-owner-receipt.test.mjs
+run node --test scripts/owner-cells-packet.test.mjs
+r2=$(python3 scripts/sign-owner-receipt.py PROFILE-R2 show) || stop "PROFILE-R2 show failed"
+if printf '%s\n' "$r2" | grep -q ' pinned [0-9a-f]\{12\} now '; then
+  printf '%s\n' "$r2" | grep ' pinned '
+  stop "PROFILE-R2 section 5 pins are stale after the patch"
+fi
+echo "PROFILE-R2 pins current (section 8 still holds its signature, by design)"
+
+step "6. backend: the INV-AUTHZ-191 journey (now ADMITTED) and the applicability pins"
+(
+  cd backend || exit 1
+  npx jest src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts \
+    src/identity/identity-FR-005-FR-008.spec.ts src/locale-policy/locale-policy.FR-008.spec.ts \
+    src/locale-policy/locale-policy.AC-005.replay.spec.ts src/locale-policy/locale-policy.AC-006.school-date.spec.ts \
+    src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts \
+    src/release-authority/runtime-operation-admission.helper.spec.ts \
+    src/release-authority/manifest-admission-class.inv-authz-190.spec.ts \
+    src/release-authority/staging-boot-policy.loader.spec.ts || exit 1
+  npx jest -c jest.repo-contract.config.js \
+    src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts \
+    src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts \
+    src/common/full-platform-coverage-register.repo-contract.test.ts
+)
+status=$?
+[ "$status" -eq 0 ] || stop "backend tests exited $status"
+
+step "7. spec traceability"
+run node scripts/check-spec-traceability.mjs
+
+echo
+echo "ALL GREEN: the three cells read APPLIES. Nothing is enabled until a signed manifest names the operations."
+echo "Commit the result on a feature/* branch from dev and open the pull request for review."

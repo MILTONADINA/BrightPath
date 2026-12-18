@@ -19437,7 +19437,14 @@ check the values; any request while offline or any write to browser storage.
 the surface that exists before the owner decides; the release refusal said
 "Check the values", which hid that nothing could be saved.
 
-**Enforced by:** `apps/portal/src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx`.
+The same holds for the portal surface of `BP-INVITATION-ISSUE-001`, the school
+invitation issue and revoke (`apps/portal/src/pages/identity/useInviteStaff.ts`):
+a lost answer is indeterminate and retried only by the user under the same
+intent, a refusal is definitive and rotates the intent, and offline nothing is
+sent, queued, replayed or stored.
+
+**Enforced by:** `apps/portal/src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx`,
+`apps/portal/src/pages/identity/__tests__/BP-INVITATION-ISSUE-001.AC-005.degraded.test.tsx`.
 
 ### INV-AUTHZ-322 — A refused or lost platform invitation issue MUST stop the operator driver visibly
 
@@ -19461,3 +19468,49 @@ has no portal caller); its degraded behavior lives in the operator's driver and
 the server's same-intent replay, and must be proven there.
 
 **Enforced by:** `deploy/selfhost/tests/first-school-onboarding.test.mjs` (gate `[71]` floor).
+
+### INV-AUTHZ-323 — An owner-only register cell MUST change only after the owner's signed receipt, and only by its reviewed patch
+
+**Applies to:** the three first-school cells of
+`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` reserved to the owner by
+STRUCT-GLOBAL-AC-PENDING (`BP-INVITATION-ISSUE-001` AC-005,
+`BP-ACADEMIC-LEVEL-001` AC-005 and AC-006), their receipt
+`docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md` (signing item
+`OWNER-CELLS-1218`) and the packet `docs/evidence/owner-cells-packet-20261218`.
+
+**Normative:** The packet's patch MUST change exactly those three register
+cells from `PENDING` to `APPLIES` and otherwise only the files their rebind
+needs; it MUST NOT write the owner receipt. Its apply script MUST refuse, with
+nothing changed, unless the receipt reads `Status: ACCEPTED BY THE OWNER`, and
+the reconciliation tool MUST keep a settled cell in the brief's subject only
+under that accepted receipt. An agent never runs a signing mode.
+
+**Falsified by:** a patch that changes a fourth cell, a non-cell column or the
+receipt; an apply run that changes any file while the receipt is a draft; a
+reconciliation that counts a settled cell without the accepted receipt.
+
+**Why:** A worker edit of these cells would be a self-issued owner disposition;
+the owner's act must be one signed step, after which engineering work is
+mechanical and checked.
+
+**Enforced by:** `scripts/owner-cells-packet.test.mjs` (gate `[6]` floor), `scripts/sign-owner-receipt.test.mjs` (gate `[6]` floor).
+
+### INV-AUTHZ-324 — Owner-signing fixtures MUST NOT inherit the host's git configuration
+
+**Applies to:** every child process `scripts/sign-owner-receipt.test.mjs`
+starts, including its disposable signing repositories.
+
+**Normative:** Fixtures MUST run with an empty home directory, no system git
+configuration and no `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_PARAMETERS` or
+`GIT_CONFIG_COUNT`/`KEY_*`/`VALUE_*` entries, so a host setting (for example a
+custom `gpg.ssh.program`) can neither fail nor pass a signing check.
+
+**Falsified by:** `git config --list` inside the fixture environment printing
+any entry.
+
+**Why:** In a cloud container whose `~/.gitconfig` set `gpg.ssh.program`, five
+ADR-012 A2 signing tests refused with "custom SSH signing programs are outside
+this reviewed script" while the tool was correct; the outcome depended on the
+machine, not the code.
+
+**Enforced by:** `scripts/sign-owner-receipt.test.mjs` (gate `[6]` floor).

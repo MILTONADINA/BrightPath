@@ -324,6 +324,11 @@ class DriverTests(unittest.TestCase):
             " http://localhost:8080",
             "http://local\thost:8080",
             "http://localhost:8080\x00",
+            # Name shapes macOS resolves to loopback but a client may decode.
+            "http://x%2f.localhost",
+            "http://a;b.localhost",
+            "http://a_b.localhost",
+            "http://-x.localhost",
         ]
         normalized = {
             "http://[::1]:8443": "http://[::1]:8443",
@@ -596,6 +601,10 @@ if __name__ == "__main__":
             "loopback-resolution": (
                 '        raise ValueError("local origin did not resolve exclusively to loopback")',
                 "        pass",
+            ),
+            "name-shape": (
+                "    if not local_ip and not LOCAL_NAME_SHAPE.fullmatch(host):",
+                "    if False:",
             ),
             "plain-text": (
                 "    plain_origin_text(url)\n    parsed",

@@ -11,6 +11,7 @@ import ipaddress
 import json
 import math
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -26,6 +27,9 @@ KILL_MARKER = "ADR012-DEVICE d2-rotate-kill provider rotated; SIGKILL before per
 # Required local staging origin for the phase build defines. No default host:
 # a hard-coded one went stale when a staging stack was retired.
 STAGING_ORIGIN_ENV = "BP_STAGING_ORIGIN"
+# A local origin name: DNS labels only. Percent-escapes, `;`, `_` and the like
+# resolve to loopback on macOS but may decode to another host downstream.
+LOCAL_NAME_SHAPE = re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*")
 
 
 class StagingOriginMissing(Exception):
@@ -130,6 +134,8 @@ def local_origin(url):
         local_ip = False
     if not local_name and not local_ip:
         raise ValueError("only loopback/local .localhost origins are admitted")
+    if not local_ip and not LOCAL_NAME_SHAPE.fullmatch(host):
+        raise ValueError("a local origin name is letters, digits, '-' and '.' only")
     addresses = socket.getaddrinfo(host, _port, type=socket.SOCK_STREAM)
     if not addresses or not all(
         ipaddress.ip_address(a[4][0]).is_loopback for a in addresses

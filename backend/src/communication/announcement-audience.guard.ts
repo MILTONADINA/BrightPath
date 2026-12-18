@@ -2,7 +2,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES, normalizeRole } from '../auth/app-roles';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
-import type { ActorRoleRow } from '../common/organization-scope.helper';
+import {
+  resolveActorRoleRows,
+  rolesEffectiveInOrganization,
+  type ActorRoleRow,
+} from '../common/organization-scope.helper';
 
 /**
  * Server-derived announcement AUDIENCE predicate.
@@ -257,17 +261,15 @@ export async function buildAudienceWhere(
   const now = opts.now ?? new Date();
   // Re-read the roles TENANT-SCOPED rather than trusting anything client-side;
   // an unscoped read would let a role held in another tenant widen the set.
+  // INV-TRUTH-004: the full role set (resolveActorRoleRows never caps it).
+  // INV-TENANCY-002: each role is read with the organization it applies to, so
+  // a role held only in another branch cannot widen this branch's audience.
   const roleRows =
     opts.roleRows ??
-    (await prisma.user_roles.findMany({
-      // INV-TRUTH-004: audience authorization must consider the caller's full
-      // tenant role set; a cap could hide the role that grants parent/student
-      // audience membership and make a short role set look authoritative.
-      where: { user_id: opts.userId, tenant_id: opts.tenantId },
-      select: { role: true },
-      // prisma-scan-allow-unbounded: authorization must consider every role row
-      // held by this one user in this tenant.
-    }));
+    rolesEffectiveInOrganization(
+      await resolveActorRoleRows(prisma, opts.tenantId, opts.userId),
+      opts.organizationId,
+    ).map((role) => ({ role }));
   const allowed = narrowAudiences(
     audiencesForRoles(roleRows.map((r) => r.role)),
     opts.requestedAudience,

@@ -321,6 +321,11 @@ describe('announcement-audience.guard', () => {
         user_id: 'u1',
         tenant_id: 't1',
       });
+      // Each role is read with the organization it applies to (INV-TENANCY-002).
+      expect(p.user_roles.findMany.mock.calls[0][0].select).toEqual({
+        role: true,
+        organization_id: true,
+      });
       const audiences = (where.target_audience as { in: string[] }).in;
       expect(audiences).toEqual([
         AUDIENCE_ALL,
@@ -353,6 +358,27 @@ describe('announcement-audience.guard', () => {
       expect((where.target_audience as { in: string[] }).in).toContain(
         AUDIENCE_PARENTS,
       );
+    });
+
+    it('INV-TENANCY-002: a role held only in another branch never widens this branch', async () => {
+      const p = mockPrisma();
+      p.user_roles.findMany.mockResolvedValue([
+        { role: 'student', organization_id: 'org-A' },
+        { role: 'parent', organization_id: 'org-B' },
+      ]);
+      const where = await buildAudienceWhere(asPrisma(p), {
+        userId: 'u1',
+        tenantId: 't1',
+        isStaff: false,
+        organizationId: 'org-A',
+      });
+      const audiences = (where.target_audience as { in: string[] }).in;
+      expect(audiences).toEqual([
+        AUDIENCE_ALL,
+        AUDIENCE_CLASS,
+        AUDIENCE_STUDENTS,
+      ]);
+      expect(audiences).not.toContain(AUDIENCE_PARENTS);
     });
 
     it('student asking for target_audience=staff gets an EMPTY audience set (widening blocked)', async () => {

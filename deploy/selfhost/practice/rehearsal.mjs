@@ -5,7 +5,7 @@ import { request as httpsRequest } from 'node:https';
 import { spawnSync } from 'node:child_process';
 import { publicationDriver } from './publication-driver.mjs';
 import { practiceFromZero } from './from-zero.mjs';
-import { step14Evidence } from './step14-evidence.mjs';
+import { step14Evidence, STEP14_ACCEPTANCE } from './step14-evidence.mjs';
 
 const project = 'bp-job-p-c4f1';
 const allowedRun = '/Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217';
@@ -43,7 +43,8 @@ export function practiceHeaders(origin, cookie, extra = {}) {
  * school (an independently admitted schema variant only when one was observed).
  * The child trusts exactly the stack's own CA (never TLS-off) and inherits no
  * operator input. Its STEP14 evidence lines are kept; it passes only on exit 0
- * with the PASS verdict line. */
+ * with the PASS verdict line of the exact acceptance scope. FAIL (exit 1) and
+ * NOT_REACHED (exit 2) are refusals with their evidence still printed. */
 export function runFirstSchoolSmoke({ origin, caFile, schemaVariantId, provisioned, session, env, spawn = spawnSync, out = console.log }) {
   // The evidence filter drops any line containing a credential, so a short credential would silently
   // erase legitimate STEP14 lines (onboarding generates 43-character passwords).
@@ -59,7 +60,8 @@ export function runFirstSchoolSmoke({ origin, caFile, schemaVariantId, provision
   });
   const evidence = step14Evidence(result.stdout, [session.email, session.password]);
   for (const line of evidence) out(line);
-  if (result.status !== 0 || !evidence.some(line => line.startsWith('STEP14 verdict PASS ')))
+  const pass = new RegExp(`^STEP14 verdict PASS scope=${STEP14_ACCEPTANCE} gaps=\\d{1,3}$`);
+  if (result.status !== 0 || !evidence.some(line => pass.test(line)))
     throw new Error('FIRST_SCHOOL_SMOKE_REFUSED');
 }
 

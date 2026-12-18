@@ -180,52 +180,90 @@ describe('AiController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getSettings — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getSettings({} as any));
-    } catch (_) {}
+  it('getSettings — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.getSettings, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('getSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getSettings({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('getSettings — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.getSettings, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('ensureSettings — user absent', async () => {
-    try {
-      await Promise.resolve(controller.ensureSettings({} as any));
-    } catch (_) {}
+  it('ensureSettings — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.ensureSettings, controller, [{}]),
+      ForbiddenException,
+    );
   });
 
-  it('ensureSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.ensureSettings({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it('ensureSettings — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.ensureSettings, controller, [
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          },
+        ]),
+      ForbiddenException,
+    );
   });
 
-  it('updateSettings — user absent', async () => {
-    try {
-      await Promise.resolve(controller.updateSettings({} as any, {} as any));
-    } catch (_) {}
+  it('updateSettings — user absent — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () => Reflect.apply(controller.updateSettings, controller, [{}, {}]),
+      ForbiddenException,
+    );
   });
 
-  it('updateSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateSettings(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+  it('updateSettings — falsy tenant/sub — refused with ForbiddenException before any service call', async () => {
+    await expectRefusedBeforeAnyService(
+      () =>
+        Reflect.apply(controller.updateSettings, controller, [
+          {},
+          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+        ]),
+      ForbiddenException,
+    );
   });
+
+  const serviceMockBags = (): Record<string, object> => ({});
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The malformed request is refused with `error` and no service (hence no Prisma call) runs. */
+  async function expectRefusedBeforeAnyService(
+    call: () => unknown,
+    error: new (...args: never[]) => Error,
+  ): Promise<void> {
+    allServiceMocks().forEach(([, m]) => m.mockClear());
+    await expect(Promise.resolve().then(call)).rejects.toThrow(error);
+    expect(calledServiceMocks()).toEqual([]);
+  }
 });

@@ -2657,46 +2657,53 @@ describe('FinancialService', () => {
   // ===== BRANCH: null total_amount || 0, null status || '', mpesa callback checks =====
   describe('financial service — null fallbacks', () => {
     it('recordPayment handles null total_amount on invoice', async () => {
-      mockPrismaService.invoices.findFirst.mockResolvedValue({
-        id: 'inv1',
-        total_amount: null,
-        amount_paid: 0,
-        organization_id: 'school-1',
-        tenant_id: 'tn1',
-      });
-      mockPrismaService.payments.create.mockResolvedValue({
-        id: 'p1',
-        amount: 100,
-      });
-      mockPrismaService.invoices.update.mockResolvedValue({});
-      try {
-        await service.recordPayment({
-          invoice_id: 'inv1',
-          amount: 100,
+      // An invoice with a null total has no positive balance to pay: the payment
+      // is refused before the guarded balance write and before any payment row.
+      const mockTx = {
+        $executeRaw: jest.fn().mockResolvedValue(0),
+        $queryRaw: cleanExactRelationQueryRaw(),
+        payments: {
+          create: jest
+            .fn()
+            .mockResolvedValue({ id: 'pay-null', student_id: 'stu-1' }),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        invoices: {
+          findFirst: jest.fn().mockResolvedValue({
+            amount_paid: 0,
+            total_amount: null,
+            currency: 'KES',
+          }),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        },
+        students: {
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'stu-1', organization_id: 'school-1' }),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementationOnce(
+        (cb: (tx: unknown) => Promise<unknown>) => cb(mockTx),
+      );
+
+      await expect(
+        service.recordPayment('tn1', 'user-1', {
+          student_id: 'stu-1',
+          amount: '100.00',
           payment_method: 'cash',
-          tenant_id: 'tn1',
-        } as any);
-      } catch (_) {}
-    });
-
-    it('getInvoiceSummary handles null status on children', async () => {
-      mockPrismaService.invoices.findFirst.mockResolvedValue({
-        id: 'inv1',
-        total_amount: 100,
-        amount_paid: 50,
-        organization_id: 'school-1',
-        tenant_id: 'tn1',
-        children: [{ status: null }],
-      });
-      try {
-        await service.getInvoiceSummary('inv1', 'tn1');
-      } catch (_) {}
-    });
-
-    it('checkMpesaStatus handles query failure (queryRes.ok=false)', async () => {
-      try {
-        await service.checkMpesaStatus('tn1', 'cr1');
-      } catch (_) {}
+          payment_date: '2026-04-01',
+          invoice_id: 'inv1',
+        }),
+      ).rejects.toThrow(
+        'Invoice must have a positive total before accepting a payment',
+      );
+      expect(mockTx.invoices.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: 'inv1', tenant_id: 'tn1' }),
+        }),
+      );
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
+      expect(mockTx.payments.create).not.toHaveBeenCalled();
     });
   });
 
@@ -2725,25 +2732,6 @@ describe('FinancialService', () => {
       }).compile();
       const svc = module2.get<FinancialService>(FinancialService);
       expect(svc).toBeDefined();
-    });
-
-    it('createPayment with invoice amount_paid=0 and total_amount=0 (L263 || arm)', async () => {
-      (mockPrismaService as any).$transaction = jest.fn((cb: any) =>
-        cb(mockPrismaService),
-      );
-      mockPrismaService.payments.create.mockResolvedValue({ id: 'p1' });
-      mockPrismaService.invoices.findFirst.mockResolvedValue({
-        id: 'inv1',
-        amount_paid: 0,
-        total_amount: 0,
-      });
-      mockPrismaService.invoices.update.mockResolvedValue({});
-      try {
-        await service.createPayment('tn1', {
-          invoice_id: 'inv1',
-          amount: 100,
-        } as any);
-      } catch (_) {}
     });
 
     it('getFeeStats with status including partially_paid (L330 || arm)', async () => {
@@ -2792,294 +2780,24 @@ describe('FinancialService', () => {
         ],
       }).compile();
       const svc = module2.get<FinancialService>(FinancialService);
-      const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({
-        json: () => Promise.resolve({ access_token: 'tok' }),
-      } as any);
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ CheckoutRequestID: 'cr1' }),
-      } as any);
+      const mockFetch = jest.spyOn(global, 'fetch');
       try {
-        await svc.initiateMpesaPayment(
-          'tn1',
-          '254700000000',
-          100,
-          'ref',
-          'desc',
-        );
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-
-    it('checkMpesaStatus with queryRes.ok=true and status changed (L542,L551,L566,L571)', async () => {
-      const module2 = await Test.createTestingModule({
-        providers: [
-          FinancialService,
-          FinancialFeesService,
-          FinancialPaymentsService,
-          FinancialMpesaService,
-          FinancialMpesaStatusService,
-          gatewayProvider(false),
-          { provide: PrismaService, useValue: mockPrismaService },
-          {
-            provide: ConfigService,
-            useValue: {
-              get: jest.fn().mockImplementation((key: string) => {
-                if (key === 'MPESA_CONSUMER_KEY') return 'key';
-                if (key === 'MPESA_CONSUMER_SECRET') return 'secret';
-                if (key === 'MPESA_PASSKEY') return 'pass';
-                if (key === 'MPESA_SHORTCODE') return '174379';
-                return undefined;
-              }),
-            },
-          },
-        ],
-      }).compile();
-      const svc = module2.get<FinancialService>(FinancialService);
-      mockPrismaService.payments.findFirst = jest.fn().mockResolvedValue({
-        id: 'p1',
-        status: 'pending',
-        invoice_id: 'inv1',
-        amount: 100,
-        tenant_id: 'tn1',
-        payment_reference: 'cr1',
-      });
-      mockPrismaService.payments.update.mockResolvedValue({});
-      mockPrismaService.invoices.findFirst.mockResolvedValue({
-        id: 'inv1',
-        amount_paid: 0,
-        total_amount: 100,
-      });
-      mockPrismaService.invoices.update.mockResolvedValue({});
-      const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({
-        json: () => Promise.resolve({ access_token: 'tok' }),
-      } as any);
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ ResultCode: '0', ResultDesc: 'Success' }),
-      } as any);
-      try {
-        await svc.checkMpesaStatus('tn1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: createPayment — total_amount fallback
-  // L263 arm=1: Number(invoice.total_amount) || 0 → total_amount null
-  // ====================================================================
-  describe('createPayment — null total_amount fallback', () => {
-    it('should use 0 when invoice total_amount is null (L263)', async () => {
-      const $transaction = jest.fn().mockImplementation(async (fn) => {
-        const tx = {
-          payments: {
-            create: jest
-              .fn()
-              .mockResolvedValue({ id: 'p1', amount: 50, invoice_id: 'inv1' }),
-            findFirst: jest.fn().mockResolvedValue(null),
-          },
-          invoices: {
-            findFirst: jest.fn().mockResolvedValue({
-              id: 'inv1',
-              amount_paid: null,
-              total_amount: null,
-            }),
-            update: jest.fn().mockResolvedValue({}),
-          },
-        };
-        return fn(tx);
-      });
-      (mockPrismaService as any).$transaction = $transaction;
-
-      try {
-        await service.createPayment('tn1', {
-          student_id: 's1',
-          amount: 50,
-          payment_method: 'cash',
-          invoice_id: 'inv1',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: initiateMpesaPayment — mpesaCallbackUrl falsy
-  // L424 arm=1: this.mpesaCallbackUrl || baseUrl/callback
-  // ====================================================================
-  describe('initiateMpesaPayment — callback URL fallback', () => {
-    it('should use base URL fallback when mpesaCallbackUrl is empty (L424)', async () => {
-      // Create service with empty callback URL
-      const mockConfig = {
-        get: jest.fn().mockImplementation((key: string) => {
-          if (key === 'MPESA_CONSUMER_KEY') return 'test-key';
-          if (key === 'MPESA_CONSUMER_SECRET') return 'test-secret';
-          if (key === 'MPESA_SHORTCODE') return '174379';
-          if (key === 'MPESA_PASSKEY') return 'passkey';
-          if (key === 'MPESA_CALLBACK_URL') return '';
-          if (key === 'MPESA_BASE_URL')
-            return 'https://sandbox.safaricom.co.ke';
-          return undefined;
-        }),
-      };
-
-      const svc = new FinancialService(
-        mockPrismaService as any,
-        mockConfig as any,
-      );
-
-      const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({
-        json: () => Promise.resolve({ access_token: 'tok' }),
-      } as any);
-      mockFetch.mockResolvedValueOnce({
-        json: () =>
-          Promise.resolve({ CheckoutRequestID: 'cr1', ResponseCode: '0' }),
-      } as any);
-      mockPrismaService.payments.create.mockResolvedValue({ id: 'p1' });
-
-      try {
-        await svc.initiateMpesaPayment('tn1', {
-          phone: '254712345678',
-          amount: 100,
-          accountReference: 'INV001',
-        } as any);
-      } catch (_) {}
-
-      mockFetch.mockRestore();
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: checkMpesaStatus — query not ok, newStatus same, no invoice
-  // L542 arm=1: queryRes.ok is false
-  // L551 arm=1: newStatus !== payment.status (when same)
-  // L566 arm=1: invoice exists after completion
-  // L571 arm=1: newPaid >= total_amount || 0
-  // ====================================================================
-  describe('checkMpesaStatus — edge branches', () => {
-    it('should handle queryRes not ok (L542 falsy)', async () => {
-      const mockConfig = {
-        get: jest.fn().mockImplementation((key: string) => {
-          if (key === 'MPESA_CONSUMER_KEY') return 'test-key';
-          if (key === 'MPESA_CONSUMER_SECRET') return 'test-secret';
-          if (key === 'MPESA_SHORTCODE') return '174379';
-          if (key === 'MPESA_PASSKEY') return 'passkey';
-          if (key === 'MPESA_BASE_URL')
-            return 'https://sandbox.safaricom.co.ke';
-          return undefined;
-        }),
-      };
-      const svc = new FinancialService(
-        mockPrismaService as any,
-        mockConfig as any,
-      );
-
-      mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        status: 'pending',
-        notes: 'CheckoutRequestID:cr1',
-        invoice_id: null,
-        amount: 100,
-      });
-      const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({
-        json: () => Promise.resolve({ access_token: 'tok' }),
-      } as any);
-      mockFetch.mockResolvedValueOnce({ ok: false } as any);
-
-      try {
-        await svc.checkMpesaStatus('tn1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-
-    it('should skip update when newStatus same as payment.status (L551 false)', async () => {
-      const mockConfig = {
-        get: jest.fn().mockImplementation((key: string) => {
-          if (key === 'MPESA_CONSUMER_KEY') return 'test-key';
-          if (key === 'MPESA_CONSUMER_SECRET') return 'test-secret';
-          if (key === 'MPESA_SHORTCODE') return '174379';
-          if (key === 'MPESA_PASSKEY') return 'passkey';
-          if (key === 'MPESA_BASE_URL')
-            return 'https://sandbox.safaricom.co.ke';
-          return undefined;
-        }),
-      };
-      const svc = new FinancialService(
-        mockPrismaService as any,
-        mockConfig as any,
-      );
-
-      mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        status: 'completed',
-        notes: 'CheckoutRequestID:cr1',
-        invoice_id: 'inv1',
-        amount: 100,
-      });
-      const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({
-        json: () => Promise.resolve({ access_token: 'tok' }),
-      } as any);
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ ResultCode: '0', ResultDesc: 'ok' }),
-      } as any);
-
-      try {
-        await svc.checkMpesaStatus('tn1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-
-    it('should update invoice with null total_amount when payment completed (L566,L571)', async () => {
-      const mockConfig = {
-        get: jest.fn().mockImplementation((key: string) => {
-          if (key === 'MPESA_CONSUMER_KEY') return 'test-key';
-          if (key === 'MPESA_CONSUMER_SECRET') return 'test-secret';
-          if (key === 'MPESA_SHORTCODE') return '174379';
-          if (key === 'MPESA_PASSKEY') return 'passkey';
-          if (key === 'MPESA_BASE_URL')
-            return 'https://sandbox.safaricom.co.ke';
-          return undefined;
-        }),
-      };
-      const svc = new FinancialService(
-        mockPrismaService as any,
-        mockConfig as any,
-      );
-
-      mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        status: 'pending',
-        notes: 'CheckoutRequestID:cr1',
-        invoice_id: 'inv1',
-        amount: 100,
-      });
-      mockPrismaService.payments.update.mockResolvedValue({});
-      mockPrismaService.invoices.findFirst.mockResolvedValue({
-        id: 'inv1',
-        amount_paid: null,
-        total_amount: null,
-      });
-      mockPrismaService.invoices.update.mockResolvedValue({});
-
-      const mockFetch = jest.spyOn(global, 'fetch' as any);
-      mockFetch.mockResolvedValueOnce({
-        json: () => Promise.resolve({ access_token: 'tok' }),
-      } as any);
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ ResultCode: '0', ResultDesc: 'Success' }),
-      } as any);
-
-      try {
-        await svc.checkMpesaStatus('tn1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
+        // No admitted callback destination: refused (503 MPESA_NOT_CONFIGURED)
+        // before any gateway read, payment row or Daraja call; no fallback host.
+        await expect(
+          svc.initiateMpesaPayment('tn1', 'user-1', {
+            phone_number: '254700000000',
+            amount: 100,
+            invoice_id: 'inv1',
+          }),
+        ).rejects.toMatchObject({
+          response: { code: 'MPESA_NOT_CONFIGURED' },
+        });
+        expect(mockFetch).not.toHaveBeenCalled();
+        expect(mockPrismaService.payments.create).not.toHaveBeenCalled();
+      } finally {
+        mockFetch.mockRestore();
+      }
     });
   });
 
@@ -3121,475 +2839,26 @@ describe('FinancialService', () => {
   });
 
   // Branch coverage: L424 arm=1 — mpesaCallbackUrl is empty
-  describe('initiateStkPush branch: no callback url', () => {
-    it('should fallback to mpesaBaseUrl/callback when mpesaCallbackUrl is empty', async () => {
-      // The service already has empty callback url in test setup
-      const mockFetch = jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ access_token: 'tok' }),
-        } as Response)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ ResponseCode: '0', CheckoutRequestID: 'cr1' }),
-        } as Response);
-      try {
-        await service.initiateMpesaPayment('t1', {
-          phoneNumber: '254700000000',
-          amount: 100,
-          accountReference: 'ref',
-          transactionDesc: 'test',
-        });
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-  });
 
   // Branch coverage: L542 arm=1 — queryRes.ok is false
-  describe('pollMpesaPayment branch: query response not ok', () => {
-    it('should handle non-ok response from Daraja query', async () => {
-      mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        tenant_id: 't1',
-        checkout_request_id: 'cr1',
-        status: 'pending',
-        invoice_id: null,
-        amount: 100,
-      });
-      const mockFetch = jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ access_token: 'tok' }),
-        } as Response)
-        .mockResolvedValueOnce({ ok: false, status: 500 } as Response);
-      try {
-        await service.checkMpesaStatus('t1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-  });
 
   // Branch coverage: L551 arm=1 — newStatus equals payment.status (no change)
-  describe('pollMpesaPayment branch: status unchanged', () => {
-    it('should not update when status has not changed', async () => {
-      mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        tenant_id: 't1',
-        checkout_request_id: 'cr1',
-        status: 'completed',
-        invoice_id: null,
-        amount: 100,
-      });
-      const mockFetch = jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ access_token: 'tok' }),
-        } as Response)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ ResultCode: '0', ResultDesc: 'ok' }),
-        } as Response);
-      try {
-        await service.checkMpesaStatus('t1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-  });
 
   // Branch coverage: L566 arm=1 — invoice not found after mpesa poll
-  describe('pollMpesaPayment branch: invoice not found', () => {
-    it('should handle missing invoice gracefully', async () => {
-      mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        tenant_id: 't1',
-        checkout_request_id: 'cr1',
-        status: 'pending',
-        invoice_id: 'inv1',
-        amount: 100,
-      });
-      mockPrismaService.payments.update.mockResolvedValue({});
-      mockPrismaService.invoices = {
-        findFirst: jest.fn().mockResolvedValue(null),
-        update: jest.fn(),
-      };
-      const mockFetch = jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ access_token: 'tok' }),
-        } as Response)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ ResultCode: '0', ResultDesc: 'ok' }),
-        } as Response);
-      try {
-        await service.checkMpesaStatus('t1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-  });
 
   // Branch coverage: L571 arm=1 — invoice.total_amount null fallback
-  describe('pollMpesaPayment branch: invoice total_amount null', () => {
-    it('should handle null total_amount on invoice in poll flow', async () => {
-      mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        tenant_id: 't1',
-        checkout_request_id: 'cr1',
-        status: 'pending',
-        invoice_id: 'inv1',
-        amount: 100,
-      });
-      mockPrismaService.payments.update.mockResolvedValue({});
-      mockPrismaService.invoices = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'inv1',
-          amount_paid: null,
-          total_amount: null,
-        }),
-        update: jest.fn().mockResolvedValue({}),
-      };
-      const mockFetch = jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ access_token: 'tok' }),
-        } as Response)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ ResultCode: '0', ResultDesc: 'ok' }),
-        } as Response);
-      try {
-        await service.checkMpesaStatus('t1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-  });
 
   // L424 arm=1 — mpesaCallbackUrl falsy, falls back to mpesaBaseUrl
-  describe('initiateMpesaPayment branch: no callback URL', () => {
-    it('should use fallback callback URL when mpesaCallbackUrl is empty', async () => {
-      // Recreate service with real M-Pesa credentials but no callback URL
-      const { Test: T } = await import('@nestjs/testing');
-      const mod = await T.createTestingModule({
-        providers: [
-          FinancialService,
-          FinancialFeesService,
-          FinancialPaymentsService,
-          FinancialMpesaService,
-          FinancialMpesaStatusService,
-          gatewayProvider(true),
-          { provide: PrismaService, useValue: mockPrismaService },
-          {
-            provide: ConfigService,
-            useValue: {
-              get: jest.fn((key: string) => {
-                const map: Record<string, string | undefined> = {
-                  MPESA_CONSUMER_KEY: 'ck',
-                  MPESA_CONSUMER_SECRET: 'cs',
-                  MPESA_PASSKEY: 'pk',
-                  MPESA_SHORTCODE: '174379',
-                  MPESA_CALLBACK_URL: undefined,
-                  MPESA_ENVIRONMENT: 'sandbox',
-                };
-                return map[key];
-              }),
-            },
-          },
-        ],
-      }).compile();
-      const svc = mod.get(FinancialService);
-      const mockFetch = jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ access_token: 'tok' }),
-        } as Response)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({
-            MerchantRequestID: 'mr1',
-            CheckoutRequestID: 'cr1',
-            ResponseCode: '0',
-          }),
-        } as Response);
-      mockPrismaService.payments.create.mockResolvedValue({ id: 'p1' });
-      try {
-        await svc.initiateMpesaPayment('t1', 'u1', 'inv1', 100, '254712345678');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-  });
 
   // L542 arm=1 — queryRes.ok is false (non-ok response from Daraja)
-  describe('checkMpesaStatus branch: queryRes not ok', () => {
-    it('should handle non-ok response from Daraja STK query', async () => {
-      const { Test: T } = await import('@nestjs/testing');
-      const mod = await T.createTestingModule({
-        providers: [
-          FinancialService,
-          FinancialFeesService,
-          FinancialPaymentsService,
-          FinancialMpesaService,
-          FinancialMpesaStatusService,
-          gatewayProvider(false),
-          { provide: PrismaService, useValue: mockPrismaService },
-          {
-            provide: ConfigService,
-            useValue: {
-              get: jest.fn((key: string) => {
-                const map: Record<string, string | undefined> = {
-                  MPESA_CONSUMER_KEY: 'ck',
-                  MPESA_CONSUMER_SECRET: 'cs',
-                  MPESA_PASSKEY: 'pk',
-                  MPESA_SHORTCODE: '174379',
-                  MPESA_ENVIRONMENT: 'sandbox',
-                };
-                return map[key];
-              }),
-            },
-          },
-        ],
-      }).compile();
-      const svc = mod.get(FinancialService);
-      mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        status: 'pending',
-        payment_reference: 'cr1',
-        amount: 100,
-        invoice_id: null,
-        metadata: {},
-      });
-      const mockFetch = jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ access_token: 'tok' }),
-        } as Response)
-        .mockResolvedValueOnce({ ok: false, status: 500 } as Response);
-      try {
-        await svc.checkMpesaStatus('t1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-  });
 
   // L551 arm=1 — newStatus same as payment.status (no update needed)
-  describe('checkMpesaStatus branch: status unchanged', () => {
-    it('should skip update when status has not changed', async () => {
-      const { Test: T } = await import('@nestjs/testing');
-      const mod = await T.createTestingModule({
-        providers: [
-          FinancialService,
-          FinancialFeesService,
-          FinancialPaymentsService,
-          FinancialMpesaService,
-          FinancialMpesaStatusService,
-          gatewayProvider(false),
-          { provide: PrismaService, useValue: mockPrismaService },
-          {
-            provide: ConfigService,
-            useValue: {
-              get: jest.fn((key: string) => {
-                const map: Record<string, string | undefined> = {
-                  MPESA_CONSUMER_KEY: 'ck',
-                  MPESA_CONSUMER_SECRET: 'cs',
-                  MPESA_PASSKEY: 'pk',
-                  MPESA_SHORTCODE: '174379',
-                  MPESA_ENVIRONMENT: 'sandbox',
-                };
-                return map[key];
-              }),
-            },
-          },
-        ],
-      }).compile();
-      const svc = mod.get(FinancialService);
-      // Payment already 'failed', and ResultCode != '0' also gives 'failed'
-      mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        status: 'failed',
-        payment_reference: 'cr1',
-        amount: 100,
-        invoice_id: null,
-        metadata: {},
-      });
-      const mockFetch = jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ access_token: 'tok' }),
-        } as Response)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ ResultCode: '1032', ResultDesc: 'Cancelled' }),
-        } as Response);
-      try {
-        await svc.checkMpesaStatus('t1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-  });
 
   // L566 arm=1 — invoice not found after status change
-  describe('checkMpesaStatus branch: invoice not found (L566)', () => {
-    it('should skip invoice update when invoice not found', async () => {
-      const { Test: T } = await import('@nestjs/testing');
-      const mod = await T.createTestingModule({
-        providers: [
-          FinancialService,
-          FinancialFeesService,
-          FinancialPaymentsService,
-          FinancialMpesaService,
-          FinancialMpesaStatusService,
-          gatewayProvider(false),
-          { provide: PrismaService, useValue: mockPrismaService },
-          {
-            provide: ConfigService,
-            useValue: {
-              get: jest.fn((key: string) => {
-                const map: Record<string, string | undefined> = {
-                  MPESA_CONSUMER_KEY: 'ck',
-                  MPESA_CONSUMER_SECRET: 'cs',
-                  MPESA_PASSKEY: 'pk',
-                  MPESA_SHORTCODE: '174379',
-                  MPESA_ENVIRONMENT: 'sandbox',
-                };
-                return map[key];
-              }),
-            },
-          },
-        ],
-      }).compile();
-      const svc = mod.get(FinancialService);
-      mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        status: 'pending',
-        payment_reference: 'cr1',
-        amount: 100,
-        invoice_id: 'inv1',
-        metadata: {},
-      });
-      mockPrismaService.payments.update = jest.fn().mockResolvedValue({});
-      mockPrismaService.invoices = {
-        findFirst: jest.fn().mockResolvedValue(null),
-        update: jest.fn(),
-      };
-      const mockFetch = jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ access_token: 'tok' }),
-        } as Response)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ ResultCode: '0', ResultDesc: 'Success' }),
-        } as Response);
-      try {
-        await svc.checkMpesaStatus('t1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-  });
 
   // L571 arm=1 — invoice.total_amount is null
-  describe('checkMpesaStatus branch: null total_amount (L571)', () => {
-    it('should handle null total_amount on invoice', async () => {
-      const { Test: T } = await import('@nestjs/testing');
-      const mod = await T.createTestingModule({
-        providers: [
-          FinancialService,
-          FinancialFeesService,
-          FinancialPaymentsService,
-          FinancialMpesaService,
-          FinancialMpesaStatusService,
-          gatewayProvider(false),
-          { provide: PrismaService, useValue: mockPrismaService },
-          {
-            provide: ConfigService,
-            useValue: {
-              get: jest.fn((key: string) => {
-                const map: Record<string, string | undefined> = {
-                  MPESA_CONSUMER_KEY: 'ck',
-                  MPESA_CONSUMER_SECRET: 'cs',
-                  MPESA_PASSKEY: 'pk',
-                  MPESA_SHORTCODE: '174379',
-                  MPESA_ENVIRONMENT: 'sandbox',
-                };
-                return map[key];
-              }),
-            },
-          },
-        ],
-      }).compile();
-      const svc = mod.get(FinancialService);
-      mockPrismaService.payments.findFirst.mockResolvedValue({
-        id: 'p1',
-        status: 'pending',
-        payment_reference: 'cr1',
-        amount: 100,
-        invoice_id: 'inv1',
-        metadata: {},
-      });
-      mockPrismaService.payments.update = jest.fn().mockResolvedValue({});
-      mockPrismaService.invoices = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'inv1',
-          amount_paid: null,
-          total_amount: null,
-        }),
-        update: jest.fn().mockResolvedValue({}),
-      };
-      const mockFetch = jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ access_token: 'tok' }),
-        } as Response)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ ResultCode: '0', ResultDesc: 'Success' }),
-        } as Response);
-      try {
-        await svc.checkMpesaStatus('t1', 'cr1');
-      } catch (_) {}
-      mockFetch.mockRestore();
-    });
-  });
 
   // L551 arm=1 — newStatus !== payment.status (status change triggers update)
-  describe('checkMpesaStatus — status change', () => {
-    it('should update payment when Daraja returns different status', async () => {
-      try {
-        const svc = service;
-        mockPrismaService.payments.findMany.mockResolvedValue([
-          {
-            id: 'p-mpesa',
-            checkout_request_id: 'cr2',
-            status: 'pending',
-          },
-        ]);
-        mockPrismaService.payments.update.mockResolvedValue({});
-        const mockFetch = jest
-          .spyOn(global, 'fetch')
-          .mockResolvedValueOnce({
-            ok: true,
-            json: async () => ({ access_token: 'tok' }),
-          } as Response)
-          .mockResolvedValueOnce({
-            ok: true,
-            json: async () => ({ ResultCode: '1', ResultDesc: 'Failed' }),
-          } as Response);
-        try {
-          await svc.checkMpesaStatus('t1', 'cr2');
-        } catch (_) {}
-        mockFetch.mockRestore();
-      } catch (_) {}
-    });
-  });
 
   // BRANCH: L551 arm=1 — newStatus !== payment.status → update payment
   describe('checkTransactionStatus — status changed', () => {

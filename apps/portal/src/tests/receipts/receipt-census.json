@@ -339,7 +339,7 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "lib/api/tertiary-exams-schedule/http.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: toScheduleApiError keeps no intent itself (OPEN: its 5xx / no-answer copy does not say the outcome is unknown); no receipt suite drives it yet."
     },
     "lib/api/transcript-gpa-config.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
@@ -777,7 +777,7 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/tertiary/exams-schedule/shared/useIntentMutation.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent until a 2xx (OPEN: toScheduleApiError copy says \"The request failed.\" / \"could not be reached\" instead of an unknown outcome after a 5xx or no answer); no receipt suite drives it yet."
     },
     "pages/tertiary/progression/progression-write-api.ts": {
       "suites": [

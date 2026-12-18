@@ -1,7 +1,6 @@
 VERDICT: FIX — all 19 baseline removals are sound and behaviour-preserving, but the alumni organizer-scope predicate added to the event update write has no test that fails when it is removed.
 
-Branch feature/b80-cloud8-ten-partition-4-20261218 @ 487507caa, BASE 3cb2ce2e9d (ancestor: yes). 18 commits, 36 files, +201/-60.
-Verifier: independent cloud worker, 2026-12-18. Product, test, gate and spec files unchanged by this verdict.
+Branch feature/b80-cloud8-ten-partition-4-20261218 @ 487507caa, BASE 3cb2ce2e9d (ancestor: yes); 18 commits, 36 files, +201/-60.
 
 FINDINGS
 1. backend/src/alumni/alumni-events.service.ts:130 — should-fix (BLOCKS ACCEPT). `AND: [eventOrganizerScopeWhere(scope)]` on alumni_events.update
@@ -51,8 +50,7 @@ COMMANDS (exit, last line)
 - `NODE_OPTIONS=--max-old-space-size=11000 ./node_modules/.bin/tsc --noEmit -p tsconfig.json` -> 0 (no output)
 - `node scripts/check-tenancy-invariants.mjs` -> 0, "tenancy invariants: 510 findings (TENANCY-001=504, TENANCY-002=6); 188 current / 188 recorded identities; ... 9269 tenant-scoped calls scanned"
 - `node scripts/check-tenancy-invariants.mjs --selftest` -> 0, "selftest OK: 38 probe and ratchet cases hold"
-- `bash -n scripts/ci-local-gates.sh` -> 0. `node scripts/check-spec-traceability.mjs` -> 0, "PASS"
-- OpenAPI freshness: not run, because no controller or DTO changed.
+- `bash -n scripts/ci-local-gates.sh` -> 0. `node scripts/check-spec-traceability.mjs` -> 0, "PASS". OpenAPI: no controller/DTO changed.
 
 OWN MUTATIONS (cp saved file -> mutate -> jest -> cp back, cmp identical; restored run green)
 - Whole-file revert to BASE, per source file, killed by these specs:

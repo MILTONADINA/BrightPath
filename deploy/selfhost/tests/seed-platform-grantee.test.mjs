@@ -168,6 +168,9 @@ test('full and resume seed paths create the dedicated fixture before exporting i
   assert.match(seedSh, /bootstrap-platform-operator\.js --principal "\$operator_id"/);
   assert.match(custodian, /const user = await api\('\/admin\/users', \{ email: EMAIL, password: PASSWORD, email_confirm: true \}\)/);
   assert.match(custodian, /const SUBJECT = user.id/);
-  assert.match(custodian, /await bootstrap\(\['--provider-subject', SUBJECT/);
+  // The base now builds the argv once (bootstrapArgv) and reuses it for the
+  // first grant and the refused repeat; both calls must carry SUBJECT.
+  assert.match(custodian, /const bootstrapArgv = \['--provider-subject', SUBJECT,/);
+  assert.match(custodian, /const result = await bootstrap\(\[\.\.\.bootstrapArgv\]/);
   console.log('PLATFORM_GRANTEE_SWEEP call_sites=4 seed.sh=seeded_operator_id custodian-stack=SUBJECT operator=E2E_PLATFORM_GRANTEE_ID denied=E2E_PLATFORM_GRANTEE_ID');
 });

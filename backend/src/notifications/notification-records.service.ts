@@ -73,7 +73,7 @@ export class NotificationRecordsService {
       return;
     }
     await this.prisma.notifications.update({
-      where: { id: notificationId },
+      where: { id: notificationId, recipient_id: userId, tenant_id: tenantId },
       data: { status: 'read' },
     });
     this.logger.log(
@@ -161,7 +161,7 @@ export class NotificationRecordsService {
       return;
     }
     await this.prisma.notifications.update({
-      where: { id: notificationId },
+      where: { id: notificationId, recipient_id: userId, tenant_id: tenantId },
       data: { deleted_at: new Date() },
     });
     this.logger.log(`Notification ${notificationId} soft-deleted by ${userId}`);

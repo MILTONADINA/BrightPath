@@ -877,7 +877,7 @@ describe('AlumniService', () => {
       expect(
         mockPrismaService.alumni_event_registrations.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'reg-old' },
+        where: { id: 'reg-old', alumni_events: { tenant_id: 'tenant-1' } },
         data: { attendance_status: 'registered' },
         select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
       });

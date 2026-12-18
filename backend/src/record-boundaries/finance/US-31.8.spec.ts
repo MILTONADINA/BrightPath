@@ -8,7 +8,16 @@
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RecordBoundaryWriteoffController } from './finance-writeoff.controller';
 import { RecordBoundaryStatementReceiptController } from './statement-receipt.controller';
-import { RecordBoundaryStatementCohortController } from './statement-cohort.controller';
+import {
+  RecordBoundaryStatementCohortController,
+  STATEMENT_VIEW_CAPABILITY,
+} from './statement-cohort.controller';
+import { RolesGuard } from '../../auth/roles.guard';
+import { SupabaseGuard } from '../../auth/supabase.guard';
+import {
+  SCHOOL_CAPABILITY_KEY,
+  SchoolCapabilityGuard,
+} from '../../auth/role-grants/school-capability.guard';
 import { RecordBoundaryStatementCohortService } from './statement-cohort.service';
 import * as statementHelper from '../../finance/finance-student-statement.helper';
 import { isWriteoffProfileApproved } from './finance-writeoff-policy.helper';
@@ -173,11 +182,34 @@ describe('US-31.8 write-offs and receipts are denied by default', () => {
     },
   );
 
-  it('the statement page keeps the existing statement read roles', () => {
-    expect(roles(RecordBoundaryStatementCohortController, 'page')).toEqual([
-      'admin',
-      'finance',
-      'bursar',
+  // Row 41 (BP-STATEMENT-VIEW-001), OWNER_DECISIONS_2026-10-07.md:699 (role names are
+  // labels): the page is decided by the current school grant, never by a
+  // role label, so a tenant-wide role row can no longer widen it past a school.
+  it('the statement page is decided by the BP-STATEMENT-VIEW-001 school grant, not a role label', () => {
+    const page = RecordBoundaryStatementCohortController.prototype.page;
+    expect(
+      roles(RecordBoundaryStatementCohortController, 'page'),
+    ).toBeUndefined();
+    expect(Reflect.getMetadata('__guards__', page)).toEqual([
+      SchoolCapabilityGuard,
+    ]);
+    expect(Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, page)).toEqual([
+      STATEMENT_VIEW_CAPABILITY,
+    ]);
+    expect(STATEMENT_VIEW_CAPABILITY).toBe('BP-STATEMENT-VIEW-001');
+    expect(
+      Reflect.getMetadata(
+        '__guards__',
+        RecordBoundaryStatementCohortController,
+      ),
+    ).toEqual([SupabaseGuard]);
+  });
+
+  it('the statement export still fails closed through RolesGuard with no role', () => {
+    const exportHandler =
+      RecordBoundaryStatementCohortController.prototype.export;
+    expect(Reflect.getMetadata('__guards__', exportHandler)).toEqual([
+      RolesGuard,
     ]);
   });
 });

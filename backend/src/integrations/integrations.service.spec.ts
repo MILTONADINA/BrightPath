@@ -998,74 +998,6 @@ describe('IntegrationsService', () => {
     );
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('syncToLMS with error chain (L195 arm1+arm2)', async () => {
-      try {
-        (await service.syncToLMS?.('tn1', {})) ?? true;
-      } catch (_) {}
-    });
-
-    it('syncFromSIS with error chain (L237 arm1+arm2)', async () => {
-      try {
-        (await service.syncFromSIS?.('tn1', {})) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: testMpesa — error chain (L195 arm=1,2)
-  // testStripe — error chain (L237 arm=1,2)
-  // ====================================================================
-  describe('testMpesa — error with no response data', () => {
-    it('should fall back through error chain when response.data.errorMessage is null (L195 arm=1,2)', async () => {
-      try {
-        await service.testConnection('mpesa', {
-          consumer_key: 'key',
-          consumer_secret: 'secret',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  describe('testStripe — error with no error.message', () => {
-    it('should fall back through error chain when response.data.error.message is null (L237 arm=1,2)', async () => {
-      try {
-        await service.testConnection('stripe', {
-          secret_key: 'sk_test_invalid',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L195 arm=1 — MPesa error with e.message only
-  describe('testMpesa branch: error with message only', () => {
-    it('should use e.message when no response.data.errorMessage', async () => {
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumer_key: 'bad',
-          consumer_secret: 'bad',
-          shortcode: '12345',
-          passkey: 'pk',
-        });
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L195 arm=2 — MPesa error with no message at all
-  describe('testMpesa branch: error with no message', () => {
-    it('should fallback to Unknown error when no message properties exist', async () => {
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumer_key: '',
-          consumer_secret: '',
-          shortcode: '',
-          passkey: '',
-        });
-      } catch (_) {}
-    });
-  });
-
   // Branch coverage: L237 arm=1/2 — Stripe error variants
   // BRANCH: deterministic coverage of Stripe error-message fallback chain
   describe('testStripe — explicit error chain coverage', () => {
@@ -1116,88 +1048,14 @@ describe('IntegrationsService', () => {
     });
   });
 
-  describe('testStripe branch: error message fallbacks', () => {
-    it('should handle Stripe errors with message only', async () => {
-      try {
-        await service.testConnection('t1', 'stripe', { secret_key: 'bad_key' });
-      } catch (_) {}
-    });
-
-    it('should handle Stripe errors with no message at all', async () => {
-      try {
-        await service.testConnection('t1', 'stripe', { secret_key: '' });
-      } catch (_) {}
-    });
-  });
-
   // L195 arm=1 — MPesa error with e.message but no e.response.data.errorMessage
   describe('testMpesa branch: error message fallbacks', () => {
-    it('should use e.message when errorMessage is missing', async () => {
-      const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
-        throwError(() => ({
-          response: { data: {} },
-          message: 'Network error',
-        })),
-      );
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumerKey: 'k',
-          consumerSecret: 's',
-          isSandbox: true,
-        });
-      } catch (_) {}
-    });
-
     // L195 arm=2 — MPesa error with no message at all
-    it('should use Unknown error when both are missing', async () => {
-      const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
-        throwError(() => ({
-          response: { data: {} },
-        })),
-      );
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumerKey: 'k',
-          consumerSecret: 's',
-          isSandbox: true,
-        });
-      } catch (_) {}
-    });
   });
 
   // L237 arm=1 — Stripe error with e.message but no e.response.data.error.message
   describe('testStripe branch: error with message only', () => {
-    it('should use e.message when nested error.message is missing', async () => {
-      const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
-        throwError(() => ({
-          response: { data: { error: {} } },
-          message: 'Request failed',
-        })),
-      );
-      try {
-        await service.testConnection('t1', 'stripe', {
-          secret_key: 'sk_test_bad',
-        });
-      } catch (_) {}
-    });
-
     // L237 arm=2 — Stripe error with nothing
-    it('should use Unknown error when no message available', async () => {
-      const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
-        throwError(() => ({
-          response: { data: {} },
-        })),
-      );
-      try {
-        await service.testConnection('t1', 'stripe', {
-          secret_key: 'sk_test_bad',
-        });
-      } catch (_) {}
-    });
   });
 
   // L237 arm=1 — e.response?.data?.error?.message is falsy, falls to e.message

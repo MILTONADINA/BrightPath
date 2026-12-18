@@ -2962,6 +2962,9 @@ node_test_floor 'INV-SEC-067 unzipper extract-to-disk APIs remain unreachable' \
 node_test_floor 'INV-SEC-067 SEC-080/SEC-081 lockfile advisory floors hold (mysql2, domutils)' \
   scripts/dependency-advisory-floors.test.mjs 3
 [ $? -ne 0 ] && fail=1
+node_test_floor 'INV-SEC-067 dev-dependency audit step fails on a planted CRITICAL' \
+  scripts/workspace-dev-audit-gate.test.mjs 6
+[ $? -ne 0 ] && fail=1
 SC_AUDIT_DIR=$(sc_scratch pnpm-audit)
 if [ -z "$SC_AUDIT_DIR" ]; then
   echo "FAIL: could not allocate the pnpm audit report directory."
@@ -2980,6 +2983,30 @@ else
     rm -rf "$SC_AUDIT_DIR"
   fi
 fi
+# BEGIN workspace dev-dependency audit (INV-SEC-067). CI's security-audit job
+# runs `pnpm audit --audit-level=critical` over ALL dependencies; the production
+# audit above cannot see a dev-only CRITICAL (vite 7.3.7 GHSA-p4f5-76q4-ffq7
+# reached CI first). Same checker, same fail-closed scanner-error rules.
+echo "     The full workspace audit (development dependencies included) gates at CRITICAL."
+SC_DEV_AUDIT_DIR=$(sc_scratch pnpm-audit-dev)
+if [ -z "$SC_DEV_AUDIT_DIR" ]; then
+  echo "FAIL: could not allocate the pnpm dev-dependency audit report directory."
+  fail=1
+else
+  pnpm audit --json > "$SC_DEV_AUDIT_DIR/pnpm-audit.json" 2> "$SC_DEV_AUDIT_DIR/pnpm-audit.err"
+  SC_DEV_AUDIT_STATUS=$?
+  node scripts/check-supply-chain-exceptions.mjs \
+    --pnpm-audit "$SC_DEV_AUDIT_DIR/pnpm-audit.json" --audit-status "$SC_DEV_AUDIT_STATUS" --threshold CRITICAL
+  if [ $? -ne 0 ]; then
+    echo "     pnpm audit (all dependencies) exit $SC_DEV_AUDIT_STATUS; last stderr lines:"
+    tail -n 20 "$SC_DEV_AUDIT_DIR/pnpm-audit.err"
+    echo "     Audit report kept for inspection: $SC_DEV_AUDIT_DIR"
+    fail=1
+  else
+    rm -rf "$SC_DEV_AUDIT_DIR"
+  fi
+fi
+# END workspace dev-dependency audit
 
 hr; echo "[78] Security overrides agree between the root and backend manifests (INV-STRUCT-005)."
 echo "     FR-021: package.json pnpm.overrides and backend/package.json overrides"

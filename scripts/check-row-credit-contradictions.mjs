@@ -403,9 +403,25 @@ function collectConsts(toks, match, lang) {
   return consts;
 }
 
+/** A readable, line-free rendering of a title expression's tokens. */
+export function renderSource(toks) {
+  return toks
+    .map((t) => {
+      if (t.t === 'str') return JSON.stringify(t.v);
+      if (t.t === 'tpl')
+        return (
+          '`' +
+          t.parts.map((p, i) => p + (i < t.exprs.length ? '${' + t.exprs[i] + '}' : '')).join('') +
+          '`'
+        );
+      return t.v;
+    })
+    .join(' ');
+}
+
 /**
  * Extracts test titles with their nesting. Each title:
- * {line, title (string|null when UNRESOLVED), open, close, parent}.
+ * {line, title (string|null when UNRESOLVED), source, open, close, parent}.
  */
 export function extractTitles(src, lang) {
   const toks = tokenize(src, lang);
@@ -447,6 +463,7 @@ export function extractTitles(src, lang) {
       line: tok.line,
       call: tok.v,
       title: resolved === UNRESOLVED ? null : resolved,
+      source: renderSource(toks.slice(open + 1, e)),
       open,
       close,
     });
@@ -580,8 +597,8 @@ export function findContradictions(claims, { ruleA = true, ruleB = true } = {}) 
         rule,
         label: c.label,
         keys,
-        crediting: { file: c.file, line: c.line },
-        not_proven: { file: np.file, line: np.line },
+        crediting: { file: c.file, line: c.line, title: c.node.title },
+        not_proven: { file: np.file, line: np.line, title: np.node.title },
       });
     }
   }
@@ -590,34 +607,94 @@ export function findContradictions(claims, { ruleA = true, ruleB = true } = {}) 
 
 // ----------------------------------------------------------------- reviewed
 
+const ENTRY_FIELDS = [
+  'crediting_file',
+  'crediting_title',
+  'not_proven_file',
+  'not_proven_title',
+  'row_label',
+  'row_key',
+  'reason',
+];
+const UNRESOLVED_FIELDS = ['surface', 'file', 'source', 'reason'];
+
+function checkFields(list, fields, what, errors) {
+  list.forEach((e, i) => {
+    for (const f of fields)
+      if (typeof e[f] !== 'string' || !e[f].trim()) errors.push(`${what} ${i}: missing ${f}`);
+    if (typeof e.reason === 'string' && e.reason.trim().length < 40)
+      errors.push(`${what} ${i}: reason too short`);
+    if (!Number.isInteger(e.count) || e.count < 1)
+      errors.push(`${what} ${i}: count must be a positive integer`);
+  });
+}
+
+/**
+ * Reviewed contradictions are held per TEST TITLE PAIR (crediting title and
+ * NOT_PROVEN title, files, row label, row key, exact occurrence count), and
+ * reviewed UNRESOLVED titles per title source text (file, expression, count).
+ */
 export function loadReviewed(path) {
-  if (!existsSync(path)) return { entries: [], errors: [`reviewed file missing: ${path}`] };
+  if (!existsSync(path))
+    return { entries: [], unresolved: [], errors: [`reviewed file missing: ${path}`] };
   const doc = JSON.parse(readFileSync(path, 'utf8'));
   const errors = [];
   const entries = Array.isArray(doc.entries) ? doc.entries : [];
   if (!Array.isArray(doc.entries)) errors.push('reviewed file has no entries array');
-  entries.forEach((e, i) => {
-    for (const f of ['crediting_file', 'not_proven_file', 'row_label', 'row_key', 'reason']) {
-      if (typeof e[f] !== 'string' || !e[f].trim())
-        errors.push(`reviewed entry ${i}: missing ${f}`);
-    }
-    if (typeof e.reason === 'string' && e.reason.trim().length < 40)
-      errors.push(`reviewed entry ${i}: reason too short`);
-  });
-  return { entries, errors };
+  const unresolved = Array.isArray(doc.unresolved) ? doc.unresolved : [];
+  if (!Array.isArray(doc.unresolved)) errors.push('reviewed file has no unresolved array');
+  checkFields(entries, ENTRY_FIELDS, 'reviewed entry', errors);
+  checkFields(unresolved, UNRESOLVED_FIELDS, 'reviewed unresolved title', errors);
+  return { entries, unresolved, errors };
 }
 
 const entryMatches = (e, c) =>
   e.crediting_file === c.crediting.file &&
+  e.crediting_title === c.crediting.title &&
   e.not_proven_file === c.not_proven.file &&
+  e.not_proven_title === c.not_proven.title &&
   e.row_label === c.label &&
   c.keys.includes(e.row_key);
 
-/** Splits contradictions into reviewed/unreviewed and finds stale entries. */
+/**
+ * Splits contradictions into reviewed/unreviewed and finds stale entries. An
+ * entry covers exactly `count` live contradictions with its title pair: a new
+ * test with an already-reviewed title pair (count exceeded) is unreviewed, and
+ * an entry matching fewer than `count` is stale.
+ */
 export function applyReviewed(contradictions, entries) {
-  const unreviewed = contradictions.filter((c) => !entries.some((e) => entryMatches(e, c)));
-  const stale = entries.filter((e) => !contradictions.some((c) => entryMatches(e, c)));
+  const used = new Map(entries.map((e) => [e, 0]));
+  const unreviewed = [];
+  for (const c of contradictions) {
+    const e = entries.find((x) => entryMatches(x, c) && used.get(x) < (x.count ?? 1));
+    if (e) used.set(e, used.get(e) + 1);
+    else unreviewed.push(c);
+  }
+  const stale = entries.filter((e) => used.get(e) !== (e.count ?? 1));
   return { unreviewed, reviewed: contradictions.length - unreviewed.length, stale };
+}
+
+/**
+ * UNRESOLVED titles fail unless reviewed: each reviewed entry holds `count`
+ * titles with the exact surface, file and source expression. Extra titles are
+ * unreviewed; an entry with fewer live titles than its count is stale.
+ */
+export function applyReviewedUnresolved(unresolved, entries) {
+  const used = new Map(entries.map((e) => [e, 0]));
+  const unreviewed = [];
+  for (const u of unresolved) {
+    const e = entries.find(
+      (x) =>
+        x.surface === u.surface &&
+        x.file === u.file &&
+        x.source === u.source &&
+        used.get(x) < (x.count ?? 1)
+    );
+    if (e) used.set(e, used.get(e) + 1);
+    else unreviewed.push(u);
+  }
+  const stale = entries.filter((e) => used.get(e) !== (e.count ?? 1));
+  return { unreviewed, stale };
 }
 
 // --------------------------------------------------------------------- walk
@@ -645,7 +722,8 @@ export function scanTree(root, options = {}) {
       const file = relative(root, abs).split(sep).join('/');
       const titles = extractTitles(readFileSync(abs, 'utf8'), s.lang);
       for (const t of titles)
-        if (t.title === null) unresolved.push({ surface: s.surface, file, line: t.line });
+        if (t.title === null)
+          unresolved.push({ surface: s.surface, file, line: t.line, source: t.source });
       claims.push(...claimsOf(file, titles, reqFeatures));
     }
     for (const c of findContradictions(claims, options))
@@ -673,10 +751,26 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
   }
   reviewedPath ??= join(root, REVIEWED_RELATIVE_PATH);
   const { files, contradictions, unresolved } = scanTree(root);
-  const { entries, errors } = loadReviewed(reviewedPath);
+  const { entries, unresolved: heldUnresolved, errors } = loadReviewed(reviewedPath);
   const { unreviewed, reviewed, stale } = applyReviewed(contradictions, entries);
+  const unres = applyReviewedUnresolved(unresolved, heldUnresolved);
   if (json)
-    log(JSON.stringify({ files, contradictions, unresolved, unreviewed, stale, errors }, null, 2));
+    log(
+      JSON.stringify(
+        {
+          files,
+          contradictions,
+          unresolved,
+          unreviewed,
+          stale,
+          unresolvedUnreviewed: unres.unreviewed,
+          unresolvedStale: unres.stale,
+          errors,
+        },
+        null,
+        2
+      )
+    );
   if (listUnresolved)
     for (const u of unresolved)
       log(
@@ -690,17 +784,33 @@ export function main(argv = process.argv.slice(2), log = console.log, err = cons
   }
   for (const s of stale) {
     log(
-      `STALE reviewed entry: ${s.row_label} ${s.row_key} ${s.crediting_file} <-> ${s.not_proven_file} matches no contradiction`
+      `STALE reviewed entry: ${s.row_label} ${s.row_key} ${s.crediting_file} '${s.crediting_title}' <-> ${s.not_proven_file} '${s.not_proven_title}' does not match exactly ${s.count ?? 1} live contradiction(s)`
     );
   }
+  for (const u of unres.unreviewed)
+    log(
+      `UNRESOLVED UNREVIEWED ${u.surface} ${u.file}:${u.line} ${u.source} (a title must be a static string; or hold it in the reviewed file with a reason)`
+    );
+  for (const u of unres.stale)
+    log(
+      `STALE reviewed unresolved title: ${u.surface} ${u.file} ${u.source} does not match exactly ${u.count ?? 1} live title(s)`
+    );
   for (const e of errors) log(`ERROR ${e}`);
   const empty = files === 0;
   if (empty) log('ERROR no test files scanned: the walk is empty, failing closed');
   log(
     `row-credit contradictions: ${files} files, ${contradictions.length} contradictions ` +
-      `(${reviewed} reviewed, ${unreviewed.length} unreviewed), ${stale.length} stale reviewed entries, ${unresolved.length} unresolved titles`
+      `(${reviewed} reviewed, ${unreviewed.length} unreviewed), ${stale.length} stale reviewed entries, ${unresolved.length} unresolved titles ` +
+      `(${unresolved.length - unres.unreviewed.length} reviewed, ${unres.unreviewed.length} unreviewed, ${unres.stale.length} stale)`
   );
-  return unreviewed.length || stale.length || errors.length || empty ? 1 : 0;
+  return unreviewed.length ||
+    stale.length ||
+    unres.unreviewed.length ||
+    unres.stale.length ||
+    errors.length ||
+    empty
+    ? 1
+    : 0;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

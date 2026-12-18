@@ -37,7 +37,9 @@ const run = (root, reviewed) => {
   return { status, out: lines.join('\n') };
 };
 
-const EMPTY = { 'scripts/row-credit-contradictions.reviewed.json': '{"entries":[]}' };
+const EMPTY = {
+  'scripts/row-credit-contradictions.reviewed.json': '{"entries":[],"unresolved":[]}',
+};
 
 test('rule (a): a crediting describe enclosing a NOT_PROVEN it for the same row is a contradiction', (t) => {
   const root = fixtureRoot(t, {
@@ -190,6 +192,21 @@ test('an unresolved template title is recorded UNRESOLVED and never classified; 
   );
 });
 
+const CREDIT_TITLE = 'BP-ACCOUNT-STATUS-001 FR-016: every edge is enforced';
+const NP_TITLE = 'BP-ACCOUNT-STATUS-001 FR-016 NOT_PROVEN (stale note)';
+const REVIEWED_PAIR = {
+  crediting_file: 'backend/src/b/credit.spec.ts',
+  crediting_title: CREDIT_TITLE,
+  not_proven_file: 'backend/src/b/honest.spec.ts',
+  not_proven_title: NP_TITLE,
+  row_label: 'FR-016',
+  row_key: 'id:BP-ACCOUNT-STATUS-001',
+  count: 1,
+  reason: 'the crediting assertions prove every edge of the row; the NOT_PROVEN note predates them',
+};
+const held = (entries, unresolved = []) => JSON.stringify({ entries, unresolved });
+const itLine = (title) => `it(${JSON.stringify(title)}, () => {});\n`;
+
 test('reviewed entries: a matching entry clears its contradiction; a stale entry fails; a reasonless entry fails', (t) => {
   const files = {
     'backend/src/b/credit.spec.ts':
@@ -197,20 +214,13 @@ test('reviewed entries: a matching entry clears its contradiction; a stale entry
     'backend/src/b/honest.spec.ts':
       "it('BP-ACCOUNT-STATUS-001 FR-016 NOT_PROVEN (stale note)', () => {});\n",
   };
-  const entry = {
-    crediting_file: 'backend/src/b/credit.spec.ts',
-    not_proven_file: 'backend/src/b/honest.spec.ts',
-    row_label: 'FR-016',
-    row_key: 'id:BP-ACCOUNT-STATUS-001',
-    reason:
-      'the crediting assertions prove every edge of the row; the NOT_PROVEN note predates them',
-  };
-  const ok = fixtureRoot(t, { ...files, 'r.json': JSON.stringify({ entries: [entry] }) });
+  const entry = REVIEWED_PAIR;
+  const ok = fixtureRoot(t, { ...files, 'r.json': held([entry]) });
   assert.equal(run(ok, join(ok, 'r.json')).status, 0);
 
   const staleRoot = fixtureRoot(t, {
     ...files,
-    'r.json': JSON.stringify({ entries: [entry, { ...entry, row_label: 'FR-017' }] }),
+    'r.json': held([entry, { ...entry, row_label: 'FR-017' }]),
   });
   const stale = run(staleRoot, join(staleRoot, 'r.json'));
   assert.equal(stale.status, 1);
@@ -222,7 +232,7 @@ test('reviewed entries: a matching entry clears its contradiction; a stale entry
       ' NOT_PROVEN (x):'
     ),
     'backend/src/b/honest.spec.ts': files['backend/src/b/honest.spec.ts'],
-    'r.json': JSON.stringify({ entries: [entry] }),
+    'r.json': held([entry]),
   });
   const gone = run(fixed, join(fixed, 'r.json'));
   assert.equal(gone.status, 1, 'an entry whose contradiction was fixed is stale');
@@ -230,10 +240,95 @@ test('reviewed entries: a matching entry clears its contradiction; a stale entry
 
   const short = fixtureRoot(t, {
     ...files,
-    'r.json': JSON.stringify({ entries: [{ ...entry, reason: 'ok' }] }),
+    'r.json': held([{ ...entry, reason: 'ok' }]),
   });
   assert.equal(run(short, join(short, 'r.json')).status, 1);
   assert.deepEqual(applyReviewed([], [entry]).stale, [entry]);
+});
+
+test('a reviewed entry is one title pair: a new crediting title in the same file pair is unreviewed', (t) => {
+  const root = fixtureRoot(t, {
+    'backend/src/b/credit.spec.ts':
+      itLine(CREDIT_TITLE) + itLine('BP-ACCOUNT-STATUS-001 FR-016 credited (probe)'),
+    'backend/src/b/honest.spec.ts': itLine(NP_TITLE),
+    'r.json': held([REVIEWED_PAIR]),
+  });
+  const { status, out } = run(root, join(root, 'r.json'));
+  assert.equal(status, 1);
+  assert.match(out, /1 reviewed, 1 unreviewed/);
+  assert.match(
+    out,
+    /CONTRADICTION \(b\) backend FR-016 \[id:BP-ACCOUNT-STATUS-001\]: credits backend\/src\/b\/credit\.spec\.ts:2 /
+  );
+  // The reviewed title replaced by a different crediting title: unreviewed, and the entry is stale.
+  const swapped = fixtureRoot(t, {
+    'backend/src/b/credit.spec.ts': itLine('BP-ACCOUNT-STATUS-001 FR-016 credited (swapped)'),
+    'backend/src/b/honest.spec.ts': itLine(NP_TITLE),
+    'r.json': held([REVIEWED_PAIR]),
+  });
+  const sw = run(swapped, join(swapped, 'r.json'));
+  assert.equal(sw.status, 1);
+  assert.match(sw.out, /0 reviewed, 1 unreviewed\), 1 stale reviewed entries/);
+  const npSwapped = fixtureRoot(t, {
+    'backend/src/b/credit.spec.ts': itLine(CREDIT_TITLE),
+    'backend/src/b/honest.spec.ts': itLine(
+      'BP-ACCOUNT-STATUS-001 FR-016 NOT_PROVEN (other reason)'
+    ),
+    'r.json': held([REVIEWED_PAIR]),
+  });
+  assert.match(run(npSwapped, join(npSwapped, 'r.json')).out, /0 reviewed, 1 unreviewed/);
+});
+
+test('a reviewed title pair covers exactly its count: a duplicate test is unreviewed, a short count is stale', (t) => {
+  const files = {
+    'backend/src/b/credit.spec.ts': itLine(CREDIT_TITLE) + itLine(CREDIT_TITLE),
+    'backend/src/b/honest.spec.ts': itLine(NP_TITLE),
+  };
+  const one = fixtureRoot(t, { ...files, 'r.json': held([REVIEWED_PAIR]) });
+  const dup = run(one, join(one, 'r.json'));
+  assert.equal(dup.status, 1);
+  assert.match(dup.out, /1 reviewed, 1 unreviewed/);
+  const two = fixtureRoot(t, { ...files, 'r.json': held([{ ...REVIEWED_PAIR, count: 2 }]) });
+  assert.equal(run(two, join(two, 'r.json')).status, 0);
+  const three = fixtureRoot(t, { ...files, 'r.json': held([{ ...REVIEWED_PAIR, count: 3 }]) });
+  const short = run(three, join(three, 'r.json'));
+  assert.equal(short.status, 1);
+  assert.match(short.out, /does not match exactly 3 live contradiction/);
+});
+
+test('an UNRESOLVED title fails unless held by surface, file, source and count; a stale hold fails', (t) => {
+  const src = "it(t('BP-ACCOUNT-STATUS-001 FR-016 credited'), () => {});\n";
+  const hold = {
+    surface: 'backend',
+    file: 'backend/src/u/u.spec.ts',
+    source: 't ( "BP-ACCOUNT-STATUS-001 FR-016 credited" )',
+    count: 1,
+    reason: 'a runtime-built title held for review in this fixture only, not a real exception',
+  };
+  const bare = fixtureRoot(t, { 'backend/src/u/u.spec.ts': src, 'r.json': held([]) });
+  const fail = run(bare, join(bare, 'r.json'));
+  assert.equal(fail.status, 1);
+  assert.match(fail.out, /UNRESOLVED UNREVIEWED backend backend\/src\/u\/u\.spec\.ts:1 t \( /);
+  assert.match(fail.out, /1 unresolved titles \(0 reviewed, 1 unreviewed, 0 stale\)/);
+  const ok = fixtureRoot(t, { 'backend/src/u/u.spec.ts': src, 'r.json': held([], [hold]) });
+  assert.equal(run(ok, join(ok, 'r.json')).status, 0);
+  const other = fixtureRoot(t, {
+    'backend/src/u/u.spec.ts': src,
+    'r.json': held([], [{ ...hold, source: 't ( "something else" )' }]),
+  });
+  assert.equal(run(other, join(other, 'r.json')).status, 1);
+  const stale = fixtureRoot(t, {
+    'backend/src/u/u.spec.ts': src,
+    'r.json': held([], [{ ...hold, count: 2 }]),
+  });
+  const st = run(stale, join(stale, 'r.json'));
+  assert.equal(st.status, 1);
+  assert.match(st.out, /STALE reviewed unresolved title/);
+  const reasonless = fixtureRoot(t, {
+    'backend/src/u/u.spec.ts': src,
+    'r.json': held([], [{ ...hold, reason: 'ok' }]),
+  });
+  assert.equal(run(reasonless, join(reasonless, 'r.json')).status, 1);
 });
 
 test('an empty walk fails closed', (t) => {

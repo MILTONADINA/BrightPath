@@ -19342,13 +19342,19 @@ together with the feature's requirement id or feature number and does not contai
 title elsewhere (sibling title or other file) naming the same row key: the same
 label with the same requirement id or the same feature number (title or file name).
 A label alone never identifies a row. A title that cannot be resolved statically is
-reported UNRESOLVED and never guessed. A reviewed exception names both files, the
-row key and a written reason, and is an error once it matches no live contradiction.
+reported UNRESOLVED and never guessed, and fails unless a reviewed entry holds its
+exact surface, file, source expression and occurrence count. A reviewed contradiction
+names ONE test title pair (both files, the exact crediting and NOT_PROVEN titles), the
+row key, an occurrence count and a written reason: any other title in the same files,
+or one more test with the same title pair, is unreviewed. A reviewed entry is an error
+once it matches fewer live items than its count.
 
 **Falsified by:** a `describe` naming `feature 03 FR-009` whose inner `it` says
 `FR-009 NOT_PROVEN`; a file crediting `BP-ACCOUNT-STATUS-001 FR-016` while a sibling
 file says `BP-ACCOUNT-STATUS-001 FR-016 NOT_PROVEN`; a reviewed entry kept after its
-contradiction was fixed; or two features' FR-012 rows reported as one row.
+contradiction was fixed; a new crediting title added to a file pair that already
+holds a reviewed entry passing; a runtime-built title (`it(t('... FR-016 credited'))`)
+passing unreviewed; or two features' FR-012 rows reported as one row.
 
 **Why:** an audit found rows credited by one title while another title on the same
 surface said NOT_PROVEN for the same row (15 titles corrected on 2026-12-17), and

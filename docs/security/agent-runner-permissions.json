@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "c658b4e071e06676aebe911d04c97cb19f9e4aad",
+  "sourceCommit": "67c7a2ed89432afc6803ae98410d96026659b44c",
   "reviewStatus": "inventory-only-not-authorization",
   "sources": [
     {
@@ -153,7 +153,7 @@
     },
     {
       "path": "scripts/loop-graph/run.mjs",
-      "sha256": "b314ee712df949adabde40dc28b7356d32007c7f0c19be8628f6722abe3bee93"
+      "sha256": "1958dcb964449490b80436b34e92e4bf27e7a8e3154d87bb2b66b7fa93be8145"
     },
     {
       "path": "scripts/ops/local-actions-runner.sh",

@@ -32,7 +32,9 @@ export default [
   },
   {
     files: SCRIPT_FILES,
-    linterOptions: { reportUnusedDisableDirectives: 'error' },
+    // Inline `eslint-disable` / `global` comments are ignored (and reported):
+    // a rule can be narrowed only here, with a written reason.
+    linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' },
     languageOptions: {
       ecmaVersion: 'latest',
       // The root package (and scripts/loop-graph) is "type": "module", so

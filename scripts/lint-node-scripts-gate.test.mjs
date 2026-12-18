@@ -88,3 +88,14 @@ test('the scripts config does not lint backend, apps or packages', (t) => {
   // Files outside scripts/ and deploy/ match no config block: ESLint ignores them.
   assert.doesNotMatch(run.stdout, /no-undef/);
 });
+
+test('an inline eslint-disable comment cannot silence a finding', (t) => {
+  const dir = sandbox({
+    'scripts/hidden.mjs': '// eslint-disable-next-line no-undef\nexport const x = hiddenHelper;\n',
+    'deploy/clean.mjs': CLEAN,
+  });
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const run = lint(dir);
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stdout, /'hiddenHelper' is not defined\s+no-undef/);
+});

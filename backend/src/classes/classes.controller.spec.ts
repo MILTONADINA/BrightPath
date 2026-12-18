@@ -59,10 +59,6 @@ describe('ClassesController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it.each([
     ['class read', ClassesController.prototype.findAll],
     ['class create', ClassesController.prototype.create],

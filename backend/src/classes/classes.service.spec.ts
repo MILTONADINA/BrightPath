@@ -123,10 +123,6 @@ describe('ClassesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // =========================================================================
   // getSubjects
   // =========================================================================

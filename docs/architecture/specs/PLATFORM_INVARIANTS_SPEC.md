@@ -19012,12 +19012,42 @@ signed three-operation baseline.
 `backend/src/release-authority/release-auth-ac-006.execution-registry.spec.ts`,
 `backend/src/release-authority/adr007-preprincipal-ids-census.spec.ts` and the
 catalogue/whole-chain census checks,
-`deploy/selfhost/tests/setup-grant-contract.test.mjs` (gate [71]: no seed, proof,
-e2e or portal source client accepts after setup unless the server-derived
-tenantless guard asks for it), plus
+`deploy/selfhost/tests/setup-grant-contract.test.mjs` (gate [71]: portal setup
+always checks acceptance; only the authenticated grant-holder ALREADY_ACCEPTED
+outcome bypasses a refusal, never the session's tenant shape), plus
 gate [17]'s required migration-lineage regression through
 `scripts/run-migration-regression-gate.sh`. These are local conformance evidence, not
 owner signatures or production activation.
+
+### INV-AUTHZ-176 — Invitation replay disclosure MUST be restricted to its authenticated school-grant holder
+
+**Applies to:** authenticated invitation acceptance and portal invitation setup.
+
+**Normative:** Setup completion MUST retain its neutral answer for new and
+existing accounts. Portal setup MUST attempt authenticated acceptance regardless
+of session tenant shape. Only a consumed invitation replay by the same subject,
+with a matching session tenant and an existing grant whose tenant, school,
+principal and invitation intent match, MAY answer 409
+`IDENTITY.INVITATION.ALREADY_ACCEPTED`. Expired or revoked invitations, another
+subject, another tenant and failed ownership reads MUST retain the generic
+`IDENTITY.INVITATION.REFUSED` answer. The distinct answer MUST contain no grant,
+tenant, school or subject identifiers. Only this distinct code may bypass the
+portal setup refusal UI; a tenantless successful acceptance requires fresh
+sign-in before role refresh. Accept-only links retain their existing behavior.
+
+**Falsified by:** skipping acceptance for an existing tenant-bound account;
+proceeding after REFUSED; disclosing acceptance to a different subject; returning
+grant or tenant data in the replay body.
+
+**Why:** A tenant-bound session cannot distinguish a new setup-granted account
+from an existing account whose invitation is still pending. Only server-side
+grant ownership can support an honest dashboard outcome without disclosing
+another person's invitation consumption.
+
+**Enforced by:**
+`backend/src/identity/identity-invitation-already-accepted.spec.ts`,
+`apps/portal/src/tests/pages/IdentityAcceptInvitationPage.setup.test.tsx`,
+`deploy/selfhost/tests/setup-grant-contract.test.mjs`.
 
 ### INV-AUTHZ-172 — A tenant-less PLATFORM grantee MUST hold a live tenant-less users mirror written with its grant
 

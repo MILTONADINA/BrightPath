@@ -46,7 +46,7 @@ const TIMEOUT_MS = 20_000;
 // Released copy of the setup ceremony success body (backend ceremony-catalogue).
 const LINK_COMPLETED = 'Your password is set. Sign in with your new password.';
 const LINK_INVALID_CODE = 'AUTH.CEREMONY.LINK_INVALID';
-const INVITATION_REFUSED_CODE = 'IDENTITY.INVITATION.REFUSED';
+const INVITATION_ALREADY_ACCEPTED_CODE = 'IDENTITY.INVITATION.ALREADY_ACCEPTED';
 
 function loadCredentials() {
   assert.ok(existsSync(CREDS), 'seed-credentials file is missing; run seed.sh first');
@@ -460,11 +460,10 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
     'roles response does not include the invited teacher role written by setup',
   );
 
-  // 8. The invitation is spent: an accept by the same subject is the 'replayed' refusal
-  //    (identity-invitation-accept.helper.ts acceptanceRefusalReason), the one generic 409.
+  // 8. Only the consuming grant holder learns that this invitation was already accepted.
   const replayAccept = await acceptInvitation(inviteeSession, token);
   assert.equal(replayAccept.status, 409, `a spent invitation answered ${replayAccept.status}`);
-  assert.equal(errorCode(replayAccept), INVITATION_REFUSED_CODE);
+  assert.equal(errorCode(replayAccept), INVITATION_ALREADY_ACCEPTED_CODE);
   assert.equal(replayAccept.json?.data?.grant_id, undefined, 'a refused acceptance returned a grant');
 
   // 9. The setup link replayed by the subject that claimed it is a no-op success (same-claim
@@ -482,7 +481,7 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
   const otherContact = await setupLink(token, `other-${randomUUID()}@example.org`, replayPassword);
   assert.equal(otherContact.status, 400, `the spent link for another address answered ${otherContact.status}`);
   assert.equal(errorCode(otherContact), LINK_INVALID_CODE);
-  t.diagnostic('setup granted the invited role; a repeat accept is refused; a setup replay changed nothing');
+  t.diagnostic('setup granted the invited role; the holder sees ALREADY_ACCEPTED; a setup replay changed nothing');
 });
 
 test('an invitation for an address that already has an account sets nothing and answers identically', async () => {

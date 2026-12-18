@@ -113,7 +113,10 @@ beforeEach(() => {
 });
 
 describe("US-05.3 invitation acceptance through the BFF", () => {
-  it("setup link: ceremony (which grants), fresh BFF sign-in, role refresh, dashboard — in that order, no accept call", async () => {
+  it("setup link: ceremony, sign-in, already-accepted check, role refresh, dashboard in order", async () => {
+    identity.acceptIdentityInvitation.mockRejectedValueOnce({
+      response: { status: 409, data: { error: { code: "IDENTITY.INVITATION.ALREADY_ACCEPTED" } } },
+    });
     renderAt(`/accept#t=${TOKEN}&purpose=setup`);
     expect(
       await screen.findByRole("heading", { name: /set your password and join/i }),
@@ -141,12 +144,13 @@ describe("US-05.3 invitation acceptance through the BFF", () => {
     );
     expect(session.webSessionLogin).toHaveBeenCalledTimes(1);
     expect(session.webSessionLogin).toHaveBeenCalledWith(EMAIL, PASSWORD);
-    // INV-AUTHZ-170: setup consumed the invitation; a later accept is a refused replay.
-    expect(identity.acceptIdentityInvitation).not.toHaveBeenCalled();
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(1);
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledWith({ intent_id: expect.any(String), token: TOKEN });
     expect(auth.refreshUserData).toHaveBeenCalledTimes(1);
     const order = [
       ceremonies.completeInvitationSetup.mock.invocationCallOrder[0],
       session.webSessionLogin.mock.invocationCallOrder[0],
+      identity.acceptIdentityInvitation.mock.invocationCallOrder[0],
       auth.refreshUserData.mock.invocationCallOrder[0],
     ];
     expect(order).toEqual([...order].sort((left, right) => left - right));

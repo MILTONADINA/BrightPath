@@ -302,7 +302,19 @@ export async function firstSchoolSmoke({
           isDeepStrictEqual(d.configuration, configuration)
       )
   );
-  gap('attendance-policy-readback');
+  await request(
+    'attendance-policy-readback',
+    'GET',
+    '/api/v1/attendance/policies/current',
+    undefined,
+    200,
+    (d) =>
+      ensure(
+        d?.id === policy.id &&
+          d.status === 'published' &&
+          isDeepStrictEqual(d.configuration, configuration)
+      )
+  );
   gap('attendance-mark');
   gap('attendance-readback');
   const verdict = step14Verdict({ gaps, confirmed, blocked });

@@ -118,3 +118,31 @@ Rows that need Docker (G0.3, G2.6, G4.3, G4.4, G4.7, G6.1, G7.3), a browser (G3.
 G5.8) or an independent reviewer (G1.4, G1.7) were not run in this job: the brief excluded
 Docker and staging. Their next proving step is named in the table and, in more detail, in
 the 12-08 JSON `next_action` fields.
+
+## Preflight A (2026-12-17): first 17 PROVABLE-LOCALLY-NOW rows
+
+Rows taken, in table order: G0.3, G1.2, G1.4, G1.5, G1.6, G1.7, G2.1, G2.2, G2.5, G2.6,
+G3.1, G3.2, G3.3, G3.4, G3.5, G3.6, G4.1. Scope of this pass: a test or small script
+against existing code, with no Docker, browser, device, real host or reviewer. No
+checklist status cell and no Totals line is changed here; the CTO moves rows from this
+evidence.
+
+| Row | Disposition | Evidence or reason |
+| --- | --- | --- |
+| G0.3 | Reclassify: needs local Docker | The missing receipts are gate [17] real-PostgreSQL replay and the canonical Docker backend battery. |
+| G1.2 | Sub-gap proven; FINDING open | `scripts/g1-2-atomic-register.test.mjs`, gate [41], INV-VERIFY-181. 8 PROPOSED_ENABLED requirements have no AC id, so the property does not hold for them (see the G1.2 row). |
+| G1.4 | Reclassify: reviewer work | An independent span-bound semantic review receipt is not a test. |
+| G1.5 | Sub-gap proven | The checker now also scans agent/app/backend/native Markdown, with a fixture per pattern (INV-VERIFY-175, gate [41] floor 15). Independent review is still open. |
+| G1.6 | Reclassify: OWNER-ONLY | The census classifies all 157 entries at run time, and all 18 cited proof files exist. Its 9 open FINDINGS each need a decision: admit_manifest needs ADR-007 key-holder identity (keys carry no holder), the collection policy has no approver operation, and the timetable needs a distinct-principal policy. |
+| G1.7 | Reclassify: reviewer work | An independent review of the BLUEPRINT_RECONCILIATION.json delta is not a test. |
+| G2.1 | Reclassify: product judgement + review | Classifying the unclassified operations and their atomic AC mappings is product judgement plus graph review. The existing unmapped-binding ratchet already runs in gate [6]. |
+| G2.2 | Reclassify: OWNER-ONLY (candidate selection) | The local part is already gated: gate [6] retains the build receipt with `--require-clean` and `--check`, and `scripts/backend-build-receipt.test.mjs` (stale catalogue output refused, dirty inputs labelled) and `scripts/backend-build-catalogue.test.mjs` (missing/duplicate/orphan) are registered. What remains is a selected clean candidate (OWNER-ARTIFACT-001). |
+| G2.5 | Reclassify: OWNER approves the enumeration | `public-surface-census.G25.spec.ts` already fails any `public_marker` operation without a proof or a reasoned exemption (43/43). Not covered: 31 `cron-secret` and 7 `release-authority-control` meta-control operations have no no-ordinary-tenant-effect proof requirement. Whether cron jobs belong in the TCB enumeration is an owner/CTO decision before proofs are written. |
+| G2.6 | Reclassify: needs local Docker | Concurrent real-PostgreSQL restriction-versus-effect proof. |
+| G3.1 | Reclassify: needs browser/running artifact | Production-mode portal ceremonies and cookie/CSRF negatives against a running stack; the generated legacy client changes only through its generator. |
+| G3.2 | Reclassify: needs local Docker auth stack | Enrolled-factor rehearsal against the local stack's auth provider. |
+| G3.3 | Sub-gap proven | Census extended to TENANT_SCHOOL business routes (INV-VERIFY-183). It derives its operations from the catalogue, so all entries added since the pin are covered. |
+| G3.4 | Reclassify: needs local Docker + review | Real-PG non-bypass denial beyond the 200-table diagnostic, and independent review of the non-tenant classes. |
+| G3.5 | Reclassify: needs local Docker stack | Multi-connection storage-uncertainty refusal and the LB-34 rush harness need a running store and stack. The unit fail-closed proof exists (`fr-016-throttler-fail-closed.spec.ts`). |
+| G3.6 | FINDING fixed + sub-gap proven | Scheme reassembly in `rich-content-allowlist.helper.ts`, fixed; `G3.6.rich-text-property.spec.ts` (INV-VERIFY-182). The independent review receipt is still open. |
+| G4.1 | Not done in this pass | No OpenAPI-generated TypeScript client or generator exists (`packages/shared` has none), so TS client freshness waits for the owner decision. Burning down the DTO/Swagger DEBT ledger is multi-file mechanical work, not a single test. |

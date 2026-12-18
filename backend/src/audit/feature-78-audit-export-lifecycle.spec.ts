@@ -25,9 +25,10 @@ jest.mock('./security-audit.helper', () => {
 /**
  * Feature 78 (security audit) FR-005 (BP-AUDIT-EXPORT-001, BP-EXPORT-001) on
  * the real AuditExportService with only Prisma, the signer and the mirror
- * doubled. What IS true is asserted below. The row stays NOT_PROVEN because
- * the accessible irreversible-disclosure warning is a portal surface outside
- * this backend lane; download purpose revalidation is proven in
+ * doubled. This is the backend half of the row. The accessible
+ * irreversible-disclosure warning is proven by the portal tests
+ * apps/portal/src/pages/security/audit-evidence/AuditExportWizard.test.tsx and
+ * AuditExportResult.test.tsx; download purpose revalidation is proven in
  * security-audit-fr-005.row-proof.spec.ts.
  */
 const SCHOOL_ORG = '77777777-7777-4777-8777-777777777777';
@@ -134,8 +135,8 @@ const dto = {
   irreversible_disclosure_acknowledged: true,
 };
 
-describe('feature 78 FR-005 audit export lifecycle (unproven row, see the test title)', () => {
-  it('feature 78 BP-AUDIT-EXPORT-001 BP-EXPORT-001 FR-005 NOT_PROVEN (the accessible irreversible-disclosure warning is a portal surface outside this backend lane; purpose revalidation is proven in security-audit-fr-005.row-proof.spec.ts): acknowledgement, recipient, destination, expiry and limits are enforced, retrieval revalidates requester, scope, expiry and artifact identity, and the receipt precedes every byte', async () => {
+describe('feature 78 FR-005 audit export lifecycle (backend half, see the test title)', () => {
+  it('feature 78 BP-AUDIT-EXPORT-001 BP-EXPORT-001 FR-005 (backend half; the accessible irreversible-disclosure warning is proven by the portal AuditExportWizard.test.tsx and AuditExportResult.test.tsx, purpose revalidation by security-audit-fr-005.row-proof.spec.ts): acknowledgement, recipient, destination, expiry and limits are enforced, retrieval revalidates requester, scope, expiry and artifact identity, and the receipt precedes every byte', async () => {
     // No acknowledgement: refused before anything is written.
     const refused = {
       audit_export_snapshots: { findFirst: jest.fn(), create: jest.fn() },

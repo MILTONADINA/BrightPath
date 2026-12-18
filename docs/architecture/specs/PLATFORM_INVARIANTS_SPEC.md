@@ -12306,12 +12306,22 @@ the local CI runner's final non-root `USER`, removal of sudo membership,
 explicitly root workdir helpers, runner-owned `0750` job directories and
 per-iteration socket-GID admission with no fallback to root. The runner no
 longer carries a DS-0002 exception. Gate `[65]` runs
-`scripts/ci/install-playwright-chromium.test.mjs`, which refuses any
-`sudo`, `apt-get`, `--with-deps` or `install-deps` step in a job routed to the
-local runners (label, `vars.BP_LINUX_RUNNER` or matrix) and pins the runner
-image's Chromium OS dependencies to the locked Playwright version; workflows
-install Chromium only through `scripts/ci/install-playwright-chromium.sh`,
-which fails when a non-root job's headless shell has a missing library.
+`scripts/ci/install-playwright-chromium.test.mjs`, which refuses `sudo`,
+`su`, `doas`, `pkexec`, `apt-get`, `apt`, `dnf`, `yum`, `apk add`,
+`--with-deps` and `install-deps` in the `run:` text and in the `shell:` text
+(the step's `shell:`, the job's `defaults.run.shell` and the workflow's
+`defaults.run.shell`) of every job routed to the local runners: a `bp-local`
+label, `vars.BP_LINUX_RUNNER` or matrix routing, or any `runs-on` that is not
+provably GitHub-hosted (plain `self-hosted`, a runner `group`, an expression
+other than a matrix key whose literal values are all hosted image labels, or
+no `runs-on`). It does not see commands inside a script that a step runs, nor
+inside a third-party action. The same test pins the runner image's Chromium OS
+dependencies to the locked Playwright version. Workflows install Chromium
+through `scripts/ci/install-playwright-chromium.sh`, whose missing-library
+check (`ldd` on the installed headless shell, failing on any `not found`)
+applies to a job that is not root and has no passwordless `sudo`; a root or
+passwordless-`sudo` job installs with `--with-deps` instead and is not
+checked by it.
 The `deploy/selfhost/` compose models (including
 staging/practice and all optional profiles) are additionally checked by
 `scripts/security-build-posture.py

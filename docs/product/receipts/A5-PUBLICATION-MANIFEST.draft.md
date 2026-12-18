@@ -1,6 +1,8 @@
 # Amendment 5 — publication manifest signing packet
 
-Status: DRAFT — NOT ACCEPTED, NOT SIGNED. No runtime manifest is issued.
+Status: ACCEPTED BY THE OWNER 2026-12-18 CST — SIGNED (document decision only; activates nothing).
+
+Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED. No runtime manifest is issued.
 
 ## Exact artifact sequence
 

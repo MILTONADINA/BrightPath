@@ -255,10 +255,6 @@ describe('AttendanceService', () => {
     return tx;
   };
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // Helper: mock user profile lookup
   const mockUserProfile = (tenantId: string | null) => {
     (mockPrismaService as any).profiles = {

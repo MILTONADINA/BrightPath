@@ -89,10 +89,6 @@ describe('AttendanceController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   const req: any = {
     user: { sub: 'u1', tenant_id: 't1' },
     tenantId: 't1',

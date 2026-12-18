@@ -45,10 +45,6 @@ describe('BoardingExeatMessController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('createExeat', () => {
     it('should call service with tenant_id merged into data', () => {
       const data = {

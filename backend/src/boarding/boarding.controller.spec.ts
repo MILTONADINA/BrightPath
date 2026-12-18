@@ -63,10 +63,6 @@ describe('BoardingController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== DORMITORIES ==========
   describe('createDormitory', () => {
     it('should call service with tenant_id + server-resolved organization_id', async () => {

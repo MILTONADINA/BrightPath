@@ -45,10 +45,6 @@ describe('BoardingMessController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // A request with no user, or with an empty tenant/actor, must be refused
   // before any service (and so any service_role Prisma query) runs.
   async function expectRefusedWithoutServiceCall(

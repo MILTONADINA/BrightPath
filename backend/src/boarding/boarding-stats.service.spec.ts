@@ -25,10 +25,6 @@ describe('BoardingStatsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('aggregates boarding occupancy + exeat counts scoped to the tenant', async () => {
     mockPrismaService.dormitories.count.mockResolvedValue(4);
     mockPrismaService.dormitory_rooms.count.mockResolvedValue(20);

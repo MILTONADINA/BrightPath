@@ -64,7 +64,6 @@ describe('BoardingRoomsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   // DI instantiation above executes the constructor (line 7).
-  it('should be defined', () => expect(service).toBeDefined());
 
   describe('dormitories', () => {
     it('createDormitory creates with the supplied data', async () => {

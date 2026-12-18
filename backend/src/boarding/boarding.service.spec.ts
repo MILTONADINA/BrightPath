@@ -161,10 +161,6 @@ describe('BoardingService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAllDormitories', () => {
     it('should return all dormitories for a tenant', async () => {
       const mockDorms = [

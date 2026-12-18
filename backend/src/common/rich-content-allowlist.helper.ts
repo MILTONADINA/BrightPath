@@ -6,7 +6,7 @@
  * entity, so no unknown fragment can reassemble into a live tag. Bump the
  * version whenever the allowlist or the rules change.
  */
-export const RICH_CONTENT_SANITIZER_VERSION = 2;
+export const RICH_CONTENT_SANITIZER_VERSION = 3;
 
 export type RichContentSurface = 'in_app' | 'email' | 'sms';
 
@@ -62,8 +62,22 @@ const DROPPED_OPEN_TO_END =
   /<(script|style|iframe|object|embed|svg|math|noscript|template|textarea|title|head)\b[\s\S]*$/i;
 /** Any opening, closing or self-closing tag. Attributes are matched and discarded. */
 const ANY_TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*)?\/?>/g;
-/** Scheme-based URLs that would execute or embed content when rendered. */
-const ACTIVE_SCHEMES = /\b(javascript|vbscript|data)\s*:/gi;
+/**
+ * Scheme-based URLs that would execute or embed content when rendered. Not
+ * preceded by a letter (a placeholder's digits or a removed tag must not hide
+ * one). Removed to a fixed point, before and after tags and brackets are
+ * handled, so text joined by a removed tag or bracket cannot reassemble one.
+ */
+const ACTIVE_SCHEMES = /(?<![a-z])(javascript|vbscript|data)\s*:/gi;
+
+function removeActiveSchemes(text: string): string {
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(ACTIVE_SCHEMES, '');
+  } while (text !== previous);
+  return text;
+}
 /** C0/C1 control characters, except tab and newline. */
 const CONTROL_CHARS = /(?![\t\n\r])\p{Cc}/gu;
 /** Bidirectional overrides and isolates, used to disguise text direction. */
@@ -140,7 +154,7 @@ function sanitizeAllowlisted(
     text = removeDroppedElements(text);
     passes += 1;
   } while (text !== previous && passes < MAX_DROP_PASSES);
-  text = text.replace(DROPPED_OPEN_TO_END, '').replace(ACTIVE_SCHEMES, '');
+  text = removeActiveSchemes(text.replace(DROPPED_OPEN_TO_END, ''));
 
   // Allowed tags are swapped for placeholders, every other angle bracket is
   // text, then the placeholders are restored as bare tags.
@@ -151,10 +165,11 @@ function sanitizeAllowlisted(
     kept.push(`<${close}${tag}>`);
     return `\u0001${kept.length - 1}\u0002`;
   });
-  text =
+  text = removeActiveSchemes(
     surface === 'sms'
-      ? text.replace(/[<>]/g, '')
-      : text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      ? removeActiveSchemes(text).replace(/[<>]/g, '')
+      : removeActiveSchemes(text).replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+  );
   text = text.replace(
     /\cA(\d+)\cB/g,
     (_m, index: string) => kept[Number(index)],

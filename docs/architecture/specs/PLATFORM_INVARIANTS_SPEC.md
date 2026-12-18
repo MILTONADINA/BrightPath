@@ -19120,6 +19120,39 @@ tool's rule tests; the real register is fresh, unchanged by `--check`, and its
 failing rows equal the debt list; in a disposable shared clone a hand-edited
 register is refused as `STALE`).
 
+### INV-VERIFY-182 — Markup-sanitizer output MUST be inert for any HTML parser and MUST NOT reassemble an active URL scheme
+
+**Applies to:** `sanitizeRichContent` and `sanitizeStoredRichContent` in
+`backend/src/common/rich-content-allowlist.helper.ts` (messages, message
+history, the communication outbox, announcements and templates; preflight row
+G3.6, SECURITY_SPEC section 1.4). The structured feature 79 sanitizer emits
+nodes, not markup, and is outside this clause.
+
+**Normative:** For every input and surface, the output with its bare
+allowlisted tags removed MUST contain no `<` or `>` (SMS: none at all), so no
+conforming or lenient HTML parser can build an element, attribute or handler
+from it. No `javascript:`, `vbscript:` or `data:` scheme not preceded by a
+letter MAY survive, including one joined together when a removed tag, bracket
+or scheme is cut from between its parts; removal runs to a fixed point. A second
+pass over an output MUST change nothing. Any change to these rules MUST bump
+`RICH_CONTENT_SANITIZER_VERSION`.
+
+**Falsified by:** a generated or hand-made input whose output leaves an angle
+bracket outside a bare allowlisted tag, carries an active scheme, or changes on
+a second pass.
+
+**Why:** on 2026-12-17 a seeded generated-input run found that removing an
+unknown or unmatched tag joined the text around it after the single scheme pass
+had run: `javas<x>cript:alert(1)` came out as `javascript:alert(1)` on every
+surface, and SMS bracket stripping did the same for `java<>script:`. The fixed
+XSS battery asserts that no such scheme survives but had no input of this shape,
+and no HTML parser is a backend dependency for a parser-differential test.
+
+**Enforced by:** `backend/src/common/security-content/G3.6.rich-text-property.spec.ts`
+(4000 seeded generated inputs per surface; bracket, scheme and second-pass
+properties; reassembly anchors, including one that needs four removals) and the
+fixed battery `backend/src/common/security-content/G3.6.rich-text-xss.spec.ts`.
+
 ### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
 
 **Applies to:** the installed execution registry, release-authority operation

@@ -13308,7 +13308,9 @@ only through `scripts/ci/setup-flutter.sh`: the published Flutter release
 manifest carries no linux-arm64 archive, so `subosito/flutter-action` resolved
 no version there and the job died before any gate ran. The script obtains the
 exact `apps/flutter/.fvmrc` tag from the official source repository, verifies
-`flutter --version` reports exactly the pin, and puts the SDK on `PATH`; it
+`flutter --version` reports exactly the pin and a bundled Dart equal to the
+`DART_VERSION` of `scripts/mobile-dart-sdk.sh` (which gate `[27]` and the
+preflight compare exactly), and puts the SDK on `PATH`; it
 fails closed on a cache holding a different pin, so an upgrade is never
 silent and a downgrade is never allowed. Its proof suite
 `scripts/ci/setup-flutter.test.mjs` (workflow-guard-tests) exercises every
@@ -15181,8 +15183,12 @@ the history its gates read (`origin/dev` and the pinned history commits), and no
 make that clone shallow again. Job 154858428544 (c3de3d9e88) stopped before gate `[1]` on a
 missing `java`, `luajit` and `trivy` 0.77.0 and on a shallow clone
 (`scripts/ci/runner-image-gate-tools.test.mjs`, gate `[65]`, derives the demanded list by running
-the preflight, so a new preflight tool without an image or job update fails; the job's
-reviewed digest in `scripts/test-verification-workflow-guards.py` pins the checkout).
+the preflight, so a new preflight tool without an image or job update fails; a job-installed
+`flutter` or `dart` passes only when the demanded version is the `apps/flutter/.fvmrc` pin or the
+`scripts/mobile-dart-sdk.sh` `DART_VERSION` that `scripts/ci/setup-flutter.sh` compares at run
+time, which `scripts/ci/setup-flutter.test.mjs` proves fails closed on another bundled Dart; the
+same gate asserts the job's `fetch-depth: 0` checkout and the absence of any depth-limited fetch,
+and the job's reviewed digest in `scripts/test-verification-workflow-guards.py` pins the checkout).
 No tracked script, hook or embedded snippet may read standard input through an encoded
 `readFileSync` (`readFileSync(0, 'utf8')`, `process.stdin.fd` or `/dev/stdin` with an
 encoding argument); it MUST read a Buffer and decode afterwards. The encoded form takes

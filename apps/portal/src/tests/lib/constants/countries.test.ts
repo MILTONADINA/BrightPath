@@ -126,6 +126,7 @@ describe('AFRICAN_CURRENCIES', () => {
   });
 
   it('is sorted alphabetically by code', () => {
+    expect(AFRICAN_CURRENCIES.length).toBeGreaterThan(1);
     for (let i = 0; i < AFRICAN_CURRENCIES.length - 1; i++) {
       expect(
         AFRICAN_CURRENCIES[i].code.localeCompare(AFRICAN_CURRENCIES[i + 1].code)
@@ -207,6 +208,6 @@ describe('AFRICAN_LANGUAGES', () => {
 describe('AfricanCountryCode type', () => {
   it('KE is a valid country code', () => {
     const code: AfricanCountryCode = 'KE';
-    expect(code).toBe('KE');
+    expect(AFRICAN_COUNTRIES.map((c) => c.code)).toContain(code);
   });
 });

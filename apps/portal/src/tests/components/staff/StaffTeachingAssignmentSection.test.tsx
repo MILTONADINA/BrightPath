@@ -194,10 +194,11 @@ describe('StaffTeachingAssignmentSection', () => {
     // Find the CloseIcon SVG inside the badge
     const badge = screen.getAllByTestId('badge')[0];
     const closeIcon = badge.querySelector('svg');
-    if (closeIcon) {
-      fireEvent.click(closeIcon);
-      expect(setSelectedCourses).toHaveBeenCalled();
-    }
+    expect(closeIcon).not.toBeNull();
+    fireEvent.click(closeIcon!);
+    expect(setSelectedCourses).toHaveBeenCalledTimes(1);
+    const update = setSelectedCourses.mock.calls[0][0] as (prev: string[]) => string[];
+    expect(update(['c1', 'c2'])).toEqual(['c2']);
   });
 
   it('shows class search results when typing', () => {

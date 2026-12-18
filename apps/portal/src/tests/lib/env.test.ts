@@ -104,11 +104,12 @@ describe('lib/env.ts', () => {
       const { validateEnv } = await import('@/lib/env');
       const r1 = validateEnv();
       const r2 = validateEnv();
-      // If already validated, returns { valid: true, missing: [], errors: [], warnings: [] }
-      if (r1.valid) {
-        expect(r2.valid).toBe(true);
-        expect(r2.missing).toHaveLength(0);
-      }
+      // Once validated, the cached result is { valid: true, missing: [], errors: [], warnings: [] };
+      // an invalid environment is re-validated and reports the same missing names.
+      expect(r2.valid).toBe(r1.valid);
+      expect(r2).toEqual(
+        r1.valid ? { valid: true, missing: [], errors: [], warnings: [] } : expect.objectContaining({ missing: r1.missing }),
+      );
     });
   });
 

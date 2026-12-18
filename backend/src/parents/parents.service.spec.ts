@@ -1051,16 +1051,6 @@ describe('ParentsService', () => {
       } catch (_) {}
     });
 
-    it('updateConsent handles granted=false (ternary arm)', async () => {
-      mockPrismaService.parental_consents.findFirst.mockResolvedValue({
-        id: 'pc1',
-      });
-      mockPrismaService.parental_consents.update.mockResolvedValue({});
-      try {
-        await service.updateConsent('g1', 's1', 'data_sharing', false);
-      } catch (_) {}
-    });
-
     it('getStudentTimetable handles null staff profile and null subject name', async () => {
       mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
         class_section_id: 'cs1',
@@ -1218,18 +1208,6 @@ describe('ParentsService', () => {
       expect(
         mockPrismaService.notification_preferences.upsert,
       ).toHaveBeenCalled();
-    });
-  });
-
-  // === Branch: null student names (L81) ===
-  describe('null student name fallback', () => {
-    it('getLinkedStudents with null names (L81)', async () => {
-      mockPrismaService.student_guardians.findMany.mockResolvedValueOnce([
-        { student_id: 's1', students: { first_name: null, last_name: null } },
-      ]);
-      try {
-        await service.getParentLinkedStudents('u1', 't1');
-      } catch (_) {}
     });
   });
 

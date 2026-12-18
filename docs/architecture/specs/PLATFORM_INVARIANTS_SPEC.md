@@ -19008,6 +19008,32 @@ hid credential copies; several fixture factories had no complete cleanup owner.
 `scripts/pre-principal-response-proof.test.mjs` (normal and exceptional cleanup,
 post-teardown absence assertions, and explicit fixture cleanup ownership).
 
+### INV-VERIFY-214 — A generated client directory MUST hold only its generator's output
+
+**Applies to:** `packages/shared/src/api/generated/` (the TypeScript client
+projection of `backend/openapi.json`).
+
+**Normative:** Every entry in a generated client directory MUST be a file its
+canonical generator writes. The freshness check MUST fail, naming the entry,
+when the directory holds any other file or folder, because the package
+re-exports that directory as generated contract while no regeneration ever
+compares a hand-written neighbour with the OpenAPI document. Any edit to the
+generated file, including one outside every operation block, MUST fail the
+same check.
+
+**Falsified by:** placing a hand-written `types.ts` beside
+`operations.ts`, or editing the generated header, and observing
+`node scripts/shared-ts-projection.mjs --check` exit 0.
+
+**Why:** the byte comparison covered one file only; the "generated, do not
+hand-edit" contract held for that file while the directory around it was
+unchecked, so hand-written DTO shapes could enter the client under the
+generated label.
+
+**Enforced by:** `scripts/shared-ts-projection.mjs` (`strayEntries`, `--check`)
+with planted stray-file and header-edit proofs in
+`scripts/shared-ts-projection.test.mjs` (gate `[27]`).
+
 ### INV-VERIFY-172 — An owner receipt that changes several files MUST apply all edits or none and show every byte first
 
 **Applies to:** multi-file decisions in `scripts/sign-owner-receipt.py`, starting

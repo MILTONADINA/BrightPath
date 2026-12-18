@@ -79,6 +79,16 @@ export function intentReused(): ConflictException {
   });
 }
 
+/**
+ * A create that hits @@unique(principal_id, intent_id) means the intent was
+ * already spent under another scope (the scoped prior lookup cannot see that
+ * row). It is the same intent-reuse outcome, never a raw unique violation.
+ */
+export function rethrowIntentReused(err: unknown): never {
+  if ((err as { code?: string } | null)?.code === 'P2002') throw intentReused();
+  throw err;
+}
+
 export function snapshotNotFound(): DomainException {
   // Same answer for a foreign, another principal's or a missing snapshot.
   return new DomainException(

@@ -12,6 +12,7 @@ import {
   boundToAsOf,
   canonicalFilters,
   intentReused,
+  rethrowIntentReused,
   scopeDigest,
   snapshotRequestDigest,
   toSnapshotView,
@@ -113,7 +114,7 @@ export class AuditSearchSnapshotService {
         expires_at: new Date(asOf.getTime() + AUDIT_SNAPSHOT_TTL_MS),
         cohort_count: cohortCount,
       },
-    });
+    }).catch(rethrowIntentReused);
     return toSnapshotView(row);
   }
 

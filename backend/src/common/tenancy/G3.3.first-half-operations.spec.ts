@@ -688,10 +688,18 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // First-school activation, operator step-up and SEC-128 merges (2026-12-17): one more
     // existing guard-decided id, finance.credit.decide, enters the first half; measured
     // 63 guard-decided + the unchanged 15 NOT_PROVEN; no exception added.
-    expect(GUARD_IDS.length).toBe(63);
-    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.credit.decide');
+    // CTO admission ruling (2026-12-18) catalogues five withheld (deny_only)
+    // feature-24 operations: measured N=162, 81 first-half ids. Three existing
+    // guard-decided ids (finance.waiver.request, finance.waiver.decide,
+    // finance.provider.initiate) enter the first half; measured 66
+    // guard-decided + the unchanged 15 NOT_PROVEN; no exception added.
+    expect(GUARD_IDS.length).toBe(66);
+    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.provider.initiate');
     expect(GUARD_IDS).toContain('finance.credit.request');
     expect(GUARD_IDS).toContain('finance.credit.decide');
+    expect(GUARD_IDS).toContain('finance.waiver.request');
+    expect(GUARD_IDS).toContain('finance.waiver.decide');
+    expect(GUARD_IDS).toContain('finance.provider.initiate');
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

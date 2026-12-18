@@ -43,6 +43,9 @@ import { RoleGrantsController } from '../../auth/role-grants/role-grants.control
 import { FinanceCollectionCapabilityGuard } from '../../finance-collection/finance-collection-capability.guard';
 import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/finance-adjustments-admission.guard';
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
+import { LocalePolicyRightsController } from '../../locale-policy/locale-policy-rights.controller';
+import { RolesGuard } from '../../auth/roles.guard';
+import { ROLES_KEY } from '../../auth/roles.decorator';
 import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
@@ -85,6 +88,9 @@ type Decider =
   | 'AcademicHandlerAdmission' // admitAcademicOperation: schoolCapabilityGrants
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
+  // Withheld (deny_only) rights intake: RolesGuard over the EMPTY feature-83
+  // grant list (OWNER-GRANT-001 undecided), so it fails closed for everyone.
+  | 'PrivacyRightsEmptyGrantGate'
   | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
 // and 13 timetable routes; this suite verifies the entire decider partition.
@@ -95,14 +101,27 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   FinanceAdjustmentsAdmissionGuard: 29,
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
-  LocalePolicyCapabilityGuard: 7,
+  // CTO admission ruling (2026-12-18): the five withheld feature-24 entries
+  // are catalogued; four are decided by LocalePolicyCapabilityGuard and the
+  // rights intake by the empty feature-83 grant gate.
+  LocalePolicyCapabilityGuard: 11,
+  PrivacyRightsEmptyGrantGate: 1,
   RoleGrantsController: 2,
   SchoolCapabilityGuard: 30,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
-const CATALOGUED_TENANT_ROUTES = 106;
+// The five withheld (deny_only) feature-24 entries make it 111.
+const CATALOGUED_TENANT_ROUTES = 111;
+/** The withheld feature-24 entries the CTO admission ruling catalogued. */
+const WITHHELD_TENANT_OPERATIONS = [
+  'locale.policy.read',
+  'privacy.erasure_plan.approve',
+  'privacy.erasure_plan.execute',
+  'privacy.rights_case.open',
+  'privacy.rights_case.read',
+];
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -132,6 +151,11 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'AssetJourneyHandlerAdmission';
   if (r.controller === FinanceRefundsController)
     return 'LegacyRefundDelegation';
+  if (
+    r.controller === LocalePolicyRightsController &&
+    guards.includes(RolesGuard)
+  )
+    return 'PrivacyRightsEmptyGrantGate';
   if (guards.includes(CommDispatchCapabilityGuard))
     return 'CommDispatchCapabilityGuard';
   return 'NONE';
@@ -325,6 +349,23 @@ describe('PREFLIGHT G3.3 catalogue scope census: each catalogued tenant operatio
       routes.filter((r) => deciderOf(r) === 'NONE').map((r) => r.binding),
     ).toEqual([]);
     expect(counts).toEqual(DECIDER_COUNTS);
+  });
+
+  it('G3.3 the withheld tenant entries are deny_only, and the empty-grant gate fails closed for every role', () => {
+    const withheld = RELEASE_CATALOGUE_ENTRIES.filter(
+      (e) => e.scope_kind === 'TENANT_SCHOOL_RESOURCE' && e.deny_only === true,
+    ).map((e) => e.catalogue_operation_id);
+    expect([...withheld].sort()).toEqual(WITHHELD_TENANT_OPERATIONS);
+    const gated = routes.filter(
+      (r) => deciderOf(r) === 'PrivacyRightsEmptyGrantGate',
+    );
+    expect(gated.map((r) => r.binding)).toEqual([
+      'POST /api/v1/privacy/rights-cases',
+    ]);
+    // RolesGuard fails closed on an empty @Roles() list: no role is named.
+    expect(reflector.getAllAndOverride(ROLES_KEY, targets(gated[0]))).toEqual(
+      [],
+    );
   });
 
   it('G3.3 every SchoolCapabilityGuard operation declares a capability a school role holds', () => {

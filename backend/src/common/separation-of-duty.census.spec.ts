@@ -19,6 +19,9 @@ import { ACTOR, ORG, TENANT } from '../timetable/timetable-version.spec-helper';
  *   - SINGLE_ACTOR_ENTRIES: the text names no second actor that must differ.
  *   - FINDINGS: an open duty rule or capability separation that does not prove
  *     distinct principals. Printed, not failed on, so the exact gap stays visible.
+ *   - WITHHELD_ENTRIES: `deny_only` entries (CTO admission ruling 2026-12-18)
+ *     that run in no release, so no duty is exercised; each must stay
+ *     `deny_only`, and none is claimed single- or two-actor.
  * The text is read from each entry's `duty_separation` at runtime. No source
  * file is read (INV-VERIFY-024).
  */
@@ -273,6 +276,15 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'asset.alert.list',
 ];
 
+/** Withheld in every release: classified by being refused, not by a duty. */
+const WITHHELD_ENTRIES: readonly string[] = [
+  'privacy.rights_case.open',
+  'privacy.rights_case.read',
+  'privacy.erasure_plan.approve',
+  'privacy.erasure_plan.execute',
+  'locale.policy.read',
+];
+
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {
   const dutyById = new Map(
     RELEASE_CATALOGUE_ENTRIES.map((e) => [
@@ -284,6 +296,7 @@ describe('PREFLIGHT G1.6 separation-of-duty census', () => {
     ...TWO_ACTOR_ENTRIES.map((row) => row.id),
     ...FINDINGS.map((row) => row.id),
     ...SINGLE_ACTOR_ENTRIES,
+    ...WITHHELD_ENTRIES,
   ];
 
   it('classifies every catalogue entry exactly once', () => {
@@ -292,6 +305,15 @@ describe('PREFLIGHT G1.6 separation-of-duty census', () => {
     );
     expect(new Set(classified).size).toBe(classified.length);
     expect([...classified].sort()).toEqual([...catalogueIds].sort());
+  });
+
+  it('classifies an entry as withheld only while it is deny_only', () => {
+    const denyOnly = new Set(
+      RELEASE_CATALOGUE_ENTRIES.filter((e) => e.deny_only === true).map(
+        (e) => e.catalogue_operation_id,
+      ),
+    );
+    expect(WITHHELD_ENTRIES.filter((id) => !denyOnly.has(id))).toEqual([]);
   });
 
   it('gives every classified entry a duty-separation text on the entry', () => {

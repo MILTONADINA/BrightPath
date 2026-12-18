@@ -33,8 +33,6 @@ describe('MaintenanceFacilitiesService', () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
   const noTenant = () => prisma.profiles.findUnique.mockResolvedValue(null);
 
-  it('is defined', () => expect(service).toBeDefined());
-
   describe('list', () => {
     it('returns [] with no tenant', async () => {
       noTenant();

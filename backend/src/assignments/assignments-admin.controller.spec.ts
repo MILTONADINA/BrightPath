@@ -1,4 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException, RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA } from '@nestjs/common/constants';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { CreateAssignmentDto } from './dto/create-assignment.dto';
+import { UpdateAssignmentDto } from './dto/update-assignment.dto';
 import { AssignmentsAdminController } from './assignments-admin.controller';
 import { AssignmentsService } from './assignments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -49,22 +54,15 @@ describe('AssignmentsAdminController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
-  it('should have POST methods', () => {
-    expect(controller.create).toBeDefined();
-  });
-
-  it('should have PATCH methods', () => {
-    expect(controller.update).toBeDefined();
-    expect(controller.publish).toBeDefined();
-    expect(controller.close).toBeDefined();
-  });
-
-  it('should have DELETE methods', () => {
-    expect(controller.remove).toBeDefined();
+  it('routes create as POST, update/publish/close as PATCH and remove as DELETE', () => {
+    const proto = AssignmentsAdminController.prototype;
+    const verb = (handler: object) =>
+      Reflect.getMetadata(METHOD_METADATA, handler);
+    expect(verb(proto.create)).toBe(RequestMethod.POST);
+    expect(verb(proto.update)).toBe(RequestMethod.PATCH);
+    expect(verb(proto.publish)).toBe(RequestMethod.PATCH);
+    expect(verb(proto.close)).toBe(RequestMethod.PATCH);
+    expect(verb(proto.remove)).toBe(RequestMethod.DELETE);
   });
 
   const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
@@ -154,101 +152,48 @@ describe('AssignmentsAdminController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('create — user absent', async () => {
-    try {
-      await Promise.resolve(controller.create({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('create — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.create(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('update — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('update — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('publish — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.publish('00000000-0000-0000-0000-000000000001', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('publish — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.publish('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('close — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.close('00000000-0000-0000-0000-000000000001', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('close — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.close('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('remove — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  // ========== MISSING / FALSY IDENTITY ==========
+  // Each handler refuses with 403 "Tenant context required" before any
+  // service call when the claim set is absent or falsy.
+  describe('missing or falsy identity is refused before any service call', () => {
+    const ID = '00000000-0000-0000-0000-000000000001';
+    const absent = (): AuthenticatedRequest => {
+      const req: AuthenticatedRequest = { user: { sub: '' } };
+      Reflect.deleteProperty(req, 'user');
+      return req;
+    };
+    const falsy = (): AuthenticatedRequest => ({
+      user: { sub: '', tenant_id: '' },
+    });
+    const handlers: Array<[string, (req: AuthenticatedRequest) => unknown]> = [
+      ['create', (r) => controller.create(new CreateAssignmentDto(), r)],
+      ['update', (r) => controller.update(ID, new UpdateAssignmentDto(), r)],
+      ['publish', (r) => controller.publish(ID, r)],
+      ['close', (r) => controller.close(ID, r)],
+      ['remove', (r) => controller.remove(ID, r)],
+    ];
+    for (const [name, call] of handlers) {
+      for (const [label, req] of [
+        ['user absent', absent],
+        ['falsy tenant/sub', falsy],
+      ] as const) {
+        it(`${name} — ${label} → ForbiddenException(Tenant context required)`, async () => {
+          let thrown: unknown;
+          try {
+            await call(req());
+          } catch (e) {
+            thrown = e;
+          }
+          expect(thrown).toBeInstanceOf(ForbiddenException);
+          expect(thrown instanceof Error ? thrown.message : '').toBe(
+            'Tenant context required',
+          );
+          for (const [fn, mock] of Object.entries(mockAssignmentsService)) {
+            expect([fn, mock.mock.calls.length]).toEqual([fn, 0]);
+          }
+        });
+      }
+    }
   });
 });
 

@@ -56,6 +56,12 @@ const PLAN_PROOF =
   'src/finance-adjustments/finance-plan-agreements.service.spec.ts';
 const F18_6_PROOF = 'src/finance-adjustments/f18-row-proofs-us18.6.spec.ts';
 const FEE_PUBLISH = 'src/finance/fee-policy-publish.service.spec.ts';
+const GRADE_APPROVAL_PROOF =
+  'src/academic-publication/fr-008.grade-approval.spec.ts';
+const GRADE_PUBLICATION_PROOFS = [
+  'src/academic-publication/fr-009.grade-publication.spec.ts',
+  'src/academic-publication/fr-014.separation-of-duties.spec.ts',
+] as const;
 const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/capped-grant-read-none-decisions.spec.ts',
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
@@ -115,6 +121,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'finance.dispute.open', proofs: [DISPUTE_PROOF] },
   { id: 'finance.dispute.resolve', proofs: [DISPUTE_PROOF] },
   { id: 'finance.refund.request', proofs: [REFUND_PROOF] },
+  // Rows 32, 33: the preparer of a grade can neither decide nor publish it
+  // (GRADE.APPROVAL.SELF_FORBIDDEN in each proof).
+  { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
+  { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
 ];
 
@@ -241,6 +251,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.assignment.assign',
   'academic.assignment.supersede',
   'academic.assignment.end',
+  'enrolment.prerequisite-policy.draft',
+  'enrolment.prerequisite-policy.publish',
+  'enrolment.prerequisite.authorize',
   'enrolment.membership.create',
   'enrolment.existing_batch.validate',
   'enrolment.existing_batch.commit',
@@ -253,11 +266,18 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'attendance.session.open',
   'attendance.session.commit',
   'attendance.mark.correct',
+  'attendance.policy.list',
+  'attendance.policy.current',
+  'attendance.commit.read',
+  'attendance.session.list',
+  'attendance.session.read',
+  'attendance.session.roster',
   'academic.assessment_definition.define',
   'academic.assessment_definition.change',
   'publication.grade.submit',
   'publication.grade.correct',
   'publication.grade.withdraw',
+  'publication.grade.draft.save',
   'legacy.sync.table_push',
   'legacy.sync.record_create',
   'legacy.sync.record_update',

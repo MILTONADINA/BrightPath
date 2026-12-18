@@ -223,7 +223,6 @@ describe('G3.6 release catalogue route census', () => {
 
       'BP-ASSESSMENT-POLICY-001',
       'BP-ATTENDANCE-CAPTURE-001',
-      'BP-ATTENDANCE-PROJECTION-001',
       'BP-STATEMENT-VIEW-001',
       'BP-REPORT-VIEW-001',
       'BP-AUDIT-WRITE-001',

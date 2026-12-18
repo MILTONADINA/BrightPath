@@ -34,8 +34,10 @@ import {
 /**
  * FIRST_SCHOOL_PORTAL_V1 rows 15-22 (P2 piece P1, CTO decisions OPEN-1 and
  * corrected OPEN-2). Each entry maps to exactly one row; a row has one entry
- * per route that is part of its atomic effect (rows 15-19), or one entry
- * (rows 21, 22). Every binding is the compiled route of the handler that
+ * per route that is part of its atomic effect (rows 15-19 and, under the
+ * delegated decision of 2026-12-11, row 21: prerequisite then membership;
+ * delegated, NOT owner-signed), or one entry (row 22). The row 21
+ * prerequisite-policy writes stay out: they are role-label gated. Every binding is the compiled route of the handler that
  * performs that part of the effect, and the installed execution registry
  * resolves the handler to `executionOperationId(binding)` at SCHOOL scope.
  * Row 20 is NOT_MAPPED: two separate, complete implementations write two
@@ -188,6 +190,33 @@ const ENTRIES = [
   {
     row: 21,
     requirement: 'BP-ENROLMENT-CREATE-001',
+    id: 'enrolment.prerequisite-policy.draft',
+    binding: 'POST /api/v1/enrolment-prerequisite-policies',
+    controller: EnrolmentPolicyController,
+    handler: prerequisitePolicies.draft,
+    dependencies: [],
+  },
+  {
+    row: 21,
+    requirement: 'BP-ENROLMENT-CREATE-001',
+    id: 'enrolment.prerequisite-policy.publish',
+    binding: 'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
+    controller: EnrolmentPolicyController,
+    handler: prerequisitePolicies.publish,
+    dependencies: [],
+  },
+  {
+    row: 21,
+    requirement: 'BP-ENROLMENT-CREATE-001',
+    id: 'enrolment.prerequisite.authorize',
+    binding: 'POST /api/v1/enrolment-prerequisites',
+    controller: EnrolmentPrerequisiteController,
+    handler: prerequisites.authorize,
+    dependencies: [],
+  },
+  {
+    row: 21,
+    requirement: 'BP-ENROLMENT-CREATE-001',
     id: 'enrolment.membership.create',
     binding: 'POST /api/v1/enrolment-memberships',
     controller: EnrolmentCreateController,
@@ -243,18 +272,6 @@ const UNCATALOGUED = [
   {
     controller: TimetableTeacherAssignmentController,
     handler: timetableTeacher.assignTeacher,
-  },
-  {
-    controller: EnrolmentPrerequisiteController,
-    handler: prerequisites.authorize,
-  },
-  {
-    controller: EnrolmentPolicyController,
-    handler: prerequisitePolicies.draft,
-  },
-  {
-    controller: EnrolmentPolicyController,
-    handler: prerequisitePolicies.publish,
   },
   {
     controller: AcademicEnrollmentCreateController,

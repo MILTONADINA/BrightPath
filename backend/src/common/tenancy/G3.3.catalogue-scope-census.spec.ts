@@ -97,12 +97,15 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   LegacyRefundDelegation: 1,
   LocalePolicyCapabilityGuard: 7,
   RoleGrantsController: 2,
-  SchoolCapabilityGuard: 30,
+  SchoolCapabilityGuard: 42,
   CommDispatchCapabilityGuard: 1,
   TimetableCapabilityGuard: 13,
 };
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
-const CATALOGUED_TENANT_ROUTES = 106;
+// Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
+// bindings (three grade writes, three enrolment prerequisite writes, six
+// attendance reads).
+const CATALOGUED_TENANT_ROUTES = 118;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');

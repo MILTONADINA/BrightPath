@@ -688,8 +688,11 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // First-school activation, operator step-up and SEC-128 merges (2026-12-17): one more
     // existing guard-decided id, finance.credit.decide, enters the first half; measured
     // 63 guard-decided + the unchanged 15 NOT_PROVEN; no exception added.
-    expect(GUARD_IDS.length).toBe(63);
-    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.credit.decide');
+    // Draft #872 rebuild (2026-12-18) lists twelve SchoolCapabilityGuard bindings:
+    // measured N=169, 84 first-half ids = 69 guard-decided + the unchanged 15
+    // NOT_PROVEN; boundary is finance.reversal.decide, no exception added.
+    expect(GUARD_IDS.length).toBe(69);
+    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.reversal.decide');
     expect(GUARD_IDS).toContain('finance.credit.request');
     expect(GUARD_IDS).toContain('finance.credit.decide');
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(

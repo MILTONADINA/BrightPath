@@ -15,21 +15,12 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
-vi.mock('@/hooks/useRTL', () => ({
-  useRTL: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
+const aw = vi.hoisted(() => ({ rtl: vi.fn(), a11y: vi.fn(), realtime: vi.fn(), analytics: vi.fn() }));
 
-vi.mock('@/hooks/useAccessibility', () => ({
-  useAccessibility: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/hooks/useRealtimeNotifications', () => ({
-  useRealtimeNotifications: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/hooks/useAnalyticsTracking', () => ({
-  useAnalyticsTracking: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
+vi.mock('@/hooks/useRTL', () => ({ useRTL: aw.rtl }));
+vi.mock('@/hooks/useAccessibility', () => ({ useAccessibility: aw.a11y }));
+vi.mock('@/hooks/useRealtimeNotifications', () => ({ useRealtimeNotifications: aw.realtime }));
+vi.mock('@/hooks/useAnalyticsTracking', () => ({ useAnalyticsTracking: aw.analytics }));
 
 import { AppWrapper } from '@/components/AppWrapper';
 
@@ -39,8 +30,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AppWrapper', () => {
-  it('renders AppWrapper without crashing', () => {
-    const { container } = wrap(<AppWrapper><span>content</span></AppWrapper>);
-    expect(container).toBeTruthy();
+  it('renders its children unchanged and initialises RTL, accessibility, analytics and realtime for the signed-in user', () => {
+    const { getByText } = wrap(<AppWrapper><span>content</span></AppWrapper>);
+    expect(getByText('content')).toBeInTheDocument();
+    expect(aw.rtl).toHaveBeenCalled();
+    expect(aw.a11y).toHaveBeenCalled();
+    expect(aw.analytics).toHaveBeenCalled();
+    expect(aw.realtime).toHaveBeenCalledWith('u1');
   });
 });

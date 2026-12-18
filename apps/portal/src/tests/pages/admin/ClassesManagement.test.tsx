@@ -78,11 +78,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ClassesManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ClassesManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders page header', () => {
     wrap(<ClassesManagement />);
     expect(screen.getByTestId('page-header')).toBeTruthy();

@@ -83,9 +83,12 @@ describe('EnrollmentManager', () => {
     enrollmentReads.stats.error = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<EnrollmentManager />);
-    expect(container).toBeTruthy();
+  it('asks for a class id and shows no class KPIs or rows before one is entered', () => {
+    wrap(<EnrollmentManager />);
+    expect(screen.getByText('Enter Class ID')).toBeInTheDocument();
+    expect(screen.getByText('Enter a class ID above to view enrollments.')).toBeInTheDocument();
+    expect(screen.queryByText('Total Students')).toBeNull();
+    expect(screen.queryByText('Jan 15, 2026')).toBeNull();
   });
 
   it('renders the enrollment_date returned by the class enrollment endpoint', () => {

@@ -102,11 +102,6 @@ beforeEach(() => {
 });
 
 describe('TransportManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TransportManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Transport Management heading', () => {
     const { getByText } = wrap(<TransportManagement />);
     expect(getByText('Transport Management')).toBeTruthy();

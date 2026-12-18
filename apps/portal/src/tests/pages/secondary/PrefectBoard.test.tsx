@@ -140,9 +140,18 @@ describe('PrefectBoard', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PrefectBoard />);
-    expect(container).toBeTruthy();
+  it('loads the board and shows the empty-board prompt when no prefects are appointed', async () => {
+    const api = await import('@/lib/api/institution');
+    vi.mocked(api.fetchPrefectBoard).mockClear();
+    const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { findByText, queryByTestId } = render(
+      <QueryClientProvider client={localQc}><MemoryRouter><PrefectBoard /></MemoryRouter></QueryClientProvider>
+    );
+    expect(await findByText(/No prefects appointed yet/)).toBeInTheDocument();
+    expect(api.fetchPrefectBoard).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(api.fetchPrefectBoard).mock.calls[0][0]).toBe('t1');
+    expect(vi.mocked(api.fetchPrefectBoard).mock.calls[0][2]).toBeUndefined();
+    expect(queryByTestId('read-error')).toBeNull();
   });
 
   it('initializes appointed_date from the tenant day when the dialog opens', () => {

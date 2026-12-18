@@ -51,11 +51,6 @@ describe('CoursesTable', () => {
     });
   });
 
-  it('renders CoursesTable without crashing', () => {
-    const { container } = wrap(<CoursesTable searchQuery="" />);
-    expect(container).toBeTruthy();
-  });
-
   it('does not advertise a department field absent from the course contract', async () => {
     wrap(<CoursesTable searchQuery="" />);
 

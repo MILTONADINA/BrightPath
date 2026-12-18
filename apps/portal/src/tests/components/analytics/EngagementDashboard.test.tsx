@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,13 +13,32 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const eng = vi.hoisted(() => ({
+  days: [] as number[],
+  refetch: vi.fn(),
+  state: {
+    data: null as null | { logins: number; assignmentSubmissions: number; period: string },
+    isLoading: true,
+    error: null as Error | null,
+  },
+}));
+
 vi.mock('@/hooks/useOnboardingAnalytics', () => ({
-  useEngagementMetrics: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useEngagementMetrics: (days: number) => {
+    eng.days.push(days);
+    return { ...eng.state, refetch: eng.refetch };
+  },
 }));
 
 vi.mock('@/lib/utils/time', () => ({
-  formatNumber: vi.fn(),
+  formatNumber: (n: number) => `n${n}`,
   calculatePercentageChange: vi.fn()
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ error, retry }: { error: Error; retry: () => void }) => (
+    <div data-testid="errorstate">{error.message}<button onClick={retry}>Retry</button></div>
+  ),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -38,8 +57,35 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EngagementDashboard', () => {
-  it('renders EngagementDashboard without crashing', () => {
-    const { container } = wrap(<EngagementDashboard days={undefined as any} />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    eng.days.length = 0;
+    eng.refetch.mockReset();
+    eng.state = { data: null, isLoading: true, error: null };
+  });
+
+  it('requests the default 30-day window and shows the loading message', () => {
+    const { getByText } = wrap(<EngagementDashboard />);
+    expect(eng.days[0]).toBe(30);
+    expect(getByText('Loading engagement data...')).toBeInTheDocument();
+  });
+
+  it('shows logins, submissions, their total and the server-stated window', () => {
+    eng.state = { data: { logins: 120, assignmentSubmissions: 45, period: 'Last 30 days' }, isLoading: false, error: null };
+    const { getByText } = wrap(<EngagementDashboard days={7} />);
+    expect(eng.days[0]).toBe(7);
+    const valueUnder = (label: string) => getByText(label).closest('[data-testid="card"]')?.querySelector('[data-testid="cardcontent"]')?.textContent;
+    expect(valueUnder('Login events')).toBe('n120');
+    expect(valueUnder('Assignment submissions')).toBe('n45');
+    expect(valueUnder('Tracked events')).toBe('n165');
+    expect(valueUnder('Reporting window')).toBe('Last 30 days');
+  });
+
+  it('shows a retryable error instead of zero metrics when the summary is missing', () => {
+    eng.state = { data: null, isLoading: false, error: null };
+    const { getByTestId, getByText, queryByText } = wrap(<EngagementDashboard />);
+    expect(getByTestId('errorstate')).toHaveTextContent('Engagement summary unavailable');
+    expect(queryByText('Login events')).toBeNull();
+    fireEvent.click(getByText('Retry'));
+    expect(eng.refetch).toHaveBeenCalledTimes(1);
   });
 });

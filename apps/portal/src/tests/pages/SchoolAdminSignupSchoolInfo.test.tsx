@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -55,25 +55,35 @@ const baseFormData = {
 };
 
 describe('SchoolAdminSignupSchoolInfo', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('marks the school name required with its error, writes the typed school name and hides the country preview until a country is chosen', () => {
+    const setFormData = vi.fn();
+    const { getByRole, queryByText } = wrap(
       <SchoolAdminSignupSchoolInfo
         formData={baseFormData as any}
-        setFormData={vi.fn()}
-        errors={{}}
+        setFormData={setFormData}
+        errors={{ schoolName: 'School name is required' }}
       />
     );
-    expect(container).toBeTruthy();
+    const name = getByRole('textbox', { name: /School name/ });
+    expect(name).toBeRequired();
+    expect(name).toHaveAttribute('helpertext', 'School name is required');
+    expect(queryByText('Currency')).toBeNull();
+
+    fireEvent.change(name, { target: { value: 'Green Valley High' } });
+    expect(setFormData).toHaveBeenCalledWith({ ...baseFormData, schoolName: 'Green Valley High' });
   });
 
-  it('renders with a country selected (shows currency/timezone preview)', () => {
-    const { container } = wrap(
+  it('previews the currency, timezone and detected country for the selected country', () => {
+    const { getByText } = wrap(
       <SchoolAdminSignupSchoolInfo
         formData={{ ...baseFormData, country: 'KE' } as any}
         setFormData={vi.fn()}
         errors={{}}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('Currency')).toBeInTheDocument();
+    expect(getByText('KES')).toBeInTheDocument();
+    expect(getByText('Africa/Nairobi')).toBeInTheDocument();
+    expect(getByText('Auto-detected: Kenya')).toBeInTheDocument();
   });
 });

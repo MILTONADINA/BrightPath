@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -21,10 +21,10 @@ vi.mock('@/lib/integration-validation', () => ({
   smsConfigSchema: vi.fn()
 }));
 
+const smsApi = vi.hoisted(() => ({ fetchSmsSettings: vi.fn(), upsertSmsSettings: vi.fn() }));
 vi.mock('@/lib/api/settings', () => ({
-  fetchSmsSettings: vi.fn(),
-  upsertSmsSettings: vi.fn(),
-  UpsertSmsSettingsPayload: vi.fn()
+  fetchSmsSettings: smsApi.fetchSmsSettings,
+  upsertSmsSettings: smsApi.upsertSmsSettings,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -62,14 +62,29 @@ vi.mock('@/components/ui/alert', () => ({
 
 import { SMSIntegrationCard } from '@/components/integrations/SMSIntegrationCard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('SMSIntegrationCard', () => {
-  it('renders SMSIntegrationCard without crashing', () => {
-    const { container } = wrap(<SMSIntegrationCard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    smsApi.fetchSmsSettings.mockReset();
+    smsApi.upsertSmsSettings.mockReset();
+  });
+
+  it('loads the SMS settings and reports Not Configured when no sender is saved', async () => {
+    smsApi.fetchSmsSettings.mockResolvedValue({ sender_id: '', is_configured: false, is_active: false });
+    const { findByText, queryByText } = wrap(<SMSIntegrationCard />);
+    expect(await findByText('Not Configured')).toBeInTheDocument();
+    expect(queryByText('Configured')).toBeNull();
+    expect(smsApi.fetchSmsSettings).toHaveBeenCalledTimes(1);
+    expect(smsApi.upsertSmsSettings).not.toHaveBeenCalled();
+  });
+
+  it('reports Configured when the backend has a sender id and a stored key', async () => {
+    smsApi.fetchSmsSettings.mockResolvedValue({ sender_id: 'BRIGHTPATH', is_configured: true, is_active: true });
+    const { findByText, queryByText } = wrap(<SMSIntegrationCard />);
+    expect(await findByText('Configured')).toBeInTheDocument();
+    expect(queryByText('Not Configured')).toBeNull();
   });
 });

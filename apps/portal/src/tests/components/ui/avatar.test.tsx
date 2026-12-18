@@ -21,18 +21,24 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('Avatar', () => {
-  it('renders Avatar without crashing', () => {
-    const { container } = wrap(<Avatar />);
-    expect(container).toBeTruthy();
+  it('renders the image declared by AvatarImage and hides the fallback', () => {
+    const { getByRole, queryByText } = wrap(
+      <Avatar>
+        <AvatarImage src="/photo.png" alt="Amina Wanjiru" />
+        <AvatarFallback>AW</AvatarFallback>
+      </Avatar>
+    );
+    expect(getByRole('img', { name: 'Amina Wanjiru' })).toHaveAttribute('src', '/photo.png');
+    expect(queryByText('AW')).toBeNull();
   });
 
-  it('renders AvatarImage without crashing', () => {
-    const { container } = wrap(<AvatarImage />);
-    expect(container).toBeTruthy();
-  });
-
-  it('renders AvatarFallback without crashing', () => {
-    const { container } = wrap(<AvatarFallback />);
-    expect(container).toBeTruthy();
+  it('shows the AvatarFallback initials when no image is given', () => {
+    const { getByText, queryByRole } = wrap(
+      <Avatar data-testid="avatar">
+        <AvatarFallback>KM</AvatarFallback>
+      </Avatar>
+    );
+    expect(getByText('KM')).toBeInTheDocument();
+    expect(queryByRole('img')).toBeNull();
   });
 });

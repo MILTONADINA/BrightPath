@@ -71,13 +71,6 @@ const mockDepartments: any[] = [
 ];
 
 describe('DepartmentTable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <DepartmentTable departments={[]} onEdit={vi.fn()} onDeleteClick={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders table headers', () => {
     wrap(<DepartmentTable departments={[]} onEdit={vi.fn()} onDeleteClick={vi.fn()} />);
     expect(screen.getByText('Code')).toBeTruthy();
@@ -165,17 +158,19 @@ describe('DepartmentTable', () => {
 });
 
 describe('DeleteConfirmDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('passes the closed state through to the dialog and does not confirm on render', () => {
+    const onConfirm = vi.fn();
+    wrap(
       <DeleteConfirmDialog
         open={false}
         onOpenChange={vi.fn()}
         departmentName="CS Dept"
         isPending={false}
-        onConfirm={vi.fn()}
+        onConfirm={onConfirm}
       />
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByTestId('dialog')).toHaveAttribute('data-open', 'false');
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it('shows department name when open', () => {

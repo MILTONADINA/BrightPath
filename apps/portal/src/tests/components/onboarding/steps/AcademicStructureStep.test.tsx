@@ -82,11 +82,6 @@ const defaultProps = {
 describe('AcademicStructureStep', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<AcademicStructureStep {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Academic Structure Setup title', () => {
     wrap(<AcademicStructureStep {...defaultProps} />);
     expect(screen.getByText('Academic Structure Setup')).toBeTruthy();

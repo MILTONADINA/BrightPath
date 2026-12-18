@@ -35,11 +35,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AdminDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AdminDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders page header', () => {
     wrap(<AdminDashboard />);
     expect(screen.getByTestId('page-header')).toBeTruthy();

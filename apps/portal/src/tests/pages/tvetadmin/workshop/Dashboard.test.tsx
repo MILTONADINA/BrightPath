@@ -82,11 +82,6 @@ describe('WorkshopSupervisorDashboard', () => {
     readState.equipmentError = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<WorkshopSupervisorDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Workshop Supervisor Dashboard heading', () => {
     const { getByText } = wrap(<WorkshopSupervisorDashboard />);
     expect(getByText('Workshop Supervisor Dashboard')).toBeTruthy();

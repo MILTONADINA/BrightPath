@@ -29,8 +29,21 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ResponsiveCard', () => {
-  it('renders ResponsiveCard without crashing', () => {
-    const { container } = wrap(<ResponsiveCard title="test" description="test" className=""><span>content</span></ResponsiveCard>);
-    expect(container).toBeTruthy();
+  it('shows the title, description, header action and body content', () => {
+    const { getByTestId, getByRole } = wrap(
+      <ResponsiveCard title="Fee summary" description="Term 2 collections" className="fees" headerAction={<button>Export</button>}>
+        <span>content</span>
+      </ResponsiveCard>
+    );
+    expect(getByTestId('cardtitle')).toHaveTextContent('Fee summary');
+    expect(getByTestId('carddescription')).toHaveTextContent('Term 2 collections');
+    expect(getByRole('button', { name: 'Export' })).toBeInTheDocument();
+    expect(getByTestId('cardcontent')).toHaveTextContent('content');
+    expect(getByTestId('card')).toHaveClass('fees');
+  });
+
+  it('omits the description element when no description is given', () => {
+    const { queryByTestId } = wrap(<ResponsiveCard title="Only title"><span>body</span></ResponsiveCard>);
+    expect(queryByTestId('carddescription')).toBeNull();
   });
 });

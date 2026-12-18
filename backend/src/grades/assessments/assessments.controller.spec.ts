@@ -3,6 +3,9 @@ import { GradesAssessmentsController } from './assessments.controller';
 import { GradesService } from '../grades.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
+import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import type { GradesCreateAssessmentDto } from '../dto/create-assessment.dto';
 
 describe('GradesAssessmentsController', () => {
   let controller: GradesAssessmentsController;
@@ -15,6 +18,8 @@ describe('GradesAssessmentsController', () => {
     deleteAssessment: jest.fn(),
     getAssessmentResults: jest.fn(),
     submitAssessmentResult: jest.fn(),
+    getAssessmentStatistics: jest.fn(),
+    updateAssessmentStatus: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -40,10 +45,6 @@ describe('GradesAssessmentsController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   const req: any = {
@@ -230,83 +231,60 @@ describe('GradesAssessmentsController', () => {
   // getGrades / getScores moved to AssessmentsListController — see
   // assessments-list.controller.spec.ts.
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== FALSY TENANT/SUB ==========
+  // Every tenant-addressed route resolves the tenant through requireTenantId
+  // before the service (service_role Prisma) is called. `create` names no
+  // tenant: it forwards only the subject, and the service derives the tenant
+  // from that subject's profile (authorizeAssessmentCreate), so a token's
+  // tenant claim is never trusted there.
+  const falsyTenant: AuthenticatedRequest = {
+    user: { sub: '', tenant_id: '' },
+    userRoles: ['teacher'],
+  };
+  const assessmentId = '00000000-0000-0000-0000-000000000001';
+  const tenantRoutes: Array<[keyof typeof mockGradesService, () => unknown]> = [
+    ['findAllAssessments', () => controller.findAll({}, falsyTenant)],
+    ['findAssessmentById', () => controller.findOne(assessmentId, falsyTenant)],
+    [
+      'updateAssessment',
+      () => controller.update(assessmentId, { name: 'Quiz' }, falsyTenant),
+    ],
+    ['deleteAssessment', () => controller.remove(assessmentId, falsyTenant)],
+    [
+      'getAssessmentStatistics',
+      () => controller.getStatistics(assessmentId, falsyTenant),
+    ],
+    [
+      'updateAssessmentStatus',
+      () =>
+        controller.updateStatus(assessmentId, { status: 'draft' }, falsyTenant),
+    ],
+  ];
 
-  it('create — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.create(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
+  it.each(tenantRoutes)(
+    '%s — falsy tenant/sub is 403 Tenant context required and never reaches the service',
+    (_serviceMethod, call) => {
+      expect(call).toThrow(new ForbiddenException('Tenant context required'));
+      for (const fn of Object.values(mockGradesService)) {
+        expect(fn).not.toHaveBeenCalled();
+      }
+    },
+  );
 
-  it('findAll — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll(
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findOne — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('update — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          'param1',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('getStatistics — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStatistics('param1', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('updateStatus — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateStatus(
-          'param1',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+  it('create — falsy tenant/sub forwards only the subject; the service derives the tenant', async () => {
+    mockGradesService.createAssessment.mockRejectedValue(
+      new ForbiddenException('No profile'),
+    );
+    const dto: GradesCreateAssessmentDto = {
+      tenant_id: 'a0000000-0000-4000-8000-000000000001',
+      name: 'Quiz 1',
+    };
+    await expect(controller.create(dto, falsyTenant)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(mockGradesService.createAssessment).toHaveBeenCalledTimes(1);
+    expect(mockGradesService.createAssessment).toHaveBeenCalledWith(dto, '', [
+      'teacher',
+    ]);
   });
 });

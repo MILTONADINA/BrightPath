@@ -42,10 +42,6 @@ describe('AssessmentsListController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('list', () => {
     it('delegates to listForPortal with tenant + search', async () => {
       listService.listForPortal.mockResolvedValue([{ id: 'a1' }]);

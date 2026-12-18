@@ -32,10 +32,6 @@ describe('GradesStatsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('gradeStats', () => {
     it('delegates to gradeStatsByTerm with tenant + termId', async () => {
       listService.gradeStatsByTerm.mockResolvedValue([

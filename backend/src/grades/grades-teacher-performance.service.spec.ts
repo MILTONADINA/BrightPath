@@ -30,10 +30,6 @@ describe('GradesTeacherPerformanceService', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('returns [] when tenant missing', async () => {
     expect(await service.getClassPerformance('t', '')).toEqual([]);
     expect(mockResolver.resolveStaffId).not.toHaveBeenCalled();

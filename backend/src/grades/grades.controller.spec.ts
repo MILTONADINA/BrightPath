@@ -18,6 +18,7 @@ import {
 describe('GradesController', () => {
   let controller: GradesController;
   let readController: GradesReadController;
+  let ownership: GradesOwnershipService;
 
   const mockGradesService = {
     create: jest.fn(),
@@ -71,6 +72,7 @@ describe('GradesController', () => {
 
     controller = module.get<GradesController>(GradesController);
     readController = module.get<GradesReadController>(GradesReadController);
+    ownership = module.get<GradesOwnershipService>(GradesOwnershipService);
 
     // Read handlers (findAll, findByStudent, calculateAverage) moved to
     // GradesReadController; bridge them so the existing read-handler tests
@@ -85,10 +87,6 @@ describe('GradesController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   // ============ GRADE CRUD ============
@@ -467,161 +465,72 @@ describe('GradesController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-  it('create — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.create(
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-  it('createBulk — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createBulk(
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-  it('upsert — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.upsert(
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-  it('bulkUpsert — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.bulkUpsert(
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-  it('findAll — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll(
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-  it('findByStudent — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByStudent(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-  it('calculateAverage — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.calculateAverage('id', 'sub', 'term', {
-          user: { sub: '', tenant_id: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-  it('update — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          'id',
-          {} as any,
-          { user: { sub: '', tenant_id: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-  it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('id', { user: { sub: '', tenant_id: '' } } as any),
-      );
-    } catch (_) {}
-  });
+  // ========== TENANTLESS CALLER FAILS CLOSED ==========
+  // Every write and read resolves the tenant through requireTenantId before
+  // the draft grant or the service (service_role Prisma) is consulted. The
+  // former "page and limit provided" block duplicated 'findAll with explicit
+  // page and limit' above and is removed.
+  const gradeDto: CreateGradeDto = {
+    tenant_id: 'a0000000-0000-4000-8000-000000000001',
+    student_id: 'b0000000-0000-4000-8000-000000000001',
+    subject_id: 'c0000000-0000-4000-8000-000000000001',
+    assessment_id: 'd0000000-0000-4000-8000-000000000001',
+    class_id: 'e0000000-0000-4000-8000-000000000001',
+    term_id: 'f0000000-0000-4000-8000-000000000001',
+    marks_obtained: 85,
+    max_marks: 100,
+  };
+  const gradeId = '00000000-0000-0000-0000-000000000001';
+  const tenantlessGradeCallers: Array<[string, RoleScopedRequest]> = [
+    [
+      'falsy tenant/sub',
+      {
+        user: { sub: '', userId: '', tenant_id: '' },
+        userRoles: ['teacher'],
+      } as RoleScopedRequest,
+    ],
+    [
+      'user without tenant_id',
+      {
+        user: { sub: 'user-1', userId: 'user-1' },
+        userRoles: ['teacher'],
+      } as RoleScopedRequest,
+    ],
+  ];
+  const tenantlessGradeRoutes: Array<
+    [string, (r: RoleScopedRequest) => unknown]
+  > = [
+    ['create', (r) => controller.create(gradeDto, r)],
+    ['createBulk', (r) => controller.createBulk([gradeDto], r)],
+    ['upsert', (r) => controller.upsert(gradeDto, r)],
+    ['bulkUpsert', (r) => controller.bulkUpsert([gradeDto], r)],
+    ['update', (r) => controller.update(gradeId, new UpdateGradeDto(), r)],
+    ['remove', (r) => controller.remove(gradeId, r)],
+    ['findAll', (r) => readController.findAll({}, r)],
+    [
+      'findByStudent',
+      (r) => readController.findByStudent(gradeId, { termId: 't1' }, r),
+    ],
+    [
+      'calculateAverage',
+      (r) => readController.calculateAverage(gradeId, 'sub1', 't1', r),
+    ],
+  ];
 
-  // ========== BRANCH COVERAGE — empty-user object ==========
-  it('create — empty user object', async () => {
-    try {
-      await Promise.resolve(controller.create({} as any, { user: {} } as any));
-    } catch (_) {}
-  });
-  it('createBulk — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.createBulk({} as any, { user: {} } as any),
-      );
-    } catch (_) {}
-  });
-  it('upsert — empty user object', async () => {
-    try {
-      await Promise.resolve(controller.upsert({} as any, { user: {} } as any));
-    } catch (_) {}
-  });
-  it('bulkUpsert — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.bulkUpsert({} as any, { user: {} } as any),
-      );
-    } catch (_) {}
-  });
-  it('findAll — empty user object', async () => {
-    try {
-      await Promise.resolve(controller.findAll({} as any, { user: {} } as any));
-    } catch (_) {}
-  });
-  it('findAll — pagination page and limit provided', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll(
-          { page: 3, limit: 50 } as any,
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-  it('findByStudent — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByStudent('id', {} as any, { user: {} } as any),
-      );
-    } catch (_) {}
-  });
-  it('calculateAverage — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.calculateAverage('id', 'sub', 'term', { user: {} } as any),
-      );
-    } catch (_) {}
-  });
-  it('update — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.update('id', {} as any, { user: {} } as any),
-      );
-    } catch (_) {}
-  });
-  it('remove — empty user object', async () => {
-    try {
-      await Promise.resolve(controller.remove('id', { user: {} } as any));
-    } catch (_) {}
+  describe.each(tenantlessGradeCallers)('caller: %s', (_label, tenantless) => {
+    it.each(tenantlessGradeRoutes)(
+      '%s is refused 403 Tenant context required before any grant or service call',
+      async (_route, call) => {
+        await expect(
+          Promise.resolve().then(() => call(tenantless)),
+        ).rejects.toThrow(new ForbiddenException('Tenant context required'));
+        expect(ownership.authorizeDraft).not.toHaveBeenCalled();
+        expect(ownership.assertCanMutate).not.toHaveBeenCalled();
+        for (const fn of Object.values(mockGradesService)) {
+          expect(fn).not.toHaveBeenCalled();
+        }
+      },
+    );
   });
 
   // =========================================================================

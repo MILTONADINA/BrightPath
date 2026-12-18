@@ -61,7 +61,7 @@ export async function applyPostRpcConfiguration(
   }
 
   await tx.organizations.update({
-    where: { id: organization.id },
+    where: { id: organization.id, tenant_id: tenantId },
     data: {
       name: dto.orgName,
       address: dto.address,

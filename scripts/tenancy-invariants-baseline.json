@@ -124,7 +124,6 @@
     "TENANCY-001|backend/src/onboarding/onboarding-invitation-acceptance.service.ts|user_invitations_v2.findFirst|where:invitation_token,status,expires_at",
     "TENANCY-001|backend/src/onboarding/onboarding-otp.service.ts|onboarding_state.findFirst|where:user_id,completed_at",
     "TENANCY-001|backend/src/onboarding/onboarding-validation.service.ts|onboarding_state.findMany|where:user_id",
-    "TENANCY-001|backend/src/organization/organization-init.steps.ts|organizations.update|where:id",
     "TENANCY-001|backend/src/parents/parents-profile.service.ts|notification_preferences.findFirst|where:user_id",
     "TENANCY-001|backend/src/parents/parents-profile.service.ts|notification_preferences.upsert|where:user_id",
     "TENANCY-001|backend/src/platform/platform-bulk.service.ts|profiles.findMany|where:id,email",

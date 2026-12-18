@@ -369,7 +369,9 @@ describe('OrganizationInitService — /organization/initialize authorization', (
     expect(prisma.organizations.create).not.toHaveBeenCalled();
     expect(prisma.organizations.count).not.toHaveBeenCalled();
     expect(prisma.organizations.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'org-new' } }),
+      expect.objectContaining({
+        where: { id: 'org-new', tenant_id: 'tenant-new' },
+      }),
     );
   });
 });

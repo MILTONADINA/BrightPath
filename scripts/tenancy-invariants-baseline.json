@@ -182,7 +182,6 @@
     "TENANCY-001|backend/src/users/users-profile.service.ts|profiles.upsert|where:id",
     "TENANCY-001|backend/src/users/users.service.ts|profiles.findUnique|where:id",
     "TENANCY-001|backend/src/users/users.service.ts|profiles.updateMany|where:id",
-    "TENANCY-001|backend/src/users/users.service.ts|profiles.update|where:id",
     "TENANCY-002|backend/src/communication/announcement-audience.guard.ts|user_roles.findMany|select:role",
     "TENANCY-002|backend/src/messages/conversation-relationship-current.helper.ts|user_roles.findMany|select:user_id,role",
     "TENANCY-002|backend/src/messages/conversation-send-policy.service.ts|user_roles.findMany|select:user_id,role",

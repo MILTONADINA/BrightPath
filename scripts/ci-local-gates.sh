@@ -2992,8 +2992,8 @@ node_test_floor 'INV-SEC-067 unzipper extract-to-disk APIs remain unreachable' \
 node_test_floor 'INV-SEC-067 SEC-080/SEC-081 lockfile advisory floors hold (mysql2, domutils)' \
   scripts/dependency-advisory-floors.test.mjs 3
 [ $? -ne 0 ] && fail=1
-node_test_floor 'INV-SEC-067 dev-dependency audit step fails on a planted CRITICAL' \
-  scripts/workspace-dev-audit-gate.test.mjs 6
+node_test_floor 'INV-SEC-067 dev-dependency audit step fails on a planted HIGH or CRITICAL' \
+  scripts/workspace-dev-audit-gate.test.mjs 7
 [ $? -ne 0 ] && fail=1
 SC_AUDIT_DIR=$(sc_scratch pnpm-audit)
 if [ -z "$SC_AUDIT_DIR" ]; then
@@ -3013,11 +3013,13 @@ else
     rm -rf "$SC_AUDIT_DIR"
   fi
 fi
-# BEGIN workspace dev-dependency audit (INV-SEC-067). CI's security-audit job
-# runs `pnpm audit --audit-level=critical` over ALL dependencies; the production
-# audit above cannot see a dev-only CRITICAL (vite 7.3.7 GHSA-p4f5-76q4-ffq7
-# reached CI first). Same checker, same fail-closed scanner-error rules.
-echo "     The full workspace audit (development dependencies included) gates at CRITICAL."
+# BEGIN workspace dev-dependency audit (INV-SEC-067). The production audit
+# above cannot see a dev-only advisory (vite 7.3.7 GHSA-p4f5-76q4-ffq7 reached
+# CI first). This step audits ALL dependencies at HIGH, stricter than CI's
+# security-audit job (`pnpm audit --audit-level=critical` in
+# .github/workflows/ci-comprehensive.yml). Same checker, same fail-closed
+# scanner-error rules.
+echo "     The full workspace audit (development dependencies included) gates at HIGH."
 SC_DEV_AUDIT_DIR=$(sc_scratch pnpm-audit-dev)
 if [ -z "$SC_DEV_AUDIT_DIR" ]; then
   echo "FAIL: could not allocate the pnpm dev-dependency audit report directory."
@@ -3026,7 +3028,7 @@ else
   pnpm audit --json > "$SC_DEV_AUDIT_DIR/pnpm-audit.json" 2> "$SC_DEV_AUDIT_DIR/pnpm-audit.err"
   SC_DEV_AUDIT_STATUS=$?
   node scripts/check-supply-chain-exceptions.mjs \
-    --pnpm-audit "$SC_DEV_AUDIT_DIR/pnpm-audit.json" --audit-status "$SC_DEV_AUDIT_STATUS" --threshold CRITICAL
+    --pnpm-audit "$SC_DEV_AUDIT_DIR/pnpm-audit.json" --audit-status "$SC_DEV_AUDIT_STATUS" --threshold HIGH
   if [ $? -ne 0 ]; then
     echo "     pnpm audit (all dependencies) exit $SC_DEV_AUDIT_STATUS; last stderr lines:"
     tail -n 20 "$SC_DEV_AUDIT_DIR/pnpm-audit.err"

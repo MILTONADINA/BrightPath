@@ -12129,7 +12129,7 @@ muted outside the register (for example `pnpm.auditConfig.ignoreGhsas` or
 `ignoreCves` in `package.json`) MUST fail unless a live register entry with the
 same finding id covers it. The workspace production dependency audit MUST gate
 at HIGH, and the full workspace audit, development dependencies included, MUST
-gate at CRITICAL locally exactly as CI's security-audit job does. Scanner evidence MUST fail on a missing scanner target, a scanner exit
+gate at HIGH locally, stricter than CI's security-audit job (CRITICAL). Scanner evidence MUST fail on a missing scanner target, a scanner exit
 other than a completed scan, a malformed report, a zero scanned population, an
 unrecognised severity, or a finding at or above the threshold that no live
 exception covers. No scanner step may end in a concealed success.
@@ -12150,14 +12150,15 @@ the audit passes; `pnpm audit` failing to reach the registry and the step
 reading the empty output as clean; a `"severity": "high"` advisory ranked below
 the threshold because its case was not normalised; a lockfile that
 resolves mysql2 below 3.25.0 (SEC-080) or domutils below 4.1.0 (SEC-081) while
-the gate passes; a CRITICAL advisory reachable only through a development
-dependency (vite 7.3.7, GHSA-p4f5-76q4-ffq7) while the local gates pass.
+the gate passes; a HIGH or CRITICAL advisory reachable only through a
+development dependency (vite 7.3.7, GHSA-p4f5-76q4-ffq7; extract-zip 2.0.1,
+GHSA-7pqw-9j4j-h8q3) while the local gates pass.
 
 **Why:** A permanent ignore list and a critical-only threshold let known HIGH
 advisories ship indefinitely with no owner and no end date, and a scanner that
 read nothing printed the same success as a clean one.
 
-**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); the advisory floors `scripts/dependency-advisory-floors.test.mjs` (gate `[77]`); the full workspace audit (`pnpm audit --json`, development dependencies included) through the same checker at `--threshold CRITICAL`, proven through the gate's own shell text by `scripts/workspace-dev-audit-gate.test.mjs` (gate `[77]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
+**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); the advisory floors `scripts/dependency-advisory-floors.test.mjs` (gate `[77]`); the full workspace audit (`pnpm audit --json`, development dependencies included) through the same checker at `--threshold HIGH`, proven through the gate's own shell text by `scripts/workspace-dev-audit-gate.test.mjs` (gate `[77]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
 
 ### INV-SEC-068 — Every deployable surface MUST produce a CycloneDX 1.5 SBOM bound to its committed lockfile
 

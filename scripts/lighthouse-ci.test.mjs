@@ -85,7 +85,7 @@ test('performance workflow isolates collection and runs fail-closed assertions',
 test('the repository pins the LHCI executable used by the fail-closed step', async () => {
   const packageJson = await readJson('package.json');
 
-  assert.equal(packageJson.devDependencies?.['@lhci/cli'], '0.15.1');
+  assert.equal(packageJson.devDependencies?.['@lhci/cli'], '0.18.0');
 });
 
 test('landing-page dependencies stay out of eager manual chunks', async () => {

@@ -230,7 +230,9 @@ describe('PrePrimaryService', () => {
       status: 'in_progress',
     } as any);
     expect(mockPrisma.child_milestone_progress.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'existing-1' } }),
+      expect.objectContaining({
+        where: { id: 'existing-1', tenant_id: 'tenant-1' },
+      }),
     );
     expect(mockPrisma.child_milestone_progress.create).not.toHaveBeenCalled();
   });

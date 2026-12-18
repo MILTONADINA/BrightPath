@@ -2012,7 +2012,7 @@ node_test_floor 'K14 subset reconciliation outputs are fresh' scripts/k14-reconc
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-175 (preflight G1.5): no unmarked stale client-access / role-authority example in editable docs.
-node_test_floor 'G1.5 stale-example checker and its refusals' scripts/g1-5-stale-examples.test.mjs 4
+node_test_floor 'G1.5 stale-example checker and its refusals' scripts/g1-5-stale-examples.test.mjs 5
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[42] DTO validation bounds fit the columns they ultimately write."

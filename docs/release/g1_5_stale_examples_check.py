@@ -4,14 +4,17 @@
 Every stale client-access / role-authority example in editable, non-historical
 docs must sit within 15 lines below a `SUPERSEDED (preflight G1.5` marker.
 Files under audit/architecture/product/release are excluded (history, bound or
-canonical sources; see docs/release/G1_5_SUPERSEDED_EXAMPLES.md).
+canonical sources; see docs/release/G1_5_SUPERSEDED_EXAMPLES.md), and so is a file
+whose first 15 lines hold a banner declaration: a blockquote line whose first word
+(optionally bold) is SUPERSEDED, HISTORICAL, RETIRED or ARCHIVED, in any case.
+A passing mention of those words (a title, a sentence) does not exclude a file.
 """
 import pathlib, re, sys
 
 PAT = re.compile(r"supabase\.(from|rpc|channel|storage|functions\.invoke)\(|tenant_id from header"
                  r"|RolesGuard \+ @Roles|hooks \+ `@/lib/api`|\.from\(\"students\"\)")
 EXCL = re.compile(r"^docs/(audit|architecture|product|release)/|/ADR/")
-BANNER = re.compile(r"(?i)supersed|historical|retired|archiv")
+BANNER = re.compile(r"(?im)^[ \t]*>[ \t]*(?:\*\*)?[ \t]*(?:superseded|historical|retired|archived)\b")
 MARK = "SUPERSEDED (preflight G1.5"
 bad = []
 for p in sorted(pathlib.Path("docs").rglob("*.md")):

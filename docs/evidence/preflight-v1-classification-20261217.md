@@ -36,6 +36,12 @@ of G1.3: the K14 reconciliation outputs at this head gave `CHECK DRIFT` and are 
 regenerated, and any later drift fails the gate. G1.3 stays OWNER-ONLY because of its 126
 PENDING cells.
 
+Gate [41] also runs `scripts/g1-5-stale-examples.test.mjs` (INV-VERIFY-175). The G1.5
+stale-example checker existed but no gate ran it; now a new unmarked stale example in an
+editable document fails the gate. G1.5 stays PROVABLE-LOCALLY-NOW: the agent, UX, native
+and ops examples still need independent review, and the Vercel-naming examples wait for
+the host choice.
+
 ## Rows
 
 | Row | Line | Checklist row (short) | 12-08 status | Class | Evidence at this head | What is missing, or why | Also needs |
@@ -49,7 +55,7 @@ PENDING cells.
 | G1.2 | 37 | Independently atomic material requirements and ACs; no family release switches | PARTIAL | PROVABLE-LOCALLY-NOW | `FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.md` (CHECK OK after this branch's regeneration) | No per-AC activation/evidence validator over the register that rejects a family label used as a release switch. | OWNER approval of the register |
 | G1.3 | 39 | Complete requirement × profile × global-AC applicability, no omitted/PENDING rows | NOT MET | OWNER-ONLY | `reconcile.py --check` now CHECK OK and gated (this branch, INV-VERIFY-174) | 126 reconciled PENDING cells need owner dispositions (APPLIES, or N/A with a signed receipt). | ENG evidence per APPLIES cell |
 | G1.4 | 41 | Exhaustive Blueprint reconciliation and independent requirement evidence chains | NOT MET | PROVABLE-LOCALLY-NOW | `docs/architecture/BLUEPRINT_RECONCILIATION.md:5` (`independent_review` null) | An independent span-bound semantic review receipt (reviewer work, not a test). | none |
-| G1.5 | 44 | Stale/contradictory agent, API, security, UX, native and operational examples superseded | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/release/G1_5_SUPERSEDED_EXAMPLES.md`; `docs/release/g1_5_stale_examples_check.py` (run by no gate) | Agent/UX/native/ops examples not independently reviewed; stale-example fixtures not extended. | OWNER host choice for Vercel-naming examples |
+| G1.5 | 44 | Stale/contradictory agent, API, security, UX, native and operational examples superseded | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/release/G1_5_SUPERSEDED_EXAMPLES.md`; `docs/release/g1_5_stale_examples_check.py`, run by gate [41] through `scripts/g1-5-stale-examples.test.mjs` from this branch (INV-VERIFY-175; 0 unmarked) | Agent/UX/native/ops examples not independently reviewed; stale-example fixtures not extended. | OWNER host choice for Vercel-naming examples |
 | G1.6 | 46 | Current glossary, actor/capability/scope and separation-of-duty decisions | PARTIAL | PROVABLE-LOCALLY-NOW | `ERRATA-2026-11-25.md:18`; `backend/src/common/separation-of-duty.census.spec.ts` | Issuer-versus-approver separation-of-duty scenarios for the current capability/scope matrix. | OWNER signs PROFILE-R2 vocabulary |
 | G1.7 | 48 | New evidence challenges specification before green code/tests | PARTIAL | PROVABLE-LOCALLY-NOW | `ERRATA-2026-11-25.md:18` (delta 'Not reviewed') | Independent review record of the BLUEPRINT_RECONCILIATION.json delta (reviewer work). | OWNER signature (R2) |
 | G2.1 | 53 | Total stable operation-type and atomic requirement/AC mappings; separate identifier namespaces | PARTIAL | PROVABLE-LOCALLY-NOW | `node scripts/check-release-catalogue.mjs` in gate [6]; 157 catalogue entries | Remaining unclassified operations/unmapped bindings classified with atomic AC mappings, plus graph review. | REVIEW |

@@ -55,6 +55,10 @@ function cloneWithWorkingFiles(t) {
 }
 
 test('the committed K14 reconciliation outputs match their inputs (CHECK OK) and --check writes nothing', () => {
+  // reconcile.py reads its brief with `git show 1033ef052:...`; a shallow clone lacks it
+  // (ci-local-gates-preflight.sh names this need before the gates run).
+  const brief = spawnSync('git', ['cat-file', '-e', '1033ef052^{commit}'], { cwd: root, env });
+  assert.equal(brief.status, 0, 'commit 1033ef052 (the K14 brief) is not in this clone: fetch full history');
   const before = FILES.map((file) => digest(root, file));
   const run = check(root);
   assert.equal(run.status, 0, `reconcile.py --check: ${run.stdout}${run.stderr}\n`

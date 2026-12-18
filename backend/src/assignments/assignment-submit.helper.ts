@@ -19,6 +19,7 @@ import { atTimestampVersion } from '../common/timestamp-version';
  */
 async function loadEditableSubmission(
   prisma: PrismaService,
+  tenantId: string,
   assignmentId: string,
   studentId: string,
 ): Promise<{
@@ -33,6 +34,7 @@ async function loadEditableSubmission(
         assignment_id: assignmentId,
         student_id: studentId,
       },
+      tenant_id: tenantId,
     },
     select: { id: true, status: true, updated_at: true, graded_at: true },
   });
@@ -68,7 +70,12 @@ async function persistStudentSubmission(
       });
     } catch (error) {
       if ((error as { code?: string })?.code !== 'P2002') throw error;
-      existing = await loadEditableSubmission(prisma, assignmentId, studentId);
+      existing = await loadEditableSubmission(
+        prisma,
+        tenantId,
+        assignmentId,
+        studentId,
+      );
       if (!existing) throw error;
     }
   }
@@ -89,7 +96,7 @@ async function persistStudentSubmission(
     );
   }
   const saved = await prisma.assignment_submissions.findUnique({
-    where: { id: existing.id },
+    where: { id: existing.id, tenant_id: tenantId },
   });
   if (!saved) throw new ConflictException('Submission no longer exists');
   return saved;
@@ -183,6 +190,7 @@ export async function submitStudentAssignment(
   // its stale grade as it goes back to submitted for re-grading.
   const existing = await loadEditableSubmission(
     prisma,
+    tenantId,
     assignmentId,
     studentId,
   );
@@ -242,6 +250,7 @@ export async function saveStudentAssignmentDraft(
   // Grade-integrity lock: never let a draft-save revert a graded submission.
   const existing = await loadEditableSubmission(
     prisma,
+    tenantId,
     assignmentId,
     studentId,
   );

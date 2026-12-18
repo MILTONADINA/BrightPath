@@ -18,8 +18,6 @@
     "TENANCY-001|backend/src/assets/asset-categories.service.ts|assets.count|where:asset_category_id",
     "TENANCY-001|backend/src/assets/asset-ownership-transfer.helper.ts|asset_ownership_transactions.findFirst|where:request_id",
     "TENANCY-001|backend/src/assets/asset-stock-count.helper.ts|stock_corrections.findFirst|where:variance_id",
-    "TENANCY-001|backend/src/assignments/assignment-submit.helper.ts|assignment_submissions.findUnique|where:assignment_id_student_id",
-    "TENANCY-001|backend/src/assignments/assignment-submit.helper.ts|assignment_submissions.findUnique|where:id",
     "TENANCY-001|backend/src/audit/audit-search-snapshot.service.ts|audit_search_snapshots.findUnique|where:principal_id_intent_id",
     "TENANCY-001|backend/src/auth-ceremonies/authorization-snapshot.service.ts|public_users.findFirst|where:id",
     "TENANCY-001|backend/src/auth-ceremonies/authorization-snapshot.service.ts|public_users.findFirst|where:id",

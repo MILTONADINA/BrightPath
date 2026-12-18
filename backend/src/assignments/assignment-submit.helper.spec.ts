@@ -87,6 +87,27 @@ describe('assignment-submit.helper', () => {
           submission_text: 'tagged answer',
         }),
       });
+      // Every read of the submission row — pre-check, post-P2002 re-read and
+      // read-back — carries the tenant predicate (Prisma bypasses RLS).
+      expect(prisma.assignment_submissions.findUnique).toHaveBeenCalledTimes(3);
+      for (const [args] of prisma.assignment_submissions.findUnique.mock.calls) {
+        expect(args.where).toEqual(expect.objectContaining({ tenant_id: TENANT }));
+      }
+      expect(prisma.assignment_submissions.findUnique).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          where: {
+            assignment_id_student_id: {
+              assignment_id: ASG_ID,
+              student_id: STUDENT_ID,
+            },
+            tenant_id: TENANT,
+          },
+        }),
+      );
+      expect(prisma.assignment_submissions.findUnique).toHaveBeenNthCalledWith(3, {
+        where: { id: existing.id, tenant_id: TENANT },
+      });
     });
 
     it('rethrows the unique violation when the racing row is gone again, without writing', async () => {

@@ -9,5 +9,5 @@ export function getScopedKcpeProgress(
   studentId?: string,
 ) {
   requireStudentId(req.authorizedRoles ?? req.userRoles, studentId);
-  return service.getProgress(req.user.sub, studentId);
+  return service.getProgress(req.user, studentId);
 }

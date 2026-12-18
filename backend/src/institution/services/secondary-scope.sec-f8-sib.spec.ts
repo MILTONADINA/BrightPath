@@ -26,6 +26,9 @@ function inScope(where: any): boolean {
   return !allowed || allowed.includes(STUDENT_B.organization_id);
 }
 
+/** The guard's server-derived principal for the caller `u1` of tenant `t1`. */
+const PRIMARY_ACTOR = { sub: 'u1', tenant_id: 't1' };
+
 function prismaFor(rows: Row[]) {
   return {
     profiles: {
@@ -425,7 +428,7 @@ describe('SEC-F8-SIB-5 primary KCPE/reading, JSS scores and phase counters are s
   it('SEC-F8-SIB-5 a TEACHER@A cannot read a school-B learner KCPE progress or practical scores', async () => {
     const prisma = sibPrisma(teacherA);
     await expect(
-      new PrimaryService(prisma).getProgress('u1', STUDENT_B.id),
+      new PrimaryService(prisma).getProgress(PRIMARY_ACTOR, STUDENT_B.id),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(
       new JssAssessmentsService(prisma).getScores(
@@ -440,8 +443,8 @@ describe('SEC-F8-SIB-5 primary KCPE/reading, JSS scores and phase counters are s
 
   it('SEC-F8-SIB-5 unfiltered progress, scores and reading levels are bounded to the caller school', async () => {
     const prisma = sibPrisma(teacherA);
-    await new PrimaryService(prisma).getProgress('u1');
-    await new PrimaryService(prisma).getReadingLevels('u1');
+    await new PrimaryService(prisma).getProgress(PRIMARY_ACTOR);
+    await new PrimaryService(prisma).getReadingLevels(PRIMARY_ACTOR);
     await new JssAssessmentsService(prisma).getScores('u1');
     expect(
       prisma.kcpe_student_progress.findMany.mock.calls[0][0].where.students,
@@ -457,10 +460,10 @@ describe('SEC-F8-SIB-5 primary KCPE/reading, JSS scores and phase counters are s
   it('SEC-F8-SIB-5 KCPE stats refuse a school-B learner and scope the aggregates', async () => {
     const prisma = sibPrisma(teacherA);
     const svc = new PrimaryService(prisma);
-    await expect(svc.getStats('u1', STUDENT_B.id)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-    await svc.getStats('u1');
+    await expect(
+      svc.getStats(PRIMARY_ACTOR, STUDENT_B.id),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await svc.getStats(PRIMARY_ACTOR);
     expect(
       prisma.kcpe_student_progress.aggregate.mock.calls[0][0].where.students,
     ).toEqual(SCHOOL_A);
@@ -476,14 +479,14 @@ describe('SEC-F8-SIB-5 primary KCPE/reading, JSS scores and phase counters are s
   it('SEC-F8-SIB-5 a TEACHER@A cannot write KCPE progress, a reading assessment or a JSS score for a school-B learner', async () => {
     const prisma = sibPrisma(teacherA);
     await expect(
-      new PrimaryService(prisma).updateProgress('u1', {
+      new PrimaryService(prisma).updateProgress(PRIMARY_ACTOR, {
         student_id: STUDENT_B.id,
         module_id: 'm1',
         score: 50,
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(
-      new PrimaryService(prisma).recordReadingAssessment('u1', {
+      new PrimaryService(prisma).recordReadingAssessment(PRIMARY_ACTOR, {
         id: 'r1',
         student_id: STUDENT_B.id,
       }),

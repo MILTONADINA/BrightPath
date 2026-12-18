@@ -381,7 +381,7 @@ describe('InstitutionController', () => {
     it('should call service with user sub and optional subject', () => {
       controller.getKCPEModules(mockReq(), 'math');
       expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         'math',
       );
     });
@@ -391,7 +391,7 @@ describe('InstitutionController', () => {
     it('should call service with user sub and optional studentId', () => {
       controller.getKCPEProgress(mockReq(), 's1');
       expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         's1',
       );
     });
@@ -402,7 +402,7 @@ describe('InstitutionController', () => {
       const data = { module_id: 'm1', score: 85 } as any;
       controller.updateKCPEProgress(mockReq(), data);
       expect(mockPrimaryService.updateProgress).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         data,
       );
     });
@@ -412,7 +412,7 @@ describe('InstitutionController', () => {
     it('should call service with user sub', () => {
       controller.getKCPEStats(mockReq());
       expect(mockPrimaryService.getStats).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         undefined,
       );
     });
@@ -422,7 +422,7 @@ describe('InstitutionController', () => {
     it('should call service with user sub and optional classId', () => {
       controller.getReadingLevels(mockReq(), 'c1');
       expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         'c1',
       );
     });
@@ -433,7 +433,7 @@ describe('InstitutionController', () => {
       const data = { student_id: 's1', level: 3 } as any;
       controller.recordReadingAssessment(mockReq(), data);
       expect(mockPrimaryService.recordReadingAssessment).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         data,
       );
     });
@@ -982,7 +982,7 @@ describe('InstitutionController', () => {
     it('getKCPEModules without subject', () => {
       controller.getKCPEModules(mockReq());
       expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         undefined,
       );
     });
@@ -990,7 +990,7 @@ describe('InstitutionController', () => {
     it('getKCPEModules with subject', () => {
       controller.getKCPEModules(mockReq(), 'Math');
       expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         'Math',
       );
     });
@@ -998,7 +998,7 @@ describe('InstitutionController', () => {
     it('getKCPEProgress without studentId', () => {
       controller.getKCPEProgress(mockReq());
       expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         undefined,
       );
     });
@@ -1006,7 +1006,7 @@ describe('InstitutionController', () => {
     it('getReadingLevels without classId', () => {
       controller.getReadingLevels(mockReq());
       expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         undefined,
       );
     });
@@ -1014,7 +1014,7 @@ describe('InstitutionController', () => {
     it('getReadingLevels with classId', () => {
       controller.getReadingLevels(mockReq(), 'c1');
       expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         'c1',
       );
     });
@@ -1245,7 +1245,7 @@ describe('InstitutionController', () => {
     it('getKCPEModules with subject', () => {
       controller.getKCPEModules(mockReq(), 'mathematics');
       expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         'mathematics',
       );
     });
@@ -1253,7 +1253,7 @@ describe('InstitutionController', () => {
     it('getKCPEModules without subject', () => {
       controller.getKCPEModules(mockReq());
       expect(mockPrimaryService.findAllModules).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         undefined,
       );
     });
@@ -1262,7 +1262,7 @@ describe('InstitutionController', () => {
     it('getKCPEProgress with studentId', () => {
       controller.getKCPEProgress(mockReq(), 'stu-1');
       expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         'stu-1',
       );
     });
@@ -1270,7 +1270,7 @@ describe('InstitutionController', () => {
     it('getKCPEProgress without studentId', () => {
       controller.getKCPEProgress(mockReq());
       expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         undefined,
       );
     });
@@ -1279,7 +1279,7 @@ describe('InstitutionController', () => {
     it('getReadingLevels with classId', () => {
       controller.getReadingLevels(mockReq(), 'cls-1');
       expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         'cls-1',
       );
     });
@@ -1287,7 +1287,7 @@ describe('InstitutionController', () => {
     it('getReadingLevels without classId', () => {
       controller.getReadingLevels(mockReq());
       expect(mockPrimaryService.getReadingLevels).toHaveBeenCalledWith(
-        'user-1',
+        expect.objectContaining({ sub: 'user-1', tenant_id: 'tenant-1' }),
         undefined,
       );
     });
@@ -2755,7 +2755,7 @@ describe('InstitutionController', () => {
     it('allows a PARENT getKCPEProgress that supplies a student_id', () => {
       primaryController().getKCPEProgress(parentReq, 'child-1');
       expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
-        'parent-1',
+        expect.objectContaining({ sub: 'parent-1' }),
         'child-1',
       );
     });
@@ -2763,7 +2763,7 @@ describe('InstitutionController', () => {
     it('allows a staff getKCPEProgress with no student_id (tenant-wide)', () => {
       primaryController().getKCPEProgress(staffReq);
       expect(mockPrimaryService.getProgress).toHaveBeenCalledWith(
-        'teacher-1',
+        expect.objectContaining({ sub: 'teacher-1' }),
         undefined,
       );
     });

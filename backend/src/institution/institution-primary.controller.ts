@@ -46,7 +46,7 @@ export class InstitutionPrimaryController {
     @Request() req: AuthenticatedRequest,
     @Query('subject') subject?: string,
   ) {
-    return this.primaryService.findAllModules(req.user.sub, subject);
+    return this.primaryService.findAllModules(req.user, subject);
   }
 
   @Get('primary/kcpe-progress')
@@ -93,7 +93,7 @@ export class InstitutionPrimaryController {
     @Body() data: UpdateKCPEProgressDto,
   ) {
     return this.primaryService.updateProgress(
-      req.user.sub,
+      req.user,
       data as unknown as Record<string, unknown>,
     );
   }
@@ -110,7 +110,7 @@ export class InstitutionPrimaryController {
     @Request() req: AuthenticatedRequest,
     @Query() query: KCPEStatsQueryDto = new KCPEStatsQueryDto(),
   ) {
-    return this.primaryService.getStats(req.user.sub, query.student_id);
+    return this.primaryService.getStats(req.user, query.student_id);
   }
 
   @Get('primary/reading-levels')
@@ -125,7 +125,7 @@ export class InstitutionPrimaryController {
     @Request() req: AuthenticatedRequest,
     @Query('classId') classId?: string,
   ) {
-    return this.primaryService.getReadingLevels(req.user.sub, classId);
+    return this.primaryService.getReadingLevels(req.user, classId);
   }
 
   @Post('primary/reading-levels')
@@ -142,7 +142,7 @@ export class InstitutionPrimaryController {
     @Body() data: RecordReadingAssessmentDto,
   ) {
     return this.primaryService.recordReadingAssessment(
-      req.user.sub,
+      req.user,
       data as unknown as Record<string, unknown>,
     );
   }

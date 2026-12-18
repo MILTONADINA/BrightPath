@@ -19,6 +19,7 @@ import {
   PurposeGrant,
   resolvePartitionAccess,
 } from './conduct-partition-grant.policy';
+import { assertEvidenceNotSealed } from './conduct-retention-seal.helper';
 
 /**
  * FR-005 / FR-008: protected evidence is disclosed only to a principal holding an
@@ -90,6 +91,12 @@ export class ConductEvidenceDisclosureService {
       });
     }
 
+    await assertEvidenceNotSealed(
+      this.prisma,
+      tenantId,
+      item.organization_id,
+      item.id,
+    );
     const chain = await loadChain(this.prisma, tenantId, item.id);
     runConductGate(() =>
       assertEvidenceDisclosable({

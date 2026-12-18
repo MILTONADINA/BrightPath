@@ -379,6 +379,7 @@ function witnessWorld() {
         },
       ]),
     },
+    conduct_retention_runs: { findMany: jest.fn().mockResolvedValue([]) },
     conduct_evidence_items: {
       findFirst: jest.fn(async () => ({
         id: W_EVIDENCE,

@@ -1759,6 +1759,8 @@ function f60EvidenceWorld(grants: string[]) {
         organization_id: F60_SCHOOL,
       })),
     },
+    // No retention run names the item: nothing is sealed (FR-014).
+    conduct_retention_runs: { findMany: jest.fn(async () => []) },
     conduct_custody_events: {
       findFirst: jest.fn(async () => null),
       findMany: jest.fn(async (a: any) =>

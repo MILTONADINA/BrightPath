@@ -1,44 +1,67 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import type { DetailedCountryPreset } from '@/hooks/useCountryPreset';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const cp = vi.hoisted(() => ({
+  preset: null as DetailedCountryPreset | null,
+  isLoading: false,
+  error: null as Error | null,
+  refetch: vi.fn(),
+  args: [] as unknown[][],
+}));
 
 vi.mock('@/hooks/useCountryPreset', () => ({
-  useCountryPreset: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCountryPreset: (...args: unknown[]) => {
+    cp.args.push(args);
+    return { preset: cp.preset, isLoading: cp.isLoading, error: cp.error, refetch: cp.refetch };
+  },
 }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 import { CountrySettingsCard } from '@/components/settings/CountrySettingsCard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const kenya: DetailedCountryPreset = {
+  id: 'ke', country_code: 'KE', name: 'Kenya (CBC)', country_name: 'Kenya', currency: 'KES',
+  timezone: 'Africa/Nairobi', grading_system: 'CBC', formats: { date: 'DD/MM/YYYY' },
+};
+
+beforeEach(() => {
+  cp.preset = kenya;
+  cp.isLoading = false;
+  cp.error = null;
+  cp.refetch.mockReset();
+  cp.args = [];
+});
 
 describe('CountrySettingsCard', () => {
-  it('renders CountrySettingsCard without crashing', () => {
-    const { container } = wrap(<CountrySettingsCard tenantId="id1" />);
-    expect(container).toBeTruthy();
+  it('reads the preset for the given tenant and shows its currency, date format, time zone and grading', () => {
+    render(<CountrySettingsCard tenantId="tenant-42" />);
+    expect(cp.args[0]).toEqual(['tenant-42']);
+    expect(screen.getByText('Your school is configured for Kenya (CBC)')).toBeInTheDocument();
+    expect(screen.getByText('KES')).toBeInTheDocument();
+    expect(screen.getByText('DD/MM/YYYY')).toBeInTheDocument();
+    expect(screen.getByText('Africa/Nairobi')).toBeInTheDocument();
+    expect(screen.getByText('CBC')).toBeInTheDocument();
+  });
+
+  it('says Not specified when the preset has no grading system', () => {
+    cp.preset = { ...kenya, grading_system: undefined };
+    render(<CountrySettingsCard tenantId="tenant-42" />);
+    expect(screen.getByText('Not specified')).toBeInTheDocument();
+  });
+
+  it('renders nothing while loading', () => {
+    cp.isLoading = true;
+    const { container } = render(<CountrySettingsCard tenantId="tenant-42" />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows a retryable unavailable state instead of settings when the read fails', () => {
+    cp.error = new Error('preset read failed');
+    render(<CountrySettingsCard tenantId="tenant-42" />);
+    expect(screen.getByText('Country settings unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('KES')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /retry|try again/i }));
+    expect(cp.refetch).toHaveBeenCalledTimes(1);
   });
 });

@@ -38,6 +38,20 @@ vi.mock('@/components/ui/skeleton', () => ({
   Skeleton: ({ children, ...props }: any) => <div data-testid="skeleton" {...props}>{children}</div>
 }));
 
+const comm = vi.hoisted(() => {
+  const state = {
+    messages: [] as CommunicationMessage[],
+    fetchStudentCommunicationMessages: vi.fn((_studentId: string) => Promise.resolve(state.messages)),
+    sendParentToSchoolMessage: vi.fn(),
+  };
+  return state;
+});
+vi.mock('@/lib/api/communication', () => ({
+  fetchStudentCommunicationMessages: comm.fetchStudentCommunicationMessages,
+  sendParentToSchoolMessage: comm.sendParentToSchoolMessage,
+}));
+
+import type { CommunicationMessage } from '@/lib/api/communication';
 import { CommunicationCenter } from '@/components/parents/CommunicationCenter';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -46,9 +60,19 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CommunicationCenter', () => {
-  it('renders CommunicationCenter without crashing', () => {
-    const { container } = wrap(<CommunicationCenter studentId="id1" />);
-    expect(container).toBeTruthy();
+  it('fetches the student thread and shows each loaded message with count and read rate', async () => {
+    comm.messages = [
+      { id: 'm1', type: 'email', content: 'Fees reminder for term 2', timestamp: '2026-03-02T09:00:00Z', status: 'read', sender: 'Bursar' },
+      { id: 'm2', type: 'sms', content: 'Sports day on Friday', timestamp: '2026-03-03T09:00:00Z', status: 'sent', sender: 'Head Teacher' },
+    ];
+    wrap(<CommunicationCenter studentId="id1" />);
+
+    expect(await screen.findByText('Fees reminder for term 2')).toBeInTheDocument();
+    expect(comm.fetchStudentCommunicationMessages).toHaveBeenCalledWith('id1');
+    expect(screen.getByText('Sports day on Friday')).toBeInTheDocument();
+    expect(screen.getByText('Head Teacher')).toBeInTheDocument();
+    expect(screen.getByText('50%')).toBeInTheDocument();
+    expect(screen.queryByText('No messages found')).not.toBeInTheDocument();
   });
 
   it('does not render a non-functional "Call School" button', () => {

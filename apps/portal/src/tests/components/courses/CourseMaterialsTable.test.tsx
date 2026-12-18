@@ -73,10 +73,12 @@ beforeEach(() => {
 });
 
 describe('CourseMaterialsTable', () => {
-  it('renders CourseMaterialsTable without crashing', () => {
+  it('shows only the loading spinner while materials load', () => {
     useCourseMaterialsMock.mockReturnValue({ data: null, isLoading: true, error: null, refetch: vi.fn() });
-    const { container } = wrap(<CourseMaterialsTable searchQuery={undefined as any} />);
-    expect(container).toBeTruthy();
+    const { getByTestId, queryByText, queryByRole } = wrap(<CourseMaterialsTable searchQuery="" />);
+    expect(getByTestId('loadingspinner')).toBeTruthy();
+    expect(queryByRole('table')).toBeNull();
+    expect(queryByText('Algebra Notes')).toBeNull();
   });
 
   it('renders a retryable failure instead of an empty materials table', () => {

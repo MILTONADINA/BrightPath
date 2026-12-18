@@ -1,61 +1,80 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+type EventRow = { id: string; title: string; event_type?: string; start_date: string; location?: string; is_all_day?: boolean };
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const ev = vi.hoisted(() => ({
+  data: undefined as EventRow[] | undefined,
+  isLoading: false,
+  error: null as Error | null,
+  args: [] as unknown[][],
+}));
 
 vi.mock('@/hooks/useCalendarEvents', () => ({
-  useCalendarEvents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCalendarEvents: (...args: unknown[]) => {
+    ev.args.push(args);
+    return { data: ev.data, isLoading: ev.isLoading, error: ev.error };
+  },
 }));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
 }));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 import CalendarEventsPage from '@/pages/admin/CalendarEventsPage';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const renderIt = () => render(<MemoryRouter><CalendarEventsPage /></MemoryRouter>);
+const countFor = (title: string) => screen.getByRole('heading', { level: 3, name: title }).parentElement?.nextElementSibling;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  // 23:30 UTC on 14 March is already 15 March in Nairobi (UTC+3).
+  vi.setSystemTime(new Date('2026-03-14T23:30:00Z'));
+  ev.data = [];
+  ev.isLoading = false;
+  ev.error = null;
+  ev.args = [];
+});
+afterEach(() => vi.useRealTimers());
 
 describe('CalendarEventsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CalendarEventsPage />);
-    expect(container).toBeTruthy();
+  it('shows only a progress indicator while events load', () => {
+    ev.isLoading = true;
+    renderIt();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('Upcoming Events')).not.toBeInTheDocument();
+  });
+
+  it('shows the load failure instead of an empty list when the read errors', () => {
+    ev.error = new Error('calendar offline');
+    renderIt();
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('No upcoming events')).not.toBeInTheDocument();
+  });
+
+  it('requests the next 30 tenant-local days and shows the empty state', () => {
+    renderIt();
+    expect(ev.args[0]).toEqual(['2026-03-15', '2026-04-14']);
+    expect(screen.getByText('No upcoming events')).toBeInTheDocument();
+    expect(countFor('All Events')).toHaveTextContent('0');
+  });
+
+  it('lists events and counts today, this week and all-day events on the tenant day', () => {
+    ev.data = [
+      { id: 'a', title: 'Assembly', event_type: 'event', start_date: '2026-03-15', location: 'Hall', is_all_day: false },
+      { id: 'b', title: 'Science Fair', event_type: 'event', start_date: '2026-03-20', is_all_day: true },
+      { id: 'c', title: 'Mock Exams', event_type: 'exam', start_date: '2026-04-02' },
+    ];
+    renderIt();
+    expect(screen.getByText('3 events in the next 30 days')).toBeInTheDocument();
+    expect(countFor('All Events')).toHaveTextContent('3');
+    expect(countFor('Today')).toHaveTextContent('1');
+    expect(countFor('This Week')).toHaveTextContent('2');
+    expect(countFor('All Day Events')).toHaveTextContent('1');
+    const assemblyRow = screen.getByText('Assembly').closest('tr') as HTMLElement;
+    expect(within(assemblyRow).getByText('Mar 15, 2026')).toBeInTheDocument();
+    expect(within(assemblyRow).getByText('Hall')).toBeInTheDocument();
+    expect(screen.getByText('exam')).toBeInTheDocument();
   });
 });

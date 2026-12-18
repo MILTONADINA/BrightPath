@@ -66,23 +66,6 @@ const mockStudents = [
 ];
 
 describe('MedicalRecordFormDialog', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <MedicalRecordFormDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        editing={false}
-        formData={defaultFormData}
-        onFormDataChange={vi.fn()}
-        selectedStudentId=""
-        onStudentChange={vi.fn()}
-        students={mockStudents}
-        onSave={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders Add Record trigger button', () => {
     wrap(
       <MedicalRecordFormDialog

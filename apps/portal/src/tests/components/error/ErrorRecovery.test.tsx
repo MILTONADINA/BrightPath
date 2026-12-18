@@ -41,11 +41,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ErrorRecovery', () => {
-  it('renders null when no retry and no dismiss', () => {
-    // getRecoveryStrategy returns shouldShowRetry: true, so it renders
-    const { container } = wrap(<ErrorRecovery error={new Error('Test')} />);
-    // With shouldShowRetry true but no onRetry, it still renders onDismiss check
-    expect(container).toBeTruthy();
+  it('with a retryable strategy but no handlers, shows the error message without Retry or Dismiss buttons', () => {
+    const { getByTestId, getByText, queryByText } = wrap(<ErrorRecovery error={new Error('Test failure')} context="Saving grades" />);
+    expect(getByTestId('alert')).toBeTruthy();
+    expect(getByText('Test failure')).toBeTruthy();
+    expect(getByText('Context: Saving grades')).toBeTruthy();
+    expect(queryByText('Retry')).toBeNull();
+    expect(queryByText('Dismiss')).toBeNull();
   });
 
   it('renders error alert when retry is available', () => {

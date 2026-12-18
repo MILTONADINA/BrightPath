@@ -101,11 +101,6 @@ describe('EventManagement', () => {
     capturedProps = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<EventManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('blocks create and toasts when dates are missing (no 400 mutate)', () => {
     wrap(<EventManagement />);
     // Default newEvent has empty start_date/end_date and empty title.

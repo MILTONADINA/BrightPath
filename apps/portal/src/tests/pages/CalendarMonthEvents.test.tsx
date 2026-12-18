@@ -1,75 +1,61 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-
-vi.mock('@/hooks/useCalendarEvents', () => ({
-  useCalendarEvents: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }),
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <span {...props}>{children}</span>,
-}));
-
-vi.mock('@mui/icons-material/CalendarToday', () => ({ default: (props: any) => <svg data-testid="icon-CalendarToday" {...props} /> }));
-vi.mock('@mui/material', () => ({ Box: ({ children, ...props }: any) => <div {...props}>{children}</div> }));
-vi.mock('date-fns', () => ({ format: (_d: any, fmt: string) => `formatted-${fmt}` }));
+import type { ComponentProps } from 'react';
+import { render, screen, fireEvent } from '@testing-library/react';
 
 import { CalendarMonthEvents } from '@/pages/CalendarMonthEvents';
 import type { CalendarEvent } from '@/hooks/useCalendarEvents';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const event = (over: Partial<CalendarEvent>): CalendarEvent => ({
+  id: 'e1', tenant_id: 't1', title: 'Test Event', start_date: '2026-01-10', end_date: '2026-01-10',
+  event_type: 'academic', is_public_holiday: false, is_recurring: false, created_by: 'u1',
+  created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
+  sync_to_calendar: false, reminder_enabled: false,
+  ...over,
+});
 
-const baseProps = {
-  events: [],
-  selectedMonth: new Date('2026-01-01'),
-  isLoading: false,
-  onSelectDate: vi.fn(),
-  getEventTypeColor: (_type: string) => 'bg-blue-500',
+const renderIt = (props: Partial<ComponentProps<typeof CalendarMonthEvents>> = {}) => {
+  const onSelectDate = vi.fn();
+  render(
+    <CalendarMonthEvents
+      events={[]}
+      selectedMonth={new Date(2026, 0, 1)}
+      isLoading={false}
+      onSelectDate={onSelectDate}
+      getEventTypeColor={() => 'primary.main'}
+      {...props}
+    />,
+  );
+  return { onSelectDate };
 };
 
 describe('CalendarMonthEvents', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CalendarMonthEvents {...baseProps} />);
-    expect(container).toBeTruthy();
+  it('shows the empty-month message and a zero count for the selected month', () => {
+    renderIt();
+    expect(screen.getByText('All Events This Month')).toBeInTheDocument();
+    expect(screen.getByText('0 events in January 2026')).toBeInTheDocument();
+    expect(screen.getByText('No events this month')).toBeInTheDocument();
   });
 
-  it('shows loading state', () => {
-    const { container } = wrap(<CalendarMonthEvents {...baseProps} isLoading={true} />);
-    expect(container).toBeTruthy();
+  it('shows a loading message instead of the empty message while loading', () => {
+    renderIt({ isLoading: true });
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.queryByText('No events this month')).not.toBeInTheDocument();
   });
 
-  it('renders with events', () => {
-    const events: CalendarEvent[] = [
-      {
-        id: 'e1', tenant_id: 't1', title: 'Test Event', start_date: '2026-01-10', end_date: '2026-01-10',
-        event_type: 'academic', is_public_holiday: false, is_recurring: false, created_by: 'u1',
-        created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
-        sync_to_calendar: false, reminder_enabled: false,
-      },
-    ];
-    const { container } = wrap(<CalendarMonthEvents {...baseProps} events={events} />);
-    expect(container).toBeTruthy();
+  it('lists each event with its date range, type and holiday badge, and selects its start date on click', () => {
+    const { onSelectDate } = renderIt({
+      events: [
+        event({}),
+        event({ id: 'e2', title: 'Mid-term Break', start_date: '2026-01-20', end_date: '2026-01-23', event_type: 'holiday', is_public_holiday: true }),
+      ],
+    });
+    expect(screen.getByText('2 events in January 2026')).toBeInTheDocument();
+    expect(screen.getByText('Jan 10')).toBeInTheDocument();
+    expect(screen.getByText('Jan 20 - Jan 23')).toBeInTheDocument();
+    expect(screen.getByText('Holiday')).toBeInTheDocument();
+    expect(screen.getByText('academic')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Mid-term Break/ }));
+    expect(onSelectDate).toHaveBeenCalledWith(new Date(2026, 0, 20));
   });
 });

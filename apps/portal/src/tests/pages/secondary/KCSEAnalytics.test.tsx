@@ -105,11 +105,6 @@ describe('KCSEAnalytics', () => {
     kcse.state = { data: null, isLoading: false, error: null };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<KCSEAnalytics />);
-    expect(container).toBeTruthy();
-  });
-
   /**
    * `kcseStats` was `kcseData || { totalCandidates: 185, meanScore: 62.5, … }`
    * — a whole invented cohort, unreachable only because the render block gates

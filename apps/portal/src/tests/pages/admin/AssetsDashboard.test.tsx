@@ -76,9 +76,11 @@ beforeEach(() => {
 });
 
 describe('AssetsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssetsDashboard />);
-    expect(container).toBeTruthy();
+  it('shows the no-assets and no-categories empty states when both reads succeed empty', () => {
+    const { getByText, queryByTestId } = wrap(<AssetsDashboard />);
+    expect(getByText('No assets')).toBeTruthy();
+    expect(getByText('No categories')).toBeTruthy();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('REGRESSION INV-TRUTH-001: renders and retries a category outage before empty tabs', () => {

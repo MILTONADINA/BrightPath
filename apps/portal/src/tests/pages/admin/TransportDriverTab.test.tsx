@@ -99,13 +99,6 @@ beforeEach(() => {
 });
 
 describe('AssignStudentsDialog', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <AssignStudentsDialog routeId="route-1" routeName="Route A" onClose={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows Assign Students to Route title', () => {
     const { getByTestId } = wrap(
       <AssignStudentsDialog routeId="route-1" routeName="Route A" onClose={vi.fn()} />

@@ -107,9 +107,12 @@ describe('ActivitiesManagementPage', () => {
     expect(screen.queryByText('Total Participants')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ActivitiesManagementPage />);
-    expect(container).toBeTruthy();
+  it('renders the activities table with no rows and no outage when the list read returns nothing', () => {
+    wrap(<ActivitiesManagementPage />);
+    const table = screen.getByTestId('ActivitiesTable');
+    expect(table.querySelectorAll('span')).toHaveLength(0);
+    expect(screen.queryByTestId('read-error')).toBeNull();
+    expect(screen.queryByTestId('ParticipantsPanel')).toBeNull();
   });
 
   it('REGRESSION: renders tenant-wide totals, not the first 25 list rows', () => {

@@ -46,10 +46,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BehaviorTrackingTab', () => {
-  it('renders BehaviorTrackingTab without crashing', () => {
+  it('requests all incidents unfiltered and shows zero totals for an empty response', async () => {
     fetchBehaviorIncidents.mockResolvedValueOnce([]);
-    const { container } = wrap(<BehaviorTrackingTab />);
-    expect(container).toBeTruthy();
+    wrap(<BehaviorTrackingTab />);
+
+    expect(await screen.findByText('Behavior Tracking')).toBeInTheDocument();
+    expect(fetchBehaviorIncidents).toHaveBeenCalledWith({});
+    expect(screen.getByText('Total Records').nextElementSibling).toHaveTextContent('0');
+    expect(screen.getByText('Severe').nextElementSibling).toHaveTextContent('0');
   });
 
   it('renders canonical student and reporter identities from the response', async () => {

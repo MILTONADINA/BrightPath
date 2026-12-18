@@ -95,11 +95,6 @@ const defaultProps = {
 describe('ProfileStep', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ProfileStep {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Complete Your Profile title', () => {
     wrap(<ProfileStep {...defaultProps} />);
     expect(screen.getByText('Complete Your Profile')).toBeTruthy();

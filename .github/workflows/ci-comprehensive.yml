@@ -325,7 +325,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright browser
-        run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
+        run: bash scripts/ci/install-playwright-chromium.sh @brightpath/portal
       - name: Prove the production portal registers no service worker (PWA off)
         run: pnpm --filter @brightpath/portal test:e2e:offline
         env:
@@ -356,7 +356,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright browsers
-        run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
+        run: bash scripts/ci/install-playwright-chromium.sh @brightpath/portal
       - name: Run E2E tests (one retry for live-service flakiness)
         run: |
           # E2E hits the live Supabase project; a single retry absorbs

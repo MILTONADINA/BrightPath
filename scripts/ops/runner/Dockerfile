@@ -17,6 +17,7 @@
 #   gitleaks 8.30.1      on PATH for scripts/gitleaks-database-uri-rule.test.mjs and the secret-scan
 #                        gates (release tarball, SHA-256 checked for this architecture)
 #   typescript 5.9.3     tsc on PATH for gate scripts; the repository's own pin (package.json)
+#   playwright 1.64.0    Chromium OS dependencies installed as root at build time, not in jobs
 #   job-started hook     /opt/bp/job-started.sh refuses a job before its first step when the system
 #                        node/npm differ from the pin or gitleaks/tsc are missing
 #
@@ -63,6 +64,10 @@ RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && [ "$(npm --version)" = "11.19.0" ] \
     && npm install --global --no-audit --no-fund typescript@5.9.3 \
     && [ "$(tsc --version)" = "Version 5.9.3" ]
+
+RUN npx -y playwright@1.64.0 install-deps chromium \
+    && apt-get clean \
+    && find /var/lib/apt/lists -type f -delete
 
 # gitleaks 8.30.1 from the upstream release, refused unless its SHA-256 matches the release's
 # gitleaks_8.30.1_checksums.txt entry for this architecture.

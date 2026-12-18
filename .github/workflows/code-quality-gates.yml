@@ -72,7 +72,7 @@ jobs:
       # package alone does not include the Chromium binary, so CI must install
       # the exact browser before it can claim that the same graph contract ran.
       - name: Install Chromium for graph dashboard verification
-        run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
+        run: bash scripts/ci/install-playwright-chromium.sh @brightpath/portal
       - name: Install backend deps (tsc build gate needs them)
         run: cd backend && npm ci --workspaces=false --include-workspace-root=false
       # Gate [8] scans .claude/semgrep/brightpath-invariants.yml. Its script

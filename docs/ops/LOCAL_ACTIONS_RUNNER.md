@@ -19,6 +19,21 @@ Dockerfile adds, by exact apt package name: `ruby`, `python3`, `python3-pip`,
 `ca-certificates`, `procps` and `uuid-runtime` (the last two are used by the
 supervisor spec, which runs in-job). The apt lists are deleted in the same layer.
 
+Chromium's OS dependencies are installed as root during the image build with
+`npx -y playwright@1.64.0 install-deps chromium`, using the lockfile's Playwright
+version; apt lists are cleaned in that layer. Jobs call
+`bash scripts/ci/install-playwright-chromium.sh <pnpm-filter>`. Root or
+passwordless-sudo hosted jobs install browser and OS dependencies together.
+Non-root jobs download browsers only and validate the installed revision's
+headless shell with `ldd`; missing libraries fail with an image-rebuild error.
+Gate [65], `scripts/ci/install-playwright-chromium.test.mjs`, checks every local
+runner job's parsed run steps and the image's lockfile-derived dependency pin.
+The CTO owns image build, canary and cutover; this source change does not update
+running images or establish runtime readiness.
+After reviewed image or runbook edits, refresh only the permission inventory's
+provenance with `node scripts/ci/refresh-runner-permission-hashes.mjs --write`.
+The generator refuses source-set or permission-policy changes; it is not approval.
+
 The image is tagged `bp-actions-runner:<first 10 chars of git hash-object of
 the Dockerfile>`, so any Dockerfile edit produces a new tag and `start` rebuilds
 automatically. Setup actions (`setup-node`, `setup-go`, `setup-deno`,

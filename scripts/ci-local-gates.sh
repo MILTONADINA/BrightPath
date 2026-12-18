@@ -2270,6 +2270,9 @@ echo "     vars.BP_LINUX_RUNNER; hosted exemptions are a closed, reasoned list."
 node_test_floor 'privileged runner-placement rule zero-job floor and local-runner routing' \
   scripts/privileged-runner-rule.test.mjs 42
 [ $? -ne 0 ] && fail=1
+node_test_floor 'non-root runner Chromium dependencies and workflow step class' \
+  scripts/ci/install-playwright-chromium.test.mjs 13
+[ $? -ne 0 ] && fail=1
 node_test_floor 'governance bootstrap source and required-context hostile cases' \
   scripts/check-governance-bootstrap-source.test.mjs 34
 [ $? -ne 0 ] && fail=1

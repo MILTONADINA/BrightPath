@@ -4,13 +4,13 @@ Branch `feature/b80-cloud9-admission-remaining-rulings-20261218` @ b116d53a9. BA
 
 ## Findings
 1. should-fix: `backend/src/release-authority/static-set-debt-coverage.inv-authz-357.spec.ts` (the whole spec) and `static-set-debt-coverage.spec-helper.ts`.
-   - The `catalogue` and `rows` fields of every entry are typed in by hand, and 6 entries have `vocabulary: null`. Nothing works out which routes each debt guard actually sits on.
+   - The `catalogue` and `rows` fields of every entry are typed in by hand, and 8 entries have `vocabulary: null` (3 of them are decorator-scanned). Nothing works out which routes each debt guard actually sits on.
    - My mutation M4 put `LibraryReleaseGuard` (a debt set) first in the `@UseGuards` of the list A route `POST /enrolment-memberships` (enrolment.membership.create, BP-ENROLMENT-CREATE-001). Every test still passed:
      - `jest static-set-debt-coverage manifest-admission-census`: `Tests: 20 passed, 20 total`
      - `jest production-mode-admission-census`: `Tests: 3 passed, 3 total` (the census doubles route guards)
    - So the ruling "none covers an operation the profile enables" is enforced only against what the coverage declares, not against where the guards are placed.
    - Today the property does hold. My independent scan matched all 39 list A catalogue bindings to their controller handlers. None of those controller files references any of the 23 debt-set guards or decorators: every file shows count 0 for the guard regex. The global guards are keyed on metadata or on the legacy suffixes only.
-   - The 16 list A rows that have no catalogue entry hit no debt-set file. The only hits are the BP-AUDIT-WRITE-001 comment in alumni-dm-write.helper.ts and a denylist string.
+   - The 32 list A rows that have no catalogue entry hit no debt-set file. The only hits are the BP-AUDIT-WRITE-001 comment in alumni-dm-write.helper.ts and a denylist string.
    - Repair: derive each debt guard's route set (decorator and UseGuards scan, like `decoratorIds`), map the routes to catalogue bindings, and fail on any list A row. Add "a debt guard on a list A route" to the 357 Falsified by.
    The fail-closed direction holds: a misplaced guard refuses, it never admits. So this is an availability and enforcement gap, not a security hole.
 2. should-fix (RULES ban; it came in with 4ba3b7ab0 and is still at the tip): `backend/src/release-authority/runtime-operation-admission.helper.spec.ts:69` (`} as unknown as ExecutionContext;`) and `:255` (`} as unknown as Reflector);`). Evidence: `git grep -n "as unknown as" b116d53a9 -- <file>` prints 2 lines. No other suppression was added in the range: the grep for eslint-disable, ts-ignore, skip, only, todo, `|| true` and continue-on-error over the `+` lines found nothing else.

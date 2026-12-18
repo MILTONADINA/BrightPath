@@ -56,10 +56,6 @@ describe('AdvancedAnalyticsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getPerformanceTrends', () => {
     it('should return empty array if user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({

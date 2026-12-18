@@ -39,10 +39,6 @@ describe('AnalyticsActivityController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates to the service with provided limit/offset', async () => {
     const feed = [{ id: 'log-1' }];
     mockService.getTenantFeed.mockResolvedValue(feed);

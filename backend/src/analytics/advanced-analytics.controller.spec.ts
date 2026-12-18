@@ -57,10 +57,6 @@ describe('AdvancedAnalyticsController', () => {
     );
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('rejects a tenant without advanced_analytics before running analytics', async () => {
     const analyticsService = {
       getAdvancedAnalytics: jest.fn().mockResolvedValue({ secret: true }),

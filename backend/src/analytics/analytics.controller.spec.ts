@@ -70,10 +70,6 @@ describe('AnalyticsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== DASHBOARD ==========
   describe('getDashboardStats', () => {
     it('should return dashboard statistics', async () => {

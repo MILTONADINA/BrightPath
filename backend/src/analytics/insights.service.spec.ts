@@ -141,10 +141,6 @@ describe('InsightsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('clearCache', () => {
     it('should clear cached insights for a tenant', () => {
       // Access private cache to seed it

@@ -136,10 +136,6 @@ describe('StatsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getTenantId', () => {
     it('should return tenant_id from user profile', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({

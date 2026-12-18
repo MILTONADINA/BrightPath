@@ -1,4 +1,7 @@
-import { UnprocessableEntityException } from '@nestjs/common';
+import {
+  ConflictException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
 /**
@@ -50,6 +53,8 @@ export interface EmploymentTransitionGateInput {
   recordedBy: string;
   verifiedBy: string | null;
   staff: { contract_end_date: Date | null };
+  /** Current terms of the active employment; null when none exists (FR-004). */
+  boundTerms?: { effectiveTo: Date | null } | null;
   policy: { id: string; rules: Prisma.JsonValue } | null;
 }
 
@@ -94,6 +99,18 @@ export function assertEmploymentTransitionAllowed(
         refuse(
           'CONTRACT_END_DATE_MISMATCH',
           'The effective date must equal the bound contract end date',
+        );
+      }
+      // FR-004: a renewal (a later or open-ended current version) is not ended.
+      const terms = input.boundTerms;
+      if (
+        terms &&
+        (!terms.effectiveTo ||
+          toIsoDate(terms.effectiveTo) !== input.effectiveDate)
+      ) {
+        refuse(
+          'CONTRACT_RENEWED_OR_TERMS_DIFFER',
+          'The current employment terms do not end on this date; a renewal or later version cannot be ended as a contract end',
         );
       }
       return;
@@ -146,4 +163,24 @@ export function staffExitDataFor(
 
 export function toIsoDate(value: Date): string {
   return value.toISOString().slice(0, 10);
+}
+
+/** A replayed intent returns the stored fact; reuse for a different exit is refused. */
+export function replayTransitionOrConflict<
+  T extends { staff_id: string; transition_type: string; effective_date: Date },
+>(
+  existing: T,
+  staffId: string,
+  request: { transition_type: string; effective_date: string },
+): T {
+  const sameFact =
+    existing.staff_id === staffId &&
+    existing.transition_type === request.transition_type &&
+    toIsoDate(existing.effective_date) === request.effective_date;
+  if (!sameFact) {
+    throw new ConflictException(
+      'This intent id was already used for a different employment transition',
+    );
+  }
+  return existing;
 }

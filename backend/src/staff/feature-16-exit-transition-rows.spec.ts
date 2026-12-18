@@ -16,6 +16,7 @@ import { ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { EmploymentTransitionService } from './employment-transition.service';
 import { EmploymentExitCustodyService } from './employment-exit-custody.service';
+import { EmploymentExitFenceTrigger } from './employment-exit-fence.helper';
 import { CreateEmploymentTransitionDto } from './dto/employment-transition.dto';
 import { CreateExitCustodyItemDto } from './dto/employment-exit-custody.dto';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -65,6 +66,8 @@ function store() {
     employment_transitions: [],
     employment_exit_work_items: [],
     audit_logs: [],
+    hr_employments: [],
+    hr_employment_versions: [],
   };
   const writes: string[] = [];
   const staffUpdates: Row[] = [];
@@ -101,6 +104,8 @@ function store() {
     'employment_transitions',
     'employment_exit_work_items',
     'audit_logs',
+    'hr_employments',
+    'hr_employment_versions',
   ]) {
     db[name] = {
       findFirst: async ({ where }: { where: Row }) =>
@@ -149,16 +154,21 @@ const exit = (type: string, extra: Row = {}) =>
   });
 
 async function transitionService(prisma: unknown) {
+  // The access fence is its own work item (FR-008, feature-16-exit-fence-row);
+  // here it is a spy so each row can show the exit drove it exactly once.
+  const fence = { fromTransition: jest.fn().mockResolvedValue(null) };
   const mod = await Test.createTestingModule({
     providers: [
       EmploymentTransitionService,
       EmploymentExitCustodyService,
       { provide: PrismaService, useValue: prisma },
+      { provide: EmploymentExitFenceTrigger, useValue: fence },
     ],
   }).compile();
   return {
     svc: mod.get(EmploymentTransitionService),
     custody: mod.get(EmploymentExitCustodyService),
+    fence,
   };
 }
 
@@ -245,9 +255,9 @@ describe('feature 16 exit transition rows (US-16.5, US-16.6)', () => {
     });
   });
 
-  it('feature 16 BP-EMPLOYMENT-RETIRE-001 FR-015: retirement needs verified intent under the configured policy, an age on the record never ends employment, and the exit writes no payroll, custody or access state of its own', async () => {
+  it('feature 16 BP-EMPLOYMENT-RETIRE-001 FR-015: retirement needs verified intent under the configured policy, an age on the record never ends employment, and the exit writes no payroll or custody state of its own while access is fenced only through the offboarding fence (FR-008)', async () => {
     const s = store();
-    const { svc } = await transitionService(s.prisma);
+    const { svc, fence } = await transitionService(s.prisma);
     s.policy('retirement');
 
     // The staff member is past any retirement age; that alone is refused.
@@ -277,13 +287,21 @@ describe('feature 16 exit transition rows (US-16.5, US-16.6)', () => {
       'termination_reason',
       'updated_at',
     ]);
-    // Payroll, custody and access each reconcile separately: the exit itself
-    // wrote only its fact, the dated staff column and the audit row.
+    // Payroll and custody reconcile separately: the exit itself wrote only its
+    // fact, the dated staff column and the audit row. Access is fenced by the
+    // offboarding fence the recorded exit drives (CTO ruling 2026-12-18).
     expect(s.writes).toEqual([
       'employment_transitions.create',
       'staff.updateMany',
       'audit_logs.create',
     ]);
+    expect(fence.fromTransition).toHaveBeenCalledTimes(1);
+    expect(fence.fromTransition.mock.calls[0][0]).toMatchObject({
+      tenantId: TENANT,
+      staffId: E1,
+      transitionType: 'retirement',
+      effectiveDate: '2026-11-30',
+    });
   });
 
   it('feature 16 BP-EMPLOYMENT-TERMINATION-001 FR-017: exit types stay distinguishable, a resignation never writes dismissal or severance values, and an involuntary exit has no admitted path so it cannot take effect even with a policy, evidence and a second verifier', async () => {
@@ -354,9 +372,9 @@ describe('feature 16 exit transition rows (US-16.5, US-16.6)', () => {
     expect(JSON.stringify(s.t.audit_logs)).not.toContain('evidence/letter-1');
   });
 
-  it('feature 16 BP-EMPLOYMENT-CONTRACT-END-001 FR-004 NOT_PROVEN (a contract end is refused without the bound contract date or on another date, but nothing checks a pending renewal, a dispute or the required notice: the contract_end gate reads only staff.contract_end_date and the policy row)', async () => {
+  it("feature 16 BP-EMPLOYMENT-CONTRACT-END-001 FR-004 NOT_PROVEN (a contract end is refused without the bound contract date, on another date, or when the active employment's current terms were renewed or left open; dispute and required notice are still not checked because no bound record of either exists)", async () => {
     const s = store();
-    const { svc } = await transitionService(s.prisma);
+    const { svc, fence } = await transitionService(s.prisma);
     s.policy('contract_end');
 
     // No bound contract date: a clock or a missing document ends nothing.
@@ -376,13 +394,44 @@ describe('feature 16 exit transition rows (US-16.5, US-16.6)', () => {
       response: { code: 'CONTRACT_END_DATE_MISMATCH' },
     });
 
-    // The gap: with a renewal or dispute pending the contract still ends,
-    // because no renewal, dispute or notice record is ever read.
+    // A renewal is a newer version of the bound terms (append-only history):
+    // an open-ended or later current version refuses the contract end.
+    s.t.hr_employments.push({
+      id: 'emp-1',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      staff_id: E1,
+      status: 'active',
+      current_version: 2,
+      effective_to: new Date('2026-11-30T00:00:00.000Z'),
+    });
+    const version = {
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      employment_id: 'emp-1',
+      version: 2,
+      effective_to: null as Date | null,
+    };
+    s.t.hr_employment_versions.push(version);
+    for (const renewedTo of [null, new Date('2027-11-30T00:00:00.000Z')]) {
+      version.effective_to = renewedTo;
+      await expect(
+        svc.record(E1, TENANT, SCOPE, exit('contract_end'), HR),
+      ).rejects.toMatchObject({
+        response: { code: 'CONTRACT_RENEWED_OR_TERMS_DIFFER' },
+      });
+    }
+    expect(s.writes).toEqual([]);
+    expect(fence.fromTransition).not.toHaveBeenCalled();
+
+    // Current terms end on the date: the contract end is recorded and fenced.
+    version.effective_to = new Date('2026-11-30T00:00:00.000Z');
     await svc.record(E1, TENANT, SCOPE, exit('contract_end'), HR);
     expect(s.writes).toEqual([
       'employment_transitions.create',
       'staff.updateMany',
       'audit_logs.create',
     ]);
+    expect(fence.fromTransition).toHaveBeenCalledTimes(1);
   });
 });

@@ -12,6 +12,7 @@ import { StaffHodController } from './staff-hod.controller';
 import { StaffByUserController } from './staff-by-user.controller';
 import { StaffHomeroomController } from './staff-homeroom.controller';
 import { EmploymentTransitionService } from './employment-transition.service';
+import { EmploymentExitFenceTrigger } from './employment-exit-fence.helper';
 import { EmploymentPolicyService } from './employment-policy.service';
 import { EmploymentTransitionController } from './employment-transition.controller';
 import { EmploymentAppealService } from './employment-appeal.service';
@@ -117,6 +118,7 @@ import { EmploymentRestorationRemedyController } from './employment-restoration-
     StaffByUserService,
     StaffHomeroomService,
     EmploymentTransitionService,
+    EmploymentExitFenceTrigger,
     EmploymentPolicyService,
     EmploymentAppealService,
     EmploymentExitCustodyService,

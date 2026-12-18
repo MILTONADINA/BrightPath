@@ -242,25 +242,34 @@ describe('NotificationController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // Preferences and device tokens are self-service, user-keyed routes: the
+  // controller forwards the guard-supplied identity verbatim (the preference
+  // service resolves tenant ownership itself; the device-token service
+  // derives the tenant from the profile). No value is substituted.
   it('getMyPreferences — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getMyPreferences({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    service.getPreferences.mockResolvedValue({ email: true });
+    await expect(
+      controller.getMyPreferences({ sub: '', tenant_id: '' }),
+    ).resolves.toEqual({
+      email: true,
+    });
+    expect(service.getPreferences).toHaveBeenCalledTimes(1);
+    expect(service.getPreferences).toHaveBeenCalledWith('', '');
   });
 
   it('updateMyPreferences — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateMyPreferences(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    service.updatePreferences.mockResolvedValue({ updated: true });
+    await expect(
+      controller.updateMyPreferences(
+        { sub: '', tenant_id: '' },
+        { sms_enabled: true },
+      ),
+    ).resolves.toEqual({ updated: true });
+    expect(service.updatePreferences).toHaveBeenCalledWith(
+      '',
+      { sms_enabled: true },
+      '',
+    );
   });
 
   it('getUnreadCount — falsy tenant/sub', async () => {
@@ -348,24 +357,31 @@ describe('NotificationController', () => {
   });
 
   it('registerDeviceToken — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.registerDeviceToken(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    service.registerDeviceToken.mockResolvedValue(undefined);
+    await expect(
+      controller.registerDeviceToken(
+        { sub: '', tenant_id: '' },
+        {
+          token: 'tk',
+          platform: 'android',
+        },
+      ),
+    ).resolves.toEqual({ success: true });
+    expect(service.registerDeviceToken).toHaveBeenCalledWith(
+      '',
+      'tk',
+      'android',
+    );
   });
 
   it('unregisterDeviceToken — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.unregisterDeviceToken(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    service.unregisterDeviceToken.mockResolvedValue(undefined);
+    await expect(
+      controller.unregisterDeviceToken(
+        { sub: '', tenant_id: '' },
+        { token: 'tk' },
+      ),
+    ).resolves.toEqual({ success: true });
+    expect(service.unregisterDeviceToken).toHaveBeenCalledWith('', 'tk');
   });
 });

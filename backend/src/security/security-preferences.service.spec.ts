@@ -37,6 +37,8 @@ describe('SecurityPreferencesService', () => {
       expect(result.two_factor_method).toBe('sms');
       expect(result.session_timeout_minutes).toBe(30);
       expect(prisma.user_security_preferences.findFirst).not.toHaveBeenCalled();
+      // Verdict tenancy-p5 note 4: the empty-id guard now lives in tenantOf.
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     });
 
     it('returns defaults when no row exists', async () => {

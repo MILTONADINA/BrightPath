@@ -97,24 +97,26 @@ export class AuditSearchSnapshotService {
     const cohortCount = await this.prisma.audit_logs.count({
       where: boundToAsOf(where, asOf),
     });
-    const row = await this.prisma.audit_search_snapshots.create({
-      data: {
-        tenant_id: scope.operator ? null : scope.tenantId,
-        scope_kind: scope.operator ? 'PLATFORM_CONTROL_PLANE' : 'SCHOOL',
-        organization_id: leaf?.organization_id ?? null,
-        school_id: leaf?.id ?? null,
-        principal_id: caller.principalId,
-        intent_id: body.intent_id,
-        request_digest: digest,
-        filter: filters,
-        filter_digest: canonicalDigest(filters),
-        scope_digest: scopeDigest(scope),
-        order_digest: AUDIT_SEARCH_ORDER_DIGEST,
-        as_of: asOf,
-        expires_at: new Date(asOf.getTime() + AUDIT_SNAPSHOT_TTL_MS),
-        cohort_count: cohortCount,
-      },
-    }).catch(rethrowIntentReused);
+    const row = await this.prisma.audit_search_snapshots
+      .create({
+        data: {
+          tenant_id: scope.operator ? null : scope.tenantId,
+          scope_kind: scope.operator ? 'PLATFORM_CONTROL_PLANE' : 'SCHOOL',
+          organization_id: leaf?.organization_id ?? null,
+          school_id: leaf?.id ?? null,
+          principal_id: caller.principalId,
+          intent_id: body.intent_id,
+          request_digest: digest,
+          filter: filters,
+          filter_digest: canonicalDigest(filters),
+          scope_digest: scopeDigest(scope),
+          order_digest: AUDIT_SEARCH_ORDER_DIGEST,
+          as_of: asOf,
+          expires_at: new Date(asOf.getTime() + AUDIT_SNAPSHOT_TTL_MS),
+          cohort_count: cohortCount,
+        },
+      })
+      .catch(rethrowIntentReused);
     return toSnapshotView(row);
   }
 

@@ -978,12 +978,6 @@ describe('ActivitiesSportsFacadeService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getHousePointsLeaderboard — branch edge cases', async () => {
-    try {
-      await facade.getHousePointsLeaderboard('tenant-1', 'user-1');
-    } catch (_) {}
-  });
-
   // L387 arm=1 — totalPoints is null/undefined in leaderboard sort
   describe('getLeaderboard — null totalPoints in sort', () => {
     it('should handle houses with null totalPoints via ?? 0 fallback', async () => {

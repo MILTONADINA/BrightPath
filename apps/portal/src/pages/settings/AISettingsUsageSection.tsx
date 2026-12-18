@@ -40,10 +40,10 @@ export function AISettingsUsageSection({ usageSummary }: AISettingsUsageSectionP
               <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                 <Box component="span" sx={{ fontWeight: 500 }}>{item.featureKey}</Box>
                 <Box component="span" sx={{ color: 'text.secondary' }}>
-                  {item.current} / {item.limit || "\u221e"}
+                  {item.current} / {item.limit ?? "\u221e"}
                 </Box>
               </Box>
-              {item.limit && (
+              {item.limit !== null && item.limit > 0 && (
                 <>
                   <Progress value={item.percentUsed} />
                   {isNearLimit && (

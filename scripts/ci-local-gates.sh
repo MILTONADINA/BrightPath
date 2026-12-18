@@ -2475,7 +2475,7 @@ node_test_floor 'seed and journey clients adopt session rotation (INV-SEC-217)' 
 [ $? -ne 0 ] && fail=1
 node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170)' deploy/selfhost/tests/first-school-onboarding.test.mjs 5
 [ $? -ne 0 ] && fail=1
-node_test_floor 'seed invitation step-up matches server (INV-SEC-268)' deploy/selfhost/tests/seed-bound-invitation.test.mjs 4
+node_test_floor 'seed invitation step-up matches server (INV-SEC-268)' deploy/selfhost/tests/seed-bound-invitation.test.mjs 6
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host asymmetric signer and internal service-key verification (INV-SEC-104, P5)' deploy/selfhost/tests/asymmetric-jwt.test.mjs 5
 [ $? -ne 0 ] && fail=1

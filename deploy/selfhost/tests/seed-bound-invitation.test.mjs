@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 import { firstSchoolOnboarding, invitationElevationBinding } from '../seed/first-school-onboarding.mjs';
@@ -121,4 +121,62 @@ test('refused invitation preserves the onboarding refusal and does not invite th
   const result = await runSeed({ invitationStatus: 403 });
   assert.match(result.error?.message ?? '', /First-school onboarding did not complete/);
   assert.deepEqual(result.calls.map(call => call.path.split('/').pop()), ['elevate', 'administrator-invitations']);
+});
+
+// INV-SEC-268 class check: every file under deploy/** or apps/portal/e2e/** that
+// SENDS a request to administrator-invitations (a request/fetch/post call or curl
+// whose target names the route) must build its step-up through the shared binding
+// (invitationElevationBinding) or the shared driver (firstSchoolOnboarding).
+// No allowlist: a stub that only receives the call is not a sender.
+const SENDS_INVITATION = [
+  /\b(?:request|fetch|post)\s*\(\s*(?:['"]POST['"]\s*,\s*)?[`'"][^`'"]*\/administrator-invitations/,
+  /\bcurl\b[^\n]*\/administrator-invitations/,
+];
+const USES_SHARED_BINDING = /\b(?:invitationElevationBinding|firstSchoolOnboarding)\b/;
+const sendsInvitation = text => SENDS_INVITATION.some(pattern => pattern.test(text));
+const unboundSender = text => sendsInvitation(text) && !USES_SHARED_BINDING.test(text);
+
+function filesUnder(dir) {
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === '.git') continue;
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...filesUnder(path));
+    else if (entry.isFile()) out.push(path);
+  }
+  return out;
+}
+
+test('class check: detector flags a planted unbound sender in each transport form and stays quiet on bound senders and receive-only stubs', () => {
+  const planted = [
+    "await operator.request('POST', `/api/v1/platform/tenants/${t}/administrator-invitations`, { body });",
+    "await operator.request(\n    'POST',\n    `/api/v1/platform/tenants/${t}/administrator-invitations`,\n  { body });",
+    "await fetch(`${base}/api/v1/platform/tenants/${t}/administrator-invitations`, { method: 'POST' });",
+    "await page.request.post(`/api/v1/platform/tenants/${t}/administrator-invitations`, { data });",
+    'curl -X POST "$BASE/api/v1/platform/tenants/$T/administrator-invitations" -d @body.json',
+  ];
+  for (const text of planted) assert.equal(unboundSender(text), true, `not flagged: ${text}`);
+  for (const text of planted) {
+    assert.equal(unboundSender(`import { invitationElevationBinding } from './x.mjs';\n${text}`), false);
+  }
+  const receiveOnly = "request: async (method, path) => { assert.equal(method, 'POST');\n" +
+    "  assert.equal(path, '/api/v1/platform/tenants/t/administrator-invitations'); }";
+  assert.equal(unboundSender(receiveOnly), false);
+});
+
+test('class check: every deploy/** and apps/portal/e2e/** sender of administrator-invitations uses the shared operation-bound step-up', () => {
+  const senders = [], unbound = [];
+  for (const root of ['deploy', 'apps/portal/e2e']) {
+    for (const file of filesUnder(resolve(root))) {
+      const text = readFileSync(file, 'utf8');
+      if (!sendsInvitation(text)) continue;
+      const name = relative(resolve('.'), file);
+      senders.push(name);
+      if (!USES_SHARED_BINDING.test(text)) unbound.push(name);
+    }
+  }
+  // Non-vacuous: the shared driver itself and the staging BFF proof are senders.
+  assert.ok(senders.includes('deploy/selfhost/seed/first-school-onboarding.mjs'), `senders found: ${senders.join(', ')}`);
+  assert.ok(senders.includes('deploy/selfhost/staging-proofs/bff-invitation.test.mjs'), `senders found: ${senders.join(', ')}`);
+  assert.deepEqual(unbound, [], `files post to administrator-invitations without invitationElevationBinding/firstSchoolOnboarding: ${unbound.join(', ')}`);
 });

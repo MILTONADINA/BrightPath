@@ -31,6 +31,7 @@ import https from 'node:https';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { invitationElevationBinding } from '../seed/first-school-onboarding.mjs';
 import { webSessionClient } from '../seed/web-session-client.mjs';
 
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -304,7 +305,9 @@ async function signInWithMfa(email, password) {
 }
 
 /** Purpose-bound step-up: current password plus a fresh TOTP code on the active factor. */
-async function elevate(session, purpose, password) {
+// binding: { bound_operation, idempotency_key, evidence_digest } for an
+// operation-bound step-up (INV-SEC-268); empty for a purpose-only step-up.
+async function elevate(session, purpose, password, binding = {}) {
   assert.ok(session.factorRef && session.key, 'the account has no activated factor to step up with');
   // A TOTP code is accepted once per 30 s step (replay protection), so a step-up
   // waits for a step after the last code this factor spent.
@@ -312,7 +315,7 @@ async function elevate(session, purpose, password) {
   lastStepByKey.set(session.key, step);
   const res = await session.request('POST', '/api/v1/auth/web-session/elevate', {
     headers: session.write(),
-    body: { purpose, password, factor_ref: session.factorRef, code: totp(session.key, step) },
+    body: { purpose, password, factor_ref: session.factorRef, code: totp(session.key, step), ...binding },
   });
   assert.equal(res.status, 200, `elevate ${purpose} returned ${res.status} ${errorCode(res) ?? ''}`);
   return res.json?.data;
@@ -387,16 +390,18 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
   // 2. The platform operator invites the first administrator of that leaf (OWNER-INVITE-001:
   //    the operator invites the bootstrap administrator; TOTP step-up for a role-grant change).
   const operator = await signInWithMfa(operatorEmail, operatorPassword);
-  await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword);
+  //    INV-SEC-268: the step-up is bound to this one invitation body; the server refuses an unbound one.
+  const adminInviteBody = { intent_id: randomUUID(), leaf_school_id: leafSchoolId, contact_email: adminEmail };
+  await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword, {
+    bound_operation: 'identity.platform_administrator.invitation_issue',
+    ...invitationElevationBinding(tenantId, adminInviteBody),
+  });
   // Delivery completes before the 201, so the sink is cleared before issuing.
   await clearMail();
   const adminInvite = await operator.request(
     'POST',
     `/api/v1/platform/tenants/${tenantId}/administrator-invitations`,
-    {
-      headers: operator.write(),
-      body: { intent_id: randomUUID(), leaf_school_id: leafSchoolId, contact_email: adminEmail },
-    },
+    { headers: operator.write(), body: adminInviteBody },
   );
   assert.equal(adminInvite.status, 201, `admin invitation returned ${adminInvite.status} ${errorCode(adminInvite) ?? ''}`);
 

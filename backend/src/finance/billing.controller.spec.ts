@@ -1,3 +1,4 @@
+import { wireInput } from '../../test/wire-input';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -463,10 +464,13 @@ describe('BillingController', () => {
       prismaRef.$executeRaw = jest.fn().mockRejectedValue('raw string error');
       const error = await Promise.resolve()
         .then(() =>
-          controller.incrementUsage(mockReq(), {
-            featureKey: 'k',
-            amount: 1,
-          } as any),
+          controller.incrementUsage(
+            mockReq(),
+            wireInput({
+              featureKey: 'k',
+              amount: 1,
+            }),
+          ),
         )
         .then(
           () => undefined,
@@ -495,7 +499,7 @@ describe('BillingController', () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue('raw string error');
       const error = await Promise.resolve()
         .then(() =>
-          controller.checkRateLimit(mockReq(), { featureKey: 'k' } as any),
+          controller.checkRateLimit(mockReq(), wireInput({ featureKey: 'k' })),
         )
         .then(
           () => undefined,

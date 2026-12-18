@@ -586,7 +586,7 @@ describe('CommunicationService', () => {
           .mockResolvedValue({ id: 'm1', sender_id: 'u1', tenant_id: 'tn1' }),
         update: jest.fn().mockResolvedValue({ id: 'm1' }),
       };
-      (mockPrismaService as any).messages = messages;
+      Object.assign(mockPrismaService, { messages: messages });
       const result = await service.updateMessage(
         'm1',
         { body: 'Updated body' },

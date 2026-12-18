@@ -1,3 +1,4 @@
+import { wireInput } from '../../test/wire-input';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { MessagesService } from './messages.service';
@@ -941,7 +942,7 @@ describe('Communication MessagesService', () => {
 
   it('create stamps the sender profile tenant, never the client tenant_id, and writes no recipient rows for null recipients', async () => {
     const result = await service.create(
-      { recipients: null, subject: 'S', body: 'B', tenant_id: 't1' } as any,
+      wireInput({ recipients: null, subject: 'S', body: 'B', tenant_id: 't1' }),
       'u1',
     );
     expect(result).toEqual({ id: 'msg-3' });

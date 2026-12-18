@@ -1,3 +1,4 @@
+import { wireInput } from '../../test/wire-input';
 // PENDING-MIGRATION-COVERAGE: transport_trip_assignments @ 20261020000100_bpa_transport.sql
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsService } from './students.service';
@@ -2238,7 +2239,7 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
       mockPrismaService.students.findMany.mockResolvedValue([]);
       mockPrismaService.students.count.mockResolvedValue(0);
       const error = await Promise.resolve()
-        .then(() => service.findAll('tn1', null as any))
+        .then(() => service.findAll('tn1', wireInput(null)))
         .then(
           () => undefined,
           (e: unknown) => e,
@@ -2288,7 +2289,7 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
       const error = await Promise.resolve()
         .then(() =>
           service.create(
-            {
+            wireInput({
               first_name: 'Test',
               last_name: 'Student',
               admission_number: 'ADM-100',
@@ -2298,7 +2299,7 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
               guardian_first_name: 'Existing',
               guardian_last_name: 'Guardian',
               guardian_phone: '+254700000000',
-            } as any,
+            }),
             'user-1',
           ),
         )
@@ -2374,7 +2375,7 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
         );
 
       const result = await service.create(
-        {
+        wireInput({
           first_name: 'Test',
           last_name: 'Student',
           admission_number: 'ADM-101',
@@ -2384,7 +2385,7 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
           blood_group: '',
           genotype: '',
           known_allergies: 'none',
-        } as any,
+        }),
         'user-1',
       );
       expect(result).toEqual({ id: 'student-2' });

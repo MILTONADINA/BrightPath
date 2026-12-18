@@ -1160,7 +1160,9 @@ describe('PaymentCleanupService', () => {
         },
         invoices: { update: jest.fn() },
       };
-      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(tx));
+      Object.assign(mockPrismaService, {
+        $transaction: jest.fn((cb) => cb(tx)),
+      });
 
       await service.handleStalePendingPayments();
 

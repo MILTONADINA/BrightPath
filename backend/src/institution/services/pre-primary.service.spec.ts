@@ -1,3 +1,4 @@
+import { wireInput } from '../../../test/wire-input';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrePrimaryService } from './pre-primary.service';
@@ -1126,17 +1127,22 @@ describe('PrePrimaryService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       };
       const reportCreate = jest.fn().mockResolvedValue({ id: 'dr-1' });
-      (mockPrismaService as any).daily_activity_reports = {
-        create: reportCreate,
-      };
+      Object.assign(mockPrismaService, {
+        daily_activity_reports: {
+          create: reportCreate,
+        },
+      });
 
-      await service.createDailyReport('u1', {
-        student_id: 's1',
-        report_date: '2026-04-01',
-        activities_summary: null,
-        meal_summary: null,
-        sent_to_parent: null,
-      } as any);
+      await service.createDailyReport(
+        'u1',
+        wireInput({
+          student_id: 's1',
+          report_date: '2026-04-01',
+          activities_summary: null,
+          meal_summary: null,
+          sent_to_parent: null,
+        }),
+      );
 
       expect(reportCreate).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -1194,14 +1200,17 @@ describe('PrePrimaryService', () => {
         create: toiletCreate,
       };
 
-      const result = await service.recordToiletLog('u1', {
-        student_id: 's1',
-        log_date: '2026-04-01',
-        log_time: '2026-04-01T10:00:00.000Z',
-        event_type: 'success',
-        initiated_by: 'child',
-        notes: '',
-      } as any);
+      const result = await service.recordToiletLog(
+        'u1',
+        wireInput({
+          student_id: 's1',
+          log_date: '2026-04-01',
+          log_time: '2026-04-01T10:00:00.000Z',
+          event_type: 'success',
+          initiated_by: 'child',
+          notes: '',
+        }),
+      );
 
       expect(result).toEqual({ id: 'tl-1' });
       expect(toiletCreate).toHaveBeenCalledWith({
@@ -1225,31 +1234,37 @@ describe('PrePrimaryService', () => {
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       };
-      (mockPrismaService as any).students = {
-        findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
-      };
-      (mockPrismaService as any).developmental_milestones = {
+      Object.assign(mockPrismaService, {
+        students: {
+          findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+        },
+      });
+      const milestones = {
         findFirst: jest.fn().mockResolvedValue({ id: 'm-1' }),
         findMany: jest.fn(),
       };
+      Object.assign(mockPrismaService, {
+        developmental_milestones: milestones,
+      });
       const progress = {
         findFirst: jest.fn().mockResolvedValue({ id: 'mp1' }),
         update: jest.fn().mockResolvedValue({ id: 'mp1' }),
         create: jest.fn(),
       };
-      (mockPrismaService as any).child_milestone_progress = progress;
+      Object.assign(mockPrismaService, { child_milestone_progress: progress });
 
-      await service.recordMilestoneProgress('user-1', {
-        student_id: 's-1',
-        milestone_id: 'm-1',
-        status: 'achieved',
-        observed_date: '2024-06-15',
-      } as any);
+      await service.recordMilestoneProgress(
+        'user-1',
+        wireInput({
+          student_id: 's-1',
+          milestone_id: 'm-1',
+          status: 'achieved',
+          observed_date: '2024-06-15',
+        }),
+      );
 
       // The milestone is resolved inside the caller tenant before the write.
-      expect(
-        (mockPrismaService as any).developmental_milestones.findFirst,
-      ).toHaveBeenCalledWith({
+      expect(milestones.findFirst).toHaveBeenCalledWith({
         where: { id: 'm-1', tenant_id: 'tenant-1' },
         select: { id: true },
       });
@@ -1279,26 +1294,33 @@ describe('PrePrimaryService', () => {
       (mockPrismaService as any).staff = {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       };
-      (mockPrismaService as any).students = {
-        findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
-      };
-      (mockPrismaService as any).developmental_milestones = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'm-1' }),
-        findMany: jest.fn(),
-      };
+      Object.assign(mockPrismaService, {
+        students: {
+          findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+        },
+      });
+      Object.assign(mockPrismaService, {
+        developmental_milestones: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'm-1' }),
+          findMany: jest.fn(),
+        },
+      });
       const progress = {
         findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn(),
         create: jest.fn().mockResolvedValue({ id: 'mp-new' }),
       };
-      (mockPrismaService as any).child_milestone_progress = progress;
+      Object.assign(mockPrismaService, { child_milestone_progress: progress });
 
-      await service.recordMilestoneProgress('user-1', {
-        student_id: 's-1',
-        milestone_id: 'm-1',
-        status: 'emerging',
-        observed_date: '2024-06-15',
-      } as any);
+      await service.recordMilestoneProgress(
+        'user-1',
+        wireInput({
+          student_id: 's-1',
+          milestone_id: 'm-1',
+          status: 'emerging',
+          observed_date: '2024-06-15',
+        }),
+      );
 
       expect(progress.create).toHaveBeenCalledWith({
         data: {
@@ -1321,29 +1343,38 @@ describe('PrePrimaryService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      (mockPrismaService as any).staff = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
-      };
-      (mockPrismaService as any).students = {
-        findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
-      };
-      (mockPrismaService as any).developmental_milestones = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'm-1' }),
-        findMany: jest.fn(),
-      };
+      Object.assign(mockPrismaService, {
+        staff: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+        },
+      });
+      Object.assign(mockPrismaService, {
+        students: {
+          findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+        },
+      });
+      Object.assign(mockPrismaService, {
+        developmental_milestones: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'm-1' }),
+          findMany: jest.fn(),
+        },
+      });
       const progress = {
         findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn(),
         create: jest.fn().mockResolvedValue({ id: 'mp2' }),
       };
-      (mockPrismaService as any).child_milestone_progress = progress;
+      Object.assign(mockPrismaService, { child_milestone_progress: progress });
 
-      await service.recordMilestoneProgress('user-1', {
-        student_id: 's-1',
-        milestone_id: 'm-1',
-        status: 'achieved',
-        observed_date: null,
-      } as any);
+      await service.recordMilestoneProgress(
+        'user-1',
+        wireInput({
+          student_id: 's-1',
+          milestone_id: 'm-1',
+          status: 'achieved',
+          observed_date: null,
+        }),
+      );
 
       // @db.Date: the default is the tenant-local calendar day (YYYY-MM-DD from
       // resolveTenantLocalDate), never the raw instant.

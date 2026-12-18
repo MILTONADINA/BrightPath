@@ -493,7 +493,7 @@
       "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
     },
     "pages/communication/preferences/CommunicationPreferencesPage.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent until a 2xx and shows a failed save with preferenceSaveErrorMessage (INV-VERIFY-191 fix; fr-012-preferences.test.tsx proves the lost-answer case) but no G5.2 receipt suite drives 5xx yet."
     },
     "pages/communication/versions/AnnouncementComposeForm.tsx": {
       "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports a failed save with versionsError(err, true) (INV-VERIFY-191 fix in versionsApi.ts), but no receipt suite drives this screen yet."

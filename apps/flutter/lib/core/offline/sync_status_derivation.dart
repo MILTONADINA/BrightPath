@@ -57,13 +57,22 @@ final syncDisplayStatusProvider = Provider<SyncDisplayStatus>((ref) {
   );
 });
 
-/// Status for the visible sync strip, or null when there is no signed-in
-/// principal. Signed out, no probe runs and there is no queue, so a false
-/// `isOnlineProvider` means "unknown: nobody is signed in", never "the probe
-/// failed"; showing "unreachable" there would report a false outage. Queueing
-/// decisions keep using [syncDisplayStatusProvider] / `isOnlineProvider`.
+/// Status for the visible sync strip, or null when it has nothing to report.
+///
+/// With a signed-in principal it is [syncDisplayStatusProvider]. Without one
+/// no authenticated probe runs, so a false `isOnlineProvider` means "unknown",
+/// never "the probe failed": the strip makes no reachability claim then. It
+/// still reports the visible queue (a locked entry's read partition, or an
+/// unfenced store shows it): an open conflict or failure is attention and
+/// pending work is pending, so one unresolved conflict never reads as
+/// synchronized (FR-025). Only an empty queue hides it. Queueing decisions
+/// keep using [syncDisplayStatusProvider] / `isOnlineProvider`.
 final syncStripStatusProvider = Provider<SyncDisplayStatus?>((ref) {
   final signedIn = ref.watch(syncPrincipalPresentProvider);
-  if (!signedIn) return null;
-  return ref.watch(syncDisplayStatusProvider);
+  if (signedIn) return ref.watch(syncDisplayStatusProvider);
+  final queueOnly = deriveSyncDisplayStatus(
+    state: ref.watch(syncStateProvider),
+    serverReachable: true, // no reachability claim without a probe
+  );
+  return queueOnly == SyncDisplayStatus.synchronized ? null : queueOnly;
 });

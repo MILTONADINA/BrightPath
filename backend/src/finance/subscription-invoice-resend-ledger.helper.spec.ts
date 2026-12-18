@@ -33,8 +33,12 @@ describe('sendSubscriptionInvoiceResendOnce (INV-CONC-002)', () => {
       status_code: 102,
       tenant_id: 't1',
     });
+    // Every ledger read/write carries the tenant predicate (no RLS backstop).
+    expect(l.findUnique).toHaveBeenCalledWith({
+      where: { key: KEY, tenant_id: 't1' },
+    });
     expect(l.update).toHaveBeenCalledWith({
-      where: { key: KEY },
+      where: { key: KEY, tenant_id: 't1' },
       data: { response: { sent: true }, status_code: 200 },
     });
   });
@@ -74,6 +78,9 @@ describe('sendSubscriptionInvoiceResendOnce (INV-CONC-002)', () => {
       sendSubscriptionInvoiceResendOnce(asPrisma(l), 't1', 'op1', send),
     ).resolves.toEqual({ sent: true });
     expect(send).not.toHaveBeenCalled();
+    expect(l.findUnique).toHaveBeenNthCalledWith(2, {
+      where: { key: KEY, tenant_id: 't1' },
+    });
   });
 
   it('losing the race to a still-unresolved winner is a conflict', async () => {

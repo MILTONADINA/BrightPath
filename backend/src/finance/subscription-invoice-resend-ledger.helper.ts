@@ -25,7 +25,9 @@ export async function sendSubscriptionInvoiceResendOnce(
   send: () => Promise<ResendResult>,
 ): Promise<ResendResult> {
   const key = `subscription-invoice-resend:${tenantId}:${operationKey}`;
-  const prior = await prisma.idempotency_keys.findUnique({ where: { key } });
+  const prior = await prisma.idempotency_keys.findUnique({
+    where: { key, tenant_id: tenantId },
+  });
   if (prior) return replayCompletedResend(prior);
   try {
     await prisma.idempotency_keys.create({
@@ -43,7 +45,7 @@ export async function sendSubscriptionInvoiceResendOnce(
     // A concurrent duplicate lost the unique-key race: replay the winner.
     if ((error as { code?: string })?.code === 'P2002') {
       const winner = await prisma.idempotency_keys.findUnique({
-        where: { key },
+        where: { key, tenant_id: tenantId },
       });
       if (winner) return replayCompletedResend(winner);
     }
@@ -51,7 +53,7 @@ export async function sendSubscriptionInvoiceResendOnce(
   }
   const result = await send();
   await prisma.idempotency_keys.update({
-    where: { key },
+    where: { key, tenant_id: tenantId },
     data: {
       response: result,
       status_code: 200,

@@ -2489,6 +2489,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/publication-driver.test.mjs) ;; # INV-SEC-265 served publication practice, floor below
     deploy/selfhost/tests/practice-school.test.mjs) ;; # INV-SEC-265 post-provision SCHOOL signing, floor below
     deploy/selfhost/tests/first-school-smoke.test.mjs) ;; # INV-VERIFY-086 first-school runbook smoke client, floor below
+    deploy/selfhost/tests/first-school-handoff.test.mjs) ;; # INV-VERIFY-086 step-14 TLS handoff and ledger, floor below
     deploy/selfhost/tests/custodian-run.test.mjs) ;; # INV-SEC-266 memory-only custodian, floor below
     deploy/selfhost/tests/file-bucket-bootstrap.test.mjs) ;; # INV-STORAGE-030, floor below
     deploy/selfhost/tests/provider-edge.test.mjs) ;; # INV-SEC-146, floor below
@@ -2524,13 +2525,15 @@ node_test_floor 'optional edge runtime profile: off by default, internal network
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host immutable image pins and source discovery' deploy/selfhost/tests/image-pins.test.mjs 10
 [ $? -ne 0 ] && fail=1
-node_test_floor 'served publication practice (INV-SEC-265)' deploy/selfhost/tests/publication-driver.test.mjs 5
+node_test_floor 'served publication practice (INV-SEC-265)' deploy/selfhost/tests/publication-driver.test.mjs 17
 [ $? -ne 0 ] && fail=1
 node_test_floor 'post-provision SCHOOL profile signing through the practice school CLI (INV-SEC-265)' deploy/selfhost/tests/practice-school.test.mjs 3
 [ $? -ne 0 ] && fail=1
-node_test_floor 'first-school runbook smoke client: exact refusals, readback, no secrets (INV-VERIFY-086)' deploy/selfhost/tests/first-school-smoke.test.mjs 7
+node_test_floor 'first-school runbook smoke client: exact refusals, readback, no secrets (INV-VERIFY-086)' deploy/selfhost/tests/first-school-smoke.test.mjs 11
 [ $? -ne 0 ] && fail=1
-node_test_floor 'memory-only practice custodian (INV-SEC-266)' deploy/selfhost/tests/custodian-run.test.mjs 14
+node_test_floor 'first-school smoke handoff: stack CA, provisioned inputs, STEP14 ledger (INV-VERIFY-086)' deploy/selfhost/tests/first-school-handoff.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'memory-only practice custodian (INV-SEC-266)' deploy/selfhost/tests/custodian-run.test.mjs 15
 [ $? -ne 0 ] && fail=1
 node_test_floor 'runtime package-manager exclusion (INV-SEC-264)' scripts/runtime-toolchain.test.mjs 19
 [ $? -ne 0 ] && fail=1

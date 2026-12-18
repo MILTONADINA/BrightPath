@@ -153,9 +153,10 @@ Use two terminals. Commands are in order, with no credential values:
 
    The runner exits 0 only after all requested actions finish. On any failure it
    prints only PRACTICE_CUSTODIAN_REFUSED to stderr and exits 1. Child stderr is
-   never forwarded. Of the driver's stdout only its three fixed evidence shapes
+   never forwarded. Of the driver's stdout only its four fixed evidence shapes
    pass through, before the status check, so a refused step still shows the
-   served request that failed: `PRACTICE_HTTP method=… path=/api/v1/… status=… code=…`
+   served request that failed: `STEP14 …` smoke lines (step, PASS status, REFUSED
+   status and code, GAP reason, verdict), `PRACTICE_HTTP method=… path=/api/v1/… status=… code=…`
    (query-free path; a segment is a route word, a record id or a whole readable
    intent id `sha256:<64 hex>`, so the intent read-backs stay in the ledger),
    `PRACTICE_DRIVER_PREFLIGHT …` and `PRACTICE_ONBOARDING …`;
@@ -209,9 +210,17 @@ New schools never reinstall boot policy: its bytes, digest and live baseline
 trust stay unchanged. A signer process lost before school signing cannot be
 replaced with new keys under the existing root; stop, do not read private files.
 
-After onboarding the driver invokes `first-school-smoke.mjs` if present.
-Otherwise it stops with the explicit `FIRST_SCHOOL_SMOKE_MISSING` line; this is
-not a completed acceptance run. The custodian forwards this fixed line without
+After onboarding the driver invokes `first-school-smoke.mjs` if present, with
+the provisioning result's tenant and leaf school (`--tenant`, `--school`), an
+admitted schema variant only when `BP_PRACTICE_SCHEMA_VARIANT_ID` names an
+observed one, and `NODE_EXTRA_CA_CERTS` set to the stack's own `certs/leaf.crt`
+(the same CA the driver's own client uses; TLS verification is never disabled).
+The smoke child inherits only PATH and HOME, no operator input. Its `STEP14 …`
+lines are re-printed into the ledger; the step passes only on exit 0 with
+`STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write gaps=<n>`,
+and any refusal ends `STEP14 verdict FAIL at=<step>` (runbook step 14).
+Without the smoke file it stops with the explicit `FIRST_SCHOOL_SMOKE_MISSING`
+line; this is not a completed acceptance run. The custodian forwards this fixed line without
 forwarding arbitrary child error text. Stop only the named signer container
 owned by the authorized later job when its signing work finishes. No command
 in this document authorizes touching an existing shared stack.

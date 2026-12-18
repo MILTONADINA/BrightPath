@@ -1143,25 +1143,44 @@ is a GAP, and independent steps continue. No live success is pre-recorded.
 Run only on the independently authorized synthetic practice target after step 13.
 The caller must supply `email` and `password` as JSON on stdin from memory (for
 example the onboarding custodian pipes its in-memory JSON directly); never use a
-credential file, command-line password or captured session. The two optional
-public UUID arguments are the observed provisioned leaf and admitted schema
-variant; omit both to record the level prerequisite gap. Do not guess them.
+credential file, command-line password or captured session. The public inputs
+are the provisioning result itself: `--tenant` is its `tenant_id` and `--school`
+its `organization_ids[0]` (the operational leaf). `--schema-variant` is optional
+and only an independently admitted variant; without it the level create is a GAP
+(no variant row exists on a from-zero target). Do not guess or invent any of them.
+The process trusts the target's certificate through its own CA only
+(`NODE_EXTRA_CA_CERTS=$RUN/certs/leaf.crt` on the practice stack); never disable
+TLS verification. In the practice continuation `sections-12-14` supplies all of
+this itself (`deploy/selfhost/practice/rehearsal.mjs` `runFirstSchoolSmoke`).
 
 ```sh
 # stdin: caller-owned in-memory JSON {"email": ..., "password": ...}
-node deploy/selfhost/practice/first-school-smoke.mjs "$BASE_URL" "$SCHOOL_ID" "$SCHEMA_VARIANT_ID"
+NODE_EXTRA_CA_CERTS="$RUN/certs/leaf.crt" node deploy/selfhost/practice/first-school-smoke.mjs "$BASE_URL" --tenant "$PROVISIONED_TENANT" --school "$PROVISIONED_SCHOOL"
 ```
 
-The module also exports `firstSchoolSmoke({ baseUrl, email, password, schoolId,
-schemaVariantId })` for a custodian that already holds the sign-in in memory.
-One line per attempted step is printed as `STEP14 <name> <status>`. A refusal
-includes the exact HTTP status and machine error code (credential-like or absent
-codes are redacted), stops all later requests and exits 1. Transport failures use
-status 0. Completed independent work with product gaps ends `NOT_REACHED` and
-exits 2, never 0. Preserve that output as evidence; do not replay ambiguous
-mutations with fresh intents. The fake-server tests exercise protocol behavior,
-not a release build or first-school acceptance. All rows remain NOT REACHED
-until their actual served effects and independent readbacks are observed.
+The module also exports `firstSchoolSmoke({ baseUrl, email, password, tenantId,
+schoolId, schemaVariantId })` for a custodian that already holds the sign-in in
+memory. One line per attempted step is printed as `STEP14 <name> <status>`.
+
+Verdict. The step-14 acceptance is "the first-school administrator does one school
+action through the portal API": the invited administrator signs in, the session
+is in the provisioned tenant, MFA reaches `aal2`, the provisioned leaf school is
+read (`level-structures/in-force`), and one school write (attendance policy draft
+then publish) is served with a matching response. When all of that is observed
+the smoke prints
+`STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write gaps=<n>`
+and exits 0. Any refusal prints the step's exact HTTP status and machine error
+code (credential-like or absent codes are redacted), then
+`STEP14 verdict FAIL at=<step>`, stops all later requests and exits 1; transport
+failures use status 0. There is no third outcome: the former `NOT_REACHED` exit 2
+is gone. The GAP lines (year, calendar, level create without a variant, class,
+learner, enrolment, policy readback, attendance mark and its readback) are NOT
+part of that acceptance and stay open product gaps; a PASS does not claim them.
+`runFirstSchoolSmoke` re-prints only these STEP14 shapes into the run ledger and
+the custodian forwards them; the continuation completes only on exit 0 with the
+PASS line. Preserve that output as evidence; do not replay ambiguous mutations
+with fresh intents. The fake-server and handoff tests exercise protocol and
+transport behavior, not a release build or first-school acceptance.
 
 Independent final measurement on the own target, even after ingress is blocked:
 

@@ -1,3 +1,5 @@
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import { DomainException } from '../common/errors/domain.exception';
 import {
@@ -35,7 +37,7 @@ const session: InvitationAcceptSession = {
   now,
 };
 
-function harness() {
+async function harness() {
   const prisma = {
     identity_invitations: { findUnique: jest.fn().mockResolvedValue(row) },
     access_grants: {
@@ -50,9 +52,13 @@ function harness() {
     deliver: jest.fn().mockResolvedValue('sent'),
     grantOnAcceptance: jest.fn(),
   };
+  const module = await Test.createTestingModule({
+    providers: [{ provide: PrismaService, useValue: prisma }],
+  }).compile();
+  const client = module.get(PrismaService);
   const accept = (caller = session) =>
     acceptIdentityInvitation(
-      { prisma: prisma as never, ports, refusalFloorMs: 0 },
+      { prisma: client, ports, refusalFloorMs: 0 },
       caller,
       { token: 'a'.repeat(64), intent_id: 'intent-1' },
     );
@@ -60,7 +66,7 @@ function harness() {
 }
 
 it('same consuming subject learns ALREADY_ACCEPTED only for its own invitation school grant, with no identifiers', async () => {
-  const h = harness();
+  const h = await harness();
   let caught: unknown;
   try {
     await h.accept();
@@ -101,7 +107,7 @@ it.each([
 ])(
   '%s remains REFUSED even if a grant lookup would match',
   async (_name, invitation, caller) => {
-    const h = harness();
+    const h = await harness();
     h.prisma.identity_invitations.findUnique.mockResolvedValue(invitation);
     await expect(h.accept(caller)).rejects.toMatchObject({
       code: ErrorCode.IDENTITY_INVITATION_REFUSED,
@@ -113,7 +119,7 @@ it.each([
 it.each(['absent', 'failed'])(
   'a %s ownership read remains REFUSED',
   async (outcome) => {
-    const h = harness();
+    const h = await harness();
     if (outcome === 'absent')
       h.prisma.access_grants.findFirst.mockResolvedValue(null);
     else

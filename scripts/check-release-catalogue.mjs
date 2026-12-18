@@ -153,7 +153,7 @@ export const DENY_ONLY_CONTROL_IDS = [
   'release.control.list_receipts',
 ];
 
-/** Read only the three literal declarations; never execute the boot verifier. */
+/** Read versioned literal declarations; never execute a boot verifier. */
 export function loadControlPlaneContract(root = DEFAULT_ROOT) {
   const ts = loadTypeScript(root);
   const path = join(root, 'backend/src/release-authority/boot-policy-v2.helper.ts');
@@ -192,13 +192,56 @@ export function loadControlPlaneContract(root = DEFAULT_ROOT) {
   });
   if (routes.length !== 6 || prerequisites.length !== 3 || Object.keys(bindings).length !== 6)
     throw new Error('control-plane contract is not the closed amendment-4 set');
+  // Amendment 7 extends catalogue vocabulary, never v2/v3 runtime admission.
+  const v4Path = join(root, 'backend/src/release-authority/boot-policy-v4.helper.ts');
+  const v4 = ts.createSourceFile(v4Path, readFileSync(v4Path, 'utf8'), ts.ScriptTarget.Latest, true);
+  const v4Declarations = new Map();
+  for (const statement of v4.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name))
+        v4Declarations.set(declaration.name.text, declaration.initializer);
+    }
+  }
+  const operation = literal(v4Declarations.get('COHORT_CHANGE_OPERATION'));
+  const routeId = literal(v4Declarations.get('COHORT_CHANGE_ROUTE_ID'));
+  const table = v4Declarations.get('CONTROL_PLANE_V4_PREREQUISITE_BINDINGS');
+  if (!table || !ts.isAsExpression(table) || !ts.isObjectLiteralExpression(table.expression))
+    throw new Error('missing literal v4 prerequisite bindings');
+  const added = table.expression.properties.filter(ts.isPropertyAssignment);
+  if (added.length !== 2 || !ts.isComputedPropertyName(added[0].name) ||
+      added[0].name.expression.getText(v4) !== 'COHORT_CHANGE_OPERATION' ||
+      literal(added[1].name) !== 'identity.platform_administrator.invitation_issue' ||
+      JSON.stringify(literal(added[0].initializer)) !== JSON.stringify(['PLATFORM_RELEASE_CONTROL', 'LIVE_RELEASE_OWNER']) ||
+      JSON.stringify(literal(added[1].initializer)) !== JSON.stringify(['PLATFORM_ROLE_GRANT', 'FIRST_SCHOOL_AND_PROVISION_GRANT']) ||
+      operation !== 'control-plane:release-authority.change-cohort' ||
+      routeId !== 'backend:POST /api/v1/release-authority/cohorts/changes')
+    throw new Error('control-plane v4 contract is not the closed amendment-7 extension');
+  bindings[operation] = literal(added[0].initializer);
+  bindings['identity.platform_administrator.invitation_issue'] = literal(added[1].initializer);
+  routes.push(['POST', routeId.slice('backend:POST '.length), operation.slice('control-plane:'.length)]);
   return { routes, prerequisites, bindings };
 }
+
+/** SEC127-DUAL-USE-PREREQ: exact dual-use routes, never a prefix exemption. */
+const DUAL_USE_PREREQUISITES = [
+  'POST /api/v1/auth/web-session/elevate',
+  'POST /api/v1/auth/web-session/mfa/challenge',
+  'POST /api/v1/auth/web-session/mfa/verify',
+];
 
 /** Two-way equality against source-enumerated registered routes, not a baseline. */
 export function checkControlPlaneBindings(entries, mounted, contract) {
   const failures = [];
   const fail = (defect, subject) => failures.push({ defect, subject });
+  const prerequisites = contract.prerequisites.map(([method, path]) => `${method} ${path}`);
+  for (const binding of DUAL_USE_PREREQUISITES) {
+    if (!prerequisites.includes(binding)) fail('DUAL_USE_PREREQUISITE_MISSING', binding);
+  }
+  for (const binding of prerequisites) {
+    if (!DUAL_USE_PREREQUISITES.includes(binding))
+      fail('DUAL_USE_PREREQUISITE_UNEXPECTED', binding);
+  }
   const pair = (operation) => {
     const [purpose, extra_authority] = contract.bindings[operation] ?? [];
     return { operation, purpose, extra_authority };
@@ -230,10 +273,11 @@ export function checkControlPlaneBindings(entries, mounted, contract) {
     const e = matches[0];
     if (JSON.stringify(e.control_plane) !== JSON.stringify(metadata))
       fail('CONTROL_AUTHORITY_BINDING_MISMATCH', binding);
+    const dualUse = DUAL_USE_PREREQUISITES.includes(binding);
     for (const [key, value] of Object.entries({
-      operation_class: 'RELEASE_CONTROL',
-      scope_kind: 'CONTROL_PLANE',
-      authentication_class: 'CONTROL_PLANE',
+      operation_class: dualUse ? 'AUTHENTICATION_BFF' : 'RELEASE_CONTROL',
+      scope_kind: dualUse ? 'TENANT_SCHOOL' : 'CONTROL_PLANE',
+      authentication_class: dualUse ? 'USER' : 'CONTROL_PLANE',
       idempotency: 'INTENT_ID',
       effect_class: 'ZERO_OR_ONE',
       boot_rule: 'TCB_ONLY',

@@ -31,7 +31,7 @@ import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import {
   controlAuthorityMatrix,
-  controlGuardKind,
+  controlGuardKind as existingControlGuardKind,
   type ControlGuardKind,
 } from '../testing/control-authority-matrix.spec-helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
@@ -87,6 +87,18 @@ import {
 } from '../testing/app-module-routes.spec-helper';
 
 const reflector = new Reflector();
+/** SEC-127: these self-service bindings use the same live session deciding guards. */
+function controlGuardKind(id: string): ControlGuardKind | undefined {
+  if (
+    [
+      'auth.bff.web_session_mfa_factors',
+      'auth.bff.web_session_mfa_enroll',
+      'auth.bff.web_session_mfa_replace',
+    ].includes(id)
+  )
+    return 'SESSION';
+  return existingControlGuardKind(id);
+}
 const N = RELEASE_CATALOGUE_ENTRIES.length;
 const FIRST_HALF = RELEASE_CATALOGUE_ENTRIES.slice(0, Math.floor(N / 2));
 const FIRST_HALF_IDS = FIRST_HALF.map((e) => e.catalogue_operation_id);
@@ -670,10 +682,16 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // OWNER-INVITE-002 + A5 setup make N=148: one more existing guard-decided
     // binding enters the first half; neither new publication binding is exempted.
     // Combined SEC-090/092 landing makes N=149; floor(N/2) stays 74.
-    // Measured declaration-order boundary: finance.credit.decide; no exception added.
-    expect(GUARD_IDS.length).toBe(59);
+    // Merged cohort, learner, year and SEC-127 bindings: measured N=155,
+    // 77 first-half ids = 62 guard-decided + the unchanged 15 NOT_PROVEN;
+    // declaration-order boundary is finance.credit.request, no exception added.
+    // First-school activation, operator step-up and SEC-128 merges (2026-12-17): one more
+    // existing guard-decided id, finance.credit.decide, enters the first half; measured
+    // 63 guard-decided + the unchanged 15 NOT_PROVEN; no exception added.
+    expect(GUARD_IDS.length).toBe(63);
     expect(FIRST_HALF_IDS.at(-1)).toBe('finance.credit.decide');
     expect(GUARD_IDS).toContain('finance.credit.request');
+    expect(GUARD_IDS).toContain('finance.credit.decide');
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

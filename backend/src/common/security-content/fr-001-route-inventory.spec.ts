@@ -1,3 +1,4 @@
+import { mkdtempSync } from '../../../test/temp-root';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -23,7 +24,7 @@ const dtos = listSourceFiles(SRC, /\.dtos?\.ts$/);
 const entries = inventoryControllers(controllers, SRC);
 
 function tmpFile(name: string, text: string): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'f79-inv-'));
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'f79-inv-'));
   const file = path.join(dir, name);
   fs.writeFileSync(file, text);
   return file;

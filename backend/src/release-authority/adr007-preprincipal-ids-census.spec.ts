@@ -10,7 +10,8 @@
  * are inside the verifier measurement; and the verifier's admission module
  * reaches the three without loading the release catalogue entries.
  */
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync } from '../../test/temp-root';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { PRE_PRINCIPAL_OPERATION_IDS as VOCABULARY_IDS } from '../common/release-operation-authentication-class.helper';

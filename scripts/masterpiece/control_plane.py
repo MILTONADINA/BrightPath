@@ -227,10 +227,10 @@ DETECTOR_ADMITTED_HELPER_MODELS = frozenset({"claude-haiku-4-5-20251001"})
 # will ever be provided (owner decision 2026-09-14).
 DETECTOR_KEYCHAIN_POLICY = {
     "service": "Claude Code-credentials",
-    "account": "milto",
+    "account": "milton",
     "item_class": "genp",
-    "keychain_path": "/Users/milto/Library/Keychains/login.keychain-db",
-    "created": "20260908232741Z",
+    "keychain_path": "/Users/milton/Library/Keychains/login.keychain-db",
+    "created": "20261216070526Z",
 }
 DETECTOR_SUBSCRIPTION_POLICY = {
     "subscriptionType": "max",
@@ -260,10 +260,10 @@ DETECTOR_KEYCHAIN_GATED_FIELDS = (
 # V5-01: the exact single-host identity this protocol is bound to, recorded as a
 # digest so the receipt states the binding without printing a home directory.
 DETECTOR_HOST_BINDING_VALUES = {
-    "home": "/Users/milto",
-    "user": "milto",
-    "keychain_account": "milto",
-    "keychain_path": "/Users/milto/Library/Keychains/login.keychain-db",
+    "home": "/Users/milton",
+    "user": "milton",
+    "keychain_account": "milton",
+    "keychain_path": "/Users/milton/Library/Keychains/login.keychain-db",
 }
 DETECTOR_OAUTH_TRUST_POLICY = "OAUTH_KEYCHAIN_REAL_HOME_V1"
 DETECTOR_OAUTH_TRUST_STATEMENT = (
@@ -2534,6 +2534,13 @@ class SealedDetectorProcess:
         self.pre_binding: dict[str, Any] | None = None
 
     def __enter__(self) -> "SealedDetectorProcess":
+        try:
+            return self._enter()
+        except BaseException as error:
+            self.__exit__(type(error), error, error.__traceback__)
+            raise
+
+    def _enter(self) -> "SealedDetectorProcess":
         self.root = Path(tempfile.mkdtemp(prefix="masterpiece-detector-process-"))
         os.chmod(self.root, 0o700)
         executable = self.root / "detector"
@@ -2658,17 +2665,50 @@ class SealedDetectorProcess:
         return binding
 
     def __exit__(self, *_error: object) -> None:
-        for capture in (
-            self.codex_home_capture,
-            self.home_capture,
-            self.executable_capture,
-        ):
-            if capture is not None:
-                capture.close()
-        if self.root is not None:
-            # The path is a private mkdtemp result with a fixed non-repository
-            # prefix; never derive this cleanup target from user input.
-            shutil.rmtree(self.root, ignore_errors=True)
+        try:
+            for capture in (
+                self.codex_home_capture,
+                self.home_capture,
+                self.executable_capture,
+            ):
+                if capture is not None:
+                    capture.close()
+        finally:
+            if self.root is not None:
+                # The path is a private mkdtemp result with a fixed non-repository
+                # prefix; never derive this cleanup target from user input.
+                try:
+                    _unseal_detector_directories(self.root)
+                    shutil.rmtree(self.root)
+                except OSError as error:
+                    original = _error[1] if len(_error) > 1 else None
+                    raise ContractError(f"sealed detector cleanup failed: {error}") from (
+                        original if isinstance(original, BaseException) else error
+                    )
+
+
+def _unseal_detector_directories(root: Path) -> None:
+    """Restore owner deletion rights bottom-up, never traversing a symlink."""
+    def visit(descriptor: int) -> None:
+        for name in os.listdir(descriptor):
+            before = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+            if not stat.S_ISDIR(before.st_mode):
+                continue
+            child = os.open(name, _descriptor_flags(directory=True), dir_fd=descriptor)
+            try:
+                opened = os.fstat(child)
+                if (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
+                    raise OSError("sealed detector directory moved during cleanup")
+                visit(child)
+            finally:
+                os.close(child)
+        os.chmod(descriptor, stat.S_IMODE(os.fstat(descriptor).st_mode) | 0o700)
+
+    descriptor = os.open(root, _descriptor_flags(directory=True))
+    try:
+        visit(descriptor)
+    finally:
+        os.close(descriptor)
 
 
 def _validate_sealed_process_receipt(
@@ -2919,8 +2959,8 @@ def _detector_literal_environment_claude() -> dict[str, str]:
     environment.
     """
     environment = {
-        "HOME": "/Users/milto",
-        "USER": "milto",
+        "HOME": "/Users/milton",
+        "USER": "milton",
         "LANG": "C",
         "LC_ALL": "C",
         "NO_COLOR": "1",

@@ -1,10 +1,11 @@
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import ts from 'typescript';
 
 import {
   APPROVED_NATIVE_ADAPTER,
@@ -19,6 +20,11 @@ import {
 } from './session-custody-store-scan.mjs';
 import { REPO_ROOT } from './session-custody-ts-helper.mjs';
 import { BROWSER_STORE_PROBES } from './p35-browser-store-probes.mjs';
+
+// The backend's own pinned `typescript` (backend/node_modules), as session-custody-ts-helper.mjs
+// loads it: the workflow-guards job installs only backend dependencies, so a bare
+// `import 'typescript'` from scripts/ resolves to the absent root node_modules.
+const ts = createRequire(path.join(REPO_ROOT, 'backend', 'package.json'))('typescript');
 
 const ADAPTER_SOURCE = `class SecureSupabaseLocalStorage extends LocalStorage {
   @override
@@ -681,7 +687,7 @@ test('NK INV-SEC-070 the real Semgrep rule rejects every native key in portal st
 test('P35 sink ownership rejects key-independent browser-store probes with the real engine', async (t) => {
   const rule = 'p35-browser-storage-sink-measurement';
   const fixtures = Object.fromEntries(
-    BROWSER_STORE_PROBES.map(([name, statement], index) => [
+    BROWSER_STORE_PROBES.map(([, statement], index) => [
       `apps/portal/src/probe-${index}.ts`,
       `${statement}\n`,
     ])

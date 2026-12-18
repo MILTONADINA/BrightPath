@@ -22,8 +22,9 @@
  * ReleaseAuthorityStore, whose rows are built from the generated profile bytes
  * exactly as the generated standin-<variant>.sql writes them.
  */
+import { mkdtempSync } from '../../test/temp-root';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {

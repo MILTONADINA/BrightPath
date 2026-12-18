@@ -1,10 +1,11 @@
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const req = createRequire(resolve(root, 'backend/package.json'));

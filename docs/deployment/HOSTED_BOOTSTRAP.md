@@ -162,23 +162,38 @@ For v2 explicitly set `boot_policy_schema` to
 `runtime_inputs.baseline_profile_body`, each bound to the independently measured
 artifact. `runtime_inputs.profile_contract` accepts either the unchanged
 single object or exactly `{"schema":"brightpath.profile-admission-contract-set.v1","contracts":[C1,...,Cn]}` with at least one complete valid contract and
-pairwise-distinct canonical scopes. Unknown keys/schema, empty sets and duplicate
-scopes refuse. The hosted producer uses the backend validator and pins the
+at most one contract per kind. PUBLICATION carries its exact publication id;
+SCHOOL/TENANT entries carry only `{kind: 'SCHOOL'}` / `{kind: 'TENANT'}`.
+Unknown keys/schema, empty sets, duplicate kinds and ids on kind-only entries
+refuse. The hosted producer uses the backend validator and pins the
 canonical bytes it actually writes; boot checks the shipped byte pin before
-parsing. Each candidate selects exactly its canonical scope, without merge or
-fallback. `runtime_inputs.baseline_contract` stays a single bootstrap contract.
+parsing. PUBLICATION selects its exact canonical scope; SCHOOL/TENANT select
+by tagged kind, without merge or fallback. The legacy single-object contract
+retains exact-scope behavior. `runtime_inputs.baseline_contract` stays a single bootstrap contract.
 The policy pins both contract files and the baseline content digest.
 
-For a five-operation non-boot PUBLICATION baseline plus a SCHOOL cohort, ship
+For a non-boot PUBLICATION baseline plus a SCHOOL cohort, ship
 the complete PUBLICATION and SCHOOL contracts together. The PUBLICATION
 manifest follows the exact-three boot baseline; the SCHOOL cohort follows that
-PUBLICATION manifest and contains its five PUBLICATION operations. Through
+PUBLICATION manifest and contains every PUBLICATION operation. Through
 served release-control only: PUBLICATION DISABLED -> STAGED, terminalize the
 old baseline with the authorized owner act, then PUBLICATION STAGED -> ENABLED;
-SCHOOL DISABLED -> STAGED only. The cohort never leaves STAGED. Keep the boot
+Then provision and read back the returned tenant/leaf. Only now sign its SCHOOL
+profile, WIDEN receipt with a readable intent, and cohort-change document plus
+exact canonical membership. Admit SCHOOL, change-cohort, then SCHOOL
+DISABLED -> STAGED only, each with fresh purpose-bound elevation and served
+HTTP 200 intent read-back before continuing. Invite/setup only after staging,
+then run first-school smoke. Never sign a placeholder school scope. The cohort
+never leaves STAGED. Keep the boot
 baseline bytes unchanged, and obtain independent owner signatures for each
-non-boot manifest and required WIDEN receipt. Practice-only generation-time
+non-boot manifest and required WIDEN receipt. A WIDEN receipt's `intent_id` must
+be `sha256:<64 lowercase hex>`, or its outcome can never be read back. Practice-only generation-time
 signatures are not real-target owner approval.
+The practice from-zero root uses boot-policy v4 and holds its own generated
+keys in a private memory-only signer until the post-provision `school`
+subcommand finishes. It reads no external private-key file. Neither admitting
+another school nor assigning its cohort reinstalls boot policy or changes its
+digest: re-installation would invalidate the live baseline's stored policy pin.
 Protect and ship `profile-contract.json`, `baseline-contract.json` and the
 separately signed `baseline-profile.json` beside the five public files below.
 `show-profile BODY [PAYLOAD_OUT]` handles baseline and school/cohort bodies;

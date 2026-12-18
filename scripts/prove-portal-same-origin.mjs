@@ -2,7 +2,7 @@
 // Local A2 rehearsal only: a fresh Caddy, the real built portal, read-only GETs
 // to an already running self-host backend. Never starts/resets shared Supabase.
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -42,6 +42,7 @@ run('docker', ['network', 'inspect', args[1], '--format', '{{.Name}}']);
 const scratchRoot = join(root, 'apps/portal/.vercel');
 mkdirSync(scratchRoot, { recursive: true });
 const scratch = mkdtempSync(join(scratchRoot, 'same-origin-proof-'));
+try {
 const portal = join(scratch, 'portal');
 mkdirSync(portal);
 const files = run('git', ['ls-files', '-z', '--', 'apps/portal']).split('\0').filter(Boolean);
@@ -127,4 +128,7 @@ try {
 } finally {
   compose('down', '--timeout', '5');
   console.log('PASS: only the rehearsal-owned Caddy compose project was removed.');
+}
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
 }

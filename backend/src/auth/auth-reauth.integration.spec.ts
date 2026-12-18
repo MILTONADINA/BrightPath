@@ -217,6 +217,9 @@ describe('BPB-SECURITY-PRINCIPAL-THREAT domain', () => {
     const localUnlock = localPresenceGrantsNothing('SUCCESS');
     const contextFor = (sessionId: string) =>
       ({
+        // Nest always names the controller and handler; the guard routes on both.
+        getClass: () => ({ name: 'ReauthProbeController' }),
+        getHandler: () => ({ name: 'probe' }),
         switchToHttp: () => ({
           getRequest: () => ({
             headers: { 'x-local-biometric': 'success' },

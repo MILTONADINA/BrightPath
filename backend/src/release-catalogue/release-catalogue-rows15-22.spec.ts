@@ -7,6 +7,7 @@ import { AcademicEnrollmentCreateController } from '../academic/academic-enrollm
 import { AcademicPublicationPolicyController } from '../academic-publication/academic-publication-policy.controller';
 import { AcademicAssignmentVersionController } from '../academic-versions/academic-assignment-version.controller';
 import { AcademicCalendarVersionController } from '../academic-versions/academic-calendar-version.controller';
+import { AcademicYearCreateController } from '../academic-versions/academic-year-create.controller';
 import { AcademicCohortVersionController } from '../academic-versions/academic-cohort-version.controller';
 import { EnrolmentCreateController } from '../enrolment-create/enrolment-create.controller';
 import { EnrolmentPolicyController } from '../enrolment-create/enrolment-policy.controller';
@@ -67,6 +68,15 @@ const ASSIGNMENT = 'BP-ACADEMIC-ASSIGNMENT-001';
 
 /** Every mapped route of rows 15-22, in catalogue order. */
 const ENTRIES = [
+  {
+    row: 15,
+    requirement: CALENDAR,
+    id: 'academic.year.create',
+    binding: 'POST /api/v1/academic/calendar-years',
+    controller: AcademicYearCreateController,
+    handler: AcademicYearCreateController.prototype.create,
+    dependencies: [],
+  },
   {
     row: 15,
     requirement: CALENDAR,
@@ -324,7 +334,11 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
       expect(entry.requirement_id).toBe(requirement);
       expect(entry.operation_class).toBe('BUSINESS_HTTP');
       expect(entry.artifact_member).toBe(BACKEND_ARTIFACT_MEMBER);
-      expect(entry.scope_kind).toBe('TENANT_SCHOOL_RESOURCE');
+      expect(entry.scope_kind).toBe(
+        id === 'academic.year.create'
+          ? 'TENANT_SCHOOL'
+          : 'TENANT_SCHOOL_RESOURCE',
+      );
       expect(entry.effect_class).toBe('ZERO_OR_ONE');
       expect(entry.idempotency).toBe('INTENT_ID');
       expect(entry.dependencies).toEqual(dependencies);

@@ -37,12 +37,24 @@ beforeEach(() => {
         return ok([{ factor_ref: REF_A }, { factor_ref: 'not-a-uuid' }, { factor_ref: REF_B, secret: 'x' }]);
       }
       if (path === '/auth/web-session/mfa/challenge') return ok({ status: 'VERIFIED' });
+      if (path === '/auth/web-session/mfa/enroll') return ok({ factor_ref: REF_A, otpauth_uri: 'otpauth://test' });
       return ok(sessionBodyOf(PRINCIPAL, CSRF));
     }),
   );
 });
 
 describe('INV-SEC-075 portal two-step sign-in transport', () => {
+  it('SEC-127 enrolls through the BFF with only an intent and projects the factor reference', async () => {
+    await webSessionLogin('admin@school.example', 'pw');
+    expect(await webSessionMfa.enroll('Work phone', 'intent-1')).toEqual({
+      factor_id: REF_A, otpauth_uri: 'otpauth://test',
+    });
+    const call = calls[calls.length - 1] as Call;
+    expect(call.path).toBe('/auth/web-session/mfa/enroll');
+    expect(JSON.parse(String(call.init.body))).toEqual({ intent_id: 'intent-1' });
+    expect(new Headers(call.init.headers).get(CSRF_HEADER)).toBe(CSRF);
+    expect(new Headers(call.init.headers).has('Authorization')).toBe(false);
+  });
   it('lists factors from the cookie-session route and keeps only UUID references', async () => {
     await webSessionLogin('admin@school.example', 'pw');
     const factors = await webSessionMfa.factors();

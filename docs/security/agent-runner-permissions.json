@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "047f5fb1ff4db4be0e1077734092766f6fe802b1",
+  "sourceCommit": "c658b4e071e06676aebe911d04c97cb19f9e4aad",
   "reviewStatus": "inventory-only-not-authorization",
   "sources": [
     {
@@ -17,7 +17,7 @@
     },
     {
       "path": ".claude/agents/edge-function-auditor.md",
-      "sha256": "8c4c782d7dcf2cd953c0ec88fe0783eb42305aec7fa4b3720ff254786f66912e"
+      "sha256": "0f236eaeacf0a6891ff9d86323cce0d53dc4f9153c68324b6acd1a2b94277cde"
     },
     {
       "path": ".claude/agents/flutter-native-auditor.md",
@@ -41,7 +41,7 @@
     },
     {
       "path": ".claude/agents/prisma-schema-verifier.md",
-      "sha256": "64a6f5dff8bfccb1e9c857c0709d5b5d0582e4144ad075f141d786cf1fc97084"
+      "sha256": "33a31d30b2155906124f3adb14be0d25cafd6500f0c0fa2f3ca9a0d00dc4e17f"
     },
     {
       "path": ".claude/agents/recon-cartographer.md",
@@ -77,7 +77,7 @@
     },
     {
       "path": ".codex/agents/edge-function-auditor.toml",
-      "sha256": "f515cd3c1b646579983213356d793b0a0facfa87218919e073544d6e363884b4"
+      "sha256": "de864fd35fc0caee19a64090ba841b1599d1ebad4eb3c073026585fbe0f3c25a"
     },
     {
       "path": ".codex/agents/flutter-native-auditor.toml",
@@ -101,7 +101,7 @@
     },
     {
       "path": ".codex/agents/prisma-schema-verifier.toml",
-      "sha256": "07954dadc1d0ff54074eb4ed7d87716e555132bbd07638e36eb870e48667b5de"
+      "sha256": "2cacf28b071289e357d401086a81a10ec95cf21beae5bfc5804787335709a7b8"
     },
     {
       "path": ".codex/agents/recon-cartographer.toml",
@@ -137,7 +137,7 @@
     },
     {
       "path": "docs/ops/LOCAL_ACTIONS_RUNNER.md",
-      "sha256": "be31b35c419294b2f1d70581e2cf371be4f66b7691591266a019352fcdb4d0b2"
+      "sha256": "6f7d14ddf683607bcbf3a5310511340ded67c6066a9b5fcb1dc7785c01d2e174"
     },
     {
       "path": "scripts/canonical-backend-verification.mjs",
@@ -157,11 +157,11 @@
     },
     {
       "path": "scripts/ops/local-actions-runner.sh",
-      "sha256": "079cd8721a0d4155270186f7074e30c83ba153dbb203e62bd9db0913d9afdcba"
+      "sha256": "77cc55282acbbb1607b3eaec25de8ff54b51d0ff741df911d93088c5837f7d7e"
     },
     {
       "path": "scripts/ops/runner/Dockerfile",
-      "sha256": "0092746ee660059277cb3cb7dba275c5dfe7f3f28782fac022a2a52514f0710b"
+      "sha256": "314c812c8b3ee09f32c6412adec62a68973baa1b1c02b29b9bfcf5a5610a7402"
     },
     {
       "path": "scripts/ops/runner/job-started.sh",

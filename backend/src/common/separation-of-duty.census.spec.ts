@@ -170,9 +170,18 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'auth.bff.web_session_elevate',
   'auth.bff.web_session_mfa_challenge',
   'auth.bff.web_session_mfa_verify',
+  // SEC-127: self-service factor custody; no distinct second principal.
+  'auth.bff.web_session_mfa_factors',
+  'auth.bff.web_session_mfa_enroll',
+  'auth.bff.web_session_mfa_replace',
   'platform.tenant.provision',
+  // First-school activation: one saas.activate platform operator with AAL2 step-up;
+  // offer authoring/approval are separate operations, no second principal here.
+  'platform.tenant.activation_offers_read',
+  'platform.tenant.subscription_activate',
   'release.authority.admit_artifact',
   'release.authority.admit_profile',
+  'release.authority.change_cohort',
   'release.authority.transition',
   'release.authority.recover',
   'release.authority.lookup',
@@ -216,6 +225,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'identity.recovery_link.issue',
   'access.role_grant.revoke',
   'academic.calendar.draft',
+  'academic.year.create',
   'academic.calendar.publish',
   'academic.level_structure.create',
   'academic.level_structure.supersede',
@@ -224,6 +234,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.subject.supersede',
   'academic.subject.archive',
   'academic.subject.in_force',
+  // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
+  'learner.onboard.create',
   'academic.cohort.publish',
   'academic.cohort.supersede',
   'academic.assignment.assign',

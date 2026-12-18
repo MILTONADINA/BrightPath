@@ -4,11 +4,10 @@ import {
   type CohortContext,
 } from './profile-selector.helper';
 import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
-import {
-  BOOT_POLICY_V2_SCHEMA,
-  bootRuntimePins,
-} from './boot-policy-v2.helper';
+import { BOOT_POLICY_V2_SCHEMA } from './boot-policy-v2.helper';
+import { installedBootRuntimePins as bootRuntimePins } from './installed-boot-runtime-pins.helper';
 import { BOOT_POLICY_V3_SCHEMA } from './boot-policy-v3.helper';
+import { BOOT_POLICY_V4_SCHEMA } from './boot-policy-v4.helper';
 import { controlPlaneOperation } from './control-plane-execution.helper';
 import { controlBootAdmission } from './control-plane-boot-admission.helper';
 import { trustedSelectable } from './release-authority-trust.helper';
@@ -86,7 +85,8 @@ export async function decideAdmission(
   if (
     controlOperation &&
     ((verdict.policy.schema !== BOOT_POLICY_V2_SCHEMA &&
-      verdict.policy.schema !== BOOT_POLICY_V3_SCHEMA) ||
+      verdict.policy.schema !== BOOT_POLICY_V3_SCHEMA &&
+      verdict.policy.schema !== BOOT_POLICY_V4_SCHEMA) ||
       !verdict.policy.control_plane_operations.includes(controlOperation))
   )
     return deps.deny('NOT_ENABLED');

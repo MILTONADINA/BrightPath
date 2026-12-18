@@ -1,4 +1,5 @@
 import type { AdmissionContext } from './manifest-admission.helper';
+import { changeCohortWithAuthority } from './release-authority-cohort-control.helper';
 import {
   ReleaseAuthorityAdmissionStore,
   type AdmissionIntent,
@@ -13,11 +14,7 @@ import {
   type ControlAuthority,
 } from './release-authority-control-auth.helper';
 import type { ReleaseAuthorityControlStore } from './release-authority-control-store.service';
-import {
-  cohortChangeIdempotencyKey,
-  parseCohortChange,
-  parseKeyRevocation,
-} from './release-authority-control-document.helper';
+import { parseKeyRevocation } from './release-authority-control-document.helper';
 import {
   transitionIdempotencyKey,
   transitionRequestDigest,
@@ -114,33 +111,19 @@ export class ReleaseAuthorityControlService {
   }
 
   /** D-CP-8: signed cohort revision; the server classifies and picks the signer class. */
-  async changeCohort(reference: string, bytes: string, membership: string) {
-    const auth = await this.authenticate(
+  async changeCohort(
+    reference: string,
+    bytes: string,
+    membership: string,
+    intent?: { intent_id: string; actor_ref: string },
+  ) {
+    return changeCohortWithAuthority(
+      this.authority,
+      this.effects,
       reference,
-      sha256Digest(bytes),
-      (ctx) => {
-        const doc = parseCohortChange(
-          bytes,
-          membership,
-          deploymentTargetKey(ctx.target),
-        );
-        return doc.ok
-          ? cohortChangeIdempotencyKey(
-              doc.body.target_key,
-              doc.body.cohort_id,
-              doc.body.new_revision,
-              sha256Digest(bytes),
-            )
-          : '';
-      },
-    );
-    if (!auth) return refused('OPERATOR_SESSION_REQUIRED');
-    return this.effects.changeCohort(
       bytes,
       membership,
-      auth.context,
-      auth.session.principal,
-      auth.consume,
+      intent,
     );
   }
 

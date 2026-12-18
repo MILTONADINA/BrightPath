@@ -1,9 +1,10 @@
 // Corpus floor of scripts/lib/pglite-whole-chain-replay.mjs (gate [35], INV-DATA-001
 // PGlite tier): a missing, empty or renamed migrations tree must FAIL, never replay
 // nothing and compare an empty catalog. Run by gate [60].
+import { mkdtempSync } from './test-temp-root.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { replayChain } from './lib/pglite-whole-chain-replay.mjs';

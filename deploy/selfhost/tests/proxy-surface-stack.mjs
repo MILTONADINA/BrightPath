@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
@@ -19,6 +19,8 @@ const docker = (...args) => execFileSync('docker', args, {
 export const portalOrigin = 'https://portal.example.test';
 export async function createSurfaceStack() {
   const work = mkdtempSync(join(tmpdir(), 'bp-job-proxy-surface-'));
+  // The returned cleanup owns this root; partial setup retains no credential files.
+  try {
   const project = `bp-job-proxy-surface-${randomUUID()}`;
   const file = join(work, 'compose.json');
   const password = 'test-password-1';
@@ -93,10 +95,14 @@ export async function createSurfaceStack() {
   writeFileSync(file, JSON.stringify({ services, volumes: { data: {}, budgets: {} } }));
   const run = (...args) => docker('compose', '--project-name', project, '--env-file', '/dev/null', '-f', file, ...args);
   const cleanup = () => {
+    try {
     run('down', '--volumes', '--remove-orphans');
     assert.equal(docker('ps', '-aq', '--filter', `label=com.docker.compose.project=${project}`), '');
     assert.equal(docker('volume', 'ls', '-q', '--filter', `label=com.docker.compose.project=${project}`), '');
     console.log('SURFACE_CLEANUP containers=0 volumes=0');
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
   };
   try {
     run('up', '-d', '--build', '--wait', '--wait-timeout', '120');
@@ -127,11 +133,18 @@ export async function createSurfaceStack() {
       seed, password, cleanup, run,
     };
   } catch (error) {
+    try {
     const logs = run('logs', '--no-color', 'auth');
     for (const line of logs.split('\n').filter((line) => line.includes('fatal'))) {
       console.error(line.replaceAll(password, '[redacted]').replaceAll(secret, '[redacted]'));
     }
+    } finally {
     cleanup();
+    }
+    throw error;
+  }
+  } catch (error) {
+    rmSync(work, { recursive: true, force: true });
     throw error;
   }
 }

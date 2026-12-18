@@ -1,15 +1,7 @@
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync,
-} from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -472,19 +464,20 @@ test('every current migration semantic suite is pinned at the current file and t
   const files = readdirSync(new URL('../supabase/migrations/tests/', import.meta.url)).filter(
     (name) => name.endsWith('.test.mjs')
   );
-  // OWNER-INVITE-002 adds one migration suite and its four executable cases.
-  assert.equal(files.length, 197);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=197/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1192/);
+  // Batch 79 (2026-12-17): operator step-up v4 and control-plane pending elevations add two suites; the
+  // floors are the measured counts on the merged head (199 files, 1304 portable tests, 0 skipped).
+  assert.equal(files.length, 199);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=199/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1243/);
-  assert.equal(files.length, 197);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=197/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1192/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1355/);
+  assert.equal(files.length, 199);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=199/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
   assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
   assert.match(migrationRunner, /MINIMUM_R124_SCHOOL_SCOPE_PGLITE_TESTS=5/);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1243/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=1355/);
   assert.match(
     migrationRunner,
     /node --test --test-concurrency=2 --test-reporter=tap "\$\{portable_migration_files\[@\]\}"/
@@ -1304,6 +1297,6 @@ test('payment reversal DB binding and money-lock reproducers stay wired into the
   );
   assert.match(ledgerSource, /BP-PAYMENT-REVERSAL-001/);
   assert.match(bindingSource, /BP-PAYMENT-REVERSAL-001/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1192/);
-  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1192/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
 });

@@ -1,6 +1,7 @@
 // Proposed INV-SEC-129: repository-only permission review; never runtime admission.
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -178,7 +179,7 @@ for (const replacement of ['absolute path', 'different script']) {
           original.replace(
             hook.command,
             replacement === 'absolute path'
-              ? hook.command.replace('./.codex/', '/Users/milto/Projects/BrightPath/.codex/')
+              ? hook.command.replace('./.codex/', '/Users/milton/Projects/BrightPath/.codex/')
               : 'node ./.codex/hooks/unreviewed.mjs'
           ),
         'hooks'

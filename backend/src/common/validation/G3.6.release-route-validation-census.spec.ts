@@ -214,7 +214,6 @@ describe('G3.6 release catalogue route census', () => {
     expect(LIST_A_ROWS.filter((row) => !bound.has(row))).toEqual([
       'BP-TENANT-PROVISION-001',
       'BP-TENANT-RESTRICT-001',
-      'BP-SAAS-ACTIVATE-001',
       'BP-PRINCIPAL-BIND-001',
       'BP-IDENTITY-PASSWORD-001',
       'BP-IDENTITY-RECOVERY-001',
@@ -230,9 +229,8 @@ describe('G3.6 release catalogue route census', () => {
       'BP-AUDIT-WRITE-001',
       'BP-AUDIT-SEARCH-001',
       'BP-OPS-SIGNAL-001',
-      'BP-LEARNER-ONBOARD-001',
       'BP-LEARNER-ONBOARD-BATCH-001',
-      'BP-IDENTITY-MFA-001',
+
       'BP-SESSION-ELEVATE-001',
       'BP-CRASH-EVENT-001',
     ]);

@@ -5,6 +5,7 @@
  * a proposal marked ENABLED is rejected." Also covers FR-008 proposal
  * citation rules and the repository directory itself staying non-evidential.
  */
+import { mkdtempSync } from '../../../test/temp-root';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -64,7 +65,7 @@ function withTempRepo(files: Record<string, unknown>): {
   root: string;
   dir: string;
 } {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-country-evidence-'));
+  const root = mkdtempSync(path.join(os.tmpdir(), 'bp-country-evidence-'));
   const dir = path.join(root, ...EVIDENCE_DIR_RELATIVE.split('/'));
   fs.mkdirSync(dir, { recursive: true });
   for (const [name, body] of Object.entries(files)) {

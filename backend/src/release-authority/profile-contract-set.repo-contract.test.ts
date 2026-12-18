@@ -11,10 +11,11 @@ import {
   selectProfileContract,
 } from './profile-contract-set.helper';
 import { sha256Digest } from './release-authority-canonical.helper';
+import { prerequisiteBinding } from './control-plane-prerequisite-binding.helper';
 import type { ProfileManifestBody } from './release-authority.types';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 
-it('INV-SEC-265 generator emits two valid exact scopes, five PUBLICATION operations and their containing SCHOOL cohort without recovery or bind', () => {
+it('INV-SEC-265 generator pins PUBLICATION exactly and SCHOOL by kind without operator elevation', () => {
   const p = generatePractice(
     'practice-contract-set',
     'practice-local',
@@ -27,6 +28,47 @@ it('INV-SEC-265 generator emits two valid exact scopes, five PUBLICATION operati
   if (!isInstalledProfileContract(installed) || !isContractSet(installed))
     throw new Error('invalid set');
   expect(installed.contracts).toHaveLength(2);
+  expect(
+    p.initial_files.some(
+      (name) =>
+        name.startsWith('school-') ||
+        name.startsWith('standin-') ||
+        name.startsWith('profile-good'),
+    ),
+  ).toBe(false);
+  const kindContract = installed.contracts.find(
+    (c) => c.scope.kind === 'SCHOOL',
+  );
+  expect(kindContract?.scope).toEqual({ kind: 'SCHOOL' });
+  expect(
+    isInstalledProfileContract({
+      ...installed,
+      contracts: [...installed.contracts, kindContract],
+    }),
+  ).toBe(false);
+  expect(
+    isInstalledProfileContract({
+      ...installed,
+      contracts: installed.contracts.map((c) =>
+        c.scope.kind === 'SCHOOL'
+          ? {
+              ...c,
+              scope: {
+                kind: 'SCHOOL',
+                tenant_id: 'other',
+                leaf_school_id: 'other',
+              },
+            }
+          : c,
+      ),
+    }),
+  ).toBe(false);
+  expect(
+    selectProfileContract(installed, {
+      kind: 'PUBLICATION',
+      publication_id: 'other',
+    }),
+  ).toBeUndefined();
   expect(p.policy.runtime?.profile_contract_digest).toBe(sha256Digest(bytes));
   const publication = JSON.parse(
     readFileSync(join(p.dir, 'publication-profile.signed.json'), 'utf8'),
@@ -51,6 +93,17 @@ it('INV-SEC-265 generator emits two valid exact scopes, five PUBLICATION operati
     [...expected].sort(),
   );
   expect(publication.cohort).toBeNull();
+  expect(publication.enabled_operations).not.toContain(
+    'backend:POST /api/v1/auth/web-session/elevate',
+  );
+  expect(cohort.enabled_operations).toContain(
+    'backend:POST /api/v1/auth/web-session/elevate',
+  );
+  expect(
+    selectProfileContract(installed, cohort.scope)?.operation_scope_kinds[
+      'backend:POST /api/v1/auth/web-session/elevate'
+    ],
+  ).toBe('SCHOOL');
   expect(publication.predecessor_digest).toBe(manifestDigest(p.baseline_body));
   expect(publication.sequence).toBe(p.baseline_body.sequence + 1);
   expect(cohort.predecessor_digest).toBe(manifestDigest(publication));
@@ -105,10 +158,15 @@ it('INV-SEC-265 generator emits two valid exact scopes, five PUBLICATION operati
       },
       publication,
     ),
-  ).toMatchObject({ ok: false, findings: ['TAGGED_SCOPE_MISMATCH'] });
+  ).toMatchObject({ ok: true });
   const school = selectProfileContract(installed, cohort.scope);
   if (!school) throw new Error('missing school');
   school.evidence = {};
+  const schoolEntry = installed.contracts.find(
+    (c) => c.scope.kind === 'SCHOOL',
+  );
+  if (!schoolEntry) throw new Error('missing school entry');
+  schoolEntry.evidence = school.evidence;
   expect(check(cohort, publication).ok).toBe(false);
   expect(check(publication, null).ok).toBe(true);
   for (const name of [
@@ -127,6 +185,35 @@ it('INV-SEC-265 generator emits two valid exact scopes, five PUBLICATION operati
     false,
   );
   console.log(
-    'INV-SEC-265_GENERATOR publication=5 school_contains=5 recovery=unlisted bind=unlisted admission=both',
+    'INV-SEC-265_GENERATOR publication=5 school_contains=5 elevate=prerequisite recovery=unlisted bind=unlisted admission=both',
   );
 }, 120_000);
+
+it('INV-SEC-265 every receipt intent the practice driver reads back passes the served lookup step-up binding', () => {
+  const p = generatePractice(
+    'practice-readable-intents',
+    'practice-local',
+    true,
+    true,
+  );
+  for (const name of [
+    'publication-widen-stage',
+    'publication-widen-enable',
+    'school-widen',
+  ]) {
+    const { intent_id } = (
+      JSON.parse(readFileSync(join(p.dir, `${name}.signed.json`), 'utf8')) as {
+        body: { intent_id: string };
+      }
+    ).body;
+    // The served lookup binds the intent id itself as its idempotency key.
+    expect(
+      prerequisiteBinding({
+        bound_operation: 'control-plane:release-authority.lookup',
+        purpose: 'PLATFORM_RELEASE_CONTROL',
+        idempotency_key: intent_id,
+        evidence_digest: sha256Digest(intent_id),
+      }),
+    ).not.toBeNull();
+  }
+});

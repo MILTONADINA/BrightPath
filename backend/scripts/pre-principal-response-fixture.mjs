@@ -1,5 +1,5 @@
 // Synthetic emitted artifact for response-rule tests, NEVER release evidence.
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { artifactTree, canonical, digest } from './pre-principal-response-proof.mjs';
@@ -18,6 +18,13 @@ export function fixtureArtifact({
   refusalNoise = null,
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'bp-response-artifact-'));
+  const path = join(root, '..', `${root.split('/').pop()}-artifact.json`);
+  // Ownership transfers to the caller, which must call cleanup in its teardown.
+  const cleanup = () => {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(path, { force: true });
+  };
+  try {
   mkdirSync(join(root, 'auth'));
   // TEST-only stand-ins with the emitted names and shapes of the real pair
   // (BffSubjectReference in auth/bff-subject-reference.helper.js and the controller).
@@ -73,7 +80,10 @@ exports.BffWebSessionController = BffWebSessionController;
     client_contracts: ['portal@1'],
     provenance_digest: digest('TEST-only-fixture-provenance'),
   };
-  const path = join(root, '..', `${root.split('/').pop()}-artifact.json`);
   writeFileSync(path, canonical(artifact));
-  return { root, artifact, path };
+  return { root, artifact, path, cleanup };
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }

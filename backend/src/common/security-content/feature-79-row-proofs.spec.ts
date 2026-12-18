@@ -4,6 +4,7 @@
  * evaluator, capture, upload admission, throttler guard); only DB / fetch
  * boundaries are doubles. The unit under test is never mocked.
  */
+import { mkdtempSync } from '../../../test/temp-root';
 import 'reflect-metadata';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -556,7 +557,7 @@ describe('feature 79 row proofs', () => {
       compareWithBaseline(dtoBoundFindings(dtos, SRC), baseline.dtoBounds),
     ).toEqual({ added: [], stale: [] });
     // The ratchet is not vacuous: a new raw body binding is reported as added.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'f79-fr005-'));
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'f79-fr005-'));
     const file = path.join(dir, 'z.controller.ts');
     fs.writeFileSync(
       file,

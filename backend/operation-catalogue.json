@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c75cb6019ce8bf206c37697f79a41dbe4135b1afac58c8c9e335e5a83a9752b5",
-  "count": 3322,
+  "digest": "sha256:6fc20e8280822b30fb980301bcd26de5578e1e23b6cfcf790eaa7fd0a4ca5173",
+  "count": 3324,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15892,7 +15892,7 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -24314,6 +24314,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/academic-versions/academic-assignment-version.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/academic/calendar-years",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/academic/calendar-years",
+      "owning_module": "academic-versions",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-versions/academic-year-create.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/academic/calendars",
@@ -38438,7 +38452,7 @@
       "owning_module": "tenancy-lifecycle",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -39333,6 +39347,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/identity/learner-relationships.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/release-authority/cohorts/changes",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/release-authority/cohorts/changes",
+      "owning_module": "release-authority",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/release-authority/release-authority-cohort.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/release-authority/manifests/admit-artifact",

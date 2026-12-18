@@ -987,7 +987,7 @@ printf '%s' "$prompt" > "$CAPTURE"
         self.assertNotIn("INJECTED COMMIT CLAIM", rendered)
         self.assertNotIn("ci-local-gates ALL PASS", rendered)
         self.assertNotIn("agent/land-dependabot-222-225", rendered)
-        self.assertNotIn("/Users/milto/Projects/BrightPath", rendered)
+        self.assertNotIn("/Users/milton/Projects/BrightPath", rendered)
         self.assertNotIn("ROUND 124", rendered)
         self.assertNotIn("Consecutive zero-finding", rendered)
         self.assertNotIn("FRESH WHOLE-PLATFORM", rendered)

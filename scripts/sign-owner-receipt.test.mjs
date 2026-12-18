@@ -29,6 +29,7 @@ const DRAFTS = {
   'TRUST-R5': 'docs/product/owner-decisions/ADR007_TRUST_R5_FIRST_SCHOOL_RECEIPT.draft.md',
   'A5-MANIFEST': 'docs/product/receipts/A5-PUBLICATION-MANIFEST.draft.md',
   'A5-ACTIVATION': 'docs/product/receipts/A5-ACTIVATION-STEP.draft.md',
+  A7: 'docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md',
 };
 const ITEMS = ['A3', 'A5', 'PROFILE-R2', 'OWNER-DECISIONS', 'ADR012-O1-O6', 'ADR012-A2', ...Object.keys(DRAFTS)];
 const A2 = 'docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md';

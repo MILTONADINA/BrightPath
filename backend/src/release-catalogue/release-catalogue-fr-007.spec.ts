@@ -16,6 +16,10 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'platform.tenant.subscription_activate':
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+  'platform.tenant.activation_offers_read':
+    'GET /api/v1/platform/tenants/:tenantId/activation-offers',
   // Amendment 6: exact scheduler trigger bindings; no neighbouring route inherits admission.
   'scheduler.jobs.drain': 'GET /api/v1/internal/jobs/drain',
   'scheduler.payments.cleanup': 'GET /api/v1/internal/cron/payment-cleanup',
@@ -53,6 +57,11 @@ const PINNED: Record<string, string> = {
   'identity.platform_administrator.invitation_issue':
     'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
   'auth.bff.web_session_status': 'GET /api/v1/auth/web-session/status',
+  'auth.bff.web_session_mfa_factors':
+    'GET /api/v1/auth/web-session/mfa/factors',
+  'auth.bff.web_session_mfa_enroll': 'POST /api/v1/auth/web-session/mfa/enroll',
+  'auth.bff.web_session_mfa_replace':
+    'POST /api/v1/auth/web-session/mfa/replace',
   'auth.bff.web_session_refresh': 'POST /api/v1/auth/web-session/refresh',
   'auth.bff.web_session_logout': 'POST /api/v1/auth/web-session/logout',
   'auth.oauth.provider_callback': 'POST /api/v1/auth/oauth/callback',
@@ -65,6 +74,8 @@ const PINNED: Record<string, string> = {
   'release.authority.recover':
     'POST /api/v1/release-authority/manifests/recover',
   'release.authority.lookup': 'GET /api/v1/release-authority/intents/:intentId',
+  'release.authority.change_cohort':
+    'POST /api/v1/release-authority/cohorts/changes',
   'platform.tenant.provision': 'POST /api/v1/platform/tenants/provision',
   'auth.bff.web_session_elevate': 'POST /api/v1/auth/web-session/elevate',
   'auth.bff.web_session_mfa_challenge':
@@ -169,7 +180,10 @@ const PINNED: Record<string, string> = {
   'access.role_grant.issue': 'POST /api/v1/access/role-grants',
   'access.role_grant.revoke': 'POST /api/v1/access/role-grants/:id/revocations',
   // Academic setup and enrolment (FIRST_SCHOOL_PORTAL_V1 rows 15-19, 21, 22).
+  'learner.onboard.create':
+    'POST /api/v1/schools/:organizationId/learner-onboarding',
   'academic.calendar.draft': 'POST /api/v1/academic/calendars',
+  'academic.year.create': 'POST /api/v1/academic/calendar-years',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
   'academic.level_structure.create': 'POST /api/v1/academic/level-structures',
   'academic.level_structure.supersede':

@@ -3,9 +3,10 @@
 // rather than printing a concealed success, and a zero population is itself a
 // failure. Exercises the real CLI against fixture roots.
 // Run: node --test scripts/feature-80-us-80-3-scans-cannot-pass-silently.test.mjs
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';

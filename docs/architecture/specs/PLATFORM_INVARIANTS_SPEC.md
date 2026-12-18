@@ -3629,6 +3629,18 @@ policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `script
 
 **Enforced by:** `backend/src/enrollments/learner-batch/learner-number-commit-scope.INV-TENANCY-097.spec.ts` (real commit helpers with predicate-evaluating in-memory student reads; both modes, sibling/foreign exclusion, absent/sibling missing-identity parity and same-school behavior; school-predicate-removal mutation proof). The normal backend Jest discovery includes this spec. Student creation is a test double, not proof of database uniqueness behavior or live deployment.
 
+### INV-TENANCY-098 — Academic year creation MUST require the granted school to be the standalone tenant root
+
+**Applies to:** `academic.year.create` (`POST /api/v1/academic/calendar-years`, BP-ACADEMIC-CALENDAR-001).
+
+**Normative:** The operation MUST use the calendar capability/grant model, not role labels or a new tenant grant. The server MUST resolve the granted leaf in the session tenant and predicate its root-school check by both tenant and organization. A group-tenant leaf MUST receive `ACADEMIC_YEAR_GROUP_TENANT_UNSUPPORTED` before any year effect. The tenant year, optional current-year switch and durable `ACADEMIC_YEAR_CREATE` receipt MUST commit together. The same tenant/leaf/operation/intent and body MUST replay the original projection; changed content MUST conflict; duplicate names MUST produce a typed conflict. Denial logs MUST contain no principal, tenant or school identifiers. Catalogue typing MUST NOT enable execution without the profile contract.
+
+**Falsified by:** a group leaf creating a tenant-wide year, an ungranted caller succeeding, a retry creating a second year, a reused intent changing content, or a receipt committing without its year.
+
+**Why:** CTO ACADEMIC-YEAR-STANDALONE (2026-12-15), ADR-006 rule 4: the standalone root is itself the leaf; broader tenant authority remains unsupported.
+
+**Enforced by:** `backend/src/academic-versions/academic-year-create.spec.ts` (grant admission, root-school predicate, intent replay/conflicts and subsequent calendar draft) and `backend/src/release-authority/production-mode-admission-census.spec.ts` (signed-profile enablement and omission), discovered by backend Jest; gate [17] through `scripts/run-migration-regression-gate.sh` executes the academic_effect_intents migration suite, and the whole-chain G3.4 migration proofs retain deny-direct intent policies. Service persistence in the unit proof is a test double, not proof of live deployment.
+
 ### INV-TENANCY-089 — A by-id operation on a shared table MUST address only rows of its own kind
 
 **Applies to:** backend readers and writers addressing a row by id in a shared-kind table, including `tenant_settings` consent and configuration operations.
@@ -9989,7 +10001,7 @@ with `lib/tenancy/dbFactory.ts`.
 by the BFF cutover is a new violation if it returns", mutation-proved against dev's known list) and
 `scripts/session-custody-channel-policy.test.mjs`, run by `.github/workflows/workflow-guard-tests.yml`.
 
-### INV-SEC-265 — Installed profile contracts MUST be selected by exact canonical scope
+### INV-SEC-265 — Installed contract sets MUST pin PUBLICATION exactly and SCHOOL/TENANT by kind
 
 **Applies to:** installed release-authority profile contracts, manifest admission,
 transition re-verification and production boot.
@@ -9997,31 +10009,221 @@ transition re-verification and production boot.
 **Normative:** The installed profile admission input MAY be one legacy contract
 object (unchanged semantics), or a closed
 `brightpath.profile-admission-contract-set.v1` object with only `schema` and a
-nonempty `contracts` array. Each entry MUST pass the existing complete contract
-validator. Exactly one complete contract is installed per exact canonical scope;
-manifest admission and transition re-verification MUST select by exact canonical
-scope. No merge, borrowing, fallback or trial of other contracts is permitted.
-No matching contract yields `TAGGED_SCOPE_MISMATCH`. Duplicate canonical scopes
-or any malformed set MUST refuse boot. The external digest pin covers the exact
+nonempty `contracts` array. Each entry MUST retain complete artifact/catalogue
+bindings and evidence proofs. At most one contract per kind is installed.
+PUBLICATION selects by exact canonical scope, including publication id;
+SCHOOL and TENANT set entries carry only `scope: { kind }`, without ids, and
+select by the signed profile's tagged kind. A SCHOOL/TENANT entry carrying ids,
+duplicate kind or malformed set MUST refuse boot. Single-object contracts retain
+their exact-scope behavior. No merge, borrowing, fallback or trial of other
+contracts is permitted. No matching contract yields `TAGGED_SCOPE_MISMATCH`.
+The external digest pin covers the exact
 file bytes and is checked before parsing. Bootstrap baseline-contract inputs and
 the exact three-operation bootstrap baseline remain unchanged.
 
-**Falsified by:** accepting an empty set, wrong schema, extension field or two
-scopes differing only in JSON key order; selecting the first contract regardless
+The practice non-boot PUBLICATION profile MUST enable every operation the
+runbook section 13 first-school path calls that no other rule admits: the
+exact-three baseline, `identity.platform_administrator.invitation_issue`,
+setup-complete. Under v4 only, the operator's web-session step-up MUST bind
+`identity.platform_administrator.invitation_issue` to exactly
+`PLATFORM_ROLE_GRANT` and `FIRST_SCHOOL_AND_PROVISION_GRANT` (the provision
+actor class), with valid idempotency and evidence digests. This binding adds
+no control-plane operation: invitation issuance MUST still require its enabled
+PUBLICATION profile. V2/v3, another operation/purpose and an unbound platform
+role-grant step-up MUST NOT gain prerequisite admission. The live provision
+grant and factor MUST be rechecked; invitation follows provision, so its
+step-up MUST NOT require an empty tenant database. PUBLICATION MUST NOT list
+web-session elevation; school-user elevation retains TENANT_SCHOOL resolution.
+The invitee's session status
+is admitted by the SCHOOL cohort its school is assigned to, never by widening
+PUBLICATION. Every intent id the
+practice driver reads back, minted or taken from a signed WIDEN receipt, MUST be
+`sha256:<64 lowercase hex>`: the served lookup binds the intent id itself as its
+step-up idempotency key, and the prerequisite binding accepts only that shape.
+The driver MUST check the shape before any control act, so no effect is
+committed whose outcome cannot be read back.
+Practice MUST provision first, then sign the SCHOOL profile and cohort-change
+membership for exactly the returned tenant and leaf school using that practice
+root's own keys. Admit-profile, change-cohort and SCHOOL DISABLED -> STAGED
+precede invitation/setup. Every control act needs fresh readable intent and
+HTTP 200 intent read-back before the next act. The signed profile's exact ids
+and signed cohort membership bind staging; a different school MUST refuse.
+The staging assignments read MUST predicate `tenant_id` with the signed scope
+and `school_id` with its leaf school for SCHOOL or null for TENANT. The
+canonical membership bytes reconstructed from those rows using `canonicalJson`
+MUST hash with `sha256Digest` to the committed revision's `membership_digest`.
+An empty, oversized or digest-mismatched set MUST refuse with
+`TAGGED_SCOPE_MISMATCH`, without an audit or activation write. In particular,
+another tenant's or school's committed member MUST refuse even though the
+predicated read cannot return that member; unscoped reads are not an exclusivity
+proof.
+New schools do not change boot policy, its digest or the trusted PUBLICATION
+baseline and require no boot re-installation or restart.
+
+**Falsified by:** accepting an empty set, wrong schema, extension field, duplicate
+kind or SCHOOL/TENANT entry carrying ids; selecting the first contract regardless
 of scope; admitting a SCHOOL cohort using evidence or bindings available only in
 the PUBLICATION contract; parsing mismatched pinned bytes; or failing to admit
-both the five-operation non-boot PUBLICATION baseline and its containing SCHOOL
-cohort with their respective complete contracts.
+both the six-operation non-boot PUBLICATION baseline and its containing SCHOOL
+cohort with their respective complete contracts; a generated WIDEN receipt or
+driver-minted intent whose lookup step-up the served prerequisite binding
+refuses; a control act sent before an unreadable intent is refused; staging
+school A for school B's membership; signing placeholder school ids before
+provisioning; or losing baseline trust after admitting another school's profile.
+It is also falsified by staging school A when its committed revision contains
+school A plus another school or tenant, or by reading assignments without the
+signed tenant and school predicates.
 
 **Why:** A publication contract must not donate reviewed evidence or authority to
 a different school scope; canonical selection also prevents key-order ambiguity.
+The re-installation design was falsified because changing the boot policy digest
+drops trust in the already ENABLED PUBLICATION baseline's stored policy binding.
 
 **Enforced by:**
 `backend/src/release-authority/profile-contract-set.spec.ts` (exact scope,
 containment, no borrowing, boot refusals and pin-before-parse),
 `backend/src/release-authority/boot-runtime-bootstrap.spec.ts` (unchanged
-bootstrap behavior), and
-`backend/src/release-authority/tcb-import-closure.spec.ts` (measured verifier).
+bootstrap behavior),
+`backend/src/release-authority/tcb-import-closure.spec.ts` (measured verifier),
+`backend/src/release-authority/profile-contract-set.repo-contract.test.ts`
+(six generated PUBLICATION operations; every read-back receipt intent passes
+the served lookup binding) and `deploy/selfhost/tests/publication-driver.test.mjs`
+(readable minted intents; an unreadable intent stops before any control act).
+`backend/src/release-authority/profile-kind-staging.repo-contract.test.ts`
+proves exact single-member staging and refusal of other-school-only,
+extra-school and extra-tenant committed membership; removing the digest
+comparison MUST make the extra-member cases fail.
+
+### INV-SEC-269 — MFA-required principals MUST have a profile-admitted factor ceremony
+
+NEW-CLAUSE (SEC-127, 2026-12-15).
+
+**Applies to:** release-restricted portal sessions, MFA policy populations and
+the installed authentication BFF execution boundary.
+
+**Normative:** Every principal class that MFA policy can require to prove a
+factor MUST have release-catalogued ways to list, enrol and prove a factor in
+every profile admitting that class. The launch SCHOOL profile MUST explicitly
+enable status, factors, enroll, replace, challenge, verify and elevate as
+AUTHENTICATION_BFF / TENANT_SCHOOL / USER / CREDENTIAL operations. Installing
+the HTTP class MUST enable nothing: selected profile membership is required.
+Only an authenticated BFF_SESSION may resolve this class; the durable
+relationship snapshot, never headers, query, claims or body, selects scope.
+Other operations MUST stay denied by MFA policy until current-session factor
+proof. Enrolment creates a PENDING binding: portal enrolment transports and
+panels MUST activate it through POST web-session/mfa/verify, never the ACTIVE
+factor sign-in challenge. After activation rotates the handle, the session
+client MUST adopt the authoritative status and CSRF proof before continuation;
+verification MUST NOT be replayed. SEC127-DUAL-USE-PREREQ pins exactly POST web-session/elevate,
+web-session/mfa/challenge and web-session/mfa/verify under /api/v1/auth/ to
+AUTHENTICATION_BFF / TENANT_SCHOOL / USER / INTENT_ID / ZERO_OR_ONE / TCB_ONLY.
+All three MUST remain in the boot policy control-plane prerequisite route list;
+no fourth binding may claim this dual-use prerequisite contract. Every other
+control route retains RELEASE_CONTROL / CONTROL_PLANE / CONTROL_PLANE /
+INTENT_ID / ZERO_OR_ONE / TCB_ONLY. The tenant-less platform operator path,
+its exact purpose/extra-authority bindings and pre-principal admission remain
+unchanged. Tenant-root principals without a school are outside launch
+scope; this is not a tenant-wide fallback or PUBLICATION activation.
+
+**Falsified by:** admission without an enabled profile entry, bearer admission,
+request-selected scope, failure to list/enrol/prove a factor for an admitted
+school principal, or a weakened platform prerequisite or MFA policy.
+
+**Why:** SEC-127 is Medium availability: absent BFF execution modelling blocks
+every portal session in a release build, including status; uncatalogued MFA
+ceremonies additionally strand school administrators before factor proof.
+
+**Enforced by:** `backend/src/release-authority/sec127-school-mfa-admission.spec.ts`,
+`backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts`,
+`backend/src/auth/owner-identity-001-snapshot-grant-mfa.spec.ts`,
+`apps/portal/src/components/auth-ceremonies/mfa/fr-004-provider-mfa.test.tsx` and
+`apps/portal/src/lib/web-session/us-42-1-mfa-ceremony-via-bff.test.ts`, with
+pending activation and session continuity proved by
+`apps/portal/src/components/auth-ceremonies/mfa/sec127-pending-activation.test.tsx`.
+
+### INV-SEC-268 — Invitation-bound step-up MUST NOT authorize unrelated role grants
+
+**Applies to:** BFF platform administrator invitation issuance and purpose-only
+platform role-grant verification (SEC-128).
+
+**Normative:** A PLATFORM_ROLE_GRANT elevation carrying an operation binding
+MUST NOT satisfy a purpose-only verifier. Invitation issuance MUST verify the
+exact operation, intent, tenant, leaf school and invitee request binding on the
+current authenticated session and generation, with a live platform operator
+and current active factor. Before its issuing service can execute, it MUST
+atomically consume and revoke that proof; substitution, concurrent reuse and
+replay MUST refuse. A later handler refusal does not restore the proof.
+The digest encoding MUST match the practice driver's operation/intent array
+and ordered invitation input; clients cannot choose the invited role.
+
+The elevate route remains AUTHENTICATION_BFF / TENANT_SCHOOL / USER under
+INV-SEC-265 and INV-SEC-269. SCHOOL ceremonies require their enabled SCHOOL
+profile, never PUBLICATION. Platform prerequisites use only the installed
+policy's closed operation/purpose/extra-authority table, not this SCHOOL
+resolver. ADR-007 Amendment 7, Closed policy version (paragraphs 1–3), permits
+cohort-change and invitation bindings only in v4; existing lifecycle bindings
+retain their own first-school/provision-grant checks. No school session may
+obtain a platform purpose, nor may a tenant-less operator resolve as SCHOOL.
+
+**Falsified by:** an invitation-bound proof satisfying an unrelated role grant;
+a substituted request or replay reaching the issuing service; loss of SCHOOL
+profile gating; or v2/v3 admitting a v4-only bound prerequisite.
+
+**Why:** SEC-128 found that accepting bound role-grant proofs in the general
+purpose verifier turned one approved invitation into unrelated platform grant
+authority. Exact single-use consumption prevents both authority substitution
+and replay without promoting SCHOOL authentication to a control-plane bypass.
+
+**Enforced by:** `backend/src/identity/platform-invitation-elevation.sec128.spec.ts`,
+`backend/src/release-authority/release-auth-ac-006.execution-registry.spec.ts`,
+`backend/src/release-authority/sec127-school-mfa-admission.spec.ts` and
+`backend/src/release-authority/control-plane-prerequisites.spec.ts`.
+
+### INV-SEC-266 — Practice custodian inputs MUST remain in process memory
+
+NEW-CLAUSE (gate-stackp-custodian, 2026-12-15).
+
+**Applies to:** the from-zero practice-stack first-operator custodian runner,
+its stack helper and its rehearsal child processes.
+
+**Normative:** A custodian runner MUST move operator inputs and stack secrets
+only through process memory, private pipes and the intended child's environment;
+never through OS argv, files, logs or the transcript. It MUST create a fresh
+provider account, enrol and verify exactly one provider TOTP factor, obtain the
+canonical hosted grant, take the web-session factor reference from that grant's
+bound binding (no release image serves the factor-list route), and complete one
+browser-shaped sign-in before spawning rehearsal. The run directory, cwd and compose project MUST be
+derived from the frozen rehearsal's scope constants. Any missing, refused or
+uncertain step MUST stop with a fixed refusal code, without retrying under a
+new identity or intent. Exception text and child stderr MUST NOT be forwarded;
+child stdout is forwarded only as the frozen driver's three fixed evidence
+shapes (served request method, query-free path, status and a code in
+error-code shape, any other code value replaced by `withheld`; preflight;
+onboarding), and a line that still contains any operator input is dropped.
+A frozen source the runner rewrites MUST contain each rewrite target exactly once.
+
+**Falsified by:** a generated input or stack secret in spawn argv, a filesystem
+write or captured stdout/stderr; spawning rehearsal after a missing/refused step;
+using a foreign project/run/cwd; granting before factor verification; a factor
+reference taken from anything other than the grant's bound binding; or passing
+anything other than the five named operator inputs to the rehearsal environment;
+forwarding a child line outside the three evidence shapes, a path with a query
+string, a code value outside the error-code shape, or a line carrying an operator
+input; or rewriting a frozen source whose
+target is absent or repeated.
+
+**Why:** `docs/evidence/practice-publication-driver-20261215.md` records
+PRACTICE_OPERATOR_INPUTS_MISSING and prohibits reading the old private capture.
+A fresh identity on a disposable stack removes that dependency without turning
+the worker transcript, host filesystem or process listing into credential custody.
+The first from-zero run (2026-12-15) refused at the factor-list readback: that
+route has no release-catalogue entry, so the release build removes it and it
+answers 404 in every release image. The bound binding is the same identifier the
+list would return, and the driver's first step-up checks it against the
+account's active bindings.
+
+**Enforced by:** `deploy/selfhost/tests/custodian-run.test.mjs`, executed with a
+nonempty test floor by gate `[71]` in `scripts/ci-local-gates.sh`.
 
 ### INV-SEC-078 — A portal request MUST target the same-origin BFF, never a backend named by VITE_API_URL
 
@@ -12088,7 +12290,10 @@ running as root, the root production compose publishing the app on every
 interface with floating `latest` image tags, and the local CI runner running as
 root with the VM's docker.sock mounted and no note beside the Dockerfile. A
 root process turns any remote-code bug into full control of the container's
-filesystem, and an all-interfaces port bypasses the reverse proxy.
+filesystem, and an all-interfaces port bypasses the reverse proxy. Since the
+runner became non-root without sudo, its mounted VM socket still remains
+root-equivalent, so the dedicated no-host-share VM and trusted, non-secret jobs
+remain the boundary documented in `docs/ops/LOCAL_ACTIONS_RUNNER.md`.
 
 **Enforced by:** gate `[81]` — Trivy DS-0002 on the tracked Dockerfiles and the
 BP-IAC C001/C002 rules on the compose files, via
@@ -12096,7 +12301,28 @@ BP-IAC C001/C002 rules on the compose files, via
 for loopback binding of the monitoring and data services in
 `docker-compose.yml`, `docker-compose.production.yml` and
 `monitoring/docker-compose.yaml` (that test still admits the production `app`
-service on all interfaces). The `deploy/selfhost/` compose models (including
+service on all interfaces). `scripts/local-actions-runner.test.mjs` also pins
+the local CI runner's final non-root `USER`, removal of sudo membership,
+explicitly root workdir helpers, runner-owned `0750` job directories and
+per-iteration socket-GID admission with no fallback to root. The runner no
+longer carries a DS-0002 exception. Gate `[65]` runs
+`scripts/ci/install-playwright-chromium.test.mjs`, which refuses `sudo`,
+`su`, `doas`, `pkexec`, `apt-get`, `apt`, `dnf`, `yum`, `apk add`,
+`--with-deps` and `install-deps` in the `run:` text and in the `shell:` text
+(the step's `shell:`, the job's `defaults.run.shell` and the workflow's
+`defaults.run.shell`) of every job routed to the local runners: a `bp-local`
+label, `vars.BP_LINUX_RUNNER` or matrix routing, or any `runs-on` that is not
+provably GitHub-hosted (plain `self-hosted`, a runner `group`, an expression
+other than a matrix key whose literal values are all hosted image labels, or
+no `runs-on`). It does not see commands inside a script that a step runs, nor
+inside a third-party action. The same test pins the runner image's Chromium OS
+dependencies to the locked Playwright version. Workflows install Chromium
+through `scripts/ci/install-playwright-chromium.sh`, whose missing-library
+check (`ldd` on the installed headless shell, failing on any `not found`)
+applies to a job that is not root and has no passwordless `sudo`; a root or
+passwordless-`sudo` job installs with `--with-deps` instead and is not
+checked by it.
+The `deploy/selfhost/` compose models (including
 staging/practice and all optional profiles) are additionally checked by
 `scripts/security-build-posture.py
 --network --selftest` through `deploy/selfhost/tests/regression.sh all` (gate
@@ -12422,6 +12648,44 @@ operation or release profile.
 `backend/src/release-authority/production-ceremony-response.http.spec.ts`,
 `backend/src/release-authority/adr007-response-ownership.spec.ts` and
 `backend/src/app.module.spec.ts` (single BFF-scoped outermost global registration).
+
+### INV-SEC-267 — A served control act MUST be listed by the installed boot policy
+
+**Applies to:** release-authority control-plane admission and its purpose-bound
+elevation prerequisites, including POST /api/v1/release-authority/cohorts/changes.
+
+**Normative:** A control-plane act MUST be served only when the verified installed
+boot policy lists that exact operation. Change-cohort MUST require installed v4,
+a live owner operator session, PLATFORM_RELEASE_CONTROL elevation bound to the
+readable intent and exact signed document digest, and a signed cohort document
+whose membership digest matches the submitted membership bytes. V2 and v3 MUST
+refuse both the route and a change-cohort elevation request. The server MUST
+classify the revision and select the existing D-CP-8 signer class; a client
+MUST NOT select that class. The readable intent MUST be validated before any
+effect, and read-back MUST remain target- and principal-bound. The compiled typed
+release catalogue MUST bind this route as `release.authority.change_cohort`,
+with control operation `control-plane:release-authority.change-cohort`,
+CONTROL_PLANE scope and authentication, and the PLATFORM_RELEASE_CONTROL /
+LIVE_RELEASE_OWNER prerequisite binding. Catalogue membership alone MUST NOT
+admit the operation under v2 or v3.
+
+**Falsified by:** v2/v3 admitting the route or its bound elevation; a missing
+owner, elevation, valid readable intent or matching membership digest producing
+an effect; a client signer-class override; or another principal reading the
+cohort receipt.
+
+**Why:** A provisioned school cannot enter a release cohort through the existing
+HTTP control surface despite an existing signed D-CP-8 service. Serving that
+act must not retroactively broaden an installed policy or bypass owner step-up.
+
+**Enforced by:** `backend/src/release-authority/boot-policy-v4.helper.spec.ts`,
+`backend/src/release-authority/control-plane-prerequisites.spec.ts` and
+`backend/src/release-authority/release-authority-cohort.http.spec.ts`, through
+`verifyInstalledBootPolicy`, `ControlPlanePrerequisiteAdmission`,
+`changeCohortWithAuthority` and the existing D-CP-8 durable transaction;
+`backend/src/release-catalogue/cohort-release-restricted.http.spec.ts` and
+`backend/src/release-catalogue/release-catalogue-fr-007.spec.ts` pin the compiled
+catalogue binding and release-restricted route behavior.
 
 ### INV-SEC-263 — A release-authority admission refusal MUST be the typed control refusal, never the unavailable 503
 
@@ -16050,9 +16314,13 @@ or `node_test_floor` floor MUST be at least 1; the guard does not check that tho
 floors equal each file's real count, and `node --test` registrations carry no floor.
 Each file's exact count is held by its own registration. The only files exempt are those listed in the guard's
 `UNREGISTERED_DEBT`, which may shrink and never grow; a listed file that gains a
-registration or disappears MUST be removed from it.
+registration or disappears MUST be removed from it. A file a `run_proof` line in
+`.github/workflows/workflow-guard-tests.yml` executes, and every local module it imports,
+MUST load in that job, which installs only backend dependencies: no static bare package
+import (a package is loaded with `createRequire(<repo>/backend/package.json)`).
 
-**Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a registration
+**Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a static bare package
+import reachable from a `workflow-guard-tests.yml` `run_proof` file; a registration
 naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
 its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
 
@@ -16076,7 +16344,9 @@ exact floors in `.github/workflows/workflow-guard-tests.yml`:
 `scripts/owner-pending-migrations-runbook.test.mjs`, plus
 `scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs` and
 `scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs`, which run without an
-installed workspace.
+installed workspace; and `scripts/workflow-guards-dependency-scope.test.mjs` (load-time
+imports of every `workflow-guard-tests.yml` proof; added 2026-12-17 after
+`session-custody-store-scan.test.mjs` failed there with `ERR_MODULE_NOT_FOUND 'typescript'`).
 
 **Limits:** The guard enforces floor equality for itself and positivity for the other
 registered floors; each other file's exact count is held by its own registration and
@@ -17829,8 +18099,11 @@ gate `[6]` in `scripts/ci-local-gates.sh` runs
 first-school provisioning and the three Amendment 4 prerequisite routes.
 
 **Normative:** Every mounted control route MUST have exactly one typed entry
-with Amendment 4's CONTROL_PLANE scope, INTENT_ID idempotency, ZERO_OR_ONE effect
-and TCB_ONLY boot rule, and the literal operation/purpose/extra-authority pair
+with INTENT_ID idempotency, ZERO_OR_ONE effect and TCB_ONLY boot rule. The
+three exact dual-use prerequisites retain AUTHENTICATION_BFF / TENANT_SCHOOL /
+USER under INV-SEC-269; all other control routes retain RELEASE_CONTROL /
+CONTROL_PLANE / CONTROL_PLANE. Each entry MUST retain the literal
+operation/purpose/extra-authority pair
 from CONTROL_PLANE_PREREQUISITE_BINDINGS. Every such entry MUST name a mounted
 route. The five retained release.control.* entries MUST remain deny-only and
 MUST NOT acquire Amendment 4 authority. Catalogue membership MUST NOT activate
@@ -18708,6 +18981,33 @@ reuse and four refusals with nothing written) and
 migration-chain PGlite: the success row, four refusals and reuse), run by the
 hosted-operator floor in `scripts/ci-local-gates.sh`.
 
+### INV-VERIFY-173 — Tests and tools MUST remove their temporary roots and credential copies
+
+**Applies to:** repository tests, test helpers and tools, including sealed detector processes.
+
+**Normative:** A creator MUST register teardown before fallible fixture setup, use
+try/finally, or explicitly transfer cleanup ownership to a caller. Normal exits,
+body exceptions and partial setup failures MUST remove every owned temporary
+directory and credential copy. A deliberately retained evidence or receipt
+artifact MUST document retention at its creation site. Sealed detector cleanup
+MUST restore owner directory write/execute permissions bottom-up using no-follow,
+descriptor-relative traversal before removal; it MUST NOT follow symlinks or
+silently ignore removal failures. A cleanup failure MUST identify the failure
+and chain any original body exception rather than lose it.
+
+**Falsified by:** a surviving sealed auth.json copy or fixture root after teardown;
+a setup exception leaking an owned root; cleanup changing a symlink target; or
+a failed removal being reported as success.
+
+**Why:** read-only sealed homes prevented recursive deletion while ignored errors
+hid credential copies; several fixture factories had no complete cleanup owner.
+
+**Enforced by:** `scripts/masterpiece/test_detector_contract.py`
+(`DetectorSealedProcessCleanupTests`), `scripts/portal-typecheck-baseline.test.mjs`,
+`scripts/masterpiece/run-round.test.mjs` and
+`scripts/pre-principal-response-proof.test.mjs` (normal and exceptional cleanup,
+post-teardown absence assertions, and explicit fixture cleanup ownership).
+
 ### INV-VERIFY-172 — An owner receipt that changes several files MUST apply all edits or none and show every byte first
 
 **Applies to:** multi-file decisions in `scripts/sign-owner-receipt.py`, starting
@@ -19011,3 +19311,36 @@ explicitly registered in `scripts/ci-local-gates.sh`, plus both lock orderings f
 all three issuers in
 `backend/src/auth/role-grants/platform-grant-race.postgres.integration.spec.ts`,
 registered in gate [17] by `scripts/run-r124-finance-postgres-regression.sh`.
+
+### INV-AUTHZ-175 — Operator activation execution MUST be exact and manifest-gated
+
+**Applies to:** the installed execution registry for BP-SAAS-ACTIVATE-001.
+
+**Normative:** An operator activation adapter MUST match the catalogue operation
+id, HTTP method and binding, operation class, scope kind and authentication
+class exactly. Only `platform.tenant.subscription_activate` at
+`POST /api/v1/platform/tenants/:tenantId/subscriptions` and
+`platform.tenant.activation_offers_read` at
+`GET /api/v1/platform/tenants/:tenantId/activation-offers` may use this adapter,
+both as BUSINESS_HTTP / PUBLICATION / CONTROL_PLANE entries. It MUST resolve
+only a live authenticated BFF principal against the installed deployment-target
+publication. Installing the adapter MUST NOT enable either operation: the
+verified signed manifest must publish it. No boot bypass, prefix, role label or
+scope/class wildcard may grant admission. Live platform authority, current-session
+elevation and tenant-specific offer validation remain independent checks; school
+authority cannot replace platform authority. An older published profile which
+omits these operations MUST continue to refuse them. Trials and prototype
+subscription creation remain outside this adapter.
+
+**Falsified by:** tuple drift still installing a definition; an unpublished
+operation reaching its handler; school-only authority activating terms; or an
+offer for another tenant causing a subscription or tenant-status write.
+
+**Why:** The first-school activation routes had no execution adapter, so a correctly signed manifest could not
+activate a school's subscription and the tenant stayed pending (verified 2026-12-15). The fix adds platform
+write paths that change a tenant's commercial state; an adapter that matched loosely (prefix, wildcard, role
+label or a boot bypass) would let an unpublished or school-held authority activate terms or read another
+tenant's offers.
+
+**Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
+and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.

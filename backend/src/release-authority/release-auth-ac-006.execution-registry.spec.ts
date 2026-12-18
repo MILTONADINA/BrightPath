@@ -27,6 +27,7 @@ import { deriveCredentialChannel } from '../auth/web-credentials/credential-chan
 import { PlatformAdministratorInvitationsController } from '../identity/platform-administrator-invitations.controller';
 import { IdentityInvitationsController } from '../identity/identity-invitations.controller';
 import { RecoveryCeremonyController } from '../auth/web-ceremonies/recovery-ceremony.controller';
+import { ElevationCeremonyController } from '../auth/web-ceremonies/elevation-ceremony.controller';
 import {
   decideCatalogueGate,
   buildGateIndex,
@@ -206,6 +207,44 @@ const denied = (result: Promise<unknown>) =>
   });
 
 describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
+  it('resolves TENANT business HTTP from the live tenant without requiring a school or trusting caller scope', async () => {
+    const registry = buildExecutionRegistry(
+      [catalogueEntry('GET /api/v1/widgets', { scope_kind: 'TENANT' })],
+      CONTROLLERS,
+    );
+    const request = attestedRequest(
+      {
+        query: { tenant_id: 'foreign', school_id: OTHER_SCHOOL },
+        body: { tenant_id: 'foreign' },
+      },
+      true,
+      { leafSchoolId: null, named: [] },
+    );
+    const resolved = await resolveExecutionBoundary(
+      registry,
+      WidgetsController.prototype.list,
+      request,
+    );
+    expect(resolved.definition.scope_kind).toBe('TENANT');
+    expect(resolved.identity.scope).toEqual({
+      kind: 'TENANT',
+      tenant_id: TENANT,
+    });
+    expect(resolved.channel).toBe('BFF_SESSION');
+    for (const principal of [
+      { tenantId: null },
+      { revoked: true },
+      { userActive: false },
+    ]) {
+      await denied(
+        resolveExecutionBoundary(
+          registry,
+          WidgetsController.prototype.list,
+          attestedRequest({}, true, principal),
+        ),
+      );
+    }
+  });
   it('INV-AUTHZ-170: first-school adapters are exact, publication-bound, and remain disabled without a signed admitted manifest', async () => {
     const controllers = discoverReleaseControllers([
       PlatformAdministratorInvitationsController,
@@ -280,6 +319,33 @@ describe('RELEASE-AUTH-AC-006 stage-two execution registry', () => {
       TARGET_KEY,
     );
     expect(forged.definitions.has(platform)).toBe(false);
+  });
+
+  it('INV-SEC-265 school-user elevation keeps TENANT_SCHOOL resolution, never PUBLICATION', async () => {
+    const registry = buildExecutionRegistry(
+      RELEASE_CATALOGUE_ENTRIES,
+      discoverReleaseControllers([ElevationCeremonyController]),
+      TARGET_KEY,
+    );
+    const entry = RELEASE_CATALOGUE_ENTRIES.find(
+      (row) => row.catalogue_operation_id === 'auth.bff.web_session_elevate',
+    );
+    // INV-SEC-265 / Amendment 7, Closed policy version: SCHOOL profile,
+    // never PUBLICATION; operator prerequisites use the closed policy table.
+    expect(entry?.scope_kind).toBe('TENANT_SCHOOL');
+    expect(entry?.operation_class).toBe('AUTHENTICATION_BFF');
+    const definition = registry.definitions.get(
+      ElevationCeremonyController.prototype.elevate,
+    );
+    expect(definition?.scope_kind).toBe('SCHOOL');
+    expect(await definition?.resolve(attestedRequest())).toMatchObject({
+      scope: { kind: 'SCHOOL', tenant_id: TENANT, leaf_school_id: SCHOOL },
+    });
+    expect(
+      await definition?.resolve(
+        attestedRequest({}, true, { tenantId: null, leafSchoolId: null }),
+      ),
+    ).toBeNull();
   });
 
   it('declares only handlers the typed catalogue binds and translates their dependencies', () => {

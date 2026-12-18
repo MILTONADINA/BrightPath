@@ -8,7 +8,8 @@
 // throwaway root, a boot policy tampered by one byte, and the labelled SQL stand-in for the owner's profile
 // admission and cohort acts (OPEN-8 is undecided; the stand-in is not an owner act).
 //
-// Keys: generated in this process, held only in memory, never written, never printed, gone at exit. The
+// Keys: generated in this process, held only in memory, never written, never printed, gone at exit.
+// --serve true keeps the root process alive for its post-provision school subcommand. The
 // backend refuses this material unless the stack is explicitly marked as practice
 // (backend/src/release-authority/practice-release-stack.helper.ts). The builder is practice-root-core.cjs;
 // this file is the command line: arguments, the private output directory, the backend loader and the writer.
@@ -24,6 +25,7 @@
 import { existsSync, mkdirSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
+import { requestSchool, serveRoot } from './root-custody.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const IDENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
@@ -48,6 +50,8 @@ function parseArgs(argv) {
         'version',
         'boot-policy',
         'profile-contract-set',
+        'serve',
+        'socket-dir',
       ].includes(name)
     )
       out[name] = value;
@@ -55,18 +59,20 @@ function parseArgs(argv) {
     else if (name === 'response-proof-script') out.responseProofScript = resolve(value);
     else refuse(`Refusing unknown argument ${flag}`);
   }
-  for (const name of ['backend', 'out', 'instance', 'environment', 'tenant', 'school'])
+  for (const name of ['backend', 'out', 'instance', 'environment'])
     if (!out[name]) refuse(`Refusing: --${name} is required`);
   if (!out.environment.startsWith('practice-') || !IDENT.test(out.environment))
     refuse('Refusing: --environment must be a practice-* identifier');
   if (!IDENT.test(out.instance)) refuse('Refusing: --instance must be an identifier');
-  if (!UUID.test(out.tenant) || !UUID.test(out.school))
+  if (out['profile-contract-set'] !== 'publication-school' && (!UUID.test(out.tenant) || !UUID.test(out.school)))
     refuse('Refusing: --tenant and --school must be uuids');
   out.version = Number(out.version ?? '1');
   if (!Number.isInteger(out.version) || out.version < 1)
     refuse('Refusing: --version must be a positive integer');
-  if (out['boot-policy'] !== undefined && !['v2', 'v3'].includes(out['boot-policy']))
-    refuse('Refusing: --boot-policy must be v2 or v3');
+  if (out['boot-policy'] !== undefined && !['v2', 'v3', 'v4'].includes(out['boot-policy']))
+    refuse('Refusing: --boot-policy must be v2, v3 or v4');
+  if (out.serve !== undefined && out.serve !== 'true') refuse('Refusing: --serve must be true');
+  if (out.serve === 'true' && !out['socket-dir']) refuse('PRACTICE_SIGNER_DIRECTORY_REQUIRED');
   return out;
 }
 
@@ -92,7 +98,7 @@ function privateOutput(path) {
   return realpathSync.native(output);
 }
 
-function loadBackend(root) {
+function loadBackend(root, version) {
   const require = createRequire(join(resolve(root), 'noop.js'));
   const ra = (name) => require(join(resolve(root), 'release-authority', name));
   return {
@@ -101,6 +107,8 @@ function loadBackend(root) {
     verifier: ra('boot-policy-verifier.helper'),
     v2: ra('boot-policy-v2.helper'),
     v3: ra('boot-policy-v3.helper'),
+    ...(version === 'v4' ? { v4: ra('boot-policy-v4.helper') } : {}),
+    controlDocument: ra('release-authority-control-document.helper'),
     ownerReceipt: ra('owner-receipt.helper'),
     receipt: ra('boot-installation-receipt.helper'),
     probe: ra('production-boot-probe.helper'),
@@ -114,18 +122,38 @@ function loadBackend(root) {
   };
 }
 
-function main() {
+async function main() {
+  if (process.argv[2] === 'school') {
+    const input = process.argv.slice(3);
+    const options = {};
+    for (let i = 0; i < input.length; i += 2) {
+      if (!['--out', '--tenant', '--school', '--socket-dir'].includes(input[i]) || !input[i + 1] || options[input[i]]) refuse('PRACTICE_SCHOOL_ARGUMENT_REFUSED');
+      options[input[i]] = input[i + 1];
+    }
+    if (!options['--out'] || !options['--socket-dir'] || !UUID.test(options['--tenant']) || !UUID.test(options['--school'])) refuse('PRACTICE_SCHOOL_SCOPE_INVALID');
+    const root = resolve(options['--out']);
+    const files = await requestSchool(resolve(options['--socket-dir']), options['--tenant'], options['--school']);
+    const output = join(root, 'schools', options['--school']);
+    mkdirSync(output, { recursive: true, mode: 0o700 });
+    for (const [name, content] of Object.entries(files)) {
+      if (!/^school-[a-z-]+\.(?:body\.json|payload|signed\.json|json)$/.test(name)) refuse('PRACTICE_SCHOOL_DOCUMENT_REFUSED');
+      writeFileSync(join(output, name), content, { mode: 0o444, flag: 'wx' });
+    }
+    console.log('PRACTICE_SCHOOL_SIGNED scope=provisioned private_file_reads=none boot_policy=unchanged');
+    return;
+  }
   const args = parseArgs(process.argv.slice(2));
   const output = privateOutput(args.out);
-  const built = buildPracticeRoot(args, loadBackend(args.backend), output);
+  const built = buildPracticeRoot(args, loadBackend(args.backend, args['boot-policy']), output);
   for (const [name, content] of Object.entries(built.files))
     writeFileSync(join(output, name), content, { mode: 0o444, flag: 'wx' });
   // Public facts only: no key, signature or signed byte is printed.
   for (const line of built.summary) console.log(line);
+  if (args.serve === 'true') serveRoot(output, built, resolve(args['socket-dir']));
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
   console.error(
     error instanceof Refusal ? error.message : 'Practice release root generation failed'

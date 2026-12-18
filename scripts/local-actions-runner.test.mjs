@@ -1,7 +1,8 @@
+import { mkdtempSync } from './test-temp-root.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -20,8 +21,11 @@ function sandbox({ docker, gh }) {
   // The script creates/removes job workdirs through a throwaway `docker run
   // --entrypoint sh ... -c <script> vm_sh <args>`; run that script locally.
   const vmShim =
-    'for a in "$@"; do if [ "$a" = --entrypoint ]; then while [ "$1" != -c ]; do shift; done; shift; exec sh -c "$@"; fi; done\n';
+    'for a in "$@"; do if [ "$a" = --entrypoint ]; then echo "$*" >>"$DOCKER_LOG.vm"; while [ "$1" != -c ]; do shift; done; shift; if [[ "$1" = "stat -c %g /var/run/docker.sock" ]]; then [ "${SOCKET_STAT_FAIL:-0}" = 0 ] || exit 1; echo "${SOCKET_GID-991}"; exit 0; fi; exec sh -c "$@"; fi; done\n';
   put('docker', vmShim + docker);
+  // Ownership is exercised through the VM shim, not changed on the host.
+  put('chown', 'echo "chown $*" >>"$DOCKER_LOG.permissions"');
+  put('chmod', 'echo "chmod $*" >>"$DOCKER_LOG.permissions"; exec /bin/chmod "$@"');
   put('gh', gh);
   put('colima', 'exit 0');
   const env = {
@@ -251,7 +255,7 @@ test('TERM landing right after the docker run fork still stops the supervisor', 
   // can run before the parent records child=$!: no child, no container yet.
   const child = inShell(
     sb,
-    `docker() { if [ "$1" = run ] && [[ "$*" != *--entrypoint* ]]; then builtin kill -TERM $$; exec sh -c 'echo $$ >"${pidf}"; exec sleep 30'; fi; return 0; }`,
+    `docker() { if [ "$1" = run ] && [[ "$*" != *--entrypoint* ]]; then builtin kill -TERM $$; exec sh -c 'echo $$ >"${pidf}"; exec sleep 30'; fi; command docker "$@"; }`,
   );
   const exited = await Promise.race([
     waitExit(child).then(() => true),
@@ -259,7 +263,9 @@ test('TERM landing right after the docker run fork still stops the supervisor', 
   ]);
   try {
     process.kill(Number(readFileSync(pidf, 'utf8')), 'SIGKILL');
-  } catch {}
+  } catch {
+    // The recorded fixture child may already have exited.
+  }
   if (!exited) child.kill('SIGKILL');
   assert.equal(exited, true, 'supervisor hung in wait after TERM');
 });
@@ -283,17 +289,19 @@ test('runbook lists every apt package the Dockerfile installs', () => {
   for (const p of pkgs) assert.ok(doc.includes('`' + p + '`'), `runbook missing ${p}`);
 });
 
-test('image ships a digest-pinned system Node 22 ahead of the base Node 18', () => {
-  // pnpm/action-setup runs before setup-node and its @pnpm/exe installer crashes on Node 18.
+test('image ships the workflows\' digest-pinned system Node 24 ahead of the base Node 18', () => {
+  // pnpm/action-setup runs before setup-node and its @pnpm/exe installer crashes on Node 18;
+  // d95f946510 moved the image to the workflows' Node pin (INV-VERIFY workflow-node-pin).
   const df = readFileSync(resolve('scripts/ops/runner/Dockerfile'), 'utf8');
-  assert.match(df, /^FROM node:22\.[0-9]+\.[0-9]+-bookworm-slim@sha256:[0-9a-f]{64} AS node$/m);
+  const pin = /^FROM node:(24\.[0-9]+\.[0-9]+)-bookworm-slim@sha256:[0-9a-f]{64} AS node$/m.exec(df);
+  assert.ok(pin, 'FROM node:24.x.y-bookworm-slim@sha256 pin');
   assert.match(df, /^COPY --from=node \/usr\/local\/bin\/node \/usr\/local\/bin\/node$/m);
-  assert.match(df, /node --version \| grep -q '\^v22\\\.'/);
+  assert.ok(df.includes(`[ "$(node --version)" = "v${pin[1]}" ]`), 'build checks the exact pinned Node version');
   assert.match(df, /^COPY --from=node \/usr\/local\/lib\/node_modules \/usr\/local\/lib\/node_modules$/m);
   assert.match(df, /ln -sf \.\.\/lib\/node_modules\/npm\/bin\/npm-cli\.js \/usr\/local\/bin\/npm/);
   assert.match(df, /ln -sf \.\.\/lib\/node_modules\/npm\/bin\/npx-cli\.js \/usr\/local\/bin\/npx/);
   assert.match(df, /ln -sf \.\.\/lib\/node_modules\/corepack\/dist\/corepack\.js \/usr\/local\/bin\/corepack/);
-  assert.match(df, /&& npm --version$/m);
+  assert.match(df, /&& \[ "\$\(npm --version\)" = "[0-9]+\.[0-9]+\.[0-9]+" \] \\$/m);
   assert.ok(df.indexOf('FROM node:') < df.indexOf('FROM myoung34/github-runner@sha256:'));
 });
 
@@ -307,7 +315,7 @@ function vmSandbox(shares, start = 'exit 0', sshExit = 0) {
     .join('\n');
   writeFileSync(
     f,
-    `#!/bin/bash\necho \"$@\" >>\"$DOCKER_LOG.colima\"\ncase \"$1\" in ssh) [ ${sshExit} = 0 ] || exit ${sshExit}; printf '%s\\n' '${table}';; start) ${start};; esac\nexit 0\n`,
+    `#!/bin/bash\necho "$@" >>"$DOCKER_LOG.colima"\ncase "$1" in ssh) [ ${sshExit} = 0 ] || exit ${sshExit}; printf '%s\\n' '${table}';; start) ${start};; esac\nexit 0\n`,
   );
   chmodSync(f, 0o755);
   return sb;
@@ -393,4 +401,63 @@ test('stop removes a stale supervisor pid file with rm -f semantics', () => {
   assert.equal(existsSync(pidfile), false);
   assert.equal(existsSync(findLog), false, 'stop must not shell out to find for pidfiles');
   assert.match(readFileSync(SCRIPT, 'utf8'), /^\s+rm -f "\$f"$/m);
+});
+
+test('vm_sh explicitly runs as root and vm_mkdir assigns runner ownership and private access', () => {
+  const sb = sandbox({ docker: 'exit 0', gh: 'exit 0' });
+  const dir = join(sb.dir, 'job');
+  const r = bash(`vm_mkdir "${dir}"`, sb.env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(readFileSync(`${sb.env.DOCKER_LOG}.vm`, 'utf8'), /--user 0:0 /);
+  assert.equal(readFileSync(`${sb.env.DOCKER_LOG}.permissions`, 'utf8'),
+    `chown 1001:121 ${dir}\nchmod 0750 ${dir}\n`);
+  assert.equal(statSync(dir).mode & 0o777, 0o750);
+});
+
+function oneIteration(overrides = {}) {
+  const sb = sandbox({ docker: 'echo "$*" >>"$DOCKER_LOG"; exit 0', gh: 'echo test-token-1' });
+  const r = bash('sleep() { builtin kill -TERM $$; }; supervise 1', { ...sb.env, ...overrides });
+  assert.equal(r.status, 0, r.stderr);
+  const argv = existsSync(sb.env.DOCKER_LOG) ? readFileSync(sb.env.DOCKER_LOG, 'utf8') : '';
+  return { sb, r, argv };
+}
+
+test('job runs non-root with the actual socket group and unchanged default routing', () => {
+  const { sb, argv } = oneIteration({ SOCKET_GID: '992' });
+  assert.match(argv, /-e RUN_AS_ROOT=false /);
+  assert.match(argv, /--user 1001:121 /);
+  assert.match(argv, /--group-add 992 /);
+  assert.match(argv, /-e EPHEMERAL=1 /);
+  assert.match(argv, /-e RUNNER_NAME=bp-local-1 /);
+  assert.match(argv, /-e LABELS=bp-local /);
+  const helpers = readFileSync(`${sb.env.DOCKER_LOG}.vm`, 'utf8');
+  assert.match(helpers, /--user 0:0 .* -v \/var\/run\/docker.sock:\/var\/run\/docker.sock:ro .*stat -c %g \/var\/run\/docker.sock/);
+  assert.equal(helpers.split('stat -c %g').length - 1, 1);
+});
+
+test('runner labels and name prefix can isolate a canary', () => {
+  const { argv } = oneIteration({ BP_RUNNER_LABELS: 'bp-local-canary', BP_RUNNER_NAME_PREFIX: 'bp-canary' });
+  assert.match(argv, /-e RUNNER_NAME=bp-canary-1 /);
+  assert.match(argv, /-e LABELS=bp-local-canary /);
+  const r = spawnSync('bash', [SCRIPT, 'help'], { encoding: 'utf8' });
+  for (const name of ['BP_RUNNER_LABELS', 'BP_RUNNER_NAME_PREFIX']) assert.ok(r.stdout.includes(name));
+});
+
+test('unreadable, empty or invalid socket GID backs off without starting a job', () => {
+  for (const overrides of [{ SOCKET_STAT_FAIL: '1' }, { SOCKET_GID: '' }, { SOCKET_GID: 'not-a-gid' }]) {
+    const { r, argv } = oneIteration(overrides);
+    assert.match(r.stderr, /could not read the Docker socket GID; retry in 5s/);
+    assert.doesNotMatch(argv, /^run /m);
+  }
+});
+
+test('runner image ends non-root, owns writable paths and removes passwordless sudo membership', () => {
+  const df = readFileSync(resolve('scripts/ops/runner/Dockerfile'), 'utf8');
+  const users = [...df.matchAll(/^USER (.+)$/gm)];
+  assert.ok(users.length > 0, 'final image must explicitly select a non-root user');
+  assert.equal(users.at(-1)[1], '1001:121');
+  assert.match(df, /\bgpasswd -d runner sudo\b/);
+  assert.ok(df.indexOf('gpasswd -d runner sudo') < df.lastIndexOf('USER '));
+  assert.match(df, /chown -R 1001:121 \/actions-runner \/home\/runner \/opt\/hostedtoolcache \/_work/);
+  assert.doesNotMatch(df, /gpasswd -d runner docker/);
 });

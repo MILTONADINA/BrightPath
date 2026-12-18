@@ -1,10 +1,11 @@
 // Spec for the fail-closed behaviour of scripts/check-migration-replay.sh
 // (INV-DATA-001, gate [60]). Uses fake `docker` and `pnpm` binaries on PATH, so it
 // needs no Docker daemon, never touches a real Supabase stack, and never reads .env.
+import { mkdtempSync } from './test-temp-root.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

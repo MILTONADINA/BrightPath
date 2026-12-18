@@ -6,9 +6,10 @@
  * 0444, into a fresh directory outside any git tree. Excluded from the
  * production build.
  */
+import { mkdtempSync, ownResponseArtifact } from '../../../test/temp-root';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { LIST_A_OPERATION_IDS } from '../../auth/role-grants/first-school-role.catalogue';
@@ -17,6 +18,7 @@ import * as receipt from '../boot-installation-receipt.helper';
 import * as verifier from '../boot-policy-verifier.helper';
 import * as v2 from '../boot-policy-v2.helper';
 import * as v3 from '../boot-policy-v3.helper';
+import * as controlDocument from '../release-authority-control-document.helper';
 import * as ownerReceipt from '../owner-receipt.helper';
 import * as identity from '../build-artifact-identity.helper';
 import * as manifest from '../manifest-admission.helper';
@@ -78,6 +80,7 @@ interface Core {
     policy: BootPolicy;
     policyDigest: string;
     targetKey: string;
+    school(tenant: string, school: string): Record<string, string>;
   };
 }
 
@@ -114,6 +117,8 @@ export interface GeneratedPractice {
   baseline_bytes: string;
   proof: PrePrincipalResponseProof;
   sign(body: ProfileManifestBody): string;
+  school(tenant: string, school: string): Record<string, string>;
+  initial_files: string[];
 }
 
 export function generatePractice(
@@ -133,6 +138,7 @@ console.log(fixtureArtifact({}).root);`,
     { encoding: 'utf8' },
   );
   if (fixture.status !== 0) throw new Error(fixture.stderr);
+  ownResponseArtifact(fixture.stdout.trim());
   const dir = join(mkdtempSync(join(tmpdir(), 'bp-practice-gen-')), 'root');
   const built = loadCore().buildPracticeRoot(
     {
@@ -156,6 +162,7 @@ console.log(fixtureArtifact({}).root);`,
       verifier,
       v2,
       v3,
+      controlDocument,
       ownerReceipt,
       receipt,
       probe,
@@ -171,6 +178,10 @@ console.log(fixtureArtifact({}).root);`,
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   for (const [name, content] of Object.entries(built.files))
     writeFileSync(join(dir, name), content, { mode: 0o444 });
+  if (contractSet) {
+    for (const [name, content] of Object.entries(built.school(TENANT, SCHOOL)))
+      writeFileSync(join(dir, name), content, { mode: 0o444 });
+  }
   const owner = asSigner(built.keys.owner);
   const file = (name: string) => join(dir, name);
   const practiceEnv = Object.fromEntries(
@@ -222,5 +233,7 @@ console.log(fixtureArtifact({}).root);`,
     baseline_bytes: built.baseline.bytes,
     proof: built.baseline.proof,
     sign: (body) => signEnvelope(body, [owner]),
+    school: (tenant, school) => built.school(tenant, school),
+    initial_files: Object.keys(built.files),
   };
 }

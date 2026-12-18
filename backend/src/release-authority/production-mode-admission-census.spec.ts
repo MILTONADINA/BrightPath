@@ -10,9 +10,9 @@
  * Mutation: PRODUCTION_CENSUS_MUTATE=1 runs the SAME comparison after changing
  * one first-release entry's class in memory; no catalogue source is edited.
  */
+import { mkdtempSync } from '../../test/temp-root';
 import {
   chmodSync,
-  mkdtempSync,
   readFileSync,
   readdirSync,
   rmdirSync,
@@ -237,10 +237,14 @@ const fakeStore = {
     selectionAssignment(TENANT_SCOPE),
   ],
 };
-function allOperationsProfile(scope: TaggedProfileScope): SelectableManifest {
-  const ids = RELEASE_CATALOGUE_ENTRIES.map((entry) =>
-    executionOperationId(entry.binding),
+function allOperationsProfile(
+  scope: TaggedProfileScope,
+  omitted?: string,
+): SelectableManifest {
+  const enabled = RELEASE_CATALOGUE_ENTRIES.filter(
+    (entry) => entry.catalogue_operation_id !== omitted,
   );
+  const ids = enabled.map((entry) => executionOperationId(entry.binding));
   const byId = new Map(
     RELEASE_CATALOGUE_ENTRIES.map((entry) => [
       entry.catalogue_operation_id,
@@ -250,7 +254,7 @@ function allOperationsProfile(scope: TaggedProfileScope): SelectableManifest {
   const body = testProfileBody(ARTIFACT_DIGEST, {
     enabled_operations: ids,
     dependencies: Object.fromEntries(
-      RELEASE_CATALOGUE_ENTRIES.map((entry) => [
+      enabled.map((entry) => [
         executionOperationId(entry.binding),
         entry.dependencies.map((id) => {
           const translated = byId.get(id);
@@ -487,6 +491,20 @@ function classify(
       classification: 'DESIGNED' as const,
       citation: CONTROL_PLANE_CLAUSE,
       refusal_site: CONTROL_PLANE_SITE,
+    };
+  // Amendment 7 §Closed policy version: only verified v4 names this bound
+  // control. This fixture's v1 policy cannot admit it through a user profile.
+  if (
+    reason === 'NOT_ENABLED' &&
+    entry.catalogue_operation_id === 'release.authority.change_cohort' &&
+    entry.binding === 'POST /api/v1/release-authority/cohorts/changes'
+  )
+    return {
+      classification: 'DESIGNED' as const,
+      citation:
+        'docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md:21-28 (Closed policy version); :23-25 (operation-bound PLATFORM_RELEASE_CONTROL and LIVE_RELEASE_OWNER prerequisite)',
+      refusal_site:
+        'backend/src/release-authority/release-authority-decision.helper.ts:84-92',
     };
   if (channel === 'BEARER')
     return {
@@ -728,6 +746,44 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
     process.env = savedEnv;
     for (const name of readdirSync(dir)) unlinkSync(join(dir, name));
     rmdirSync(dir);
+  });
+
+  it('academic.year.create requires its own signed profile contract and refuses its removal', async () => {
+    if (!app) throw new Error('Nest application did not initialize');
+    const entry = entries.find(
+      (candidate) =>
+        candidate.catalogue_operation_id === 'academic.year.create',
+    );
+    if (!entry) throw new Error('academic.year.create missing');
+    expect(entry.scope_kind).toBe('TENANT_SCHOOL');
+    current = { entry, channel: 'BFF_SESSION', principal: 'SCHOOL_LEAF' };
+    const saved = manifests;
+    const send = () =>
+      request(app!.getHttpServer())
+        .post('/api/v1/academic/calendar-years')
+        .set('Cookie', 'bp_session=test-session-1')
+        .send({});
+    try {
+      reached = false;
+      expect((await send()).status).toBe(201);
+      expect(reached).toBe(true);
+      manifests = [
+        allOperationsProfile(SCHOOL_SCOPE, 'academic.year.create'),
+        allOperationsProfile(TENANT_SCOPE, 'academic.year.create'),
+        allOperationsProfile(
+          { kind: 'PUBLICATION', publication_id: TARGET_KEY },
+          'academic.year.create',
+        ),
+      ];
+      reached = false;
+      expect((await send()).status).toBe(503);
+      expect(reached).toBe(false);
+      console.log(
+        'YEAR_PROFILE academic.year.create enabled=201 omitted=503 domain_on_omission=false scope=TENANT_SCHOOL',
+      );
+    } finally {
+      manifests = saved;
+    }
   });
 
   it('executes every catalogue entry/channel and matches the classified committed matrix', async () => {

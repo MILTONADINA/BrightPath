@@ -49,7 +49,18 @@ export function passthroughAuthority(
         if (typeof handler !== 'function') continue;
         for (const binding of handlerBindings(controller.metatype, handler)) {
           const op = `backend:${binding}`;
-          if (definitions.has(handler)) continue;
+          // Explicit synthetic response-ownership mode replaces even installed
+          // BFF definitions. Real auth/profile tests never enable this mode.
+          if (
+            definitions.has(handler) &&
+            !RELEASE_CATALOGUE_ENTRIES.some(
+              (entry) =>
+                entry.binding === binding &&
+                entry.operation_class === 'AUTHENTICATION_BFF' &&
+                entry.scope_kind === 'TENANT_SCHOOL',
+            )
+          )
+            continue;
           enabled.push(op);
           definitions.set(handler, {
             operation_id: op,

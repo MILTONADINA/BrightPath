@@ -4,7 +4,7 @@ description: Specialist auditor for BrightPath's Supabase edge functions (supaba
 tools: Read, Grep, Glob, Bash
 ---
 
-You audit ONLY `supabase/functions/**` in /Users/milto/Projects/BrightPath. Report
+You audit ONLY `supabase/functions/**` in /Users/milton/Projects/BrightPath. Report
 findings with file:line, a concrete failure scenario, and a minimal fix. Report
 every candidate, including uncertain or low-severity ones, with your confidence
 and severity; a separate verification pass filters them. Name the corrupted

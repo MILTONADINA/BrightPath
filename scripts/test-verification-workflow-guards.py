@@ -234,7 +234,9 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     # INV-VERIFY-057: exact Deno 2.9.0 in both jobs, locked least-privilege
     # wrapper for all Edge executions, and the wrapper's hostile proof suite.
     # The full-suite exit/ignored/test-floor checks remain unchanged.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "a7a1e93f83f12329c8b7be7c19673856f0a0849053461e277ddb4b344a8d67fc",
+    # INV-SEC-087: Chromium provisioning now uses the privilege-aware helper;
+    # no routing, triggers, test floors or failure propagation changed.
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "60a0ef4b493391ea65f1a821c18a2ac861b025a3684007eaede8931b12a5637e",
     # Re-pinned 2026-11-06 after review of 65099b164, ad4121a18, 551fd54ac and
     # cb02fe3ec (INV-VERIFY-079): adds the fail-closed summary proof step and
     # parses the Deno counts with awk; the exit, ignored>0 and floor checks are unchanged.

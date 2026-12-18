@@ -596,12 +596,12 @@ async function enrolTotp(session, password) {
   return secret;
 }
 
-async function elevate(session, purpose, password) {
+async function elevate(session, purpose, password, binding = {}) {
   const step = await nextStep(session.lastStep);
   session.lastStep = step;
   const res = await session.request('POST', '/api/v1/auth/web-session/elevate', {
     headers: session.write(),
-    body: { purpose, password, factor_ref: session.factorRef, code: totp(session.key, step) },
+    body: { purpose, password, factor_ref: session.factorRef, code: totp(session.key, step), ...binding },
   });
   expectStatus(res, 200, `elevate ${purpose}`);
 }
@@ -961,6 +961,7 @@ async function inviteAdministrator(operator, email, prefix, container) {
   const password = `${prefix}-${randomBytes(18).toString('base64url')}!9a`;
   await firstSchoolOnboarding({
     operator, request, signIn, portalOrigin: ORIGIN, tenantId: TENANT_ID,
+    elevate: (purpose, bound_operation, binding) => elevate(operator, purpose, operatorPassword, { bound_operation, ...binding }),
     schoolId: SCHOOL_ID, email, password, sameOrigin,
     issueIntentId: randomUUID(), setupIntentId: randomUUID(),
   });
@@ -1044,10 +1045,9 @@ const admin = await signIn(adminEmail, adminPassword);
 
 // 2. The operator's factor: the administrator invitation requires an aal2 operator with a recent step-up.
 const operatorSecret = await enrolTotp(operator, operatorPassword);
-await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword);
 
 // 3. Invitation, setup ceremony and acceptance: the only way the step-up account and the independent grade approver
-//    come into existence (one PLATFORM_ROLE_GRANT elevation covers both invitations).
+//    come into existence (each invitation consumes its own operation-bound step-up).
 const stepupPassword = await inviteAdministrator(operator, STEPUP_EMAIL, 'Stepup', container);
 log('the step-up principal was invited, set its password through the setup ceremony and holds a live school_administrator grant');
 const approverPassword = await inviteAdministrator(operator, GRADE_APPROVER_EMAIL, 'Approver', container);

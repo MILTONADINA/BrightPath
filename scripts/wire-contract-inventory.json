@@ -6,7 +6,7 @@
     "mappedFields": 34,
     "mappings": 37,
     "unmapped": 450,
-    "handlersWithResponseDto": 845
+    "handlersWithResponseDto": 847
   },
   "mapped": [
     {
@@ -120,7 +120,7 @@
       "property": "price_amount",
       "dtoFile": "backend/src/tenancy-lifecycle/dto/activation-offers.dto.ts",
       "projected": true,
-      "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:74",
+      "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:72",
       "decimalScale": 2
     },
     {
@@ -131,7 +131,7 @@
       "property": "tax_rate",
       "dtoFile": "backend/src/tenancy-lifecycle/dto/activation-offers.dto.ts",
       "projected": true,
-      "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:74",
+      "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:72",
       "decimalScale": 4
     },
     {

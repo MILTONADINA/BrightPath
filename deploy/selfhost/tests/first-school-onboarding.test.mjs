@@ -20,6 +20,7 @@ function fixture() {
     portalOrigin: origin, tenantId: 'tenant-1', schoolId: 'school-1', email: 'invitee@example.invalid',
     password: 'test-password-1', issueIntentId: 'issue-1', setupIntentId: 'setup-1',
     sameOrigin: { Origin: origin },
+    elevate: async () => {},
     operator: { write: () => ({ Cookie: 'test-operator-cookie-1', 'x-bp-csrf': 'test-csrf-2' }),
       request: async (method, path, options) => { calls.push([method, path, options]); return invitation(); } },
     request: async (method, path, options) => {

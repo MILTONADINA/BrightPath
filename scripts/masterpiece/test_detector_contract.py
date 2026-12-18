@@ -12,7 +12,7 @@ EVERY TEST HERE IS HERMETIC AND NOTHING SKIPS:
   * a synthetic OAuth blob shaped like the measured one whose token fields are
     the literal REDACTED-NOT-A-TOKEN - no real credential byte is read, written
     or required;
-  * tempdir authentication homes, never /Users/milto;
+  * tempdir authentication homes, never /Users/milton;
   * Codex AND Claude contracts BUILT IN-TEST from fake CLIs, never read from
     a machine-local path.
 There is no skipUnless, no skipIf and no environment-gated test: a gate that
@@ -377,8 +377,8 @@ class DetectorClaudeCredentialTests(unittest.TestCase):
     def binding(self, **changes):
         value = {
             "mode": "CLAUDE_OAUTH_KEYCHAIN",
-            "source_home": "/Users/milto",
-            "source_codex_home": "/Users/milto",
+            "source_home": "/Users/milton",
+            "source_codex_home": "/Users/milton",
             "auth_json": None,
             "keychain": {
                 **control.DETECTOR_KEYCHAIN_POLICY,
@@ -453,8 +453,8 @@ class DetectorClaudeCredentialTests(unittest.TestCase):
 
     def test_detector_retained_codex_auth_binding_still_validates(self):
         retained = {
-            "mode": "OPENAI_API_KEY", "source_home": "/Users/milto",
-            "source_codex_home": "/Users/milto/.codex", "auth_json": None,
+            "mode": "OPENAI_API_KEY", "source_home": "/Users/milton",
+            "source_codex_home": "/Users/milton/.codex", "auth_json": None,
         }
         self.assertEqual(self.validate(retained)["mode"], "OPENAI_API_KEY")
 
@@ -900,7 +900,7 @@ class HermeticDetectorFixture(unittest.TestCase):
     def setUp(self):
         super().setUp()
         self.base = Path(tempfile.mkdtemp(prefix="bp-hermetic-detector-")).resolve()
-        self.addCleanup(shutil.rmtree, self.base, True)
+        self.addCleanup(shutil.rmtree, self.base)
         self.home = (self.base / "auth-home").resolve()
         self.claude_home = (self.base / "claude-home").resolve()
         self.home.mkdir()
@@ -1062,6 +1062,90 @@ class DetectorKeychainProbeTests(HermeticDetectorFixture):
                 self.home, self.claude_home,
                 openai_api_key="sk" + "-should-never-be-accepted", oauth_keychain=True,
                 security_executable=self.security_shim())
+
+
+class DetectorSealedProcessCleanupTests(HermeticDetectorFixture):
+    """INV-VERIFY-173: sealed credentials have a bounded lifetime."""
+
+    def process(self):
+        executable, _home, contract = self.codex_contract()
+        origin = control.RetainedFileCapture(executable, "cleanup fixture")
+        self.addCleanup(origin.close)
+        process = control.SealedDetectorProcess(
+            origin, contract["authentication"], {}, label="cleanup fixture")
+        # Even a failing regression must remove only the roots it created.
+        self.addCleanup(self.remove_fixture, process)
+        return process
+
+    def remove_fixture(self, process):
+        if process.root is not None and process.root.exists():
+            for directory, _children, _files in os.walk(process.root):
+                os.chmod(directory, 0o700)
+            shutil.rmtree(process.root)
+
+    def test_normal_exit_removes_root_and_auth_copy(self):
+        process = self.process()
+        with process:
+            auth = process.root / "codex-home" / "auth.json"
+            self.assertTrue(auth.exists())
+        self.assertFalse(auth.exists(), "sealed auth.json copy survived cleanup")
+        self.assertFalse(process.root.exists(), "sealed process root survived cleanup")
+
+    def test_body_exception_removes_root_and_auth_copy(self):
+        process = self.process()
+        with self.assertRaisesRegex(ValueError, "body failure"):
+            with process:
+                auth = process.root / "codex-home" / "auth.json"
+                raise ValueError("body failure")
+        self.assertFalse(auth.exists(), "sealed auth.json copy survived cleanup")
+        self.assertFalse(process.root.exists(), "sealed process root survived cleanup")
+
+    def test_removal_failure_is_clear_and_chains_body_exception(self):
+        for body_failure in (False, True):
+            with self.subTest(body_failure=body_failure):
+                process = self.process()
+                with mock.patch.object(control.shutil, "rmtree", side_effect=OSError("remove refused")):
+                    with self.assertRaisesRegex(control.ContractError, "sealed detector cleanup failed") as raised:
+                        with process:
+                            if body_failure:
+                                raise ValueError("body failure")
+                self.assertIn("remove refused", str(raised.exception))
+                if body_failure:
+                    self.assertIsInstance(raised.exception.__cause__, ValueError)
+                else:
+                    self.assertIsInstance(raised.exception.__cause__, OSError)
+                self.remove_fixture(process)
+                # codex_contract can be reused in this subtest loop.
+                shutil.rmtree(self.base / "codex-home")
+
+    def test_cleanup_never_changes_or_removes_a_symlink_target(self):
+        outside = self.base / "outside"
+        outside.mkdir(mode=0o500)
+        marker = outside / "marker"
+        outside.chmod(0o700)
+        marker.write_text("preserve me")
+        outside.chmod(0o500)
+        self.addCleanup(outside.chmod, 0o700)
+        process = self.process()
+        with process:
+            (process.root / "linked-directory").symlink_to(outside, target_is_directory=True)
+            (process.root / "linked-file").symlink_to(marker)
+            nested = process.root / "cwd" / "nested"
+            nested.mkdir()
+            (nested / "owned").write_text("remove me")
+            nested.chmod(0o500)
+        self.assertFalse(process.root.exists())
+        self.assertEqual(marker.read_text(), "preserve me")
+        self.assertEqual(outside.stat().st_mode & 0o777, 0o500)
+
+    def test_partial_enter_failure_removes_the_auth_copy(self):
+        process = self.process()
+        with mock.patch.object(control, "RetainedTreeCapture", side_effect=ValueError("capture failed")):
+            with self.assertRaisesRegex(ValueError, "capture failed"):
+                with process:
+                    self.fail("partial enter unexpectedly succeeded")
+        self.assertFalse(process.root.exists())
+        self.assertFalse((process.root / "codex-home" / "auth.json").exists())
 
 
 class DetectorSealedProcessBindingTests(unittest.TestCase):
@@ -1736,7 +1820,7 @@ class DetectorProviderProfileCandidateTests(unittest.TestCase):
         self.home = self.root / "home"
         self.home.mkdir()
         auth = {"mode": "CLAUDE_OAUTH_KEYCHAIN", "home": str(self.home),
-                "user": "milto", "config_dir": None}
+                "user": "milton", "config_dir": None}
         self.profile = {
             "schema_version": 3,
             "kind": profiles.PROFILE_KIND,
@@ -1928,7 +2012,7 @@ class DetectorDynamicExecutionContractTests(HermeticDetectorFixture):
         from scripts.masterpiece import detector_profiles as profiles
         self.profiles = profiles
         auth = {"mode": "CLAUDE_OAUTH_KEYCHAIN", "home": str(self.home),
-                "user": "milto", "config_dir": None}
+                "user": "milton", "config_dir": None}
         self.profile = {
             "schema_version": 3, "kind": profiles.PROFILE_KIND,
             "provider": "ANTHROPIC_CLAUDE_CODE",

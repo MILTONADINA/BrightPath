@@ -36,7 +36,7 @@ abstract class ControlIntentResponseDto
   /// Audit to_state of the intent: an activation state, or ADMITTED for an admission intent.
   @BuiltValueField(wireName: r'state')
   ControlIntentResponseDtoStateEnum get state;
-  // enum stateEnum {  DISABLED,  STAGED,  ENABLED,  SUSPENDED,  REVOKED,  EXPIRED,  SUPERSEDED,  ADMITTED,  };
+  // enum stateEnum {  DISABLED,  STAGED,  ENABLED,  SUSPENDED,  REVOKED,  EXPIRED,  SUPERSEDED,  ADMITTED,  COHORT_CHANGED,  };
 
   ControlIntentResponseDto._();
 
@@ -227,6 +227,11 @@ class ControlIntentResponseDtoStateEnum extends EnumClass {
   @BuiltValueEnumConst(wireName: r'ADMITTED')
   static const ControlIntentResponseDtoStateEnum ADMITTED =
       _$controlIntentResponseDtoStateEnum_ADMITTED;
+
+  /// Audit to_state of the intent: an activation state, or ADMITTED for an admission intent.
+  @BuiltValueEnumConst(wireName: r'COHORT_CHANGED')
+  static const ControlIntentResponseDtoStateEnum COHORT_CHANGED =
+      _$controlIntentResponseDtoStateEnum_COHORT_CHANGED;
 
   static Serializer<ControlIntentResponseDtoStateEnum> get serializer =>
       _$controlIntentResponseDtoStateEnumSerializer;

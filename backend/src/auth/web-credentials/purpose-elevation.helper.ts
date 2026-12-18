@@ -11,12 +11,14 @@ import {
   RELEASE_CONTROL_ELEVATION_PURPOSE,
   purposeScopeMatches,
   type ElevationPurpose,
+  type ReleaseControlBinding,
 } from './session-elevation.policy';
 import type { SessionElevationStore } from './session-elevation.store';
 
 export interface PurposeElevationDeps {
   readonly bindings: Pick<MfaBindingStore, 'active'>;
   readonly elevations: Pick<SessionElevationStore, 'decide'>;
+  readonly consumeInvitation?: SessionElevationStore['consumeInvitation'];
   /**
    * INV-AUTHZ-044: re-read at USE time for a platform purpose. True only while
    * the principal still holds a live platform-operator grant (and live
@@ -85,6 +87,39 @@ export class PurposeElevationVerifier {
         this.now(),
       );
       if (decision.elevated) return true;
+    }
+    return false;
+  }
+
+  /** INV-SEC-268: exact binding, never a purpose-only grant; spend before effects. */
+  async consumeInvitation(
+    ctx: CeremonyContext,
+    binding: ReleaseControlBinding,
+  ): Promise<boolean> {
+    if (
+      ctx.tenantId !== null ||
+      !(await this.deps.platformOperator?.(ctx.userId, this.now()))
+    )
+      return false;
+    for (const factor of await this.deps.bindings.active(ctx.userId)) {
+      if (
+        await this.deps.consumeInvitation?.(
+          {
+            tenantId: null,
+            userId: ctx.userId,
+            sessionId: ctx.sessionId,
+            sessionGeneration: ctx.generation,
+            purpose: 'PLATFORM_ROLE_GRANT',
+            currentFactor: {
+              id: factor.providerFactorId,
+              version: factor.factorVersion,
+            },
+          },
+          binding,
+          this.now(),
+        )
+      )
+        return true;
     }
     return false;
   }

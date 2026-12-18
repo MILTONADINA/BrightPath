@@ -5,12 +5,14 @@
 //   the administrator accepts that invitation                          -> 200 and grants school_administrator
 //   POST /api/v1/identity/invitations                                  -> 201 (admin, ROLE_GRANT step-up)
 //   the ACCOUNT_SETUP link reaches the local Mailpit sink              -> single-use invitation token read
-//   POST /api/v1/auth/web-session/setup/complete                       -> 200, the invited subject is created
+//   POST /api/v1/auth/web-session/setup/complete                       -> 200, the invited subject is created,
+//                                                                        the invitation consumed and the grant
+//                                                                        written by the server itself
 //   POST /api/v1/auth/web-session/login (new password)                 -> 200 + __Host-bp_session cookie
-//   POST /api/v1/identity/invitations/accept (cookie)                  -> 200 with the grant
-//   GET  /api/v1/auth/roles                                            -> contains the invited role
-//   the spent setup link and the spent invitation are refused          -> 400 AUTH.CEREMONY.LINK_INVALID
-//                                                                        409 IDENTITY.INVITATION.REFUSED
+//   GET  /api/v1/auth/roles                                            -> contains the invited role (no accept call)
+//   POST /api/v1/identity/invitations/accept (same subject, cookie)    -> 409 IDENTITY.INVITATION.REFUSED
+//   the setup link replayed by its own subject, other password         -> 200, same body, nothing changed
+//   the setup link under another address                               -> 400 AUTH.CEREMONY.LINK_INVALID
 // A second test proves the identity-opaque no-op: an invitation for an address that already has an
 // account sets nothing, answers the same 200 body, and the existing password still signs in.
 //
@@ -31,6 +33,7 @@ import https from 'node:https';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { invitationElevationBinding } from '../seed/first-school-onboarding.mjs';
 import { webSessionClient } from '../seed/web-session-client.mjs';
 
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -304,7 +307,9 @@ async function signInWithMfa(email, password) {
 }
 
 /** Purpose-bound step-up: current password plus a fresh TOTP code on the active factor. */
-async function elevate(session, purpose, password) {
+// binding: { bound_operation, idempotency_key, evidence_digest } for an
+// operation-bound step-up (INV-SEC-268); empty for a purpose-only step-up.
+async function elevate(session, purpose, password, binding = {}) {
   assert.ok(session.factorRef && session.key, 'the account has no activated factor to step up with');
   // A TOTP code is accepted once per 30 s step (replay protection), so a step-up
   // waits for a step after the last code this factor spent.
@@ -312,7 +317,7 @@ async function elevate(session, purpose, password) {
   lastStepByKey.set(session.key, step);
   const res = await session.request('POST', '/api/v1/auth/web-session/elevate', {
     headers: session.write(),
-    body: { purpose, password, factor_ref: session.factorRef, code: totp(session.key, step) },
+    body: { purpose, password, factor_ref: session.factorRef, code: totp(session.key, step), ...binding },
   });
   assert.equal(res.status, 200, `elevate ${purpose} returned ${res.status} ${errorCode(res) ?? ''}`);
   return res.json?.data;
@@ -376,7 +381,7 @@ let freshSetupEnvelope = null;
 // The administrator's session, reused by the second test (its factor is live).
 let adminSession = null;
 
-test('invitation acceptance: operator grants the admin, admin invites a teacher, the invitee sets a password, signs in and accepts', async (t) => {
+test('invitation acceptance: operator grants the admin, admin invites a teacher, the invitee sets a password and the setup grants the role', async (t) => {
   assert.ok(operatorEmail && operatorPassword, 'credentials for OPERATOR are missing from the seed file');
   assert.ok(adminEmail && adminPassword, 'credentials for ADMIN are missing from the seed file');
 
@@ -387,16 +392,18 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
   // 2. The platform operator invites the first administrator of that leaf (OWNER-INVITE-001:
   //    the operator invites the bootstrap administrator; TOTP step-up for a role-grant change).
   const operator = await signInWithMfa(operatorEmail, operatorPassword);
-  await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword);
+  //    INV-SEC-268: the step-up is bound to this one invitation body; the server refuses an unbound one.
+  const adminInviteBody = { intent_id: randomUUID(), leaf_school_id: leafSchoolId, contact_email: adminEmail };
+  await elevate(operator, 'PLATFORM_ROLE_GRANT', operatorPassword, {
+    bound_operation: 'identity.platform_administrator.invitation_issue',
+    ...invitationElevationBinding(tenantId, adminInviteBody),
+  });
   // Delivery completes before the 201, so the sink is cleared before issuing.
   await clearMail();
   const adminInvite = await operator.request(
     'POST',
     `/api/v1/platform/tenants/${tenantId}/administrator-invitations`,
-    {
-      headers: operator.write(),
-      body: { intent_id: randomUUID(), leaf_school_id: leafSchoolId, contact_email: adminEmail },
-    },
+    { headers: operator.write(), body: adminInviteBody },
   );
   assert.equal(adminInvite.status, 201, `admin invitation returned ${adminInvite.status} ${errorCode(adminInvite) ?? ''}`);
 
@@ -435,31 +442,47 @@ test('invitation acceptance: operator grants the admin, admin invites a teacher,
   assert.equal(setup.json?.data?.message, LINK_COMPLETED);
   freshSetupEnvelope = envelope(setup);
 
-  // 6. The invitee signs in through the BFF and accepts; the grant is written atomically.
+  // 6. setup/complete consumed the invitation and wrote the grant itself
+  //    (backend/src/auth/web-ceremonies/first-school-invitation-setup.helper.ts, acceptIdentityInvitation
+  //    inside completeClaim). The invitee signs in through the BFF and the grant is already there,
+  //    before any accept call.
   const inviteeSession = await signInWithMfa(invitee, newPassword);
-  const accepted = await acceptInvitation(inviteeSession, token);
-  assert.equal(accepted.status, 200, `invitee acceptance returned ${accepted.status} ${errorCode(accepted) ?? ''}`);
-  const verifyAccept = await inviteeSession.request('GET', '/api/v1/auth/web-session/status', {
+  const status = await inviteeSession.request('GET', '/api/v1/auth/web-session/status', {
     headers: { ...sameOrigin, Cookie: inviteeSession.cookie },
   });
-  assert.equal(verifyAccept.status, 200, `status returned ${verifyAccept.status} for the invitee session`);
+  assert.equal(status.status, 200, `status returned ${status.status} for the invitee session`);
 
-  // 7. The invitee's roles now carry the invited role (this is what the dashboard reads).
+  // 7. The invitee's roles carry the invited role (this is what the dashboard reads).
   const roles = await rolesForSession(inviteeSession, newPassword);
   assert.equal(roles.status, 200, `roles returned ${roles.status} ${errorCode(roles) ?? ''}`);
   assert.ok(
     Array.isArray(roles.json?.data?.roles) && roles.json.data.roles.includes('teacher'),
-    'roles response does not include the invited teacher role',
+    'roles response does not include the invited teacher role written by setup',
   );
 
-  // 8. The spent link and the spent invitation are refused.
-  const replayLink = await setupLink(token, invitee, newPassword);
-  assert.equal(replayLink.status, 400, `a spent setup link answered ${replayLink.status}`);
-  assert.equal(errorCode(replayLink), LINK_INVALID_CODE);
+  // 8. The invitation is spent: an accept by the same subject is the 'replayed' refusal
+  //    (identity-invitation-accept.helper.ts acceptanceRefusalReason), the one generic 409.
   const replayAccept = await acceptInvitation(inviteeSession, token);
   assert.equal(replayAccept.status, 409, `a spent invitation answered ${replayAccept.status}`);
   assert.equal(errorCode(replayAccept), INVITATION_REFUSED_CODE);
-  t.diagnostic('invitation accepted end to end; invited role is live on the session');
+  assert.equal(replayAccept.json?.data?.grant_id, undefined, 'a refused acceptance returned a grant');
+
+  // 9. The setup link replayed by the subject that claimed it is a no-op success (same-claim
+  //    replay: no credential, grant or audit side effect), so a different password sets nothing.
+  const replayPassword = `Replayed-${randomBytes(9).toString('base64url')}!9a`;
+  const replayLink = await setupLink(token, invitee, replayPassword);
+  assert.equal(replayLink.status, 200, `a same-claim setup replay answered ${replayLink.status} ${errorCode(replayLink) ?? ''}`);
+  assert.deepEqual(envelope(replayLink), freshSetupEnvelope);
+  const replayedLogin = await request('POST', '/api/v1/auth/web-session/login', {
+    headers: sameOrigin,
+    body: { email: invitee, password: replayPassword },
+  });
+  assert.equal(replayedLogin.status, 401, `a setup replay changed the password (${replayedLogin.status})`);
+  // The same link under any other address is the generic invalid-link refusal.
+  const otherContact = await setupLink(token, `other-${randomUUID()}@example.org`, replayPassword);
+  assert.equal(otherContact.status, 400, `the spent link for another address answered ${otherContact.status}`);
+  assert.equal(errorCode(otherContact), LINK_INVALID_CODE);
+  t.diagnostic('setup granted the invited role; a repeat accept is refused; a setup replay changed nothing');
 });
 
 test('an invitation for an address that already has an account sets nothing and answers identically', async () => {

@@ -8,6 +8,7 @@
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import { nativeExecutionPermitted } from './native-execution-policy.helper';
+import { resolveBffSessionExecution } from './release-authority-bff-session-execution.helper';
 import { INSTALLED_PRE_PRINCIPAL_CATALOGUE_IDS } from '../common/release-pre-principal-ids';
 import {
   snapshotVerdict,
@@ -39,17 +40,20 @@ import {
 } from './release-authority.types';
 
 /**
- * Business HTTP, the original three pre-principal ids, dormant A5 setup and
- * the exact OWNER-INVITE-002 publication operation plus the six exact v2
+ * Business HTTP, cookie-only authentication BFF, the original three
+ * pre-principal ids, dormant A5 setup and the exact OWNER-INVITE-002
+ * publication operation plus the six exact v2
  * control-plane bindings are modelled here. None is enabled by a definition.
  * Every other public, pre-principal, callback, byte,
  * job and control-plane operation still needs its own installed adapter.
  */
 const HTTP_OPERATION_CLASSES: ReadonlySet<CatalogueEntry['operation_class']> =
-  new Set(['BUSINESS_HTTP']);
+  new Set(['BUSINESS_HTTP', 'AUTHENTICATION_BFF']);
 
 /** Catalogue scope kinds this boundary can represent without widening. */
 function scopeKindOf(entry: CatalogueEntry): TaggedProfileScope['kind'] | null {
+  // A school user's elevation remains profile-gated, not a TCB bypass.
+  if (schoolElevationEntry(entry)) return 'SCHOOL';
   switch (entry.scope_kind) {
     case 'TENANT':
       return 'TENANT';
@@ -59,6 +63,17 @@ function scopeKindOf(entry: CatalogueEntry): TaggedProfileScope['kind'] | null {
     default:
       return null;
   }
+}
+
+function schoolElevationEntry(entry: CatalogueEntry): boolean {
+  return (
+    entry.catalogue_operation_id === 'auth.bff.web_session_elevate' &&
+    entry.binding === 'POST /api/v1/auth/web-session/elevate' &&
+    entry.operation_class === 'RELEASE_CONTROL' &&
+    entry.scope_kind === 'CONTROL_PLANE' &&
+    entry.authentication_class === 'CONTROL_PLANE' &&
+    entry.control_plane?.kind === 'PREREQUISITE'
+  );
 }
 
 /**
@@ -131,6 +146,23 @@ function platformInvitationEntry(entry: CatalogueEntry): boolean {
       'identity.platform_administrator.invitation_issue' &&
     entry.binding ===
       'POST /api/v1/platform/tenants/:tenantId/administrator-invitations' &&
+    entry.operation_class === 'BUSINESS_HTTP' &&
+    entry.scope_kind === 'PUBLICATION' &&
+    entry.authentication_class === 'CONTROL_PLANE'
+  );
+}
+
+/** INV-AUTHZ-175: exact operator activation bindings, not a scope/class wildcard. */
+function platformActivationEntry(entry: CatalogueEntry): boolean {
+  return (
+    ((entry.catalogue_operation_id ===
+      'platform.tenant.subscription_activate' &&
+      entry.binding ===
+        'POST /api/v1/platform/tenants/:tenantId/subscriptions') ||
+      (entry.catalogue_operation_id ===
+        'platform.tenant.activation_offers_read' &&
+        entry.binding ===
+          'GET /api/v1/platform/tenants/:tenantId/activation-offers')) &&
     entry.operation_class === 'BUSINESS_HTTP' &&
     entry.scope_kind === 'PUBLICATION' &&
     entry.authentication_class === 'CONTROL_PLANE'
@@ -288,13 +320,15 @@ export function buildExecutionRegistry(
     const prePrincipal = PRE_PRINCIPAL_OPERATION_IDS.has(
       entry.catalogue_operation_id,
     );
-    const platformInvitation = platformInvitationEntry(entry);
+    const platformInvitation =
+      platformInvitationEntry(entry) || platformActivationEntry(entry);
     const controlPlane = isControlPlaneExecution(entry);
     if ((prePrincipal || controlPlane || platformInvitation) && !publicationKey)
       continue;
     if (
       !prePrincipal &&
       !controlPlane &&
+      !schoolElevationEntry(entry) &&
       !HTTP_OPERATION_CLASSES.has(entry.operation_class)
     )
       continue;
@@ -321,7 +355,7 @@ export function buildExecutionRegistry(
       const scopeKind = scopeKindOf(entry);
       const dependencies = translateDependencies(entry, operationIdOf);
       if (dependencies === null) continue;
-      if (platformInvitationEntry(entry)) {
+      if (platformInvitationEntry(entry) || platformActivationEntry(entry)) {
         if (publicationKey)
           definitions.set(
             handler as CompiledHandler,
@@ -360,16 +394,21 @@ export function buildExecutionRegistry(
         scope_kind: scopeKind,
         authentication: 'USER',
         dependencies,
-        resolve: (input: object) =>
-          Promise.resolve(
+        resolve: (input: object) => {
+          const resolveAttested = () =>
             resolveAttestedHttpIdentity(
               scopeKind,
               input,
               executionOperationId(entry.binding),
               controller.metatype,
               handler,
-            ),
-          ),
+            );
+          return Promise.resolve(
+            entry.operation_class === 'AUTHENTICATION_BFF'
+              ? resolveBffSessionExecution(input, resolveAttested)
+              : resolveAttested(),
+          );
+        },
       });
     }
   }

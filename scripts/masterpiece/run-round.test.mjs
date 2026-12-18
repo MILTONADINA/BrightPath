@@ -4,7 +4,7 @@
  *
  * Run: node --test --test-reporter=tap scripts/masterpiece/run-round.test.mjs
  */
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +17,15 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const fixtureRoots = new Set();
+after(() => {
+  try {
+    for (const root of fixtureRoots) rmSync(root, { recursive: true, force: true });
+    for (const root of fixtureRoots) assert.equal(existsSync(root), false, 'runner fixture root leaked');
+  } finally {
+    for (const root of fixtureRoots) rmSync(root, { recursive: true, force: true });
+  }
+});
 const REPO_ROOT = path.resolve(HERE, '..', '..');
 const RUNNER = path.join(REPO_ROOT, 'scripts', 'masterpiece', 'run-round.sh');
 const CONTROL_PLANE = path.join(REPO_ROOT, 'scripts', 'masterpiece', 'control_plane.py');
@@ -549,6 +558,7 @@ function writeCorpusTemplate(root) {
 function makeFixture({ mode = 'repeat_sweep_plus_self_review', retired = [] } = {}) {
   const tasks = 10;
   const outer = mkdtempSync(path.join(tmpdir(), 'mp-runner-'));
+  fixtureRoots.add(outer);
   const root = path.join(outer, 'repo');
   const masterpiece = path.join(root, 'scripts', 'masterpiece');
   const anglesDir = path.join(masterpiece, 'angles');

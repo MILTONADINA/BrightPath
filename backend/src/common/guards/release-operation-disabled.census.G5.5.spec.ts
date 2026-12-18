@@ -52,7 +52,9 @@ import {
 // Item 20 adds its reissue/recovery-link binding (3235); FR-016 adds
 // GET /api/v1/assets/stores/alerts (asset.alert.list, catalogued but unadmitted).
 // SEC-090/092 landing adds GET /api/v1/security/lockouts: 3236 + 1 compiled binding.
-const COMPILED_BINDINGS = 3237;
+// Amendment 7 cohort change adds one compiled binding: 3237 -> 3238.
+// Standalone academic.year.create adds POST /api/v1/academic/calendar-years: 3238 -> 3239 (measured).
+const COMPILED_BINDINGS = 3239;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -62,7 +64,12 @@ const COMPILED_BINDINGS = 3237;
 // OWNER-INVITE-002 and A5 setup add two existing bindings, still unadmitted.
 // Combined SEC-090/092 landing adds security.lockouts.read: 141 -> 142,
 // measured against the full graph; typing never grants admission.
-const TYPED_CATALOGUE_BINDINGS = 142;
+// Amendment 7 cohort route (+1), standalone academic.year.create (+1) and SEC-127's factors, enroll and
+// replace bindings (+3): 143 -> 148 (measured; the academic-year merge left this pin one low); v2/v3 still
+// refuse the cohort route.
+// First-school activation types two existing compiled bindings (platform.tenant.activation_offers_read,
+// platform.tenant.subscription_activate): 148 -> 150, compiled total unchanged (measured 2026-12-17).
+const TYPED_CATALOGUE_BINDINGS = 150;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

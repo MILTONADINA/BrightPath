@@ -9,6 +9,7 @@
  * No provider access or refresh token is ever read, stored or forwarded.
  */
 import { boundedFetch } from '@/lib/web-session/bounded-fetch';
+import { bffMfaResponse, isBffMfaRequest } from './bff-mfa-http';
 
 /** Same-origin BFF base. Deliberately NOT VITE_API_URL: the BFF must be same-origin. */
 export const WEB_SESSION_BASE = '/api/v1';
@@ -114,6 +115,7 @@ export async function webSessionResponse(
   const doFetch = boundedFetch(req.fetchImpl ?? fetch);
   let response: Response;
   try {
+    if (isBffMfaRequest(req)) return await bffMfaResponse(req, doFetch, webSessionHeaders(req));
     response = await doFetch(`${WEB_SESSION_BASE}${req.path}`, {
       method: req.method,
       credentials: 'include',

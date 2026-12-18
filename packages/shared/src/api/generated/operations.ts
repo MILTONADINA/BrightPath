@@ -410,6 +410,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic/timetable/init-data',
     tags: ['Academic Timetable'],
   },
+  AcademicYearCreateController_create: {
+    method: 'POST',
+    path: '/api/v1/academic/calendar-years',
+    tags: ['Academic versions'],
+  },
   AcademicYearsCompatController_create: {
     method: 'POST',
     path: '/api/v1/academic-years',
@@ -11976,6 +11981,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/platform/release/profiles/{profileId}/transitions',
     tags: ['Platform Release Activation'],
+  },
+  ReleaseAuthorityCohortController_changeCohort: {
+    method: 'POST',
+    path: '/api/v1/release-authority/cohorts/changes',
+    tags: ['Release Authority'],
   },
   ReleaseAuthorityControlController_admitArtifact: {
     method: 'POST',

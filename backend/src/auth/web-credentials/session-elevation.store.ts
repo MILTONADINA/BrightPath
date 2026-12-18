@@ -7,6 +7,7 @@ import {
 } from '../session-tracking.helper';
 import {
   elevationExpiry,
+  ELEVATION_WINDOW_MS,
   evaluateElevation,
   proofMethodCreatesElevation,
   releaseControlBindingRefusal,
@@ -121,8 +122,9 @@ export class SessionElevationStore {
           user_id: request.userId,
           session_id: request.sessionId,
           purpose: request.purpose,
-          // An operation-bound first-school proof satisfies no general lifecycle route.
-          ...(request.purpose === 'PLATFORM_TENANT_LIFECYCLE'
+          // Operation-bound proofs satisfy no purpose-only lifecycle or role grant.
+          ...(request.purpose === 'PLATFORM_TENANT_LIFECYCLE' ||
+          request.purpose === 'PLATFORM_ROLE_GRANT'
             ? { bound_idempotency_key: null, bound_evidence_digest: null }
             : {}),
           // A consumed release-control elevation is always revoked too
@@ -151,6 +153,41 @@ export class SessionElevationStore {
         }
       : null;
     return evaluateElevation(record, request, nowMs);
+  }
+
+  /** INV-SEC-268: atomic single-use invitation binding, before issuing effects. */
+  async consumeInvitation(
+    request: ElevationRequest,
+    binding: ReleaseControlBinding,
+    nowMs = Date.now(),
+  ): Promise<boolean> {
+    if (
+      request.tenantId !== null ||
+      request.purpose !== 'PLATFORM_ROLE_GRANT' ||
+      !request.currentFactor ||
+      releaseControlBindingRefusal(request.purpose, binding) !== null
+    )
+      return false;
+    const now = new Date(nowMs);
+    const { count } = await this.prisma.session_elevations.updateMany({
+      where: {
+        tenant_id: null,
+        user_id: request.userId,
+        session_id: request.sessionId,
+        session_generation: request.sessionGeneration,
+        purpose: request.purpose,
+        factor_id: request.currentFactor.id,
+        factor_version: request.currentFactor.version,
+        bound_idempotency_key: binding.idempotencyKey,
+        bound_evidence_digest: binding.evidenceDigest,
+        revoked_at: null,
+        consumed_at: null,
+        granted_at: { lte: now, gt: new Date(nowMs - ELEVATION_WINDOW_MS) },
+        expires_at: { gt: now },
+      },
+      data: { consumed_at: now, revoked_at: now },
+    });
+    return count === 1;
   }
 
   /** Session rotation ends every elevation of that exact session. */

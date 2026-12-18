@@ -43,6 +43,7 @@ export {
   __resetWebSessionForTests,
 } from './web-session-core';
 import { currentCsrfToken } from './web-session-core';
+import { getBffSessionClient } from '@/lib/web-session/bff-session-client';
 import { retryOnceWhenThrottled } from '../throttle-retry';
 /** Identity-opaque: the same 202 whether or not the mailbox has an account. */
 export async function requestRecovery(email: string): Promise<void> {
@@ -118,8 +119,14 @@ export const webSessionMfa = {
         webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null }),
       ),
     ),
-  enroll: (friendlyName: string, intentId = newIntentId()) =>
-    mfa<MfaEnrolment>('enroll', { factor_type: 'totp', friendly_name: friendlyName }, intentId),
+  enroll: (_friendlyName: string, intentId = newIntentId()) =>
+    webSessionRequest<{ factor_ref: string; otpauth_uri: string }>({
+      method: 'POST',
+      path: '/auth/web-session/mfa/enroll',
+      body: { intent_id: intentId },
+      csrf: currentCsrfToken(),
+      idempotencyKey: intentId,
+    }).then(({ factor_ref, otpauth_uri }): MfaEnrolment => ({ factor_id: factor_ref, otpauth_uri })),
   challenge: (factorId: string, code: string) =>
     webSessionRequest<{ status: string }>({
       method: 'POST',
@@ -129,6 +136,18 @@ export const webSessionMfa = {
     }),
   replace: (factorId: string, replacementFactorId: string, intentId = newIntentId()) =>
     mfa<{ status: string }>('replace', { factor_id: factorId, replacement_factor_id: replacementFactorId }, intentId),
+  verify: async (factorId: string, code: string, fetchImpl?: typeof fetch) => {
+    const result = await webSessionRequest<{ status: string; sessions_revoked: boolean; csrfToken?: string }>({
+      method: 'POST',
+      path: '/auth/web-session/mfa/verify',
+      body: { factor_ref: factorId, code },
+      csrf: currentCsrfToken(),
+      fetchImpl,
+    });
+    // The session client owns principal/proof adoption after handle rotation.
+    await getBffSessionClient().reconcileMfaVerification(result.sessions_revoked, result.csrfToken);
+    return { ...result, reauthentication_required: result.sessions_revoked };
+  },
   remove: (factorId: string, intentId = newIntentId()) =>
     mfa<{ status: string }>('remove', { factor_id: factorId }, intentId),
 };

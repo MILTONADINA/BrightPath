@@ -1,13 +1,5 @@
 {
   "version": 1,
   "description": "Feature 80 FR-011 / INV-SEC-067: the ONLY supply-chain exception channel. Each entry needs finding_id (GHSA, CVE or scanner id), owner, compensation and expires_at (ISO-8601). An expired or incomplete entry fails scripts/check-supply-chain-exceptions.mjs (gate [77]) and scripts/check-container-iac-scan.mjs (gate [81]); an advisory muted in package.json pnpm.auditConfig without a live entry here also fails. Container and IaC findings (FR-012 / INV-SEC-071) are scoped to one file: trivy:<ID>:<path> (e.g. trivy:DS-0002:backend/Dockerfile) or bp-iac:<RULE>:<path> (e.g. bp-iac:BP-IAC-C002:docker-compose.yml).",
-  "exceptions": [
-    {
-      "finding_id": "trivy:DS-0002:scripts/ops/runner/Dockerfile",
-      "owner": "platform-ops (local CI runner bp-local; CTO decision 2026-11-27, roadmap decision log)",
-      "reason": "Local-only image for the self-hosted GitHub Actions runner; it is built on the operator machine by scripts/ops/local-actions-runner.sh and is never deployed, pushed or published. The runner must reach the bp-ci VM's Docker socket (services: and docker steps), and the myoung34 base entrypoint registers the runner as root. Making it non-root needs a coordinated change to scripts/ops/local-actions-runner.sh (docker group GID of the mounted socket, ownership of the per-job work directory created by vm_mkdir, and the vm_sh helper that reuses this image) plus a runner restart, which cannot happen while the five required PR checks run on bp-local-1.",
-      "compensation": "Only this private repository's trusted branches reach the runner (forking and fork-PR workflows disabled, checked by branch-protection-check.yml); secret-bearing or privileged jobs never run there (INV-VERIFY-050); every job runs in a fresh ephemeral container (EPHEMERAL=1, docker run --rm); the dedicated colima VM has no host share and the supervisor refuses to run jobs if it has one. See docs/ops/LOCAL_ACTIONS_RUNNER.md 'Security model'. Follow-up: the non-root runner design in docs/evidence/gate-81-runner-exception-20261127.md.",
-      "expires_at": "2026-12-18"
-    }
-  ]
+  "exceptions": []
 }

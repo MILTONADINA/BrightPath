@@ -7,7 +7,8 @@
     "surfaceFindings: PWA manifest shortcuts/share_target and a Cache Storage writer that O-27-2 (PWA subset not claimed, no caching worker) leaves unapproved (FR-005).",
     "contractFindings: no projection records the OpenAPI digest it was generated from, packages/shared carries no generated projection, and this read-only check cannot reproduce a tree (FR-011).",
     "projectionTreeDigests: reviewed digest of each generated tree listed in .openapi-generator/FILES; a regeneration or hand edit changes it and must be re-reviewed.",
-    "SEC-090/092 landing: canonical Dart 7.20.0 regeneration adds only security.lockouts.read and its declared response models/imports. Re-measured the FILES-based digest with readProjectionIdentity after reviewing the whole generated diff and passing pinned regeneration/check; no debt entry, floor or ceiling changes."
+    "SEC-090/092 landing: canonical Dart 7.20.0 regeneration adds only security.lockouts.read and its declared response models/imports. Re-measured the FILES-based digest with readProjectionIdentity after reviewing the whole generated diff and passing pinned regeneration/check; no debt entry, floor or ceiling changes.",
+    "OPERATOR-STEPUP-BOUND-A2: canonical Dart 7.20.0 regeneration projects cohort change and the cohort/invitation elevate enum. Reviewed the generated API, models, exports and serializers; re-measured the FILES digest with readProjectionIdentity. No finding, floor or ceiling changes."
   ],
   "tailwindPaths": [
     "apps/portal/src/pages/admin/BackendHealthDashboard.tsx",
@@ -42,6 +43,6 @@
     "contract_projection_stale|dart:tree"
   ],
   "projectionTreeDigests": {
-    "dart": "sha256:46cbd7eb387ab55ff740eea089aaa138dd38a8c8f68d7b217770c6e4ac2e424f"
+    "dart": "sha256:7c2dadedc4b452681bed19ff9f8d96e578c6f473508448dab93e8132e372c271"
   }
 }

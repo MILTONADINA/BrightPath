@@ -2270,6 +2270,9 @@ echo "     vars.BP_LINUX_RUNNER; hosted exemptions are a closed, reasoned list."
 node_test_floor 'privileged runner-placement rule zero-job floor and local-runner routing' \
   scripts/privileged-runner-rule.test.mjs 42
 [ $? -ne 0 ] && fail=1
+node_test_floor 'non-root runner Chromium dependencies and workflow step class' \
+  scripts/ci/install-playwright-chromium.test.mjs 16
+[ $? -ne 0 ] && fail=1
 node_test_floor 'governance bootstrap source and required-context hostile cases' \
   scripts/check-governance-bootstrap-source.test.mjs 34
 [ $? -ne 0 ] && fail=1
@@ -2449,11 +2452,17 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/synthetic-seed.test.mjs) ;; # run by regression.sh (test_synthetic_seed_contract)
     deploy/selfhost/tests/web-session-client.test.mjs) ;; # INV-SEC-217 rotation contract, floor below
     deploy/selfhost/tests/first-school-onboarding.test.mjs) ;; # INV-AUTHZ-170 setup ceremony, floor below
+    deploy/selfhost/tests/seed-bound-invitation.test.mjs) ;; # INV-SEC-268 per-invitation wire binding, floor below
+    deploy/selfhost/tests/fixture-client-contracts.test.mjs) ;; # INV-SEC-268 server-derived bound step-up for every fixture client, floor below
+    deploy/selfhost/tests/setup-grant-contract.test.mjs) ;; # INV-AUTHZ-170 setup grants; no client expects accept success after setup, floor below
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
     deploy/selfhost/tests/backup-restore.test.mjs) ;; # P6 restore proof, disposable db container below
     deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
     deploy/selfhost/tests/image-pins.test.mjs) ;; # F02 immutable inputs and source-discovery regressions, floor below
     deploy/selfhost/tests/publication-driver.test.mjs) ;; # INV-SEC-265 served publication practice, floor below
+    deploy/selfhost/tests/practice-school.test.mjs) ;; # INV-SEC-265 post-provision SCHOOL signing, floor below
+    deploy/selfhost/tests/first-school-smoke.test.mjs) ;; # INV-VERIFY-086 first-school runbook smoke client, floor below
+    deploy/selfhost/tests/custodian-run.test.mjs) ;; # INV-SEC-266 memory-only custodian, floor below
     deploy/selfhost/tests/file-bucket-bootstrap.test.mjs) ;; # INV-STORAGE-030, floor below
     deploy/selfhost/tests/provider-edge.test.mjs) ;; # INV-SEC-146, floor below
     deploy/selfhost/tests/provider-edge-budget.test.mjs) ;; # INV-SEC-123 SEC-122, floor below
@@ -2467,6 +2476,12 @@ node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/cront
 node_test_floor 'seed and journey clients adopt session rotation (INV-SEC-217)' deploy/selfhost/tests/web-session-client.test.mjs 5
 [ $? -ne 0 ] && fail=1
 node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170)' deploy/selfhost/tests/first-school-onboarding.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'seed invitation step-up matches server (INV-SEC-268)' deploy/selfhost/tests/seed-bound-invitation.test.mjs 6
+[ $? -ne 0 ] && fail=1
+node_test_floor 'fixture/seed/proof clients send every server-derived bound step-up (INV-SEC-268)' deploy/selfhost/tests/fixture-client-contracts.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'setup/complete grants; clients assert the repeat-accept refusal (INV-AUTHZ-170)' deploy/selfhost/tests/setup-grant-contract.test.mjs 3
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host asymmetric signer and internal service-key verification (INV-SEC-104, P5)' deploy/selfhost/tests/asymmetric-jwt.test.mjs 5
 [ $? -ne 0 ] && fail=1
@@ -2483,6 +2498,12 @@ node_test_floor 'optional edge runtime profile: off by default, internal network
 node_test_floor 'self-host immutable image pins and source discovery' deploy/selfhost/tests/image-pins.test.mjs 10
 [ $? -ne 0 ] && fail=1
 node_test_floor 'served publication practice (INV-SEC-265)' deploy/selfhost/tests/publication-driver.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'post-provision SCHOOL profile signing through the practice school CLI (INV-SEC-265)' deploy/selfhost/tests/practice-school.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'first-school runbook smoke client: exact refusals, readback, no secrets (INV-VERIFY-086)' deploy/selfhost/tests/first-school-smoke.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'memory-only practice custodian (INV-SEC-266)' deploy/selfhost/tests/custodian-run.test.mjs 10
 [ $? -ne 0 ] && fail=1
 node_test_floor 'runtime package-manager exclusion (INV-SEC-264)' scripts/runtime-toolchain.test.mjs 19
 [ $? -ne 0 ] && fail=1

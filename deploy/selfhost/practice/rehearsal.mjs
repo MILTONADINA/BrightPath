@@ -4,9 +4,10 @@ import { resolve, join } from 'node:path';
 import { request as httpsRequest } from 'node:https';
 import { spawnSync } from 'node:child_process';
 import { publicationDriver } from './publication-driver.mjs';
+import { practiceFromZero } from './from-zero.mjs';
 
-const project = 'bp-job-p-92b7';
-const allowedRun = '/Users/milto/Projects/BrightPath-runtime/work/bp-job-p-92b7e80ed9-IHIora';
+const project = 'bp-job-p-c4f1';
+const allowedRun = '/Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217';
 const required = ['EMAIL', 'PASSWORD', 'SUBJECT', 'FACTOR_REF', 'TOTP_KEY'];
 export function operatorInputs(env) {
   const missing = required.filter(name => !env[`BP_PRACTICE_OPERATOR_${name}`]);
@@ -34,6 +35,17 @@ export function practiceHeaders(origin, cookie, extra = {}) {
   return { Host: origin.host, Origin: origin.origin, 'Content-Type': 'application/json',
     'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty',
     ...(cookie ? { Cookie: cookie } : {}), ...extra };
+}
+
+/** Credentials stay in memory and are supplied only on the smoke CLI's stdin. */
+export function runFirstSchoolSmoke({ origin, schemaVariantId, provisioned, session, env, spawn = spawnSync }) {
+  if (!origin || !schemaVariantId || provisioned?.organization_ids?.length !== 1 ||
+      !session?.email || !session?.password) throw new Error('FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED');
+  const smokePath = new URL('./first-school-smoke.mjs', import.meta.url);
+  const result = spawn(process.execPath, [smokePath.pathname, origin, provisioned.organization_ids[0], schemaVariantId], {
+    input: JSON.stringify({ email: session.email, password: session.password }), env, encoding: 'utf8', timeout: 120000,
+  });
+  if (result.status !== 0) throw new Error('FIRST_SCHOOL_SMOKE_REFUSED');
 }
 
 export async function main(run, action, env = process.env) {
@@ -100,39 +112,63 @@ if(kind==='manifest-identity'){const b=JSON.parse(body.document).body;out={targe
 else if(kind==='lookup')out={evidence_digest:sha256Digest(body.intent_id),idempotency_key:body.intent_id};
 else if(kind==='transition'||kind==='recover'){const t=require('./dist/release-authority/release-authority-transition.helper');const r={...body,owner_receipt:body.owner_receipt??null,anti_rollback_receipt:body.anti_rollback_receipt??null,...(kind==='recover'?{recovery:true}:{})};out={evidence_digest:t.transitionRequestDigest(r),idempotency_key:t.transitionIdempotencyKey(r)};}
 else if(kind==='provision'){const b=require('./dist/domain-persistence/tenant-provisioning-elevation.helper').provisioningBinding(body);out={evidence_digest:b.evidenceDigest,idempotency_key:b.idempotencyKey};}
+else if(kind==='change-cohort'){const c=require('./dist/release-authority/release-authority-control-document.helper');const b=JSON.parse(body.document).body;out={evidence_digest:sha256Digest(body.document),idempotency_key:c.cohortChangeIdempotencyKey(b.target_key,b.cohort_id,b.new_revision,sha256Digest(body.document))};}
 else{const {admissionIdempotencyKey}=require('./dist/release-authority/release-authority-admission-write.helper');const digest=sha256Digest(body.document);out={evidence_digest:digest,idempotency_key:admissionIdempotencyKey(kind==='admit-artifact'?'ADMIT_ARTIFACT':'ADMIT',deploymentTargetKey(JSON.parse(body.document).body.target),digest,body)};}
 process.stdout.write(JSON.stringify(out));});`;
     const result = spawnSync('docker', ['compose', '--env-file', '/dev/null', '--project-name', project, '--file', join(run, 'compose.json'), 'exec', '-T', 'backend', 'node', '-e', program], { input: JSON.stringify({ kind, body }), encoding: 'utf8', timeout: 30000 });
     if (result.status !== 0) throw new Error('PRACTICE_BINDING_COMPUTATION_FAILED');
     return JSON.parse(result.stdout);
   };
+  let schoolDirectory;
   const document = name => {
     if (!/^[a-z-]+(?:\.signed)?\.json$/.test(name)) throw new Error('PRACTICE_DOCUMENT_REFUSED');
-    return readFileSync(join(run, 'root', name), 'utf8');
+    return readFileSync(join(schoolDirectory && name.startsWith('school-') ? schoolDirectory : join(run, 'root'), name), 'utf8');
   };
   const driver = publicationDriver({ operator, elevate, bind, document, actor: account.SUBJECT });
   if (action === 'admit-artifact') await driver.admitArtifact();
   if (action === 'recover') await driver.recover(JSON.parse(readFileSync(join(run, 'recovery-transition.public.json'), 'utf8')));
-  if (['publication', 'sections-12-14'].includes(action)) await driver.publication();
-  if (['cohort', 'sections-12-14'].includes(action)) await driver.cohort();
-  if (['provision-onboard', 'sections-12-14'].includes(action)) {
+  if (action === 'publication') await driver.publication();
+  if (['cohort', 'provision-onboard', 'sections-12-14'].includes(action)) {
     const path = join(run, 'publication-provision.public.json');
     const provisionBody = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {
       owner_contact_email: `school-owner@${project}.example`, country_code: 'KE', institution_type: 'k12', institution_name: 'Practice First School', legal_ack: true, topology: 'STANDALONE', intent_id: randomUUID(),
     };
     if (!existsSync(path)) writeFileSync(path, JSON.stringify(provisionBody), { mode: 0o600, flag: 'wx' });
-    const provisioned = await driver.provision(provisionBody);
-    const school = JSON.parse(document('school-profile.signed.json')).body.scope;
-    if (school.tenant_id !== provisioned.tenant_id || school.leaf_school_id !== provisioned.organization_ids?.[0]) throw new Error('PRACTICE_PROVISION_SCOPE_MISMATCH');
-    const anonymous = client();
-    await driver.onboarding({ request: anonymous.request, signIn: (email, password) => login(client(), email, password),
-      portalOrigin: origin.origin, tenantId: provisioned.tenant_id, schoolId: provisioned.organization_ids[0],
-      email: `administrator-${randomUUID()}@${project}.example`, password: randomBytes(32).toString('base64url'), issueIntentId: randomUUID(), setupIntentId: randomUUID(),
-      sameOrigin: {},
+    const smokePath = new URL('./first-school-smoke.mjs', import.meta.url);
+    await practiceFromZero({
+      preflight: async () => { operatorInputs(env); },
+      publication: () => action === 'sections-12-14' ? driver.publication() : undefined,
+      provision: () => driver.provision(provisionBody),
+      school: async provisioned => {
+        if (!provisioned.tenant_id || provisioned.organization_ids?.length !== 1) throw new Error('PRACTICE_PROVISION_SCOPE_MISMATCH');
+        const result = spawnSync('docker', ['exec', `${project}-practice-signer`, 'node', '/gen/gen-practice-release-root.mjs',
+          'school', '--out', '/out/root', '--socket-dir', '/tmp/practice-signer', '--tenant', provisioned.tenant_id, '--school', provisioned.organization_ids[0]], { encoding: 'utf8', timeout: 10000 });
+        if (result.status !== 0) throw new Error('PRACTICE_SCHOOL_SIGNING_FAILED');
+        schoolDirectory = join(run, 'root', 'schools', provisioned.organization_ids[0]);
+      },
+      cohort: provisioned => driver.cohort(provisioned),
+      onboarding: async provisioned => {
+        const anonymous = client();
+        const email = `administrator-${randomUUID()}@${project}.example`;
+        const password = randomBytes(32).toString('base64url');
+        const result = await driver.onboarding({ request: anonymous.request, signIn: (email, password) => login(client(), email, password),
+          portalOrigin: origin.origin, tenantId: provisioned.tenant_id, schoolId: provisioned.organization_ids[0],
+          email, password, issueIntentId: randomUUID(), setupIntentId: randomUUID(), sameOrigin: {},
+        });
+        console.log('PRACTICE_ONBOARDING setup=complete administrator_sign_in=verified');
+        return { ...result, email, password };
+      },
+      smoke: existsSync(smokePath) ? async ({ provisioned, session }) => runFirstSchoolSmoke({
+        origin: origin.origin, schemaVariantId: env.BP_PRACTICE_SCHEMA_VARIANT_ID,
+        provisioned, session, env,
+      }) : undefined,
     });
-    console.log('PRACTICE_ONBOARDING setup=complete administrator_sign_in=verified');
   }
 }
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
-  main(process.argv[2] ?? '', process.argv[3]).catch(error => { console.error(error.message); process.exitCode = 1; });
+  main(process.argv[2] ?? '', process.argv[3]).catch(error => {
+    if (error.message === 'FIRST_SCHOOL_SMOKE_MISSING') console.log(error.message);
+    else console.error(error.message);
+    process.exitCode = 1;
+  });
 }

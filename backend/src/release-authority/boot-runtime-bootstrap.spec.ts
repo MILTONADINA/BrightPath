@@ -2,13 +2,8 @@
  * path, not a source census or a child-process-only proof. Throwaway practice
  * signatures and transactional in-memory delegates are unit fixtures only.
  */
-import {
-  chmodSync,
-  mkdtempSync,
-  mkdirSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdtempSync } from '../../test/temp-root';
+import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createProductionBootProbe } from './production-boot-probe.helper';

@@ -32,7 +32,18 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import test from 'node:test';
+import test, { after } from 'node:test';
+import { existsSync } from 'node:fs';
+
+const fixtureRoots = new Set();
+after(() => {
+  try {
+    for (const root of fixtureRoots) rmSync(root, { recursive: true, force: true });
+    for (const root of fixtureRoots) assert.equal(existsSync(root), false, 'portal fixture root leaked');
+  } finally {
+    for (const root of fixtureRoots) rmSync(root, { recursive: true, force: true });
+  }
+});
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -223,6 +234,7 @@ function harness(
   } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), 'portal-ratchet-'));
+  fixtureRoots.add(root);
   mkdirSync(join(root, 'scripts'), { recursive: true });
   const sourceRoot = join(root, 'apps', 'portal', 'src');
   mkdirSync(sourceRoot, { recursive: true });
@@ -337,7 +349,7 @@ function runRatchet(
   const resolvedIdentityBaseline = identityBaselineText === undefined
     ? identityBaselineForScalar(baselineText)
     : identityBaselineText;
-  const { root, stub, appListFile, e2eListFile, compiledSourceCount } = harness(
+  const { root, appListFile, e2eListFile, compiledSourceCount } = harness(
     baselineText,
     resolvedIdentityBaseline,
     {

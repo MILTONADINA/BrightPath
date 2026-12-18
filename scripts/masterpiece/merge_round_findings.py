@@ -23,7 +23,7 @@ import triage as campaign_triage
 
 
 DEFAULT_ROUND_DIR = Path(
-    "/Users/milto/.claude/projects/-Users-milto-Projects-BrightPath/r104"
+    "/Users/milton/.claude/projects/-Users-milton-Projects-BrightPath/r104"
 )
 ROUND_FILE_PATTERN = "c*.json"
 

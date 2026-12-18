@@ -616,8 +616,10 @@ role. It stores the hashed single-use invitation (72 h) and emails ONE ACCOUNT_S
 operation, carrying the invitation's own token (`/accept#t=<token>&purpose=setup`). The setup step
 (`POST /api/v1/auth/web-session/setup/complete` with the typed address) creates the invited subject on the
 provider when none exists, with the password set in the same call; when a subject already exists it sets nothing
-and answers the same body. Acceptance then binds the signed-in subject, revalidates the inviter's live ceiling,
-grants the role atomically, and the portal refreshes the session's roles before the dashboard.
+and answers the same body. For a created subject the setup step itself then runs the atomic acceptance
+(binds that subject, revalidates the inviter's live ceiling, consumes the invitation and grants the role), so
+the invitee only signs in afterwards; a later accept of the same invitation is refused (409
+IDENTITY.INVITATION.REFUSED).
 
   cd deploy/selfhost
   bash staging/gen-staging-certs.sh
@@ -638,9 +640,10 @@ grants the role atomically, and the portal refreshes the session's roles before 
 The proof chains the first-administrator path: the seeded platform operator signs in with TOTP step-up and
 invites the seeded admin as the leaf school's administrator; the admin accepts, steps up, and issues a TEACHER
 invitation for a fresh synthetic address; the invitee's setup link is read from Mailpit, the setup step creates
-the subject, the invitee signs in through the BFF and accepts, and `GET /api/v1/auth/roles` carries `teacher`.
-The spent setup link answers 400 AUTH.CEREMONY.LINK_INVALID and the spent invitation answers 409
-IDENTITY.INVITATION.REFUSED. A second test invites an address that already has an account and proves the setup
+the subject and grants the role, the invitee signs in through the BFF and `GET /api/v1/auth/roles` carries
+`teacher` before any accept call. A repeat accept answers 409 IDENTITY.INVITATION.REFUSED; the setup link replayed
+by its own subject with another password answers the same 200 body and changes nothing, and the same link under
+another address answers 400 AUTH.CEREMONY.LINK_INVALID. A second test invites an address that already has an account and proves the setup
 answer is byte-identical and that the existing password still signs in. Nothing prints an address, password,
 TOTP secret or token. Run it on a freshly seeded stack: it enrols TOTP factors and spends invitation budgets.
 

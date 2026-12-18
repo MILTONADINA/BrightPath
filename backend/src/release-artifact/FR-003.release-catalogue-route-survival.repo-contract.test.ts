@@ -114,7 +114,7 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
     expect(admitted.length).toBeGreaterThan(50);
 
     // Without the BFF switch the only admitted bindings without a route are
-    // the four BffWebSessionController routes and four ceremony routes
+    // the four BffWebSessionController routes and seven ceremony routes
     // (INV-SEC-035, absent while BFF_WEB_SESSION_ENABLED is unset; ceremonies
     // additionally need BFF_CEREMONIES_ENABLED), in the release build and in
     // the unrestricted build alike: not a family effect.
@@ -128,6 +128,9 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       'POST /api/v1/auth/web-session/elevate',
       'POST /api/v1/auth/web-session/mfa/challenge',
       'POST /api/v1/auth/web-session/mfa/verify',
+      'GET /api/v1/auth/web-session/mfa/factors',
+      'POST /api/v1/auth/web-session/mfa/enroll',
+      'POST /api/v1/auth/web-session/mfa/replace',
       'POST /api/v1/auth/web-session/setup/complete',
     ];
     expect(admitted.filter((b) => !releaseNoBff.bindings.has(b))).toEqual(
@@ -147,6 +150,9 @@ describe('Feature 13 FR-003 verification: admitted release routes survive the fa
       'ElevationCeremonyController.elevate',
       'BffMfaChallengeController.challenge',
       'WebSessionMfaCeremonyController.verify',
+      'BffMfaChallengeController.factors',
+      'WebSessionMfaCeremonyController.enroll',
+      'WebSessionMfaCeremonyController.replace',
       'RecoveryCeremonyController.completeSetup',
     ]);
     // The admitted list keeps every route in both runtimes.

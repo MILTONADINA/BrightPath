@@ -128,8 +128,8 @@ describe('ADR-007 §3 scope split: profile-scope kind is its own fact', () => {
       expect(AUTHENTICATION_CLASSES).toContain(entry.authentication_class);
   });
 
-  it('the session status read takes the stage-two scope kind TENANT, not PRE_PRINCIPAL', () => {
-    expect(byId(STATUS).scope_kind).toBe('TENANT');
+  it('the session status read takes the launch SCHOOL profile scope, not PRE_PRINCIPAL', () => {
+    expect(byId(STATUS).scope_kind).toBe('TENANT_SCHOOL');
     expect(byId(STATUS).authentication_class).toBe('USER');
   });
 

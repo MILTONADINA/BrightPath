@@ -19,17 +19,17 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import type { AcademicListPage } from './dto/academic-list-page.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { AcademicYearCreateDto } from '../academic-versions/dto/academic-year-create.dto';
+import { createAcademicYearWithIntent } from './academic-year-create-intent.helper';
 
 @Injectable()
 export class AcademicYearsService {
   constructor(private prisma: PrismaService) {}
 
   // R17-04: exactly one academic_years row per tenant may carry is_current=true.
-  // Downstream consumers select the active year via
-  // findFirst({ tenant_id, is_current: true }) with no orderBy
-  // (boarding-allocations, prefect, subject-combination,
-  // activities-participation), so a second current year makes that lookup
-  // nondeterministic. Activation is therefore made atomic: in one $transaction
+  // Downstream consumers select the active year by tenant/is_current without
+  // orderBy, so two current years make that lookup nondeterministic. In one transaction
   // we unset is_current on the tenant's other years, then write the target.
   //
   // R74-15: the $transaction is correct for the common case, but under
@@ -146,5 +146,20 @@ export class AcademicYearsService {
       where: { id, tenant_id: tenantId },
       data: { status: 'archived', is_current: false, updated_at: new Date() },
     });
+  }
+
+  createWithIntent(
+    actorId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    dto: AcademicYearCreateDto,
+  ) {
+    return createAcademicYearWithIntent(
+      this.prisma,
+      actorId,
+      tenantId,
+      scope,
+      dto,
+    );
   }
 }

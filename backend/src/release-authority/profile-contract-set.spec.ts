@@ -84,9 +84,9 @@ function fixture() {
       [...ids].map((op) => [op, 'PUBLICATION' as const]),
     ),
   };
-  const cohort: ProfileAdmissionContract = {
+  const cohort: ProfileAdmissionContractSet['contracts'][number] = {
     ...common,
-    scope: school,
+    scope: { kind: 'SCHOOL' },
     operation_scope_kinds: {
       ...publication.operation_scope_kinds,
       ...Object.fromEntries(TEST_OPS.map((op) => [op, 'SCHOOL' as const])),
@@ -164,16 +164,29 @@ it('INV-SEC-265 selects complete PUBLICATION and SCHOOL contracts for five-opera
       kind: 'SCHOOL',
       tenant_id: 'tenant-1',
     }),
-  ).toBe(f.cohort);
+  ).toEqual({ ...f.cohort, scope: school });
 });
 
-it('INV-SEC-265 refuses an absent exact scope with TAGGED_SCOPE_MISMATCH', () => {
+it('INV-SEC-265 refuses an absent PUBLICATION scope and preserves legacy exact scope', () => {
   const f = fixture();
   expect(
-    f.admit({ ...f.body, scope: { ...school, leaf_school_id: 'school-2' } }),
-  ).toEqual({ ok: false, findings: ['TAGGED_SCOPE_MISMATCH'] });
+    f.admit(
+      { ...f.pub, scope: { kind: 'PUBLICATION', publication_id: 'other' } },
+      null,
+    ),
+  ).toEqual({ ok: false, findings: ['PUBLICATION_SCOPE_NOT_TARGET_KEY'] });
+  expect(
+    selectProfileContract(f.installed, {
+      kind: 'PUBLICATION',
+      publication_id: 'other',
+    }),
+  ).toBeUndefined();
   expect(selectProfileContract(undefined, school)).toBeUndefined();
-  expect(selectProfileContract(f.cohort, school)).toBe(f.cohort);
+  const legacy = { ...f.cohort, scope: school };
+  expect(selectProfileContract(legacy, school)).toBe(legacy);
+  expect(
+    f.admit({ ...f.body, scope: { ...school, leaf_school_id: 'school-2' } }),
+  ).toMatchObject({ ok: true });
 });
 
 it.each(['binding', 'evidence'])(
@@ -226,6 +239,16 @@ it('INV-SEC-265 rejects malformed contracts and sets without changing legacy obj
     expect(isInstalledProfileContract(value)).toBe(false);
 });
 
+it('INV-SEC-265 refuses an unknown kind-only contract instead of treating it as TENANT', () => {
+  const f = fixture();
+  expect(
+    isInstalledProfileContract({
+      ...f.installed,
+      contracts: [{ ...f.cohort, scope: { kind: 'UNKNOWN' } }],
+    }),
+  ).toBe(false);
+});
+
 it('INV-SEC-265 rejects malformed evidence and dependencies before selecting a contract', () => {
   const f = fixture();
   for (const [changes, finding] of [
@@ -242,6 +265,50 @@ it('INV-SEC-265 rejects malformed evidence and dependencies before selecting a c
       ),
     ).toMatchObject({ ok: false, findings: expect.arrayContaining([finding]) });
   }
+});
+
+it('INV-SEC-265 refuses two SCHOOL contracts even when both kind-only entries are complete', () => {
+  const f = fixture();
+  expect(
+    isInstalledProfileContract({
+      ...f.installed,
+      contracts: [f.cohort, { ...f.cohort }],
+    }),
+  ).toBe(false);
+});
+
+it('INV-SEC-265 refuses SCHOOL ids in a set but keeps legacy exact-scope admission', () => {
+  const f = fixture();
+  const legacy = { ...f.cohort, scope: school };
+  expect(
+    isInstalledProfileContract({
+      ...f.installed,
+      contracts: [f.publication, legacy],
+    }),
+  ).toBe(false);
+  expect(isInstalledProfileContract(legacy)).toBe(true);
+  f.ctx.profile_contract = legacy;
+  expect(
+    f.admit({ ...f.body, scope: { ...school, leaf_school_id: 'school-2' } }),
+  ).toEqual({ ok: false, findings: ['TAGGED_SCOPE_MISMATCH'] });
+});
+
+it('INV-SEC-265 TENANT contracts also select by kind and PUBLICATION remains exact', () => {
+  const f = fixture();
+  f.installed.contracts.push({ ...f.cohort, scope: { kind: 'TENANT' } });
+  expect(isInstalledProfileContract(f.installed)).toBe(true);
+  expect(
+    selectProfileContract(f.installed, {
+      kind: 'TENANT',
+      tenant_id: 'tenant-2',
+    })?.scope,
+  ).toEqual({ kind: 'TENANT', tenant_id: 'tenant-2' });
+  expect(
+    selectProfileContract(f.installed, {
+      kind: 'PUBLICATION',
+      publication_id: 'other',
+    }),
+  ).toBeUndefined();
 });
 
 it('INV-SEC-265 retains defense-in-depth findings if an upstream shape guard is bypassed', () => {
@@ -341,7 +408,7 @@ it('INV-SEC-265 loads a pinned installed set and checks every member binding whi
     mkdirSync(dir);
     const second = {
       ...original,
-      scope: school,
+      scope: { kind: 'SCHOOL' },
       ...(binding === 'artifact'
         ? { artifact_manifest_digest: sha256Digest('other artifact') }
         : {}),

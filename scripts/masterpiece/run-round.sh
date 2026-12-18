@@ -12,7 +12,7 @@ set -uo pipefail
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 DEFAULT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd -P)
 ROOT=${MASTERPIECE_ROOT:-$DEFAULT_ROOT}
-HOME_DIR=${MASTERPIECE_ROUNDS_DIR:-/Users/milto/.claude/projects/-Users-milto-Projects-BrightPath}
+HOME_DIR=${MASTERPIECE_ROUNDS_DIR:-/Users/milton/.claude/projects/-Users-milton-Projects-BrightPath}
 CODEX_BIN=${MASTERPIECE_CODEX:-}
 CODEX_SHA256=${MASTERPIECE_CODEX_SHA256:-}
 CODEX_VERSION=${MASTERPIECE_CODEX_VERSION:-}

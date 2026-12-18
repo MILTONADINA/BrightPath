@@ -1103,7 +1103,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     client_versions: [],
     requirement_id: 'BP-RELEASE-TCB-001',
     acceptance_ids: ['BP-BLUEPRINT-0020-R03-AC-001'],
-    scope_kind: 'TENANT',
+    scope_kind: 'TENANT_SCHOOL',
     authentication_class: 'USER',
     dependencies: ['auth.bff.web_session_login'],
     data_class: 'CREDENTIAL',
@@ -1409,6 +1409,54 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     },
     semantic_digest: 'sem.v1:release.authority.recover',
   },
+  // ADR-007 Amendment 7 (draft), D-CP-8 and INV-SEC-267: v4 only.
+  {
+    catalogue_operation_id: 'release.authority.change_cohort',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/release-authority/cohorts/changes',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'verified-v4-boot-policy',
+      'bff-session-csrf',
+      'operation-bound-step-up',
+      'live-platform-grant',
+    ],
+    audit_policy: 'control-plane-admission-and-refusal-no-secrets',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same intent; never retry as a new authority decision',
+    purpose:
+      'apply a signed cohort revision with server-classified D-CP-8 authority',
+    resource_scope:
+      'server-derived platform scope; no caller-selected tenant or school',
+    duty_separation:
+      'a session is ingress accountability, never signing authority',
+    projection:
+      'operation outcome only; no credentials or tenant business data',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    control_plane: {
+      kind: 'AUTHORITY',
+      bindings: [
+        {
+          operation: 'control-plane:release-authority.change-cohort',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+      ],
+    },
+    semantic_digest: 'sem.v1:release.authority.change_cohort',
+  },
   {
     catalogue_operation_id: 'release.authority.lookup',
     operation_class: 'RELEASE_CONTROL',
@@ -1503,16 +1551,16 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   {
     catalogue_operation_id: 'auth.bff.web_session_elevate',
-    operation_class: 'RELEASE_CONTROL',
+    operation_class: 'AUTHENTICATION_BFF',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'POST /api/v1/auth/web-session/elevate',
     client_versions: [],
     requirement_id: 'BP-RELEASE-TCB-001',
     acceptance_ids: ['BP-RELEASE-AC-007'],
-    scope_kind: 'CONTROL_PLANE',
-    authentication_class: 'CONTROL_PLANE',
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
     dependencies: [],
-    data_class: 'CONTROL_PLANE',
+    data_class: 'CREDENTIAL',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
     gates: [
@@ -1568,22 +1616,32 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
           purpose: 'PLATFORM_TENANT_LIFECYCLE',
           extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
         },
+        {
+          operation: 'control-plane:release-authority.change-cohort',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'identity.platform_administrator.invitation_issue',
+          purpose: 'PLATFORM_ROLE_GRANT',
+          extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
+        },
       ],
     },
     semantic_digest: 'sem.v1:auth.bff.web_session_elevate',
   },
   {
     catalogue_operation_id: 'auth.bff.web_session_mfa_challenge',
-    operation_class: 'RELEASE_CONTROL',
+    operation_class: 'AUTHENTICATION_BFF',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'POST /api/v1/auth/web-session/mfa/challenge',
     client_versions: [],
     requirement_id: 'BP-RELEASE-TCB-001',
     acceptance_ids: ['BP-RELEASE-AC-007'],
-    scope_kind: 'CONTROL_PLANE',
-    authentication_class: 'CONTROL_PLANE',
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
     dependencies: [],
-    data_class: 'CONTROL_PLANE',
+    data_class: 'CREDENTIAL',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
     gates: [
@@ -1639,22 +1697,32 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
           purpose: 'PLATFORM_TENANT_LIFECYCLE',
           extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
         },
+        {
+          operation: 'control-plane:release-authority.change-cohort',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'identity.platform_administrator.invitation_issue',
+          purpose: 'PLATFORM_ROLE_GRANT',
+          extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
+        },
       ],
     },
     semantic_digest: 'sem.v1:auth.bff.web_session_mfa_challenge',
   },
   {
     catalogue_operation_id: 'auth.bff.web_session_mfa_verify',
-    operation_class: 'RELEASE_CONTROL',
+    operation_class: 'AUTHENTICATION_BFF',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'POST /api/v1/auth/web-session/mfa/verify',
     client_versions: [],
     requirement_id: 'BP-RELEASE-TCB-001',
     acceptance_ids: ['BP-RELEASE-AC-007'],
-    scope_kind: 'CONTROL_PLANE',
-    authentication_class: 'CONTROL_PLANE',
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
     dependencies: [],
-    data_class: 'CONTROL_PLANE',
+    data_class: 'CREDENTIAL',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
     gates: [
@@ -1710,9 +1778,108 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
           purpose: 'PLATFORM_TENANT_LIFECYCLE',
           extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
         },
+        {
+          operation: 'control-plane:release-authority.change-cohort',
+          purpose: 'PLATFORM_RELEASE_CONTROL',
+          extra_authority: 'LIVE_RELEASE_OWNER',
+        },
+        {
+          operation: 'identity.platform_administrator.invitation_issue',
+          purpose: 'PLATFORM_ROLE_GRANT',
+          extra_authority: 'FIRST_SCHOOL_AND_PROVISION_GRANT',
+        },
       ],
     },
     semantic_digest: 'sem.v1:auth.bff.web_session_mfa_verify',
+  },
+  {
+    catalogue_operation_id: 'auth.bff.web_session_mfa_factors',
+    operation_class: 'AUTHENTICATION_BFF',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/auth/web-session/mfa/factors',
+    client_versions: [],
+    requirement_id: 'BP-IDENTITY-MFA-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'CREDENTIAL',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['throttle-auth', 'bff-intake', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read of own active factor references',
+    purpose: 'list current session principal factors before MFA proof',
+    resource_scope: 'durable school relationship and caller session only',
+    duty_separation: 'read-only; no factor material',
+    projection: 'own factor references only; no provider token',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'AUTHENTICATION',
+    boot_rule: 'PRE_PRINCIPAL_THROTTLED',
+    semantic_digest: 'sem.v1:auth.bff.web_session_mfa_factors',
+  },
+  {
+    catalogue_operation_id: 'auth.bff.web_session_mfa_enroll',
+    operation_class: 'AUTHENTICATION_BFF',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/auth/web-session/mfa/enroll',
+    client_versions: [],
+    requirement_id: 'BP-IDENTITY-MFA-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'CREDENTIAL',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['throttle-auth', 'bff-session-csrf', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'resume the same session-bound enrollment intent',
+    purpose:
+      'enroll a factor for the current session principal before MFA proof',
+    resource_scope: 'durable school relationship and caller session only',
+    duty_separation: 'pending factor requires verification before activation',
+    projection:
+      'session-bound pending factor and enrollment URI; no provider token',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'AUTHENTICATION',
+    boot_rule: 'PRE_PRINCIPAL_THROTTLED',
+    semantic_digest: 'sem.v1:auth.bff.web_session_mfa_enroll',
+  },
+  {
+    catalogue_operation_id: 'auth.bff.web_session_mfa_replace',
+    operation_class: 'AUTHENTICATION_BFF',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/auth/web-session/mfa/replace',
+    client_versions: [],
+    requirement_id: 'BP-IDENTITY-MFA-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'CREDENTIAL',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'throttle-auth',
+      'bff-session-csrf',
+      'manifest-admission',
+      'operation-bound-step-up',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'resume the same session-bound replacement intent',
+    purpose: 'replace an owned factor after FACTOR_CHANGE elevation',
+    resource_scope: 'durable school relationship and caller session only',
+    duty_separation: 'replacement requires elevation and verification',
+    projection:
+      'session-bound pending factor and enrollment URI; no provider token',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'AUTHENTICATION',
+    boot_rule: 'PRE_PRINCIPAL_THROTTLED',
+    semantic_digest: 'sem.v1:auth.bff.web_session_mfa_replace',
   },
   // ------------------------------- BOOTSTRAP / release control (FR-012, FR-015)
   {
@@ -2847,6 +3014,85 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:enrolment.batch.options.read',
   },
 
+  // BP-SAAS-ACTIVATE-001: operator activation from approved written terms.
+  // Publication admission never substitutes for the live platform grant,
+  // current-session step-up, AAL2 or validation of the addressed tenant.
+  {
+    catalogue_operation_id: 'platform.tenant.subscription_activate',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-ACTIVATE-001',
+    acceptance_ids: ['BP-SAAS-ACTIVATE-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'TENANT_SUBSCRIPTION_TERMS',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      'recent-reauth',
+      'aal2',
+      'validated-tenant-leaf',
+      'manifest-admission',
+    ],
+    audit_policy: 'atomic-terms-subscription-tenant-status-and-lifecycle-fact',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'same intent replays the recorded terms; pending collection evidence reconciles only the matching tenant and effect',
+    purpose:
+      'a live platform operator activates the one subscription from approved written terms under OWNER-COMMERCIAL-001',
+    resource_scope:
+      'deployment-target publication admission; the handler validates the addressed tenant and its tenant-specific approved offer before any effect',
+    duty_separation:
+      'live saas.activate platform grant and current-session AAL2 step-up; no client-selected price, entitlement end or unapproved offer',
+    projection:
+      'recorded subscription terms and the activated subscription view, or pending_evidence with no subscription',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.tenant.subscription_activate',
+  },
+  {
+    catalogue_operation_id: 'platform.tenant.activation_offers_read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/platform/tenants/:tenantId/activation-offers',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-ACTIVATE-001',
+    acceptance_ids: ['BP-SAAS-ACTIVATE-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'TENANT_SUBSCRIPTION_TERMS',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      'recent-reauth',
+      'aal2',
+      'validated-tenant-leaf',
+      'manifest-admission',
+    ],
+    audit_policy:
+      'redacted-authorization-denial-no-offer-or-tenant-identifiers',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'repeat the bounded read after connectivity or authorization recovery',
+    purpose:
+      'provide only the approved terms the addressed tenant may activate',
+    resource_scope:
+      'deployment-target publication admission; exact server-validated tenant and eligible_tenant_id predicate, at most 100 choices',
+    duty_separation:
+      'read-only live saas.activate platform grant and current-session AAL2 step-up; offer authoring and approval are separate operations',
+    projection:
+      'approved activation offer choices and terms digests, excluding intent and request digests, plus truncation',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.tenant.activation_offers_read',
+  },
+
   // ------------- INVITATIONS AND ROLE GRANTS (FIRST_SCHOOL_PORTAL_V1 rows 10-14)
   //
   // The tenant/school rows retain their exact P2 bindings. OWNER-INVITE-002
@@ -3267,6 +3513,43 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.subject.in_force',
   },
+  // PRODUCT_SPEC §7.2.1 / feature 22 O-22-5, CTO 2026-12-15:
+  // mapping grants no profile authority; PROFILE-R2 remains an owner decision.
+  {
+    catalogue_operation_id: 'learner.onboard.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/schools/:organizationId/learner-onboarding',
+    client_versions: [],
+    requirement_id: 'BP-LEARNER-ONBOARD-001',
+    acceptance_ids: ['BP-LEARNER-ONBOARD-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'validate has no effect; replay the same commit intent_id and payload after a lost response; changed intent payload is refused',
+    purpose:
+      'validate or create one minimum-data learner record without a membership',
+    resource_scope:
+      'one school learner number at the path organizationId, covered by a live school capability grant inside the session tenant',
+    duty_separation:
+      'school administrator capability only; no membership, guardian, payer, login or imported history is created',
+    projection: 'mode, outcome, optional learner_action and learner_id only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:learner.onboard.create',
+  },
   // ------------- ACADEMIC SETUP AND ENROLMENT (FIRST_SCHOOL_PORTAL_V1 rows 15-22)
   //
   // P2 CTO decision OPEN-2 (corrected): every entry maps to exactly one row,
@@ -3292,6 +3575,47 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // manifest admits its exact operation id, and the feature-24 admission guard
   // (rows 16, 17) still refuses every locale-policy operation until its own
   // catalogue admits it.
+  {
+    catalogue_operation_id: 'academic.year.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/calendar-years',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-CALENDAR-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-CALENDAR-AC-001',
+      'BP-BLUEPRINT-0050-R01-AC-001',
+      'BP-BLUEPRINT-0173-R01-AC-001',
+      'BP-BLUEPRINT-0351-R03-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'replay the same intent and body to recover the same academic year projection',
+    purpose:
+      'create a tenant academic year at its standalone root school before drafting a calendar',
+    resource_scope:
+      'session tenant and granted leaf, which must be the active root school organization; group leaves refused',
+    duty_separation:
+      'year creation is not calendar publication and grants no broader tenant authority',
+    projection:
+      'year id, name, school-local start/end dates and current flag only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.year.create',
+  },
   {
     catalogue_operation_id: 'academic.calendar.draft',
     operation_class: 'BUSINESS_HTTP',
@@ -4326,7 +4650,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // decisions OPEN-1 and OPEN-2 as corrected 2026-11-25): a route is catalogued
   // only when its handler predicates the session tenant AND one school, and a
   // pre-principal or platform-scoped route is not TENANT_SCHOOL_RESOURCE. Every
-  // row is NOT_MAPPED (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md,
+  // row except row 50 is NOT_MAPPED (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md,
   // "Rows (views) update"):
   // - row 41 BP-STATEMENT-VIEW-001: GET /finance/statements/:studentId and
   //   GET /finance/students/:studentId/statement are role-label gated
@@ -4342,12 +4666,9 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   //   POST /audit/search/snapshots serve a tenantless platform-operator lane
   //   (PLATFORM_CONTROL_PLANE facts) on the same binding as the school lane,
   //   so one entry cannot declare TENANT_SCHOOL_RESOURCE.
-  // - rows 50 BP-LEARNER-ONBOARD-001 and 51 BP-LEARNER-ONBOARD-BATCH-001: the
-  //   routes are school-scoped. Since PR #753 both are register rows
-  //   (FULL_SCOPE_PROPOSAL_UNAPPROVED, cells PENDING), but PRODUCT_SPEC.md
-  //   states no acceptance text for either acceptance id and the two blind
-  //   classifications are not reconciled, so no entry names them yet
-  //   (delegated advisor decision 2026-11-25). No acceptance is invented.
+  // - row 50 BP-LEARNER-ONBOARD-001 is mapped above under PRODUCT_SPEC §7.2.1
+  //   and the CTO decision 2026-12-15; mapping enables nothing. Row 51
+  //   BP-LEARNER-ONBOARD-BATCH-001 remains outside this single-learner task.
   // - rows 52 BP-IDENTITY-MFA-001 and 53 BP-SESSION-ELEVATE-001: principal
   //   ceremonies on the caller's own session (BffRoute('principal')). They
   //   have no tenant or school predicate and no role holds them.

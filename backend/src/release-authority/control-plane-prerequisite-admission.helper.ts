@@ -41,6 +41,8 @@ import {
 import { ReleaseAuthorityStore } from './release-authority-store.service';
 import { releaseAuthorityUnavailable } from '../common/guards/preprincipal-unavailable.helper';
 import { controlPlaneOperation } from './control-plane-execution.helper';
+import { verifyInstalledBootPolicy } from './installed-boot-policy.helper';
+import { COHORT_CHANGE_OPERATION } from './boot-policy-v4.helper';
 
 const admittedPrerequisites = new WeakMap<object, string>();
 
@@ -67,6 +69,30 @@ export class ControlPlanePrerequisiteAdmission {
   ): Promise<boolean> {
     const control = prerequisiteRoute(operationId);
     if (!control || !operationId) return false;
+    // V4-only bound elevations must never fall through to a product profile.
+    const body: unknown = context
+      .switchToHttp()
+      .getRequest<{ body?: unknown }>().body;
+    if (
+      operationId === 'backend:POST /api/v1/auth/web-session/elevate' &&
+      isPlainObject(body) &&
+      (body.bound_operation === COHORT_CHANGE_OPERATION ||
+        body.bound_operation ===
+          'identity.platform_administrator.invitation_issue')
+    ) {
+      const installed = verifyInstalledBootPolicy(
+        this.boot.policy_bytes,
+        this.boot.anchor_digest,
+        this.boot.observation,
+      );
+      if (
+        !installed.ok ||
+        !prerequisiteBinding(body, installed.policy.schema)
+      ) {
+        await this.audit(operationId, 'BOOT_AUTHORITY_REFUSED');
+        throw releaseAuthorityUnavailable();
+      }
+    }
     if (
       operationId === 'backend:POST /api/v1/auth/web-session/elevate' &&
       !prerequisiteBinding(
@@ -192,7 +218,15 @@ export class ControlPlanePrerequisiteAdmission {
       const pending = elevating
         ? null
         : await pendingElevation(this.prisma, ctx);
-      const binding = elevating ? prerequisiteBinding(body) : pending;
+      const installed = verifyInstalledBootPolicy(
+        this.boot.policy_bytes,
+        this.boot.anchor_digest,
+        this.boot.observation,
+      );
+      if (!installed.ok) return false;
+      const binding = elevating
+        ? prerequisiteBinding(body, installed.policy.schema)
+        : pending;
       if (
         !binding ||
         !isPlainObject(body) ||
@@ -200,6 +234,18 @@ export class ControlPlanePrerequisiteAdmission {
       )
         return false;
       if (!elevating && (!pending || body.factor_ref !== pending.factorRef))
+        return false;
+      if (
+        !prerequisiteBinding(
+          {
+            bound_operation: binding.operation,
+            purpose: binding.purpose,
+            idempotency_key: binding.idempotencyKey,
+            evidence_digest: binding.evidenceDigest,
+          },
+          installed.policy.schema,
+        )
+      )
         return false;
       const now = new Date();
       const operator = await livePlatformRoleGrantRead(this.prisma, {
@@ -216,6 +262,7 @@ export class ControlPlanePrerequisiteAdmission {
       } else {
         await assertProvisioningOperator(this.prisma, ctx.userId, now);
         if (
+          binding.purpose === 'PLATFORM_TENANT_LIFECYCLE' &&
           !(await firstSchoolOrRecordedRecovery(
             this.prisma,
             ctx.userId,

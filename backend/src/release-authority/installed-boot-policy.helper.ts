@@ -1,4 +1,8 @@
 import {
+  BOOT_POLICY_V4_SCHEMA,
+  verifyBootPolicyV4,
+} from './boot-policy-v4.helper';
+import {
   verifyBootPolicy,
   type BootObservation,
 } from './boot-policy-verifier.helper';
@@ -30,6 +34,8 @@ export function verifyInstalledBootPolicy(
   ) {
     try {
       const value: unknown = JSON.parse(bytes);
+      if (isPlainObject(value) && value.schema === BOOT_POLICY_V4_SCHEMA)
+        return verifyBootPolicyV4(bytes, anchor, observed);
       if (isPlainObject(value) && value.schema === BOOT_POLICY_V3_SCHEMA)
         return verifyBootPolicyV3(bytes, anchor, observed);
       if (isPlainObject(value) && value.schema === BOOT_POLICY_V2_SCHEMA)

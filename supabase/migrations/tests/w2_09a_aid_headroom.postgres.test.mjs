@@ -3,7 +3,8 @@
 // Run: node --test supabase/migrations/tests/w2_09a_aid_headroom.postgres.test.mjs
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, readdir } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { resolve } from 'node:path';
@@ -17,6 +18,7 @@ const school = '20000000-0000-4000-8000-000000000001';
 const student = '30000000-0000-4000-8000-000000000001';
 const invoice = '40000000-0000-4000-8000-000000000001';
 let server;
+let directory;
 let config;
 let admin;
 const connections = [];
@@ -37,9 +39,7 @@ before(async () => {
     assert.equal(url.pathname, '/brightpath_aid_headroom_proof');
     config = { connectionString: providedUrl, connectionTimeoutMillis: 1000 };
   } else {
-    const parent = resolve(root, 'backend/dist');
-    await mkdir(parent, { recursive: true });
-    const directory = await mkdtemp(resolve(parent, 'temp_w2_pg_'));
+    directory = await mkdtemp(resolve(tmpdir(), 'temp_w2_pg_'));
     const env = { PATH: process.env.PATH, HOME: process.env.HOME, LC_ALL: 'C' };
     const initialized = spawnSync(
       'initdb',
@@ -126,6 +126,7 @@ after(async () => {
     await stopped;
     console.log(`OWNED_POSTGRES_STOPPED pid=${server.pid}`);
   }
+  if (directory) await rm(directory, { recursive: true, force: true });
 });
 
 beforeEach(async () => {

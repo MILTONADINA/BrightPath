@@ -103,13 +103,13 @@
     "pass_threshold": 0.7,
     "remedy_threshold": 2,
     "round_seeds": {
-      "/Users/milto/.claude/projects/-Users-milto-Projects-BrightPath/cov2": 11390333918961897172,
-      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260901-84eff-cap40c/rounds/r124": 12855856883297277033,
-      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260901-68b0-cap40c/rounds/r124": 5440369164466604197,
-      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260901-0408813f-cap40c/rounds/r124": 1745345401385557674,
-      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-0408813f-reachability-cap40c/rounds/r124": 7930395101841505749,
-      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-946cc-proactive-cap40c/rounds/r124": 12433821810577770892,
-      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-cecc-cap40c/rounds/r124": 11319929881335928265
+      "/Users/milton/.claude/projects/-Users-milton-Projects-BrightPath/cov2": 11390333918961897172,
+      "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r124-current-20260901-84eff-cap40c/rounds/r124": 12855856883297277033,
+      "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r124-current-20260901-68b0-cap40c/rounds/r124": 5440369164466604197,
+      "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r124-current-20260901-0408813f-cap40c/rounds/r124": 1745345401385557674,
+      "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r124-current-20260902-0408813f-reachability-cap40c/rounds/r124": 7930395101841505749,
+      "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r124-current-20260902-946cc-proactive-cap40c/rounds/r124": 12433821810577770892,
+      "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r124-current-20260902-cecc-cap40c/rounds/r124": 11319929881335928265
     }
   },
   "calibration_history": [
@@ -130,14 +130,14 @@
         "uncertain": 0.0
       },
       "round": "cov2",
-      "round_dir": "/Users/milto/.claude/projects/-Users-milto-Projects-BrightPath/cov2",
+      "round_dir": "/Users/milton/.claude/projects/-Users-milton-Projects-BrightPath/cov2",
       "seed": 11390333918961897172,
       "threshold": 0.7,
       "timestamp": "2026-08-16T00:00:00Z"
     },
     {
       "round": 124,
-      "round_dir": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260901-0408813f-cap40c/rounds/r124",
+      "round_dir": "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r124-current-20260901-0408813f-cap40c/rounds/r124",
       "n": 16,
       "counts": {
         "confirmed": 7,
@@ -174,7 +174,7 @@
     },
     {
       "round": 124,
-      "round_dir": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-0408813f-reachability-cap40c/rounds/r124",
+      "round_dir": "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r124-current-20260902-0408813f-reachability-cap40c/rounds/r124",
       "n": 16,
       "counts": {
         "confirmed": 8,
@@ -209,7 +209,7 @@
     },
     {
       "round": 124,
-      "round_dir": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-946cc-proactive-cap40c/rounds/r124",
+      "round_dir": "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r124-current-20260902-946cc-proactive-cap40c/rounds/r124",
       "n": 16,
       "counts": {
         "confirmed": 11,
@@ -248,7 +248,7 @@
     },
     {
       "round": 124,
-      "round_dir": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-cecc-cap40c/rounds/r124",
+      "round_dir": "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r124-current-20260902-cecc-cap40c/rounds/r124",
       "n": 16,
       "counts": {
         "confirmed": 10,
@@ -1200,7 +1200,7 @@
       "resolution_binding": {
         "item_index": 0,
         "lane_id": "L25",
-        "receipt": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r122-evidence-20260822/r122-receipt-ready/lane_L25.receipt.json",
+        "receipt": "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r122-evidence-20260822/r122-receipt-ready/lane_L25.receipt.json",
         "receipt_sha256": "b80b0490a60eaee7d3a6192feafac02396a6a6a9e09328035e78eb57139b720d",
         "source": {
           "fingerprint": "5e556b762e88b64d33d3f9fd43610bd94283d1a96f73e9e684bada43c7847c9e",
@@ -1224,7 +1224,7 @@
       "resolution_binding": {
         "item_index": 0,
         "lane_id": "L23",
-        "receipt": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r122-evidence-20260822/r122-receipt-ready/lane_L23.receipt.json",
+        "receipt": "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r122-evidence-20260822/r122-receipt-ready/lane_L23.receipt.json",
         "receipt_sha256": "81dfb4180ebf75086322ee589d05d8a73359af69a9dabbcae716ad5a745485fe",
         "source": {
           "fingerprint": "5e556b762e88b64d33d3f9fd43610bd94283d1a96f73e9e684bada43c7847c9e",
@@ -2015,7 +2015,7 @@
     "phase": "RECORD",
     "reconciliation": {
       "inputs_fingerprint": "8b6482268ac0d62fbca355f5f6ea643fc0dd601e9f9615e3dad241d1bfd91458",
-      "path": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r122-evidence-20260822/r122-reconciliation.json",
+      "path": "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r122-evidence-20260822/r122-reconciliation.json",
       "receipts_fingerprint": "2aeabcd8e2cb1249692d0283b9ab50947907cb0346a6c8b4149aa76c175ecf58",
       "sha256": "12669b531c95f99e0c7508aa3b97a3a6d8680818146c7fd48495ae07d38c4e2a",
       "source": {
@@ -2092,7 +2092,7 @@
     "owner_action": 0,
     "reconciliation": {
       "inputs_fingerprint": "8b6482268ac0d62fbca355f5f6ea643fc0dd601e9f9615e3dad241d1bfd91458",
-      "path": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r122-evidence-20260822/r122-reconciliation.json",
+      "path": "/Users/milton/.Codex/projects/-Users-milton-Projects-BrightPath/masterpiece/r122-evidence-20260822/r122-reconciliation.json",
       "receipts_fingerprint": "2aeabcd8e2cb1249692d0283b9ab50947907cb0346a6c8b4149aa76c175ecf58",
       "sha256": "12669b531c95f99e0c7508aa3b97a3a6d8680818146c7fd48495ae07d38c4e2a",
       "source": {

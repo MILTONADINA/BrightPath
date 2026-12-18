@@ -8,12 +8,17 @@
 // or prints them; an in-process caller (a test) receives them in `keys` and signs with them.
 //
 // Plain CommonJS so jest (CommonJS) and the ESM CLI both load it; the backend modules are passed in (`b`).
-const { generateKeyPairSync, randomBytes, sign } = require('node:crypto');
+const { createHash, generateKeyPairSync, randomBytes, sign } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, rmdirSync, unlinkSync, writeFileSync } = require('node:fs');
+const { mkdtempSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
+
+// A lookup step-up binds the intent id itself as its idempotency key, and the
+// server accepts only sha256:<64 hex> keys (prerequisiteBinding), so every
+// intent id the driver reads back must already have that shape.
+const readableIntent = (label) => `sha256:${createHash('sha256').update(label).digest('hex')}`;
 
 const STANDIN_LABEL =
   'PRACTICE STAND-IN for the owner profile-admission and cohort acts (OPEN-8 undecided). ' +
@@ -72,9 +77,21 @@ console.log(artifactTree(process.argv[1]));`;
   return run.stdout.trim();
 }
 
+function cleanupResponseProof(dir, originalError) {
+  try {
+    // This private mkdtemp root is owned only by this response proof.
+    rmSync(dir, { recursive: true, force: true });
+  } catch (error) {
+    throw new Error(`Response proof cleanup failed: ${error.message}`, {
+      cause: originalError ?? error,
+    });
+  }
+}
+
 function responseProof(script, root, artifactBody) {
   const dir = mkdtempSync(join(tmpdir(), 'bp-practice-proof-'));
   const file = join(dir, 'artifact-body.json');
+  let originalError;
   try {
     writeFileSync(file, JSON.stringify(artifactBody), { mode: 0o600 });
     const run = spawnSync(process.execPath, [script, resolve(root), file], {
@@ -84,9 +101,11 @@ function responseProof(script, root, artifactBody) {
     if (run.status !== 0)
       refuse(`Refusing: no response proof for this artifact: ${run.stderr.trim()}`);
     return JSON.parse(run.stdout);
+  } catch (error) {
+    originalError = error;
+    throw error;
   } finally {
-    unlinkSync(file);
-    rmdirSync(dir);
+    cleanupResponseProof(dir, originalError);
   }
 }
 
@@ -272,12 +291,13 @@ function buildPracticeRoot(args, b, output) {
   const publicationMode = args['profile-contract-set'] === 'publication-school';
   if (args['profile-contract-set'] !== undefined && !publicationMode)
     refuse('Refusing: --profile-contract-set must be publication-school');
-  if (publicationMode && !['v2', 'v3'].includes(args['boot-policy']))
-    refuse('Refusing: publication-school requires boot-policy v2 or v3');
+  if (publicationMode && !['v2', 'v3', 'v4'].includes(args['boot-policy']))
+    refuse('Refusing: publication-school requires boot-policy v2, v3 or v4');
   let { allow, enabled } = allowlist(b, args.omit);
   const publicationRequirements = [
     'auth.bff.web_session_login', 'auth.bff.web_session_refresh', 'auth.bff.web_session_logout',
     'identity.platform_administrator.invitation_issue', 'auth.bff.setup_complete',
+    // Operator step-up is a v4 bound prerequisite, never a PUBLICATION operation.
   ];
   let publicationRows = [];
   if (publicationMode) {
@@ -288,7 +308,10 @@ function buildPracticeRoot(args, b, output) {
     enabled = enabled.filter(e => !forbidden.includes(e.catalogue_operation_id) &&
       (!publicationRows.some(p => p.catalogue_operation_id === e.catalogue_operation_id)));
     enabled.push(...publicationRows);
-    allow = [...new Map([...allow, ...publicationRows].map(e => [e.catalogue_operation_id, e])).values()];
+    const schoolElevation = b.entries.find(e => e.catalogue_operation_id === 'auth.bff.web_session_elevate')
+      ?? refuse('Refusing: missing school elevation operation');
+    if (!enabled.some(e => e.catalogue_operation_id === schoolElevation.catalogue_operation_id)) enabled.push(schoolElevation);
+    allow = [...new Map([...allow, ...publicationRows, schoolElevation].map(e => [e.catalogue_operation_id, e])).values()];
   }
   const enabledIds = enabled.map((e) => `backend:${e.binding}`);
   const cohort = { cohort_id: `practice-cohort-${args.instance}`, revision: 1 };
@@ -339,7 +362,7 @@ function buildPracticeRoot(args, b, output) {
   });
   const valid = window(now - 86_400_000, now + 30 * 86_400_000);
   const base = args.version * 10;
-  const variants = {
+  const variants = publicationMode ? { good: { body: profileBody(base + 1, valid), bytes: '' } } : {
     good: (() => {
       const body = profileBody(base + 1, valid);
       return { body, bytes: envelope(b, body, [owner]) };
@@ -385,7 +408,8 @@ function buildPracticeRoot(args, b, output) {
       })()
     : null;
   const runtimeFiles = {};
-  if (['v2', 'v3'].includes(args['boot-policy'])) {
+  let schoolTemplate;
+  if (['v2', 'v3', 'v4'].includes(args['boot-policy'])) {
     if (!baseline) refuse('Refusing: v2 needs the exact-artifact response proof');
     const body = variants.good.body;
     body.predecessor_digest = b.manifest.manifestDigest(baseline.body);
@@ -453,7 +477,7 @@ function buildPracticeRoot(args, b, output) {
       };
       installedContract = {
         schema: 'brightpath.profile-admission-contract-set.v1',
-        contracts: [publicationContract, profileContract],
+        contracts: [publicationContract, { ...profileContract, scope: { kind: 'SCHOOL' } }],
       };
       runtimeFiles['publication-profile.body.json'] = JSON.stringify(publication);
       runtimeFiles['publication-profile.payload'] = b.canonical.signingPayload(publication.schema, publication).toString('utf8');
@@ -462,12 +486,12 @@ function buildPracticeRoot(args, b, output) {
         const widening = {
           schema: b.ownerReceipt.OWNER_RECEIPT_SCHEMA, action: 'WIDEN', target_key: targetKey,
           manifest_digest: b.manifest.manifestDigest(publication), from_state: from, to_state: to,
-          intent_id: `practice-publication-${act}-${args.instance}`, issued_at: valid.effective_from, expires_at: valid.effective_to,
+          intent_id: readableIntent(`practice-publication-${act}-${args.instance}`), issued_at: valid.effective_from, expires_at: valid.effective_to,
         };
         runtimeFiles[`publication-widen-${act}.signed.json`] = envelope(b, widening, [root]);
       }
     }
-    variants.good.bytes = envelope(b, body, [owner]);
+    if (!publicationMode) variants.good.bytes = envelope(b, body, [owner]);
     runtimeFiles['profile-contract.json'] = JSON.stringify(installedContract);
     runtimeFiles['baseline-contract.json'] = JSON.stringify(baseline.contract);
     policy.schema = b.v2.BOOT_POLICY_V2_SCHEMA;
@@ -475,6 +499,10 @@ function buildPracticeRoot(args, b, output) {
     if (args['boot-policy'] === 'v3') {
       policy.schema = b.v3.BOOT_POLICY_V3_SCHEMA;
       policy.control_plane_operations = [...b.v3.CONTROL_PLANE_V3_OPERATIONS];
+    }
+    if (args['boot-policy'] === 'v4') {
+      policy.schema = b.v4.BOOT_POLICY_V4_SCHEMA;
+      policy.control_plane_operations = [...b.v4.CONTROL_PLANE_V4_OPERATIONS];
     }
     policy.runtime = {
       profile_contract_digest: digest(runtimeFiles['profile-contract.json']),
@@ -492,10 +520,11 @@ function buildPracticeRoot(args, b, output) {
       manifest_digest: b.manifest.manifestDigest(body),
       from_state: 'DISABLED',
       to_state: 'STAGED',
-      intent_id: `practice-stage-${args.instance}`,
+      intent_id: readableIntent(`practice-stage-${args.instance}`),
       issued_at: valid.effective_from,
       expires_at: valid.effective_to,
     };
+    schoolTemplate = { body: structuredClone(body), widening };
     for (const [name, value, signers] of [
       ['baseline-profile', baseline.body, [owner]],
       ['school-profile', body, [owner]],
@@ -522,6 +551,7 @@ function buildPracticeRoot(args, b, output) {
         [root],
       ],
     ]) {
+      if (publicationMode && name.startsWith('school-')) continue;
       runtimeFiles[`${name}.body.json`] = JSON.stringify(value);
       runtimeFiles[`${name}.payload`] = b.canonical
         .signingPayload(value.schema, value)
@@ -545,6 +575,7 @@ function buildPracticeRoot(args, b, output) {
   const labelDigest = digest(label);
   let previous = null;
   for (const [variant, v] of Object.entries(variants)) {
+    if (publicationMode) continue;
     const profileDigest = b.manifest.manifestDigest(v.body);
     files[`profile-${variant}.json`] = v.bytes;
     files[`standin-${variant}.sql`] = standinSql({
@@ -599,6 +630,8 @@ function buildPracticeRoot(args, b, output) {
   files['practice.env'] = `${Object.entries(env)
     .map(([k, v]) => `${k}='${v}'`)
     .join('\n')}\n`;
+  const signedSchools = new Map();
+  let lastSchool;
   return {
     files,
     summary: [
@@ -615,6 +648,44 @@ function buildPracticeRoot(args, b, output) {
     policyDigest,
     target,
     targetKey,
+    // Only this closure can use this root's original in-memory signers.
+    school(tenant, school) {
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+      if (!schoolTemplate || !uuid.test(tenant) || !uuid.test(school)) refuse('PRACTICE_SCHOOL_SCOPE_INVALID');
+      const scopeId = `${tenant}|${school}`;
+      if (signedSchools.has(scopeId)) return { ...signedSchools.get(scopeId) };
+      const body = structuredClone(schoolTemplate.body);
+      if (lastSchool) {
+        body.predecessor_digest = b.manifest.manifestDigest(lastSchool);
+        body.sequence = lastSchool.sequence + 1;
+      }
+      body.scope = { kind: 'SCHOOL', tenant_id: tenant, leaf_school_id: school };
+      body.profile_manifest_id = `practice-school-${school}`;
+      body.cohort = { cohort_id: `practice-school-${school}`, revision: 1 };
+      const membership = b.canonical.canonicalJson([{ tenant_id: tenant, school_id: school }]);
+      const change = {
+        schema: b.controlDocument.COHORT_CHANGE_SCHEMA, target_key: targetKey,
+        cohort_id: body.cohort.cohort_id, expected_revision: 0, new_revision: 1,
+        membership_digest: digest(membership),
+      };
+      const widening = {
+        ...schoolTemplate.widening, manifest_digest: b.manifest.manifestDigest(body),
+        intent_id: readableIntent(`practice-stage-${args.instance}-${tenant}-${school}`),
+      };
+      const signedFiles = {
+        'school-profile.body.json': JSON.stringify(body),
+        'school-profile.payload': b.canonical.signingPayload(body.schema, body).toString('utf8'),
+        'school-profile.signed.json': envelope(b, body, [owner]),
+        'school-widen.body.json': JSON.stringify(widening),
+        'school-widen.payload': b.canonical.signingPayload(widening.schema, widening).toString('utf8'),
+        'school-widen.signed.json': envelope(b, widening, [root]),
+        'school-cohort-change.signed.json': envelope(b, change, [root]),
+        'school-membership.json': membership,
+      };
+      signedSchools.set(scopeId, signedFiles);
+      lastSchool = body;
+      return { ...signedFiles };
+    },
   };
 }
 

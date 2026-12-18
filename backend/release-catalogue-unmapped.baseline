@@ -364,7 +364,6 @@ GET /api/v1/auth/roles/identity/:userId
 GET /api/v1/auth/roles/identity/by-username
 GET /api/v1/auth/signup-intents/:token
 GET /api/v1/auth/username/exists
-GET /api/v1/auth/web-session/mfa/factors
 GET /api/v1/auth/web-session/sessions
 GET /api/v1/backup/status
 GET /api/v1/billing/plans/:planId/tier
@@ -1094,7 +1093,6 @@ GET /api/v1/platform/tenants
 GET /api/v1/platform/tenants/:id
 GET /api/v1/platform/tenants/:id/analytics
 GET /api/v1/platform/tenants/:id/principal-user
-GET /api/v1/platform/tenants/:tenantId/activation-offers
 GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId
 GET /api/v1/platform/tenants/:tenantId/lifecycle
 GET /api/v1/platform/tenants/:tenantId/subscription
@@ -1912,8 +1910,6 @@ POST /api/v1/auth/username/validate
 POST /api/v1/auth/verification/generate
 POST /api/v1/auth/verification/resend
 POST /api/v1/auth/verification/verify
-POST /api/v1/auth/web-session/mfa/enroll
-POST /api/v1/auth/web-session/mfa/replace
 POST /api/v1/auth/web-session/provider/callback
 POST /api/v1/auth/web-session/provider/start
 POST /api/v1/auth/web-session/recovery/complete
@@ -2596,7 +2592,6 @@ POST /api/v1/platform/tenants/:tenantId/slug-claims
 POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm
 POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release
 POST /api/v1/platform/tenants/:tenantId/subscription
-POST /api/v1/platform/tenants/:tenantId/subscriptions
 POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions
 POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift
 POST /api/v1/platform/tenants/:tenantId/trials
@@ -2664,7 +2659,6 @@ POST /api/v1/reports/report-card
 POST /api/v1/reports/templates
 POST /api/v1/rubrics
 POST /api/v1/rubrics/submissions/:submissionId/scores
-POST /api/v1/schools/:organizationId/learner-onboarding
 POST /api/v1/security-ops/incidents
 POST /api/v1/security-ops/incidents/:id/actors
 POST /api/v1/security-ops/incidents/:id/evidence-versions

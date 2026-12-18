@@ -1,6 +1,6 @@
 {
   "_provenance": "INV-SEC-003: guard modules with no test that declares and asserts an admitting path. Shrink-only — retire entries with --update when a guard gains an admit test; never add one to silence a new guard.",
-  "count": 34,
+  "count": 33,
   "guards": [
     "backend/src/academic-versions/academic-assignment-current.guard.ts",
     "backend/src/alumni-outcomes/alumni-outcomes-activation.guard.ts",
@@ -10,7 +10,6 @@
     "backend/src/alumni/alumni-oec-release.guard.ts",
     "backend/src/analytics/analytics-capability.guard.ts",
     "backend/src/assignments/assignment-model-path-fence.guard.ts",
-    "backend/src/auth/web-credentials/purpose-elevation.guard.ts",
     "backend/src/backup/backup-profile.guard.ts",
     "backend/src/common/abuse-budget/abuse-budget.guard.ts",
     "backend/src/common/guards/workflow-transition.guard.ts",

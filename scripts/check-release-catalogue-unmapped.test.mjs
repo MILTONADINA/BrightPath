@@ -32,7 +32,15 @@ test('P2 two-way control binding check rejects missing, orphaned, duplicate and 
   const contract = loadControlPlaneContract(ROOT);
   assert.deepEqual(checkControlPlaneBindings(real, mounted, contract), []);
   const controls = real.filter((e) => e.control_plane !== undefined);
-  assert.equal(controls.length, 9);
+  assert.equal(controls.length, 10);
+  assert.deepEqual(contract.bindings['control-plane:release-authority.change-cohort'],
+    ['PLATFORM_RELEASE_CONTROL', 'LIVE_RELEASE_OWNER']);
+  assert.deepEqual(contract.bindings['identity.platform_administrator.invitation_issue'],
+    ['PLATFORM_ROLE_GRANT', 'FIRST_SCHOOL_AND_PROVISION_GRANT']);
+  assert.equal(contract.routes.some(([, , operation]) => operation === 'identity.platform_administrator.invitation_issue'), false);
+  assert.ok(contract.routes.some(([method, path, operation]) =>
+    method === 'POST' && path === '/api/v1/release-authority/cohorts/changes' &&
+    operation === 'release-authority.change-cohort'));
   for (const control of controls) {
     assert.ok(
       checkControlPlaneBindings(
@@ -99,6 +107,68 @@ test('P2 two-way control binding check rejects missing, orphaned, duplicate and 
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+});
+
+test('SEC-127 dual-use prerequisites are exact, closed and remain boot prerequisites', () => {
+  const real = loadCatalogueEntries(resolve(ROOT, ENTRIES_RELATIVE_PATH), ROOT);
+  const mounted = loadInventoryBindings(resolve(ROOT, INVENTORY_RELATIVE_PATH));
+  const contract = loadControlPlaneContract(ROOT);
+  const dualBindings = [
+    'POST /api/v1/auth/web-session/elevate',
+    'POST /api/v1/auth/web-session/mfa/challenge',
+    'POST /api/v1/auth/web-session/mfa/verify',
+  ];
+  const dualFields = {
+    operation_class: 'AUTHENTICATION_BFF',
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    idempotency: 'INTENT_ID',
+    effect_class: 'ZERO_OR_ONE',
+    boot_rule: 'TCB_ONLY',
+  };
+  assert.deepEqual(checkControlPlaneBindings(real, mounted, contract), []);
+  for (const binding of dualBindings) {
+    for (const [field, value] of Object.entries(dualFields)) {
+      const target = real.find((e) => e.binding === binding);
+      assert.equal(target[field], value);
+      for (const wrong of ['RELEASE_CONTROL', 'READ', 'WRITE', 'CONTROL_PLANE', 'NONE', undefined]) {
+        if (wrong === value) continue;
+        const mutated = real.map((e) => e === target ? { ...e, [field]: wrong } : e);
+        assert.ok(checkControlPlaneBindings(mutated, mounted, contract).some(
+          (f) => f.defect === 'CONTROL_ENTRY_CONTRACT_MISMATCH' && f.subject === `${binding}:${field}`
+        ));
+      }
+    }
+    const removed = {
+      ...contract,
+      prerequisites: contract.prerequisites.filter(([method, path]) => `${method} ${path}` !== binding),
+    };
+    assert.ok(checkControlPlaneBindings(real, mounted, removed).some(
+      (f) => f.defect === 'DUAL_USE_PREREQUISITE_MISSING' && f.subject === binding
+    ));
+  }
+  for (const [method, path] of contract.routes) {
+    const binding = `${method} ${path}`;
+    for (const field of ['operation_class', 'scope_kind', 'authentication_class']) {
+      const mutated = real.map((e) => e.binding === binding ? { ...e, [field]: dualFields[field] } : e);
+      assert.ok(checkControlPlaneBindings(mutated, mounted, contract).some(
+        (f) => f.defect === 'CONTROL_ENTRY_CONTRACT_MISMATCH' && f.subject === `${binding}:${field}`
+      ));
+    }
+  }
+  const fourth = 'POST /api/v1/auth/web-session/mfa/fourth';
+  const extra = {
+    ...real.find((e) => e.binding === dualBindings[0]),
+    catalogue_operation_id: 'auth.bff.fourth',
+    binding: fourth,
+  };
+  assert.ok(checkControlPlaneBindings([...real, extra], new Set([...mounted, fourth]), contract).some(
+    (f) => f.defect === 'CONTROL_ENTRY_NOT_MOUNTED'
+  ));
+  const widened = { ...contract, prerequisites: [...contract.prerequisites, ['POST', fourth.slice(5)]] };
+  assert.ok(checkControlPlaneBindings([...real, extra], new Set([...mounted, fourth]), widened).some(
+    (f) => f.defect === 'DUAL_USE_PREREQUISITE_UNEXPECTED' && f.subject === fourth
+  ));
 });
 
 function entry(id, binding, extra = {}) {

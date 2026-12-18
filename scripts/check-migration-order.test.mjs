@@ -1,9 +1,10 @@
 // INV-DATA-005 — fixture tests for scripts/check-migration-order.mjs.
 // Each test builds a throwaway git repository in a fresh temp directory, commits a
 // base migration set, adds a second commit, and runs the gate in that repository.
+import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

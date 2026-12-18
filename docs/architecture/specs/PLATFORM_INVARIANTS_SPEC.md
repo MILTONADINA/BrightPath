@@ -16290,6 +16290,7 @@ unique labels accepted) and
 ### INV-VERIFY-062 — Every repository script test MUST be executed by a registered gate
 
 **Applies to:** every `scripts/**/*.test.mjs` file (excluding `node_modules`) and the
+test-shaped files under `apps/flutter/tool/` and `apps/flutter/scripts/`, and the
 gates that execute them
 
 **Normative:** A script test that no gate executes proves nothing and rots unseen.
@@ -16306,7 +16307,16 @@ Each file's exact count is held by its own registration. The only files exempt a
 `UNREGISTERED_DEBT`, which may shrink and never grow; a listed file that gains a
 registration or disappears MUST be removed from it.
 
-**Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a registration
+Flutter tool and script Python `test_*.py`/`*_test.py`, shell `*.test.sh` and
+Dart `*_test.dart`/`test_*.dart` files MUST be registered by literal path in
+`scripts/ci-local-gates.sh`, without an unregistered-debt exemption. The tool
+tree MUST be non-empty. Python proofs use `python_test_floor` with the current
+real test count and their required import directory; every floor call MUST be
+immediately followed by its own `[ $? -ne 0 ] && fail=1`. Gate [40] runs
+`apps/flutter/tool/test_adr012_network_driver.py` independently of SDK availability.
+
+**Falsified by:** a script or Flutter tool test named by no executing gate; an
+empty Flutter tool test tree; a registration
 naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
 its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
 

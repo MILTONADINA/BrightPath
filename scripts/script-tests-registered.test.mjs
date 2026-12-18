@@ -130,12 +130,23 @@ export function registrationProblems({ testFiles, registered, debt }) {
   return problems;
 }
 
-function walk(dir, out = []) {
+const isFlutterToolTest = (name) => /^(?:test_.*\.py|.*_test\.py|.*\.test\.sh|.*_test\.dart|test_.*\.dart)$/.test(name);
+
+function flutterToolRegistrations(gatesScript) {
+  const registered = new Map();
+  for (const line of commandLines(gatesScript)) {
+    const match = line.match(/^(?:PYTHONPATH=(?:"[^"]*"|'[^']*'|\S+)\s+)?python_test_floor\s+(?:'[^']*'|"[^"]*")\s+([1-9]\d*)\s+(apps\/flutter\/(?:tool|scripts)\/\S+\.py)\s*$/);
+    if (match) registered.set(match[2], { form: 'python_test_floor (ci-local-gates.sh)', floor: Number(match[1]) });
+  }
+  return registered;
+}
+
+function walk(dir, out = [], matches = (name) => name.endsWith('.test.mjs')) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     if (e.name === 'node_modules') continue;
     const p = join(dir, e.name);
-    if (e.isDirectory()) walk(p, out);
-    else if (e.isFile() && e.name.endsWith('.test.mjs')) out.push(relative(root, p).split('\\').join('/'));
+    if (e.isDirectory()) walk(p, out, matches);
+    else if (e.isFile() && matches(e.name)) out.push(relative(root, p).split('\\').join('/'));
   }
   return out;
 }
@@ -161,6 +172,18 @@ test('fixture: an unregistered test file is reported as an orphan', () => {
   const registered = registrations({ workflows: FIX_WF, gatesScript: FIX_GATES });
   const p = registrationProblems({ testFiles: ['scripts/a.test.mjs', 'scripts/b.test.mjs', 'scripts/c.test.mjs', 'scripts/d.test.mjs'], registered, debt: [] });
   assert.deepEqual(p, ['ORPHAN: scripts/c.test.mjs is executed by no registered gate', 'ORPHAN: scripts/d.test.mjs is executed by no registered gate']);
+  for (const name of ['test_driver.py', 'driver_test.py', 'driver.test.sh', 'driver_test.dart', 'test_driver.dart']) {
+    assert.ok(isFlutterToolTest(name), name);
+  }
+  for (const name of ['driver.py', 'runner.sh', 'driver.dart']) assert.equal(isFlutterToolTest(name), false, name);
+  const file = 'apps/flutter/tool/test_fixture.py';
+  const registration = `PYTHONPATH="$PWD/apps/flutter/tool" python_test_floor 'fixture' 15 ${file}\n`;
+  assert.deepEqual(registrationProblems({ testFiles: [file], registered: flutterToolRegistrations(registration), debt: [] }), []);
+  for (const source of ['', `# ${registration}`, `echo "${file}"\n`, `${registration.trim()} || true\n`, `if false; then\n${registration}fi\n`]) {
+    assert.deepEqual(registrationProblems({ testFiles: [file], registered: flutterToolRegistrations(source), debt: [] }), [
+      `ORPHAN: ${file} is executed by no registered gate`,
+    ]);
+  }
 });
 
 test('fixture: a registration whose file does not exist is reported as stale', () => {
@@ -232,6 +255,15 @@ test('every scripts/**/*.test.mjs is executed by a registered gate and every reg
   const registered = registrations(loadSources());
   assert.deepEqual(registrationProblems({ testFiles, registered, debt: UNREGISTERED_DEBT }), []);
   for (const p of UNREGISTERED_DEBT) assert.ok(existsSync(join(root, p)), p);
+  const flutterFiles = walk(join(root, 'apps/flutter/tool'), [], isFlutterToolTest);
+  assert.ok(flutterFiles.length >= 1, 'Flutter tool test tree is empty');
+  const flutterScripts = join(root, 'apps/flutter/scripts');
+  if (existsSync(flutterScripts)) flutterFiles.push(...walk(flutterScripts, [], isFlutterToolTest));
+  assert.deepEqual(registrationProblems({
+    testFiles: flutterFiles,
+    registered: flutterToolRegistrations(loadSources().gatesScript),
+    debt: [],
+  }), []);
 });
 
 test('unregistered debt may only shrink (pinned to the exact one entry)', () => {

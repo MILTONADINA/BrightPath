@@ -1879,6 +1879,9 @@ node scripts/check-portal-money-currency.mjs --selftest && node scripts/check-po
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[40] The Flutter app analyzes clean and its whole suite passes."
+# INV-VERIFY-062: tool proofs run even when the Flutter SDK is unavailable.
+PYTHONPATH="$PWD/apps/flutter/tool" python_test_floor 'ADR-012 network driver and runner refusal proofs' 15 apps/flutter/tool/test_adr012_network_driver.py
+[ $? -ne 0 ] && fail=1
 echo "     This script calls itself a local mirror of the CI gates, but it"
 echo "     never ran flutter at all: gate [22] only checks the WORKFLOW's"
 echo "     trigger/failure wiring statically and gate [4] only counts lines."

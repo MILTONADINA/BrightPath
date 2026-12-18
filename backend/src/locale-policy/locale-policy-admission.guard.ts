@@ -8,8 +8,10 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ErrorCode } from '../common/errors/error-codes';
+import { releaseTermAdmits } from '../release-authority/runtime-operation-admission.helper';
 import {
-  operationAdmitted,
+  localePolicyOperation,
+  requirementActivatable,
   type LocalePolicyOperationId,
 } from './locale-policy-operations.catalogue';
 
@@ -32,6 +34,11 @@ export const RELEASE_OPERATION_DISABLED_BODY = {
  * domain read, in every runtime. A handler that declares no operation is
  * refused the same way (fail closed). The denial log carries the operation id
  * only, never a tenant, actor, path parameter or body.
+ *
+ * INV-AUTHZ-190: the admission term is releaseTermAdmits (in a
+ * release-restricted runtime the ADR-007 decision for this route; elsewhere
+ * the catalogue's static `admitted` flag). The FR-008 register term (no
+ * PENDING cell) stays deny-only in every runtime.
  */
 @Injectable()
 export class LocalePolicyAdmissionGuard implements CanActivate {
@@ -43,7 +50,12 @@ export class LocalePolicyAdmissionGuard implements CanActivate {
     const id = this.reflector.getAllAndOverride<
       LocalePolicyOperationId | undefined
     >(LOCALE_POLICY_OPERATION_KEY, [context.getHandler(), context.getClass()]);
-    if (id && operationAdmitted(id)) return true;
+    if (
+      id &&
+      releaseTermAdmits(context, () => localePolicyOperation(id).admitted) &&
+      requirementActivatable(localePolicyOperation(id).requirement)
+    )
+      return true;
     this.logger.warn(`operation_disabled op=${id ?? 'undeclared'}`);
     throw new NotFoundException({
       ...RELEASE_OPERATION_DISABLED_BODY,

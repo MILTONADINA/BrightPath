@@ -189,6 +189,9 @@ setup and fresh administrator sign-in -> first-school smoke. The generated
 PUBLICATION stays at six operations. The installed contract pins PUBLICATION
 to its exact publication id and SCHOOL by kind, at most one entry per kind.
 The from-zero root emits neither a placeholder SCHOOL profile nor stand-in SQL.
+The SCHOOL cohort names a school principal's whole step-up (MFA challenge,
+MFA verify, elevate): the control-plane prerequisite path admits those three
+only for a tenant-less platform operator.
 
 After provisioning, the driver executes inside the original signer container:
 

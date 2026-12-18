@@ -56,6 +56,46 @@ test('replay/lost-link responses refuse instead of reading a mailbox, capture fi
   assert.deepEqual(f.calls, []);
 });
 
+// INV-AUTHZ-322 (BP-INVITATION-ISSUE-001 / BP-GLOBAL-AC-005): no portal screen issues this
+// invitation (profile row 10 has no portal caller); the operator's API driver is its only
+// client surface. A refused or lost issue stops visibly: no setup, no sign-in, no success,
+// nothing kept; a retry is the operator's and reuses the same intent with a fresh elevation.
+test('INV-AUTHZ-322: a refused invitation issue (RELEASE.OPERATION.DISABLED) stops before setup with no purported success', async () => {
+  const f = fixture();
+  let elevations = 0;
+  f.args.elevate = async () => { elevations += 1; };
+  f.args.operator.request = async (method, path, options) => {
+    f.calls.push([method, path, options]);
+    return { status: 404, json: { error: { code: 'RELEASE.OPERATION.DISABLED' } } };
+  };
+  await assert.rejects(firstSchoolOnboarding(f.args), /First-school onboarding did not complete; preserve the intent/);
+  assert.deepEqual(f.calls.map((call) => call.slice(0, 2)), [['POST', '/api/v1/platform/tenants/tenant-1/administrator-invitations']]);
+  assert.equal(elevations, 1);
+});
+
+test('INV-AUTHZ-322: a lost issue response fails visibly with no automatic retry; the operator retry reuses the intent and a replay without the link refuses', async () => {
+  const f = fixture();
+  const bindings = [];
+  f.args.elevate = async (_kind, _operation, binding) => { bindings.push(binding); };
+  const bodies = [];
+  f.args.operator.request = async (method, path, options) => {
+    bodies.push(options.body);
+    if (bodies.length === 1) throw new Error('socket hang up');
+    return invitation({ setup_link: undefined, link_shown: false });
+  };
+  await assert.rejects(firstSchoolOnboarding(f.args), /socket hang up/);
+  assert.equal(bodies.length, 1);
+  assert.deepEqual(f.calls, []);
+  await assert.rejects(firstSchoolOnboarding(f.args), /First-school onboarding did not complete; preserve the intent/);
+  assert.equal(bodies.length, 2);
+  assert.deepEqual(bodies[1], bodies[0]);
+  assert.equal(bodies[0].intent_id, 'issue-1');
+  // One single-use elevation per attempt, bound to the same intent and body.
+  assert.equal(bindings.length, 2);
+  assert.deepEqual(bindings[1], bindings[0]);
+  assert.deepEqual(f.calls, []);
+});
+
 test('one-time link validation refuses foreign origins, credentials, queries, purposes and ambiguous fragments without echoing the link', () => {
   for (const value of [
     'not-a-url', link.replace(origin, 'https://foreign.example.invalid'),

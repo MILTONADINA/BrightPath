@@ -124,7 +124,11 @@ export class AlumniEventsService {
       scope,
     );
     return this.prisma.alumni_events.update({
-      where: { id, tenant_id: tenantId, ...eventOrganizerScopeWhere(scope) },
+      where: {
+        id,
+        tenant_id: tenantId,
+        AND: [eventOrganizerScopeWhere(scope)],
+      },
       data: { ...data, updated_at: new Date() },
     });
   }

@@ -14,6 +14,7 @@ import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('UsersController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -119,10 +120,6 @@ describe('UsersController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   it('does not publish a general-purpose maximum-role score endpoint', () => {
@@ -565,116 +562,79 @@ describe('UsersController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== FALSY IDENTITY CLAIMS ==========
 
-  it('getMyProfile — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getMyProfile({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
+  describe('self-scoped me/* handlers key the service call on the JWT sub only', () => {
+    const emptyClaims = { sub: '', tenant_id: '' };
 
-  it('updateMyProfile — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateMyProfile(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('updateMyConsents — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateMyConsents(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('markOnboardingComplete — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.markOnboardingComplete({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('create — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.create(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findAll — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findOne — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('update — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
-  });
-
-  // Branch coverage: L305 arm=1 — high_contrast is null -> false
-  describe('updateAccessibility branch: null high_contrast (L305 arm=1)', () => {
-    it('should default high_contrast to false when null', () => {
-      try {
-        const result = controller.updateAccessibilityPreferences(
-          { sub: 'u1' } as any,
-          { high_contrast: null } as any,
-        );
-        expect(result.high_contrast).toBe(false);
-      } catch (_) {}
+    it('getMyProfile forwards exactly the (empty) sub and substitutes no other identity', async () => {
+      mockUsersService.getProfile.mockResolvedValue(null);
+      await expect(controller.getMyProfile(emptyClaims)).resolves.toBeNull();
+      expect(mockUsersService.getProfile).toHaveBeenCalledTimes(1);
+      expect(mockUsersService.getProfile).toHaveBeenCalledWith('');
     });
+
+    it('updateMyProfile forwards exactly the (empty) sub and the body', async () => {
+      const body = { full_name: 'Ada' };
+      mockUsersService.updateProfile.mockResolvedValue({ id: '' });
+      await expect(
+        controller.updateMyProfile(emptyClaims, body),
+      ).resolves.toEqual({ id: '' });
+      expect(mockUsersService.updateProfile).toHaveBeenCalledWith('', body);
+    });
+
+    it('updateMyConsents forwards exactly the (empty) sub and the consents object', async () => {
+      const updateProfileConsents = jest.fn().mockResolvedValue({ id: '' });
+      Object.assign(mockUsersService, { updateProfileConsents });
+      const consents = { marketing: false };
+      await controller.updateMyConsents(emptyClaims, { consents });
+      expect(updateProfileConsents).toHaveBeenCalledWith('', consents);
+    });
+
+    it('markOnboardingComplete forwards exactly the (empty) sub', async () => {
+      const markOnboardingComplete = jest.fn().mockResolvedValue({ id: '' });
+      Object.assign(mockUsersService, { markOnboardingComplete });
+      await controller.markOnboardingComplete(emptyClaims);
+      expect(markOnboardingComplete).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('tenant-scoped admin handlers refuse a falsy tenant before any service call', () => {
+    const noTenant = { sub: '', tenant_id: '' };
+    const target = '00000000-0000-0000-0000-000000000001';
+
+    it('create is disabled regardless of identity', () => {
+      expect(() => controller.create()).toThrow(DomainException);
+      for (const fn of Object.values(mockUsersService)) {
+        expect(fn).not.toHaveBeenCalled();
+      }
+    });
+
+    it.each([
+      ['findAll', () => controller.findAll(noTenant), mockUsersService.findAll],
+      [
+        'findOne',
+        () => controller.findOne(noTenant, target),
+        mockUsersService.findOne,
+      ],
+      [
+        'update',
+        () => controller.update(noTenant, target, {}),
+        mockUsersService.update,
+      ],
+      [
+        'remove',
+        () => controller.remove(noTenant, target),
+        mockUsersService.remove,
+      ],
+    ])(
+      '%s throws ForbiddenException(Tenant context required)',
+      (_n, call, svc) => {
+        expect(call).toThrow(ForbiddenException);
+        expect(call).toThrow('Tenant context required');
+        expect(svc).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('updateAccessibility: forwards every supplied flag to the service', () => {

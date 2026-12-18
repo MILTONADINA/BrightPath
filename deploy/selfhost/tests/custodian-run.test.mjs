@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { syncBuiltinESMExports } from 'node:module';
 import { custodianRun, scope, evidenceLines } from '../practice/custodian-run.mjs';
-import { createOperator } from '../practice/custodian-stack.mjs';
+import { createOperator, BOOTSTRAP_COUNTS_SQL } from '../practice/custodian-stack.mjs';
 import { runFirstSchoolSmoke } from '../practice/rehearsal.mjs';
 import { publicationDriver } from '../practice/publication-driver.mjs';
 
@@ -35,6 +35,14 @@ function fixture({ refused = '', missing = '', repeat = 'refuses' } = {}) {
       json: async () => path === missing ? {} : json };
   };
   let bootstrapped = false, firstArgv;
+  // Database state the protected CLI writes; counts() is the read-only readback the custodian runs.
+  const db = { operator: 0, release_owner: 0, operator_audits: 0, owner_audits: 0, bootstrap_bindings: 0, binding_audits: 0 };
+  const counts = async (sql, values) => {
+    events.push('counts');
+    assert.equal(sql, BOOTSTRAP_COUNTS_SQL);
+    assert.deepEqual(values, ['subject-1', 'factor-1']);
+    return Object.fromEntries(Object.entries(db).map(([k, v]) => [k, String(v)]));
+  };
   const bootstrap = async (argv, grantEnv, out) => {
     // Stateful, as the protected CLI is: once granted, a repeat answers the generic refusal on the
     // wrapper's single out/err stream and writes nothing. `repeat` plants a non-refusing repeat.
@@ -45,6 +53,8 @@ function fixture({ refused = '', missing = '', repeat = 'refuses' } = {}) {
       if (repeat === 'grants') { out('HOSTED_BOOTSTRAP_GRANTED grant_id=grant-2'); return 0; }
       if (repeat === 'silent') return 1;
       if (repeat === 'other') { out('HOSTED_BOOTSTRAP_REFUSED'); out('extra'); return 1; }
+      // A refusal that still wrote something: the line and exit code alone cannot tell.
+      if (repeat === 'writes') db.binding_audits += 1;
       out('HOSTED_BOOTSTRAP_REFUSED');
       return 1;
     }
@@ -53,6 +63,7 @@ function fixture({ refused = '', missing = '', repeat = 'refuses' } = {}) {
     assert.ok(grantEnv.NODE_ENV === 'production' && grantEnv.BRIGHTPATH_BOOTSTRAP_DATABASE_HOST === 'db');
     assert.ok(argv.includes('--provider-factor-id'));
     if (refused === 'grant') return 1;
+    if (missing !== 'counts') Object.assign(db, { operator: 1, release_owner: 1, operator_audits: 1, owner_audits: 1, bootstrap_bindings: 1, binding_audits: 1 });
     out('HOSTED_BOOTSTRAP_GRANTED grant_id=grant-1');
     if (missing !== 'grant') out('HOSTED_BOOTSTRAP_FACTOR_BOUND binding_id=binding-1');
     bootstrapped = true;
@@ -71,7 +82,7 @@ function fixture({ refused = '', missing = '', repeat = 'refuses' } = {}) {
         const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
         new AsyncFunction(argv.at(-1));
         try {
-          const account = await createOperator({ http, now: () => 0 }, env, bootstrap, entropy);
+          const account = await createOperator({ http, now: () => 0, counts }, env, bootstrap, entropy);
           sensitive.push(...Object.values(account));
           return { status: 0, stdout: JSON.stringify(account), stderr: 'test-key-1' };
         } catch { return { status: 1, stdout: 'test-key-1', stderr: 'test-token-1' }; }
@@ -104,7 +115,7 @@ test('smoke handoff: provisioned tenant/leaf, optional observed variant, stack C
       session: { email: 'administrator@example.test', password: 'test-password-1' }, env: options.env,
       spawn: (...args) => { smokeCalls.push(args); return { status: 0, stdout: [
         'STEP14 login PASS status=200', 'noise test-password-1',
-        'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write gaps=8'].join('\n') }; },
+        'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write-readback gaps=0'].join('\n') }; },
       out: line => printed.push(line),
     });
     forwarded.push(...printed);
@@ -126,7 +137,7 @@ test('smoke handoff: provisioned tenant/leaf, optional observed variant, stack C
   assert.ok(!JSON.stringify(smokeCalls[0][1]).includes('test-password-1'));
   // STEP14 evidence reaches the custodian ledger; nothing else from the smoke does.
   assert.deepEqual(forwarded, ['STEP14 login PASS status=200',
-    'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write gaps=8']);
+    'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write-readback gaps=0']);
   assert.deepEqual(f.outputs.filter(line => line.startsWith('STEP14')), forwarded);
 });
 
@@ -141,11 +152,27 @@ test('smoke handoff refuses without the CA or provisioning result, and a FAIL or
     assert.throws(() => runFirstSchoolSmoke({ ...base, ...missing, spawn: never }), /FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED/);
   // No variant observed: none is supplied or invented.
   let argv;
-  runFirstSchoolSmoke({ ...base, spawn: (_, a) => { argv = a; return { status: 0, stdout: 'STEP14 verdict PASS scope=x gaps=9' }; } });
+  runFirstSchoolSmoke({ ...base, spawn: (_, a) => { argv = a; return { status: 0,
+    stdout: 'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write-readback gaps=0' }; } });
   assert.deepEqual(argv.slice(1), ['https://practice.example', '--tenant', 't', '--school', 's']);
   for (const result of [{ status: 1, stdout: 'STEP14 verdict FAIL at=login' }, { status: 0, stdout: '' },
-    { status: 2, stdout: 'STEP14 verdict PASS scope=x gaps=1' }, { status: null, stdout: '' }])
-    assert.throws(() => runFirstSchoolSmoke({ ...base, spawn: () => result }), /FIRST_SCHOOL_SMOKE_REFUSED/);
+    { status: 2, stdout: 'STEP14 verdict PASS scope=x gaps=1' }, { status: null, stdout: '' },
+    // CTO ruling 2026-12-18: an enabled-row GAP is FAIL, a blocked acceptance NOT_REACHED, and a PASS
+    // for any scope other than the readback-confirmed acceptance (the former write-only one) is refused.
+    { status: 1, stdout: 'STEP14 verdict FAIL at=academic-year enabled-gaps=8' },
+    { status: 2, stdout: 'STEP14 verdict NOT_REACHED at=level' },
+    { status: 0, stdout: 'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write gaps=8' }]) {
+    const printed = [];
+    assert.throws(() => runFirstSchoolSmoke({ ...base, spawn: () => result, out: l => printed.push(l) }), /FIRST_SCHOOL_SMOKE_REFUSED/);
+    // The refused verdict is still evidence: printed before the refusal.
+    assert.deepEqual(printed, result.stdout ? [result.stdout] : []);
+  }
+  // Each new verdict and GAP/BLOCKED shape passes the custodian's ledger filter unchanged.
+  for (const line of ['STEP14 verdict FAIL at=academic-year enabled-gaps=8', 'STEP14 verdict NOT_REACHED at=level',
+    'STEP14 level BLOCKED requires-admitted-schema-variant',
+    'STEP14 class GAP no-catalogued-cohort-readback requirement=BP-ACADEMIC-COHORT-001 profile-line=105 enabled'])
+    assert.deepEqual(evidenceLines(line, []), [line], line);
+  assert.deepEqual(evidenceLines('STEP14 class GAP no-catalogued-cohort-readback', []), []);
 });
 
 test('INV-SEC-266 argv excludes generated inputs and stack secrets at every spawn', async () => {
@@ -241,7 +268,7 @@ test('INV-SEC-266 runner scope matches constants read from frozen rehearsal sour
 test('INV-SEC-266 account factor verification grant binding login boot driver order and exactly five env names', async () => {
   const f = fixture();
   assert.equal(await run(f), 0);
-  assert.deepEqual(f.events, ['account', 'factor', 'verify', 'grant', 'grant-repeat', 'login', 'ready', 'driver']);
+  assert.deepEqual(f.events, ['account', 'factor', 'verify', 'grant', 'counts', 'grant-repeat', 'counts', 'login', 'ready', 'driver']);
   // No release image serves the factor-list route: the reference is the grant's bound binding.
   assert.equal(f.spawns[1].options.env.BP_PRACTICE_OPERATOR_FACTOR_REF, 'binding-1');
   const actual = Object.keys(f.spawns[1].options.env).filter(n => n !== 'PATH');
@@ -347,15 +374,23 @@ test('runbook step 10: the custodian repeats the protected bootstrap and require
   assert.equal(await run(f), 0);
   assert.equal(f.events.filter(e => e === 'grant').length, 1);
   assert.equal(f.events.filter(e => e === 'grant-repeat').length, 1);
-  const at = f.outputs.indexOf('PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED');
+  const at = f.outputs.indexOf('PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED counts=unchanged');
+  // Counts are read once before and once after the repeat, never only after it.
+  assert.deepEqual(f.events.slice(f.events.indexOf('grant'), f.events.indexOf('login')), ['grant', 'counts', 'grant-repeat', 'counts']);
   assert.equal(at, f.outputs.indexOf('PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed') + 1);
   assert.ok(f.outputs.every(line => safe(line, f)));
-  // A repeat that grants, answers silently or adds any other line refuses before the driver.
-  for (const repeat of ['grants', 'silent', 'other']) {
-    const bad = fixture({ repeat });
-    assert.equal(await run(bad), 1, repeat);
+  // A repeat that grants, answers silently, adds any other line, or refuses yet changes a count
+  // refuses before the driver; so does a first bootstrap whose grants/binding the counts do not show.
+  for (const [repeat, missing] of [['grants'], ['silent'], ['other'], ['writes'], ['refuses', 'counts']]) {
+    const bad = fixture({ repeat, missing });
+    assert.equal(await run(bad), 1, `${repeat} ${missing}`);
     assert.equal(bad.events.includes('driver'), false);
     assert.deepEqual(bad.outputs, ['PRACTICE_CUSTODIAN_REFUSED']);
+  }
+  // The runbook and README expect exactly the line the custodian prints, and say how "unchanged" is proven.
+  for (const doc of ['../../../docs/deployment/HOSTED_RUNBOOK.md', '../practice/README.md']) {
+    const text = fs.readFileSync(new URL(doc, import.meta.url), 'utf8');
+    assert.ok(text.includes('PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED counts=unchanged'), doc);
   }
   // The in-stack wrapper forwards the CLI's refusal stream: without it the refusal is unobservable.
   const source = fs.readFileSync(new URL('../practice/custodian-run.mjs', import.meta.url), 'utf8');

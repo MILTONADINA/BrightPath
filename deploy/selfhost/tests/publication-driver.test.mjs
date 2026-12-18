@@ -238,7 +238,7 @@ test('cohort accepts only documented 201 success and preserves deterministic int
 test('rehearsal smoke hands origin and the provisioned tenant/leaf in argv, credentials only as in-memory JSON stdin', () => {
   const calls = [];
   const session = { email: 'admin@school.example', password: 'test-password-1' };
-  const pass = { status: 0, stdout: 'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write gaps=8' };
+  const pass = { status: 0, stdout: 'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write-readback gaps=0' };
   const options = { origin: 'https://bp-job.localhost:8443', caFile: '/run/certs/leaf.crt', schemaVariantId: 'variant-1',
     provisioned, session, env: {}, out: () => {}, spawn: (...args) => { calls.push(args); return pass; } };
   rehearsal.runFirstSchoolSmoke(options);

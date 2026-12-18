@@ -25,8 +25,9 @@ const fixedLines = new Set([
 ]);
 const codeField = code => (code.length <= 64 && errorCode.test(code) ? code : 'withheld');
 // Step-14 smoke evidence as the driver re-prints it: step name plus PASS status, REFUSED status and code
-// (code withheld unless an error-code shape), GAP reason slug, or the closing verdict.
-const step14 = /^STEP14 (?:([a-z0-9-]{1,40}) (?:(PASS status=\d{3})|REFUSED (status=\d{1,3}) code=(\S+)|(GAP [a-z0-9-]{1,80}))|verdict (PASS scope=[a-z0-9-]{1,80} gaps=\d{1,3}|FAIL at=[a-z0-9-]{1,40}))$/;
+// (code withheld unless an error-code shape), GAP reason slug with its requirement and profile line,
+// BLOCKED reason slug, or the closing verdict (PASS, FAIL, NOT_REACHED).
+const step14 = /^STEP14 (?:([a-z0-9-]{1,40}) (?:(PASS status=\d{3})|REFUSED (status=\d{1,3}) code=(\S+)|(GAP [a-z0-9-]{1,80} requirement=BP-[A-Z0-9-]{1,60} profile-line=\d{1,4} (?:enabled|excluded)|BLOCKED [a-z0-9-]{1,80}))|verdict (PASS scope=[a-z0-9-]{1,80} gaps=\d{1,3}|FAIL at=[a-z0-9-]{1,40}(?: enabled-gaps=\d{1,3})?|NOT_REACHED at=[a-z0-9-]{1,40}))$/;
 function evidenceShape(line) {
   const m = served.exec(line);
   if (m) return `PRACTICE_HTTP method=${m[1]} path=${m[2]} status=${m[3]} code=${codeField(m[4])}`;
@@ -83,7 +84,9 @@ try {
  releaseOwnerOperations:()=>require('/app/dist/auth/role-grants/release-owner-grant.helper').RELEASE_OWNER_OPERATIONS,
  connect:async connectionString=>{const {Client}=require('pg');const c=new Client({connectionString,connectionTimeoutMillis:10000,statement_timeout:30000});await c.connect();return {query:(s,v)=>c.query(s,v),close:()=>c.end()};}});
  const http=(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(20000),redirect:'error'});
- const account=await createOperator({http,now:()=>Date.now()},process.env,bootstrap);
+ const counts=async(sql,values)=>{const {Client}=require('pg');const c=new Client({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:10000,statement_timeout:30000});await c.connect();
+ try{await c.query('BEGIN READ ONLY');const r=await c.query(sql,values);await c.query('COMMIT');if(r.rows.length!==1)throw new Error();return r.rows[0].counts;}finally{await c.end();}};
+ const account=await createOperator({http,now:()=>Date.now(),counts},process.env,bootstrap);
  process.stdout.write(JSON.stringify(account));
 } catch {process.stderr.write('PRACTICE_CUSTODIAN_REFUSED\\n');process.exitCode=1;}`;
     // Minimal inherited environment: no unrelated host credentials reach Docker
@@ -101,8 +104,9 @@ try {
       ? { BP_PRACTICE_SCHEMA_VARIANT_ID: env.BP_PRACTICE_SCHEMA_VARIANT_ID } : {};
     const childEnv = { ...baseEnv, ...publicInputs, ...Object.fromEntries(names.map(n => [`BP_PRACTICE_OPERATOR_${n}`, account[n]])) };
     t.out('PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed');
-    // Fixed: preparation refuses unless the repeat bootstrap answered exactly this refusal.
-    t.out('PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED');
+    // Fixed: preparation refuses unless the repeat bootstrap answered exactly this refusal and the
+    // read-only grant/binding/audit counts were identical before and after it (custodian-stack.mjs).
+    t.out('PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED counts=unchanged');
     await t.ready();
     for (const action of requested) {
       const driver = await t.spawn('node', ['deploy/selfhost/practice/rehearsal.mjs', pinned.run, action], {

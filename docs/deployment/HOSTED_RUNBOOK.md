@@ -610,7 +610,7 @@ node deploy/selfhost/practice/custodian-run.mjs preflight sections-12-14
 ```
 
 Expected, in order: `PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed`,
-`PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED`, then
+`PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED counts=unchanged`, then
 `PRACTICE_CUSTODIAN_READY production_boot=required type=continue` (leave it
 waiting; step 11 continues it). Inside the backend container the custodian uses
 the provider's supported administrative account creation API, then its password
@@ -619,7 +619,14 @@ stays off. Password, factor secret and transient provider session stay in
 process memory; only statuses are printed. The repository's protected CLI entry
 then creates the two grants, and the custodian calls it a second time with the
 same inputs: that repeat must answer the generic `HOSTED_BOOTSTRAP_REFUSED`
-(exit 1) and write nothing, or the whole preparation refuses. This is not an
+(exit 1) and write nothing, or the whole preparation refuses. The CLI prints that
+refusal from one catch-all, so it proves only "refused"; "wrote nothing" is
+checked separately: the custodian reads the Appendix A `operator-readback`
+grant/binding/audit counts (`BOOTSTRAP_COUNTS_SQL` in
+`deploy/selfhost/practice/custodian-stack.mjs`, in a `READ ONLY` transaction)
+before and after the repeat, requires one operator grant, one release-owner
+grant and one bootstrap binding before it, and refuses unless all six counts are
+identical after it. This is not an
 administrator invitation or an application session seed. Do not rerun account
 creation after partial failure. Read-only counts afterwards:
 
@@ -629,9 +636,9 @@ node "$RUN/rehearsal.mjs" "$RUN" lifecycle-state
 
 Expected `verified_provider_factors` 1, `active_bff_factor_bindings` 1,
 `school_admin_grants` 0 and `schools` 0. `lifecycle-state` does not count the two
-platform grants or the bootstrap audits; their one-each state after the refused
-repeat rests on the CLI's atomic refusal (`scripts/hosted-operator-bootstrap.test.mjs`)
-and the single `PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT` line.
+platform grants or the bootstrap audits; their unchanged state across the
+refused repeat is the custodian's before/after count comparison, reported only
+as `counts=unchanged` on the `PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT` line.
 
 OWNER DEPLOYMENT only after migrations, verified authority prerequisites and
 provider administration: create the intended confirmed provider subject with
@@ -1102,20 +1109,25 @@ replacement map below is bound to
 `backend/src/release-catalogue/release-catalogue.entries.ts`, the practice SCHOOL
 profile selection in `deploy/selfhost/practice/practice-root-core.cjs`, and the
 controllers/DTOs named below. Catalogue membership is not activation or a grant.
-Every actual refusal stops the driver immediately; a missing product operation
-is a GAP, and independent steps continue. No live success is pre-recorded.
+Every actual refusal stops the driver immediately; a step that cannot be
+independently observed is a GAP, and independent steps continue. Each GAP line
+names its requirement row and the exact line of
+`docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` that enables (list A)
+or excludes (lists B/C) that row (`deploy/selfhost/practice/step14-gaps.mjs`;
+`first-school-smoke.test.mjs` proves each line). A GAP on a row the profile
+enables is a FAIL, not an accepted gap. No live success is pre-recorded.
 
 | Step | Catalogued mapping and required observation | Empty-school gap / driver behavior |
 | --- | --- | --- |
 | Health | `GET /api/v1/health` and `/health/detailed`: 200, healthy and every check up | Independent measurements below; not proof of a working school. |
 | Invited administrator | `POST /api/v1/auth/web-session/login` with `email`, `password`; `GET /api/v1/auth/web-session/status` | Check tenant/principal and password setup; all later calls carry cookie, unsafe calls carry `X-BP-CSRF` and same-origin metadata. Backend grants, not role labels, authorize school effects. |
 | MFA | `POST /api/v1/auth/web-session/mfa/enroll` with v4 `intent_id`, then `/verify` and `/challenge` with `factor_ref`, six-digit `code`; status read must show `aal2` | `WebCeremonyMfaEnrollDto`/`VerifyDto`/`ChallengeDto`; secret comes from `otpauth_uri`. Wait for a fresh TOTP time-step before challenge; preserve rotated cookie/CSRF. Enrol/verify catalogue admission is parallel work: until admitted, expect an honest 404 refusal, not a bypass. |
-| Academic year and calendar | `POST /api/v1/academic/calendars` with `intent_id`, existing `academic_year_id`, `terms` (`term_no`, `label`, `starts_on`, `ends_on`); `POST /academic/calendars/:id/publish` with `intent_id` | GAP: neither legacy year-create binding is catalogued (catalogue academic block explicitly excludes `/academic-years`). `RecordBoundaryCalendarDraftDto` and `academic-calendar-draft.helper.ts` require an existing year; calendar publication cannot create it. Driver stops this dependent step, not other work. Calendar history/validation GETs are also uncatalogued. |
-| Grade/level | `POST /api/v1/academic/level-structures` with `intent_id`, `organization_id`, `schema_variant_id`, `effective_from`, `levels` (`code`, `name`, `ordinal`); read `GET /academic/level-structures/in-force?organization_id=...` before and after | `LocalePolicyCreateLevelStructureDto`: use only the observed leaf and independently admitted schema variant supplied by caller. Driver takes the school date from the first read, creates one synthetic level only if no structure exists, and compares persisted ID, leaf, variant and levels on readback. Missing references or an existing structure are explicit gaps; never overwrite a school's structure. |
-| Class | `POST /api/v1/academic/cohorts` with `intent_id`, `calendar_version_id`, `name`, `level_code`, `capacity` | `RecordBoundaryCohortPublishDto` requires a published period and active grade. GAP: blocked by absent year/calendar, and cohort list/version GETs are uncatalogued. Driver does not call legacy `/classes`. |
-| Learner enrolled into class | `POST /api/v1/enrolment-memberships` or enrolment-batch create/items/commit; catalogued `GET /api/v1/enrolment-batches/:batchId/items` reads item outcomes | GAP: catalogue `enrolmentBatchEntry` explicitly says existing learners only, no learner creation. Membership creation consumes an authorized prerequisite and existing learner/cohort. There is no catalogued student-create binding; a batch read cannot bootstrap an empty school or prove learner creation. Driver emits learner and enrolment gaps without seeding children. |
-| Attendance policy | `POST /api/v1/attendance/policies` with `intent_id`, `configuration`; `POST /attendance/policies/:id/publish` with fresh `intent_id`, returned `base_version` | `CreatePolicyDraftDto`/`PublishPolicyDto`: driver independently drafts/publishes synthetic session `smoke`, enabled status `PRESENT`, correction window zero; checks returned ID/status/configuration. GAP: policy GETs are uncatalogued, so the publication response is not an independent readback. |
-| One attendance mark and readback | `POST /api/v1/attendance/configured-sessions` with `intent_id`, `cohort_id`, `session_date`, `configured_session_id`; `POST /:id/commits` with `intent_id`, `base_roster_version`, `policy_version_id`, `marks` (`learner_id`, uppercase `status`) | `OpenConfiguredSessionDto` expects `classes.id`, not an invented cohort-version ID. `CommitConfiguredSessionDto` requires every roster learner explicitly marked. GAP: no enrolled class/learner; no catalogued configured-session/roster GET for independent mark readback. Catalogue attendance comments explicitly identify this projection gap. Driver must not call legacy bulk-mark or silently treat session open as a mark. |
+| Academic year and calendar | `POST /api/v1/academic/calendars` with `intent_id`, existing `academic_year_id`, `terms` (`term_no`, `label`, `starts_on`, `ends_on`); `POST /academic/calendars/:id/publish` with `intent_id` | GAP, enabled row `BP-ACADEMIC-CALENDAR-001` (profile line 102): year creation is catalogued as `POST /api/v1/academic/calendar-years` (the legacy `/academic-years` stays uncatalogued), but no catalogued GET reads a year or calendar back, so neither can be independently observed. `RecordBoundaryCalendarDraftDto` and `academic-calendar-draft.helper.ts` require an existing year. The driver does not write what it cannot read back. |
+| Grade/level | `POST /api/v1/academic/level-structures` with `intent_id`, `organization_id`, `schema_variant_id`, `effective_from`, `levels` (`code`, `name`, `ordinal`); read `GET /academic/level-structures/in-force?organization_id=...` before and after | The acceptance write (enabled row `BP-ACADEMIC-LEVEL-001`, profile line 103), confirmed by the independent catalogued `in-force` readback. `LocalePolicyCreateLevelStructureDto`: use only the observed leaf and independently admitted schema variant supplied by caller. Driver takes the school date from the first read, creates one synthetic level only if no structure exists, and compares persisted ID, leaf, variant and levels on readback. Without an admitted variant, or with an existing structure, the write is `BLOCKED` (never overwrite a school's structure) and the acceptance is not reached. |
+| Class | `POST /api/v1/academic/cohorts` with `intent_id`, `calendar_version_id`, `name`, `level_code`, `capacity` | `RecordBoundaryCohortPublishDto` requires a published period and active grade. GAP, enabled row `BP-ACADEMIC-COHORT-001` (profile line 105): cohort list/version GETs are uncatalogued, and the year/calendar it needs is itself unobservable. Driver does not call legacy `/classes`. |
+| Learner enrolled into class | `POST /api/v1/enrolment-memberships` or enrolment-batch create/items/commit; catalogued `GET /api/v1/enrolment-batches/:batchId/items` reads item outcomes | GAP, enabled rows `BP-LEARNER-ONBOARD-001` (profile line 137) and `BP-ENROLMENT-CREATE-001` (profile line 108): learner creation is catalogued (`POST /api/v1/schools/:organizationId/learner-onboarding`) but no catalogued GET reads a learner back; catalogue `enrolmentBatchEntry` says existing learners only, and membership creation consumes an existing learner and cohort. A batch read cannot bootstrap an empty school or prove learner creation. Driver emits learner and enrolment gaps without seeding children. |
+| Attendance policy | `POST /api/v1/attendance/policies` with `intent_id`, `configuration`; `POST /attendance/policies/:id/publish` with fresh `intent_id`, returned `base_version` | `CreatePolicyDraftDto`/`PublishPolicyDto`: driver independently drafts/publishes synthetic session `smoke`, enabled status `PRESENT`, correction window zero; checks returned ID/status/configuration. GAP, enabled row `BP-ATTENDANCE-POLICY-001` (profile line 110): policy GETs are uncatalogued, so the publication response is not an independent readback and this write is not the acceptance write. |
+| One attendance mark and readback | `POST /api/v1/attendance/configured-sessions` with `intent_id`, `cohort_id`, `session_date`, `configured_session_id`; `POST /:id/commits` with `intent_id`, `base_roster_version`, `policy_version_id`, `marks` (`learner_id`, uppercase `status`) | `OpenConfiguredSessionDto` expects `classes.id`, not an invented cohort-version ID. `CommitConfiguredSessionDto` requires every roster learner explicitly marked. GAP, enabled rows `BP-ATTENDANCE-CAPTURE-001` (profile line 112) and `BP-ATTENDANCE-PROJECTION-001` (profile line 115): no enrolled class/learner; no catalogued configured-session/roster GET for independent mark readback. Catalogue attendance comments explicitly identify this projection gap. Driver must not call legacy bulk-mark or silently treat session open as a mark. |
 
 Run only on the independently authorized synthetic practice target after step 13.
 The caller must supply `email` and `password` as JSON on stdin from memory (for
@@ -1123,11 +1135,16 @@ example the onboarding custodian pipes its in-memory JSON directly); never use a
 credential file, command-line password or captured session. The public inputs
 are the provisioning result itself: `--tenant` is its `tenant_id` and `--school`
 its `organization_ids[0]` (the operational leaf). `--schema-variant` is optional
-and only an independently admitted variant; without it the level create is a GAP
-(no variant row exists on a from-zero target). Do not guess or invent any of them.
+and only an independently admitted variant; without it the level create is
+`BLOCKED` and the acceptance is NOT_REACHED (no variant row exists on a from-zero
+target until an owner/counsel decision admits one). Do not guess or invent any of them.
 The process trusts the target's certificate through its own CA only
 (`NODE_EXTRA_CA_CERTS=$RUN/certs/leaf.crt` on the practice stack); never disable
-TLS verification. In the practice continuation `sections-12-14` supplies all of
+TLS verification. The practice origin `https://bp-job.localhost:<port>` is
+resolved by the operator host's own resolver (the driver's client dials
+127.0.0.1); unless every address is loopback the smoke stops at
+`STEP14 origin-resolve REFUSED status=0 code=LOCALHOST_NOT_LOOPBACK` before
+sending any credential. In the practice continuation `sections-12-14` supplies all of
 this itself (`deploy/selfhost/practice/rehearsal.mjs` `runFirstSchoolSmoke`).
 
 ```sh
@@ -1139,25 +1156,34 @@ The module also exports `firstSchoolSmoke({ baseUrl, email, password, tenantId,
 schoolId, schemaVariantId })` for a custodian that already holds the sign-in in
 memory. One line per attempted step is printed as `STEP14 <name> <status>`.
 
-Verdict. The step-14 acceptance is "the first-school administrator does one school
-action through the portal API": the invited administrator signs in, the session
-is in the provisioned tenant, MFA reaches `aal2`, the provisioned leaf school is
-read (`level-structures/in-force`), and one school write (attendance policy draft
-then publish) is served with a matching response. When all of that is observed
-the smoke prints
-`STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write gaps=<n>`
-and exits 0. Any refusal prints the step's exact HTTP status and machine error
-code (credential-like or absent codes are redacted), then
-`STEP14 verdict FAIL at=<step>`, stops all later requests and exits 1; transport
-failures use status 0. There is no third outcome: the former `NOT_REACHED` exit 2
-is gone. The GAP lines (year, calendar, level create without a variant, class,
-learner, enrolment, policy readback, attendance mark and its readback) are NOT
-part of that acceptance and stay open product gaps; a PASS does not claim them.
-`runFirstSchoolSmoke` re-prints only these STEP14 shapes into the run ledger and
-the custodian forwards them; the continuation completes only on exit 0 with the
-PASS line. Preserve that output as evidence; do not replay ambiguous mutations
-with fresh intents. The fake-server and handoff tests exercise protocol and
-transport behavior, not a release build or first-school acceptance.
+Verdict (CTO ruling 2026-12-18). Step 14 prints PASS only when the invited
+administrator signs in, the session is in the provisioned tenant, MFA reaches
+`aal2`, the provisioned leaf school is read (`level-structures/in-force`), and one
+school write (the level-structure create) is confirmed by an INDEPENDENT readback
+through the catalogued `GET /api/v1/academic/level-structures/in-force`, and every
+GAP line names a row the profile excludes. Then it prints
+`STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write-readback gaps=<n>`
+and exits 0. Otherwise:
+
+- Any refusal prints the step's exact HTTP status and machine error code
+  (credential-like or absent codes are redacted), then `STEP14 verdict FAIL at=<step>`,
+  stops all later requests and exits 1; transport failures use status 0.
+- Any GAP on a row the profile enables ends
+  `STEP14 verdict FAIL at=<first such step> enabled-gaps=<n>` and exits 1, even if
+  the acceptance write was confirmed.
+- With no enabled-row GAP but no confirmed acceptance write (it was `BLOCKED`:
+  no admitted schema variant, or an existing structure) it ends
+  `STEP14 verdict NOT_REACHED at=<step>` and exits 2, never 0.
+
+Against the current catalogue every GAP above is on an enabled row, so a run
+ends FAIL until those rows have catalogued, served readbacks; that is the honest
+state, not a driver defect. `runFirstSchoolSmoke` re-prints only the STEP14
+shapes into the run ledger and the custodian forwards them; the continuation
+completes only on exit 0 with that exact PASS line. Preserve that output as
+evidence; do not replay ambiguous mutations with fresh intents. The fake-server
+and handoff tests exercise protocol and transport behavior, not a release build
+or first-school acceptance. All rows remain NOT REACHED until their actual
+served effects and independent readbacks are observed.
 
 Independent final measurement on the own target, even after ingress is blocked:
 

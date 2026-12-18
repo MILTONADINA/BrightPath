@@ -156,3 +156,31 @@ test('D2 wiring: main() hands the smoke the stack CA the driver trusts, and load
   const mod = await import(join(dir, 'practice/rehearsal.mjs'));
   assert.equal(typeof mod.runFirstSchoolSmoke, 'function');
 });
+
+// Verdict finding 3: this file alone must kill a dropped private-value filter (M1) and a dropped
+// PASS-verdict requirement (M5), not only the smoke and custodian suites.
+test('the handoff drops a STEP14-shaped line carrying a credential and refuses exit 0 without the exact PASS', () => {
+  const custody = { email: 'administrator@example.test', password: 'HANDOFF_PASSWORD_LONG_1' };
+  const run = (status, lines) => {
+    const printed = [];
+    let error;
+    try {
+      runFirstSchoolSmoke({ origin: 'https://127.0.0.1:1', caFile: '/run/certs/leaf.crt',
+        provisioned: { tenant_id: tenant, organization_ids: [school] }, session: custody, env: custodianEnv,
+        spawn: () => ({ status, stdout: lines.join('\n') }), out: (line) => printed.push(line) });
+    } catch (e) { error = e.message; }
+    return { printed, error };
+  };
+  const pass = 'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write-readback gaps=0';
+  // M1: a well-formed line whose code is the credential never reaches the ledger.
+  const leaked = run(0, ['STEP14 login PASS status=200', `STEP14 mfa-enroll REFUSED status=404 code=${custody.password}`, pass]);
+  assert.equal(leaked.error, undefined);
+  assert.deepEqual(leaked.printed, ['STEP14 login PASS status=200', pass]);
+  // M5: exit 0 is not enough; FAIL, NOT_REACHED, the former write-only scope or no verdict all refuse.
+  for (const verdict of ['STEP14 verdict FAIL at=academic-year enabled-gaps=8', 'STEP14 verdict NOT_REACHED at=level',
+    'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write gaps=8', 'STEP14 login PASS status=200']) {
+    const r = run(0, [verdict]);
+    assert.equal(r.error, 'FIRST_SCHOOL_SMOKE_REFUSED', verdict);
+    assert.deepEqual(r.printed, [verdict]);
+  }
+});

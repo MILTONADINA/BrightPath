@@ -1,4 +1,8 @@
 import { ConductGateError } from './conduct-errors';
+import {
+  DecisionSupportBiasEvaluation,
+  evaluateDecisionSupportBias,
+} from './conduct-decision-support-bias.helper';
 
 /**
  * FR-016 (BP-BLUEPRINT-0745-001): no category, severity, history or model
@@ -62,7 +66,8 @@ export interface DecisionSupportInput {
 
 /**
  * An explainable proposal. It has no apply method and carries `decides: false`
- * so a caller cannot treat it as an outcome.
+ * so a caller cannot treat it as an outcome. `biasEvaluation` is the source
+ * screen that was run on its inputs (FR-016).
  */
 export interface DecisionSupportProposal {
   readonly kind: 'decision_support';
@@ -72,6 +77,7 @@ export interface DecisionSupportProposal {
   readonly sourceFields: readonly string[];
   readonly recommendedEffect: string | null;
   readonly visibleTo: 'entitled_reviewers';
+  readonly biasEvaluation: DecisionSupportBiasEvaluation;
 }
 
 export function buildDecisionSupportProposal(
@@ -95,6 +101,7 @@ export function buildDecisionSupportProposal(
       'A dangerousness label cannot be a decision-support source',
     );
   }
+  const biasEvaluation = evaluateDecisionSupportBias(input.sourceFields);
   return {
     kind: 'decision_support',
     decides: false,
@@ -103,5 +110,6 @@ export function buildDecisionSupportProposal(
     sourceFields: [...input.sourceFields],
     recommendedEffect: input.modelRecommendation?.effect ?? null,
     visibleTo: 'entitled_reviewers',
+    biasEvaluation,
   };
 }

@@ -58,7 +58,8 @@ export class ConductDecisionSupportController {
   @ApiResponse({ status: 404, description: 'Incident not found' })
   @ApiResponse({
     status: 422,
-    description: 'Proposal refused (unexplained, unnamed or label source)',
+    description:
+      'Proposal refused (unexplained, unnamed, label or protected source)',
   })
   propose(
     @Param('id', ParseUUIDPipe) id: string,

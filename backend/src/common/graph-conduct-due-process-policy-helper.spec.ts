@@ -1416,8 +1416,9 @@ describe('graph conduct-due-process policy', () => {
       ]),
     );
 
-    // And an approved proposal stays explainable, contestable and visible
-    // only to entitled reviewers; it decides nothing.
+    // And an approved proposal stays explainable, bias-screened on its sources
+    // and visible only to entitled reviewers; it decides nothing. (Recording a
+    // contest against a proposal is not implemented.)
     const proposal = buildDecisionSupportProposal({
       explanation: 'Similar documented incidents were resolved by mediation.',
       sourceFields: ['incident_category', 'prior_allegation_count'],
@@ -1433,6 +1434,18 @@ describe('graph conduct-due-process policy', () => {
       sourceFields: ['incident_category', 'prior_allegation_count'],
       recommendedEffect: 'expel',
       visibleTo: 'entitled_reviewers',
+      biasEvaluation: {
+        method: 'protected_source_screen',
+        screenedSources: ['incident_category', 'prior_allegation_count'],
+        excludedCategories: [
+          'disability',
+          'safeguarding',
+          'counseling',
+          'health',
+          'transport',
+        ],
+        passed: true,
+      },
     });
     expect(
       codeOf(() =>
@@ -1454,6 +1467,14 @@ describe('graph conduct-due-process policy', () => {
         }),
       ),
     ).toBe('DANGEROUSNESS_LABEL_DENIED');
+    expect(
+      codeOf(() =>
+        buildDecisionSupportProposal({
+          explanation: 'x',
+          sourceFields: ['disability_status'],
+        }),
+      ),
+    ).toBe('PROTECTED_SOURCE_DENIED');
     expect(
       codeOf(() => assertNoDangerousnessLabel(['conduct', 'health'])),
     ).toBe('DANGEROUSNESS_LABEL_DENIED');

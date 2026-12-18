@@ -1,4 +1,6 @@
 import { ConfigService } from '@nestjs/config';
+import { NotificationPushAdmission } from './notification-push-admission.helper';
+import { double } from './push-admission.spec-helper';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
 import {
   NotificationPushService,
@@ -50,9 +52,11 @@ function build(tokens: string[]) {
   jest
     .spyOn(store, 'removeDeviceTokens')
     .mockImplementation(async (_u, t) => void removed.push(t));
-  const push = new NotificationPushService(new ConfigService({}), store, {
+  const admission = double(NotificationPushAdmission, {
     admit: jest.fn().mockResolvedValue(true),
-  } as never);
+  });
+  const config = new ConfigService({});
+  const push = new NotificationPushService(config, store, admission);
   push.fcmEnabled = true;
   return { push, removed };
 }

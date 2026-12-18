@@ -16,6 +16,8 @@ import 'package:brightpath/core/offline/sync_state.dart';
 import 'package:brightpath/features/sync_repair/widgets/sync_status_strip.dart';
 import 'package:brightpath/l10n/app_localizations_generated/l10n/app_localizations.dart';
 
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
+
 import '../../helpers/fake_auth_notifier.dart';
 
 final _en = lookupAppLocalizations(const Locale('en'));
@@ -27,6 +29,23 @@ class _SignedOutAuthNotifier extends FakeAuthNotifier {
 
   @override
   AuthState build() => AuthState(status: _status);
+}
+
+const _user = User(
+  id: 'user-a',
+  appMetadata: {},
+  userMetadata: {},
+  aud: 'authenticated',
+  createdAt: '2026-01-01T00:00:00Z',
+);
+
+class _StateAuthNotifier extends FakeAuthNotifier {
+  _StateAuthNotifier(this._state);
+
+  final AuthState _state;
+
+  @override
+  AuthState build() => _state;
 }
 
 Widget _host({
@@ -63,6 +82,48 @@ void main() {
       });
     }
 
+    // Each clause of hasSyncPrincipal, killed one at a time.
+    const noPrincipal = {
+      'tenant without a user': AuthState(
+        status: AuthStatus.unknown,
+        tenantId: 'tenant-1',
+      ),
+      'user without a tenant (hydrating)':
+          AuthState(status: AuthStatus.unknown, user: _user),
+      'locked-entry read partition (unauthenticated, user + tenant)': AuthState(
+        status: AuthStatus.unauthenticated,
+        user: _user,
+        tenantId: 'tenant-1',
+      ),
+    };
+    noPrincipal.forEach((label, state) {
+      testWidgets('$label: no probe for a session, no unreachable text',
+          (tester) async {
+        await tester.pumpWidget(
+          _host(auth: () => _StateAuthNotifier(state), probeReachable: false),
+        );
+        expect(find.text(_en.syncStatusUnreachable), findsNothing);
+      });
+    });
+
+    testWidgets(
+        'MFA-required principal (user + tenant) and a failed probe: '
+        'unreachable is shown', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          auth: () => _StateAuthNotifier(
+            const AuthState(
+              status: AuthStatus.mfaRequired,
+              user: _user,
+              tenantId: 'tenant-1',
+            ),
+          ),
+          probeReachable: false,
+        ),
+      );
+      expect(find.text(_en.syncStatusUnreachable), findsOneWidget);
+    });
+
     testWidgets('signed in and the probe fails: unreachable is shown',
         (tester) async {
       await tester.pumpWidget(
@@ -74,8 +135,7 @@ void main() {
       expect(find.text(_en.syncStatusUnreachable), findsOneWidget);
     });
 
-    testWidgets('signed in and the probe succeeds: no strip',
-        (tester) async {
+    testWidgets('signed in and the probe succeeds: no strip', (tester) async {
       await tester.pumpWidget(
         _host(
           auth: () => FakeAuthNotifier(fakeUserId: 'user-a'),

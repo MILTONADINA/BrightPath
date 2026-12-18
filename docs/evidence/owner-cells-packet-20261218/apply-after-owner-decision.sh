@@ -5,7 +5,7 @@
 #   python3 scripts/sign-owner-receipt.py OWNER-CELLS-1218 ACCEPT --allowed-signers <path>
 # in the owner's own terminal. It applies cells.patch and runs every check the
 # change needs, stopping at the first failure and restoring the tree it started
-# from; it commits only after every check passed. It signs nothing, pushes
+# from (a local commit it made is undone). It signs nothing, pushes
 # nothing, calls no hosted service and opens no pull request. Run from the
 # repository root. Optional: --allowed-signers <absolute owner-supplied path>.
 #
@@ -78,6 +78,21 @@ run python3 scripts/masterpiece/blueprint_reconciliation.py --structure
 run python3 scripts/masterpiece/build_blueprint_task_catalog.py --check
 run python3 -m pytest -q docs/product/release-profiles/k14-tools/test_atomic_register.py
 
+step "4b. one local commit (the receipt tests clone committed files); undone by any later STOP; nothing is pushed"
+message=$(mktemp) || stop "mktemp failed"
+cat > "$message" <<'MSG'
+docs(owner-cells): apply the three first-school register cells after the owner's signed receipt
+
+Applies docs/evidence/owner-cells-packet-20261218/cells.patch and refreshes the
+Blueprint ledger's register pin. The owner's ACCEPT of OWNER-CELLS-1218 settled
+BP-INVITATION-ISSUE-001 AC-005 and BP-ACADEMIC-LEVEL-001 AC-005/AC-006 APPLIES.
+Enables nothing: operations still need a signed release manifest.
+MSG
+run git add -A
+run git commit -q -F "$message"
+rm -f "$message"
+echo "local commit $(git rev-parse --short HEAD); any later STOP resets to $head0, removing it"
+
 step "5. receipt tests and PROFILE-R2 pins"
 run node --test scripts/sign-owner-receipt.test.mjs
 run node --test scripts/owner-cells-packet.test.mjs
@@ -109,22 +124,7 @@ status=$?
 step "7. spec traceability"
 run node scripts/check-spec-traceability.mjs
 
-step "8. one local commit, only now that every check passed; nothing is pushed"
-message=$(mktemp) || stop "mktemp failed"
-cat > "$message" <<'MSG'
-docs(owner-cells): apply the three first-school register cells after the owner's signed receipt
-
-Applies docs/evidence/owner-cells-packet-20261218/cells.patch and refreshes the
-Blueprint ledger's register pin. The owner's ACCEPT of OWNER-CELLS-1218 settled
-BP-INVITATION-ISSUE-001 AC-005 and BP-ACADEMIC-LEVEL-001 AC-005/AC-006 APPLIES.
-Enables nothing: operations still need a signed release manifest.
-MSG
-run git add -A
-run git commit -q -F "$message"
-rm -f "$message"
 written=""
-echo "local commit $(git rev-parse --short HEAD)"
-
 echo
-echo "ALL GREEN: the three cells read APPLIES. Nothing is enabled until a signed manifest names the operations."
+echo "ALL GREEN: the three cells read APPLIES in local commit $(git rev-parse --short HEAD). Nothing is enabled until a signed manifest names the operations."
 echo "Push the branch holding the owner's signed commit and this local commit, and open the pull request to dev for review."

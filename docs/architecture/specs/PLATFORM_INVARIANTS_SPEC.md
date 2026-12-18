@@ -19488,8 +19488,8 @@ ACCEPTED text, carries a valid SSH signature of the owner key (the owner
 verification of `scripts/sign-adr007-amendment-4.py`: owner principal, ED25519,
 `OWNER_FINGERPRINT`), and that the patch, the register-pin helper and (before
 applying) the register have exactly the sha256 the signed receipt names. The
-apply script MUST refuse before any write otherwise, MUST restore its starting
-tree on any later stop, and MUST commit only after every check passed. An
+apply script MUST refuse before any write otherwise and, on any later stop,
+MUST restore its starting HEAD and tree, undoing any local commit it made. An
 agent never runs a signing mode.
 
 **Falsified by:** a patch that changes a fourth cell, a non-cell column or the

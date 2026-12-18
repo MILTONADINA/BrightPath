@@ -6,7 +6,10 @@
 # Usage: ./backup/restore-drill.sh [archive.tar.enc]
 #   Default archive: newest brightpath-*.tar.enc in BP_BACKUP_DIR.
 # Environment: BP_BACKUP_KEY_FILE (required), BP_BACKUP_DIR, BP_DRILL_IMAGE
-#   (default supabase/postgres:17.6.1.136, the image pinned in docker-compose.yml).
+#   (default supabase/postgres:17.6.1.136, the image pinned in docker-compose.yml),
+#   BP_DRILL_CONTAINER_PREFIX (default bp-restore-drill): the throwaway container is named
+#   <prefix>-<UTC stamp>-<pid>. A caller authorized for one Compose project passes
+#   "<project>-restore-drill" so the drill stays inside that project's name space.
 #
 # Rehearsal receipt (feature 81 FR-002, docs/ops/recovery-rehearsals/README.md):
 #   BP_DRILL_RECEIPT_OUT       write a receipt to this path when the drill passes.
@@ -30,6 +33,9 @@ SELFHOST_DIR="$(cd "$BACKUP_DIR_SCRIPT/.." && pwd)"
 
 BP_BACKUP_DIR="${BP_BACKUP_DIR:-/var/backups/brightpath}"
 IMAGE="${BP_DRILL_IMAGE:-supabase/postgres:17.6.1.136}"
+DRILL_PREFIX="${BP_DRILL_CONTAINER_PREFIX:-bp-restore-drill}"
+# A Docker container-name stem only: refused before any docker call.
+[[ "$DRILL_PREFIX" =~ ^[a-z0-9][a-z0-9_.-]{0,62}$ ]] || { log "BP_DRILL_CONTAINER_PREFIX must match ^[a-z0-9][a-z0-9_.-]{0,62}\$"; exit 1; }
 
 [ -n "${BP_BACKUP_KEY_FILE:-}" ] && [ -f "$BP_BACKUP_KEY_FILE" ] || { log "BP_BACKUP_KEY_FILE is not set or not a file"; exit 1; }
 command -v docker >/dev/null 2>&1 || { log "docker not found"; exit 1; }
@@ -107,7 +113,7 @@ trap cleanup EXIT
 printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 16)" > "$envf"
 chmod 600 "$envf"
 
-name="bp-restore-drill-$(date -u +%Y%m%d%H%M%S)-$$"
+name="${DRILL_PREFIX}-$(date -u +%Y%m%d%H%M%S)-$$"
 started="$(date +%s)"
 started_iso="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 log "starting throwaway container $name from $IMAGE"

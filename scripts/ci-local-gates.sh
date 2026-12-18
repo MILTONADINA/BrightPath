@@ -2484,6 +2484,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/setup-grant-contract.test.mjs) ;; # INV-AUTHZ-170 setup neutral; accept checks the grant-holder outcome, floor below
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
     deploy/selfhost/tests/backup-restore.test.mjs) ;; # P6 restore proof, disposable db container below
+    deploy/selfhost/tests/restore-drill-prefix.test.mjs) ;; # INV-VERIFY-086 drill container stays in the caller's project, floor below
     deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
     deploy/selfhost/tests/image-pins.test.mjs) ;; # F02 immutable inputs and source-discovery regressions, floor below
     deploy/selfhost/tests/publication-driver.test.mjs) ;; # INV-SEC-265 served publication practice, floor below
@@ -2532,6 +2533,8 @@ node_test_floor 'post-provision SCHOOL profile signing through the practice scho
 node_test_floor 'first-school runbook smoke client: exact refusals, readback, no secrets (INV-VERIFY-086)' deploy/selfhost/tests/first-school-smoke.test.mjs 11
 [ $? -ne 0 ] && fail=1
 node_test_floor 'first-school smoke handoff: stack CA, provisioned inputs, STEP14 ledger (INV-VERIFY-086)' deploy/selfhost/tests/first-school-handoff.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'restore drill container prefix stays inside the caller project (INV-VERIFY-086)' deploy/selfhost/tests/restore-drill-prefix.test.mjs 4
 [ $? -ne 0 ] && fail=1
 node_test_floor 'memory-only practice custodian (INV-SEC-266)' deploy/selfhost/tests/custodian-run.test.mjs 15
 [ $? -ne 0 ] && fail=1

@@ -1208,6 +1208,14 @@ bash deploy/selfhost/backup/pg-dump-hourly.sh
 bash deploy/selfhost/backup/restore-drill.sh '<verified-archive-path>'
 ```
 
+PRACTICE, on the throwaway stack only: the drill's container must stay inside
+this run's Compose project name space, so pass its prefix (the default
+`bp-restore-drill-…` is outside the job's authorization):
+
+```sh
+BP_DRILL_CONTAINER_PREFIX=bp-job-p-c4f1-restore-drill BP_BACKUP_KEY_FILE="$RUN/backup-key.private" TMPDIR="$RUN/backup-work" bash deploy/selfhost/backup/restore-drill.sh '<verified-archive-path>'
+```
+
 Expected: backup publishes checked encrypted archive/checksum and a drill prints
 `drill PASS: ... (<elapsed>s, container removed on exit)`. Bind both to exact
 artifact and archive digest (`sha256:<hex>`), age/RPO and measured RTO, then

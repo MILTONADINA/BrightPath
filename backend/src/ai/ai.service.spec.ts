@@ -82,10 +82,6 @@ describe('AiService', () => {
     mockPrisma.resource_usage_logs.create.mockResolvedValue({ id: 'u1' });
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // getSettings
   it('getSettings returns null when no settings exist', async () => {
     mockPrisma.tenant_settings.findFirst.mockResolvedValue(null);

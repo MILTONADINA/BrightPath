@@ -2,10 +2,28 @@
 
 Found while rewriting tests in partition 1 (components, i18n, pages, tests, utils). Paths are under apps/portal/src. Product code was NOT changed, and no test asserts any of the wrong behaviours. Format: file:line | expected | actual. Entries marked "read, not run" come from reading the code only.
 
+Fixed on feature/b80-cloud7-repair-portal-tests-p1-20261218 (each with a test that failed before the fix and passes after; the matching entries below are marked [FIXED-R]):
+- components/security/SecurityEventsList.tsx:26-34 'high' now Warning (medium still falls to Info: needs a product ruling on the badge scale)
+- components/security/ActiveSessionsList.tsx:13 and components/security/AuditLogViewer.tsx:13 error + empty states
+- pages/platform/TenantDirectory.tsx:42 error state; :72 Active Tenants excludes suspended (:98 empty message still open)
+- components/auth/UsernameLoginForm.tsx:107,128 name= overrides removed; typed values reach loginWithUsernameOrEmail
+- components/layout/AppHeader.tsx:117 no literal "0"
+- components/integrations/PaymentGatewayCard.tsx all "_" replaced (spinner-forever on failure still open)
+- components/dashboard/UpcomingEventsCard.tsx getDaysUntil uses calendar days
+- pages/settings/AISettingsUsageSection.tsx:43,46 limit 0 is "0 / 0", no stray 0
+- pages/settings/SecuritySettingsPage.tsx:31 retryable error instead of an endless spinner
+- components/privacy/ConsentManager.tsx:36,41 no endless loading with no user; read failure shows an error, not unconsented toggles
+- components/forms/TextField.tsx:13 and components/forms/PhoneField.tsx:27 aria-required
+- components/FloatingMenu.tsx, components/IconSidebar.tsx, components/AppSidebar.tsx:184 unique keys
+- components/mobile/MobileCard.tsx role=button/tabIndex only when clickable
+
+Same class, found while sweeping (not fixed: needs the due-date column semantics):
+- pages/parent/ChildAssignmentCard.helpers.ts:74 and pages/platform/LicenseContractManagement.tsx:97 use differenceInDays (24-hour periods) for day labels
+
 From the coordinator's own rewrites:
-- components/security/ActiveSessionsList.tsx:13 | error state and empty state for the session read | useUserSessions().error is ignored; a failed read renders an empty card
-- components/security/SecurityEventsList.tsx:26-34 | badge for the API severity vocabulary (low/medium/high/critical, lib/api/security.ts:65) | the code maps 'warning', so a 'high' event shows an 'Info' badge
-- components/security/AuditLogViewer.tsx:13 | error state and empty state | error ignored; no empty message
+- [FIXED-R] components/security/ActiveSessionsList.tsx:13 | error state and empty state for the session read | useUserSessions().error is ignored; a failed read renders an empty card
+- [FIXED-R] components/security/SecurityEventsList.tsx:26-34 | badge for the API severity vocabulary (low/medium/high/critical, lib/api/security.ts:65) | the code maps 'warning', so a 'high' event shows an 'Info' badge
+- [FIXED-R] components/security/AuditLogViewer.tsx:13 | error state and empty state | error ignored; no empty message
 
 From the delegated rewrites (each re-checked by its worker against the component source):
 - components/owner/PlatformActivityFeed.tsx:24 | failed/denied read shows error | shows "No recent activity"; :120 entity_type optional but .replace called (read, not run)
@@ -16,7 +34,7 @@ From the delegated rewrites (each re-checked by its worker against the component
 - components/owner/billing/{UsageTrackingCard.tsx:15,DunningScheduler.tsx:23,55,190,WebhookTestingPanel.tsx:68} | real data/persistence | hard-coded/fake (imported nowhere but tests)
 - pages/settings/SessionManagementPage.tsx:86,121 | confirm before revoke/logout-all | fires immediately; :77,84 hard-coded policy values
 - pages/settings/ValidationRulesPage.tsx:43 | disabled email-domain rule not counted | counted, listed nowhere, hides empty state
-- pages/platform/TenantDirectory.tsx:42 | failed read shows error | ignored: "Total Tenants 0" + empty table; :98 no empty message; :72 "Active Tenants" = tenants.length (counts suspended)
+- [FIXED-R] pages/platform/TenantDirectory.tsx:42 | failed read shows error | ignored: "Total Tenants 0" + empty table; :98 no empty message; :72 "Active Tenants" = tenants.length (counts suspended)
 - pages/platform/SubscriptionPlansManager.tsx:89 | confirm before deletePlan.mutate | deletes on one click
 - pages/platform/PricingTiersPage.tsx:57,64 | Lowest/Premium = min/max | first/last array item, unsorted
 - pages/platform/TemplatesTable.tsx:117 | empty message | blank body (component unused)
@@ -24,7 +42,7 @@ From the delegated rewrites (each re-checked by its worker against the component
 - pages/security/UserSessionsPage.tsx:66,86 | confirm revoke; named row button | acts at once; icon-only no name
 - pages/security/SecurityEventsDashboard.tsx:85 | paginate/flag beyond 20 | slice(0,20) silently drops
 - pages/settings/ContractOverrides.tsx:72 | clear form on success only | clears after mutate; :30-31 no loading/error; :201 value 0 hidden
-- pages/settings/AISettingsUsageSection.tsx:43,46 | limit 0 shows 0 | shows infinity and stray "0"
+- [FIXED-R] pages/settings/AISettingsUsageSection.tsx:43,46 | limit 0 shows 0 | shows infinity and stray "0"
 - pages/settings/AccessibilitySettingsPage.tsx:100 | switch aria-describedby | inputProps not passed (MUI 7)
 - pages/platform/BackupRestoreConsole.tsx:96-109 | typed confirmation before restore | restores on file pick
 - pages/platform/ChurnAnalysisDashboard.tsx:31,113 | monthly churn rate | all-time ratio; :85 error without retry
@@ -45,12 +63,12 @@ From the delegated rewrites (each re-checked by its worker against the component
 - components/owner/usage/UsageMetricsCard.tsx:93,108,132 | loading while plan read in flight | "No usage data available"
 - pages/student/hooks/useStudentLibrary.ts:189 | expose read error | failure renders empty library
 - pages/parent/ParentStudentLinksPage.tsx:101 | confirm delete; named button | one-click delete, icon-only
-- components/auth/UsernameLoginForm.tsx:107,128 | typed credentials reach loginWithUsernameOrEmail | name= overrides register() names; every submit fails validation, login never called (component imported nowhere)
+- [FIXED-R] components/auth/UsernameLoginForm.tsx:107,128 | typed credentials reach loginWithUsernameOrEmail | name= overrides register() names; every submit fails validation, login never called (component imported nowhere)
 - components/fees/StudentFeeSearch.tsx:36 ; pages/teacher/TeacherAttendance.tsx:55 | error state | failure shown as "No students found"/"No classes scheduled"
 - StudentGradesAttendanceCards.tsx:103 | loading/unavailable | 0% and zero counts
 - FeeRemindersLogsTab.tsx:43 (never shows log.error), GDPRRequestsTable.tsx:72, CustomReportBuilder.tsx:164, RoomConfigDialog.tsx:58 | empty states | header-only tables
 - RoleBasedAudienceSelector.tsx:65 (possible) | groups limited by allowedRecipients | all 8 offered
-- pages/settings/SecuritySettingsPage.tsx:31 | error state | isError ignored, spinner forever
+- [FIXED-R] pages/settings/SecuritySettingsPage.tsx:31 | error state | isError ignored, spinner forever
 - pages/parent/ParentFees.tsx:49,177 ; components/fees/FeeProfilesTab.tsx:32 ; pages/exam/GradePublishing.tsx:45 | error state | errors shown as empty/zero
 - components/analytics/FinancialChart.tsx:30 | loading state | "No financial data available"
 - pages/owner/NetworkAnalyticsTabs.tsx:90 ; pages/platform/TenantAnalyticsComparison.tsx:191 | empty message | header-only table
@@ -58,7 +76,7 @@ From the delegated rewrites (each re-checked by its worker against the component
 - pages/student/DisciplinaryManager.tsx:75,104,134 | pending fallback; full lists | falls back to all hearings; silent 20-row cut
 - pages/platform/WebhookManager.tsx:173 ; pages/reports/ReportTemplatesManager.tsx:99 | confirm destructive delete | immediate; icon-only unnamed
 - components/owner/OwnerPlanConfigPanel.tsx:81,121,155 | loading/empty | empty sections
-- components/privacy/ConsentManager.tsx:36,41 | loading ends with no user; error state | "Loading consents..." forever; error logged only, toggles shown unconsented
+- [FIXED-R] components/privacy/ConsentManager.tsx:36,41 | loading ends with no user; error state | "Loading consents..." forever; error logged only, toggles shown unconsented
 - components/parents/FeePaymentCard.tsx:42,76 | error state; invoice currency | "No invoices found" + zero; formatCurrency defaults to KES
 - pages/exam/ExamTimetable.tsx:138 | loading indicator | "No active term found"
 - pages/platform/ScheduledJobsTable.tsx:53 ; pages/teacher/GradeEntryStatusCard.tsx:62 | empty states | header-only / blank
@@ -73,22 +91,22 @@ From the delegated rewrites (each re-checked by its worker against the component
 - components/parents/AttendanceHistory.tsx:24 ; components/grades/GradeScaleSettings.tsx:21 ; components/department-head/HODDashboard.tsx:17-34 ; components/integrations/IntegrationLogsTab.tsx:18 ; components/timetable/ConflictDetector.tsx:13,182 | real data | hard-coded mock data
 - pages/transport/TransportManagement.tsx:36 ; components/department-head/DepartmentAnalytics.tsx:19-66 ; components/parents/AttendanceOverview.tsx:17 ; components/teachers/ClassPerformanceWidget.tsx:16 | error state | failure shown as blank/zero/"no data"
 - pages/admin/SystemHealthDashboard.tsx:70-88 | "unknown" without metric | 0% / 0ms
-- components/forms/TextField.tsx:13 | required forwarded to input | visual asterisk only
+- [FIXED-R] components/forms/TextField.tsx:13 | required forwarded to input | visual asterisk only
 - pages/academic/AcademicCalendarManager.tsx | future year "Upcoming" | "Past"
 - pages/PostSignupSetup.tsx:~236 | currency control follows country | defaultValue: shows KES while value is UGX
 - pages/SetupRequired.tsx:~118 | read failure -> error/retry | diagnosed as no_tenant, re-setup offered
 - pages/nurse/ClinicVisitsDashboard.tsx:~91 | student name | raw student_id
 - pages/calendar/CalendarEventsPage.tsx ; pages/curriculum/SubjectCatalogManager.tsx ; pages/curriculum/CourseMaterialsPage.tsx ; pages/admin/WebhooksDashboard.tsx ; components/onboarding/TourOverlay.tsx | accessible names (+confirm delete) | icon-only/unnamed, immediate delete
-- components/FloatingMenu.tsx ; components/IconSidebar.tsx | unique keys | duplicate "Materials" key
-- components/mobile/MobileCard.tsx | role=button only when clickable | always
+- [FIXED-R] components/FloatingMenu.tsx ; components/IconSidebar.tsx | unique keys | duplicate "Materials" key
+- [FIXED-R] components/mobile/MobileCard.tsx | role=button only when clickable | always
 - components/landing/FeaturesSection.tsx:37,52 ; components/landing/HeroSection.tsx ; pages/IndexTestimonials.tsx:14 ; components/admin/DeploymentOptionsCard.tsx | claims within release profile | unevidenced provider/offline/scale claims, named testimonials, "Supabase backend"
 - pages/transport/TransportRouteManagement.tsx | Label htmlFor | missing
 - pages/teacher/LMSDashboard.tsx:82 ; components/vendors/VendorTransferRequests.tsx:39 ; components/integrations/WhatsAppIntegrationCard.tsx:33 | error state | failure shown as empty/"Not Configured"
 - components/vendors/VendorTransferRequests.tsx:~211 | "Retire previous Principal" checkbox sent | value never sent (misleading control)
-- components/dashboard/UpcomingEventsCard.tsx getDaysUntil | calendar-day difference | 24h periods: tomorrow reads "Today"
+- [FIXED-R] components/dashboard/UpcomingEventsCard.tsx getDaysUntil | calendar-day difference | 24h periods: tomorrow reads "Today"
 - components/ui/popover.tsx | controlled open shows content | ignored until a trigger sets an anchor
 - components/ui/accessible-table.tsx | caption tied to table; unique description id | span caption; hard-coded id
-- components/forms/PhoneField.tsx:27 | required forwarded | asterisk only
+- [FIXED-R] components/forms/PhoneField.tsx:27 | required forwarded | asterisk only
 - components/ui/slider.tsx ; components/ui/breadcrumb.tsx ; pages/admin/DataToolsTemplates.tsx:42 | accessible names | not accepted / missing
 - components/parents/StudentProgress.tsx:31 ; pages/library/LibraryManagementPage.tsx:29 ; components/notifications/NotificationBadge.tsx:37 | error state | failure shown as "no data"
 - components/grades/GradeAnalytics.tsx:18 ; components/communication/TemplatesTab.tsx:36 | real data/persistence | hard-coded mock; create/delete never saved
@@ -101,11 +119,11 @@ From the delegated rewrites (each re-checked by its worker against the component
 - pages/admin/ActivitiesManagement.tsx:72 | placeholder while loading | KPI tiles print 0
 - pages/scheduling/TimetableDashboard.tsx:89 ; pages/library/LibraryDashboard.tsx:155 ; pages/admin/CalendarEventsPage.tsx:105 | all rows or "N of M" | silent cut at 20/20/30
 - components/analytics/PerformanceTrendsCard.tsx:21 | one series per course | merged series
-- components/AppSidebar.tsx:184 | unique keys | collisions
+- [FIXED-R] components/AppSidebar.tsx:184 | unique keys | collisions
 - pages/PrivacyDataSections.tsx:139-140 | policy matches system | claims certificate pinning + encrypted SQLite store; CLAUDE.md: pinning disabled, SQLCipher not implemented
 - components/landing/TestimonialsSection.tsx:19 | no fabricated social proof | invented named testimonials (unused)
 - components/LanguageSwitcher.tsx:14 | languages gated by release profile | sw/fr offered unconditionally
-- components/layout/AppHeader.tsx:117 | no badge at zero | literal "0" rendered in notifications button
+- [FIXED-R] components/layout/AppHeader.tsx:117 | no badge at zero | literal "0" rendered in notifications button
 - components/students/StudentActivityLog.tsx:21 ; components/admin/BankTransferVerification.tsx:56,164 ; components/teachers/UpcomingClassesWidget.tsx:13 ; components/integrations/SMSIntegrationCard.tsx:29 ; components/settings/PrincipalTransferSection.tsx:27 | error states | failures shown as empty/"Not Configured"
 - components/reports/GradeScaleSnapshot.tsx:39 | failure distinct; termId sent | errors shown as "No grading scale configured"; termId never sent
 - components/parents/StudentGradesCard.tsx:24,48 | error state; working button | "0.0%"; Report Card button has no onClick

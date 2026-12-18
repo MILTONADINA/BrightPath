@@ -60,7 +60,8 @@ export function signingFixture(extraFiles = []) {
     mkdirSync(join(repo, dirname(file)), { recursive: true });
     cpSync(join(root, file), join(repo, file));
   }
-  writeFileSync(join(repo, A5), reviewedBytes(root, A5));
+  // Every signed document is ceremonied at its reviewed bytes, never at the owner's signed result.
+  for (const file of [A5, ...extraFiles]) writeFileSync(join(repo, file), reviewedBytes(root, file));
   mkdirSync(join(repo, 'backend'));
   git('add', '-A');
   git('commit', '-q', '-m', 'throwaway signed historical receipt');

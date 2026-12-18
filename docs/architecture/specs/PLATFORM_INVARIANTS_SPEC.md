@@ -19091,7 +19091,8 @@ silently bound outputs that no longer matched their inputs.
 **Enforced by:** gate [41] runs `scripts/k14-reconciliation-freshness.test.mjs`
 (the real tree reports `CHECK OK` and is unchanged by the check; in a disposable
 shared clone a changed input and a hand-edited output are each refused with
-`CHECK DRIFT` and no write).
+`CHECK DRIFT` and no write); `scripts/ci-local-gates-preflight.sh` names the
+brief commit `1033ef052` as a need when a shallow clone lacks it.
 
 ### INV-VERIFY-175 — An editable document MUST NOT show a stale client-access or role-authority example unless it is marked superseded
 

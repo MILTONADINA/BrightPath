@@ -18,17 +18,24 @@ No row is marked done on the strength of prose; this file changes no checklist r
 - **OWNER-ONLY**: the next step is an owner decision, signature, purchase or attended
   device run; engineering follows it.
 
-Rule for rows with several gaps: the class is the first actionable blocker, in the order
-local work, then real host, then owner. A PROVABLE-LOCALLY-NOW row is not closable by
-local work alone when its last column names an owner or host closer.
+Rule for rows with several gaps: the class names who must act next on the row's defining
+obligation. When that obligation can be advanced by local work now, the row is
+PROVABLE-LOCALLY-NOW even if an owner or host closer also remains (last column). When the
+defining obligation is an owner act or a real deployment, the row is OWNER-ONLY or
+NEEDS-REAL-HOST, and any local work that only follows that act is listed in the last column
+(for example G5.6's jest-axe coverage, G2.4's manifest builder, G0.5's candidate packet).
+A PROVABLE-LOCALLY-NOW row is not closable by local work alone when its last column names
+an owner or host closer.
 
 ## Totals
 
 PROVEN-LOCALLY 0 | PROVABLE-LOCALLY-NOW 34 | NEEDS-REAL-HOST 5 | OWNER-ONLY 19 | total 58
 
 G7.6 is counted under OWNER-ONLY. It carries a recorded NOT APPLICABLE for the portal
-profile, but ADR-012 Amendment A2 (owner-signed 2026-12-13) puts Flutter in the v1 launch,
-which is the reopen condition the 12-08 record names.
+profile. Question for the CTO: ADR-012 Amendment A2 (owner-signed 2026-12-13) says Flutter
+ships at v1 launch, while stating that acceptance is not activation. Does that meet the
+reopen condition the 12-08 record names ("reopen if native enters scope")? This file does
+not decide it.
 
 Newly proven on this branch: 0 whole rows. Gate [41] now runs
 `scripts/k14-reconciliation-freshness.test.mjs` (INV-VERIFY-174). This closes one sub-gap
@@ -66,7 +73,7 @@ the host choice.
 | G2.6 | 67 | Suspension/revocation blocks new effects with separate least-privilege reconciliation | PARTIAL | PROVABLE-LOCALLY-NOW | `backend/src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts` (fakes) | Concurrent real-PostgreSQL restriction-versus-effect proof and the reconciliation-readability proof (local Docker). | none |
 | G3.1 | 73 | Same-origin BFF cookie/CSRF, no browser provider token; approved native path; mixed credentials denied | PARTIAL | PROVABLE-LOCALLY-NOW | `apps/portal/src/integrations/supabase/client.ts:90` (generated, `persistSession: true`) | Production-mode portal sign-in/refresh/logout/MFA plus cookie/CSRF/mixed-credential negatives against a running artifact (local production-mode stack); generator change for the legacy client. | HOST: real domain/provider run |
 | G3.2 | 76 | Provider-owned identity/MFA; no parallel password/TOTP/backup authority | PARTIAL | PROVABLE-LOCALLY-NOW | `backend/src/auth-ceremonies/G3.2.secret-authority-census.spec.ts` | Enrolled-factor rehearsal receipt against the auth provider of the local stack. | OWNER-DEVICE if an attended authenticator is required |
-| G3.3 | 78 | Current server principal/capability and exact tenant/school/resource/relationship/purpose authorization | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/preflight-g3-3-revocation-a-20261202.md` | Positive/negative and revocation-between-requests scenarios for every enabled operation (24 catalogue entries added since 12-08). | none |
+| G3.3 | 78 | Current server principal/capability and exact tenant/school/resource/relationship/purpose authorization | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/preflight-g3-3-revocation-a-20261202.md` | Positive/negative and revocation-between-requests scenarios for every enabled operation (24 catalogue entries added since the 12-10 PROFILE-R2 pin of the catalogue). | none |
 | G3.4 | 80 | Explicit service-role scope and independently reviewed non-tenant classes; independent RLS | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/preflight-g3-4-real-postgres-20261208.md` | Service-role query-class census beyond the 200-table diagnostic and real-PG non-bypass denial outside it. | REVIEW of non-tenant classes |
 | G3.5 | 85 | Durable operation-specific shared-NAT-safe abuse controls, safe storage uncertainty | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/evidence/preflight-g3-5-shared-nat-20261202.md` | LB-34 rush/stuffing harness against a local release-restricted stack; multi-connection storage-uncertainty refusal. | OWNER approves the abuse budget (`approved: false`) |
 | G3.6 | 87 | Context-specific validation, reviewed rich-text sanitizer, opaque provider bytes preserved | PARTIAL | PROVABLE-LOCALLY-NOW | `backend/src/common/security-content/G3.6.rich-text-xss.spec.ts` | Reviewed sanitizer or parser-differential tests for the two hand-rolled sanitizers. | OWNER decision on V1 rich text |
@@ -99,7 +106,7 @@ the host choice.
 | G7.3 | 171 | Staging rehearsal of config/secrets/migrations/backup/restore/suspension/rollback/recovery | PARTIAL | PROVABLE-LOCALLY-NOW | `docs/ops/recovery-rehearsals/2026-11-28-local-synthetic-backup-restore.json` (`realArtifact: false`) | Local real-artifact drill with migration replay and a defined smoke E2E (self-host stack). | HOST: selected-target rehearsal; OWNER RTO/RPO |
 | G7.4 | 173 | Approved critical SLO/capacity/signals/dashboards/alerts/owners/RTO/RPO/runbooks | NOT MET | OWNER-ONLY | `OWNER-OPS-001.md:7` (OPEN) | Approved SLO/RTO/RPO, on-call owners, LB-26 telemetry. | HOST measurement |
 | G7.5 | 175 | Canary/abort thresholds and observed synthetic/user outcomes through risk window | NOT MET | NEEDS-REAL-HOST | `OWNER-OPS-001.md:7` | Canary/abort observation needs a promoted deployment. | OWNER rollout plan |
-| G7.6 | 177 | Native signing/distribution/channel/update/stranded-intent recovery | NOT APPLICABLE | OWNER-ONLY | `OWNER_DECISIONS_2026-11-07.md:47` (N/A for the portal profile) | Recorded N/A for FIRST_SCHOOL_PORTAL_V1. ADR-012 Amendment A2 (owner-signed 2026-12-13) puts Flutter in the v1 launch, which is this row's reopen trigger: store signing, channels and distribution are owner accounts. | ENG/DEVICE for the native profile |
+| G7.6 | 177 | Native signing/distribution/channel/update/stranded-intent recovery | NOT APPLICABLE | OWNER-ONLY | `OWNER_DECISIONS_2026-11-07.md:47` (N/A for the portal profile) | Recorded N/A for FIRST_SCHOOL_PORTAL_V1. Open question (see Totals): does ADR-012 Amendment A2 (owner-signed 2026-12-13, Flutter at v1 launch; acceptance is not activation) reopen it? If so, store signing, channels and distribution are owner accounts. | ENG/DEVICE for the native profile |
 | G7.7 | 179 | Production completion only with promoted-deployment live evidence; external acts remain not-live | NOT MET | NEEDS-REAL-HOST | `scripts/masterpiece/state.json` (2 FIXED_NOT_LIVE) | Promoted deployment, live receipts and the two production migrations. | OWNER deploy/migrate acts |
 | G8.1 | 185 | No unresolved finding/spec gap/unexplained limitation in mutable loop | NOT MET | PROVABLE-LOCALLY-NOW | `scripts/masterpiece/state.json` (168 CLOSED, 17 REFUTED, 11 HYPOTHESIS, 10 BINDING, 8 FIXED) | Adjudicate the 10 BINDING and 11 HYPOTHESIS entries through the loop. | OWNER for the 2 FIXED_NOT_LIVE production migrations |
 | G8.2 | 187 | Exact-commit stopping condition, closed revert-proven tests and fresh Tier A | PARTIAL | PROVABLE-LOCALLY-NOW | `MASTERPIECE_WORKFLOW.md:295` | Fresh Tier A / CODE-CONVERGED receipt and revert proofs for CLOSED entries without one. | none |

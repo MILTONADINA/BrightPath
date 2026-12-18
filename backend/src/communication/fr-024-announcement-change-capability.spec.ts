@@ -10,11 +10,12 @@
  * FR-024 carries no registered requirement id (feature 09 decision 2026-11-27,
  * SUMMARY ROW IDS), so these titles say NOT_PROVEN and credit no row.
  */
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, type Type } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { CommunicationAnnouncementsController } from './communication-announcements.controller';
+import { CommunicationController } from './communication.controller';
 import {
   COMM_ROUTE_CAPABILITY_KEY,
   CommCapabilityRouteGuard,
@@ -69,13 +70,10 @@ function run(
   grants: CommCapabilityGrantSource,
   handler: Handler,
   request: Record<string, unknown>,
+  controller: Type = CommunicationAnnouncementsController,
 ): Promise<boolean> {
   const guard = new CommCapabilityRouteGuard(new Reflector(), grants);
-  const context = new ExecutionContextHost(
-    [request],
-    CommunicationAnnouncementsController,
-    handler,
-  );
+  const context = new ExecutionContextHost([request], controller, handler);
   return guard.canActivate(context);
 }
 
@@ -174,5 +172,30 @@ describe(`feature-09 FR-024 announcement change routes need communication.broadc
       run(grants, proto.getAnnouncements, adminRequest()),
     ).rejects.toThrow(COMM_CAPABILITY_NOT_GRANTED);
     expect(grants.asked).toHaveLength(0);
+  });
+
+  it(`FR-024 editing a sent legacy message (PATCH messages/:id) needs communication.message.send, not a role label ${NO_ID}`, async () => {
+    const edit = CommunicationController.prototype.updateMessage;
+    expect(guardsOf(edit)).toContain(CommCapabilityRouteGuard);
+    await expect(
+      run(
+        new DenyAllCommCapabilityGrants(),
+        edit,
+        adminRequest(),
+        CommunicationController,
+      ),
+    ).rejects.toThrow(COMM_CAPABILITY_NOT_GRANTED);
+    const grants = new RecordingGrants(true);
+    await expect(
+      run(grants, edit, adminRequest(), CommunicationController),
+    ).resolves.toBe(true);
+    expect(grants.asked).toEqual([
+      {
+        tenantId: TENANT,
+        organizationId: SCHOOL,
+        actorId: ACTOR,
+        capability: 'communication.message.send',
+      },
+    ]);
   });
 });

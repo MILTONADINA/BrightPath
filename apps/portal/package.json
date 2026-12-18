@@ -114,7 +114,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.5.3",
-    "glob": "^13.0.6",
+    "glob": "^13.0.7",
     "globals": "^15.15.0",
     "jest-axe": "^9.0.0",
     "jsdom": "^27.4.0",

@@ -2605,40 +2605,53 @@ describe('FinancialService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('createFeeStructure — branch edge cases', async () => {
-    try {
-      await service.createFeeStructure();
-    } catch (_) {}
-  });
+  // Called without its tenant (or another required) argument, a service method
+  // must fail closed before any service_role Prisma query: Prisma drops an
+  // `undefined` predicate, so a query that ran would be unscoped.
+  function prismaMockFns(value: unknown): jest.Mock[] {
+    if (jest.isMockFunction(value)) return [value];
+    if (value !== null && typeof value === 'object') {
+      return Object.values(value).flatMap(prismaMockFns);
+    }
+    return [];
+  }
+  async function expectFailsClosedBeforePrisma(
+    invoke: () => unknown,
+    refusal: new (...args: never[]) => Error = ForbiddenException,
+  ): Promise<void> {
+    await expect((async () => invoke())()).rejects.toThrow(refusal);
+    for (const fn of prismaMockFns(mockPrismaService)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  }
 
   it('createInvoice — branch edge cases', async () => {
-    try {
-      await service.createInvoice();
-    } catch (_) {}
+    await expectFailsClosedBeforePrisma(
+      () => service.createInvoice(),
+      TypeError,
+    );
   });
 
   it('recordPayment — branch edge cases', async () => {
-    try {
-      await service.recordPayment();
-    } catch (_) {}
+    await expectFailsClosedBeforePrisma(
+      () => service.recordPayment(),
+      TypeError,
+    );
   });
 
   it('getFeeStats — branch edge cases', async () => {
-    try {
-      await service.getFeeStats();
-    } catch (_) {}
+    // Fails closed on an empty tenant before the statistics snapshot query.
+    await expect(service.getFeeStats('')).rejects.toThrow(
+      new TypeError('A finance tenant id is required'),
+    );
+    expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
   });
 
   it('initiateMpesaPayment — branch edge cases', async () => {
-    try {
-      await service.initiateMpesaPayment();
-    } catch (_) {}
-  });
-
-  it('Number — branch edge cases', async () => {
-    try {
-      await service.Number();
-    } catch (_) {}
+    await expectFailsClosedBeforePrisma(
+      () => service.initiateMpesaPayment(),
+      TypeError,
+    );
   });
 
   // ===== BRANCH: null total_amount || 0, null status || '', mpesa callback checks =====

@@ -80,8 +80,12 @@ MIN_SPEC_FILES=800
 # 2384 at aaaea6e353, with zero assertion-free blocks added in between (legacy
 # route retirements and assertion sweeps, e.g. 826ff60bd9, e093b87fd3,
 # 385a8727ca, eac791429c), and the detector selftest still catches every
-# planted shape. Re-derive the same way; never set it above the live count.
-MIN_BLOCKS=2300
+# planted shape. 2026-12-18 it measured 2191 at the real-tests-p5 repair
+# (BASE 3cb2ce2e9d: 2384): its 66 changed spec files went 197 -> 4 blocks and
+# none gained one (per-file count with this detector's count_source), so the
+# whole drop of 193 is assertion repair, and the selftest still passes.
+# Re-derive the same way; never set it above the live count.
+MIN_BLOCKS=2150
 COUNT=$(python3 "$DETECTOR" backend/src "$MIN_SPEC_FILES" "$MIN_BLOCKS") || exit 1
 
 case "$COUNT" in

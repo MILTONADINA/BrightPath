@@ -47,7 +47,7 @@ Inputs: 40 shapes, decoded 0-2 times by a renderer model; none produced an activ
 - M9 stale reviewed entry added: census `1 failed, 2 passed`
 
 ## Collisions
-INV-SEC-271/272 were reserved for T4 (`cloud-tasks/T4-sanitizer-entities-and-sweep.md`). INV-VERIFY-181..183 and INV-SEC-271/272 appear on no other of the 75 `feature/b80-*` branches, except `cloud3-sanitizer-sweep-20261217` and `cloud3-verdict-preflight-a-20261217`, which are this branch's own ancestry (`merge-base --is-ancestor` exit 0). They are not on `first-school-integration-20261215`, whose highest id is INV-SEC-262. The range adds no new gate number.
+INV-SEC-271/272 were reserved for T4 (`cloud-tasks/T4-sanitizer-entities-and-sweep.md`). INV-VERIFY-181..183 and INV-SEC-271/272 appear on no other of the 74 `feature/b80-*` branches listed by `git ls-remote`, except `cloud3-sanitizer-sweep-20261217` and `cloud3-verdict-preflight-a-20261217`, which are this branch's own ancestry (`merge-base --is-ancestor` exit 0). They are not on `first-school-integration-20261215`, whose highest id is INV-SEC-262. The range adds no new gate number.
 
 ## Not run here
 - Docker canonical backend battery and coverage floor: no Docker.

@@ -1028,6 +1028,10 @@ describe('TvetIndustryFacade', () => {
       });
 
       expect(result.company_name).toBe('Updated Corp');
+      // The write is tenant-predicated, not keyed by the route id alone.
+      expect(mockPrismaService.industry_partners.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'ip1', tenant_id: 't1' } }),
+      );
     });
 
     it('should throw NotFoundException when not found', async () => {

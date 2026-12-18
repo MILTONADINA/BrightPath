@@ -161,7 +161,6 @@
     "TENANCY-001|backend/src/timetable/timetable-activation.service.ts|timetables.update|where:id",
     "TENANCY-001|backend/src/transport/transport-stats.helper.ts|route_stops.count|where:transport_routes",
     "TENANCY-001|backend/src/tvet/tvet-equipment.service.ts|tvet_equipment.update|where:id",
-    "TENANCY-001|backend/src/tvet/tvet-industry.service.ts|industry_partners.update|where:id",
     "TENANCY-001|backend/src/tvet/tvet-logbook.service.ts|attachment_logbooks.update|where:id",
     "TENANCY-001|backend/src/tvet/tvet-trades.service.ts|trade_departments.update|where:id",
     "TENANCY-001|backend/src/tvet/tvet-unit-instructor.service.ts|tvet_unit_instructor_assignments.findUniqueOrThrow|where:id",

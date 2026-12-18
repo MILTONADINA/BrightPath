@@ -148,7 +148,7 @@ export class TvetIndustryService {
     if (!existing)
       throw new NotFoundException(`Partner with ID ${id} not found`);
     const updated = await this.prisma.industry_partners.update({
-      where: { id },
+      where: { id: existing.id, tenant_id: tenantId },
       data: {
         ...(data.company_name && { company_name: data.company_name.trim() }),
         ...(data.industry_sector !== undefined && {

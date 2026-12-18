@@ -9,6 +9,11 @@
  * ends every session (the server answers `reauthentication_required`), so
  * the page then asks the principal to sign in again. Online-only: nothing is
  * queued or stored on the device.
+ *
+ * INV-SEC-275: Replace runs the web-session replacement ceremony
+ * (MfaCeremonyPanel, `/auth/web-session/mfa/replace` then `/verify`), which
+ * needs FACTOR_CHANGE step-up; the native `/auth/mfa/replace` refuses this
+ * channel. Remove has no web-session ceremony and reads as "not available".
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Card from '@mui/material/Card';
@@ -19,6 +24,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { webSessionLogout } from '@/lib/api/auth/web-session';
 import { useProviderMfaCeremony, type MfaTransport } from '@/hooks/useProviderMfaCeremony';
+import { MfaCeremonyPanel } from '@/components/web-session/MfaCeremonyPanel';
 import { MfaEnrolPanel, type VerifiedFactor } from './MfaEnrolPanel';
 import { MfaFactorList, type SessionFactor } from './MfaFactorList';
 import { MfaLostDevicePanel, MfaOnlineNotice, MfaSignedOutNotice } from './MfaNotices';
@@ -73,18 +79,6 @@ export function ProviderMfaCeremony({ onComplete, onSignInAgain = defaultSignIn,
 
   const onVerified = async (factor: VerifiedFactor) => {
     addVerified(factor);
-    if (mode.kind === 'replace') {
-      const outcome = await ceremony.replace(mode.target.factorId, factor.factorId);
-      if (!outcome.ok) {
-        // Error stays announced; the new factor stays listed and verified, the old one untouched.
-        setMode({ kind: 'idle' });
-        return;
-      }
-      setFactors((prev) => prev.filter((f) => f.factorId !== mode.target.factorId));
-      setMode({ kind: 'idle' });
-      if (outcome.value.reauthentication_required !== false) await endLocalSession();
-      return;
-    }
     setMode(verifiedCount + 1 >= REQUIRED_FACTORS ? { kind: 'idle' } : { kind: 'add' });
   };
 
@@ -136,15 +130,26 @@ export function ProviderMfaCeremony({ onComplete, onSignInAgain = defaultSignIn,
             </Stack>
           )}
 
-          {mode.kind !== 'idle' && (
+          {mode.kind === 'replace' && (
+            <MfaCeremonyPanel
+              key={`replace-${mode.target.factorId}`}
+              mode="replace"
+              replaceFactorRef={mode.target.factorId}
+              activeFactors={factors.filter((f) => f.verified).map((f) => ({ ref: f.factorId, label: f.name }))}
+              onDone={() => setMode({ kind: 'idle' })}
+              onSignIn={onSignInAgain}
+            />
+          )}
+
+          {mode.kind === 'add' && (
             <MfaEnrolPanel
-              key={mode.kind === 'replace' ? `replace-${mode.target.factorId}` : `add-${factors.length}`}
+              key={`add-${factors.length}`}
               ceremony={ceremony}
-              mode={mode.kind}
+              mode="add"
               disabled={!online}
               onVerified={onVerified}
               onSessionsEnded={endLocalSession}
-              onCancel={mode.kind === 'replace' || complete ? () => setMode({ kind: 'idle' }) : undefined}
+              onCancel={complete ? () => setMode({ kind: 'idle' }) : undefined}
             />
           )}
 

@@ -1,0 +1,18 @@
+# B2: close the engineering items of the PROFILE-R2 receipt's section 8 (so the owner can sign on the frozen commit)
+
+BASE: `feature/b80-release-receipts-20261217` (commit d282045cd9). DELIVER: `feature/b80-cloud5-profile-r2-section8-20261218`. Reserved clause ids: INV-VERIFY-211 to INV-VERIFY-213.
+
+## Situation
+
+`docs/product/receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md` is the owner-approval receipt for the first release profile. `python3 scripts/sign-owner-receipt.py PROFILE-R2 show` (read-only mode; NEVER run any other mode, never touch signing keys, never change the Status line, never mark anything signed) reports it is not signable: "section 8 still lists 8 open items (1, 2, 3, 4, 5, 6, 7, 8) before signature". Items 7 and 8 are the owner's. The others are engineering or verification work. Also, the bound profile text says "617 such rows, 612 stay disabled" (profile lines ~62-64, receipt section 3) but the register now has 618/613 after the row `BP-IDENTITY-LOCKOUT-READ-001` was added.
+
+## Do
+
+1. Read the receipt's section 8 in full and, for EACH of items 1 to 6, state: what it asks for, what exists today (file:line, test, evidence file), and what is missing. Known: items 1-2: register cells still PENDING and the per-ID traceability file is a draft; item 4: the code says learner onboarding creates no membership (`learner-onboard-write.helper.ts:44`) but nobody has independently verified it.
+2. Do the engineering: item 4: write the independent proof (a backend jest test that fails if onboarding creates any membership row: read the Prisma model names from `backend/prisma/schema.prisma`; include a mutation proof) and update the receipt's stale note; items 1-2: complete the per-ID traceability file from the register and the release catalogue with a generator script + freshness test (so it cannot go stale again), and for each register cell that is PENDING but whose criterion is already proven by an existing test, record the evidence through the repository's governed procedure (read `docs/product/release-profiles/k14-tools/` and commit a154a7bea2 for how a rebind is done; `reconcile.py --check` must pass afterwards; regenerate reconciliation outputs only with the tool's documented regenerate invocation). A cell without real evidence stays PENDING: never flip a cell to close an item. Items 3, 5, 6: do what is engineering; report what is a decision.
+3. Fix the false count sentence through the governed profile-edit procedure the repository defines (the profile is a pinned input: follow the rebind steps so every pin that hashes it is updated: receipt pins, `scripts/sign-owner-receipt.py` digest, reconciliation outputs), and add a test that derives the two counts from the register so the sentence cannot drift again.
+4. Run: `python3 scripts/sign-owner-receipt.py PROFILE-R2 show` (report its exact output before and after), `node --test scripts/sign-owner-receipt.test.mjs`, `python3 docs/product/release-profiles/k14-tools/reconcile.py --check`, `node --test scripts/k14-reconciliation-freshness.test.mjs scripts/g1-5-stale-examples.test.mjs`, `node scripts/check-spec-traceability.mjs`, backend typecheck and the touched jest specs.
+
+Another worker (branch `feature/b80-cloud3-register-cells-20261217`) is disposing register cells for the first-school journey's operations at the same time: fetch that branch before you finish and report any overlapping register rows so the CTO can order the two merges.
+
+First line of your report: `PROFILE-R2 SECTION 8: items closed <list>, still open <list with reason>, owner items <7, 8>, show says <signable|not: exact reason>`.

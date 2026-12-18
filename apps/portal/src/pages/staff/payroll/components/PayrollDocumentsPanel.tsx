@@ -96,7 +96,7 @@ export function PayrollDocumentsPanel({ runId, approved }: { runId: string; appr
           {t('payroll.docs.generateExport')}
         </Button>
       </Box>
-      {error ? <Box sx={{ mb: 2 }}><PayrollErrorState error={error} /></Box> : null}
+      {error ? <Box sx={{ mb: 2 }}><PayrollErrorState error={error} save /></Box> : null}
       {bankExport ? (
         <Box sx={{ mb: 2 }} data-testid="payroll-bank-export">
           <Typography variant="body2" sx={{ mb: 0.5 }}>

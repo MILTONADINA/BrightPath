@@ -163,7 +163,7 @@ export function PayrollReconcileRow(props: {
           </Alert>
         ) : null}
         {error ? (
-          error.kind === 'input_invalid' ? <PayrollRefusal error={error} /> : <PayrollErrorState error={error} />
+          error.kind === 'input_invalid' ? <PayrollRefusal error={error} /> : <PayrollErrorState error={error} save />
         ) : null}
         {result ? (
           <Alert severity="info" data-testid="payroll-reconcile-result">

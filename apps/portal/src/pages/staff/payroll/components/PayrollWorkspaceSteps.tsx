@@ -44,7 +44,7 @@ export function PayrollStepError({ error }: { error: PayrollError | null }) {
   if (error.kind === 'input_invalid' || error.kind === 'rule_set_unavailable') {
     return <PayrollRefusal error={error} />;
   }
-  return <PayrollErrorState error={error} />;
+  return <PayrollErrorState error={error} save />;
 }
 
 export function CalculateStep(props: {
@@ -155,7 +155,7 @@ export function PayStep({ runId }: { runId: string }) {
       ) : (
         <Alert severity="info" sx={{ mb: 2 }} data-testid="payroll-pay-unavailable">{t('payroll.pay.unavailable')}</Alert>
       )}
-      {error ? <Box sx={{ mb: 2 }}><PayrollErrorState error={error} /></Box> : null}
+      {error ? <Box sx={{ mb: 2 }}><PayrollErrorState error={error} save /></Box> : null}
       <PaymentStatusSection key={refreshKey} runId={runId} />
     </Box>
   );

@@ -670,16 +670,20 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/staff/payroll/components/PayrollCorrectionsPanel.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent through keepsIntent and shows a failed save through PayrollErrorState save (INV-VERIFY-191 fix in PayrollStates.tsx), but no receipt suite drives this screen yet."
     },
     "pages/staff/payroll/payrollApi.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/staff/payroll/g52-payroll-calculate-receipt.test.tsx"
+      ]
     },
     "pages/staff/payroll/payrollHooks.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/staff/payroll/g52-payroll-calculate-receipt.test.tsx"
+      ]
     },
     "pages/staff/payroll/payrollReconcileApi.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent through keepsIntent and shows a failed save through PayrollErrorState save (INV-VERIFY-191 fix in PayrollStates.tsx), but no receipt suite drives this screen yet."
     },
     "pages/staff/recruitment/components/useRecruitmentIntent.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
 import census from './receipt-census.json';
 import { PORTAL_SRC, isSaveUnitSource, reachableFrom, receiptSuiteGaps, scanSaveUnits } from './receipt-census-scan';
 
-export const RESIDUE_CEILING = 183;
+export const RESIDUE_CEILING = 181;
 
 type Entry = { suites?: string[]; unreachable?: string; exception?: string; residue?: string };
 const entries = census.units as Record<string, Entry>;

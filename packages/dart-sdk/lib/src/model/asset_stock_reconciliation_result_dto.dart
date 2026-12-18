@@ -3,6 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/disposed_verify_mismatch_dto.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -15,7 +17,8 @@ part 'asset_stock_reconciliation_result_dto.g.dart';
 /// * [itemsChecked] - Store items compared
 /// * [mismatches] - Items whose projection differs from the ledger sum
 /// * [seconds] - projection_rebuild_seconds
-/// * [complete] - False when the run stopped at its item ceiling
+/// * [complete] - False when the run stopped at its item ceiling, or the disposal restore check at its scope, row or report ceiling
+/// * [disposedVerify] - FR-012 backup-restore check (admin trigger only): disposed assets whose current row is not disposed. Read-only; never restores availability.
 @BuiltValue()
 abstract class AssetStockReconciliationResultDto
     implements
@@ -37,9 +40,13 @@ abstract class AssetStockReconciliationResultDto
   @BuiltValueField(wireName: r'seconds')
   num get seconds;
 
-  /// False when the run stopped at its item ceiling
+  /// False when the run stopped at its item ceiling, or the disposal restore check at its scope, row or report ceiling
   @BuiltValueField(wireName: r'complete')
   bool get complete;
+
+  /// FR-012 backup-restore check (admin trigger only): disposed assets whose current row is not disposed. Read-only; never restores availability.
+  @BuiltValueField(wireName: r'disposed_verify')
+  BuiltList<DisposedVerifyMismatchDto>? get disposedVerify;
 
   AssetStockReconciliationResultDto._();
 
@@ -96,6 +103,14 @@ class _$AssetStockReconciliationResultDtoSerializer
       object.complete,
       specifiedType: const FullType(bool),
     );
+    if (object.disposedVerify != null) {
+      yield r'disposed_verify';
+      yield serializers.serialize(
+        object.disposedVerify,
+        specifiedType:
+            const FullType(BuiltList, [FullType(DisposedVerifyMismatchDto)]),
+      );
+    }
   }
 
   @override
@@ -155,6 +170,14 @@ class _$AssetStockReconciliationResultDtoSerializer
             specifiedType: const FullType(bool),
           ) as bool;
           result.complete = valueDes;
+          break;
+        case r'disposed_verify':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                BuiltList, [FullType(DisposedVerifyMismatchDto)]),
+          ) as BuiltList<DisposedVerifyMismatchDto>;
+          result.disposedVerify.replace(valueDes);
           break;
         default:
           unhandled.add(key);

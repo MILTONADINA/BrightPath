@@ -688,10 +688,14 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // First-school activation, operator step-up and SEC-128 merges (2026-12-17): one more
     // existing guard-decided id, finance.credit.decide, enters the first half; measured
     // 63 guard-decided + the unchanged 15 NOT_PROVEN; no exception added.
-    expect(GUARD_IDS.length).toBe(63);
-    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.credit.decide');
+    // asset.stock.lot.quarantine_expired (FR-012) makes N one larger; one more
+    // existing guard-decided id, finance.waiver.request, enters the first half;
+    // measured 64 guard-decided + the unchanged 15 NOT_PROVEN; no exception added.
+    expect(GUARD_IDS.length).toBe(64);
+    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.waiver.request');
     expect(GUARD_IDS).toContain('finance.credit.request');
     expect(GUARD_IDS).toContain('finance.credit.decide');
+    expect(GUARD_IDS).toContain('finance.waiver.request');
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

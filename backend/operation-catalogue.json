@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:6fc20e8280822b30fb980301bcd26de5578e1e23b6cfcf790eaa7fd0a4ca5173",
-  "count": 3324,
+  "digest": "sha256:78791e7bb0e3c8338a3f6744fcb0309c18ffaca563ccfd832e75d65d8f273d83",
+  "count": 3325,
   "unclassified_count": 67,
   "operations": [
     {
@@ -27102,6 +27102,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/assets/asset-stock-counts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/assets/stores/lots/quarantine-expired",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/assets/stores/lots/quarantine-expired",
+      "owning_module": "assets",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/assets/asset-stock-ledger.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/assets/stores/movements",

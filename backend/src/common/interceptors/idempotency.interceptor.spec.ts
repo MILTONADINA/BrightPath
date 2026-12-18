@@ -284,10 +284,6 @@ describe('IdempotencyInterceptor', () => {
     interceptor = new IdempotencyInterceptor(prisma);
   });
 
-  it('should be defined', () => {
-    expect(interceptor).toBeDefined();
-  });
-
   describe('passthrough (no caching)', () => {
     it('a route marked SkipIdempotency never reads or writes the cache, even with a key', async () => {
       class SessionController {

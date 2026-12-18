@@ -75,10 +75,6 @@ describe('ParentChildGuard', () => {
     guard = module.get<ParentChildGuard>(ParentChildGuard);
   });
 
-  it('should be defined', () => {
-    expect(guard).toBeDefined();
-  });
-
   // ============ STAFF BYPASS ============
 
   it('should allow admin users without checking parent-child link', async () => {

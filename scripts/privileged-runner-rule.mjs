@@ -176,18 +176,34 @@ export function privilegedRunnerProblems(path, workflow, workflows = new Map()) 
 // (a stale or now-privileged entry fails) and may only shrink.
 export const RUNNER_EXPRESSION = '${{ fromJSON(vars.BP_LINUX_RUNNER || \'"ubuntu-latest"\') }}';
 export const HOSTED_EXEMPTIONS = new Map([
-  ['.github/workflows/ci-comprehensive.yml#test',
-    'each vitest shard peaks at ~7-9 GB, too close to the 10 GB local runner cap'],
   ['.github/workflows/e2e-tests.yml#e2e-backend',
     'secret-free (postgres service container, literal test values) but services: containers and the ' +
     'seed step are unproven on a bp-local runner; kept hosted by CTO ruling R-CILA-1'],
-  ['.github/workflows/flutter-ci.yml#analyze-and-test',
-    'runs flutter build apk/appbundle; Android SDK build-tools (aapt2) have no linux-arm64 build'],
   ['.github/workflows/schema-validation.yml#generated-types-freshness',
     '`supabase db start` and `supabase gen types --local` start the full Supabase container set ' +
     'on linux-arm64 through the colima bp-ci socket; no bp-local run is recorded, so it stays hosted'],
+]);
+// Second route (INV-VERIFY-050): a non-privileged pull_request job that the
+// linux-arm64 container cannot run, but a native macOS arm64 runner (labels
+// self-hosted, macos-local) can, declares exactly MACOS_RUNNER_EXPRESSION.
+// While vars.BP_MACOS_RUNNER is unset it falls back to the job's previous
+// GitHub-hosted ubuntu-latest placement, so nothing moves until the variable is
+// set. The list is closed like HOSTED_EXEMPTIONS: a job on this expression that
+// is not listed, a listed job on any other runs-on, a listed job that is
+// privileged or not a pull_request job, and a listed job that no longer exists
+// all fail. Privileged jobs can never use it (the placement rule above admits
+// only literal ubuntu-latest or macos-latest for them).
+export const MACOS_RUNNER_EXPRESSION = '${{ fromJSON(vars.BP_MACOS_RUNNER || \'"ubuntu-latest"\') }}';
+export const MACOS_ROUTED_JOBS = new Map([
+  ['.github/workflows/ci-comprehensive.yml#test',
+    'each vitest shard peaks at ~7-9 GB, too close to the 10 GB linux runner container cap; ' +
+    'the native macOS runner has no per-container cap'],
+  ['.github/workflows/flutter-ci.yml#analyze-and-test',
+    'runs flutter build apk/appbundle; Android SDK build-tools (aapt2) have no linux-arm64 build, ' +
+    'but do have a darwin-arm64 build'],
   ['.github/workflows/performance.yml#lighthouse',
-    'Lighthouse CI needs Google Chrome, which has no linux-arm64 build'],
+    'Lighthouse CI and scripts/check-preview.mjs (channel: chrome) need Google Chrome, which has no ' +
+    'linux-arm64 build but has a macOS arm64 build'],
 ]);
 // Exact: the whole `if` is this comparison (optionally wrapped in ${{ }}). A
 // compound such as `... != 'pull_request' || X` still runs on pull requests.
@@ -223,6 +239,7 @@ function calledJobProblems(key, uses, workflows, depth = 0) {
 export function localRunnerRoutingProblems(workflows, { complete = false } = {}) {
   const errors = [];
   const seen = new Set();
+  const seenMac = new Set();
   for (const [path, workflow] of workflows) {
     const placements = [];
     walk(path, workflow, null, workflows, 0, [], placements);
@@ -236,12 +253,23 @@ export function localRunnerRoutingProblems(workflows, { complete = false } = {})
         errors.push(`${key} is listed in HOSTED_EXEMPTIONS but is ${privileged ? 'privileged' :
           !onPullRequest ? 'not a pull_request job' : 'not hosted ubuntu-latest'}; remove the stale exemption`);
       }
+      const macRouted = MACOS_ROUTED_JOBS.has(key);
+      if (macRouted) seenMac.add(key);
+      if (macRouted && (privileged || !onPullRequest || job['runs-on'] !== MACOS_RUNNER_EXPRESSION)) {
+        errors.push(`${key} is listed in MACOS_ROUTED_JOBS but is ${privileged ? 'privileged' :
+          !onPullRequest ? 'not a pull_request job' : `not on ${MACOS_RUNNER_EXPRESSION}`}; ` +
+          'remove the stale entry');
+      }
+      if (!macRouted && job['runs-on'] === MACOS_RUNNER_EXPRESSION) {
+        errors.push(`${key} runs on ${MACOS_RUNNER_EXPRESSION} but is not listed with its reason in ` +
+          'MACOS_ROUTED_JOBS');
+      }
       if (privileged || !onPullRequest) continue;
       if (typeof job.uses === 'string') {
         errors.push(...calledJobProblems(key, job.uses, workflows));
         continue;
       }
-      if (exempt || job['runs-on'] === 'macos-latest') continue;
+      if (exempt || macRouted || job['runs-on'] === 'macos-latest') continue;
       if (job['runs-on'] !== RUNNER_EXPRESSION) {
         errors.push(`${key} is non-privileged and runs on pull_request but its runs-on is not ` +
           `${RUNNER_EXPRESSION}; route it through vars.BP_LINUX_RUNNER`);
@@ -254,6 +282,14 @@ export function localRunnerRoutingProblems(workflows, { complete = false } = {})
       errors.push(`${key} is listed in HOSTED_EXEMPTIONS but no such job exists; remove the stale exemption`);
     } else if (complete) {
       errors.push(`${key} is listed in HOSTED_EXEMPTIONS but its workflow file does not exist; remove the stale exemption`);
+    }
+  }
+  for (const key of MACOS_ROUTED_JOBS.keys()) {
+    if (seenMac.has(key)) continue;
+    if (workflows.has(key.split('#')[0])) {
+      errors.push(`${key} is listed in MACOS_ROUTED_JOBS but no such job exists; remove the stale entry`);
+    } else if (complete) {
+      errors.push(`${key} is listed in MACOS_ROUTED_JOBS but its workflow file does not exist; remove the stale entry`);
     }
   }
   return errors;

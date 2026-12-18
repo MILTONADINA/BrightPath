@@ -3,7 +3,10 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { HOSTED_EXEMPTIONS, RUNNER_EXPRESSION, localRunnerRoutingProblems, privilegedRunnerProblems } from './privileged-runner-rule.mjs';
+import {
+  HOSTED_EXEMPTIONS, MACOS_ROUTED_JOBS, MACOS_RUNNER_EXPRESSION, RUNNER_EXPRESSION,
+  localRunnerRoutingProblems, privilegedRunnerProblems,
+} from './privileged-runner-rule.mjs';
 
 const PATH = '.github/workflows/example.yml';
 
@@ -75,7 +78,8 @@ const exemptWorkflow = (job, on = { pull_request: null }) => new Map([[EXEMPT_PA
 test('routing: a listed exemption that is a hosted ubuntu-latest pull_request job passes cleanly', () => {
   const workflows = exemptWorkflow({ 'runs-on': 'ubuntu-latest' });
   assert.deepEqual(localRunnerRoutingProblems(workflows), []);
-  assert.equal(localRunnerRoutingProblems(workflows, { complete: true }).length, HOSTED_EXEMPTIONS.size - 1);
+  assert.equal(localRunnerRoutingProblems(workflows, { complete: true }).length,
+    HOSTED_EXEMPTIONS.size - 1 + MACOS_ROUTED_JOBS.size);
 });
 
 test('routing: an exemption on a job that is not a pull_request job is stale', () => {
@@ -89,7 +93,7 @@ test('routing: an exemption whose workflow file is gone is stale once the invent
   const none = new Map([['.github/workflows/other.yml', { on: { pull_request: null }, jobs: { a: { 'runs-on': RUNNER_EXPRESSION } } }]]);
   assert.deepEqual(localRunnerRoutingProblems(none), []);
   const errors = localRunnerRoutingProblems(none, { complete: true });
-  assert.equal(errors.length, HOSTED_EXEMPTIONS.size);
+  assert.equal(errors.length, HOSTED_EXEMPTIONS.size + MACOS_ROUTED_JOBS.size);
   assert.match(errors[0], /its workflow file does not exist; remove the stale exemption/);
 });
 
@@ -540,4 +544,55 @@ test('repository workflow corpus and shipped fork-policy verifier deny hostile p
   assert.equal(result.status, 0, result.stderr || result.error?.message);
   assert.match(result.stdout, /PASS: runner corpus/);
   assert.match(result.stdout, /8 governance denials; cloud settings NOT verified/);
+});
+
+// INV-VERIFY-050 macOS route: a closed list, never a privileged job.
+const [MAC_PATH, MAC_ID] = [...MACOS_ROUTED_JOBS.keys()][0].split('#');
+const macWorkflow = (job, on = { pull_request: null }) => new Map([[MAC_PATH, { on, jobs: { [MAC_ID]: job } }]]);
+
+test('macOS route: a listed non-privileged pull_request job on the macOS expression passes', () => {
+  assert.deepEqual(localRunnerRoutingProblems(macWorkflow({ 'runs-on': MACOS_RUNNER_EXPRESSION })), []);
+  assert.equal(MACOS_RUNNER_EXPRESSION, '${{ fromJSON(vars.BP_MACOS_RUNNER || \'"ubuntu-latest"\') }}');
+});
+
+test('macOS route: an unlisted job on the macOS expression fails', () => {
+  const [error, ...rest] = localRunnerRoutingProblems(wf({ a: { 'runs-on': MACOS_RUNNER_EXPRESSION } }));
+  assert.match(error, /example\.yml#a runs on .*BP_MACOS_RUNNER.* but is not listed with its reason in MACOS_ROUTED_JOBS/);
+  assert.equal(rest.length, 1);
+  assert.match(rest[0], /is non-privileged and runs on pull_request but its runs-on is not/);
+});
+
+test('macOS route: a listed job on any other runs-on, or not on pull_request, is stale', () => {
+  for (const runsOn of ['ubuntu-latest', 'macos-latest', RUNNER_EXPRESSION, '${{ matrix.os }}']) {
+    const errors = localRunnerRoutingProblems(macWorkflow({ 'runs-on': runsOn }));
+    assert.match(errors[0], /is listed in MACOS_ROUTED_JOBS but is not on .*; remove the stale entry/, runsOn);
+  }
+  const push = localRunnerRoutingProblems(macWorkflow({ 'runs-on': MACOS_RUNNER_EXPRESSION }, { push: null }));
+  assert.match(push[0], /is listed in MACOS_ROUTED_JOBS but is not a pull_request job/);
+});
+
+test('macOS route: a privileged job may never use the macOS expression', () => {
+  const job = { 'runs-on': MACOS_RUNNER_EXPRESSION, env: { K: '${{ secrets.K }}' } };
+  assert.match(localRunnerRoutingProblems(macWorkflow(job))[0], /is listed in MACOS_ROUTED_JOBS but is privileged/);
+  const placement = privilegedRunnerProblems(MAC_PATH, { on: { pull_request: null }, jobs: { [MAC_ID]: job } });
+  assert.match(placement[0], /references secrets\.K but its runs-on is not GitHub-hosted/);
+  const unlisted = localRunnerRoutingProblems(wf({ ios: { 'runs-on': MACOS_RUNNER_EXPRESSION, environment: 'x' } }));
+  assert.match(unlisted[0], /is not listed with its reason in MACOS_ROUTED_JOBS/);
+});
+
+test('macOS route: a listed job that no longer exists, or whose file is gone, is stale', () => {
+  const gone = new Map([[MAC_PATH, { on: { pull_request: null }, jobs: { other: { 'runs-on': RUNNER_EXPRESSION } } }]]);
+  assert.match(localRunnerRoutingProblems(gone).join('\n'), /is listed in MACOS_ROUTED_JOBS but no such job exists/);
+  const none = new Map([['.github/workflows/other.yml', { on: { pull_request: null }, jobs: { a: { 'runs-on': RUNNER_EXPRESSION } } }]]);
+  assert.deepEqual(localRunnerRoutingProblems(none), []);
+  const errors = localRunnerRoutingProblems(none, { complete: true }).filter((e) => e.includes('MACOS_ROUTED_JOBS'));
+  assert.equal(errors.length, MACOS_ROUTED_JOBS.size);
+  assert.match(errors[0], /its workflow file does not exist; remove the stale entry/);
+});
+
+test('macOS route and hosted exemptions are disjoint and every entry carries a reason', () => {
+  for (const [key, reason] of [...HOSTED_EXEMPTIONS, ...MACOS_ROUTED_JOBS]) {
+    assert.ok(typeof reason === 'string' && reason.length > 20, key);
+  }
+  for (const key of MACOS_ROUTED_JOBS.keys()) assert.ok(!HOSTED_EXEMPTIONS.has(key), key);
 });

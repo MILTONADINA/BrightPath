@@ -15224,7 +15224,12 @@ local runners serve it; only a job listed with its reason in
 `HOSTED_EXEMPTIONS` in `scripts/privileged-runner-rule.mjs` (a job the
 linux-arm64 runner container cannot run, or whose run there is unproven), a job guarded by
 `github.event_name != 'pull_request'`, or a `macos-latest` job MAY stay
-hosted, and a stale or now-privileged exemption MUST be rejected
+hosted, and a stale or now-privileged exemption MUST be rejected. A job listed with
+its reason in the closed `MACOS_ROUTED_JOBS` list (one the linux-arm64 container
+cannot run but a native macOS arm64 runner can) MUST instead declare exactly
+`${{ fromJSON(vars.BP_MACOS_RUNNER || '"ubuntu-latest"') }}`; an unlisted job on that
+expression, a listed job on any other `runs-on`, and a listed job that is
+privileged, not a `pull_request` job or absent MUST be rejected
 (`localRunnerRoutingProblems`, applied by
 `scripts/check-governance-bootstrap-source.mjs`); an exemption whose workflow
 file has been deleted or renamed is stale too, and a `pull_request` job that

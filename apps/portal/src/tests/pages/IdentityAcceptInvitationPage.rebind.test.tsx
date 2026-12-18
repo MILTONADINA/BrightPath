@@ -2,7 +2,9 @@
  * PR #628 review: (1) a session minted before acceptance carries no tenant and
  * the BFF refuses it once the tenant is bound, so the page signs in again after
  * redeeming; (2) a required second factor is completed before the invitation
- * is redeemed (and again on the rebound session), never skipped.
+ * is redeemed (and again on the rebound session), never skipped; (3) after
+ * setup the page always attempts acceptance once the factor is done and lands
+ * only on success or the holder-only ALREADY_ACCEPTED outcome (INV-AUTHZ-170).
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -54,6 +56,7 @@ vi.mock("react-router-dom", async (importOriginal) => {
 });
 
 import IdentityAcceptInvitationPage from "@/pages/identity/IdentityAcceptInvitationPage";
+import { IDENTITY_INVITATION_REFUSAL_COPY } from "@/lib/api/identity/identity-error-map";
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -128,15 +131,39 @@ describe("invitation setup for an existing tenantless account: session rebind an
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/dashboard", { replace: true }));
   });
 
-  it("a new subject that must complete MFA lands after the factor without any acceptance call", async () => {
+  it("a new subject that must complete MFA: no acceptance before the factor, one attempt after it, ALREADY_ACCEPTED lands", async () => {
     // Setup already consumed the invitation and granted: the fresh session is tenant-bound.
     session.webSessionLogin.mockResolvedValueOnce({ userId: "u1", tenantId: "t1", mfaRequired: true });
+    identity.acceptIdentityInvitation.mockRejectedValueOnce({
+      response: { status: 409, data: { error: { code: "IDENTITY.INVITATION.ALREADY_ACCEPTED" } } },
+    });
     startSetup();
     const verify = await screen.findByRole("button", { name: /stub verify second factor/i });
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(0);
     expect(navigate).not.toHaveBeenCalled();
     fireEvent.click(verify);
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/dashboard", { replace: true }));
-    expect(identity.acceptIdentityInvitation).not.toHaveBeenCalled();
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(1);
+    expect(identity.acceptIdentityInvitation.mock.invocationCallOrder[0]).toBeGreaterThan(
+      session.webSessionLogin.mock.invocationCallOrder[0],
+    );
     expect(session.webSessionLogin).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(IDENTITY_INVITATION_REFUSAL_COPY)).toBeNull();
+  });
+
+  it("a new subject that must complete MFA: a generic refusal after the factor does not land", async () => {
+    session.webSessionLogin.mockResolvedValueOnce({ userId: "u1", tenantId: "t1", mfaRequired: true });
+    identity.acceptIdentityInvitation.mockRejectedValueOnce({
+      response: { status: 409, data: { error: { code: "IDENTITY.INVITATION.REFUSED" } } },
+    });
+    startSetup();
+    const verify = await screen.findByRole("button", { name: /stub verify second factor/i });
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(0);
+    fireEvent.click(verify);
+    expect(await screen.findByText(IDENTITY_INVITATION_REFUSAL_COPY)).toBeTruthy();
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(1);
+    expect(session.webSessionLogin).toHaveBeenCalledTimes(1);
+    expect(auth.refreshUserData).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

@@ -177,7 +177,11 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   `prisma/migrations`-only schema (`subjects.department_id` comes from
   `supabase/migrations/20260817021000_w008_hod_authority_and_scoping.sql`,
   which the job never applies). That failure is pre-existing and open. Routing
-  it needs a real runner proof first. A test pins it secret-free.
+  it needs a real runner proof first. A test pins it secret-free. A proof must
+  also cover the fixed `5432:5432` service port: runner containers use the VM's
+  host network, so two concurrent slots (or any other 5432 listener in `bp-ci`)
+  collide; a dynamic port (`- 5432` with `job.services.postgres.ports[5432]`)
+  avoids that, and the image would need `postgresql-client` for the `psql` step.
 - `android-build#build-android` (a `pull_request` job) stays hosted for two
   reasons: it is privileged (it reads three secrets, `secrets.SUPABASE_URL`,
   `secrets.SUPABASE_ANON_KEY` and `secrets.API_BASE_URL`, each with a literal
@@ -187,28 +191,64 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   hosted: `supabase db start` and `supabase gen types --local` start the full
   Supabase container set on linux-arm64 through the colima `bp-ci` socket, and no
   run of that on a `bp-local` runner is recorded. It is in `HOSTED_EXEMPTIONS`
-  until a runner proof exists, the same standard as `e2e-backend`.
-- Android builds (`flutter-ci` analyze-and-test, `flutter-release`): Android SDK
-  build-tools have no linux-arm64 build.
-- Lighthouse CI (`performance` `lighthouse`, a `pull_request` job): needs
-  Google Chrome, which has no linux-arm64 build.
+  until a runner proof exists, the same standard as `e2e-backend`. Two hazards a
+  proof must cover: `supabase/config.toml` fixes the project id and ports, so two
+  concurrent slots on the one VM daemon collide; and the job has no `supabase stop`
+  step, so on the shared VM daemon a container left by an earlier job could be
+  reused and types generated from a stale database.
+- `flutter-release` Android build: privileged (signing secrets).
 - CodeQL: no linux-arm64 bundle; it runs on main push and dispatch only.
-- The portal vitest `test` matrix in `ci-comprehensive`: each shard peaks at
-  about 7-9 GB, too close to the default 10 GB per-container cap (`BP_RUNNER_MEMORY`).
-- `macos-latest` iOS build is untouched.
+- `macos-latest` iOS build is privileged (it reads `secrets.SUPABASE_URL`,
+  `secrets.SUPABASE_ANON_KEY` and `secrets.API_BASE_URL`, each with a literal
+  fallback), so it may not use a self-hosted route.
 
 Every other non-privileged `pull_request` job MUST use the routed expression.
 `localRunnerRoutingProblems` in `scripts/privileged-runner-rule.mjs` enforces
 this (INV-VERIFY-050). Its `HOSTED_EXEMPTIONS` holds only the non-privileged
-`pull_request` jobs above that cannot run on the local runner:
-`ci-comprehensive#test`, `e2e-tests#e2e-backend`,
-`flutter-ci#analyze-and-test`, `performance#lighthouse` and
+`pull_request` jobs above that cannot run on the local runner or whose run there
+is unproven: `e2e-tests#e2e-backend` and
 `schema-validation#generated-types-freshness`. The privileged jobs, `android-build#build-android`, `flutter-release`,
 CodeQL and `macos-latest` are not in it: they are excused by other rules
 (privileged, not on `pull_request`, or macOS).
 
 These consume hosted minutes and will not run while minutes are exhausted.
 Required status contexts are unchanged: job names were not edited.
+
+## Switching: `BP_MACOS_RUNNER` (native macOS route)
+
+Non-privileged `pull_request` jobs that the linux-arm64 container cannot run but a
+native macOS arm64 runner can (labels `self-hosted`, `macos-local`) use:
+
+    runs-on: ${{ fromJSON(vars.BP_MACOS_RUNNER || '"ubuntu-latest"') }}
+
+While `BP_MACOS_RUNNER` is unset these jobs stay on their previous GitHub-hosted
+`ubuntu-latest` placement, so the route changes nothing until the variable is set.
+The list is closed: `MACOS_ROUTED_JOBS` in `scripts/privileged-runner-rule.mjs`
+holds each job with its reason, a job on the expression that is not listed fails,
+and a listed job that moved, became privileged, left `pull_request` or no longer
+exists fails. A privileged job can never use it.
+
+- `ci-comprehensive#test` (16 shards): each vitest shard peaks at about 7-9 GB, too
+  close to the default 10 GB per-container cap (`BP_RUNNER_MEMORY`) of the Linux
+  slots.
+- `flutter-ci#analyze-and-test`: `flutter build apk/appbundle` needs Android SDK
+  build-tools (aapt2), which have a darwin-arm64 build but no linux-arm64 build.
+- `performance#lighthouse`: Lighthouse CI and `apps/portal/scripts/check-preview.mjs`
+  (`channel: 'chrome'`) need Google Chrome, which has a macOS arm64 build but no
+  linux-arm64 build.
+
+The macOS runner is not provisioned by this repository and its isolation is not
+proven here. The Linux security model above (no host share, ephemeral container)
+does not apply to a native runner: a job runs as a user on the Mac itself. Before
+setting the variable, the operator must record, for that runner: that a job cannot
+read `~/.ssh`, `~/.config/gh`, `.env` files or other users' checkouts (a read
+test that prints no contents), its work directory, and a canary run of each job
+above on it. Then:
+
+    gh variable set BP_MACOS_RUNNER --repo MILTONADINA/BrightPath --body '["self-hosted","macos-local"]'
+
+    # back to GitHub-hosted (variable absent => "ubuntu-latest")
+    gh variable delete BP_MACOS_RUNNER --repo MILTONADINA/BrightPath
 
 ## Security model
 

@@ -2268,7 +2268,7 @@ echo "     walks zero jobs (floor 1), so an emptied workflow proves nothing."
 echo "     INV-VERIFY-050: every non-privileged pull_request job routes through"
 echo "     vars.BP_LINUX_RUNNER; hosted exemptions are a closed, reasoned list."
 node_test_floor 'privileged runner-placement rule zero-job floor and local-runner routing' \
-  scripts/privileged-runner-rule.test.mjs 42
+  scripts/privileged-runner-rule.test.mjs 52
 [ $? -ne 0 ] && fail=1
 node_test_floor 'non-root runner Chromium dependencies and workflow step class' \
   scripts/ci/install-playwright-chromium.test.mjs 16

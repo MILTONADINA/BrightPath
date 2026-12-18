@@ -33,8 +33,10 @@ permissions:
 
 jobs:
   analyze-and-test:
-    # Stays GitHub-hosted: runs flutter build apk/appbundle; Android SDK build-tools (aapt2) have no linux-arm64 build.
-    runs-on: ubuntu-latest
+    # macOS local route (MACOS_ROUTED_JOBS): runs flutter build apk/appbundle; Android SDK
+    # build-tools (aapt2) have no linux-arm64 build but do have a darwin-arm64 build.
+    # Falls back to GitHub-hosted ubuntu-latest while vars.BP_MACOS_RUNNER is unset.
+    runs-on: ${{ fromJSON(vars.BP_MACOS_RUNNER || '"ubuntu-latest"') }}
     defaults:
       run:
         working-directory: apps/flutter

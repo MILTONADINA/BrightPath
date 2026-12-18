@@ -331,7 +331,7 @@ test('sourceProblems surfaces a routing error and passes the complete flag throu
   assert.match(routed({ ...unrouted, completeWorkflows: true }).join('\n'), /workflow file does not exist/);
 });
 
-test('the CLI entrypoint rejects an exemption whose workflow file was deleted', () => {
+test('the CLI entrypoint rejects an exemption or macOS route whose workflow file was deleted', () => {
   const tree = mkdtempSync(join(tmpdir(), 'bp-bootstrap-'));
   try {
     mkdirSync(join(tree, 'docs/architecture/specs'), { recursive: true });
@@ -342,10 +342,16 @@ test('the CLI entrypoint rejects an exemption whose workflow file was deleted', 
     const run = () => spawnSync(process.execPath,
       [resolve('scripts/check-governance-bootstrap-source.mjs')], { cwd: tree, encoding: 'utf8' });
     assert.equal(run().status, 0);
-    rmSync(join(tree, '.github/workflows/flutter-ci.yml'));
+    rmSync(join(tree, '.github/workflows/e2e-tests.yml'));
     const result = run();
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /flutter-ci\.yml#analyze-and-test is listed in HOSTED_EXEMPTIONS but its workflow file does not exist/);
+    assert.match(result.stderr, /e2e-tests\.yml#e2e-backend is listed in HOSTED_EXEMPTIONS but its workflow file does not exist/);
+    cpSync('.github/workflows/e2e-tests.yml', join(tree, '.github/workflows/e2e-tests.yml'));
+    assert.equal(run().status, 0);
+    rmSync(join(tree, '.github/workflows/flutter-ci.yml'));
+    const macResult = run();
+    assert.equal(macResult.status, 1);
+    assert.match(macResult.stderr, /flutter-ci\.yml#analyze-and-test is listed in MACOS_ROUTED_JOBS but its workflow file does not exist/);
   } finally {
     rmSync(tree, { recursive: true, force: true });
   }

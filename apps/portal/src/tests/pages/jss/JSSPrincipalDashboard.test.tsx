@@ -61,11 +61,6 @@ describe('JSSPrincipalDashboard', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<JSSPrincipalDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows an error and no fabricated headline zeroes when school stats fail', () => {
     schoolStatsMock.mockReturnValue({
       data: undefined, isLoading: false, error: new Error('stats unavailable'), refetch: vi.fn(),

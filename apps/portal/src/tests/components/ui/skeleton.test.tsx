@@ -26,11 +26,6 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('Skeleton', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Skeleton />);
-    expect(container).toBeTruthy();
-  });
-
   it('has role="status" for accessibility', () => {
     wrap(<Skeleton />);
     expect(screen.getByRole('status')).toBeTruthy();
@@ -48,28 +43,29 @@ describe('Skeleton', () => {
   });
 
   it('renders with rectangular variant by default', () => {
-    const { container } = wrap(<Skeleton />);
-    expect(container).toBeTruthy();
+    wrap(<Skeleton />);
+    expect(screen.getByRole('status')).toHaveClass('MuiSkeleton-rectangular');
   });
 
   it('accepts text variant', () => {
-    const { container } = wrap(<Skeleton variant="text" />);
-    expect(container).toBeTruthy();
+    wrap(<Skeleton variant="text" />);
+    expect(screen.getByRole('status')).toHaveClass('MuiSkeleton-text');
+    expect(screen.getByRole('status')).not.toHaveClass('MuiSkeleton-rectangular');
   });
 
   it('accepts circular variant', () => {
-    const { container } = wrap(<Skeleton variant="circular" />);
-    expect(container).toBeTruthy();
+    wrap(<Skeleton variant="circular" />);
+    expect(screen.getByRole('status')).toHaveClass('MuiSkeleton-circular');
   });
 
-  it('accepts width and height props', () => {
-    const { container } = wrap(<Skeleton width={200} height={40} />);
-    expect(container).toBeTruthy();
+  it('applies width and height props as inline dimensions', () => {
+    wrap(<Skeleton width={200} height={40} />);
+    expect(screen.getByRole('status')).toHaveStyle({ width: '200px', height: '40px' });
   });
 
-  it('accepts className prop', () => {
-    const { container } = wrap(<Skeleton className="my-skeleton" />);
-    expect(container).toBeTruthy();
+  it('applies the className prop to the status element', () => {
+    wrap(<Skeleton className="my-skeleton" />);
+    expect(screen.getByRole('status')).toHaveClass('my-skeleton');
   });
 
   it('forwards ref', () => {

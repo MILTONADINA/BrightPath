@@ -84,13 +84,6 @@ describe('FeatureTour', () => {
     localStorage.removeItem('feature-tour-completed');
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <FeatureTour steps={tourSteps} onComplete={vi.fn()} storageKey={STORAGE_KEY} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows tour when localStorage key is not set', () => {
     wrap(<FeatureTour steps={tourSteps} onComplete={vi.fn()} storageKey={STORAGE_KEY} />);
     expect(screen.getByText('Welcome!')).toBeTruthy();

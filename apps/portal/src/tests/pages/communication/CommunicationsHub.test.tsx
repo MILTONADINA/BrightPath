@@ -55,10 +55,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CommunicationsHub', () => {
-  it('renders without crashing', () => {
+  it('shows the empty state and zero-row window summary when no communications are loaded', () => {
     mockCommunications = [];
-    const { container } = wrap(<CommunicationsHub />);
-    expect(container).toBeTruthy();
+    wrap(<CommunicationsHub />);
+    expect(screen.getByText('No communications')).toBeInTheDocument();
+    expect(screen.queryByTestId('table')).not.toBeInTheDocument();
+    expect(screen.getByText('Showing 0 rows from 0 loaded communications (50 maximum)')).toBeInTheDocument();
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Communications Hub');
   });
 
   it('sums recipient counts from backend _count.recipients (not recipient_count)', () => {

@@ -1,37 +1,46 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useOnlineStatus', () => ({
-  useOnlineStatus: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
+const net = vi.hoisted(() => ({ online: true }));
+vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => net.online }));
 vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
-  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
+  Alert: ({ children }: { children: React.ReactNode }) => <div role="alert">{children}</div>,
+  AlertDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
 import { OfflineIndicator } from '@/components/OfflineIndicator';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('OfflineIndicator', () => {
-  it('renders OfflineIndicator without crashing', () => {
-    const { container } = wrap(<OfflineIndicator />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('renders nothing while online from the start', () => {
+    net.online = true;
+    const { container } = render(<OfflineIndicator />);
+    act(() => { vi.advanceTimersByTime(3000); });
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('warns that nothing is saved on the device while offline', () => {
+    net.online = false;
+    render(<OfflineIndicator />);
+    expect(screen.getByRole('alert')).toHaveTextContent('You are offline. Nothing is saved on this device.');
+  });
+
+  it('shows "Back online." on reconnection and hides it after 3 seconds', () => {
+    net.online = false;
+    const { rerender } = render(<OfflineIndicator />);
+    net.online = true;
+    rerender(<OfflineIndicator />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Back online.');
+    act(() => { vi.advanceTimersByTime(2999); });
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

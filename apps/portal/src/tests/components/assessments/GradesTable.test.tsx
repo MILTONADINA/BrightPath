@@ -59,9 +59,20 @@ const SCHOOL_BANDS = [
 ];
 
 describe('GradesTable', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<GradesTable searchQuery={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('fetches grades with the trimmed search query and shows the empty state when none match', async () => {
+    gradesFetch.mockResolvedValue([]);
+    scaleFetch.mockResolvedValue(SCHOOL_BANDS);
+    const { findByText } = wrap(<GradesTable searchQuery="  Kid  " />);
+    expect(await findByText('No grades found')).toBeInTheDocument();
+    expect(gradesFetch).toHaveBeenCalledWith('Kid');
+  });
+
+  it('shows the grades-unavailable error state when the grades fetch fails', async () => {
+    gradesFetch.mockRejectedValue(new Error('500'));
+    scaleFetch.mockResolvedValue(SCHOOL_BANDS);
+    const { findByText, queryByText } = wrap(<GradesTable searchQuery="" />);
+    expect(await findByText('Grades unavailable')).toBeInTheDocument();
+    expect(queryByText('No grades found')).toBeNull();
   });
 
   // INV-CONTRACT-006: the badge is the school's band, or no band at all.

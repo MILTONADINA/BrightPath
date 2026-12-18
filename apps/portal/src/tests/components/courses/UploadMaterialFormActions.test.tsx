@@ -41,20 +41,6 @@ const wrap = (ui: React.ReactElement) => render(
 const mockControl = {} as any;
 
 describe('UploadMaterialFormActions', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <UploadMaterialFormActions
-        control={mockControl}
-        selectedFile={null}
-        onFileChange={vi.fn()}
-        isPending={false}
-        isChecking={false}
-        onCancel={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows "Choose File" when no file is selected', () => {
     const { getByText } = wrap(
       <UploadMaterialFormActions

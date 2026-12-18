@@ -90,9 +90,11 @@ describe('NurseDashboard', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<NurseDashboard />);
-    expect(container).toBeTruthy();
+  it('shows medical-record totals and the no-recent-visits empty state when the visits read is empty', () => {
+    const { getByText } = wrap(<NurseDashboard />);
+    expect(getByText('Total Medical Records').closest('[data-testid="card"]')).toHaveTextContent('205');
+    expect(getByText('No recent visits recorded')).toBeInTheDocument();
+    expect(screen.queryByText('Failed to load clinic dashboard')).toBeNull();
   });
 
   it('requests the authoritative aggregate for the tenant calendar day', () => {

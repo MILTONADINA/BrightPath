@@ -48,8 +48,8 @@ const mockConflicts = [
 ];
 
 describe('ConflictPreviewTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('reports zero total records and renders no record rows when nothing was merged', () => {
+    const { getByText, queryByTestId } = wrap(
       <ConflictPreviewTab
         mergedRecords={[]}
         conflicts={[]}
@@ -57,7 +57,9 @@ describe('ConflictPreviewTab', () => {
         getStatusBadge={mockGetStatusBadge}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByText(/0 total records/i)).toBeInTheDocument();
+    expect(queryByTestId('status-icon')).toBeNull();
+    expect(queryByTestId('badge')).toBeNull();
   });
 
   it('shows total records count in preview text', () => {

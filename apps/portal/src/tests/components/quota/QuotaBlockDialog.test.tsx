@@ -64,11 +64,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('QuotaBlockDialog', () => {
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<QuotaBlockDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('does not render when open is false', () => {
     wrap(<QuotaBlockDialog {...defaultProps} open={false} />);
     expect(screen.queryByTestId('dialog')).toBeNull();

@@ -45,8 +45,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EquipmentTab', () => {
-  it('renders without crashing with no equipment', () => {
-    const { container } = wrap(
+  it('treats undefined equipment as an empty list and shows the empty state', () => {
+    const { getByText, queryByText } = wrap(
       <EquipmentTab
         equipment={undefined}
         equipmentLoading={false}
@@ -55,7 +55,8 @@ describe('EquipmentTab', () => {
         onLogMaintenance={vi.fn()}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('No equipment found')).toBeInTheDocument();
+    expect(queryByText('Loading equipment...')).toBeNull();
   });
 
   it('shows empty state when equipment is empty without an inert add-equipment CTA', () => {

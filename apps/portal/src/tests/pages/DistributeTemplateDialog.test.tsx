@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,8 +25,29 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DistributeTemplateDialog', () => {
-  it('renders DistributeTemplateDialog without crashing', () => {
-    const { container } = wrap(<DistributeTemplateDialog open={false} onOpenChange={undefined as any} tenants={undefined as any} isDistributing={undefined as any} onDistribute={undefined as any} />);
-    expect(container).toBeTruthy();
+  const tenants = [{ id: 't1', name: 'Alpha Academy' }, { id: 't2', name: 'Beta High' }];
+
+  it('renders no dialog content while closed', () => {
+    wrap(<DistributeTemplateDialog open={false} onOpenChange={vi.fn()} tenants={tenants} isDistributing={false} onDistribute={vi.fn()} />);
+    expect(screen.queryByText('Distribute Template')).toBeNull();
+    expect(screen.queryByLabelText('Select tenant Alpha Academy')).toBeNull();
+  });
+
+  it('lists each tenant and distributes to exactly the checked tenant ids', () => {
+    const onDistribute = vi.fn();
+    wrap(<DistributeTemplateDialog open onOpenChange={vi.fn()} tenants={tenants} isDistributing={false} onDistribute={onDistribute} />);
+    expect(screen.getByText('Distribute Template')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Select tenant Beta High'));
+    fireEvent.click(screen.getByText('Distribute'));
+    expect(onDistribute).toHaveBeenCalledWith(['t2']);
+  });
+
+  it('Cancel asks the owner to close the dialog without distributing', () => {
+    const onOpenChange = vi.fn();
+    const onDistribute = vi.fn();
+    wrap(<DistributeTemplateDialog open onOpenChange={onOpenChange} tenants={tenants} isDistributing={false} onDistribute={onDistribute} />);
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onDistribute).not.toHaveBeenCalled();
   });
 });

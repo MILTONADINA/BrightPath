@@ -19365,8 +19365,8 @@ relationship purpose, a guardian-invitation re-check) names, in a
 release-restricted runtime, only the identity rows that the request's own
 compiled route declares (`IDENTITY_ROUTE_ROWS`); a decision for one route
 never names another route's rows, and a purpose-multiplexed route declares
-none and stays refused until the owner rules how a manifest admits one
-purpose of it.
+none: it is admitted only per purpose (INV-AUTHZ-355). The remaining debt
+list is accepted only under INV-AUTHZ-357.
 
 **Falsified by:** an operation that the practice v4 PUBLICATION or SCHOOL
 profile enables being refused with `RELEASE.OPERATION.DISABLED` or
@@ -19403,3 +19403,90 @@ the census (unconverted debt), each refused in production today.
 `backend/src/release-authority/manifest-admission-remaining.inv-authz-190.spec.ts`,
 `backend/src/release-authority/manifest-admission-census.inv-authz-190.spec.ts`
 and `backend/src/release-authority/runtime-operation-admission.helper.spec.ts`.
+
+### INV-AUTHZ-355 — A purpose-multiplexed route MUST be admitted per purpose, never as a whole
+
+**Applies to:** every compiled backend route that carries more than one
+purpose behind one handler (a purpose read from the body, the path record or
+the stored row), and every release check on such a route in a
+release-restricted runtime.
+
+**Normative:** The signed ADR-007 manifest admits catalogue operations, and a
+catalogue operation is one purpose. Every purpose-multiplexed route is listed
+in `PURPOSE_MULTIPLEXED_ROUTES`
+(`backend/src/release-authority/purpose-operation-admission.helper.ts`) with
+the purposes that resolve to a single-purpose catalogue operation bound to
+that exact route. The route-level term (`manifestAdmitsRoute`) MUST NOT admit
+a listed route; only the purpose term (`manifestAdmitsPurpose` /
+`releasePurposeTermAdmits`) can, and only when the request's purpose resolves
+to a listed operation with that requirement row and the ADR-007 decision names
+it. A purpose is listed only when its requirement row is in
+FIRST_SCHOOL_PORTAL_V1 list A and the catalogue holds its operation; every
+other purpose (an unlisted, unknown or non-string purpose) resolves to no
+operation and is refused in a release-restricted runtime. Development/test
+behaviour (the staging list) is unchanged and does not read the request. The
+register cells remain a deny-only term.
+
+**Falsified by:** a listed route admitted by `manifestAdmitsRoute`; the guardian
+purpose (or any unlisted purpose) of `POST /identity/invitations` naming
+`BP-INVITATION-ISSUE-001` under the route's own decision; a listed purpose
+whose catalogue operation is unknown, bound to another route, of another row,
+or not in list A; a list A catalogue operation of a listed route reachable
+through no purpose; or a listed route that is not a compiled route.
+
+**Why:** CTO ruling Q1 (2026-12-18). Before it, a decision for
+`POST /identity/invitations` admitted the route for every purpose it carries
+(staff and guardian), so a manifest could not say which purpose it admitted.
+
+**Enforced by:** `backend/src/release-authority/purpose-operation-admission.inv-authz-355.spec.ts`,
+`backend/src/release-authority/runtime-operation-admission.helper.spec.ts` and
+`backend/src/release-authority/manifest-admission-remaining.inv-authz-190.spec.ts`.
+
+### INV-AUTHZ-356 — The first-school invitation journey MUST be admitted in production mode exactly when the manifest names it
+
+**Applies to:** the first-school invitation journey operations
+`identity.platform_administrator.invitation_issue`, `auth.bff.setup_complete`
+(list A row 11, staff purpose only) and `identity.invitation.issue` (staff
+purpose) under the installed production-mode census fixture.
+
+**Normative:** With a verified boot and a signed profile that names each
+operation, the request MUST reach the domain double and the real route gate
+MUST admit it once the register cells are open; with the committed cells
+(`005` PENDING, owner-only) the real gate refuses; with a profile that omits
+the operation the request is refused (503) before domain work. The guardian
+purpose of the same admitted issue route is refused by the real gate with the
+cells open.
+
+**Falsified by:** any journey operation refused while named with cells open,
+reaching the domain while omitted, admitted by its real gate with the
+committed cells, or the guardian purpose admitted.
+
+**Why:** CTO ruling Q1 (2026-12-18): the census doubles every route guard, so
+per-purpose admission of the journey must be proved over the real gates.
+
+**Enforced by:** `backend/src/release-authority/production-mode-admission-census.spec.ts`.
+
+### INV-AUTHZ-357 — An INV-AUTHZ-190 debt entry MUST NOT cover an operation the first-school profile enables
+
+**Applies to:** every entry of `STATIC_SET_EXCEPTIONS`
+(`backend/src/release-authority/manifest-admission-census.inv-authz-190.spec.ts`).
+
+**Normative:** The shrink-only debt list is accepted only while each entry
+names the operations its static set gates (the gated vocabulary, not the
+set's contents) and their requirement rows in `STATIC_SET_DEBT_COVERAGE`, and
+none of those operations or rows is in FIRST_SCHOOL_PORTAL_V1 list A or is a
+catalogue operation serving a list A row. A closed vocabulary MUST equal the
+runtime constant it names, and a decorator vocabulary the ids the sources
+declare, so the coverage cannot go stale silently. An entry that would cover
+a list A operation MUST be converted to the single admission term instead of
+being listed.
+
+**Falsified by:** a debt entry without coverage, or coverage without a debt
+entry; a named vocabulary differing from its runtime constant or decorator
+ids; a covered row or operation in list A; or a covered catalogue operation
+undeclared or serving a list A row.
+
+**Why:** CTO ruling Q2 (2026-12-18) accepted the 18-entry debt list for one
+batch under exactly this test.
+
+**Enforced by:** `backend/src/release-authority/static-set-debt-coverage.inv-authz-357.spec.ts`.

@@ -99,6 +99,12 @@ import {
   selectionRow,
   TEST_SELECTION_COHORT,
 } from './testing/receipted-selection.fixtures';
+import * as identityGate from '../identity/identity-requirement-gate';
+import { NotFoundException } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { InvitationIssueGate } from '../identity/identity-invitation-gates.guard';
+import { PlatformInvitationGate } from '../identity/platform-administrator-invitations.controller';
+import { EMPTY_RELEASE_ADMISSION } from './staging-boot-policy.loader';
 
 const mockValidated = new WeakSet<object>();
 jest.mock('../auth/bff-request-intake.guard', () => ({
@@ -311,6 +317,8 @@ let current: { entry: CatalogueEntry; channel: Channel; principal: Principal };
 let matched: string | null = null;
 let reached = false;
 let selected: ReleaseAuthorityAdmission | undefined;
+/** The admitted request's real context, for the route gates the census doubles. */
+let selectedContext: ExecutionContext | undefined;
 let seenChannel: string | null = null;
 const MARKER = 'production-census-domain-double';
 
@@ -380,6 +388,7 @@ class CensusPrincipalGuard implements CanActivate {
 const domainResult: NestInterceptor = {
   intercept(context: ExecutionContext) {
     reached = true;
+    selectedContext = context;
     selected = context
       .switchToHttp()
       .getRequest<Record<string, ReleaseAuthorityAdmission>>()[
@@ -785,6 +794,151 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
       expect(reached).toBe(false);
       console.log(
         'YEAR_PROFILE academic.year.create enabled=201 omitted=503 domain_on_omission=false scope=TENANT_SCHOOL',
+      );
+    } finally {
+      manifests = saved;
+    }
+  });
+
+  it('INV-AUTHZ-356: the first-school invitation journey is admitted per purpose when the manifest names it and refused when omitted', async () => {
+    if (!app) throw new Error('Nest application did not initialize');
+    const PLATFORM = 'identity.platform_administrator.invitation_issue';
+    const ISSUE = 'identity.invitation.issue';
+    const ACCEPT = 'auth.bff.setup_complete';
+    const find = (id: string) => {
+      const entry = entries.find((e) => e.catalogue_operation_id === id);
+      if (!entry) throw new Error(`${id} missing`);
+      return entry;
+    };
+    // The real route gates over the real admitted request. `cells` opens the
+    // deny-only register-cell term (a test double of the owner step); the
+    // admission term is never replaced.
+    const routeGate = (id: string, cells: 'open' | 'real'): string => {
+      const context = selectedContext;
+      if (!context) throw new Error('no admitted request');
+      const spy = jest.spyOn(identityGate, 'assertRequirementAdmitted');
+      if (cells === 'open')
+        spy.mockImplementation((row, admitted) => {
+          if (!admitted?.has(row)) throw identityGate.operationDisabled();
+        });
+      try {
+        const gate =
+          id === PLATFORM
+            ? new PlatformInvitationGate(EMPTY_RELEASE_ADMISSION)
+            : new InvitationIssueGate(EMPTY_RELEASE_ADMISSION);
+        gate.canActivate(context);
+        return 'ADMITTED';
+      } catch (error) {
+        if (error instanceof DomainException) return `REFUSED:${error.code}`;
+        if (error instanceof NotFoundException) {
+          const body: unknown = error.getResponse();
+          const code =
+            typeof body === 'object' && body !== null && 'code' in body
+              ? String(body.code)
+              : 'other';
+          return `REFUSED:${code}`;
+        }
+        throw error;
+      } finally {
+        spy.mockRestore();
+      }
+    };
+    const journey: {
+      id: string;
+      principal: Principal;
+      path: string;
+      body: object;
+      status: number;
+    }[] = [
+      {
+        id: PLATFORM,
+        principal: principalFor(find(PLATFORM)),
+        path: `/api/v1/platform/tenants/${TENANT_ID}/administrator-invitations`,
+        body: {},
+        status: 201,
+      },
+      {
+        id: ACCEPT,
+        principal: 'NONE',
+        path: '/api/v1/auth/web-session/setup/complete',
+        body: {},
+        status: 200,
+      },
+      {
+        id: ISSUE,
+        principal: 'SCHOOL_LEAF',
+        path: '/api/v1/identity/invitations',
+        body: { purpose: 'staff' },
+        status: 201,
+      },
+    ];
+    const send = (step: (typeof journey)[number]) => {
+      const entry = find(step.id);
+      const channel = channels(entry)[0];
+      current = { entry, channel, principal: step.principal };
+      reached = false;
+      selectedContext = undefined;
+      const call = request(app!.getHttpServer()).post(step.path);
+      if (channel === 'BFF_SESSION')
+        call.set('Cookie', 'bp_session=test-session-1');
+      return call.send(step.body);
+    };
+    const saved = manifests;
+    const lines: string[] = [];
+    try {
+      for (const step of journey) {
+        manifests = saved;
+        const response = await send(step);
+        expect([step.id, response.status, reached]).toEqual([
+          step.id,
+          step.status,
+          true,
+        ]);
+        expect(selected?.operation_id).toBe(
+          executionOperationId(find(step.id).binding),
+        );
+        if (step.id !== ACCEPT) {
+          // Named by the manifest, cells open: the real gate admits.
+          expect([step.id, routeGate(step.id, 'open')]).toEqual([
+            step.id,
+            'ADMITTED',
+          ]);
+          // The register cells as committed (cell 005 PENDING, owner-only).
+          expect([step.id, routeGate(step.id, 'real')]).toEqual([
+            step.id,
+            'REFUSED:RELEASE.OPERATION.DISABLED',
+          ]);
+        }
+        manifests = [
+          allOperationsProfile(SCHOOL_SCOPE, step.id),
+          allOperationsProfile(TENANT_SCOPE, step.id),
+          allOperationsProfile(
+            { kind: 'PUBLICATION', publication_id: TARGET_KEY },
+            step.id,
+          ),
+        ];
+        const omitted = await send(step);
+        expect([step.id, omitted.status, reached]).toEqual([
+          step.id,
+          503,
+          false,
+        ]);
+        lines.push(`${step.id} named=${step.status} omitted=503`);
+      }
+      // One purpose, never all: the guardian purpose of the same admitted
+      // route resolves to no operation and is refused with the cells open.
+      manifests = saved;
+      const guardian = {
+        ...journey[2],
+        body: { purpose: 'guardian', relationship_id: TENANT_ID },
+      };
+      const response = await send(guardian);
+      expect(response.status).toBe(201); // the manifest decision alone
+      expect(routeGate(ISSUE, 'open')).toBe(
+        'REFUSED:RELEASE.OPERATION.DISABLED',
+      );
+      console.log(
+        `FIRST_SCHOOL_INVITATION_JOURNEY ${lines.join(' ')} guardian_purpose=refused`,
       );
     } finally {
       manifests = saved;

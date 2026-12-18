@@ -48,6 +48,7 @@ import {
 } from '../identity/identity-route-admission.helper';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { RELEASE_ADMISSION_SET } from './release-admission-set.provider';
+import { isPurposeMultiplexedRoute } from './purpose-operation-admission.helper';
 import { RELEASE_AUTHORITY_ADMISSION } from './release-authority-gate.helper';
 import { EMPTY_RELEASE_ADMISSION } from './staging-boot-policy.loader';
 
@@ -170,7 +171,8 @@ function routeCases(routes: CompiledRoute[]): Case[] {
       if (!CONVERTED_ROUTE_GATES.includes(name(guard))) continue;
       out.push({
         id: `${name(guard)} ${route.binding}`,
-        namedUnderOwn: true,
+        // INV-AUTHZ-355: a purpose-multiplexed route is never named as a whole.
+        namedUnderOwn: !isPurposeMultiplexedRoute(`backend:${route.binding}`),
         run: (d) => {
           const req = {
             method: route.binding.split(' ')[0],
@@ -341,7 +343,10 @@ function serviceCases(routes: CompiledRoute[]): Case[] {
     return {
       id: `service ${key}`,
       run: (d: Decision) => run(requestFor(binding, d)),
-      namedUnderOwn: !ROWLESS_UNDER_OWN.has(key),
+      // INV-AUTHZ-355: a purpose-multiplexed route is never named as a whole.
+      namedUnderOwn:
+        !ROWLESS_UNDER_OWN.has(key) &&
+        !(binding !== null && isPurposeMultiplexedRoute(`backend:${binding}`)),
     };
   });
 }

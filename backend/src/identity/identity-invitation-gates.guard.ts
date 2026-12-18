@@ -10,7 +10,10 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { grantSchools } from '../auth/role-grants/school-capability-grants.helper';
 import { requestSchoolCapabilityGrants } from '../auth/role-grants/request-school-capability-grants.helper';
 import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
-import { assertRouteRequirementAdmitted } from './identity-route-admission.helper';
+import {
+  assertPurposeRequirementAdmitted,
+  assertRouteRequirementAdmitted,
+} from './identity-route-admission.helper';
 import { Inject, Optional } from '@nestjs/common';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import {
@@ -33,6 +36,23 @@ function gate(
   return true;
 }
 
+/**
+ * The purpose an issue request asks for, read before any pipe: an absent
+ * purpose is the DTO default `staff`; any other value is passed through and
+ * resolves to no operation unless listed (INV-AUTHZ-355).
+ */
+export function invitationIssuePurpose(body: unknown): unknown {
+  if (typeof body !== 'object' || body === null) return 'staff';
+  const purpose = (body as { purpose?: unknown }).purpose;
+  return purpose === undefined ? 'staff' : purpose;
+}
+
+/**
+ * POST identity/invitations carries the staff and guardian purposes. It is
+ * admitted per purpose (CTO ruling Q1, INV-AUTHZ-355): in a release-restricted
+ * runtime only a purpose that resolves to its own catalogue operation (staff:
+ * identity.invitation.issue) is named, never every purpose of the route.
+ */
 @Injectable()
 export class InvitationIssueGate implements CanActivate {
   constructor(
@@ -41,7 +61,13 @@ export class InvitationIssueGate implements CanActivate {
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {}
   canActivate(context: ExecutionContext): boolean {
-    return gate(context, this.release);
+    assertPurposeRequirementAdmitted(
+      'BP-INVITATION-ISSUE-001',
+      this.release,
+      context,
+      (request) => invitationIssuePurpose(request.body),
+    );
+    return true;
   }
 }
 

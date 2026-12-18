@@ -2,6 +2,7 @@ import type { ExecutionContext } from '@nestjs/common';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import {
   manifestAdmitsRoute,
+  releasePurposeTermAdmits,
   releaseRequestAdmits,
   releaseTermAdmits,
   stagingListNames,
@@ -57,6 +58,29 @@ export function assertRequestRequirementAdmitted(
   );
 }
 
+/**
+ * INV-AUTHZ-355: the gate for ONE purpose of a purpose-multiplexed route. In a
+ * release-restricted runtime the requirement is named only when the purpose
+ * resolves to a single-purpose catalogue operation of this route with this
+ * row (PURPOSE_MULTIPLEXED_ROUTES) and the ADR-007 decision names it; any
+ * other purpose is refused. Elsewhere, the staging list. The register cells
+ * stay deny-only in every runtime.
+ */
+export function assertPurposeRequirementAdmitted(
+  requirement: IdentityRequirementId,
+  release: IdentityReleaseList,
+  context: ExecutionContext | undefined,
+  purposeOf: (request: { body?: unknown }) => unknown,
+): void {
+  assertNamedRequirement(
+    requirement,
+    release,
+    releasePurposeTermAdmits(context, purposeOf, requirement, () =>
+      stagingListNames(release, requirement),
+    ),
+  );
+}
+
 /** The register cells (deny-only) over the admission term's answer. */
 function assertNamedRequirement(
   requirement: IdentityRequirementId,
@@ -76,12 +100,11 @@ function assertNamedRequirement(
  * late-resolved gate (a relationship purpose, a guardian-invitation re-check)
  * only when the ADR-007 decision names this request's route AND that route
  * declares the row here: a decision for one route never names another route's
- * rows. A purpose-multiplexed route (relationships establish/transition/
- * revoke/list, my learners, identity invitations issue/accept/reissue) carries
- * several rows behind one operation id, and the manifest decision cannot say
- * which purpose it admits; such a route declares NO row and stays refused in a
- * release-restricted runtime until the owner rules how a manifest admits one
- * purpose of a multiplexed route (deny by default; INV-AUTHZ-190).
+ * rows. A purpose-multiplexed route (PURPOSE_MULTIPLEXED_ROUTES: relationships
+ * establish/transition/revoke/list, my learners, identity invitations issue/
+ * accept/reissue) declares NO row here: manifestAdmitsRoute never admits it as
+ * a whole, and only a purpose listed there is admitted, per purpose
+ * (assertPurposeRequirementAdmitted; CTO ruling Q1, INV-AUTHZ-355).
  */
 export const IDENTITY_ROUTE_ROWS: Readonly<
   Record<string, readonly IdentityRequirementId[]>

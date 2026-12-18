@@ -107,26 +107,36 @@ afterEach(() => {
 
 describe('INV-AUTHZ-190 manifestAdmitsRoute / releaseTermAdmits', () => {
   it('admits only the decision that names this exact route', () => {
+    // REVOKE carries one purpose; ISSUE is purpose-multiplexed (INV-AUTHZ-355).
     expect(manifestAdmitsRoute(undefined)).toBe(false);
-    expect(manifestAdmitsRoute(request(ISSUE, null))).toBe(false);
-    expect(manifestAdmitsRoute(request(ISSUE, REVOKE))).toBe(false);
-    expect(manifestAdmitsRoute({ ...request(ISSUE, ISSUE), route: {} })).toBe(
+    expect(manifestAdmitsRoute(request(REVOKE, null))).toBe(false);
+    expect(manifestAdmitsRoute(request(REVOKE, ISSUE))).toBe(false);
+    expect(manifestAdmitsRoute({ ...request(REVOKE, REVOKE), route: {} })).toBe(
       false,
     );
-    expect(manifestAdmitsRoute(request(ISSUE, ISSUE))).toBe(true);
+    expect(manifestAdmitsRoute(request(REVOKE, REVOKE))).toBe(true);
+  });
+
+  it('INV-AUTHZ-355: a purpose-multiplexed route is never admitted as a whole', () => {
+    expect(manifestAdmitsRoute(request(ISSUE, ISSUE))).toBe(false);
+    expect(
+      releaseTermAdmits(http(request(ISSUE, ISSUE)), () => true, {
+        NODE_ENV: 'production',
+      }),
+    ).toBe(false);
   });
 
   it('restricted: the manifest decides and a static list neither enables nor vetoes', () => {
     const env = { NODE_ENV: 'production' };
     const legacyYes = jest.fn(() => true);
     const legacyNo = jest.fn(() => false);
-    expect(releaseTermAdmits(http(request(ISSUE, null)), legacyYes, env)).toBe(
+    expect(releaseTermAdmits(http(request(REVOKE, null)), legacyYes, env)).toBe(
       false,
     );
     expect(releaseTermAdmits(undefined, legacyYes, env)).toBe(false);
-    expect(releaseTermAdmits(http(request(ISSUE, ISSUE)), legacyNo, env)).toBe(
-      true,
-    );
+    expect(
+      releaseTermAdmits(http(request(REVOKE, REVOKE)), legacyNo, env),
+    ).toBe(true);
     expect(legacyYes).not.toHaveBeenCalled();
     expect(legacyNo).not.toHaveBeenCalled();
     for (const deployed of [

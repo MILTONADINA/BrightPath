@@ -28,6 +28,10 @@ import {
   catalogueOperationIdForRoute,
   type ReleaseAuthorityAdmission,
 } from './release-authority-gate.helper';
+import {
+  isPurposeMultiplexedRoute,
+  purposeOperation,
+} from './purpose-operation-admission.helper';
 
 export interface RouteAdmissionRequest {
   method?: unknown;
@@ -41,18 +45,46 @@ export interface RouteAdmissionRequest {
  */
 export type AdmissionRequest = RouteAdmissionRequest | object;
 
-/** True only when the ADR-007 decision on the request names this request's own route. */
+/** The request's compiled route id and the ADR-007 decision's operation id. */
+function routeAndDecision(admissionRequest: AdmissionRequest | undefined): {
+  routeId: string | null;
+  decided: string | undefined;
+} {
+  if (!admissionRequest) return { routeId: null, decided: undefined };
+  const request = admissionRequest as RouteAdmissionRequest;
+  return {
+    routeId: catalogueOperationIdForRoute(request.method, request.route?.path),
+    decided: request[RELEASE_AUTHORITY_ADMISSION]?.operation_id,
+  };
+}
+
+/**
+ * True only when the ADR-007 decision on the request names this request's own
+ * route, and that route carries ONE purpose. A purpose-multiplexed route is
+ * never admitted as a whole (INV-AUTHZ-355): only manifestAdmitsPurpose can
+ * admit one of its purposes.
+ */
 export function manifestAdmitsRoute(
   admissionRequest: AdmissionRequest | undefined,
 ): boolean {
-  if (!admissionRequest) return false;
-  const request = admissionRequest as RouteAdmissionRequest;
-  const routeId = catalogueOperationIdForRoute(
-    request.method,
-    request.route?.path,
-  );
-  const decision = request[RELEASE_AUTHORITY_ADMISSION];
-  return routeId !== null && decision?.operation_id === routeId;
+  const { routeId, decided } = routeAndDecision(admissionRequest);
+  if (routeId === null || isPurposeMultiplexedRoute(routeId)) return false;
+  return decided === routeId;
+}
+
+/**
+ * INV-AUTHZ-355: one purpose of a purpose-multiplexed route. True only when
+ * the purpose resolves to a single-purpose catalogue operation of this route
+ * whose row is `row`, and the ADR-007 decision names that operation.
+ */
+export function manifestAdmitsPurpose(
+  admissionRequest: AdmissionRequest | undefined,
+  purpose: unknown,
+  row: string,
+): boolean {
+  const { routeId, decided } = routeAndDecision(admissionRequest);
+  const operation = purposeOperation(routeId, purpose);
+  return operation !== null && operation.row === row && decided === routeId;
 }
 
 /**
@@ -67,6 +99,28 @@ export function releaseTermAdmits(
   if (!isReleaseRestrictedRuntime(env)) return legacyTerm();
   return manifestAdmitsRoute(
     context?.switchToHttp().getRequest<RouteAdmissionRequest>(),
+  );
+}
+
+/**
+ * The purpose term for a route-level gate: the legacy term outside a
+ * release-restricted runtime (the request is not read); inside one,
+ * manifestAdmitsPurpose over the purpose `purposeOf` reads from the request.
+ */
+export function releasePurposeTermAdmits(
+  context: ExecutionContext | undefined,
+  purposeOf: (request: RouteAdmissionRequest & { body?: unknown }) => unknown,
+  row: string,
+  legacyTerm: () => boolean,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  if (!isReleaseRestrictedRuntime(env)) return legacyTerm();
+  const request = context
+    ?.switchToHttp()
+    .getRequest<RouteAdmissionRequest & { body?: unknown }>();
+  return (
+    request !== undefined &&
+    manifestAdmitsPurpose(request, purposeOf(request), row)
   );
 }
 

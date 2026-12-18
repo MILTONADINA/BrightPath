@@ -25,15 +25,11 @@
  * executed here; none is reached by an operation these profiles enable (the
  * accept handler and identity-account.service gate rows no profile enables).
  */
-import { HttpException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   compiledRoutesOf,
   loadAppModule,
-  routeContext,
-  routeGuards,
   type CompiledRoute,
 } from '../common/testing/app-module-routes.spec-helper';
 import * as identityGate from '../identity/identity-requirement-gate';
@@ -41,32 +37,11 @@ import * as localeCatalogue from '../locale-policy/locale-policy-operations.cata
 import * as financeCollection from '../finance-collection/applicability/finance-collection-release-admission.helper';
 import * as financeAdjustments from '../finance-adjustments/finance-adjustments.catalogue';
 import * as academicCells from '../academic/academic-structure-applicability';
-import { RELEASE_ADMISSION_SET } from './release-admission-set.provider';
-import { RELEASE_AUTHORITY_ADMISSION } from './release-authority-gate.helper';
 import type { ProfileManifestBody } from './release-authority.types';
-import { EMPTY_RELEASE_ADMISSION } from './staging-boot-policy.loader';
 import { generatePractice } from './testing/practice-generated-root.fixtures';
+import { releaseRefusal } from './testing/route-release-decision.spec-helper';
 
 jest.setTimeout(120_000);
-
-/** Not release admission: authentication, capability/scope, step-up and abuse budgets. */
-const NOT_RELEASE_GATES = new Set([
-  'SupabaseGuard',
-  'RecentReauthGuard',
-  'SchoolCapabilityGuard',
-  'RolesGuard',
-  'LocalePolicyCapabilityGuard',
-  'FinanceCollectionCapabilityGuard',
-  'EnrollmentWriteScopeGuard',
-  'AbuseBudgetGuard',
-  'PasswordLoginBudgetGuard',
-]);
-
-const RELEASE_CODES = new Set([
-  'RELEASE.OPERATION.DISABLED',
-  'RELEASE_AUTHORITY_UNAVAILABLE',
-  'RELEASE.AUTHORITY.UNAVAILABLE',
-]);
 
 /** Refused today only by PENDING register cells (FR-008 / STRUCT-GLOBAL-AC-PENDING). */
 const CELL_BLOCKED = [
@@ -102,93 +77,8 @@ const CELL_BLOCKED = [
   'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
 ];
 
-/** A dependency the release decision must never need. */
-const UNUSED = new Proxy(
-  {},
-  {
-    get(_target, property) {
-      if (property === 'then') return undefined;
-      throw new Error(`INV-AUTHZ-190 sentinel: dependency.${String(property)}`);
-    },
-  },
-);
-
-type GuardClass = new (...args: unknown[]) => {
-  canActivate(context: unknown): unknown;
-};
-
-function construct(guard: unknown): {
-  canActivate(context: unknown): unknown;
-} {
-  if (typeof guard !== 'function')
-    return guard as { canActivate(c: unknown): unknown };
-  const types = (Reflect.getMetadata('design:paramtypes', guard) ??
-    []) as unknown[];
-  const declared = (Reflect.getMetadata('self:paramtypes', guard) ?? []) as {
-    index: number;
-    param: unknown;
-  }[];
-  const args = types.map((type, index) => {
-    const token = declared.find((d) => d.index === index)?.param ?? type;
-    if (token === Reflector) return new Reflector();
-    if (token === RELEASE_ADMISSION_SET) return EMPTY_RELEASE_ADMISSION;
-    return UNUSED;
-  });
-  return new (guard as GuardClass)(...args);
-}
-
-function guardName(guard: unknown): string {
-  return typeof guard === 'function'
-    ? guard.name
-    : (guard as object).constructor.name;
-}
-
 /** Set by the call-through cell spies while one route is evaluated. */
 let cellDenied = false;
-
-/** The release refusal code a route's non-allowlisted guards raise, or null. */
-async function releaseRefusal(
-  route: CompiledRoute,
-  admitted: boolean,
-): Promise<string | null> {
-  const binding = route.binding;
-  const method = binding.slice(0, binding.indexOf(' '));
-  const req: Record<string, unknown> = {
-    method,
-    headers: { 'idempotency-key': 'inv-authz-190-class' },
-    body: {},
-    params: {},
-  };
-  if (admitted)
-    req[RELEASE_AUTHORITY_ADMISSION] = {
-      target_key: 'inv-authz-190',
-      manifest_digest: null,
-      generation: 1n,
-      operation_id: `backend:${binding}`,
-      stream_bound: null,
-    };
-  for (const guard of routeGuards(route)) {
-    if (NOT_RELEASE_GATES.has(guardName(guard))) continue;
-    try {
-      await construct(guard).canActivate(routeContext(route, req));
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('sentinel'))
-        throw new Error(
-          `${guardName(guard)} on ${binding} reached a dependency before its release decision`,
-        );
-      const body =
-        error instanceof HttpException ? error.getResponse() : undefined;
-      const code =
-        typeof body === 'object' && body !== null && 'code' in body
-          ? String((body as { code: unknown }).code)
-          : '';
-      if (RELEASE_CODES.has(code)) return `${guardName(guard)}:${code}`;
-      // Any other refusal (403 no principal, validation) is past this guard's
-      // release decision; the remaining guards still run.
-    }
-  }
-  return null;
-}
 
 describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate', () => {
   const saved = process.env;

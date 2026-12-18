@@ -19376,3 +19376,38 @@ checks.
 
 **Enforced by:** `backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts`
 and `backend/src/release-authority/runtime-operation-admission.helper.spec.ts`.
+
+### INV-AUTHZ-191 — A first-school journey operation MUST be admitted unless a named PENDING register cell refuses it
+
+**Applies to:** every operation of the first-school journey (platform
+administrator invitation issue, invitation setup-complete, web-session sign-in,
+status and MFA enrol/verify/challenge, and the first-school smoke's
+level-structure and attendance-policy calls) in a release-restricted runtime
+whose signed PUBLICATION and SCHOOL profiles enable it.
+
+**Normative:** With the ADR-007 decision for its own route attached, a journey
+operation MUST pass every route-level release gate, or be refused only by the
+deny-only register-cell term of INV-AUTHZ-190, and every such refusal MUST be
+attributable to the exact register row and global criterion whose cell is
+`PENDING` in both the runtime applicability table and
+`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`. A refusal that no cell term
+reports is a defect. The pinned refusal set changes only as the direct
+consequence of a governed register edit (two-record reconciliation and owner
+receipt under STRUCT-GLOBAL-AC-PENDING); a signed manifest, a test or a worker
+never discharges a cell. Journey operations admitted although their catalogue
+row carries `PENDING` cells are disclosed by name, not silently accepted.
+
+**Falsified by:** a journey operation refused by a route gate with no cell term
+reporting a `PENDING` cell; a refused operation whose named cell is not
+`PENDING` in the register CSV; a cell disposed in the runtime table without the
+register, or the register without the runtime table; or a journey operation
+newly admitted or refused without the pinned set changing.
+
+**Why:** A production-mode rehearsal of HOSTED_RUNBOOK step 13 (2026-12-17)
+answered 404 `RELEASE.OPERATION.DISABLED` for the platform administrator
+invitation after INV-AUTHZ-190 removed the list vetoes; the remaining refusal
+was the `BP-INVITATION-ISSUE-001` AC-005 cell, and the step-14 smoke's
+level-structure calls are refused by `BP-ACADEMIC-LEVEL-001` AC-005/006. The
+blockers must be named cells an owner can settle, not an opaque 404.
+
+**Enforced by:** `backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts`.

@@ -16,7 +16,8 @@
 # BP_RUNNER_STATE (pid/log dir, default ~/.local/state/bp-runner),
 # BP_RUNNER_BASE (job workdir root INSIDE the VM, default /var/lib/bp-runner),
 # BP_RUNNER_VM (colima profile, default bp-ci), BP_RUNNER_VM_CPUS (8),
-# BP_RUNNER_VM_MEMORY (GiB, 24).
+# BP_RUNNER_VM_MEMORY (GiB, 24), BP_RUNNER_LABELS (bp-local),
+# BP_RUNNER_NAME_PREFIX (bp-local).
 # Needs: colima, the docker CLI and an authenticated `gh` with admin on the repo.
 # The registration token is minted inline, passed to docker through the
 # environment (never argv), and never printed or written to a file by this script.
@@ -36,6 +37,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONTEXT="${HERE}/runner"
 MEMORY="${BP_RUNNER_MEMORY:-10g}"
 CPUS="${BP_RUNNER_CPUS:-6}"
+# Measured in the digest-pinned base; keep these aligned with its final USER.
+RUNNER_UID=1001
+RUNNER_GID=121
+LABELS="${BP_RUNNER_LABELS:-bp-local}"
+NAME_PREFIX="${BP_RUNNER_NAME_PREFIX:-bp-local}"
 BACKOFF_MIN=5
 BACKOFF_MAX=300
 
@@ -80,10 +86,13 @@ ensure_vm() {
 # VM daemon (no host share, no sudo): vm_sh <script> [args...]; args are $1.. in it.
 vm_sh() {
   local script="$1"; shift
-  docker run --rm --network none --entrypoint sh -v "${BASE}:${BASE}" \
+  docker run --rm --user 0:0 --network none --entrypoint sh -v "${BASE}:${BASE}" \
+    -v /var/run/docker.sock:/var/run/docker.sock:ro \
     "$(image_tag)" -c "$script" vm_sh "$@"
 }
-vm_mkdir() { vm_sh "mkdir -p \"\$1\"" "$1"; }
+vm_mkdir() {
+  vm_sh "mkdir -p \"\$1\" && chown \"\$2:\$3\" \"\$1\" && chmod 0750 \"\$1\"" "$1" "$RUNNER_UID" "$RUNNER_GID"
+}
 # Floor: refuse to "clean" a directory the VM cannot see (find over a missing
 # path would otherwise look like success-by-emptiness); MIN_VM_RMDIR_ENTRIES
 # is the smallest walked set (the directory itself) we accept.
@@ -134,7 +143,7 @@ next_backoff() { echo $(($1 * 2 > BACKOFF_MAX ? BACKOFF_MAX : $1 * 2)); }
 
 # One slot: register, run one job, clean up, repeat.
 supervise() {
-  local slot="$1" tag backoff="$BACKOFF_MIN" token jobdir began child status
+  local slot="$1" tag backoff="$BACKOFF_MIN" token jobdir began child status socket_gid
   local stopping=0
   child=""
   tag="$(image_tag)"
@@ -148,6 +157,15 @@ supervise() {
   }
   trap on_term TERM INT
   while [ "$stopping" = 0 ]; do
+    # Socket ownership belongs to the VM, not the image's docker group (500).
+    # Refuse this iteration if it cannot be measured; never fall back to root.
+    if ! socket_gid="$(vm_sh 'stat -c %g /var/run/docker.sock')" \
+        || ! [[ "$socket_gid" =~ ^[0-9]+$ ]]; then
+      echo "slot ${slot}: could not read the Docker socket GID; retry in ${backoff}s" >&2
+      sleep "$backoff" & wait $! || true
+      backoff="$(next_backoff "$backoff")"
+      continue
+    fi
     jobdir="${BASE}/${slot}/$(uuidgen | tr '[:upper:]' '[:lower:]')"
     if ! vm_mkdir "$jobdir"; then
       echo "slot ${slot}: could not create ${jobdir} in the VM; retry in ${backoff}s" >&2
@@ -171,16 +189,19 @@ supervise() {
     # Token lives only in this command's environment.
     RUNNER_TOKEN="$token" docker run --rm \
       --name "$(container "$slot")" \
+      --user "${RUNNER_UID}:${RUNNER_GID}" \
+      --group-add "$socket_gid" \
       --network host \
       --cpus "$CPUS" \
       --memory "$MEMORY" \
       -e EPHEMERAL=1 \
+      -e RUN_AS_ROOT=false \
       -e DISABLE_AUTO_UPDATE=1 \
       -e RUNNER_TOKEN \
       -e REPO_URL="https://github.com/${REPO}" \
       -e RUNNER_SCOPE=repo \
-      -e RUNNER_NAME="bp-local-${slot}" \
-      -e LABELS=bp-local \
+      -e RUNNER_NAME="${NAME_PREFIX}-${slot}" \
+      -e LABELS="$LABELS" \
       -e RUNNER_WORKDIR="$jobdir" \
       -v /var/run/docker.sock:/var/run/docker.sock \
       -v "${jobdir}:${jobdir}" \
@@ -217,7 +238,7 @@ start_slot() {
   mkdir -p "$STATE"
   nohup "$0" supervise "$slot" >>"${STATE}/supervisor-${slot}.log" 2>&1 &
   echo $! >"$(pidfile "$slot")"
-  echo "started slot ${slot} (runner bp-local-${slot}, pid $!, ${CPUS} cpus, ${MEMORY})"
+  echo "started slot ${slot} (runner ${NAME_PREFIX}-${slot}, pid $!, ${CPUS} cpus, ${MEMORY})"
 }
 
 stop_all() {
@@ -245,7 +266,7 @@ stop_all() {
     [ -n "$id" ] || continue
     gh api -X DELETE "repos/${REPO}/actions/runners/${id}" && echo "deregistered stale runner ${id}"
   done < <(gh api "repos/${REPO}/actions/runners" --paginate \
-    --jq '.runners[] | select((.name | startswith("bp-local-")) and .status == "offline") | .id')
+    --jq ".runners[] | select((.name | startswith(\"${NAME_PREFIX}-\")) and .status == \"offline\") | .id")
   [ "$any" = 1 ] || echo "no runner supervisor or container was running"
 }
 

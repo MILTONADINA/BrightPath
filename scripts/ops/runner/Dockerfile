@@ -20,14 +20,11 @@
 #   job-started hook     /opt/bp/job-started.sh refuses a job before its first step when the system
 #                        node/npm differ from the pin or gitleaks/tsc are missing
 #
-# DOCUMENTED EXCEPTION to INV-SEC-087 (runs as root; trivy DS-0002). The base image's entrypoint
-# registers the runner as root, and scripts/ops/local-actions-runner.sh mounts the bp-ci VM's
-# docker.sock into it, which is root-equivalent inside that VM. Risk: a job can control every
-# container in the VM and read sibling slots' registration tokens. Compensating controls, recorded
-# in docs/ops/LOCAL_ACTIONS_RUNNER.md "Security model": only this private repository's trusted
-# branches reach the runner (forking disabled, fork-PR workflows off, checked by
-# branch-protection-check.yml); secret-bearing or privileged jobs never run here (INV-VERIFY-050);
-# containers are ephemeral; the dedicated colima VM has no host share. Behaviour is unchanged.
+# Jobs run as runner (1001:121), without sudo membership and with RUN_AS_ROOT=false.
+# Root-only helpers prepare and clean VM workdirs; jobs receive the socket's measured GID.
+# The mounted docker.sock remains root-equivalent inside the dedicated VM: trusted branches,
+# no secret-bearing jobs, ephemeral containers and no host share remain the security boundary.
+# See docs/ops/LOCAL_ACTIONS_RUNNER.md "Security model".
 FROM node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20 AS node
 
 FROM myoung34/github-runner@sha256:23e3a4a1da30de5b462ad0ae13d901288e803a688075c3b9b5bb79b7148c07fa
@@ -84,3 +81,10 @@ RUN case "$(dpkg --print-architecture)" in \
 COPY job-started.sh /opt/bp/job-started.sh
 RUN chmod 0755 /opt/bp/job-started.sh
 ENV ACTIONS_RUNNER_HOOK_JOB_STARTED=/opt/bp/job-started.sh
+
+# The pinned base's runner is uid 1001, gid 121. Keep docker membership, not sudo:
+# the VM socket is used instead of the entrypoint's sudo-based Docker-in-Docker service.
+RUN gpasswd -d runner sudo
+RUN mkdir -p /actions-runner /home/runner /opt/hostedtoolcache /_work \
+    && chown -R 1001:121 /actions-runner /home/runner /opt/hostedtoolcache /_work
+USER 1001:121

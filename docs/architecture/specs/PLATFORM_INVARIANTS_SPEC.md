@@ -12298,7 +12298,14 @@ BP-IAC C001/C002 rules on the compose files, via
 for loopback binding of the monitoring and data services in
 `docker-compose.yml`, `docker-compose.production.yml` and
 `monitoring/docker-compose.yaml` (that test still admits the production `app`
-service on all interfaces). The `deploy/selfhost/` compose models (including
+service on all interfaces). `scripts/local-actions-runner.test.mjs` also pins
+the local CI runner's final non-root `USER`, removal of sudo membership,
+explicitly root workdir helpers, runner-owned `0750` job directories and
+per-iteration socket-GID admission with no fallback to root. The runner no
+longer carries a DS-0002 exception; its mounted VM socket remains
+root-equivalent, so the dedicated no-host-share VM and trusted, non-secret
+jobs remain the boundary documented in `docs/ops/LOCAL_ACTIONS_RUNNER.md`.
+The `deploy/selfhost/` compose models (including
 staging/practice and all optional profiles) are additionally checked by
 `scripts/security-build-posture.py
 --network --selftest` through `deploy/selfhost/tests/regression.sh all` (gate

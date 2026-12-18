@@ -2,7 +2,7 @@ import { mkdtempSync } from './test-temp-root.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { chmodSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -21,8 +21,11 @@ function sandbox({ docker, gh }) {
   // The script creates/removes job workdirs through a throwaway `docker run
   // --entrypoint sh ... -c <script> vm_sh <args>`; run that script locally.
   const vmShim =
-    'for a in "$@"; do if [ "$a" = --entrypoint ]; then while [ "$1" != -c ]; do shift; done; shift; exec sh -c "$@"; fi; done\n';
+    'for a in "$@"; do if [ "$a" = --entrypoint ]; then echo "$*" >>"$DOCKER_LOG.vm"; while [ "$1" != -c ]; do shift; done; shift; if [[ "$1" = "stat -c %g /var/run/docker.sock" ]]; then [ "${SOCKET_STAT_FAIL:-0}" = 0 ] || exit 1; echo "${SOCKET_GID-991}"; exit 0; fi; exec sh -c "$@"; fi; done\n';
   put('docker', vmShim + docker);
+  // Ownership is exercised through the VM shim, not changed on the host.
+  put('chown', 'echo "chown $*" >>"$DOCKER_LOG.permissions"');
+  put('chmod', 'echo "chmod $*" >>"$DOCKER_LOG.permissions"; exec /bin/chmod "$@"');
   put('gh', gh);
   put('colima', 'exit 0');
   const env = {
@@ -252,7 +255,7 @@ test('TERM landing right after the docker run fork still stops the supervisor', 
   // can run before the parent records child=$!: no child, no container yet.
   const child = inShell(
     sb,
-    `docker() { if [ "$1" = run ] && [[ "$*" != *--entrypoint* ]]; then builtin kill -TERM $$; exec sh -c 'echo $$ >"${pidf}"; exec sleep 30'; fi; return 0; }`,
+    `docker() { if [ "$1" = run ] && [[ "$*" != *--entrypoint* ]]; then builtin kill -TERM $$; exec sh -c 'echo $$ >"${pidf}"; exec sleep 30'; fi; command docker "$@"; }`,
   );
   const exited = await Promise.race([
     waitExit(child).then(() => true),
@@ -398,4 +401,63 @@ test('stop removes a stale supervisor pid file with rm -f semantics', () => {
   assert.equal(existsSync(pidfile), false);
   assert.equal(existsSync(findLog), false, 'stop must not shell out to find for pidfiles');
   assert.match(readFileSync(SCRIPT, 'utf8'), /^\s+rm -f "\$f"$/m);
+});
+
+test('vm_sh explicitly runs as root and vm_mkdir assigns runner ownership and private access', () => {
+  const sb = sandbox({ docker: 'exit 0', gh: 'exit 0' });
+  const dir = join(sb.dir, 'job');
+  const r = bash(`vm_mkdir "${dir}"`, sb.env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(readFileSync(`${sb.env.DOCKER_LOG}.vm`, 'utf8'), /--user 0:0 /);
+  assert.equal(readFileSync(`${sb.env.DOCKER_LOG}.permissions`, 'utf8'),
+    `chown 1001:121 ${dir}\nchmod 0750 ${dir}\n`);
+  assert.equal(statSync(dir).mode & 0o777, 0o750);
+});
+
+function oneIteration(overrides = {}) {
+  const sb = sandbox({ docker: 'echo "$*" >>"$DOCKER_LOG"; exit 0', gh: 'echo test-token-1' });
+  const r = bash('sleep() { builtin kill -TERM $$; }; supervise 1', { ...sb.env, ...overrides });
+  assert.equal(r.status, 0, r.stderr);
+  const argv = existsSync(sb.env.DOCKER_LOG) ? readFileSync(sb.env.DOCKER_LOG, 'utf8') : '';
+  return { sb, r, argv };
+}
+
+test('job runs non-root with the actual socket group and unchanged default routing', () => {
+  const { sb, argv } = oneIteration({ SOCKET_GID: '992' });
+  assert.match(argv, /-e RUN_AS_ROOT=false /);
+  assert.match(argv, /--user 1001:121 /);
+  assert.match(argv, /--group-add 992 /);
+  assert.match(argv, /-e EPHEMERAL=1 /);
+  assert.match(argv, /-e RUNNER_NAME=bp-local-1 /);
+  assert.match(argv, /-e LABELS=bp-local /);
+  const helpers = readFileSync(`${sb.env.DOCKER_LOG}.vm`, 'utf8');
+  assert.match(helpers, /--user 0:0 .* -v \/var\/run\/docker.sock:\/var\/run\/docker.sock:ro .*stat -c %g \/var\/run\/docker.sock/);
+  assert.equal(helpers.split('stat -c %g').length - 1, 1);
+});
+
+test('runner labels and name prefix can isolate a canary', () => {
+  const { argv } = oneIteration({ BP_RUNNER_LABELS: 'bp-local-canary', BP_RUNNER_NAME_PREFIX: 'bp-canary' });
+  assert.match(argv, /-e RUNNER_NAME=bp-canary-1 /);
+  assert.match(argv, /-e LABELS=bp-local-canary /);
+  const r = spawnSync('bash', [SCRIPT, 'help'], { encoding: 'utf8' });
+  for (const name of ['BP_RUNNER_LABELS', 'BP_RUNNER_NAME_PREFIX']) assert.ok(r.stdout.includes(name));
+});
+
+test('unreadable, empty or invalid socket GID backs off without starting a job', () => {
+  for (const overrides of [{ SOCKET_STAT_FAIL: '1' }, { SOCKET_GID: '' }, { SOCKET_GID: 'not-a-gid' }]) {
+    const { r, argv } = oneIteration(overrides);
+    assert.match(r.stderr, /could not read the Docker socket GID; retry in 5s/);
+    assert.doesNotMatch(argv, /^run /m);
+  }
+});
+
+test('runner image ends non-root, owns writable paths and removes passwordless sudo membership', () => {
+  const df = readFileSync(resolve('scripts/ops/runner/Dockerfile'), 'utf8');
+  const users = [...df.matchAll(/^USER (.+)$/gm)];
+  assert.ok(users.length > 0, 'final image must explicitly select a non-root user');
+  assert.equal(users.at(-1)[1], '1001:121');
+  assert.match(df, /\bgpasswd -d runner sudo\b/);
+  assert.ok(df.indexOf('gpasswd -d runner sudo') < df.lastIndexOf('USER '));
+  assert.match(df, /chown -R 1001:121 \/actions-runner \/home\/runner \/opt\/hostedtoolcache \/_work/);
+  assert.doesNotMatch(df, /gpasswd -d runner docker/);
 });

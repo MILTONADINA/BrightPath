@@ -73,19 +73,25 @@ trust a pid file only if it holds digits and that process is this script's
 `supervise` loop. Container output (for example an image that crashes at
 startup) goes to the same log. Per iteration it:
 
-1. mints a registration token inline with `gh api -X POST
+1. reads the VM socket's group with a root helper and a read-only socket mount
+   (`stat -c %g /var/run/docker.sock`); an unreadable or invalid GID backs off
+   without starting a job, never falling back to root;
+2. creates a fresh workdir `/var/lib/bp-runner/<slot>/<uuid>` on the VM's disk,
+   through a throwaway `docker run --user 0:0 --entrypoint sh` against the VM
+   daemon (no host share and no sudo involved), then chowns it to `1001:121`
+   and chmods it `0750`;
+3. mints a registration token inline with `gh api -X POST
    .../registration-token --jq .token` (held in a shell variable; never echoed,
    never written to a host file, passed to Docker by environment, not argv;
    the Docker daemon in the VM does keep container environment in its container
    config for the container's lifetime, see Security model);
-2. creates a fresh workdir `/var/lib/bp-runner/<slot>/<uuid>` on the VM's disk,
-   through a throwaway `docker run --entrypoint sh` against the VM daemon (the
-   runner image is root; no host share and no sudo involved);
-3. runs `docker run --rm -e EPHEMERAL=1 -e RUNNER_TOKEN ...` with that workdir
+4. runs `docker run --rm --user 1001:121 --group-add <socket gid>
+   -e RUN_AS_ROOT=false -e EPHEMERAL=1 -e RUNNER_TOKEN ...` with that workdir
    mounted at the same path (so container jobs and service containers resolve
    workspace paths on the VM daemon). The runner takes one job, deregisters and the
    container exits;
-4. deletes the workdir (again via a throwaway container in the VM) and loops.
+5. deletes the workdir (again via an explicitly root throwaway container in the
+   VM, including files written by root service containers) and loops.
 
 Errors back off exponentially from 5 s to 300 s (token minting failures, and
 containers that die in under 30 s). There is no persistent config volume and no
@@ -98,8 +104,13 @@ rename the profile with `BP_RUNNER_VM`. These apply only while the VM does not
 exist; to resize, delete the VM (see Reverting) so `start` recreates it. Size
 the slots to fit the VM, e.g. `BP_RUNNER_CPUS=3 BP_RUNNER_MEMORY=7g ... start 3`.
 `stop` signals each supervisor, which `docker stop`s its container (the runner
-deregisters on SIGTERM), then removes any `bp-local-*` runner still listed as
-offline.
+deregisters on SIGTERM), then removes any runner under the configured name
+prefix (default `bp-local-*`) still listed as offline.
+
+`BP_RUNNER_LABELS` and `BP_RUNNER_NAME_PREFIX` override the defaults `bp-local`
+and `bp-local` (runner names remain `<prefix>-<slot>`). A canary must also use
+an isolated VM, state and workdir root, with a canary-only label; see the
+non-root design in `docs/evidence/gate-81-runner-exception-20261127.md`.
 
 Migrating from the old persistent runner: it lived in Docker Desktop and was
 also named `bp-runner-1`. The `bp-ci` VM is a separate daemon, so there is no
@@ -186,6 +197,24 @@ Required status contexts are unchanged: job names were not edited.
 
 ## Security model
 
+The image's final `USER` and each job's explicit `--user` are `1001:121`
+(`runner` in the pinned base). `RUN_AS_ROOT=false` keeps the entrypoint running
+as that account. The root build layer removes `runner` from `sudo` with
+`gpasswd -d runner sudo`: the base's passwordless `%sudo` rule therefore no
+longer grants this account sudo access. The image keeps the docker group
+(500); each iteration reads the mounted VM socket's real GID and passes
+`--group-add` (measured as 991 on bp-ci, not assumed at runtime). The runner
+owns `/actions-runner`, `/home/runner`, `/opt/hostedtoolcache` and `/_work`.
+The entrypoint's sudo-based Docker-in-Docker service is not enabled; jobs use
+the mounted VM socket instead.
+
+This removes default root execution and passwordless sudo membership, not
+root-equivalent access through Docker. A read-only bind of the socket in the
+root metadata helper is not a Docker API authorization boundary. The socket
+mounted into jobs still grants control of the dedicated VM and sibling slots.
+The DS-0002 exception is removed, not renewed; the following compensating
+controls remain the boundary, including trusted repository branches only.
+
 Three decisions, accepted by the CTO:
 
 1. **Secret-bearing or privileged jobs never run on the self-hosted runner.**
@@ -237,8 +266,8 @@ The registration token reaches the container as the `RUNNER_TOKEN` environment
 variable. The image's `/entrypoint.sh` runs `export -n RUNNER_TOKEN`, so
 processes it starts do not inherit it, and it unsets it only when
 `UNSET_CONFIG_VARS=true` (not set here, because the exit-time deregistration
-needs the token). Whether a job with `sudo` can read it from `/proc/1/environ`
-was not tested. The VM's Docker daemon also stores the container environment in
+needs the token). Removing sudo membership does not protect it from a job
+with the VM socket. The VM's Docker daemon also stores the container environment in
 its container config while the container exists. A job holding docker.sock can
 therefore `docker inspect` the sibling slots' containers and read their
 `RUNNER_TOKEN`. Treat a compromised job as able to obtain registration tokens

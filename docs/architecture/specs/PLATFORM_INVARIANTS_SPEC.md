@@ -8876,6 +8876,44 @@ and reference names; semantic copying, identifier coincidence and external
 checkout/reader records still require independent review of the work-package
 attestation. Hashes are SHA-256 of lower-cased whole tokens, not readable names.
 
+### INV-STRUCT-012 — Repository Node scripts MUST lint clean
+
+**Applies to:** every tracked `.js`, `.mjs` and `.cjs` file under `scripts/`
+and `deploy/` (gate checkers, generators, seed/fixture/practice drivers and
+their tests), except byte-for-byte vendored third-party bundles under
+`scripts/vendor/`.
+
+**Normative:** The root `eslint.config.mjs` MUST lint exactly that set with
+`@eslint/js` recommended rules, Node built-in globals for ES modules (Node
+CommonJS globals only for `.cjs`) and `eqeqeq` (nullish `== null` excepted),
+and `pnpm exec eslint scripts deploy --max-warnings=0` MUST exit 0. It MUST NOT
+lint or alter the backend, portal, marketing or package configurations. A rule
+MUST NOT be silenced by an inline directive (unused directives are errors);
+narrowing a rule requires a written reason in the config.
+
+**Falsified by:** a script under `scripts/` or `deploy/` with an undefined
+name (including `require`, `module` or `__dirname` in an ES module),
+unreachable code, a switch fallthrough, a constant condition, an async
+promise executor, an unused binding or a loose non-nullish equality, while the
+gate step still passes; or the step failing to fail on a planted undefined
+name.
+
+**Why:** These scripts are the gates and the deployment drivers, yet nothing
+linted them: workers could not lint the scripts they changed (`eslint` from
+the repository root had no configuration). The first run found
+`scripts/count-tables.js` calling `require` in an ES module (it died with a
+ReferenceError before reading anything), `scripts/shrink-only-ratchet.mjs`
+throwing from a `finally` block (a cleanup failure replaced the error that
+made the baseline replacement fail), and `BASELINE_CEILING` in
+`scripts/check-grant-before-rls.mjs` documented as pinning the baseline
+ceiling but never read.
+
+**Enforced by:** gate `[15c]`, `eslint.config.mjs`, and
+`scripts/lint-node-scripts-gate.test.mjs` (the exact gate command against a
+scratch copy of the root config: a clean script passes, a planted undefined
+name and ES-module `require`/`__dirname` fail, files outside `scripts/` and
+`deploy/` are not linted, and the gate step fails closed).
+
 ## INV-SEC — secrets, headers, guards
 
 ### INV-SEC-144 — Production configuration MUST be discoverable and absent cron authentication MUST NOT look ready

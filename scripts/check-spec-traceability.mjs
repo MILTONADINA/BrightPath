@@ -38,7 +38,6 @@ import {
   readFileSync,
   readdirSync,
   statSync,
-  writeFileSync,
 } from 'node:fs';
 import {
   dirname,
@@ -51,7 +50,6 @@ import {
 import ts from 'typescript';
 import { updateShrinkOnlyRatchetBundle } from './shrink-only-ratchet.mjs';
 import {
-  clauseFieldValues,
   clauseStructureProblems,
   parseClauses,
 } from './spec-clause-grammar.mjs';

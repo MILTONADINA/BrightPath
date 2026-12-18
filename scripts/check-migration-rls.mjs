@@ -474,10 +474,6 @@ function lacksTenantPredicate(def) {
   return !(scoped(def.using) && scoped(def.check));
 }
 
-/** Functions that resolve the caller's tenant; `tenant_id` must be compared to one. */
-const TENANT_RESOLVERS = /\b(?:public\s*\.\s*)?get_user_tenant_id\s*\(/i;
-/** Functions that decide a caller's authority on their own (bare predicate or membership set). */
-const AUTHORITY_FNS = /\b(?:(?:public\s*\.\s*)?(?:is_platform_admin|is_org_admin|user_org_ids|user_has_role)|app_private\s*\.\s*(?:can_admin_organization|can_manage_role_scope|can_manage_policy_template|is_active_conversation_participant))\s*\(/i;
 /** Calls a bind may contain: resolvers, caller identity, authority functions and set operators. */
 const BARE_CALLS = new Set(['get_user_tenant_id', 'uid', 'jwt', 'role', 'current_setting', 'in', 'any', 'select', 'exists',
   'is_platform_admin', 'is_org_admin', 'user_org_ids', 'user_has_role', 'can_admin_organization',
@@ -507,7 +503,6 @@ const CLAIM_SUB = claimValue('sub');
 /** `tenant_id = claim`, `claim = tenant_id`, `tenant_id IN (claim)`, `tenant_id = ANY (ARRAY[claim])`; the claim must be tenant_id. */
 const TENANT_EQ_CLAIM = new RegExp(`^\\s*(?:${TENANT_REF}\\s*(?:=\\s*${CLAIM_TENANT}|=\\s*any\\s*\\(\\s*array\\s*\\[\\s*${CLAIM_TENANT}\\s*\\]\\s*\\)|in\\s*\\(\\s*${CLAIM_TENANT}\\s*\\))|${CLAIM_TENANT}\\s*=\\s*${TENANT_REF})\\s*$`, 'i');
 const COL_REF = '(?!(?:null|true|false|auth|current_setting)\\b)(?<![\\w$.])(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?"?[A-Za-z_]\\w*"?(?![\\w$(.])';
-const MEMBERSHIP_SUBQUERY = new RegExp(`^\\s*(?:exists\\s*\\(\\s*select\\b|${COL_REF}\\s*(?:=\\s*any\\s*|in\\s*)\\(\\s*select\\b)[\\s\\S]*\\)\\s*$`, 'i');
 const UID_CALL = 'auth\\s*\\.\\s*uid\\s*\\(\\s*\\)(?:\\s*::\\s*(?:uuid|text))?';
 const OWNER_REF = '(?!(?:null|true|false|auth|current_setting)\\b)(?:"?[A-Za-z_]\\w*"?\\s*\\.\\s*)?(?!"?tenant_id"?(?![\\w$]))"?[A-Za-z_]\\w*"?(?!\\s*[\\w$(.])(?:\\s*::\\s*(?:uuid|text))?';
 /** `col = uid`, `uid = col`, `col IN (uid)`, `col = ANY (ARRAY[uid])`; the uid may be cast only to uuid/text. */
@@ -988,17 +983,6 @@ function holdsCreateTableText(body) {
   const all = new RegExp(ANY_CREATE_TABLE.source, 'gi');
   const inStrings = (body.match(all) ?? []).length > (maskQuoted(body).match(all) ?? []).length;
   return inStrings || splitStatements(body).some((piece) => /\bexecute\b/i.test(piece) && ANY_CREATE_TABLE.test(piece));
-}
-
-/**
- * Can the literals (and char-building calls) in this body be spliced into a
- * CREATE TABLE? Letters-only join of every string literal, so `'CRE'||'ATE'`,
- * `concat('CREATE ','TABLE')` and `format('CREATE %s', 'TABLE')` all match.
- */
-function canAssembleCreateTable(text) {
-  if (/\b(?:chr|decode|convert_from|translate|reverse|overlay)\s*\(/i.test(maskQuoted(text))) return true;
-  const literals = (text.match(/'(?:[^']|'')*'/g) ?? []).join('');
-  return /create[\s\S]*table/i.test(literals.replace(/[^A-Za-z]/g, ''));
 }
 
 // A literal is single-quoted or dollar-quoted with an ASCII tag (any other tag is not understood).
@@ -1765,7 +1749,7 @@ export function selftest() {
  * Floors, allowlist, baseline and ceiling checks over a replayed chain. Pure
  * so the selftest can drive the same code path the real run uses.
  */
-// Every function a policy the lint accepts relies on (AUTHORITY_FNS, BARE_CALLS): a redefinition can return true.
+// Every function a policy the lint accepts relies on (AUTHORITY_FN_NAMES, BARE_CALLS): a redefinition can return true.
 const AUTHORITY_FN_NAMES = 'is_platform_admin|is_org_admin|user_org_ids|user_has_role|can_admin_organization|can_manage_role_scope|can_manage_policy_template|is_active_conversation_participant|uid|jwt|role|current_setting'.split('|');
 // A statement may start after `BEGIN`, `THEN` or a label inside a body, so shapes search for their keywords instead of anchoring at the piece start.
 const AT_START = String.raw`(?<![\w$."])`;
@@ -2158,7 +2142,7 @@ export function privilegeProblems(files, resolverLegacy = TENANT_RESOLVER_LEGACY
 /** A migration the Supabase CLI would apply must be linted: every .sql file is named `YYYYMMDDHHMMSS_description.sql`. */
 export function migrationNameProblems(files) {
   return files.filter(({ name }) => !/^\d{14}_.+\.sql$/.test(name))
-    .map(({ name }) => `${name}: migration file name is not YYYYMMDDHHMMSS_description.sql (the CLI applies any ^[0-9]+_.*\.sql$ file)`);
+    .map(({ name }) => `${name}: migration file name is not YYYYMMDDHHMMSS_description.sql (the CLI applies any ^[0-9]+_.*.sql$ file)`);
 }
 
 export function evaluateChain(files, allowlist, baseline, legacy = DYNAMIC_DDL_LEGACY, grandfathered = {}) {

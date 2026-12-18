@@ -43,7 +43,7 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, rmSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -665,7 +665,12 @@ export function findViolations(state) {
 
 // ----------------------------------------------------------------- baseline
 
-export function baselineProblems(violations, baseline, dynamicGrants) {
+/**
+ * `codeCeiling` is the reviewed in-code BASELINE_CEILING: the JSON ceiling may
+ * shrink below it but never exceed it, so accepting a new violation needs a
+ * reviewed change to this checker, not only an edit to the baseline file.
+ */
+export function baselineProblems(violations, baseline, dynamicGrants, codeCeiling = BASELINE_CEILING) {
   if (!baseline || typeof baseline !== 'object') {
     return [`${BASELINE_FILE} is missing or not an object`];
   }
@@ -690,8 +695,13 @@ export function baselineProblems(violations, baseline, dynamicGrants) {
   const ceiling = baseline.ceiling;
   if (typeof ceiling !== 'number' || Number.isNaN(ceiling)) {
     problems.push(`${BASELINE_FILE} must pin a numeric ceiling`);
-  } else if (violations.length > ceiling) {
-    problems.push(`${violations.length} violations exceed the pinned ceiling ${ceiling}`);
+  } else {
+    if (ceiling > codeCeiling) {
+      problems.push(`${BASELINE_FILE} ceiling ${ceiling} exceeds BASELINE_CEILING ${codeCeiling} in scripts/check-grant-before-rls.mjs`);
+    }
+    if (violations.length > ceiling) {
+      problems.push(`${violations.length} violations exceed the pinned ceiling ${ceiling}`);
+    }
   }
   for (const grant of dynamicGrants) {
     if (!(grant.file in DYNAMIC_GRANT_LEGACY)) {
@@ -857,10 +867,15 @@ export function selftest() {
 
   // 7. Baseline: unrecorded fails, recorded passes, stale fails, ceiling binds.
   const finding = [{ table: 'students', problem: 'tenant-only-write:UPDATE', detail: 'x', detailHash: 'abc' }];
-  check(baselineProblems(finding, { violations: [], ceiling: 1 }, []).length > 0, 'unrecorded violation accepted');
-  check(baselineProblems(finding, { violations: finding, ceiling: 1 }, []).length === 0, 'recorded violation rejected');
-  check(baselineProblems([], { violations: finding, ceiling: 1 }, []).length > 0, 'stale violation accepted');
-  check(baselineProblems(finding, { violations: finding, ceiling: 0 }, []).length > 0, 'pinned ceiling did not bind');
+  check(baselineProblems(finding, { violations: [], ceiling: 1 }, [], 1).length > 0, 'unrecorded violation accepted');
+  check(baselineProblems(finding, { violations: finding, ceiling: 1 }, [], 1).length === 0, 'recorded violation rejected');
+  check(baselineProblems([], { violations: finding, ceiling: 1 }, [], 1).length > 0, 'stale violation accepted');
+  check(baselineProblems(finding, { violations: finding, ceiling: 0 }, [], 1).length > 0, 'pinned ceiling did not bind');
+  // The baseline file alone cannot raise its ceiling past the reviewed in-code BASELINE_CEILING.
+  check(
+    baselineProblems(finding, { violations: finding, ceiling: 1 }, []).some((p) => p.includes('exceeds BASELINE_CEILING')),
+    'baseline file raised its ceiling past BASELINE_CEILING',
+  );
 
   // 8. The replay floor fails a shrunken corpus instead of certifying nothing.
   const empty = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'grant-before-rls-'));

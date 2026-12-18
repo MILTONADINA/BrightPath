@@ -59,7 +59,7 @@
  *   node scripts/scan-unbounded-materialization.mjs --update   # tighten
  *   node scripts/scan-unbounded-materialization.mjs --selftest # prove it fires
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import {
   compareCounterDebt,

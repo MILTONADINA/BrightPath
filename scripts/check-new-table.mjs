@@ -339,7 +339,7 @@ function selftest() {
     ],
     ['no Prisma model', { ...files, prisma: '' }, ['S5']],
     ['on reverse list', { ...files, reverse: 't_cp\n' }, ['S6']],
-    ['no scope header', { ...files, migration: good.replace(/--   t_cp[^\n]*\n/, '') }, ['S7a']],
+    ['no scope header', { ...files, migration: good.replace(/-- {3}t_cp[^\n]*\n/, '') }, ['S7a']],
     ['no catalogue entry', { ...files, allowlist: '[]' }, ['S7b']],
     ['no reviewed contract', { ...files, registry: '' }, ['S7c']],
   ];

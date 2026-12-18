@@ -30,7 +30,6 @@ import {
   readFileSync,
   readdirSync,
   statSync,
-  writeFileSync,
 } from "node:fs";
 import {
   basename,
@@ -828,7 +827,7 @@ function dartDeclaredSymbols(productionSource) {
     const declared =
       /^(?:(?:abstract|base|final|interface|sealed|mixin)\s+)*class\s+([A-Za-z]\w*)/.exec(
         line,
-      ) ?? /^(?:\w[\w<>?,\[\] ]*\s+)?([A-Za-z]\w*)\s*(?:<[^>()]*>)?\s*\(/.exec(line);
+      ) ?? /^(?:\w[\w<>?,[\] ]*\s+)?([A-Za-z]\w*)\s*(?:<[^>()]*>)?\s*\(/.exec(line);
     if (declared) symbols.add(declared[1]);
   }
   return symbols;

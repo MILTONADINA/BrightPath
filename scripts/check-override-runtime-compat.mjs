@@ -41,7 +41,7 @@ function parseTopLevelYamlMap(source, heading) {
   for (const line of lines.slice(start + 1)) {
     if (!line.trim() || line.trimStart().startsWith('#')) continue;
     if (!line.startsWith('  ')) break;
-    const match = line.match(/^  ['"]?([^'":]+)['"]?:\s*['"]?([^'"\s]+)['"]?\s*$/);
+    const match = line.match(/^ {2}['"]?([^'":]+)['"]?:\s*['"]?([^'"\s]+)['"]?\s*$/);
     if (match) result[match[1]] = match[2];
   }
   return result;
@@ -57,7 +57,7 @@ function parseNestedYamlList(source, parentHeading, listHeading) {
   if (listStart < 0) return [];
   const values = [];
   for (const line of lines.slice(listStart + 1)) {
-    const match = line.match(/^    -\s+['"]?([^'"\s]+)['"]?\s*$/);
+    const match = line.match(/^ {4}-\s+['"]?([^'"\s]+)['"]?\s*$/);
     if (!match) break;
     values.push(match[1]);
   }
@@ -71,7 +71,7 @@ function parsePnpmPackageVersions(source) {
   if (start < 0) throw new Error('missing packages: block in pnpm lock');
   for (const line of lines.slice(start + 1)) {
     if (/^\S/.test(line)) break;
-    const match = line.match(/^  (.+):\s*$/);
+    const match = line.match(/^ {2}(.+):\s*$/);
     if (!match) continue;
     let key = match[1];
     if ((key.startsWith("'") && key.endsWith("'")) || (key.startsWith('"') && key.endsWith('"'))) {

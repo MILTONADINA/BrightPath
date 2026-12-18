@@ -84,9 +84,18 @@ importers:
       '@electric-sql/pglite':
         specifier: 0.4.3
         version: 0.4.3
+      '@eslint/js':
+        specifier: ^9.39.5
+        version: 9.39.5
       '@lhci/cli':
         specifier: 0.15.1
         version: 0.15.1
+      eslint:
+        specifier: ^9.39.5
+        version: 9.39.5(jiti@2.7.0)
+      globals:
+        specifier: ^16.5.0
+        version: 16.5.0
       husky:
         specifier: ^9.1.7
         version: 9.1.7

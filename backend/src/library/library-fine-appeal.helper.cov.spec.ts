@@ -165,7 +165,7 @@ describe('fileLibraryFineAppeal', () => {
     tx.library_fine_appeals.findFirst.mockResolvedValue({ id: 'appeal-0' });
     await expect(fileLibraryFineAppeal(prisma, fileArgs)).rejects.toThrow(
       'An appeal is already filed for this fine',
-    );    // The duplicate check is tenant-predicated (no RLS backstop).
+    ); // The duplicate check is tenant-predicated (no RLS backstop).
     expect(tx.library_fine_appeals.findFirst).toHaveBeenCalledWith({
       where: { fine_id: 'fine-1', tenant_id: TENANT },
       select: { id: true },

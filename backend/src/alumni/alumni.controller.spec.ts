@@ -15,7 +15,12 @@ import { AlumniContributionsController } from './alumni-contributions.controller
 import { AlumniService } from './alumni.service';
 import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA } from '@nestjs/common/constants';
+import { AlumniListQueryDto } from './dto/alumni-list-query.dto';
+import { AlumniContributionReadQueryDto } from './dto/alumni-contribution-read.dto';
+import { ConvertToAlumniDto, CreateContributionDto } from './dto/alumni.dto';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { AlumniRecordsService } from './alumni-records.service';
@@ -100,28 +105,19 @@ describe('AlumniController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
-  it('should have GET methods', () => {
-    expect(controller.findAllAlumni).toBeDefined();
-    expect(controller.findAlumni).toBeDefined();
-    expect(controller.getStats).toBeDefined();
-  });
-
-  it('should have POST methods', () => {
-    expect(controller.createAlumni).toBeDefined();
-    expect(controller.convertToAlumni).toBeDefined();
-    expect(controller.addContribution).toBeDefined();
-  });
-
-  it('should have PATCH methods', () => {
-    expect(controller.updateAlumni).toBeDefined();
-  });
-
-  it('should have DELETE methods', () => {
-    expect(controller.deleteAlumni).toBeDefined();
+  it('routes each alumni handler under its HTTP verb', () => {
+    const verb = (handler: object) =>
+      Reflect.getMetadata(METHOD_METADATA, handler);
+    const a = AlumniController.prototype;
+    const c = AlumniContributionsController.prototype;
+    expect(verb(a.findAllAlumni)).toBe(RequestMethod.GET);
+    expect(verb(a.findAlumni)).toBe(RequestMethod.GET);
+    expect(verb(c.getStats)).toBe(RequestMethod.GET);
+    expect(verb(a.createAlumni)).toBe(RequestMethod.POST);
+    expect(verb(a.convertToAlumni)).toBe(RequestMethod.POST);
+    expect(verb(c.addContribution)).toBe(RequestMethod.POST);
+    expect(verb(a.updateAlumni)).toBe(RequestMethod.PATCH);
+    expect(verb(a.deleteAlumni)).toBe(RequestMethod.DELETE);
   });
 
   const ALUMNUS = '11111111-1111-4111-8111-111111111111';
@@ -381,45 +377,77 @@ describe('AlumniController', () => {
     );
   });
 
-  it('findAllAlumni null', async () => {
-    try {
-      await controller.findAllAlumni({} as any);
-    } catch {}
-  });
-  it('findAlumni null', async () => {
-    try {
-      await controller.findAlumni('id1', {} as any);
-    } catch {}
-  });
-  it('updateAlumni null', async () => {
-    try {
-      await controller.updateAlumni('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('deleteAlumni null', async () => {
-    try {
-      await controller.deleteAlumni('id1', {} as any);
-    } catch {}
-  });
-  it('convertToAlumni null', async () => {
-    try {
-      await controller.convertToAlumni('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('addContribution null', async () => {
-    try {
-      await controller.addContribution('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('findContributions null', async () => {
-    try {
-      await controller.findContributions({} as any);
-    } catch {}
-  });
-  it('getStats null', async () => {
-    try {
-      await controller.getStats({} as any);
-    } catch {}
+  // ========== MISSING / FALSY IDENTITY ==========
+  // Each tenant-scoped alumni handler refuses with 403 "Tenant context
+  // required" before any service or contribution-index read.
+  describe('missing or falsy identity is refused before any read or write', () => {
+    const ID = '11111111-1111-4111-8111-111111111111';
+    const absent = (): RoleScopedRequest => {
+      const req: RoleScopedRequest = { user: { sub: '' } };
+      Reflect.deleteProperty(req, 'user');
+      return req;
+    };
+    const falsy = (): RoleScopedRequest => ({
+      user: { sub: '', tenant_id: '' },
+    });
+    const handlers: Array<[string, (req: RoleScopedRequest) => unknown]> = [
+      [
+        'findAllAlumni',
+        (r) => controller.findAllAlumni(r, new AlumniListQueryDto()),
+      ],
+      ['findAlumni', (r) => controller.findAlumni(ID, r)],
+      [
+        'updateAlumni',
+        (r) => controller.updateAlumni(ID, new UpdateAlumniDto(), r),
+      ],
+      ['deleteAlumni', (r) => controller.deleteAlumni(ID, r)],
+      [
+        'addContribution',
+        (r) =>
+          contributions.addContribution(ID, new CreateContributionDto(), r),
+      ],
+      [
+        'findContributions',
+        (r) =>
+          contributions.findContributions(
+            r,
+            new AlumniContributionReadQueryDto(),
+          ),
+      ],
+      ['getStats', (r) => contributions.getStats(r)],
+    ];
+    for (const [name, call] of handlers) {
+      for (const [label, req] of [
+        ['user absent', absent],
+        ['falsy tenant/sub', falsy],
+      ] as const) {
+        it(`${name} — ${label} → ForbiddenException(Tenant context required)`, async () => {
+          let thrown: unknown;
+          try {
+            await call(req());
+          } catch (e) {
+            thrown = e;
+          }
+          expect(thrown).toBeInstanceOf(ForbiddenException);
+          expect(thrown instanceof Error ? thrown.message : '').toBe(
+            'Tenant context required',
+          );
+          for (const [fn, mock] of Object.entries(mockAlumniService)) {
+            expect([fn, mock.mock.calls.length]).toEqual([fn, 0]);
+          }
+          expect(
+            mockPrisma.alumni_contribution_families.findMany,
+          ).not.toHaveBeenCalled();
+        });
+      }
+    }
+
+    it('convertToAlumni is a disabled operation, refused before any write', () => {
+      expect(() =>
+        controller.convertToAlumni(ID, new ConvertToAlumniDto()),
+      ).toThrow('This operation is not available.');
+      expect(mockAlumniService.convertToAlumni).not.toHaveBeenCalled();
+    });
   });
 });
 

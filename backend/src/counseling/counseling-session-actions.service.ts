@@ -85,7 +85,7 @@ export class CounselingSessionActionsService {
     }
     await assertSessionExists(this.prisma, tenantId, id);
     const row = await this.prisma.counseling_sessions.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: patch,
     });
     return composeSession(this.prisma, row);

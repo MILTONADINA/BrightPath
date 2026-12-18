@@ -38,8 +38,11 @@ export async function updateAlumniEmployment(
   scope: ActorOrganizationScope | undefined,
 ) {
   await assertEmploymentInScope(prisma, tenantId, id, scope);
+  // The employment row's own tenant_id is nullable (legacy rows predate the
+  // server stamp), so the predicate is the parent alumni's tenant, exactly the
+  // relation assertEmploymentInScope proved; it is repeated on the write.
   return prisma.alumni_employment.update({
-    where: { id },
+    where: { id, alumni: { tenant_id: tenantId } },
     data: { ...data, updated_at: new Date() },
   });
 }

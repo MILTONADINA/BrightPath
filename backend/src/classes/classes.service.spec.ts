@@ -797,7 +797,7 @@ describe('ClassesService', () => {
 
       expect(result.is_active).toBe(false);
       expect(mockPrismaService.classes.update).toHaveBeenCalledWith({
-        where: { id: 'c1' },
+        where: { id: 'c1', tenant_id: 'tenant-1' },
         data: { is_active: false },
       });
       // Cascade: the class's sections are deactivated too.

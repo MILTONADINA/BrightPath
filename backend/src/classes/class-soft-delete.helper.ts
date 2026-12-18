@@ -19,6 +19,9 @@ export async function softDeleteClassCascade(
       where: { class_id: id, tenant_id: tenantId, is_active: true },
       data: { is_active: false },
     });
-    return tx.classes.update({ where: { id }, data: { is_active: false } });
+    return tx.classes.update({
+      where: { id, tenant_id: tenantId },
+      data: { is_active: false },
+    });
   });
 }

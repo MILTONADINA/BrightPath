@@ -174,7 +174,7 @@ export class AssetCategoriesService {
       () => new NotFoundException('Asset category not found'),
       async (tx) => {
         const assetsCount = await tx.assets.count({
-          where: { asset_category_id: id },
+          where: { asset_category_id: id, tenant_id: tenantId },
         });
 
         if (assetsCount > 0) {

@@ -43,7 +43,7 @@ Branch `feature/b80-cloud8-draft-872-20261218` at 5140b27e1, BASE 3cb2ce2e9d (an
 The branch adds no spec clause id, no gate number and no floor, so there are no collisions to report.
 
 ## Could not run here
-- Backend typecheck: the shared serial tsc job was OOM-killed (`/tmp/claude-0/tsc/draft-872.log` and `BASE.log`: `exit=137`). No tsc result exists for this branch. The fresh `nest build` inside check-openapi-freshness compiled and exited 0.
+- Backend typecheck (coordinator re-run, serial, alone on the host): `NODE_OPTIONS=--max-old-space-size=11000 ./node_modules/.bin/tsc --noEmit -p tsconfig.json` -> branch `exit=0`, BASE `exit=0` (0 `error TS`). The RULES heap of 6656 MB is OOM-killed on BASE too (exit 137/134), so that RULES line needs a CTO decision.
 - Canonical docker backend verification: no Docker here.
 
 ## LESSONS

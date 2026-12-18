@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StaffService } from './staff.service';
+import type { CreateStaffDto } from './dto/create-staff.dto';
 import { StaffCoreService } from './staff-core.service';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
@@ -1167,21 +1168,17 @@ describe('StaffService', () => {
   // profile"); the transaction's staff.create is the persistence call asserted.
   describe('create — dateOfBirth and failure mapping', () => {
     const hireWorld = (transaction?: jest.Mock) => {
-      (mockPrismaService as any).profiles = {
-        findUnique: creatorProfile('tenant-1'),
-      };
-      (mockPrismaService as any).organizations = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
-      };
-      mockSupabaseClient.auth.admin = {
-        ...mockSupabaseClient.auth.admin,
-        inviteUserByEmail: freshInvite('auth-user-1'),
-        deleteUser: jest.fn(),
-      } as any;
+      mockPrismaService.profiles.findUnique = creatorProfile('tenant-1');
+      mockPrismaService.organizations.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'org-1' });
+      mockSupabaseClient.auth.admin.inviteUserByEmail =
+        freshInvite('auth-user-1');
+      mockSupabaseClient.auth.admin.deleteUser = jest.fn();
       const staffCreate = jest.fn().mockResolvedValue({ id: 'staff-1' });
-      (mockPrismaService as any).$transaction =
+      mockPrismaService.$transaction =
         transaction ??
-        jest.fn().mockImplementation(async (fn) =>
+        jest.fn((fn: (tx: unknown) => unknown) =>
           fn({
             security_audit_events: mockPrismaService.security_audit_events,
             profiles: { create: jest.fn().mockResolvedValue({}) },
@@ -1196,14 +1193,13 @@ describe('StaffService', () => {
         );
       return staffCreate;
     };
-    const hireDto = (dateOfBirth?: string | null) =>
-      ({
-        email: 'teacher@school.edu',
-        fullName: 'Mr. Teacher',
-        hireDate: '2026-01-01',
-        role: 'teacher',
-        dateOfBirth,
-      }) as any;
+    const hireDto = (dateOfBirth?: string): CreateStaffDto => ({
+      email: 'teacher@school.edu',
+      fullName: 'Mr. Teacher',
+      hireDate: '2026-01-01',
+      role: 'teacher',
+      dateOfBirth,
+    });
 
     it('should convert dateOfBirth to Date when provided (L97 arm=0)', async () => {
       const staffCreate = hireWorld();
@@ -1219,7 +1215,7 @@ describe('StaffService', () => {
 
     it('should default dateOfBirth when not provided', async () => {
       const staffCreate = hireWorld();
-      await service.create(hireDto(null), 'creator-1', 'tenant-1');
+      await service.create(hireDto(), 'creator-1', 'tenant-1');
       expect(staffCreate).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 'tenant-1',

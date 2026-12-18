@@ -486,6 +486,31 @@ describe('FeatureFlagsService', () => {
       // The tenant overlay query is bound to the caller's tenant.
       expect(mockPrisma.$queryRaw.mock.calls[1].slice(1)).toEqual(['tn1']);
     });
+
+    it('falls back to a disabled is_enabled when default_enabled is null (opposite polarity)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          key: 'feat-off',
+          name: 'Feature Off',
+          description: 'desc',
+          is_enabled: false,
+          default_enabled: null,
+        },
+      ]);
+      mockPrisma.$queryRaw.mockResolvedValueOnce([]);
+
+      const result = await service.getAllFlags('tn1');
+      expect(result).toEqual([
+        {
+          key: 'feat-off',
+          name: 'Feature Off',
+          description: 'desc',
+          default_enabled: false,
+          enabled: false,
+          has_override: false,
+        },
+      ]);
+    });
   });
 
   // ====================================================================

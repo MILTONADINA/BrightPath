@@ -71,6 +71,7 @@ describe('NotificationService', () => {
   let service: NotificationService;
   let deviceTokensService: NotificationDeviceTokensService;
   let pushService: NotificationPushService;
+  let deliveryService: NotificationDeliveryService;
 
   const mockPrismaService = {
     notifications: {
@@ -183,36 +184,15 @@ describe('NotificationService', () => {
     }).compile();
 
     service = module.get<NotificationService>(NotificationService);
-    // Bridge sub-service internals onto the facade so branch-coverage tests that
-    // access (service as any).fcmEnabled / .getDeviceTokens / .isInQuietHours /
-    // .onModuleInit still work without modification.
+    // Sub-service internals are reached through the typed sub-services the
+    // module already resolves; the facade is never cast to reach them.
     pushService = module.get<NotificationPushService>(NotificationPushService);
-    const deliveryService = module.get<NotificationDeliveryService>(
+    deliveryService = module.get<NotificationDeliveryService>(
       NotificationDeliveryService,
     );
-    Object.defineProperty(service, 'fcmEnabled', {
-      get: () => pushService.fcmEnabled,
-      set: (v: boolean) => {
-        pushService.fcmEnabled = v;
-      },
-      configurable: true,
-    });
-    (service as any).onModuleInit = () => pushService.onModuleInit();
-    const deviceTokensSvc = module.get<NotificationDeviceTokensService>(
+    deviceTokensService = module.get<NotificationDeviceTokensService>(
       NotificationDeviceTokensService,
     );
-    deviceTokensService = deviceTokensSvc;
-    (service as any).getDeviceTokens = (userId: string) =>
-      deviceTokensSvc.getDeviceTokens(userId);
-    (service as any).sendPushNotification = (n: any) =>
-      (pushService as any).sendPushNotification(n);
-    (service as any).sendFcmNotification = (n: any) =>
-      (pushService as any).sendFcmNotification(n);
-    (service as any).isInQuietHours = (
-      start: string,
-      end: string,
-      tz: string,
-    ) => deliveryService.isInQuietHours(start, end, tz);
     // R45-01: the email/SMS delivery lookups now use profiles.findFirst (tenant
     // scoped). Pre-existing delivery tests mock profiles.findUnique, so by
     // default delegate findFirst -> findUnique; tests that exercise the
@@ -1991,7 +1971,7 @@ describe('NotificationService', () => {
     it('should not enable FCM when credentials are missing', () => {
       mockConfigService.get.mockReturnValue(undefined);
       service.onModuleInit();
-      expect((service as any).fcmEnabled).toBe(false);
+      expect(pushService.fcmEnabled).toBe(false);
     });
   });
 
@@ -2647,19 +2627,19 @@ describe('NotificationService', () => {
       jest.useFakeTimers();
       try {
         jest.setSystemTime(new Date('2026-03-01T23:30:00Z'));
-        expect((service as any).isInQuietHours('22:00', '07:00', 'UTC')).toBe(
+        expect(deliveryService.isInQuietHours('22:00', '07:00', 'UTC')).toBe(
           true,
         );
         jest.setSystemTime(new Date('2026-03-01T06:59:00Z'));
-        expect((service as any).isInQuietHours('22:00', '07:00', 'UTC')).toBe(
+        expect(deliveryService.isInQuietHours('22:00', '07:00', 'UTC')).toBe(
           true,
         );
         jest.setSystemTime(new Date('2026-03-01T07:00:00Z'));
-        expect((service as any).isInQuietHours('22:00', '07:00', 'UTC')).toBe(
+        expect(deliveryService.isInQuietHours('22:00', '07:00', 'UTC')).toBe(
           false,
         );
         jest.setSystemTime(new Date('2026-03-01T12:00:00Z'));
-        expect((service as any).isInQuietHours('22:00', '07:00', 'UTC')).toBe(
+        expect(deliveryService.isInQuietHours('22:00', '07:00', 'UTC')).toBe(
           false,
         );
       } finally {
@@ -3099,7 +3079,7 @@ describe('NotificationService', () => {
   // ==========================================================================
   describe('getDeviceTokens — empty tokens array', () => {
     it('should return empty array when record has no tokens property', async () => {
-      const tokens = await (service as any).getDeviceTokens('u1');
+      const tokens = await deviceTokensService.getDeviceTokens('u1');
       // findFirst-backed read; default mock returns undefined → [].
       expect(Array.isArray(tokens)).toBe(true);
       expect(mockPrismaService.tenant_settings.findFirst).toHaveBeenCalledWith({
@@ -3665,11 +3645,11 @@ describe('NotificationService', () => {
       try {
         jest.setSystemTime(new Date('2026-03-01T23:30:00Z'));
         expect(
-          (service as any).isInQuietHours('22:00', '07:00', 'Invalid/Timezone'),
+          deliveryService.isInQuietHours('22:00', '07:00', 'Invalid/Timezone'),
         ).toBe(true);
         jest.setSystemTime(new Date('2026-03-01T12:00:00Z'));
         expect(
-          (service as any).isInQuietHours('22:00', '07:00', 'Invalid/Timezone'),
+          deliveryService.isInQuietHours('22:00', '07:00', 'Invalid/Timezone'),
         ).toBe(false);
       } finally {
         jest.useRealTimers();
@@ -3678,7 +3658,7 @@ describe('NotificationService', () => {
 
     it('sendPushNotification handles resp.error with non-matching code (L286,L287 arms)', async () => {
       const admin = require('firebase-admin');
-      (service as any).fcmEnabled = true;
+      pushService.fcmEnabled = true;
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: [{ token: 'tok1' }, { token: 'tok2' }] },
       });
@@ -3693,7 +3673,7 @@ describe('NotificationService', () => {
         }),
       });
       await expect(
-        (service as any).sendPushNotification({
+        pushService.sendPushNotification({
           id: 'n1',
           tenantId: 'tn1',
           userId: 'u1',
@@ -3712,7 +3692,7 @@ describe('NotificationService', () => {
 
     it('sendPushNotification handles registration-token-not-registered (line 85 OR right arm)', async () => {
       const admin = require('firebase-admin');
-      (service as any).fcmEnabled = true;
+      pushService.fcmEnabled = true;
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: [{ token: 'gone' }] },
       });
@@ -3727,9 +3707,9 @@ describe('NotificationService', () => {
       });
       mockPrismaService.$executeRaw.mockResolvedValue(1);
       // R17-07: invalid tokens are pruned BEFORE the (zero-delivery) reject, so
-      // the cleanup still runs; swallow the expected throw to assert on it.
-      try {
-        await (service as any).sendPushNotification({
+      // the cleanup still runs even though the send rejects.
+      await expect(
+        pushService.sendPushNotification({
           id: 'n1',
           tenantId: 'tn1',
           userId: 'u1',
@@ -3739,15 +3719,15 @@ describe('NotificationService', () => {
           channels: ['push'],
           read: false,
           createdAt: new Date(),
-        });
-      } catch (_) {}
+        }),
+      ).rejects.toThrow('FCM delivered to 0 of 1 token(s) for user u1');
       // Pruning is the atomic $executeRaw removeDeviceTokens (not update()).
       expect(mockPrismaService.$executeRaw).toHaveBeenCalled();
     });
 
     it('sendPushNotification handles invalid-registration-token (L294 — invalidTokens > 0)', async () => {
       const admin = require('firebase-admin');
-      (service as any).fcmEnabled = true;
+      pushService.fcmEnabled = true;
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: [{ token: 'tok1' }] },
       });
@@ -3762,7 +3742,7 @@ describe('NotificationService', () => {
       });
       mockPrismaService.tenant_settings.update.mockResolvedValue({});
       await expect(
-        (service as any).sendPushNotification({
+        pushService.sendPushNotification({
           id: 'n1',
           tenantId: 'tn1',
           userId: 'u1',
@@ -3780,7 +3760,7 @@ describe('NotificationService', () => {
 
     it('sendPushNotification catches non-Error exception (L300 arm1)', async () => {
       const admin = require('firebase-admin');
-      (service as any).fcmEnabled = true;
+      pushService.fcmEnabled = true;
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: [{ token: 'tok1' }] },
       });
@@ -3788,7 +3768,7 @@ describe('NotificationService', () => {
         sendEachForMulticast: jest.fn().mockRejectedValue('string error'),
       });
       await expect(
-        (service as any).sendPushNotification({
+        pushService.sendPushNotification({
           id: 'n1',
           tenantId: 'tn1',
           userId: 'u1',
@@ -3806,7 +3786,7 @@ describe('NotificationService', () => {
       mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
         settings: { tokens: null },
       });
-      const tokens = await (service as any).getDeviceTokens('u1');
+      const tokens = await deviceTokensService.getDeviceTokens('u1');
       expect(tokens).toEqual([]);
     });
   });

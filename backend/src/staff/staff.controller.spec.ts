@@ -4,7 +4,7 @@ import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffService } from './staff.service';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { expectRefusal, fixture } from '../auth/refusal-proof.spec-helper';
 import { UnauthorizedException } from '@nestjs/common';
@@ -316,66 +316,91 @@ describe('StaffController', () => {
     });
   });
 
-  // ===== BRANCH: req.user with null tenant_id/sub (refused) =====
+  // ===== BRANCH: req.user with no tenant_id (refused) =====
+  // The caller IS authenticated (sub present) but carries no tenant: every
+  // tenant-scoped handler refuses before reaching any service, isolating the
+  // tenant check from the actor check the "falsy tenant/sub" blocks hit.
   describe('staff controller — null tenant_id ?? fallback', () => {
-    const reqNullTenant = { user: { sub: null, tenant_id: null } } as any;
+    const roots = () => ({ mockStaffService, mockCrudService });
+    const noTenant = () =>
+      fixture<RoleScopedRequest>({ user: { sub: 'user-1' } });
+    const TENANT = 'Tenant context required';
+    const EXIT = { effective_at: '2026-01-31', reason: 'Contract ended' };
 
     it('create with null sub and tenant_id', async () => {
-      mockStaffService.create = jest.fn().mockResolvedValue({ id: 's1' });
-      try {
-        await controller.create(reqNullTenant, {} as any);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () =>
+          controller.create(
+            fixture({}),
+            fixture<RoleScopedRequest>({ user: {} }),
+          ),
+        UnauthorizedException,
+        'Authenticated actor required',
+      );
     });
 
     it('getStats with null tenant_id', async () => {
-      mockStaffService.getStats = jest.fn().mockResolvedValue({});
-      try {
-        await controller.getStats(reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () => controller.getStats(noTenant()),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('findOne with null tenant_id', async () => {
-      mockStaffService.findOne = jest.fn().mockResolvedValue({});
-      try {
-        await controller.findOne('s1', reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () => controller.findOne('s1', noTenant()),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('update with null tenant_id', async () => {
-      mockStaffService.update = jest.fn().mockResolvedValue({});
-      try {
-        await controller.update('s1', {} as any, reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () => controller.update('s1', {}, noTenant()),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('remove with null tenant_id', async () => {
-      mockStaffService.remove = jest.fn().mockResolvedValue({});
-      try {
-        await controller.remove('s1', reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () => controller.remove('s1', EXIT, noTenant()),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('assignSubject with null tenant_id', async () => {
-      mockStaffService.assignSubject = jest.fn().mockResolvedValue({});
-      try {
-        await assignmentsController.assignSubject({} as any, reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () => assignmentsController.assignSubject(fixture({}), noTenant()),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('removeSubjectAssignment with null tenant_id', async () => {
-      mockStaffService.removeSubjectAssignment = jest
-        .fn()
-        .mockResolvedValue({});
-      try {
-        await assignmentsController.removeAssignment('a1', reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () => assignmentsController.removeAssignment('a1', noTenant()),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('getAssignments with null tenant_id', async () => {
-      mockStaffService.getAssignments = jest.fn().mockResolvedValue([]);
-      try {
-        await assignmentsController.getAssignments('s1', reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () => assignmentsController.getAssignments('s1', noTenant()),
+        ForbiddenException,
+        TENANT,
+      );
     });
   });
 

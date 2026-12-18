@@ -8,6 +8,8 @@ import { NotificationPreferencesController } from './notification-preferences.co
 import { NotificationService } from './notification.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { expectRefusal, fixture } from '../auth/refusal-proof.spec-helper';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('NotificationController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -266,65 +268,87 @@ describe('NotificationController', () => {
   });
 
   it('getUnreadCount — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getUnreadCount({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockService },
+      () =>
+        controller.getUnreadCount(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getNotifications — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockService },
+      () =>
         controller.getNotifications(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('markAsRead — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.markAsRead('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockService },
+      () =>
+        controller.markAsRead(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('markAllAsRead — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.markAllAsRead({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockService },
+      () =>
+        controller.markAllAsRead(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('deleteNotification — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteNotification('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockService },
+      () =>
+        controller.deleteNotification(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('notifyGradeRelease — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockService },
+      () =>
         controller.notifyGradeRelease(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('registerDeviceToken — falsy tenant/sub', async () => {

@@ -9,6 +9,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { newStoryIntentId } from '@/lib/api/alumni-success-stories';
 import { classifyStoryError, type StoryError } from './story-errors';
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export type StoryIntentStatus = 'idle' | 'submitting' | 'checking' | 'done' | 'error';
 
@@ -45,7 +46,9 @@ export function useStoryIntent<TIn, TOut>(
         lastInput.current = null;
         return { result: out, error: null };
       } catch (e) {
-        const classified = classifyStoryError(e);
+        const raw = classifyStoryError(e);
+        // INV-VERIFY-191: an uncoded 408/5xx is as unconfirmed as no answer.
+        const classified = raw.kind === 'unknown' && isSaveOutcomeUnknown(e) ? { ...raw, kind: 'network' as const } : raw;
         setError(classified);
         if (classified.kind === 'network') {
           setStatus('checking');

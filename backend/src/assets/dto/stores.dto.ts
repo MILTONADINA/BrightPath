@@ -84,6 +84,29 @@ export class UpdateStoreItemDto {
   current_stock?: unknown;
 }
 
+/** FR-012: a completed disposal whose current asset row contradicts it. */
+export class DisposedVerifyMismatchDto {
+  @ApiProperty({ enum: ['DISPOSED_VERIFY'], example: 'DISPOSED_VERIFY' })
+  flag!: 'DISPOSED_VERIFY';
+
+  @ApiProperty({ format: 'uuid', description: 'Completed (DISPOSED) disposal' })
+  disposal_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  asset_id!: string;
+
+  @ApiProperty({ format: 'uuid', description: 'School leaf of the asset' })
+  organization_id!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Current asset status contradicting the disposal',
+    example: 'available',
+  })
+  current_status!: string | null;
+}
+
 /** Result of one stock projection reconciliation run (FR-009). */
 export class AssetStockReconciliationResultDto {
   @ApiProperty({ format: 'uuid', description: 'Operation id of the run' })
@@ -102,9 +125,19 @@ export class AssetStockReconciliationResultDto {
   seconds!: number;
 
   @ApiProperty({
-    description: 'False when the run stopped at its item ceiling',
+    description:
+      'False when the run stopped at its item ceiling, or the disposal restore check at its scope, row or report ceiling',
   })
   complete!: boolean;
+
+  @ApiProperty({
+    type: [DisposedVerifyMismatchDto],
+    required: false,
+    maxItems: 100,
+    description:
+      'FR-012 backup-restore check (admin trigger only): disposed assets whose current row is not disposed. Read-only; never restores availability.',
+  })
+  disposed_verify?: DisposedVerifyMismatchDto[];
 }
 
 export class ProcessRequisitionDto {

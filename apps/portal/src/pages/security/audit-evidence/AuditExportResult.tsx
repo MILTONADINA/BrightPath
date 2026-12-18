@@ -135,6 +135,7 @@ export function AuditExportResult({
         open={warningOpen}
         purpose={snapshot.purpose}
         scopeLabel={scopeLabel}
+        unavailable={!online || expired}
         onCancel={() => setWarningOpen(false)}
         onConfirm={() => {
           setWarningOpen(false);

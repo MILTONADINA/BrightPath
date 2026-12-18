@@ -71,6 +71,28 @@ describe('Feature 78 FR-005 (BP-AUDIT-EXPORT-001) portal export download: access
     expect(api.requestAuditExportDownload).toHaveBeenCalledTimes(1);
   });
 
+  it('FR-005 connectivity lost while the warning is open disables its Download, so no bytes are requested', async () => {
+    const onNewExport = vi.fn();
+    const { rerender } = render(
+      <AuditExportResult initial={SNAPSHOT} tenantId="t-1" online onNewExport={onNewExport} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: R.download }));
+    await screen.findByRole('dialog');
+    rerender(
+      <AuditExportResult
+        initial={SNAPSHOT}
+        tenantId="t-1"
+        online={false}
+        onNewExport={onNewExport}
+      />
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: AUDIT_EVIDENCE_ACK_TEXT }));
+    const confirm = screen.getByRole('button', { name: 'Download' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(api.requestAuditExportDownload).not.toHaveBeenCalled();
+  });
+
   it('FR-005 Escape (keyboard) and Cancel dismiss the warning without any download', async () => {
     renderResult();
     fireEvent.click(screen.getByRole('button', { name: R.download }));

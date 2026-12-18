@@ -1,8 +1,9 @@
 /**
  * INV-VERIFY-217: every effectful portal save unit (receipt-census-scan.ts) is
  * in `receipt-census.json` as exactly one of:
- * - `suites`: named G5.2 receipt suites that exist, drive a 5xx and a lost
- *   answer, and statically reach the unit;
+ * - `suites`: named G5.2 receipt suites that exist, drive (in executable code,
+ *   not comments or labels) a 5xx, a 408, a lost answer and a coded 4xx
+ *   refusal, and statically reach the unit;
  * - `unreachable`: no module reachable from main.tsx imports it;
  * - `exception`: a reviewed reason why INV-VERIFY-191 does not apply;
  * - `residue`: not yet reviewed, ratcheted by RESIDUE_CEILING (lower it when a
@@ -17,6 +18,30 @@ import census from './receipt-census.json';
 import { PORTAL_SRC, isSaveUnitSource, reachableFrom, receiptSuiteGaps, scanSaveUnits } from './receipt-census-scan';
 
 export const RESIDUE_CEILING = 167;
+
+/**
+ * Receipt suites that predate the 408 / coded-4xx requirement and do not yet
+ * drive those cases. Exact and shrink-only: a suite that gains the case must
+ * leave this list, and no suite may join it.
+ */
+const LEGACY_CASE_GAPS: Record<string, string[]> = {
+  'pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'pages/finance/collection/FeeDraftEditor.g52-commit-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'pages/finance/collection/FeeItemEditor.g52-commit-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'pages/finance/collection/FeePublishDialog.g52-commit-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'pages/finance/collection/ObligationIssuePage.g52-commit-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'pages/finance/collection/ReversalQueue.g52-commit-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'pages/finance/collection/ReversalRequestForm.g52-commit-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'tests/components/fees/g52-manual-payment-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'tests/components/fees/g52-record-payment-receipt.test.tsx': ['drives no 408 answer'],
+  'tests/pages/attendance/g52-commit-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'tests/pages/finance/g52-corrections-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'tests/pages/finance/g52-settlement-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'tests/pages/grades/g52-commit-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'tests/pages/grades/g52-grade-correction-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'tests/pages/grades/g52-grade-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+  'tests/pages/grades/g52-review-receipt.test.tsx': ['drives no 408 answer', 'drives no coded 4xx refusal'],
+};
 
 type Entry = { suites?: string[]; unreachable?: string; exception?: string; residue?: string };
 const entries = census.units as Record<string, Entry>;
@@ -41,8 +66,9 @@ describe('INV-VERIFY-217 receipt census of effectful portal saves', () => {
     expect(bad.map(([unit]) => unit)).toEqual([]);
   });
 
-  it('names only receipt suites that exist, drive a 5xx and a lost answer, and reach the unit', () => {
+  it('names only receipt suites that exist, drive a 5xx, a 408, a lost answer and a coded 4xx, and reach the unit', () => {
     const problems: string[] = [];
+    const legacySeen = new Map<string, string[]>();
     const reach = new Map<string, Set<string>>();
     for (const [unit, entry] of Object.entries(entries)) {
       for (const suite of entry.suites ?? []) {
@@ -50,7 +76,9 @@ describe('INV-VERIFY-217 receipt census of effectful portal saves', () => {
           problems.push(`${unit}: ${suite} does not exist`);
           continue;
         }
-        for (const gap of receiptSuiteGaps(readFileSync(join(PORTAL_SRC, suite), 'utf8'))) {
+        const gaps = receiptSuiteGaps(readFileSync(join(PORTAL_SRC, suite), 'utf8'));
+        legacySeen.set(suite, gaps.filter((gap) => LEGACY_CASE_GAPS[suite]?.includes(gap)));
+        for (const gap of gaps.filter((g) => !LEGACY_CASE_GAPS[suite]?.includes(g))) {
           problems.push(`${unit}: ${suite} ${gap}`);
         }
         if (!reach.has(suite)) reach.set(suite, reachableFrom(suite));
@@ -58,6 +86,7 @@ describe('INV-VERIFY-217 receipt census of effectful portal saves', () => {
       }
     }
     expect(problems).toEqual([]);
+    expect(Object.fromEntries([...legacySeen].filter(([, gaps]) => gaps.length > 0))).toEqual(LEGACY_CASE_GAPS);
   });
 
   it('marks unreachable only what no module reachable from main.tsx imports', () => {
@@ -81,11 +110,36 @@ describe('INV-VERIFY-217 census scanner on planted sources', () => {
     expect(isSaveUnitSource("headers: { 'Idempotency-Key': props.intentId }")).toBe(false);
   });
 
-  it('flags a receipt suite that drives no 5xx, no lost answer or no contract', () => {
-    const full = "// G5.2\nanswered(503); Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' });";
+  it('flags a receipt suite that drives no 5xx, no 408, no lost answer, no coded 4xx or no contract', () => {
+    const full = [
+      '// G5.2',
+      "it.each([['a 503', answered(503)], ['a 408', answered(408)], ['no answer', Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' })]]);",
+      "it('a coded 409', () => post.mockRejectedValueOnce(answered(409, { error: { code: 'X.Y.CONFLICT' } })));",
+    ].join('\n');
     expect(receiptSuiteGaps(full)).toEqual([]);
-    expect(receiptSuiteGaps(full.replace('503', '409'))).toEqual(['drives no 5xx answer']);
-    expect(receiptSuiteGaps("// G5.2\nanswered(500);")).toEqual(['drives no lost answer']);
-    expect(receiptSuiteGaps("answered(500); ERR_NETWORK")).toEqual(['names no G5.2 / INV-VERIFY-191 contract']);
+    expect(receiptSuiteGaps(full.replace('answered(503)', 'answered(499)'))).toEqual(['drives no 5xx answer']);
+    expect(receiptSuiteGaps(full.replace('answered(408)', 'answered(499)'))).toEqual(['drives no 408 answer']);
+    expect(receiptSuiteGaps(full.replace("code: 'ERR_NETWORK'", "code: 'X'").replace('Network Error', 'x'))).toEqual(['drives no lost answer']);
+    expect(receiptSuiteGaps(full.replace("{ error: { code: 'X.Y.CONFLICT' } }", '{}'))).toEqual(['drives no coded 4xx refusal']);
+    expect(receiptSuiteGaps(full.replace('// G5.2', ''))).toEqual(['names no G5.2 / INV-VERIFY-191 contract']);
+  });
+
+  it('never counts a case named only in a comment, a test label or an unused helper', () => {
+    const bare = "// G5.2\nit('a coded 409', () => post.mockRejectedValueOnce(answered(409, { error: { code: 'X.Y' } })));";
+    const lost = "\n['no answer', Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' })],";
+    const cases = "\n['a 408', answered(408)], ['a 502', answered(502)],";
+    expect(receiptSuiteGaps(bare + lost + cases)).toEqual([]);
+    expect(receiptSuiteGaps(`${bare + cases}\n// a network error case used to be here`)).toEqual(['drives no lost answer']);
+    expect(receiptSuiteGaps(`${bare + cases}\n/* new Error('Network Error') */`)).toEqual(['drives no lost answer']);
+    expect(receiptSuiteGaps(`${bare + lost}\nit('a 502 and a 408 are not confirmed', run);`)).toEqual([
+      'drives no 5xx answer',
+      'drives no 408 answer',
+    ]);
+    const unusedHelper = "\nconst networkDrop = () => Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' });";
+    expect(receiptSuiteGaps(bare + cases + unusedHelper)).toEqual(['drives no lost answer']);
+    expect(receiptSuiteGaps(`${bare + cases + unusedHelper}\nit('drops', () => post.mockRejectedValueOnce(networkDrop()));`)).toEqual([]);
+    expect(receiptSuiteGaps("// G5.2\nit('a coded 409 refusal', () => post.mockRejectedValueOnce(answered(400)));" + lost + cases)).toEqual([
+      'drives no coded 4xx refusal',
+    ]);
   });
 });

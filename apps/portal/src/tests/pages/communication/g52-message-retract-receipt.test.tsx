@@ -15,7 +15,7 @@ const mockPost = vi.fn();
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn(), post: (...a: unknown[]) => mockPost(...a) } }));
 
 import { MessageRetractDialog } from '@/pages/communication/versions/MessageRetractDialog';
-import { MSG_ID, envelope, errorEnvelope, renderWithClient } from '@/pages/communication/versions/versionsTestHarness';
+import { MSG_ID, envelope, renderWithClient } from '@/pages/communication/versions/versionsTestHarness';
 
 const RETRACTED = envelope({ message_id: MSG_ID, retracted: true, version: 2, evidence_preserved: true,
   evidence_held: false, provider_cancellation: 'NOT_ATTEMPTED', replayed: false });
@@ -62,7 +62,8 @@ describe('G5.2 message retract: retracted only with the server receipt', () => {
   });
 
   it('a coded 409 keeps its refusal copy, never "not confirmed"', async () => {
-    mockPost.mockRejectedValueOnce(Object.assign(new Error('refused'), errorEnvelope('MESSAGE.VERSION.STALE_BASE')));
+    const refusal = { status: 409, data: { success: false, data: null, error: { code: 'MESSAGE.VERSION.STALE_BASE', message: 'x' } } };
+    mockPost.mockRejectedValueOnce(Object.assign(new Error('refused'), { response: refusal }));
     retract();
     await waitFor(() => expect(screen.getByText(/This message changed since you opened it/)).toBeInTheDocument());
     expect(screen.queryByText(UNKNOWN)).not.toBeInTheDocument();

@@ -7,9 +7,9 @@ Records compared: first record FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_RESULT.json 
 ## 0. Inputs and digests
 
 - R1 docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md sha256 13083608e88536ef6215a465401a6d8e87776095a6f16d914d023b5b87bbf786 (DIFFERS from brief v2)
-- R2 docs/product/PRODUCT_SPEC.md sha256 1fcd65e4d1b8a04827a30799403a3200fddef40e0a05233a8ff6bb41041fe9fb (DIFFERS from brief v2)
-- R3 docs/product/PRODUCT_REQUIREMENT_REGISTER.csv sha256 1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9 (DIFFERS from brief v2)
-- R4 docs/architecture/BLUEPRINT_RECONCILIATION.json sha256 7cb012e534150b9593083ea6456b684537abbbea222574c414754809b10bdb03 (DIFFERS from brief v2)
+- R2 docs/product/PRODUCT_SPEC.md sha256 a25d4b1dab97a127ae98832741ccdb1a1a1de56e40a19b3b8f9215147604f935 (DIFFERS from brief v2)
+- R3 docs/product/PRODUCT_REQUIREMENT_REGISTER.csv sha256 24595f512b21729dddaaad750af4e798a93e49fcdd67f978aaba13b47d96b852 (DIFFERS from brief v2)
+- R4 docs/architecture/BLUEPRINT_RECONCILIATION.json sha256 85fab0a260b91a9fa97fcfa6d81e84bc987d9307f771cefb582a5ee876e7d8ad (DIFFERS from brief v2)
 - R5 docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md sha256 3b2d97ff89d3b38acb46936ad92ddf0fdeb22eb6e7317b5c285c2ca6faaf9b95 (matches brief v2)
 - R6 docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_REVIEW_V2.md @ 1033ef052 sha256 a459a9191302245ce7b81d828151d0a1c174f5cb80a381a0e9c218438817233d
 

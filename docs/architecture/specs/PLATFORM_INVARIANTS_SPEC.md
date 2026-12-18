@@ -18075,7 +18075,11 @@ gate `[84]` in `scripts/ci-local-gates.sh` runs
 mount — INV-VERIFY-097);
 gate `[6]` in `scripts/ci-local-gates.sh` runs
 `scripts/sign-adr007-amendment-4.test.mjs` and
-`scripts/sign-owner-receipt.test.mjs` (neither signs anything).
+`scripts/sign-owner-receipt.test.mjs` (neither signs anything; the receipt test
+runs with a disposable git HOME so an operator's global signing config cannot
+decide it); `scripts/ci-local-gates-preflight.sh` names the TRUST-R2 commit
+`ad4df21bda` (the show path's ancestry check) and `/usr/bin/ssh-keygen` (the
+tests' disposable keys) as needs when a clone or host lacks them.
 
 ### INV-AUTHZ-131 — Mounted control routes MUST have exact typed purpose and authority bindings
 

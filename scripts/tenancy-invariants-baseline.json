@@ -3,7 +3,6 @@
   "provenance": "R140: INV-TENANCY-001/002/003 probes. Identities are probe|path|subject|shape, never positions. Reviewed debt may only shrink: a new identity fails, and an identity that no longer occurs fails until --update tightens this file.",
   "entries": [
     "TENANCY-001|backend/src/academic-publication/grade-projection.helper.ts|grade_current_projections.upsert|where:grade_current_projection_key",
-    "TENANCY-001|backend/src/academic/assessment-policy-supersede.helper.ts|assessment_policy_versions.update|where:id",
     "TENANCY-001|backend/src/academic/enrollment-delete-guard.ts|student_course_enrollments.delete|where:id",
     "TENANCY-001|backend/src/academic/research-projects.service.ts|research_projects.update|where:id",
     "TENANCY-001|backend/src/academic/subjects-enrollments.service.ts|student_course_enrollments.update|where:id",

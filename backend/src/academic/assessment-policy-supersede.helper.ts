@@ -58,7 +58,11 @@ export async function supersedeCurrentPolicy(
   if (!closed?.effective_to)
     return throwStalePolicy('POLICY_STALE', authored, readCurrent);
   await tx.assessment_policy_versions.update({
-    where: { id: current.id },
+    where: {
+      id: current.id,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
     data: {
       effective_to: new Date(`${closed.effective_to}T00:00:00.000Z`),
     },

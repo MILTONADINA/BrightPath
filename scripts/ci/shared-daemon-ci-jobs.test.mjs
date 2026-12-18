@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 
 import { RUNNER_EXPRESSION } from '../privileged-runner-rule.mjs';
-import { freePorts, newProjectId, prepare, rewriteConfig } from './supabase-job-stack.mjs';
+import { freePorts, LOCAL_BIND_SECTIONS, newProjectId, prepare, rewriteConfig } from './supabase-job-stack.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');
@@ -39,13 +39,30 @@ test('rewriteConfig replaces project_id and every uncommented port key, leaving 
 });
 
 test('rewriteConfig refuses an ambiguous project, no ports, duplicate ports and a bad id', () => {
-  assert.throws(() => rewriteConfig('port = 1', 'bp-ci-abc123', () => 2), /exactly one project_id/);
-  assert.throws(() => rewriteConfig('project_id = "a"\nproject_id = "b"\nport = 1', 'bp-ci-abc123', () => 2),
+  // Port keys sit in a local-bind section ([db]); a sectionless key is refused by the next test.
+  assert.throws(() => rewriteConfig('[db]\nport = 1', 'bp-ci-abc123', () => 2), /exactly one project_id/);
+  assert.throws(() => rewriteConfig('project_id = "a"\nproject_id = "b"\n[db]\nport = 1', 'bp-ci-abc123', () => 2),
     /exactly one project_id/);
   assert.throws(() => rewriteConfig('project_id = "a"', 'bp-ci-abc123', () => 2), /no port keys/);
-  assert.throws(() => rewriteConfig('project_id = "a"\nport = 1\nshadow_port = 2', 'bp-ci-abc123', () => 7),
+  assert.throws(() => rewriteConfig('project_id = "a"\n[db]\nport = 1\nshadow_port = 2', 'bp-ci-abc123', () => 7),
     /not unique/);
-  assert.throws(() => rewriteConfig('project_id = "a"\nport = 1', 'BrightPath', () => 2), /invalid job project id/);
+  assert.throws(() => rewriteConfig('project_id = "a"\n[db]\nport = 1', 'BrightPath', () => 2), /invalid job project id/);
+});
+
+test('rewriteConfig refuses a port key outside the local-bind sections instead of rewriting it', () => {
+  let next = 40000;
+  const smtp = ['project_id = "BrightPath"', '[api]', 'port = 54321', '[auth.email.smtp]', 'host = "smtp.example.com"',
+    'port = 587'].join('\n');
+  assert.throws(() => rewriteConfig(smtp, 'bp-ci-abc123', () => next++), /outside the local-bind sections: \[auth\.email\.smtp\] port/);
+  assert.throws(() => rewriteConfig('project_id = "a"\nport = 1\n[api]\nport = 2', 'bp-ci-abc123', () => next++),
+    /\[\(top level\)\] port/);
+  const committed = read('supabase/config.toml');
+  let section = null;
+  for (const line of committed.split('\n')) {
+    const header = /^\s*\[([a-z0-9_.]+)\]/.exec(line);
+    if (header) section = header[1];
+    if (PORT_KEYS.test(line)) assert.ok(LOCAL_BIND_SECTIONS.includes(section), `[${section}] ${line.trim()} is a local bind`);
+  }
 });
 
 test('every job gets a different random project id and distinct free ports', async () => {

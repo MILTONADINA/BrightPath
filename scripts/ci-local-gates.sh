@@ -2273,7 +2273,7 @@ node_test_floor 'privileged runner-placement rule zero-job floor and local-runne
 echo "     INV-VERIFY-224/225/226: routed jobs that start containers on the shared"
 echo "     runner daemon own their ports, project and database; the image ships psql."
 node_test_floor 'shared-daemon CI jobs: dynamic service ports, job-private Supabase, replay refusals' \
-  scripts/ci/shared-daemon-ci-jobs.test.mjs 12
+  scripts/ci/shared-daemon-ci-jobs.test.mjs 13
 [ $? -ne 0 ] && fail=1
 node_test_floor 'non-root runner Chromium dependencies and workflow step class' \
   scripts/ci/install-playwright-chromium.test.mjs 16

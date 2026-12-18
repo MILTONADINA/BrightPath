@@ -19050,12 +19050,15 @@ fail-closed replay, refusals, dynamic service ports, step order).
 **Normative:** The job MUST run every Supabase CLI command on a job-private
 workdir whose config carries a fresh random `project_id` (which names the CLI's
 containers and volumes) and a fresh free host port for every port key, derived
-from the committed config without hand-editing it. An `if: always()` step MUST
+from the committed config without hand-editing it. A port key is rewritten
+only inside a closed list of local-bind sections; a port key in any other
+section (such as an SMTP server port) MUST be refused, not rewritten. An `if: always()` step MUST
 stop that project with `--no-backup`. The job MUST address only the local
 stack: no link, project ref, database URL, access token or secret.
 
 **Falsified by:** a CLI call without the job workdir; a prepared config that
-keeps the committed `project_id` or a committed port; a job whose stop step is
+keeps the committed `project_id` or a committed port; a port key outside the
+local-bind sections that is rewritten instead of refused; a job whose stop step is
 not `always()` or keeps volumes; or a job that names a hosted target.
 
 **Why:** several self-hosted slots share one Docker daemon, so the committed

@@ -23,17 +23,28 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 const PORT_LINE = /^(\s*)([a-z_]*port)(\s*=\s*)(\d+)(\s*(?:#.*)?)$/;
 const PROJECT_LINE = /^(\s*project_id\s*=\s*)"[^"]*"(\s*(?:#.*)?)$/;
+const SECTION_LINE = /^\s*\[([a-z0-9_.]+)\]\s*(?:#.*)?$/;
+// Sections whose port keys are host ports the local stack binds. A port key in
+// any other section (for example a future uncommented [auth.email.smtp] port,
+// which names a remote server) is refused rather than rewritten, so a new key
+// must be classified here before the job can run.
+export const LOCAL_BIND_SECTIONS = Object.freeze(['analytics', 'api', 'db', 'db.pooler', 'edge_runtime', 'inbucket', 'studio']);
 
 export function newProjectId(random = randomBytes(6).toString('hex')) {
   return `bp-ci-${random}`;
 }
 
-// Rewrite only uncommented `project_id = "..."` and `<key>port = <n>` lines.
+// Rewrite only uncommented `project_id = "..."` and `<key>port = <n>` lines of
+// LOCAL_BIND_SECTIONS; any other uncommented port key is refused.
 export function rewriteConfig(text, projectId, nextPort) {
   if (!/^bp-ci-[a-z0-9]{6,32}$/.test(projectId)) throw new Error(`invalid job project id: ${projectId}`);
   let projects = 0;
+  let section = null;
   const assigned = [];
+  const unclassified = [];
   const lines = text.split('\n').map((line) => {
+    const header = SECTION_LINE.exec(line);
+    if (header) section = header[1];
     const project = PROJECT_LINE.exec(line);
     if (project) {
       projects += 1;
@@ -41,6 +52,10 @@ export function rewriteConfig(text, projectId, nextPort) {
     }
     const port = PORT_LINE.exec(line);
     if (!port) return line;
+    if (!LOCAL_BIND_SECTIONS.includes(section)) {
+      unclassified.push(`[${section ?? '(top level)'}] ${port[2]}`);
+      return line;
+    }
     const fresh = nextPort();
     assigned.push(fresh);
     return `${port[1]}${port[2]}${port[3]}${fresh}${port[5]}`;
@@ -48,6 +63,7 @@ export function rewriteConfig(text, projectId, nextPort) {
   if (projects !== 1) throw new Error(`expected exactly one project_id line, found ${projects}`);
   if (assigned.length === 0) throw new Error('no port keys found in the Supabase config');
   if (new Set(assigned).size !== assigned.length) throw new Error('assigned ports are not unique');
+  if (unclassified.length) throw new Error(`port key outside the local-bind sections: ${unclassified.join(', ')}`);
   return { text: lines.join('\n'), ports: assigned };
 }
 
@@ -74,7 +90,7 @@ export async function prepare(workdir, { root = ROOT, projectId = newProjectId()
   if (existsSync(target) && readdirSync(target).length) throw new Error(`workdir is not empty: ${target}`);
   const source = join(root, 'supabase');
   const config = readFileSync(join(source, 'config.toml'), 'utf8');
-  const count = config.split('\n').filter((line) => PORT_LINE.test(line)).length;
+  const count = config.split('\n').filter((line) => PORT_LINE.test(line)).length; // unclassified keys only over-allocate; rewriteConfig refuses them
   const pool = await freePorts(count);
   const { text, ports } = rewriteConfig(config, projectId, () => pool.shift());
   mkdirSync(join(target, 'supabase'), { recursive: true });

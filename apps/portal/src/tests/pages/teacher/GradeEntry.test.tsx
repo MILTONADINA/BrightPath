@@ -78,11 +78,6 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('GradeEntry', () => {
   it('INV-TRUTH-001: distinguishes a timetable outage from no classes', async () => { timetableError = new Error('offline'); const { findByTestId, queryByText } = wrap(<GradeEntry />); expect(await findByTestId('read-error')).toBeTruthy(); expect(queryByText(/No classes assigned/)).toBeNull(); timetableError = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<GradeEntry />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Grade Entry heading', () => {
     const { getByText } = wrap(<GradeEntry />);
     expect(getByText('Grade Entry')).toBeTruthy();

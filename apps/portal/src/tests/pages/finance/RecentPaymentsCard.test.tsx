@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -50,9 +50,23 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('RecentPaymentsCard', () => {
-  it('renders RecentPaymentsCard without crashing', () => {
-    const { container } = wrap(<RecentPaymentsCard payments={undefined as any} error={undefined as any} onViewAll={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows "No payments yet" for an empty list and View All calls onViewAll', () => {
+    const onViewAll = vi.fn();
+    const { getByText, queryByTestId } = wrap(<RecentPaymentsCard payments={[]} error={null} onViewAll={onViewAll} />);
+    expect(getByText('Recent Payments')).toBeInTheDocument();
+    expect(getByText('No payments yet')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).not.toBeInTheDocument();
+    fireEvent.click(getByText('View All'));
+    expect(onViewAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the load-failure state instead of rows or the empty message when the read errors', () => {
+    const { getByTestId, queryByText } = wrap(
+      <RecentPaymentsCard payments={[{ id: 'p1', amount: '10.00', currency: 'KES' }]} error={new Error('offline')} onViewAll={vi.fn()} />
+    );
+    expect(getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load payments');
+    expect(queryByText('No payments yet')).not.toBeInTheDocument();
+    expect(queryByText('Unknown Student')).not.toBeInTheDocument();
   });
 
   it('renders the flat student name, payment_method, and linked invoice number', () => {

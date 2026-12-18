@@ -69,9 +69,13 @@ describe('ParentMessages', () => {
     parentMessagesApi.classInfo.mockReset().mockResolvedValue({ className: 'Grade 1', subjectTeachers: [] });
     parentMessagesApi.principal.mockReset().mockResolvedValue({ id: 'p1', name: 'Principal' });
   });
-  it('renders without crashing', () => {
-    const { container } = wrap(<ParentMessages />);
-    expect(container).toBeTruthy();
+  it('auto-selects the only child, loads its class info and the school principal, and shows compose and threads', async () => {
+    wrap(<ParentMessages />);
+    expect(await screen.findByTestId('ComposeMessageForm')).toBeInTheDocument();
+    await vi.waitFor(() => expect(parentMessagesApi.classInfo).toHaveBeenCalledWith('child-1', 's1'));
+    expect(parentMessagesApi.principal).toHaveBeenCalledWith('s1');
+    expect(screen.getByTestId('MessageThreadsList')).toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).not.toBeInTheDocument();
   });
 
   it.each([

@@ -54,9 +54,13 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ChurnAnalyticsCard', () => {
-  it('renders ChurnAnalyticsCard without crashing', () => {
-    const { container } = wrap(<ChurnAnalyticsCard planInstances={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('treats missing plan instances as none: 0.0% cancelled share, 0 total, 0 at risk', () => {
+    const { getByText, getAllByText } = wrap(<ChurnAnalyticsCard />);
+    expect(getByText('0.0%')).toBeInTheDocument();
+    expect(getByText('0 total')).toBeInTheDocument();
+    // Active, At Risk, and the four status rows all count zero.
+    expect(getAllByText('0')).toHaveLength(6);
+    expect(getByText('past_due')).toBeInTheDocument();
   });
 
   it('does not present fabricated monthly trends or cancellation reasons', () => {

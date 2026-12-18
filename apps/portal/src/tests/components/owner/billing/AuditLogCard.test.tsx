@@ -96,11 +96,6 @@ const sampleLogs = [
 describe('AuditLogCard', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<AuditLogCard logs={sampleLogs} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Audit Log title', () => {
     wrap(<AuditLogCard logs={sampleLogs} />);
     expect(screen.getByText('Audit Log')).toBeTruthy();

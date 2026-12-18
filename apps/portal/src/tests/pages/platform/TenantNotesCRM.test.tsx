@@ -73,10 +73,28 @@ describe('TenantNotesCRM', () => {
     saveTenant.mockResolvedValue(undefined);
   });
 
-  it('renders without crashing', () => {
+  it('shows a zero tenant count, no tenant rows and the select prompt when CRM data is empty', () => {
     mockUseTenantCRMData.mockReturnValue({ data: [], isLoading: false, error: null });
-    const { container } = wrap(<TenantNotesCRM />);
-    expect(container).toBeTruthy();
+    const { getByRole, getByText, queryAllByRole } = wrap(<TenantNotesCRM />);
+    expect(getByRole('heading', { level: 1, name: 'Tenant CRM' })).toBeInTheDocument();
+    expect(getByText('Tenants (0)')).toBeInTheDocument();
+    expect(queryAllByRole('button')).toHaveLength(0);
+    expect(getByText('Select a tenant to view and edit details')).toBeInTheDocument();
+    expect(saveTenant).not.toHaveBeenCalled();
+  });
+
+  it('shows a spinner and no tenant list while CRM data loads', () => {
+    mockUseTenantCRMData.mockReturnValue({ data: undefined, isLoading: true, error: null });
+    const { getByRole, queryByText } = wrap(<TenantNotesCRM />);
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByText(/Tenants \(/)).not.toBeInTheDocument();
+  });
+
+  it('shows the load-failure state when CRM data errors', () => {
+    mockUseTenantCRMData.mockReturnValue({ data: undefined, isLoading: false, error: new Error('denied') });
+    const { getByTestId, queryByText } = wrap(<TenantNotesCRM />);
+    expect(getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(queryByText('Tenant CRM')).not.toBeInTheDocument();
   });
 
   it('serializes sequential edits and carries the first edit into the second save', async () => {

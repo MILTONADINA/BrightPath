@@ -134,11 +134,6 @@ describe('MyInvigilationSchedule', () => {
 });
 
 describe('AllInvigilationAssignments', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AllInvigilationAssignments timetable={[mockEntry as any]} />);
-    expect(container).toBeTruthy();
-  });
-
   it('labels a successfully empty timetable without claiming assignment completeness', () => {
     wrap(<AllInvigilationAssignments timetable={[]} />);
     expect(screen.getByText('No exams are scheduled')).toBeInTheDocument();

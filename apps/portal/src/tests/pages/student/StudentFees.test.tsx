@@ -18,10 +18,12 @@ const { queryState } = vi.hoisted(() => ({
   },
 }));
 
+const hookArgs = vi.hoisted(() => ({ invoices: vi.fn(), payments: vi.fn() }));
+
 vi.mock('@/hooks/useStudentPortal', () => ({
   useStudentProfile: () => queryState.student,
-  useStudentInvoices: () => queryState.invoices,
-  useStudentPayments: () => queryState.payments,
+  useStudentInvoices: (studentId: unknown) => { hookArgs.invoices(studentId); return queryState.invoices; },
+  useStudentPayments: (invoices: unknown) => { hookArgs.payments(invoices); return queryState.payments; },
 }));
 
 vi.mock('@/lib/utils', () => ({
@@ -94,9 +96,13 @@ describe('StudentFees', () => {
     queryState.payments = { data: [], isLoading: false, error: null, refetch: vi.fn() };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentFees />);
-    expect(container).toBeTruthy();
+  it('reads invoices for the loaded student id and payments for exactly those invoices', () => {
+    hookArgs.invoices.mockClear();
+    hookArgs.payments.mockClear();
+    const { getByText } = wrap(<StudentFees />);
+    expect(hookArgs.invoices).toHaveBeenLastCalledWith('stu1');
+    expect(hookArgs.payments).toHaveBeenLastCalledWith(queryState.invoices.data);
+    expect(getByText('INV-001')).toBeInTheDocument();
   });
 
   it('renders page header', () => {
@@ -232,14 +238,14 @@ describe('StudentFees', () => {
 });
 
 describe('StudentFees loading state', () => {
-  it('renders skeletons when loading', () => {
-    vi.doMock('@/hooks/useStudentPortal', () => ({
-      useStudentProfile: () => ({ data: undefined, isLoading: true }),
-      useStudentInvoices: () => ({ data: undefined, isLoading: true }),
-      useStudentPayments: () => ({ data: undefined, isLoading: true }),
-    }));
-    // Loading is handled in the component — just verify it doesn't crash
-    const { container } = wrap(<StudentFees />);
-    expect(container).toBeTruthy();
+  it('renders skeletons and no ledger, totals or history while the profile loads', () => {
+    queryState.student = { data: undefined, isLoading: true, error: null, refetch: vi.fn() };
+    queryState.invoices = { data: undefined, isLoading: false, error: null, refetch: vi.fn() };
+    queryState.payments = { data: undefined, isLoading: false, error: null, refetch: vi.fn() };
+    const { getAllByTestId, queryByTestId, queryByText } = wrap(<StudentFees />);
+    expect(getAllByTestId('skeleton').length).toBeGreaterThanOrEqual(4);
+    expect(queryByTestId('page-header')).not.toBeInTheDocument();
+    expect(queryByTestId('payment-history')).not.toBeInTheDocument();
+    expect(queryByText('INV-001')).not.toBeInTheDocument();
   });
 });

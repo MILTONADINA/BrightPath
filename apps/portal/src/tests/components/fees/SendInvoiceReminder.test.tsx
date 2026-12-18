@@ -130,11 +130,6 @@ describe('SendInvoiceReminder', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SendInvoiceReminder {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Send Reminder button', () => {
     wrap(<SendInvoiceReminder {...defaultProps} />);
     expect(screen.getByText('Send Reminder')).toBeInTheDocument();

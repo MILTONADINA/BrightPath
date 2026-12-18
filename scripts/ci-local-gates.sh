@@ -2450,7 +2450,7 @@ node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170)' deploy/
 [ $? -ne 0 ] && fail=1
 node_test_floor 'seed invitation step-up matches server (INV-SEC-268)' deploy/selfhost/tests/seed-bound-invitation.test.mjs 6
 [ $? -ne 0 ] && fail=1
-node_test_floor 'fixture/seed/proof clients send every server-derived bound step-up (INV-SEC-268)' deploy/selfhost/tests/fixture-client-contracts.test.mjs 7
+node_test_floor 'fixture/seed/proof clients send every server-derived bound step-up (INV-SEC-268)' deploy/selfhost/tests/fixture-client-contracts.test.mjs 8
 [ $? -ne 0 ] && fail=1
 node_test_floor 'setup/complete grants; clients assert the repeat-accept refusal (INV-AUTHZ-170)' deploy/selfhost/tests/setup-grant-contract.test.mjs 3
 [ $? -ne 0 ] && fail=1

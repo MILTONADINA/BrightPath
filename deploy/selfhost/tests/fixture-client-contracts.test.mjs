@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkAll, checkClient, serverRequirements, stripComments } from '../fixture-client-contracts.mjs';
+import { checkAll, checkClient, functionScopes, serverRequirements, stripComments } from '../fixture-client-contracts.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const INVITE = 'identity.platform_administrator.invitation_issue';
@@ -118,4 +118,23 @@ test('per call site: a binding in another call, or one step-up reused for two bo
   assert.deepEqual(checkClient(route, reqs), [], 'a route named only in a comment is not a request');
   const stripped = stripComments("const u = 'http://x'; // c\nconst t = `${a /* k */}//y`; /* z */");
   assert.equal(stripped, "const u = 'http://x';     \nconst t = `${a        }//y`;        ");
+});
+
+// INV-VERIFY-220 (repair b8, 2026-12-18): the window was textual, so a request with NO step-up of its own
+// was satisfied by the nearest bound elevate( in an earlier function.
+test('per call site: a bound step-up in another function never satisfies a request that has none', () => {
+  const reqs = serverRequirements(REPO);
+  const otherFn = "function a(){ elevate('X','control-plane:platform.tenant.provision',b) }\nfunction z(){ post('/api/v1/platform/tenants/provision', d) }";
+  assert.deepEqual(checkClient(otherFn, reqs).map((f) => /line 2\): no operation-bound step-up .*another function/.test(f)), [true]);
+  const arrows = "const a = () => elevate('X','control-plane:platform.tenant.provision',b);\nconst z = async (d) => { await post('/api/v1/platform/tenants/provision', d) }";
+  assert.equal(checkClient(arrows, reqs).length, 1);
+  const concise = "const a = async () => { await elevate('X','control-plane:platform.tenant.provision',b) }; const z = () => post('/api/v1/platform/tenants/provision', d)";
+  assert.equal(checkClient(concise, reqs).length, 1);
+  const method = "const o = { async a(){ await elevate('X','control-plane:platform.tenant.provision',b) }, async z(d){ await post('/api/v1/platform/tenants/provision', d) } }";
+  assert.equal(checkClient(method, reqs).length, 1);
+  // Blocks that are not functions (if/try/catch/for) keep one scope with their function.
+  const blocks = "async function z(){ if (x) { await elevate('X','control-plane:platform.tenant.provision',b) } try { for (const y of l) { await post('/api/v1/platform/tenants/provision', d) } } catch (e) {} }";
+  assert.deepEqual(checkClient(blocks, reqs), []);
+  // Braces and arrows inside strings and template text do not open scopes.
+  assert.deepEqual(functionScopes("const s = '{ => }'; const t = `a{${x}}=>`; function f(){ return 1 }").length, 1);
 });

@@ -128,15 +128,107 @@ function carriesHelper(call, before) {
 
 const lineOf = (code, index) => code.slice(0, index).split('\n').length;
 
+/** `code` (comments already stripped) with string and template-literal TEXT blanked; `${...}` code is kept. */
+function blankStrings(code) {
+  const out = code.split('');
+  const stack = [];
+  let i = 0;
+  const n = code.length;
+  while (i < n) {
+    const c = code[i];
+    if (stack.length && stack[stack.length - 1] === -1) {
+      if (c === '`') { stack.pop(); i++; continue; }
+      if (c === '$' && code[i + 1] === '{') { stack[stack.length - 1] = 0; i += 2; continue; }
+      if (c === '\\') { out[i] = ' '; if (code[i + 1] !== '\n') out[i + 1] = ' '; i += 2; continue; }
+      if (c !== '\n') out[i] = ' ';
+      i++; continue;
+    }
+    if (c === "'" || c === '"') {
+      i++;
+      while (i < n && code[i] !== c && code[i] !== '\n') { if (code[i] === '\\') { out[i] = ' '; i++; } if (i < n && code[i] !== '\n') out[i] = ' '; i++; }
+      i++; continue;
+    }
+    if (c === '`') { stack.push(-1); i++; continue; }
+    if (stack.length && c === '{') { stack[stack.length - 1]++; i++; continue; }
+    if (stack.length && c === '}') {
+      if (stack[stack.length - 1] === 0) stack[stack.length - 1] = -1; else stack[stack.length - 1]--;
+      i++; continue;
+    }
+    i++;
+  }
+  return out.join('');
+}
+
+const NOT_FUNCTION_HEAD = /\b(?:if|for|while|switch|catch|with)\s*$/;
+const FUNCTION_HEAD = /(?:\bfunction\b\s*\*?\s*[\w$]*|[\w$]+)\s*$/;
+
+/** Whether the `{` at `open` (in string-blanked code) starts a function body. */
+function opensFunctionBody(code, open) {
+  let k = open - 1;
+  while (k >= 0 && /\s/.test(code[k])) k--;
+  if (code[k] === '>' && code[k - 1] === '=') return true;
+  if (code[k] !== ')') return false;
+  let depth = 0;
+  for (; k >= 0; k--) {
+    if (code[k] === ')') depth++;
+    else if (code[k] === '(' && --depth === 0) break;
+  }
+  const head = code.slice(Math.max(0, k - 80), Math.max(0, k));
+  return !NOT_FUNCTION_HEAD.test(head) && FUNCTION_HEAD.test(head);
+}
+
+/** The end of a concise arrow body that starts at `from`: the first `,` `;` or unmatched closer at depth 0. */
+function conciseEnd(code, from) {
+  let depth = 0;
+  for (let k = from; k < code.length; k++) {
+    const c = code[k];
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) { if (depth === 0) return k; depth--; }
+    else if ((c === ',' || c === ';') && depth === 0) return k;
+  }
+  return code.length;
+}
+
+/**
+ * Every function body in the code as [start, end) (INV-VERIFY-220): block bodies of function
+ * declarations/expressions, methods and arrows, and concise arrow bodies. The scope of a position is the
+ * innermost range containing it; top level is scope -1.
+ */
+export function functionScopes(source) {
+  const code = blankStrings(source);
+  const ranges = [];
+  const open = [];
+  for (let k = 0; k < code.length; k++) {
+    const c = code[k];
+    if (c === '{') open.push(opensFunctionBody(code, k) ? k : -1);
+    else if (c === '}') { const start = open.pop(); if (start !== undefined && start >= 0) ranges.push([start, k + 1]); }
+    else if (c === '=' && code[k + 1] === '>') {
+      let b = k + 2;
+      while (b < code.length && /\s/.test(code[b])) b++;
+      if (code[b] !== '{') ranges.push([b, conciseEnd(code, b)]);
+    }
+  }
+  return ranges;
+}
+
+function scopeOf(ranges, index) {
+  let best = -1;
+  let size = Infinity;
+  ranges.forEach(([s, e], i) => { if (s <= index && index < e && e - s < size) { best = i; size = e - s; } });
+  return best;
+}
+
 /**
  * Findings for one client source text, PER CALL SITE (INV-VERIFY-220). Every request that names a bound
  * route must be preceded by its OWN step-up call (`elevate(`), issued after the previous bound request
  * (a step-up is single-use), and that call's own arguments must carry the binding: the bound operation
- * named, or both bound fields; and for a shared-helper operation, the shared helper's result. A mention
+ * named, or both bound fields; and for a shared-helper operation, the shared helper's result. The step-up
+ * must be in the SAME function as the request (innermost function scope, see functionScopes). A mention
  * elsewhere in the file (another function, a comment, a log line) satisfies nothing.
  */
 export function checkClient(source, requirements) {
   const code = stripComments(source);
+  const scopes = functionScopes(code);
   const hits = [];
   for (const r of requirements) {
     const re = new RegExp(pathPattern(r.path).source, 'g');
@@ -150,8 +242,10 @@ export function checkClient(source, requirements) {
     const window = code.slice(previous, index);
     previous = index + 1;
     const at = window.lastIndexOf('elevate(');
-    if (at < 0) {
-      findings.push(`${where}: no operation-bound step-up (${r.purpose} bound to ${r.operation}) is sent for this request`);
+    const sameFunction = at >= 0 && scopeOf(scopes, (previous - 1 - window.length) + at) === scopeOf(scopes, index);
+    if (at < 0 || !sameFunction) {
+      const elsewhere = at >= 0 ? ' (the nearest step-up is in another function)' : '';
+      findings.push(`${where}: no operation-bound step-up (${r.purpose} bound to ${r.operation}) is sent for this request${elsewhere}`);
       continue;
     }
     const call = callText(code, (previous - 1 - window.length) + at + 'elevate'.length);

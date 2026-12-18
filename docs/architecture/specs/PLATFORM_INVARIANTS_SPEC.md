@@ -19354,7 +19354,8 @@ staging-proof client it scans for server-derived operation-bound step-ups (INV-S
 
 **Normative:** For every request in a client that names a route whose step-up the server binds to
 the exact request, the checker MUST find that request's OWN step-up call: the nearest `elevate(`
-after the previous bound request and before this one. That call's own arguments MUST name the bound
+after the previous bound request and before this one, in the same innermost function (declaration,
+expression, method, block or concise arrow body) as the request. That call's own arguments MUST name the bound
 operation or carry both bound fields, and for an operation whose digest only the shared helper can
 derive they MUST carry the shared helper's result (inline, or a local assigned from it within the
 same call site). Comments MUST be removed before analysis. A mention of the operation, the bound
@@ -19369,7 +19370,8 @@ whose single bound step-up precedes two bound requests, reporting no finding.
 send a purpose-only step-up and still pass.
 
 **Enforced by:** `deploy/selfhost/tests/fixture-client-contracts.test.mjs` (planted comment-only
-client file, binding-elsewhere and reused-step-up cases; floor in gate [71]).
+client file, binding-elsewhere, step-up-only-in-another-function and reused-step-up cases; floor in
+gate [71]).
 
 ### INV-VERIFY-221 — A tool whose outputs are retained or pinned MUST never write by default and MUST answer each check separately
 

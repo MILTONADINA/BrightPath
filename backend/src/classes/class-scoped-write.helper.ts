@@ -67,7 +67,14 @@ export async function updateScopedClass(
     organizationId,
     data as ClassFkInput,
   );
-  return prisma.classes.update({ where: { id }, data });
+  return prisma.classes.update({
+    where: {
+      id,
+      tenant_id: tenantId,
+      organization_id: existing.organization_id,
+    },
+    data,
+  });
 }
 
 export async function removeScopedClass(

@@ -598,6 +598,18 @@ export function diffCatalogue(expected, catalogueOps) {
 }
 
 function main(argv) {
+  // An unknown flag (for example --help) must not fall through to the write
+  // path: it used to regenerate the tracked catalogue silently (2026-12-17).
+  const unknown = argv.filter(
+    (arg, i) => !(arg === '--check' || arg === '--out' || argv[i - 1] === '--out'),
+  );
+  if (unknown.length > 0 || (argv.includes('--out') && !argv[argv.indexOf('--out') + 1])) {
+    console.error(
+      `usage: generate-operation-catalogue.mjs [--check] [--out <path>]; refused: ${unknown.join(' ') || '--out without a path'}`,
+    );
+    process.exitCode = 2;
+    return;
+  }
   const check = argv.includes('--check');
   const outIndex = argv.indexOf('--out');
   const out =

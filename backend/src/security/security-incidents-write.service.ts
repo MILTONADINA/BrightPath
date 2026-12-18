@@ -94,7 +94,7 @@ export class SecurityIncidentsWriteService {
     }
 
     return this.prisma.security_incidents.update({
-      where: { id: incidentId },
+      where: { id: existing.id, tenant_id: tenantId },
       data,
     });
   }

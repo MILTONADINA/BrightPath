@@ -145,7 +145,6 @@
     "TENANCY-001|backend/src/queues/webhook-retention.service.ts|webhook_outbox.updateMany|where:expires_at,payload_purged_at",
     "TENANCY-001|backend/src/recruitment/recruitment-conversion.service.ts|recruitment_employment_conversions.update|where:id",
     "TENANCY-001|backend/src/security/security-apikeys.service.ts|api_keys.update|where:id",
-    "TENANCY-001|backend/src/security/security-incidents-write.service.ts|security_incidents.update|where:id",
     "TENANCY-001|backend/src/security/security-preferences.service.ts|user_security_preferences.findFirst|where:user_id,deleted_at",
     "TENANCY-001|backend/src/security/security-sessions.service.ts|user_sessions.findFirst|where:id,user_id",
     "TENANCY-001|backend/src/security/security-sessions.service.ts|user_sessions.findFirst|where:id,user_id",

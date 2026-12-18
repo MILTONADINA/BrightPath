@@ -70,6 +70,11 @@ describe('SecurityIncidentsWriteService', () => {
       },
       SCOPE,
     );
+    // The write itself is tenant-predicated (the backend bypasses RLS).
+    expect(incidentUpdate.mock.calls[0][0].where).toEqual({
+      id: 'inc-1',
+      tenant_id: 't-1',
+    });
     const data = incidentUpdate.mock.calls[0][0].data;
     expect(data.title).toBe('New');
     expect(data.description).toBe('D');

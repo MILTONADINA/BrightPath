@@ -76,7 +76,6 @@
     "TENANCY-001|backend/src/institution/services/jss-assessments.service.ts|profiles.findUnique|where:id",
     "TENANCY-001|backend/src/institution/services/pre-primary-assessments.service.ts|profiles.findUnique|where:id",
     "TENANCY-001|backend/src/institution/services/pre-primary-logs.service.ts|profiles.findUnique|where:id",
-    "TENANCY-001|backend/src/institution/services/pre-primary-milestones.service.ts|child_milestone_progress.update|where:id",
     "TENANCY-001|backend/src/institution/services/pre-primary-milestones.service.ts|profiles.findUnique|where:id",
     "TENANCY-001|backend/src/institution/services/pre-primary-milestones.service.ts|profiles.findUnique|where:id",
     "TENANCY-001|backend/src/institution/services/pre-primary-milestones.service.ts|profiles.findUnique|where:id",

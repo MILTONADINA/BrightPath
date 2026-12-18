@@ -195,7 +195,7 @@ while it works; every non-HTTP role of that image disables it.
 Order: preflight -> publication -> provision -> root school signing ->
 admit-profile -> change-cohort -> SCHOOL DISABLED -> STAGED -> invitation,
 setup and fresh administrator sign-in -> first-school smoke. The generated
-PUBLICATION has exactly five operations, `PUBLICATION_OPERATIONS` in
+PUBLICATION has exactly five operations, `publicationRequirements` in
 `practice-root-core.cjs`: `auth.bff.web_session_login`, `auth.bff.web_session_refresh`,
 `auth.bff.web_session_logout`, `identity.platform_administrator.invitation_issue`,
 `auth.bff.setup_complete`. Step-up is a v4 bound prerequisite, never a

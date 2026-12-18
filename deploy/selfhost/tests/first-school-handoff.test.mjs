@@ -5,10 +5,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { request as httpsRequest } from 'node:https';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { once } from 'node:events';
 import { runFirstSchoolSmoke } from '../practice/rehearsal.mjs';
 import { evidenceLines } from '../practice/custodian-run.mjs';
@@ -130,4 +130,29 @@ test('the superseded positional invocation (school, variant) is refused before a
   assert.equal(r.status, 1);
   assert.equal(r.stdout, 'STEP14 verdict FAIL at=inputs\n');
   assert.deepEqual(await s.requests(), []);
+});
+
+test('D2 wiring: main() hands the smoke the stack CA the driver trusts, and loads without the smoke file', async () => {
+  const source = readFileSync('deploy/selfhost/practice/rehearsal.mjs', 'utf8');
+  // The driver's own HTTPS client trusts exactly this file; the smoke must get the same one.
+  assert.match(source, /const ca = readFileSync\(join\(run, 'certs\/leaf\.crt'\)\);/);
+  assert.match(source, /smoke: existsSync\(smokePath\) \? async \(\{ provisioned, session \}\) => runFirstSchoolSmoke\(\{\s*origin: origin\.origin, caFile: join\(run, 'certs\/leaf\.crt'\),[^}]*provisioned, session, env,\s*\}\)/);
+  // A missing smoke keeps its FIRST_SCHOOL_SMOKE_MISSING refusal: nothing imports the smoke statically.
+  // Copy rehearsal.mjs's static relative-import closure (deploy/selfhost layout kept), never the smoke.
+  const dir = mkdtempSync(join(tmpdir(), 'bp-no-smoke-'));
+  const seen = new Set();
+  const visit = (rel) => {
+    if (seen.has(rel)) return;
+    seen.add(rel);
+    assert.notEqual(rel, 'practice/first-school-smoke.mjs', 'rehearsal.mjs must not load the smoke statically');
+    const text = readFileSync(join('deploy/selfhost', rel), 'utf8');
+    mkdirSync(join(dir, dirname(rel)), { recursive: true });
+    writeFileSync(join(dir, rel), text);
+    for (const m of text.matchAll(/^(?:import|export) [^;]*? from '(\.{1,2}\/[^']+)';$/gms))
+      visit(posix.normalize(posix.join(posix.dirname(rel), m[1])));
+  };
+  visit('practice/rehearsal.mjs');
+  assert.ok(seen.size >= 3, [...seen].join(','));
+  const mod = await import(join(dir, 'practice/rehearsal.mjs'));
+  assert.equal(typeof mod.runFirstSchoolSmoke, 'function');
 });

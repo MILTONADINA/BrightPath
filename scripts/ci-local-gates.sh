@@ -2533,7 +2533,7 @@ node_test_floor 'post-provision SCHOOL profile signing through the practice scho
 [ $? -ne 0 ] && fail=1
 node_test_floor 'first-school runbook smoke client: exact refusals, readback, no secrets (INV-VERIFY-086)' deploy/selfhost/tests/first-school-smoke.test.mjs 11
 [ $? -ne 0 ] && fail=1
-node_test_floor 'first-school smoke handoff: stack CA, provisioned inputs, STEP14 ledger (INV-VERIFY-086)' deploy/selfhost/tests/first-school-handoff.test.mjs 3
+node_test_floor 'first-school smoke handoff: stack CA, provisioned inputs, STEP14 ledger (INV-VERIFY-086)' deploy/selfhost/tests/first-school-handoff.test.mjs 4
 [ $? -ne 0 ] && fail=1
 node_test_floor 'restore drill container prefix stays inside the caller project (INV-VERIFY-086)' deploy/selfhost/tests/restore-drill-prefix.test.mjs 4
 [ $? -ne 0 ] && fail=1

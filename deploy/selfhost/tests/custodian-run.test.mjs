@@ -34,12 +34,14 @@ function fixture({ refused = '', missing = '', repeat = 'refuses' } = {}) {
     return { ok: path !== refused, headers: { getSetCookie: () => missing === 'cookie' ? [] : ['__Host-bp_session=test-cookie-1; Secure'] },
       json: async () => path === missing ? {} : json };
   };
-  let bootstrapped = false;
+  let bootstrapped = false, firstArgv;
   const bootstrap = async (argv, grantEnv, out) => {
     // Stateful, as the protected CLI is: once granted, a repeat answers the generic refusal on the
     // wrapper's single out/err stream and writes nothing. `repeat` plants a non-refusing repeat.
     if (bootstrapped) {
       events.push('grant-repeat');
+      // The repeat must be the identical call: a changed input could be refused for the input, not the state.
+      if (JSON.stringify(argv) !== JSON.stringify(firstArgv)) { out('FIXTURE_REPEAT_ARGV_CHANGED'); return 1; }
       if (repeat === 'grants') { out('HOSTED_BOOTSTRAP_GRANTED grant_id=grant-2'); return 0; }
       if (repeat === 'silent') return 1;
       if (repeat === 'other') { out('HOSTED_BOOTSTRAP_REFUSED'); out('extra'); return 1; }
@@ -54,6 +56,7 @@ function fixture({ refused = '', missing = '', repeat = 'refuses' } = {}) {
     out('HOSTED_BOOTSTRAP_GRANTED grant_id=grant-1');
     if (missing !== 'grant') out('HOSTED_BOOTSTRAP_FACTOR_BOUND binding_id=binding-1');
     bootstrapped = true;
+    firstArgv = argv;
     return 0;
   };
   const transport = {

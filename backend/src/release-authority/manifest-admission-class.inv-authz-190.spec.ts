@@ -1,7 +1,7 @@
 /**
  * INV-AUTHZ-190 class test: an operation the signed manifest enables in a
  * release-restricted runtime is refused by no second, hard-coded admission
- * list.
+ * list other than the two named, reviewed, deny-only code locks.
  *
  * Input: the operations the practice generator's OWN v4 PUBLICATION and SCHOOL
  * profiles enable (practice-root-core.cjs through the canonical mount, the
@@ -13,8 +13,12 @@
  * guard (including a new one) is constructed with its real Reflector and the
  * production admission set, and a dependency it touches fails the test.
  *
- * 1. Register cells held open: no enabled operation is refused for release
- *    (404 RELEASE.OPERATION.DISABLED / 503 RELEASE_AUTHORITY_UNAVAILABLE).
+ * 1. Register cells and the two named, reviewed code locks held open: no
+ *    enabled operation is refused for release (404 RELEASE.OPERATION.DISABLED /
+ *    503 RELEASE_AUTHORITY_UNAVAILABLE). With only the cells held open,
+ *    exactly the pinned CODE_LOCKED operations are refused, each by its code
+ *    lock (LB-07-ACADEMIC academic set; locale `admitted` flags), deny-only
+ *    pending the CTO decision on retiring them.
  * 2. Same, without the ADR-007 decision: exactly the operations behind a
  *    route-level release gate are refused (the gate is not vacuous).
  * 3. Register cells as committed: exactly the pinned operations are refused,
@@ -41,6 +45,7 @@ import * as localeCatalogue from '../locale-policy/locale-policy-operations.cata
 import * as financeCollection from '../finance-collection/applicability/finance-collection-release-admission.helper';
 import * as financeAdjustments from '../finance-adjustments/finance-adjustments.catalogue';
 import * as academicCells from '../academic/academic-structure-applicability';
+import * as academicLock from '../common/capabilities/academic-structure.capabilities';
 import { RELEASE_ADMISSION_SET } from './release-admission-set.provider';
 import { RELEASE_AUTHORITY_ADMISSION } from './release-authority-gate.helper';
 import type { ProfileManifestBody } from './release-authority.types';
@@ -102,6 +107,23 @@ const CELL_BLOCKED = [
   'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
 ];
 
+/**
+ * Refused with cells held open only by a reviewed, deny-only code lock
+ * (LB-07-ACADEMIC academic set; locale-policy `admitted` flags). Retiring them
+ * in favour of the manifest alone is a pending CTO decision (INV-AUTHZ-190).
+ */
+const CODE_LOCKED = [
+  'GET /api/v1/academic/level-structures/in-force',
+  'GET /api/v1/academic/subject-versions/in-force',
+  'POST /api/v1/academic/assessments',
+  'POST /api/v1/academic/level-structures',
+  'POST /api/v1/academic/level-structures/:id/supersede',
+  'POST /api/v1/academic/subject-versions',
+  'POST /api/v1/academic/subject-versions/:id/archive',
+  'POST /api/v1/academic/subject-versions/:id/supersede',
+  'PUT /api/v1/academic/assessments/:id',
+];
+
 /** A dependency the release decision must never need. */
 const UNUSED = new Proxy(
   {},
@@ -143,8 +165,9 @@ function guardName(guard: unknown): string {
     : (guard as object).constructor.name;
 }
 
-/** Set by the call-through cell spies while one route is evaluated. */
+/** Set by the call-through cell / code-lock spies while one route is evaluated. */
 let cellDenied = false;
+let lockDenied = false;
 
 /** The release refusal code a route's non-allowlisted guards raise, or null. */
 async function releaseRefusal(
@@ -248,6 +271,31 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
     jest.spyOn(academicCells, 'academicRowActivatable').mockReturnValue(true);
   }
 
+  function holdCodeLocksOpen(): void {
+    jest.spyOn(academicLock, 'academicCodeLockAdmits').mockReturnValue(true);
+    jest.spyOn(localeCatalogue, 'localeCodeLockAdmits').mockReturnValue(true);
+  }
+
+  /** Call-through spies: record when a reviewed code lock itself denies. */
+  function recordLockDenials(): void {
+    const academic = academicLock.academicCodeLockAdmits;
+    jest
+      .spyOn(academicLock, 'academicCodeLockAdmits')
+      .mockImplementation((operation) => {
+        const ok = academic(operation);
+        if (!ok) lockDenied = true;
+        return ok;
+      });
+    const locale = localeCatalogue.localeCodeLockAdmits;
+    jest
+      .spyOn(localeCatalogue, 'localeCodeLockAdmits')
+      .mockImplementation((id) => {
+        const ok = locale(id);
+        if (!ok) lockDenied = true;
+        return ok;
+      });
+  }
+
   /** Call-through spies: record when the register-cell term itself denies. */
   function recordCellDenials(): void {
     const assertCells = identityGate.assertRequirementAdmitted;
@@ -312,8 +360,11 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
       });
       for (const route of compiled) {
         cellDenied = false;
+        lockDenied = false;
         const refusal = await releaseRefusal(route, admitted);
-        if (refusal) out[op] = `${refusal}:${cellDenied ? 'CELL' : 'NOT_CELL'}`;
+        if (refusal)
+          out[op] =
+            `${refusal}:${cellDenied ? 'CELL' : lockDenied ? 'LOCK' : 'NOT_CELL'}`;
       }
     }
     return out;
@@ -332,15 +383,28 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
       expect(enabled).toContain(op);
   });
 
-  it('1. with register cells held open, no enabled operation is refused for release', async () => {
+  it('1. with register cells and the named code locks held open, no enabled operation is refused for release', async () => {
     holdCellsOpen();
+    holdCodeLocksOpen();
     expect(await refused(true)).toEqual({});
+  });
+
+  it('1b. with register cells held open, exactly the CODE_LOCKED operations are refused, each by its code lock', async () => {
+    holdCellsOpen();
+    recordLockDenials();
+    const actual = await refused(true);
+    expect(Object.keys(actual).sort()).toEqual([...CODE_LOCKED].sort());
+    for (const [op, refusal] of Object.entries(actual))
+      expect({ op, lock: refusal.endsWith(':LOCK') }).toEqual({
+        op,
+        lock: true,
+      });
   });
 
   it('2. without the ADR-007 decision, every route-level release gate refuses (not vacuous)', async () => {
     holdCellsOpen();
     const gates = Object.values(await refused(false)).map((g) =>
-      g.replace(/:(NOT_)?CELL$/, ''),
+      g.replace(/:(NOT_CELL|CELL|LOCK)$/, ''),
     );
     const byGate = gates.reduce<Record<string, number>>((acc, g) => {
       acc[g] = (acc[g] ?? 0) + 1;

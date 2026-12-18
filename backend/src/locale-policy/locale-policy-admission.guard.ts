@@ -10,6 +10,7 @@ import { Reflector } from '@nestjs/core';
 import { ErrorCode } from '../common/errors/error-codes';
 import { releaseTermAdmits } from '../release-authority/runtime-operation-admission.helper';
 import {
+  localeCodeLockAdmits,
   localePolicyOperation,
   requirementActivatable,
   type LocalePolicyOperationId,
@@ -36,9 +37,10 @@ export const RELEASE_OPERATION_DISABLED_BODY = {
  * only, never a tenant, actor, path parameter or body.
  *
  * INV-AUTHZ-190: the admission term is releaseTermAdmits (in a
- * release-restricted runtime the ADR-007 decision for this route; elsewhere
- * the catalogue's static `admitted` flag). The FR-008 register term (no
- * PENDING cell) stays deny-only in every runtime.
+ * release-restricted runtime the ADR-007 decision for this route). Two
+ * deny-only terms stay in every runtime: the FR-008 register term (no PENDING
+ * cell) and the catalogue's static `admitted` code lock (list B /
+ * LB-08-RIGHTS-MANUAL), pending the CTO decision on retiring it.
  */
 @Injectable()
 export class LocalePolicyAdmissionGuard implements CanActivate {
@@ -52,8 +54,9 @@ export class LocalePolicyAdmissionGuard implements CanActivate {
     >(LOCALE_POLICY_OPERATION_KEY, [context.getHandler(), context.getClass()]);
     if (
       id &&
-      releaseTermAdmits(context, () => localePolicyOperation(id).admitted) &&
-      requirementActivatable(localePolicyOperation(id).requirement)
+      releaseTermAdmits(context, () => true) &&
+      requirementActivatable(localePolicyOperation(id).requirement) &&
+      localeCodeLockAdmits(id)
     )
       return true;
     this.logger.warn(`operation_disabled op=${id ?? 'undeclared'}`);

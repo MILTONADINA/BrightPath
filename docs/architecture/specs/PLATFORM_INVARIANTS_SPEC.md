@@ -19329,7 +19329,7 @@ tenant's offers.
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
 
-### INV-AUTHZ-190 — A manifest-enabled operation MUST NOT be refused by a second, hard-coded admission list
+### INV-AUTHZ-190 — A manifest-enabled operation MUST NOT be refused by a second, hard-coded admission list other than a named, reviewed code lock
 
 **Applies to:** every controller-, guard- or helper-level release check that
 runs after `ReleaseAdmissionGuard` on a route whose operation a signed profile
@@ -19344,30 +19344,44 @@ admission term from the single runtime decision (`releaseTermAdmits` /
 operation is admitted only when the ADR-007 decision attached to the request
 names that request's own compiled route. A per-feature list (the staging
 `RELEASE_ADMISSION_SET`, a static `admitted` flag or a static admitted set)
-MUST NOT be consulted there: it can neither enable an operation the manifest
-does not admit nor veto one it does, and signed staging cell overrides do not
-apply. A staging admission list applies only to the staging boot-policy schema
-(`bp.boot-policy.staging.v1`) in an explicit development/test runtime. In a
-release-restricted runtime a PENDING global-acceptance cell of the operation's
-register row remains a separate deny-only term; this clause never discharges
-one. Deny-by-default is unchanged: an absent decision, or one naming another
-route, refuses with the check's existing code.
+MUST NOT enable an operation there that the manifest does not admit, and
+signed staging cell overrides do not apply. A staging admission list applies
+only to the staging boot-policy schema (`bp.boot-policy.staging.v1`) in an
+explicit development/test runtime. Only two separate deny-only terms may
+still refuse an operation the manifest enables: a PENDING global-acceptance
+cell of the operation's register row, and one of exactly two named, reviewed
+code locks, the LB-07-ACADEMIC set
+`FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS` (empty) and the
+locale-policy catalogue `admitted` flags (list B, LB-08-RIGHTS-MANUAL). The
+code locks stay until the CTO decides whether the manifest alone may admit
+those operations; adding another code lock, or one that admits, violates this
+clause. This clause never discharges a cell or a lock. Deny-by-default is
+unchanged: an absent decision, or one naming another route, refuses with the
+check's existing code.
 
 **Falsified by:** an operation that the practice v4 PUBLICATION or SCHOOL
 profile enables being refused with `RELEASE.OPERATION.DISABLED` or
-`RELEASE_AUTHORITY_UNAVAILABLE` by a route guard while its register cells are
-held open; such an operation refused with its cells as committed without the
-cell term itself reporting a PENDING cell; a route-level release check
+`RELEASE_AUTHORITY_UNAVAILABLE` by a route guard while its register cells and
+the two named code locks are held open; with only the cells held open, a
+refused set other than the pinned code-locked operations, or one of them
+refused without its code lock itself denying; such an operation refused with
+its cells as committed without the cell term itself reporting a PENDING cell;
+a route-level release check
 admitting without the ADR-007 decision for its own route; or a staging
 admission set changing a restricted-runtime decision.
 
 **Why:** A production-mode rehearsal at c3de3d9e88 (2026-12-17) took the signed
 PUBLICATION profile to ENABLED and the platform administrator invitation still
 answered 404 `RELEASE.OPERATION.DISABLED`: its gate consulted the staging
-admission list, which a restricted runtime never loads. The level-structure and
-assessment-definition routes were vetoed the same way by static lists. The
-production-mode census (INV-AUTHZ-167) overrides route guards, so it reported
-these operations as admitted. Checks that still read a static or staging list
+admission list, which a restricted runtime never loads. This clause removes that
+wrong cause only; the invitation still answers 404 until its PENDING register
+cells are dispositioned (it is pinned as cell-blocked). The level-structure and
+assessment-definition routes were refused the same way by static lists; there
+the reviewed code locks are kept as deny-only terms, because removing a
+reviewed code lock needs an explicit CTO decision. The production-mode census
+(INV-AUTHZ-167) overrides route guards, so it reported these operations as
+admitted, and it still does not report the cell-blocked or code-locked ones as
+refused. Checks that still read a static or staging list
 serve only operations no current profile enables (employment, backup,
 invitation reissue and accept, recovery assist, contact change, learner
 relationships, account rows); converting them is required before a profile

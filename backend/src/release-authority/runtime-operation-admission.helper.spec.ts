@@ -1,9 +1,10 @@
 /**
  * INV-AUTHZ-190: one runtime admission term for every controller- or
  * helper-level release gate. In a release-restricted runtime the ADR-007
- * decision for the request's own route decides; a staging admission set or a
- * static flag neither enables nor vetoes. Elsewhere the legacy term is
- * unchanged. Register cells stay a separate deny-only term.
+ * decision for the request's own route decides this term; a staging
+ * admission set or a static flag neither enables nor vetoes it. Elsewhere the
+ * legacy term is unchanged. Register cells and the two named code locks stay
+ * separate deny-only terms of the callers.
  *
  * (a) restricted + manifest names this route -> admitted (admission term);
  * (b) restricted + no or another route's decision -> the existing refusal;
@@ -12,6 +13,7 @@
  */
 import { NotFoundException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import * as identityGate from '../identity/identity-requirement-gate';
@@ -60,13 +62,9 @@ function request(
   };
 }
 
-function http(req: Record<string | symbol, unknown>): ExecutionContext {
-  const getRequest = jest.fn(() => req);
-  return {
-    getHandler: () => undefined,
-    getClass: () => undefined,
-    switchToHttp: () => ({ getRequest }),
-  } as unknown as ExecutionContext;
+/** A real Nest HTTP execution context whose only argument is `req`. */
+function http(req: Record<string | symbol, unknown>): ExecutionContextHost {
+  return new ExecutionContextHost([req]);
 }
 
 /** A staging admission set that names the invitation row and settles its cell. */
@@ -116,7 +114,7 @@ describe('INV-AUTHZ-190 manifestAdmitsRoute / releaseTermAdmits', () => {
     expect(manifestAdmitsRoute(request(ISSUE, ISSUE))).toBe(true);
   });
 
-  it('restricted: the manifest decides and a static list neither enables nor vetoes', () => {
+  it('restricted: the manifest decides the term and a static list neither enables nor vetoes it', () => {
     const env = { NODE_ENV: 'production' };
     const legacyYes = jest.fn(() => true);
     const legacyNo = jest.fn(() => false);
@@ -140,13 +138,15 @@ describe('INV-AUTHZ-190 manifestAdmitsRoute / releaseTermAdmits', () => {
 
   it('development/test: the legacy term alone; the request is not read', () => {
     const context = http(request(ISSUE, ISSUE));
+    const reads = jest.spyOn(context, 'getArgByIndex');
     expect(releaseTermAdmits(context, () => false, { NODE_ENV: 'test' })).toBe(
       false,
     );
     expect(
       releaseTermAdmits(context, () => true, { NODE_ENV: 'development' }),
     ).toBe(true);
-    expect(context.switchToHttp().getRequest).not.toHaveBeenCalled();
+    // The request (argument 0, what getRequest returns) is never read.
+    expect(reads).not.toHaveBeenCalled();
   });
 });
 
@@ -225,6 +225,7 @@ describe('INV-AUTHZ-190 feature-21 invitation gates', () => {
   it('(c) development/test: a staging set that admits the row (cell settled) admits all three gates', () => {
     development();
     const context = http(request(ISSUE, null));
+    const reads = jest.spyOn(context, 'getArgByIndex');
     expect(
       new PlatformInvitationGate(STAGING_ADMITS_ISSUE).canActivate(context),
     ).toBe(true);
@@ -234,28 +235,40 @@ describe('INV-AUTHZ-190 feature-21 invitation gates', () => {
     expect(
       new InvitationRevokeGate(STAGING_ADMITS_ISSUE).canActivate(context),
     ).toBe(true);
-    expect(context.switchToHttp().getRequest).not.toHaveBeenCalled();
+    // The request (argument 0, what getRequest returns) is never read.
+    expect(reads).not.toHaveBeenCalled();
   });
 });
 
 describe('INV-AUTHZ-190 feature-24 LocalePolicyAdmissionGuard', () => {
-  const guard = () =>
-    new LocalePolicyAdmissionGuard({
-      getAllAndOverride: () => 'LOCALE_LEVEL_STRUCTURE_CREATE',
-    } as unknown as Reflector);
+  const guard = () => {
+    const reflector = new Reflector();
+    jest
+      .spyOn(reflector, 'getAllAndOverride')
+      .mockReturnValue('LOCALE_LEVEL_STRUCTURE_CREATE');
+    return new LocalePolicyAdmissionGuard(reflector);
+  };
 
-  it('(a) restricted, manifest names the route -> admitted once the register term passes; refused by its PENDING cells today', () => {
+  it('(a) restricted, manifest names the route -> admitted only once the register term and the static code lock pass; refused by both today', () => {
     restricted();
     expect(
       refusal(() => guard().canActivate(http(request(LEVEL, LEVEL)))),
     ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
     jest.spyOn(localeCatalogue, 'requirementActivatable').mockReturnValue(true);
+    // The static `admitted: false` code lock stays deny-only (CTO decision pending).
+    const lock = jest.spyOn(localeCatalogue, 'localeCodeLockAdmits');
+    expect(
+      refusal(() => guard().canActivate(http(request(LEVEL, LEVEL)))),
+    ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+    expect(lock).toHaveBeenCalledWith('LOCALE_LEVEL_STRUCTURE_CREATE');
+    lock.mockReturnValue(true);
     expect(guard().canActivate(http(request(LEVEL, LEVEL)))).toBe(true);
   });
 
   it('(b) restricted, no decision or another route -> 404 RELEASE.OPERATION.DISABLED', () => {
     restricted();
     jest.spyOn(localeCatalogue, 'requirementActivatable').mockReturnValue(true);
+    jest.spyOn(localeCatalogue, 'localeCodeLockAdmits').mockReturnValue(true);
     for (const req of [request(LEVEL, null), request(LEVEL, ISSUE)])
       expect(refusal(() => guard().canActivate(http(req)))).toBe(
         ErrorCode.RELEASE_OPERATION_DISABLED,
@@ -266,9 +279,11 @@ describe('INV-AUTHZ-190 feature-24 LocalePolicyAdmissionGuard', () => {
     development();
     jest.spyOn(localeCatalogue, 'requirementActivatable').mockReturnValue(true);
     const context = http(request(LEVEL, LEVEL));
+    const reads = jest.spyOn(context, 'getArgByIndex');
     expect(refusal(() => guard().canActivate(context))).toBe(
       ErrorCode.RELEASE_OPERATION_DISABLED,
     );
-    expect(context.switchToHttp().getRequest).not.toHaveBeenCalled();
+    // The request (argument 0, what getRequest returns) is never read.
+    expect(reads).not.toHaveBeenCalled();
   });
 });

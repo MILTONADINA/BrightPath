@@ -12,8 +12,11 @@ import type { LocalePolicyCapabilityId } from '../common/capabilities/locale-pol
  * ADR-007 envelope is not signed, so NO operation is admitted. Rights and
  * safeguarding rows are additionally list B / not listed (LB-08-RIGHTS-MANUAL,
  * O-24-5). Changing `admitted` requires a signed release receipt, never a flag.
- * In a release-restricted runtime `admitted` is not consulted: the signed
- * ADR-007 manifest decides (INV-AUTHZ-190, LocalePolicyAdmissionGuard).
+ * `admitted` never admits on its own in a release-restricted runtime: the
+ * signed ADR-007 manifest must also name the route (INV-AUTHZ-190,
+ * LocalePolicyAdmissionGuard). It stays a deny-only code lock in every
+ * runtime until the CTO decides whether the manifest alone may admit
+ * locale-policy operations (list B rights/erasure rows included).
  */
 export type IdempotencyContract = 'NONE' | 'ZERO_OR_ONE';
 
@@ -163,6 +166,11 @@ export function requirementActivatable(requirement: string): boolean {
   const row = LOCALE_POLICY_APPLICABILITY[requirement];
   if (!row) return false;
   return CRITERIA.every((c) => row[c] === 'APPLIES');
+}
+
+/** The static `admitted` code lock of one operation (deny-only; INV-AUTHZ-190). */
+export function localeCodeLockAdmits(id: LocalePolicyOperationId): boolean {
+  return localePolicyOperation(id).admitted;
 }
 
 /** Admitted only with a release admission AND a fully dispositioned register row. */

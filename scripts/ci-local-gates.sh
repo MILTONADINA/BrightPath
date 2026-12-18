@@ -2753,7 +2753,7 @@ jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
   echo "PASS ($_jr_pass/$_jr_total, floor $1)"
   return 0
 }
-jest_repo_contract_floor 439
+jest_repo_contract_floor 514
 [ $? -ne 0 ] && fail=1
 
 # INV-AUTHZ-130: Amendment 4 section 8 signed boot, restart attacks and HTTP sign-in proofs.

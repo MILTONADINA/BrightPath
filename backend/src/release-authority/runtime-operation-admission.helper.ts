@@ -8,8 +8,8 @@
  * the request; the operation is admitted here only when that decision names
  * this request's own compiled route. A per-feature list (the staging
  * RELEASE_ADMISSION_SET, which a restricted runtime never loads, or a static
- * `admitted` flag) is NOT consulted: it can neither enable an operation the
- * manifest does not admit nor veto one it does. Stage two (exact cohort
+ * `admitted` flag) is NOT consulted by this term: it cannot enable an
+ * operation the manifest does not admit. Stage two (exact cohort
  * manifest, scope and fence) stays with the ADR-007 gate and fence
  * interceptor.
  *
@@ -17,9 +17,10 @@
  * policy `bp.boot-policy.staging.v1`): the caller's legacy term alone,
  * unchanged.
  *
- * Register-cell dispositions (a PENDING global-acceptance cell) are a
- * separate, deny-only term that callers keep in every runtime; this helper
- * never discharges one.
+ * Register-cell dispositions (a PENDING global-acceptance cell) and the two
+ * named, reviewed code locks (LB-07-ACADEMIC academic set, locale-policy
+ * `admitted` flags; kept pending a CTO decision) are separate, deny-only terms
+ * that callers keep; this helper never discharges one.
  */
 import type { ExecutionContext } from '@nestjs/common';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';

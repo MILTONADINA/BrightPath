@@ -4,7 +4,10 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { isAcademicCatalogueOperationId } from '../common/capabilities/academic-structure.capabilities';
+import {
+  academicCodeLockAdmits,
+  isAcademicCatalogueOperationId,
+} from '../common/capabilities/academic-structure.capabilities';
 import {
   isReleaseRestrictedRuntime,
   releaseAuthorityUnavailable,
@@ -22,9 +25,11 @@ import type { AcademicCatalogueOperationId } from '../common/capabilities/academ
  * - In a release-restricted runtime (deployment, Vercel, or a NODE_ENV that is not exactly
  *   development/test; the same predicate as ReleaseAdmissionGuard) the signed ADR-007 manifest
  *   decides through the single runtime term (INV-AUTHZ-190): the operation passes only when the
- *   ADR-007 decision on the request names this route. No static list admits or vetoes it. The
- *   FR-008 register term stays deny-only there: a PENDING cell of the operation's row refuses
- *   (academic-structure-applicability.ts).
+ *   ADR-007 decision on the request names this route. No static list admits it. Two deny-only
+ *   terms stay there: a PENDING FR-008 register cell of the operation's row refuses
+ *   (academic-structure-applicability.ts), and so does the reviewed LB-07-ACADEMIC code lock
+ *   (FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS, empty) until the CTO decides whether
+ *   the manifest alone may admit academic operations.
  * - Explicit development/test runtimes admit bound operations, exactly as ReleaseAdmissionGuard
  *   does. There is no environment switch that can admit a route in a deployment.
  * The refusal is the single registered disabled-operation response (503
@@ -44,7 +49,8 @@ export class AcademicCatalogueOperationGuard implements CanActivate {
     }
     if (
       isAcademicOperationAdmitted(process.env, context) &&
-      academicCellsAdmit(operation, process.env)
+      academicCellsAdmit(operation, process.env) &&
+      academicLockAdmits(operation, process.env)
     )
       return true;
     throw releaseAuthorityUnavailable();
@@ -67,5 +73,16 @@ export function academicCellsAdmit(
   return (
     !isReleaseRestrictedRuntime(environment) ||
     academicRowActivatable(operation)
+  );
+}
+
+/** LB-07-ACADEMIC: in a release-restricted runtime the reviewed code lock refuses (deny-only). */
+export function academicLockAdmits(
+  operation: AcademicCatalogueOperationId,
+  environment: Readonly<Record<string, string | undefined>>,
+): boolean {
+  return (
+    !isReleaseRestrictedRuntime(environment) ||
+    academicCodeLockAdmits(operation)
   );
 }

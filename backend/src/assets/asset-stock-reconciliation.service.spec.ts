@@ -28,12 +28,23 @@ const sqlText = (call: unknown[]): string =>
 
 describe('FR-009 stock projection reconciliation', () => {
   const resolveCap = resolveAssetCapability as jest.Mock;
-  let prisma: { $queryRaw: jest.Mock; $executeRaw: jest.Mock };
+  let prisma: {
+    $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
+    asset_disposals: { findMany: jest.Mock };
+    assets: { findMany: jest.Mock };
+  };
   let service: AssetStockReconciliationService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    prisma = { $queryRaw: jest.fn(), $executeRaw: jest.fn() };
+    // The FR-012 disposal restore check reads these; no disposals by default.
+    prisma = {
+      $queryRaw: jest.fn(),
+      $executeRaw: jest.fn(),
+      asset_disposals: { findMany: jest.fn().mockResolvedValue([]) },
+      assets: { findMany: jest.fn().mockResolvedValue([]) },
+    };
     service = new AssetStockReconciliationService(prisma as never);
   });
 

@@ -19099,10 +19099,13 @@ intent id or `Idempotency-Key` and carry a G5.2 receipt suite: configured
 attendance, grade draft, submit, review, correction and publication, learner
 onboarding, manual settlement, recorded and manual payments, finance
 corrections and allocation, fee policy drafts and publication (preflight row
-G5.2), role grants, admissions, leave, alumni mentorship and success stories,
-ICT support and clinical encounters and medication; and the client classifier
-each of them uses to turn an HTTP failure into a screen state. Every other
-effectful save is listed by INV-VERIFY-217 as an exception or as residue.
+G5.2), role grants, admissions, leave, alumni mentorship, success stories and
+jobs, ICT support, clinical encounters, medication and emergency actions,
+tenancy lifecycle, counseling, principal grant changes and staff exits,
+communication safety and message versions, tertiary exam-core decisions,
+payroll steps and learner withdrawal; and the client classifier each of them
+uses to turn an HTTP failure into a screen state. Every other effectful save
+is listed by INV-VERIFY-217 as an exception or as residue.
 
 **Normative:** The screen MUST NOT show a saved, created or recorded state
 before the server's 2xx for that write. When no response arrives, or the
@@ -19125,8 +19128,9 @@ been created, while the attendance, grade and finance clients already treated
 any 5xx as unknown. No clause stated the rule, so each screen chose its own
 classifier.
 
-**Enforced by:** the per-screen `apps/portal/src/tests/pages/**/g52-*.test.tsx`
-and `apps/portal/src/tests/components/fees/g52-*.test.tsx` suites and
+**Enforced by:** the per-screen `apps/portal/src/tests/pages/**/g52-*.test.tsx`,
+`apps/portal/src/tests/components/fees/g52-*.test.tsx` and
+`apps/portal/src/tests/components/communication-safety/g52-*.test.tsx` suites and
 `apps/portal/src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx`,
 run by `apps/portal` vitest; `apps/portal/src/tests/pages/students/g52-learner-onboard-receipt.test.tsx`
 proves pending, 408/500/502/503/504, definitive 4xx and remount cases for
@@ -19135,9 +19139,12 @@ learner onboarding; `apps/portal/src/tests/pages/admissions/g52-admissions-recei
 `apps/portal/src/tests/pages/hr/g52-leave-decision-receipt.test.tsx`,
 `apps/portal/src/tests/pages/alumni/g52-mentorship-concern-receipt.test.tsx`,
 `apps/portal/src/tests/pages/alumni/g52-success-story-receipt.test.tsx`,
-`apps/portal/src/tests/pages/support/g52-ict-ticket-receipt.test.tsx` and
-`apps/portal/src/tests/pages/clinical/g52-encounter-receipt.test.tsx` prove
-no answer, abort, 408, 500, 502, 503, 504 and a coded 409 for those families.
+`apps/portal/src/tests/pages/support/g52-ict-ticket-receipt.test.tsx`,
+`apps/portal/src/tests/pages/clinical/g52-encounter-receipt.test.tsx` and the
+later suites under the same globs (tenancy, counseling, principal, tertiary,
+payroll, alumni jobs, communication versions, clinical emergency, learner
+withdrawal, communication safety) prove no answer, abort, 408, 500, 502, 503,
+504 and a coded 409 for those families.
 
 ### INV-VERIFY-217 — Every effectful portal save MUST be censused as covered by a receipt suite, unreachable, a reviewed exception or ratcheted residue
 

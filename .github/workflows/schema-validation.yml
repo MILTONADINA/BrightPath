@@ -175,5 +175,6 @@ jobs:
 
       - name: Run advisor gate
         env:
+          BP_ALLOW_HOSTED_ADVISOR: owner
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: node scripts/check-supabase-advisor.mjs

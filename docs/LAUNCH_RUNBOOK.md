@@ -31,8 +31,9 @@ ls supabase/migrations/20260528000001_drop_legacy_school_id.sql
 # Verify the new automations are in place (hooks, agents, skills).
 ls .claude/hooks/ .claude/agents/ .claude/skills/
 
-# Confirm Supabase advisor baseline still holds (read-only check, no auth needed).
-node scripts/check-supabase-advisor.mjs --dry-run  # add this flag if the script supports it; otherwise see §1
+# Owner-run only: reaches the hosted project, requires authenticated linked CLI.
+# There is NO dry-run mode. Agents must never execute this step.
+BP_ALLOW_HOSTED_ADVISOR=owner node scripts/check-supabase-advisor.mjs
 ```
 
 If any check fails, stop and investigate before paying any bill — the bill won't fix a divergent main.

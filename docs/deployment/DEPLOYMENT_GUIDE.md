@@ -289,7 +289,8 @@ bundled and the deployment promoted to production.
 curl https://brightpath-backend-delta.vercel.app/api/v1/health
 # Expected: {"status":"ok","timestamp":"..."}
 
-node scripts/verify-vercel-deployment.mjs \
+# Owner-run hosted verification only; never run this from an agent.
+BP_ALLOW_HOSTED_PROJECT=owner node scripts/verify-vercel-deployment.mjs \
   --expected-sha "$(git rev-parse HEAD)" \
   --provenance provenance.json \
   --served-artifact <served-artifact-dir-or-sha256>
@@ -572,7 +573,8 @@ curl https://brightpath-backend-delta.vercel.app/api/v1/health
 # Expected: {"status":"ok","timestamp":"..."}
 
 # Exact artifact + dependency readiness (run from the approved checkout)
-node scripts/verify-vercel-deployment.mjs \
+# Owner-run hosted verification only; never run this from an agent.
+BP_ALLOW_HOSTED_PROJECT=owner node scripts/verify-vercel-deployment.mjs \
   --expected-sha "$(git rev-parse HEAD)" \
   --provenance provenance.json \
   --served-artifact <served-artifact-dir-or-sha256>

@@ -21,6 +21,8 @@
  *        --served-artifact <artifact-dir|sha256> [--base-url https://...]
  */
 
+import { assertOwnerHostedTarget } from './hosted-project-owner-guard.mjs';
+
 const DEFAULT_BASE_URL = 'https://brightpath-backend-delta.vercel.app';
 const SHA_PATTERN = /^[0-9a-f]{40}$/i;
 const MAX_RESPONSE_BYTES = 64 * 1024;
@@ -346,11 +348,13 @@ const invokedDirectly =
 
 if (invokedDirectly) {
   try {
+    const targetIndex = process.argv.lastIndexOf('--base-url');
+    assertOwnerHostedTarget(targetIndex < 0 ? DEFAULT_BASE_URL : process.argv[targetIndex + 1]);
     const result = await verifyVercelDeployment(await parseCli(process.argv.slice(2)));
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`FAIL: ${message}\n`);
-    process.exitCode = 1;
+    process.exitCode = error.exitCode ?? 1;
   }
 }

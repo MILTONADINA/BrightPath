@@ -19671,19 +19671,24 @@ and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
 **Applies to:** `backend/src/auth/account-access-status.ts` and every
 access-ending path under `backend/src/auth`, `backend/src/auth-ceremonies` and
 `backend/src/identity` (strategy, RolesGuard liveness, support elevation, MFA
-elevation, passkey sign-in and registration, impersonation target refusal).
+elevation, passkey sign-in and registration, impersonation target refusal, and
+the `public_users` snapshot revocation in
+`backend/src/auth-ceremonies/authorization-snapshot.service.ts`).
 
 **Normative:** Every feature-21 account state whose access effect the approved
 documents decide MUST be in `DISABLED_PROFILE_STATUSES`, and every path that
-ends access on a profile status MUST read that one list (it may add `locked`,
-whose lockout policy the strategy owns). Decided today: `suspended` and
+ends access on a profile or `public_users` status MUST read that one list (it
+may add `locked`, whose lockout policy the strategy owns, and `revoked`, a
+`public_users` state). The list's members are exactly the decided states plus
+the legacy `archived` and `disabled`. Decided today: `suspended` and
 `compromised` deny new NestJS-authorized work at the next protected boundary
 (BLUEPRINT.md section 3.9 and "Refresh, logout, and bounded revocation
 propagation" item 2). The effects of `pending`, `restricted` and `closed` are
 OPEN under DECISION::BP-ACCOUNT-STATUS-001 and are not implied by this clause.
 
 **Falsified by:** a profile in a decided blocking state passing the strategy or
-RolesGuard; an access-ending path keeping its own literal copy of the list.
+RolesGuard or binding a passkey ceremony; an access-ending path keeping its own
+literal array or Set copy of the list, in any order or container.
 
 **Why:** The strategy's comment promised that a compromised account holding a
 still-valid Bearer token reaches no endpoint, but `compromised` was in none of
@@ -19694,4 +19699,7 @@ compromised state kept full access (found 2026-12-18).
 **Enforced by:** `backend/src/auth/account-access-status.INV-AUTHZ-195.spec.ts`
 and `backend/src/auth/fr-014-snapshot-across-guards.spec.ts`
 ("INV-AUTHZ-195: a compromised account (feature-21 state) is refused by the
-strategy and by RolesGuard exactly like a suspended one").
+strategy and by RolesGuard exactly like a suspended one") and
+`backend/src/auth/passkey-authentication.helper.spec.ts` ("never binds a
+compromised account (INV-AUTHZ-195) to a ceremony, even with live
+credentials").

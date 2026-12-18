@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { PrismaService } from '../prisma/prisma.service';
+import { expectRefusal, fixture } from '../auth/refusal-proof.spec-helper';
 
 describe('AdminController', () => {
   let controller: AdminController;
@@ -118,9 +119,12 @@ describe('AdminController', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('getImportHistory — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getImportHistory({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { prisma, mockUser },
+      () => controller.getImportHistory(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getImportHistory — empty tenant_id is refused with a 403 without querying', async () => {

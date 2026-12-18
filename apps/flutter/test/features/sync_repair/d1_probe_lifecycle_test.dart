@@ -201,8 +201,11 @@ void main() {
     auth.principal(roles: const ['teacher', 'nurse'], timezone: 'Africa/Lagos');
     await _seconds(tester, 3);
 
-    expect(probed.length, before,
-        reason: 'no fresh probe for the same principal');
+    expect(
+      probed.length,
+      before,
+      reason: 'no fresh probe for the same principal',
+    );
     expect(verdicts, everyElement(isTrue));
     expect(container.read(isOnlineProvider), isTrue);
 

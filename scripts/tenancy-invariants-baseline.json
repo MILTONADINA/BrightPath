@@ -53,7 +53,6 @@
     "TENANCY-001|backend/src/finance/credit-note-apply.helper.ts|user_roles.findFirst|where:user_id,role",
     "TENANCY-001|backend/src/finance/finance-idempotency.service.ts|idempotency_keys.findUnique|where:key",
     "TENANCY-001|backend/src/finance/finance-org-mgmt.service.ts|organization_institutions.findMany|where:organization_id,is_active",
-    "TENANCY-001|backend/src/finance/mpesa-canonical-settings.helper.ts|payment_gateway_settings.updateMany|where:id,updated_at",
     "TENANCY-001|backend/src/finance/provider-operation-dispatch.helper.ts|payment_methods_tokens.findUnique|where:provider_provider_token_digest",
     "TENANCY-001|backend/src/finance/refund-create.helper.ts|idempotency_keys.findUnique|where:key",
     "TENANCY-001|backend/src/finance/requisition-create.helper.ts|idempotency_keys.findUnique|where:key",

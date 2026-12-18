@@ -14,6 +14,8 @@ import hashlib
 import io
 import json
 import re
+import sys
+import tempfile
 from pathlib import Path
 
 try:
@@ -238,19 +240,119 @@ def catalogue_bytes(root: Path | str = ROOT, *, payloads=None) -> bytes:
     return canonical_bytes(build_catalog(root, payloads=payloads))
 
 
+STALE_MESSAGE = "Blueprint reconciliation task catalogue is missing or stale; run --write"
+
+
+def catalogue_is_stale(output: Path, expected: bytes) -> bool:
+    """The single drift decision shared by --check and --selftest."""
+    if not output.is_file() or output.is_symlink() or output.read_bytes() != expected:
+        return True
+    return False
+
+
+def selftest() -> tuple[list[str], int]:
+    """INV-VERIFY-001: drive --check's real decision over hostile fixture trees.
+
+    Each case builds a synthetic, explicitly INCOMPLETE Blueprint corpus (the
+    same shape as scripts/g62-blueprint-fixture.py, never authority), writes
+    the generated catalogue, plants one defect, then asks the exact
+    catalogue_bytes + catalogue_is_stale path that --check uses. Returns the
+    misclassified case names and the number of hostile cases.
+    """
+    try:
+        from scripts.masterpiece import blueprint_reconciliation as reconciliation
+    except ModuleNotFoundError:
+        import blueprint_reconciliation as reconciliation
+
+    def prepare(root: Path) -> Path:
+        blueprint = b"# Fixture blueprint\nA user can reconcile an import.\n"
+        (root / reconciliation.CANONICAL_BLUEPRINT_PATH).write_bytes(blueprint)
+        ledger = root / reconciliation.CANONICAL_LEDGER_PATH
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        ledger.write_bytes(reconciliation.incomplete_ledger_marker() + b"# Fixture ledger\n")
+        manifest = reconciliation.build_incomplete_manifest(blueprint, ledger.read_bytes())
+        (root / reconciliation.CANONICAL_MANIFEST_PATH).write_text(json.dumps(manifest))
+        register = root / REGISTER_PATH
+        register.parent.mkdir(parents=True, exist_ok=True)
+        register.write_text("requirement_id,acceptance_ids,source_refs,disposition\n"
+                            "FIXTURE-001,FIXTURE-AC-001,fixture,CANDIDATE\n")
+        (root / PRODUCT_SPEC_PATH).write_text("PROPOSED: awaiting CTO review\n")
+        output = root / CATALOG_PATH
+        output.write_bytes(catalogue_bytes(root))
+        return output
+
+    def retitle(output: Path):
+        value = json.loads(output.read_bytes())
+        value["tasks"][0]["title"] += " (tampered)"
+        output.write_bytes(canonical_bytes(value))
+
+    def relink(output: Path):
+        twin = output.with_name("twin.json")
+        twin.write_bytes(output.read_bytes())
+        output.unlink()
+        output.symlink_to(twin.name)
+
+    def as_directory(output: Path):
+        output.unlink()
+        output.mkdir()
+
+    hostile = {
+        "missing-catalogue": lambda out, root: out.unlink(),
+        "empty-object-catalogue": lambda out, root: out.write_bytes(b"{}\n"),
+        "tampered-task-title": lambda out, root: retitle(out),
+        "non-canonical-formatting": lambda out, root: out.write_bytes(
+            json.dumps(json.loads(out.read_bytes())).encode("utf-8") + b"\n"),
+        "missing-trailing-newline": lambda out, root: out.write_bytes(out.read_bytes()[:-1]),
+        "dropped-task": lambda out, root: out.write_bytes(canonical_bytes(
+            {**json.loads(out.read_bytes()), "tasks": []})),
+        "stale-after-register-change": lambda out, root: (root / REGISTER_PATH).write_bytes(
+            (root / REGISTER_PATH).read_bytes() + b"FIXTURE-002,FIXTURE-AC-002,fixture,CANDIDATE\n"),
+        "stale-after-product-spec-change": lambda out, root: (root / PRODUCT_SPEC_PATH).write_bytes(
+            (root / PRODUCT_SPEC_PATH).read_bytes() + b"Drifted.\n"),
+        "symlinked-current-bytes": lambda out, root: relink(out),
+        "directory-in-place-of-catalogue": lambda out, root: as_directory(out),
+    }
+    failed = []
+    cases = [("clean", None, False)] + [(name, plant, True) for name, plant in hostile.items()]
+    for name, plant, should_reject in cases:
+        try:
+            with tempfile.TemporaryDirectory(prefix="blueprint-catalog-selftest-") as directory:
+                root = Path(directory).resolve()
+                output = prepare(root)
+                if plant is not None:
+                    plant(output, root)
+                rejected = catalogue_is_stale(root / CATALOG_PATH, catalogue_bytes(root))
+        except Exception as error:  # a crash is never a classification
+            failed.append(f"{name} ({type(error).__name__}: {error})")
+            continue
+        if rejected != should_reject:
+            failed.append(name)
+    return failed, len(hostile)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--check", action="store_true")
-    args = parser.parse_args(argv)
+    mode.add_argument("--selftest", action="store_true",
+                      help="prove --check rejects hostile fixture catalogues (INV-VERIFY-001)")
+    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
+    if args.selftest:
+        failed, hostile = selftest()
+        for name in failed:
+            print(f"blueprint-task-catalog: SELFTEST FAIL {name}", file=sys.stderr)
+        if failed:
+            return 1
+        print(f"blueprint-task-catalog: SELFTEST PASS {hostile} hostile cases classified")
+        return 0
     root = args.root.resolve()
     output = root / CATALOG_PATH
     expected = catalogue_bytes(root)
     if args.check:
-        if not output.is_file() or output.is_symlink() or output.read_bytes() != expected:
-            raise SystemExit("Blueprint reconciliation task catalogue is missing or stale; run --write")
+        if catalogue_is_stale(output, expected):
+            raise SystemExit(STALE_MESSAGE)
         print("Blueprint reconciliation task catalogue is current")
         return 0
     output.parent.mkdir(parents=True, exist_ok=True)

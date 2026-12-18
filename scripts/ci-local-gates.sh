@@ -1977,6 +1977,7 @@ node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contr
     scripts/masterpiece/test_blueprint_reconciliation.py && \
   python_test_floor 'detector execution contract proofs' 136 \
     scripts/masterpiece/test_detector_contract.py && \
+  python3 scripts/masterpiece/build_blueprint_task_catalog.py --selftest && \
   python3 scripts/masterpiece/build_blueprint_task_catalog.py --root . --check && \
   python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure
 [ $? -ne 0 ] && fail=1

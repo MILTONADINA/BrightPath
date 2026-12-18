@@ -123,6 +123,7 @@ async function termUpdateData(): Promise<Record<string, unknown>> {
   tx.$transaction = jest.fn(async (fn: (c: unknown) => unknown) => fn(tx));
   await updateTermSafely(tx as never, 't-1', TENANT, {
     start_date: '2026-03-01T00:30:00+02:00',
+    end_date: '2026-04-30',
   } as never);
   return update.mock.calls[0][0].data as Record<string, unknown>;
 }
@@ -170,6 +171,8 @@ describe('academic year and term bounds pass the real Prisma client validation (
   it('the term update the write helper builds is accepted by the client and keeps the written day', async () => {
     const data = await termUpdateData();
     expect(data.start_date).toEqual(new Date('2026-03-01T00:00:00.000Z'));
+    // Both changed bounds are normalised: a raw date-only end_date would be refused.
+    expect(data.end_date).toEqual(new Date('2026-04-30T00:00:00.000Z'));
     const error = await refusal(() =>
       client.terms.update({ where: { id: 't-1' }, data } as never),
     );

@@ -1994,7 +1994,7 @@ node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contr
   node scripts/check-masterpiece-lifecycle.mjs --selftest && node scripts/check-masterpiece-lifecycle.mjs && \
   node scripts/check-release-authority-readiness.mjs --selftest && \
   node scripts/check-release-authority-readiness.mjs && \
-  python_test_floor 'blueprint reconciliation mutation proofs' 23 \
+  python_test_floor 'blueprint reconciliation mutation proofs' 24 \
     scripts/masterpiece/test_blueprint_reconciliation.py && \
   python_test_floor 'detector execution contract proofs' 136 \
     scripts/masterpiece/test_detector_contract.py && \

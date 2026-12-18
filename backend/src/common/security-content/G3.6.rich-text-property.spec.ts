@@ -163,6 +163,43 @@ describe('G3.6 markup sanitizer parser-independence properties (generated input)
     }
   });
 
+  it('the length cap never leaves half a tag or half an entity at the cut', () => {
+    for (const surface of SURFACES) {
+      for (let pad = 9990; pad <= 10000; pad += 1) {
+        for (const tail of ['<b>x</b>', '<x>', 'y<z', '&amp;', '</p>']) {
+          const out = sanitizeRichContent('a'.repeat(pad) + tail, surface);
+          expect(out.length).toBeLessThanOrEqual(10000);
+          expect(
+            surface === 'sms' ? out : out.replace(ALLOWED_BARE, ''),
+          ).not.toMatch(/[<>]/);
+          expect(out).not.toMatch(/&[a-z]*$/i);
+          expect(sanitizeRichContent(out, surface)).toBe(out);
+        }
+      }
+    }
+  });
+
+  it('adversarial nested schemes (100k chars) finish within a tight budget and leave no active scheme', () => {
+    // Each removal exposes exactly one new scheme, so an unbounded fixed-point
+    // loop needs one full pass per layer (quadratic, CWE-1333/407).
+    const layers = 10000;
+    const words = ['javascript', 'vbscript', 'data'];
+    const nested =
+      Array.from({ length: layers }, (_, i) => words[i % 3]).join(' ') +
+      ' :'.repeat(layers) +
+      'alert(1)';
+    expect(nested.length).toBeGreaterThan(100_000);
+    for (const surface of SURFACES) {
+      const started = process.hrtime.bigint();
+      const out = sanitizeStoredRichContent(nested);
+      const capped = sanitizeRichContent(nested, surface);
+      const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6;
+      expect(elapsedMs).toBeLessThan(750);
+      expect(out).not.toMatch(ACTIVE_SCHEME);
+      expect(capped).not.toMatch(ACTIVE_SCHEME);
+    }
+  });
+
   it('known reassembly shapes are refused (regression anchors for the generator)', () => {
     for (const surface of SURFACES) {
       for (const input of [

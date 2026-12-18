@@ -70,13 +70,25 @@ const ANY_TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*)?\/?>/g;
  */
 const ACTIVE_SCHEMES = /(?<![a-z])(javascript|vbscript|data)\s*:/gi;
 
+/**
+ * Scheme removal is bounded like MAX_DROP_PASSES (CWE-1333/407): each pass is
+ * linear, and ordinary text settles in one or two. Input that still carries a
+ * scheme after the cap is hostile; it fails closed by cutting everything from
+ * the first remaining scheme, so no active scheme is ever returned.
+ */
+const MAX_SCHEME_PASSES = 32;
+const FIRST_ACTIVE_SCHEME = /(?<![a-z])(javascript|vbscript|data)\s*:/i;
+
 function removeActiveSchemes(text: string): string {
   let previous: string;
+  let passes = 0;
   do {
     previous = text;
     text = text.replace(ACTIVE_SCHEMES, '');
-  } while (text !== previous);
-  return text;
+    passes += 1;
+  } while (text !== previous && passes < MAX_SCHEME_PASSES);
+  const left = FIRST_ACTIVE_SCHEME.exec(text);
+  return left ? text.slice(0, left.index) : text;
 }
 /** C0/C1 control characters, except tab and newline. */
 const CONTROL_CHARS = /(?![\t\n\r])\p{Cc}/gu;
@@ -127,7 +139,13 @@ export function sanitizeRichContent(
   content: string,
   surface: RichContentSurface,
 ): string {
-  return sanitizeAllowlisted(content, surface).slice(0, MAX_RICH_CONTENT_CHARS);
+  const clean = sanitizeAllowlisted(content, surface);
+  if (clean.length <= MAX_RICH_CONTENT_CHARS) return clean;
+  // A cut must not leave half a bare tag ("<b") or half an entity ("&lt").
+  return clean
+    .slice(0, MAX_RICH_CONTENT_CHARS)
+    .replace(/<[^>]*$/, '')
+    .replace(/&[a-z]*$/i, '');
 }
 
 /**

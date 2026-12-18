@@ -19086,7 +19086,9 @@ agents the pattern CLAUDE.md rule 3 forbids.
 tree reports 0; planted unmarked, out-of-window and excluded fixtures in a
 disposable tree prove refusal and the documented exclusions; each pattern
 alternative is refused on its own; agent, native and backend Markdown outside
-`docs/` is refused, and vendored and nested-worktree copies are not scanned).
+`docs/` is refused, and vendored and nested-worktree copies are not scanned;
+inside a git work tree only tracked and untracked non-ignored files count, so an
+ignored tool clone or cache cannot decide the result).
 
 ### INV-VERIFY-181 — The V1 AC register MUST be fresh and its non-atomic rows MUST NOT grow
 
@@ -19133,24 +19135,32 @@ allowlisted tags removed MUST contain no `<` or `>` (SMS: none at all), so no
 conforming or lenient HTML parser can build an element, attribute or handler
 from it. No `javascript:`, `vbscript:` or `data:` scheme not preceded by a
 letter MAY survive, including one joined together when a removed tag, bracket
-or scheme is cut from between its parts; removal runs to a fixed point. A second
-pass over an output MUST change nothing. Any change to these rules MUST bump
+or scheme is cut from between its parts. Removal repeats for at most a bounded
+number of linear passes (CWE-1333/407); input that still carries a scheme past
+that bound fails closed, with everything from the first remaining scheme
+removed, so sanitizing stays linear in the input length. A second
+pass over an output MUST change nothing. The length cap MUST NOT leave half a
+bare tag or half an entity at the cut. Any change to these rules MUST bump
 `RICH_CONTENT_SANITIZER_VERSION`.
 
-**Falsified by:** a generated or hand-made input whose output leaves an angle
-bracket outside a bare allowlisted tag, carries an active scheme, or changes on
+**Falsified by:** a generated or hand-made input (of any length, up to and past
+the 10,000-character cap) whose output leaves an angle bracket outside a bare
+allowlisted tag, carries an active scheme, ends in half an entity, or changes on
 a second pass.
 
 **Why:** on 2026-12-17 a seeded generated-input run found that removing an
 unknown or unmatched tag joined the text around it after the single scheme pass
 had run: `javas<x>cript:alert(1)` came out as `javascript:alert(1)` on every
-surface, and SMS bracket stripping did the same for `java<>script:`. The fixed
+surface, and SMS bracket stripping did the same for `java<>script:`. The
+10,000-character cap also cut through a kept tag, leaving `<b` at the end. The fixed
 XSS battery asserts that no such scheme survives but had no input of this shape,
 and no HTML parser is a backend dependency for a parser-differential test.
 
 **Enforced by:** `backend/src/common/security-content/G3.6.rich-text-property.spec.ts`
 (4000 seeded generated inputs per surface; bracket, scheme and second-pass
-properties; reassembly anchors, including one that needs four removals) and the
+properties; a cut at every offset near the cap; a 100k-character nested-scheme
+input finishing within 750 ms per surface with no scheme left; reassembly
+anchors, including one that needs four removals) and the
 fixed battery `backend/src/common/security-content/G3.6.rich-text-xss.spec.ts`.
 
 ### INV-VERIFY-183 — Every school-scoped business operation in the release catalogue MUST be in the derived G3.3 scope census
@@ -19168,7 +19178,9 @@ decided by `SchoolCapabilityGuard` MUST admit a live grant at school A1 with
 scope exactly [A1] and refuse no grant, a role lacking the capability, a named
 sibling school, a same-id grant in another tenant, a supplied foreign tenant, an
 impersonated subject, and the next request after a committed revocation or
-expiry. A new school-scoped entry joins the census without an edit to it.
+expiry. A new school-scoped entry joins the census automatically. Its pinned
+route and decider counts then fail until they are updated in the same change,
+so the addition cannot pass unseen.
 
 **Falsified by:** a school-scoped business entry outside the census; such an
 entry whose handler loses its capability guard while gates pass; or a pinned

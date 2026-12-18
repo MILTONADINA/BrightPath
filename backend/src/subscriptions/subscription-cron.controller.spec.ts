@@ -85,10 +85,6 @@ describe('SubscriptionCronController', () => {
     controller = module.get(SubscriptionCronController);
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('US-93.2 / FR-003 is bound to its own catalogue operation behind the cron secret, the release gate, then the F95 cron admission', () => {
     expect(
       Reflect.getMetadata(

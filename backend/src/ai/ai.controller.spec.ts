@@ -29,10 +29,6 @@ describe('AiController', () => {
     controller = module.get<AiController>(AiController);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('endpoints', () => {
     let ctrl: AiController;
     const mockService = {

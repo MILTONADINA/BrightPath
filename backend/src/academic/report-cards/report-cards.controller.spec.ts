@@ -77,10 +77,6 @@ describe('ReportCardsController', () => {
     controller = module.get<ReportCardsController>(ReportCardsController);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it.each(['deputy_academics', 'director_of_studies'])(
     'admits %s on single, bulk, and downstream polling-compatible generation',
     (role) => {

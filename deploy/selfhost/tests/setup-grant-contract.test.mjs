@@ -4,8 +4,6 @@
 // contract the server no longer has (staging proof bff-invitation.test.mjs steps 6 and 8 did).
 // The rule is DERIVED from the backend source: if setup ever stops granting, the precondition test fails
 // so the rule is revisited instead of silently passing.
-// 2026-12-17: the portal's own setup page still called accept after setup (a new invitee saw the refusal
-// right after a successful setup), so apps/portal/src is scanned too, with a portal-shaped rule below.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -60,42 +58,13 @@ export function checkClient(source, refusalStatus) {
   return findings;
 }
 
-// Portal source (.ts/.tsx, tests excluded): from each completeInvitationSetup( call to the end of its
-// enclosing function, every accept reference (accept.mutate*, acceptAndRebind, acceptIdentityInvitation...)
-// must sit on a line that asks the server-derived guard. Comments and string literals are ignored.
-const PORTAL_ROOT = 'apps/portal/src';
-const PORTAL_PAGE = 'apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx';
-const PORTAL_GUARD_FILE = 'apps/portal/src/lib/web-session/invitation-setup-client.ts';
-const PORTAL_GUARD = 'requiresInvitationAccept';
-const ACCEPT_REF = new RegExp(`\\b(?!${PORTAL_GUARD}\\b)(?:accept\\w*|\\w*[a-z]Accept\\w*)\\b`);
-
-const stripCode = (line) =>
-  line.replace(/\/\/.*$/, '').replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
-
-/** Findings: an accept reachable on a portal setup path without the server-derived guard on its line. */
-export function checkPortalSource(source) {
-  const findings = [];
-  for (const m of source.matchAll(/\bcompleteInvitationSetup\(/g)) {
-    const rest = source.slice(m.index);
-    const end = rest.search(/\n {0,2}\};?[ \t]*(?:\n|$)/);
-    const lines = (end === -1 ? rest : rest.slice(0, end)).split('\n');
-    for (const line of lines) {
-      const code = stripCode(line);
-      if (ACCEPT_REF.test(code) && !code.includes(`${PORTAL_GUARD}(`)) {
-        findings.push(`accept after setup/complete without ${PORTAL_GUARD}(): ${line.trim()}`);
-      }
-    }
-  }
-  return findings;
-}
-
-function filesUnder(dir, ext = /\.(mjs|cjs|js|ts)$/) {
+function filesUnder(dir) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'node_modules' || entry.name === '.git') continue;
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...filesUnder(path, ext));
-    else if (entry.isFile() && ext.test(entry.name)) out.push(path);
+    if (entry.isDirectory()) out.push(...filesUnder(path));
+    else if (entry.isFile() && /\.(mjs|cjs|js|ts)$/.test(entry.name)) out.push(path);
   }
   return out;
 }
@@ -143,50 +112,5 @@ test('every deploy/** and apps/portal/e2e/** client asserts the refusal for an a
   // Non-vacuous: the staging BFF proof runs setup then accept on the same token.
   assert.ok(scanned.includes('deploy/selfhost/staging-proofs/bff-invitation.test.mjs'), `scanned: ${scanned.join(', ')}`);
   assert.ok(/acceptInvitation\(inviteeSession, token\)/.test(readFileSync(join(REPO, 'deploy/selfhost/staging-proofs/bff-invitation.test.mjs'), 'utf8')));
-  assert.deepEqual(bad, []);
-});
-
-test('portal class check: flags an accept on the setup path without the guard, quiet on the guard line and on accept-only', () => {
-  const stale = [
-    // The pre-fix page shape: sign in after setup, then accept unconditionally (with and without MFA first).
-    '  const submitSetup = async () => {\n    const outcome = await completeInvitationSetup(token, email, password);\n' +
-      '    const principal = await webSessionLogin(email, password);\n' +
-      '    if (principal.mfaRequired) {\n      setMfaResume(() => () => void acceptAndRebind());\n      return;\n    }\n' +
-      '    await acceptAndRebind();\n  };\n',
-    '  const go = async () => {\n    await completeInvitationSetup(token, email, password);\n    await accept.mutateAsync();\n  };\n',
-    '  const go = async () => {\n    await completeInvitationSetup(token, email, password);\n' +
-      '    await acceptIdentityInvitation({ intent_id: i, token });\n  };\n',
-  ];
-  for (const text of stale) assert.notDeepEqual(checkPortalSource(text), [], `not flagged: ${text}`);
-  const good = [
-    '  const submitSetup = async () => {\n    await completeInvitationSetup(token, email, password);\n' +
-      '    const principal = await webSessionLogin(email, password);\n' +
-      `    const next = ${PORTAL_GUARD}(principal) ? acceptAndRebind : finish;\n    await next();\n  };\n` +
-      '  const onAccept = () => accept.mutate();\n',
-    // Copy and comments that mention acceptance are not calls.
-    '  const go = async () => {\n    await completeInvitationSetup(token, email, password);\n' +
-      '    // accept is owed only for an existing account\n    setLabel("Set password & accept invitation");\n  };\n',
-  ];
-  for (const text of good) assert.deepEqual(checkPortalSource(text), [], `flagged: ${text}`);
-});
-
-test('every apps/portal/src source keeps accept off the setup path unless the server-derived guard asks for it', () => {
-  // The guard is the server's fact: setup binds a new subject's tenant, so only a tenantless principal still owes accept.
-  assert.match(
-    readFileSync(join(REPO, PORTAL_GUARD_FILE), 'utf8'),
-    new RegExp(`export function ${PORTAL_GUARD}\\([^)]*\\)[^{]*\\{\\s*return principal\\.tenantId === null;\\s*\\}`),
-  );
-  const scanned = [];
-  const bad = [];
-  for (const file of filesUnder(join(REPO, PORTAL_ROOT), /\.(ts|tsx)$/)) {
-    const name = relative(REPO, file);
-    if (/(^|\/)(tests|__tests__)\/|\.(test|spec)\.tsx?$/.test(name)) continue;
-    const text = readFileSync(file, 'utf8');
-    if (!/\bcompleteInvitationSetup\(/.test(text)) continue;
-    scanned.push(name);
-    for (const f of checkPortalSource(text)) bad.push(`${name}: ${f}`);
-  }
-  // Non-vacuous: the accept page runs setup and still has the accept-only path.
-  assert.ok(scanned.includes(PORTAL_PAGE), `scanned: ${scanned.join(', ')}`);
   assert.deepEqual(bad, []);
 });

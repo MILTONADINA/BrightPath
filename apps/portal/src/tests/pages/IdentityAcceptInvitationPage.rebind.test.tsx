@@ -79,13 +79,12 @@ function submit() {
 beforeEach(() => {
   vi.clearAllMocks();
   ceremonies.completeInvitationSetup.mockResolvedValue({ ok: true, value: null });
-  // An account that existed before setup and has no tenant: setup granted nothing.
-  session.webSessionLogin.mockResolvedValue({ userId: "u1", tenantId: null });
+  session.webSessionLogin.mockResolvedValue({ userId: "u1" });
   identity.acceptIdentityInvitation.mockResolvedValue({ invitation_id: "i1", grant_id: "g1" });
   auth.refreshUserData.mockResolvedValue(undefined);
 });
 
-describe("invitation setup for an existing tenantless account: session rebind and required MFA", () => {
+describe("invitation setup: session rebind and required MFA", () => {
   function startSetup() {
     renderAt(`#t=${TOKEN}&purpose=setup`);
     fill(/your email address/i, EMAIL);
@@ -106,7 +105,7 @@ describe("invitation setup for an existing tenantless account: session rebind an
   });
 
   it("completes a required second factor before redeeming the invitation", async () => {
-    session.webSessionLogin.mockResolvedValueOnce({ userId: "u1", tenantId: null, mfaRequired: true });
+    session.webSessionLogin.mockResolvedValueOnce({ userId: "u1", mfaRequired: true });
     startSetup();
     const verify = await screen.findByRole("button", { name: /stub verify second factor/i });
     expect(identity.acceptIdentityInvitation).not.toHaveBeenCalled();
@@ -118,25 +117,13 @@ describe("invitation setup for an existing tenantless account: session rebind an
 
   it("requires the second factor again on the rebound session before the dashboard", async () => {
     session.webSessionLogin
-      .mockResolvedValueOnce({ userId: "u1", tenantId: null })
-      .mockResolvedValueOnce({ userId: "u1", tenantId: "t1", mfaRequired: true });
+      .mockResolvedValueOnce({ userId: "u1" })
+      .mockResolvedValueOnce({ userId: "u1", mfaRequired: true });
     startSetup();
     const verify = await screen.findByRole("button", { name: /stub verify second factor/i });
     expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(1);
     expect(navigate).not.toHaveBeenCalled();
     fireEvent.click(verify);
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/dashboard", { replace: true }));
-  });
-
-  it("a new subject that must complete MFA lands after the factor without any acceptance call", async () => {
-    // Setup already consumed the invitation and granted: the fresh session is tenant-bound.
-    session.webSessionLogin.mockResolvedValueOnce({ userId: "u1", tenantId: "t1", mfaRequired: true });
-    startSetup();
-    const verify = await screen.findByRole("button", { name: /stub verify second factor/i });
-    expect(navigate).not.toHaveBeenCalled();
-    fireEvent.click(verify);
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/dashboard", { replace: true }));
-    expect(identity.acceptIdentityInvitation).not.toHaveBeenCalled();
-    expect(session.webSessionLogin).toHaveBeenCalledTimes(1);
   });
 });

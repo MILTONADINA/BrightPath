@@ -106,14 +106,13 @@ function storedText(): string {
 beforeEach(() => {
   vi.clearAllMocks();
   ceremonies.completeInvitationSetup.mockResolvedValue({ ok: true, value: null });
-  // A subject setup created: setup granted, so the fresh session is tenant-bound.
-  session.webSessionLogin.mockResolvedValue({ userId: "u1", tenantId: "t1" });
+  session.webSessionLogin.mockResolvedValue({ userId: "u1" });
   identity.acceptIdentityInvitation.mockResolvedValue({ invitation_id: "i1", grant_id: "g1" });
   auth.refreshUserData.mockResolvedValue(undefined);
 });
 
 describe("US-05.3 invitation acceptance through the BFF", () => {
-  it("setup link: ceremony (which grants), fresh BFF sign-in, role refresh, dashboard — in that order, no accept call", async () => {
+  it("setup link: ceremony, BFF sign-in, backend acceptance, role refresh, dashboard — in that order", async () => {
     renderAt(`/accept#t=${TOKEN}&purpose=setup`);
     expect(
       await screen.findByRole("heading", { name: /set your password and join/i }),
@@ -139,14 +138,16 @@ describe("US-05.3 invitation acceptance through the BFF", () => {
       undefined,
       expect.any(String),
     );
-    expect(session.webSessionLogin).toHaveBeenCalledTimes(1);
     expect(session.webSessionLogin).toHaveBeenCalledWith(EMAIL, PASSWORD);
-    // INV-AUTHZ-170: setup consumed the invitation; a later accept is a refused replay.
-    expect(identity.acceptIdentityInvitation).not.toHaveBeenCalled();
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledWith({
+      intent_id: expect.any(String),
+      token: TOKEN,
+    });
     expect(auth.refreshUserData).toHaveBeenCalledTimes(1);
     const order = [
       ceremonies.completeInvitationSetup.mock.invocationCallOrder[0],
       session.webSessionLogin.mock.invocationCallOrder[0],
+      identity.acceptIdentityInvitation.mock.invocationCallOrder[0],
       auth.refreshUserData.mock.invocationCallOrder[0],
     ];
     expect(order).toEqual([...order].sort((left, right) => left - right));

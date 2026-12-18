@@ -19093,6 +19093,33 @@ silently bound outputs that no longer matched their inputs.
 shared clone a changed input and a hand-edited output are each refused with
 `CHECK DRIFT` and no write).
 
+### INV-VERIFY-175 — An editable document MUST NOT show a stale client-access or role-authority example unless it is marked superseded
+
+**Applies to:** every `docs/**/*.md` file except the bound, canonical or
+historical folders `docs/audit/`, `docs/architecture/`, `docs/product/`,
+`docs/release/` and any `ADR/` folder, and files whose first 15 lines declare
+themselves superseded, historical, retired or archived
+(`docs/release/G1_5_SUPERSEDED_EXAMPLES.md`, preflight row G1.5).
+
+**Normative:** A line showing a direct client Supabase business call
+(`supabase.from(`, `.rpc(`, `.channel(`, `.storage(`, `.functions.invoke(`), a
+tenant taken from a request header, a role label used as authority
+(`RolesGuard + @Roles`) or the retired client data path MUST sit within the 15
+lines below a `SUPERSEDED (preflight G1.5` marker. `docs/release/g1_5_stale_examples_check.py`
+MUST report every unmarked occurrence by file and line and exit non-zero.
+
+**Falsified by:** an unmarked stale example in an editable document while gates
+pass; a marker accepted more than 15 lines above the example; or the checker
+exiting zero with an unmarked occurrence.
+
+**Why:** the 2026-11-26 G1.5 sweep marked every stale example, but its checker
+ran in no gate, so a new copy-paste example could reappear unnoticed and teach
+agents the pattern CLAUDE.md rule 3 forbids.
+
+**Enforced by:** gate [41] runs `scripts/g1-5-stale-examples.test.mjs` (the real
+docs tree reports 0; planted unmarked, out-of-window and excluded fixtures in a
+disposable docs tree prove refusal and the documented exclusions).
+
 ### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
 
 **Applies to:** the installed execution registry, release-authority operation

@@ -4,7 +4,6 @@ import { partitionByCurrency, registerState } from './asj-reports.helper';
 import { assertClassActivatedFor } from './asj-class-activation.helper';
 import { AssetJourneyCustodyReportService } from './asj-reports-custody.service';
 import { AssetJourneyReportsService } from './asj-reports.service';
-import { denyStockReport } from './asj-reports-stock.helper';
 import { SCHOOL, SCOPE, makeFakePrisma } from './asj-test-fixtures.spec-helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { plainToInstance } from 'class-transformer';
@@ -120,12 +119,21 @@ describe('US-58.5 report exact cohorts and require real operating inputs', () =>
       expect(await validate(ok)).toEqual([]);
     });
 
-    it('the stock report is denied by default with the dependency-missing code', () => {
-      expect(() => denyStockReport()).toThrow(
-        expect.objectContaining({
-          code: ErrorCode.ASSET_REPORT_DEPENDENCY_MISSING,
+    it('the stock report is no longer a dependency-missing denial: identity fields still deny first', async () => {
+      (resolveJourneyScope as jest.Mock).mockClear();
+      const groupBy = jest.fn();
+      await expect(
+        new AssetJourneyReportsService({
+          stock_movements: { groupBy },
+        } as unknown as PrismaService).stock(SCOPE.actorId, {
+          organizationId: SCHOOL,
+          fields: ['holderName'],
         }),
-      );
+      ).rejects.toMatchObject({
+        code: ErrorCode.ASSET_REPORT_IDENTITY_FIELD_DENIED,
+      });
+      expect(groupBy).not.toHaveBeenCalled();
+      expect(resolveJourneyScope).not.toHaveBeenCalled();
     });
   });
 });

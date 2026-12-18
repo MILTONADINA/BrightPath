@@ -396,6 +396,8 @@ class ConductDb {
   /** The Prisma-shaped client (delegates honour `select`) to give a service. */
   client(): PrismaService {
     const base: Record<string, unknown> = {
+      // appendAuditFact takes the per-tenant advisory lock inside each unit.
+      $executeRaw: async () => 0,
       $transaction: async (arg: unknown) =>
         typeof arg === 'function'
           ? (arg as (tx: unknown) => Promise<unknown>)(this.client())

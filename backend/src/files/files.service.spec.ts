@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FilesService } from './files.service';
 import { FilesStorageService } from './files-storage.service';
@@ -1727,6 +1728,7 @@ function f60EvidenceWorld(grants: string[]) {
     tenant_id: F60_TENANT,
   });
   const p: Record<string, any> = {
+    ...auditFactsFake(),
     user_roles: {
       findMany: jest.fn(async () => [
         { role: 'admin', organization_id: F60_SCHOOL },

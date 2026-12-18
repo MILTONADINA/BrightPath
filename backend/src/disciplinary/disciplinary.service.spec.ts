@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ConflictException,
@@ -2056,6 +2057,7 @@ function f60World(
 ) {
   const policies = over.policies ?? [f60Policy()];
   const p: Record<string, any> = {
+    ...auditFactsFake(),
     user_roles: {
       findMany: jest.fn(
         async () =>

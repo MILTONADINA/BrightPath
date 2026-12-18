@@ -1,3 +1,4 @@
+import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   NotFoundException,
@@ -570,6 +571,7 @@ function f60World(
         }
       : over.hearing;
   const p: Record<string, any> = {
+    ...auditFactsFake(),
     user_roles: {
       findMany: jest.fn(async () => [
         { role: 'admin', organization_id: F60_SCHOOL },

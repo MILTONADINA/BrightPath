@@ -19,11 +19,13 @@ import {
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../auth/role-grants/school-capability.guard';
+import { ENROLMENT_CREATE_CAPABILITY } from './enrolment-grant-scope.helper';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
-import { ENROLMENT_POLICY_WRITE_ROLES } from './enrolment-policy-helper';
 import { EnrolmentPolicyService } from './enrolment-policy.service';
 import { CreateEnrolmentPolicyDraftDto } from './dto/create-enrolment-policy-draft.dto';
 import { PublishEnrolmentPolicyDto } from './dto/publish-enrolment-policy.dto';
@@ -32,18 +34,21 @@ import { EnrolmentPolicyVersionView } from './dto/enrolment-response.dto';
 /**
  * School-administrator operations for the enrolment-prerequisite policy
  * (BP-ENROLMENT-CREATE-001). Tenant and actor come from the JWT, never the body.
+ * Decided by the caller's current school grant of BP-ENROLMENT-CREATE-001, as
+ * the prerequisite and membership writes are, never by a role label
+ * (2026-12-11 delegated decision, not owner-signed).
  */
 @ApiTags('Enrolment')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('enrolment-prerequisite-policies')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@SchoolCapability(ENROLMENT_CREATE_CAPABILITY)
 export class EnrolmentPolicyController {
   constructor(private readonly service: EnrolmentPolicyService) {}
 
   @Post()
-  @Roles(...ENROLMENT_POLICY_WRITE_ROLES)
   @ApiOperation({
     summary:
       'Draft a new enrolment-prerequisite policy version for a school (idempotent by intent_id)',
@@ -69,7 +74,6 @@ export class EnrolmentPolicyController {
   }
 
   @Post(':id/publish')
-  @Roles(...ENROLMENT_POLICY_WRITE_ROLES)
   @ApiOperation({
     summary:
       'Publish a draft enrolment-prerequisite policy; supersedes the previous published version (idempotent by intent_id)',

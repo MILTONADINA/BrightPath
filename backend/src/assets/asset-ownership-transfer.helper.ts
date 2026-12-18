@@ -110,7 +110,7 @@ export async function executeOwnershipApproval(
       });
     }
     const decided = await tx.asset_ownership_transactions.findFirst({
-      where: { request_id: requestId },
+      where: { request_id: requestId, tenant_id: tenantId },
     });
     if (decided) {
       throw new ConflictException('Ownership request is already approved');

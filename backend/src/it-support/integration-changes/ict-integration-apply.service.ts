@@ -137,7 +137,11 @@ export class IctIntegrationApplyService {
           );
         }
         const row = await tx.ict_integration_changes.update({
-          where: { id: change.id },
+          where: {
+            id: change.id,
+            tenant_id: scope.tenantId,
+            organization_id: organizationId,
+          },
           data: { provider_receipt_ref: outcome.providerReceiptRef },
           select: ICT_CHANGE_SELECT,
         });

@@ -272,6 +272,10 @@ describe('FinanceProcurementService', () => {
     );
     expect(res.id).toBe('r-prior');
     expect(first.id).toBe('r-1');
+    // The replay lookup carries the tenant predicate (INV-TENANCY-001).
+    expect(prisma.idempotency_keys.findUnique).toHaveBeenCalledWith({
+      where: { key: reservation.key, tenant_id: T },
+    });
     expect(prisma.purchase_requisitions.create).toHaveBeenCalledTimes(1);
     await expect(
       service.createRequisition(

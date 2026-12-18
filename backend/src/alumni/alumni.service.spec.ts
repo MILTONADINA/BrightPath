@@ -1280,6 +1280,7 @@ describe('AlumniService', () => {
         mockPrismaService.alumni_event_registrations.update,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { id: 'reg-1', tenant_id: 'tenant-1' },
           select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
         }),
       );

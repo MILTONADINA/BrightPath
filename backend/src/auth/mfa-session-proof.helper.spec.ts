@@ -70,7 +70,7 @@ describe('MFA session proof', () => {
     );
 
     expect(prisma.user_sessions.update).toHaveBeenCalledWith({
-      where: { id: 'row-1' },
+      where: { id: 'row-1', user_id: 'user-1', tenant_id: 'tenant-1' },
       data: expect.objectContaining({
         device_info: {
           platform: 'android',

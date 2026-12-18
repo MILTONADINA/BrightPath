@@ -160,7 +160,7 @@ describe('RubricsWriteService', () => {
         select: { id: true },
       });
       const updateArg = prisma.grading_rubrics.update.mock.calls[0][0];
-      expect(updateArg.where).toEqual({ id: 'r1' });
+      expect(updateArg.where).toEqual({ id: 'r1', tenant_id: 't1' });
       expect(updateArg.data).toMatchObject({
         name: 'New',
         description: 'nd',

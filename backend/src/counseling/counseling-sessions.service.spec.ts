@@ -357,7 +357,11 @@ describe('CounselingSessionsService', () => {
     it('skips the staff check when no counselor is in the patch', async () => {
       await service.update(TENANT, 's-1', { notes: 'Preserved edit W008' });
       expect(prisma.staff.findFirst).not.toHaveBeenCalled();
-      expect(prisma.counseling_sessions.update).toHaveBeenCalled();
+      // The write itself carries the tenant predicate (INV-TENANCY-001).
+      expect(prisma.counseling_sessions.update.mock.calls[0][0].where).toEqual({
+        id: 's-1',
+        tenant_id: TENANT,
+      });
     });
 
     it('assigns only defined fields and normalises aliases', async () => {

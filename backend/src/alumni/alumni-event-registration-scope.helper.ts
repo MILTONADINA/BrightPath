@@ -83,7 +83,7 @@ async function updateScopedRegistrationStatus(
   });
   if (!registration) throw new NotFoundException('Registration not found');
   return prisma.alumni_event_registrations.update({
-    where: { id: registrationId },
+    where: { id: registrationId, tenant_id: tenantId },
     data: { attendance_status: attendanceStatus },
     select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
   });

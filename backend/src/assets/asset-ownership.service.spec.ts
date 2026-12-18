@@ -232,6 +232,10 @@ describe('FR-008 BP-BLUEPRINT-0753-001: legal ownership by separate approved tra
         intent_id: 'intent-approve-01',
       });
       expect(result).toMatchObject({ replayed: false });
+      // The already-decided probe is tenant-scoped at the call (INV-TENANCY-001).
+      expect(tx.asset_ownership_transactions.findFirst).toHaveBeenCalledWith({
+        where: { request_id: REQUEST, tenant_id: TENANT },
+      });
       expect(tx.assets.updateMany).toHaveBeenCalledWith({
         where: {
           id: ASSET,

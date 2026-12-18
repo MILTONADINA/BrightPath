@@ -1,12 +1,23 @@
+import {
+  decodeCharacterReferences,
+  escapeMarkupText,
+  neutralizeReferences,
+  removeTagOpeners,
+} from './rich-content-entities.helper';
+
 /**
  * Allowlist sanitizer for user-supplied rich content (features/feature-09 FR-025,
  * BP-COMMS-MESSAGE-LIFECYCLE-001). Fail closed: only the tags listed for a
  * surface survive, and they survive bare, with every attribute removed. Any other
- * tag is removed, and its text is kept. Every remaining "<" or ">" becomes an
- * entity, so no unknown fragment can reassemble into a live tag. Bump the
- * version whenever the allowlist or the rules change.
+ * tag is removed, and its text is kept. Character references are decoded
+ * before any analysis (SEC-132, INV-SEC-271), so an encoded scheme or tag is
+ * seen as what a renderer would make of it. On markup surfaces every remaining
+ * "&", "<", ">" and quote becomes an entity, so no unknown fragment can
+ * reassemble into a live tag, reference or scheme, even after a renderer
+ * decodes the output once or twice. Bump the version whenever the allowlist or
+ * the rules change.
  */
-export const RICH_CONTENT_SANITIZER_VERSION = 3;
+export const RICH_CONTENT_SANITIZER_VERSION = 4;
 
 export type RichContentSurface = 'in_app' | 'email' | 'sms';
 
@@ -68,7 +79,16 @@ const ANY_TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*)?\/?>/g;
  * one). Removed to a fixed point, before and after tags and brackets are
  * handled, so text joined by a removed tag or bracket cannot reassemble one.
  */
-const ACTIVE_SCHEMES = /(?<![a-z])(javascript|vbscript|data)\s*:/gi;
+const SCHEME_WORDS = ['javascript', 'vbscript', 'data'];
+/**
+ * A URL parser removes tab, LF and CR anywhere in a URL (WHATWG URL), so
+ * "java<TAB>script:" is still active in an href; the pattern allows them
+ * between letters.
+ */
+const SCHEME_PATTERN = `(?<![a-z])(${SCHEME_WORDS.map((w) =>
+  w.split('').join('[\\t\\n\\r]*'),
+).join('|')})\\s*:`;
+const ACTIVE_SCHEMES = new RegExp(SCHEME_PATTERN, 'gi');
 
 /**
  * Scheme removal is bounded like MAX_DROP_PASSES (CWE-1333/407): each pass is
@@ -77,7 +97,7 @@ const ACTIVE_SCHEMES = /(?<![a-z])(javascript|vbscript|data)\s*:/gi;
  * the first remaining scheme, so no active scheme is ever returned.
  */
 const MAX_SCHEME_PASSES = 32;
-const FIRST_ACTIVE_SCHEME = /(?<![a-z])(javascript|vbscript|data)\s*:/i;
+const FIRST_ACTIVE_SCHEME = new RegExp(SCHEME_PATTERN, 'i');
 
 function removeActiveSchemes(text: string): string {
   let previous: string;
@@ -90,6 +110,39 @@ function removeActiveSchemes(text: string): string {
   const left = FIRST_ACTIVE_SCHEME.exec(text);
   return left ? text.slice(0, left.index) : text;
 }
+/**
+ * Removal joins the text around what it removed, which can assemble a
+ * reference (`&#5<x>8;`), a tag opener (`<&x;b`) or a scheme. The three
+ * linear removals run together to a fixed point, bounded like the passes
+ * above; input still unsettled after the cap is cut where it first changes.
+ */
+const MAX_JOIN_PASSES = 32;
+
+function settleOnce(text: string, sms: boolean): string {
+  const opened = removeTagOpeners(neutralizeReferences(text));
+  // SMS drops every bracket, so that removal joins text too.
+  return removeActiveSchemes(sms ? opened.replace(/[<>]/g, '') : opened);
+}
+
+function settleJoins(text: string, sms: boolean): string {
+  let previous: string;
+  let passes = 0;
+  do {
+    previous = text;
+    text = settleOnce(text, sms);
+    passes += 1;
+  } while (text !== previous && passes < MAX_JOIN_PASSES);
+  const next = settleOnce(text, sms);
+  if (next === text) return text;
+  let at = 0;
+  while (text[at] === next[at]) at += 1;
+  return text.slice(0, at);
+}
+
+function stripControls(text: string): string {
+  return text.replace(CONTROL_CHARS, '').replace(BIDI_CONTROLS, '');
+}
+
 /** C0/C1 control characters, except tab and newline. */
 const CONTROL_CHARS = /(?![\t\n\r])\p{Cc}/gu;
 /** Bidirectional overrides and isolates, used to disguise text direction. */
@@ -141,11 +194,12 @@ export function sanitizeRichContent(
 ): string {
   const clean = sanitizeAllowlisted(content, surface);
   if (clean.length <= MAX_RICH_CONTENT_CHARS) return clean;
-  // A cut must not leave half a bare tag ("<b") or half an entity ("&lt").
+  // A cut must not leave half a bare tag ("<b") or half an entity ("&lt",
+  // "&#3").
   return clean
     .slice(0, MAX_RICH_CONTENT_CHARS)
     .replace(/<[^>]*$/, '')
-    .replace(/&[a-z]*$/i, '');
+    .replace(/&#?[a-z0-9]*$/i, '');
 }
 
 /**
@@ -163,8 +217,9 @@ function sanitizeAllowlisted(
   surface: RichContentSurface,
 ): string {
   const allowed = ALLOWED_TAGS[surface];
-  // Control characters go first, so no input can forge a placeholder below.
-  let text = content.replace(CONTROL_CHARS, '').replace(BIDI_CONTROLS, '');
+  // References are decoded first, and control characters removed after it as
+  // well as before it, so no input (`&#1;`) can forge a placeholder below.
+  let text = stripControls(decodeCharacterReferences(stripControls(content)));
   let previous: string;
   let passes = 0;
   do {
@@ -183,14 +238,12 @@ function sanitizeAllowlisted(
     kept.push(`<${close}${tag}>`);
     return `\u0001${kept.length - 1}\u0002`;
   });
-  text = removeActiveSchemes(
-    surface === 'sms'
-      ? removeActiveSchemes(text).replace(/[<>]/g, '')
-      : removeActiveSchemes(text).replace(/</g, '&lt;').replace(/>/g, '&gt;'),
-  );
+  text = settleJoins(text, surface === 'sms');
+  if (surface !== 'sms') text = escapeMarkupText(text);
   text = text.replace(
     /\cA(\d+)\cB/g,
     (_m, index: string) => kept[Number(index)],
   );
-  return text.trim();
+  // A fail-closed cut may split a placeholder; no half of one is returned.
+  return stripControls(text).trim();
 }

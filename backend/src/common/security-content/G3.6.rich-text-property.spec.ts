@@ -172,7 +172,11 @@ describe('G3.6 markup sanitizer parser-independence properties (generated input)
           expect(
             surface === 'sms' ? out : out.replace(ALLOWED_BARE, ''),
           ).not.toMatch(/[<>]/);
-          expect(out).not.toMatch(/&[a-z]*$/i);
+          // Markup output is entity-encoded, so a trailing "&..." would be
+          // half an entity. SMS output is plain text, where "&" is a literal
+          // character: there the decoded-reference property holds instead.
+          if (surface === 'sms') expect(out).not.toMatch(/&#?[a-z0-9]*;$/i);
+          else expect(out).not.toMatch(/&#?[a-z0-9]*$/i);
           expect(sanitizeRichContent(out, surface)).toBe(out);
         }
       }
@@ -214,3 +218,333 @@ describe('G3.6 markup sanitizer parser-independence properties (generated input)
     }
   });
 });
+
+/**
+ * SEC-132 / INV-SEC-271: character references. A renderer decodes references
+ * in text and attribute values before it reads a URL, so the output must stay
+ * inert after one and after two rounds of decoding. The renderer model below is
+ * written from the WHATWG rules, independently of the helper: numeric
+ * references (decimal or hex, any zero padding, semicolon optional), every
+ * HTML5 named reference whose value is ASCII, and the legacy no-semicolon names
+ * decoded as a prefix (`&ltscript` -> `<script`). A URL parser also removes
+ * tab, LF and CR anywhere in a URL, so the scheme check ignores them.
+ */
+const ASCII_NAMED: Readonly<Record<string, string>> = {
+  Tab: '\t',
+  NewLine: '\n',
+  excl: '!',
+  quot: '"',
+  QUOT: '"',
+  num: '#',
+  dollar: '$',
+  percnt: '%',
+  amp: '&',
+  AMP: '&',
+  apos: "'",
+  lpar: '(',
+  rpar: ')',
+  ast: '*',
+  midast: '*',
+  plus: '+',
+  comma: ',',
+  period: '.',
+  sol: '/',
+  colon: ':',
+  semi: ';',
+  lt: '<',
+  LT: '<',
+  equals: '=',
+  gt: '>',
+  GT: '>',
+  quest: '?',
+  commat: '@',
+  lsqb: '[',
+  lbrack: '[',
+  bsol: '\\',
+  rsqb: ']',
+  rbrack: ']',
+  Hat: '^',
+  lowbar: '_',
+  UnderBar: '_',
+  grave: '`',
+  DiacriticalGrave: '`',
+  lcub: '{',
+  lbrace: '{',
+  verbar: '|',
+  vert: '|',
+  VerticalLine: '|',
+  rcub: '}',
+  rbrace: '}',
+  fjlig: 'fj',
+};
+const LEGACY = ['AMP', 'amp', 'GT', 'gt', 'LT', 'lt', 'QUOT', 'quot'];
+
+/** One round of renderer-style reference decoding (the model). */
+function rendererDecode(text: string): string {
+  return text.replace(
+    /&(?:#[xX]([0-9a-fA-F]+);?|#([0-9]+);?|([a-zA-Z][a-zA-Z0-9]*);?)/g,
+    (match, hex?: string, dec?: string, name?: string) => {
+      if (hex !== undefined || dec !== undefined) {
+        const code = parseInt(hex ?? (dec as string), hex ? 16 : 10);
+        return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
+          ? String.fromCodePoint(code)
+          : '\ufffd';
+      }
+      const word = name as string;
+      if (match.endsWith(';') && ASCII_NAMED[word] !== undefined)
+        return ASCII_NAMED[word];
+      const legacy = LEGACY.find((l) => word.startsWith(l));
+      return legacy === undefined
+        ? match
+        : ASCII_NAMED[legacy] + match.slice(1 + legacy.length);
+    },
+  );
+}
+
+/** As a URL parser sees text: tab, LF and CR removed. */
+const urlView = (text: string): string => text.replace(/[\t\n\r]/g, '');
+/** A `<` an HTML tokenizer reads as markup (tag, end tag, comment, PI). */
+const TAG_OPENER = /<[a-zA-Z!/?]/;
+/**
+ * A markup opener that is not a bare allowlisted tag, found in place (the
+ * allowlisted tags are not removed first: removing them would join the text
+ * around them, which no renderer does).
+ */
+const FOREIGN_OPENER = /<(?!\/?(?:b|strong|i|em|br|p|ul|ol|li)>)[a-zA-Z!/?]/;
+
+const ENTITY_FRAGMENTS: readonly string[] = [
+  ...FRAGMENTS,
+  '&#106;',
+  '&#x6A;',
+  '&#X6a',
+  '&#0000106',
+  '&#x00003A;',
+  '&#58;',
+  '&#58',
+  '&#X3a',
+  '&colon;',
+  '&Tab;',
+  '&NewLine;',
+  '&#9;',
+  '&#x0A;',
+  '&#13',
+  '&#1;',
+  '&#0;',
+  '&#99999999999;',
+  '&lt;',
+  '&LT',
+  '&lt',
+  '&ltscript',
+  '&gt',
+  '&#x3C;',
+  '&#60',
+  '&amp;',
+  '&AMP',
+  '&amp;amp;',
+  '&amp;#58;',
+  '&amp;lt;',
+  '&quot;',
+  '&apos;',
+  '&sol;',
+  '&unknown;',
+  '&',
+  '#',
+  ';',
+  '58',
+  'x3A',
+  'amp;',
+  'lt;',
+  'j',
+  'a',
+  'v',
+  'ript',
+  'jav',
+  'ascript',
+  'vbs',
+  'cript',
+  'dat',
+  '\r',
+  '\u000b',
+  '\u00a0',
+];
+
+function generatedFrom(
+  pool: readonly string[],
+  seed: number,
+  count: number,
+): string[] {
+  const next = prng(seed);
+  const out: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const length = 1 + Math.floor(next() * 16);
+    let s = '';
+    for (let j = 0; j < length; j += 1)
+      s += pool[Math.floor(next() * pool.length)];
+    out.push(s);
+  }
+  return out;
+}
+
+const ENTITY_INPUTS = [
+  ...generatedFrom(ENTITY_FRAGMENTS, 0x5ec132, CASES * 2),
+  // Encoded single characters spliced into each scheme word.
+  ...['javascript', 'vbscript', 'data'].flatMap((word) =>
+    Array.from(word).flatMap((ch, i) => {
+      const code = ch.charCodeAt(0);
+      return [
+        `&#${code};`,
+        `&#x${code.toString(16)};`,
+        `&#X${code.toString(16).toUpperCase()}`,
+        `&#000${code}`,
+        `&amp;#${code};`,
+        `&amp;amp;#x${code.toString(16)};`,
+        `<x>&#${code};`,
+        `\t`,
+        `&Tab;`,
+      ].flatMap((enc) =>
+        [':', '&colon;', '&#58', '&#x3a;', '&amp;colon;', ' &Tab;:'].map(
+          (colon) =>
+            `<b>${word.slice(0, i)}${enc}${word.slice(i)}${colon}alert(1)</b>`,
+        ),
+      );
+    }),
+  ),
+];
+
+describe('G3.6 markup sanitizer: character references (SEC-132, INV-SEC-271)', () => {
+  it.each(SURFACES.map((s) => [s]))(
+    '%s: no active scheme after zero, one or two rounds of renderer decoding',
+    (surface) => {
+      expect(
+        firstViolationOf(ENTITY_INPUTS, surface, (out) =>
+          [out, rendererDecode(out), rendererDecode(rendererDecode(out))].some(
+            (view) => ACTIVE_SCHEME.test(urlView(view)),
+          ),
+        ),
+      ).toBeNull();
+    },
+  );
+
+  it.each(SURFACES.map((s) => [s]))(
+    '%s: no tag outside the allowlist after zero, one or two rounds of renderer decoding',
+    (surface) => {
+      expect(
+        firstViolationOf(ENTITY_INPUTS, surface, (out) =>
+          [out, rendererDecode(out), rendererDecode(rendererDecode(out))].some(
+            (view) => FOREIGN_OPENER.test(view),
+          ),
+        ),
+      ).toBeNull();
+    },
+  );
+
+  it.each([['in_app'], ['email']] as const)(
+    '%s: every "&", "<", ">" and quote outside a bare allowlisted tag is escaped',
+    (surface) => {
+      expect(
+        firstViolationOf(ENTITY_INPUTS, surface, (out) => {
+          const bare = out.replace(ALLOWED_BARE, '');
+          return (
+            /["'<>]/.test(bare) || /&(?!(?:amp|lt|gt|quot|#39);)/.test(bare)
+          );
+        }),
+      ).toBeNull();
+    },
+  );
+
+  it('sms: plain text output carries no reference a renderer would decode', () => {
+    expect(
+      firstViolationOf(
+        ENTITY_INPUTS,
+        'sms',
+        (out) => rendererDecode(out) !== out,
+      ),
+    ).toBeNull();
+  });
+
+  it('a second pass over the output changes nothing (entity inputs)', () => {
+    const unstable = ENTITY_INPUTS.map((input) =>
+      sanitizeRichContent(input, 'in_app'),
+    )
+      .filter((once) => sanitizeRichContent(once, 'in_app') !== once)
+      .slice(0, 1);
+    expect(unstable).toEqual([]);
+  });
+
+  it('ordinary text keeps its meaning: references decode once and are re-encoded', () => {
+    expect(
+      sanitizeRichContent('Fees &amp; levies R&D 5 &lt; 6', 'in_app'),
+    ).toBe('Fees &amp; levies R&amp;D 5 &lt; 6');
+    expect(sanitizeRichContent('Fees &amp; levies R&D 5 &lt; 6', 'sms')).toBe(
+      'Fees & levies R&D 5  6',
+    );
+    expect(sanitizeRichContent('<b>O&#39;Brien</b>', 'email')).toBe(
+      '<b>O&#39;Brien</b>',
+    );
+    // Legacy names decode as a prefix, as a renderer reads them.
+    expect(sanitizeRichContent('&ltp&gtHi &ampc', 'in_app')).toBe(
+      '<p>Hi &amp;c',
+    );
+  });
+
+  it('known encoded shapes are refused (regression anchors)', () => {
+    for (const surface of SURFACES) {
+      for (const input of [
+        'javascript&#58;alert(1)',
+        '&#106;avascript:alert(1)',
+        '&#x6A;&#x61;vascript&colon;alert(1)',
+        'java&Tab;script:alert(1)',
+        'java\tscript:alert(1)',
+        'jav&#x09;ascript:alert(1)',
+        '&amp;#106;avascript&amp;#58;alert(1)',
+        'javascript&#5<x>8;alert(1)',
+        '&ltscript&gt;alert(1)&lt;/script&gt;',
+        '&#60;img src=x onerror=alert(1)&#62;',
+      ]) {
+        const out = sanitizeRichContent(input, surface);
+        for (const view of [out, rendererDecode(rendererDecode(out))]) {
+          expect(urlView(view)).not.toMatch(ACTIVE_SCHEME);
+          expect(view).not.toMatch(
+            surface === 'sms' ? TAG_OPENER : FOREIGN_OPENER,
+          );
+        }
+      }
+    }
+  });
+
+  it('adversarial reference floods (100k chars) finish within a tight budget', () => {
+    const floods = [
+      '&amp;'.repeat(20_001) + '#106;avascript:alert(1)',
+      '&'.repeat(50_000) + 'amp;'.repeat(20_000),
+      '&#'.repeat(50_001),
+      '&#x6A;'.repeat(20_001),
+      'java&#x09;'.repeat(10_000) + 'script:',
+      '&#' + '0'.repeat(100_000) + '58;',
+      '&lt'.repeat(40_000) + 'script>',
+    ];
+    for (const input of floods) {
+      expect(input.length).toBeGreaterThan(100_000);
+      for (const surface of SURFACES) {
+        const started = process.hrtime.bigint();
+        const out = sanitizeRichContent(input, surface);
+        const stored = sanitizeStoredRichContent(input);
+        const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6;
+        expect(elapsedMs).toBeLessThan(750);
+        for (const view of [out, stored].map((o) =>
+          rendererDecode(rendererDecode(o)),
+        )) {
+          expect(urlView(view)).not.toMatch(ACTIVE_SCHEME);
+        }
+      }
+    }
+  });
+});
+
+/** Same as firstViolation, over an explicit input list. */
+function firstViolationOf(
+  inputs: readonly string[],
+  surface: RichContentSurface,
+  broken: (out: string) => boolean,
+): { input: string; output: string } | null {
+  return firstViolation(inputs, surface, broken);
+}

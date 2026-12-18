@@ -138,7 +138,7 @@ describe('FR-006 BP-COMMS-MESSAGE-LIFECYCLE-AC-001 retained message history', ()
       version_no: 1,
       kind: 'edited',
       content_sanitized: 'Hello  there',
-      sanitizer_version: 3,
+      sanitizer_version: 4,
       actor_id: 'u-1',
     });
     expect(JSON.stringify(prisma.versions[0])).not.toContain('<script>');

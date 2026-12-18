@@ -19163,6 +19163,77 @@ input finishing within 750 ms per surface with no scheme left; reassembly
 anchors, including one that needs four removals) and the
 fixed battery `backend/src/common/security-content/G3.6.rich-text-xss.spec.ts`.
 
+### INV-SEC-271 — Markup-sanitizer output MUST stay inert after a renderer decodes its character references
+
+NEW-CLAUSE (SEC-132, 2026-12-18).
+
+**Applies to:** `sanitizeRichContent` and `sanitizeStoredRichContent` in
+`backend/src/common/rich-content-allowlist.helper.ts`, with its reference
+handling in `backend/src/common/rich-content-entities.helper.ts`; the same
+scope as INV-VERIFY-182.
+
+**Normative:** Numeric references (decimal or hex, any zero padding, with or
+without a semicolon) and named references MUST be decoded, to a bounded fixed
+point, BEFORE any scheme or tag analysis; legacy no-semicolon names decode as a
+prefix, as a renderer reads them. An overlong numeric reference decodes to
+nothing; an invalid code point to U+FFFD; an unknown `&name;` to nothing.
+Control characters are removed again after decoding, so a decoded reference
+cannot forge an internal placeholder. A tab, LF or CR inside a scheme word does
+not hide the scheme. A reference, a tag opener (`<` followed by a letter, `/`,
+`!` or `?`) or a scheme that later removal joins together MUST be removed in
+the same bounded fixed-point loop, failing closed by a cut. On markup surfaces
+(in-app, email) every `&`, `<`, `>`, `"` and `'` outside a bare allowlisted tag
+MUST be emitted as an entity; SMS output MUST carry no reference at all. For
+every input and surface, the output after zero, one and two rounds of renderer
+decoding MUST contain no active scheme (tab/LF/CR ignored) and no markup opener
+other than a bare allowlisted tag. Every pass MUST be linear in the input
+length.
+
+**Falsified by:** an input whose output, decoded once or twice by a renderer,
+carries an active scheme or a markup opener outside the allowlist; an unescaped
+`&`, angle bracket or quote on a markup surface; a reference in SMS output; or
+an input of 100,000+ characters that takes longer than the shared budget.
+
+**Why:** SEC-132 (2026-12-17): `&` was not escaped and references were not
+decoded, so `javascript&#58;`, `&#106;avascript:` and `java&Tab;script:`
+survived as text that a renderer would turn into an active scheme, and
+`java<TAB>script:` was not recognised although a URL parser drops the tab. The
+renderer trace found the email relay to be the only HTML sink, and its tags
+carry no attributes, so no exploit path existed today; the clause keeps the
+output safe for any future renderer.
+
+**Enforced by:** `backend/src/common/security-content/G3.6.rich-text-property.spec.ts`
+(the "character references" suite: 8000 seeded inputs mixing tag splitting,
+decimal/hex/padded/no-semicolon/mixed-case references, tab/LF/CR inside scheme
+words and nested encodings, checked against an independent WHATWG-rule
+renderer model; escaping, SMS-reference, idempotence and meaning anchors;
+seven 100k-character reference floods within 750 ms per surface).
+
+### INV-SEC-272 — A hand-rolled markup or scheme stripper MUST be the hardened helper or a reviewed non-stripper
+
+NEW-CLAUSE (SEC-132 class sweep, 2026-12-18).
+
+**Applies to:** every non-test TypeScript source under `backend/src` and
+`supabase/functions`.
+
+**Normative:** A source file whose code holds a tag class (`<[^>]`), an
+end-tag, a script/style element group, a script marker, a
+`javascript|vbscript|data` alternation or an event-handler (`on\w+`/`on[a-z]+=`)
+pattern MUST either be the hardened helper of INV-SEC-271 or appear on the
+census list with a written reason (refuse-only detector, file sniffer, source
+scanner, or an unrendered single-pass strip). A listed file that no longer
+holds such a pattern MUST be removed from the list.
+
+**Falsified by:** a new file holding such a pattern without a reviewed reason,
+or a stale reviewed entry.
+
+**Why:** the SEC-132 reassembly defect was one single-pass stripper; this
+clause makes the sweep of its class permanent instead of a one-time search.
+
+**Enforced by:** `backend/src/common/security-content/markup-stripper-census.spec.ts`
+(a fixture proof that each stripper shape is flagged and plain code is not; an
+unreviewed-file check; a stale-entry check).
+
 ### INV-VERIFY-183 — Every school-scoped business operation in the release catalogue MUST be in the derived G3.3 scope census
 
 **Applies to:** every `BUSINESS_HTTP` entry of `RELEASE_CATALOGUE_ENTRIES` whose

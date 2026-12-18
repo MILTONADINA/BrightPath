@@ -21,6 +21,7 @@ import {
   writeFaultReport,
 } from './asj-maintenance-writes.helper';
 import { readFaultReport } from './asj-fault-report.helper';
+import { requireActivatedClass } from './asj-class-activation.service';
 import type {
   AssetJourneyAcceptanceDto,
   AssetJourneyFaultDto,
@@ -78,6 +79,18 @@ export class AssetJourneyMaintenanceService {
       where: { ...where, id: dto.faultId },
     });
     if (!fault) throw notFound();
+    const asset = await this.prisma.assets.findFirst({
+      where: { ...where, id: fault.asset_id },
+      select: { asset_category_id: true },
+    });
+    if (!asset) throw notFound();
+    // FR-011: lead times come from the class inputs; without them it is blocked.
+    await requireActivatedClass(
+      this.prisma,
+      where,
+      asset.asset_category_id,
+      'maintenance',
+    );
     const amount = assertWorkOrderCapture({
       parts: dto.parts,
       costAmount: dto.costAmount,

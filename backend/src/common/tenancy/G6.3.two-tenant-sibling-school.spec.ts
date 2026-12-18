@@ -1330,10 +1330,10 @@ describe('G6.3 two tenants and two sibling schools (INV-TENANCY-001/002/013)', (
       expect(issuedGrants(t)).toEqual([
         expect.objectContaining({ tenant_id: TENANT_A, organization_id: A1 }),
       ]);
-      // The replay of the consumed token is refused, not re-granted.
-      await expect(accept(t, 'tok-a1', TENANT_A)).rejects.toMatchObject(
-        refused,
-      );
+      // The consuming subject learns its own outcome, never a second grant.
+      await expect(accept(t, 'tok-a1', TENANT_A)).rejects.toMatchObject({
+        code: ErrorCode.IDENTITY_INVITATION_ALREADY_ACCEPTED,
+      });
       expect(issuedGrants(t)).toHaveLength(1);
     });
   });

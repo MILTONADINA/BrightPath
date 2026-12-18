@@ -3,8 +3,7 @@
  * the BFF setup ceremony for an invitation link (for a new subject the backend
  * creates it, consumes the invitation and writes the grant), signs in fresh
  * through the BFF, refreshes the session's roles and lands on the invited
- * role's dashboard without a separate acceptance (which the server would refuse
- * as a replay). Only an existing tenantless account still accepts. Every
+ * role's dashboard after acceptance or its own already-accepted outcome. Every
  * failure stays identity-opaque; no provider Auth call is made.
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -14,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const TOKEN = "e".repeat(64);
 const EMAIL = "invitee@school.example";
-const PASSWORD = "Correct-Horse-9x";
+const PASSWORD = "test-password-1";
 
 const ceremonies = vi.hoisted(() => ({ completeInvitationSetup: vi.fn() }));
 const session = vi.hoisted(() => ({ webSessionLogin: vi.fn() }));
@@ -85,7 +84,10 @@ beforeEach(() => {
 });
 
 describe("invitation setup through the BFF", () => {
-  it("new subject: setup, one fresh BFF sign-in, role refresh, dashboard, and never the accept call", async () => {
+  it("new subject: accept once returns ALREADY_ACCEPTED, one sign-in and dashboard without refusal", async () => {
+    identity.acceptIdentityInvitation.mockRejectedValueOnce({
+      response: { status: 409, data: { error: { code: "IDENTITY.INVITATION.ALREADY_ACCEPTED" } } },
+    });
     renderAt(`#t=${TOKEN}&purpose=setup`);
     fill(/your email address/i, EMAIL);
     fill(/create password/i, PASSWORD);
@@ -102,12 +104,13 @@ describe("invitation setup through the BFF", () => {
     );
     expect(session.webSessionLogin).toHaveBeenCalledTimes(1);
     expect(session.webSessionLogin).toHaveBeenCalledWith(EMAIL, PASSWORD);
-    // Setup already consumed the invitation and granted; accepting again is a refused replay.
-    expect(identity.acceptIdentityInvitation).not.toHaveBeenCalled();
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(1);
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledWith({ intent_id: expect.any(String), token: TOKEN });
     expect(auth.refreshUserData).toHaveBeenCalled();
     const order = [
       ceremonies.completeInvitationSetup.mock.invocationCallOrder[0],
       session.webSessionLogin.mock.invocationCallOrder[0],
+      identity.acceptIdentityInvitation.mock.invocationCallOrder[0],
       auth.refreshUserData.mock.invocationCallOrder[0],
       navigate.mock.invocationCallOrder[0],
     ];
@@ -132,6 +135,40 @@ describe("invitation setup through the BFF", () => {
       token: TOKEN,
     });
     expect(session.webSessionLogin).toHaveBeenCalledTimes(2);
+    expect(session.webSessionLogin).toHaveBeenNthCalledWith(2, EMAIL, PASSWORD);
+    expect(screen.queryByText(IDENTITY_INVITATION_REFUSAL_COPY)).toBeNull();
+  });
+
+  it("existing same-tenant account: accept grants once, no second sign-in, dashboard", async () => {
+    renderAt(`#t=${TOKEN}&purpose=setup`);
+    fill(/your email address/i, EMAIL);
+    fill(/create password/i, PASSWORD);
+    fill(/confirm password/i, PASSWORD);
+    submit();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/dashboard", { replace: true }));
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(1);
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledWith({ intent_id: expect.any(String), token: TOKEN });
+    expect(session.webSessionLogin).toHaveBeenCalledTimes(1);
+    expect(auth.refreshUserData).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(IDENTITY_INVITATION_REFUSAL_COPY)).toBeNull();
+  });
+
+  it("existing different-tenant account: REFUSED never proceeds or rebinds", async () => {
+    session.webSessionLogin.mockResolvedValueOnce({ userId: "u1", tenantId: "t2" });
+    identity.acceptIdentityInvitation.mockRejectedValueOnce({
+      response: { status: 409, data: { error: { code: "IDENTITY.INVITATION.REFUSED" } } },
+    });
+    renderAt(`#t=${TOKEN}&purpose=setup`);
+    fill(/your email address/i, EMAIL);
+    fill(/create password/i, PASSWORD);
+    fill(/confirm password/i, PASSWORD);
+    submit();
+    expect(await screen.findByText(IDENTITY_INVITATION_REFUSAL_COPY)).toBeTruthy();
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledTimes(1);
+    expect(identity.acceptIdentityInvitation).toHaveBeenCalledWith({ intent_id: expect.any(String), token: TOKEN });
+    expect(session.webSessionLogin).toHaveBeenCalledTimes(1);
+    expect(auth.refreshUserData).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("an invalid or expired link is refused generically and never signs in", async () => {

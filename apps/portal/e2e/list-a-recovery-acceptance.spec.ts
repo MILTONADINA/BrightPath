@@ -7,6 +7,7 @@ import { answerStepUpIfAsked, readInAppLink } from './list-a-in-app-link';
 import { expectSetupInviteeBoundaries } from './list-a-unbound-principal';
 import {
   expectBffSessionContract,
+  SESSION_COOKIE,
   readSessionRoles,
   submitSignInForm,
   watchProviderCalls,
@@ -26,7 +27,7 @@ import type { Page } from '@playwright/test';
  *    invites a teacher in the portal (password + TOTP step-up), the invitee
  *    opens the setup link the administrator was shown, sets a password (setup
  *    itself consumes the invitation and grants: INV-AUTHZ-170), signs in fresh
- *    and lands with the invited role; no separate acceptance call is made.
+ *    checks acceptance and lands with the invited role after ALREADY_ACCEPTED.
  *  - BP-IDENTITY-RECOVERY-001 (feature 05 FR-003, FR-011) through
  *    BP-IDENTITY-RECOVERY-ASSIST-001 (INV-SEC-220): the administrator creates a
  *    reset link for the same invitee on the users view, the invitee opens it,
@@ -105,7 +106,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
       const link = await readInAppLink(admin, 'Invitation link');
       expect(link).toMatch(/^\/accept#t=[0-9a-f]{64}&purpose=setup$/);
       // INV-AUTHZ-170: setup/complete itself creates the subject, consumes the invitation and writes the grant,
-      // so there is no unbound window to probe and the page makes no separate acceptance call.
+      // so the page checks the server's already-accepted outcome after signing in.
       const invitationToken = /#t=([0-9a-f]{64})&/.exec(link)?.[1] ?? '';
       expect(invitationToken, 'the shown link carries the 64-hex setup token').toMatch(/^[0-9a-f]{64}$/);
       const context = await browser.newContext({ baseURL });
@@ -131,7 +132,17 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
         await page.locator('#accept-email').fill(invitee.email);
         await page.locator('#accept-password').fill(invitee.password);
         await page.locator('#accept-password-confirm').fill(invitee.password);
+        const setupComplete = page.waitForResponse((response) => response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/api/v1/auth/web-session/setup/complete');
+        const acceptComplete = page.waitForResponse((response) => response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/api/v1/identity/invitations/accept');
         await page.getByRole('button', { name: 'Set password & accept invitation' }).click();
+        const setupResponse = await setupComplete;
+        expect(setupResponse.status()).toBe(200);
+        expect((await setupResponse.allHeaders())['set-cookie'] ?? '', 'setup/complete sets no session cookie').not.toContain(SESSION_COOKIE);
+        const acceptResponse = await acceptComplete;
+        expect(acceptResponse.status()).toBe(409);
+        expect(await acceptResponse.json()).toMatchObject({ error: { code: 'IDENTITY.INVITATION.ALREADY_ACCEPTED' } });
 
         // 3. Joined by setup: the invitee leaves the accept flow signed in (a tenant MFA challenge is not scripted here).
         const mfa = signInMfaStep(page);
@@ -148,14 +159,13 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
         expect(ceremonyCalls).toEqual(
           expect.arrayContaining(['/api/v1/auth/web-session/setup/complete', '/api/v1/auth/web-session/login']),
         );
-        // Setup already granted: an accept call would be the server's replay refusal (409) shown to a new invitee.
-        expect(ceremonyCalls, 'a new invitee is never sent to invitations/accept after setup').not.toContain(
+        expect(ceremonyCalls, 'every setup invitee checks acceptance after sign-in').toContain(
           '/api/v1/identity/invitations/accept',
         );
 
         // 4b. The invitee session's principal boundaries: tenant bound by setup, principal binding still refused,
         //     no principal substituted (list-a-unbound-principal.ts, re-targeted for INV-AUTHZ-170).
-        const boundSubjectId = await expectSetupInviteeBoundaries(page);
+        const boundSubjectId = await expectSetupInviteeBoundaries(browser, baseURL, invitee);
 
         // 5. The invited grant is live on the session the cookie carries.
         const read = await readSessionRoles(page);

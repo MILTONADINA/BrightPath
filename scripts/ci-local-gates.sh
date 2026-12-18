@@ -2454,7 +2454,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/first-school-onboarding.test.mjs) ;; # INV-AUTHZ-170 setup ceremony, floor below
     deploy/selfhost/tests/seed-bound-invitation.test.mjs) ;; # INV-SEC-268 per-invitation wire binding, floor below
     deploy/selfhost/tests/fixture-client-contracts.test.mjs) ;; # INV-SEC-268 server-derived bound step-up for every fixture client, floor below
-    deploy/selfhost/tests/setup-grant-contract.test.mjs) ;; # INV-AUTHZ-170 setup grants; no client (portal src included) accepts after setup, floor below
+    deploy/selfhost/tests/setup-grant-contract.test.mjs) ;; # INV-AUTHZ-170 setup neutral; accept checks the grant-holder outcome, floor below
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
     deploy/selfhost/tests/backup-restore.test.mjs) ;; # P6 restore proof, disposable db container below
     deploy/selfhost/tests/edge-functions-profile.test.mjs) ;; # optional edge runtime profile, floor below
@@ -2481,7 +2481,7 @@ node_test_floor 'seed invitation step-up matches server (INV-SEC-268)' deploy/se
 [ $? -ne 0 ] && fail=1
 node_test_floor 'fixture/seed/proof clients send every server-derived bound step-up (INV-SEC-268)' deploy/selfhost/tests/fixture-client-contracts.test.mjs 5
 [ $? -ne 0 ] && fail=1
-node_test_floor 'setup/complete grants; clients assert the repeat-accept refusal, portal never accepts after setup (INV-AUTHZ-170)' deploy/selfhost/tests/setup-grant-contract.test.mjs 5
+node_test_floor 'setup/complete neutral; portal always accepts, only ALREADY_ACCEPTED proceeds (INV-AUTHZ-170)' deploy/selfhost/tests/setup-grant-contract.test.mjs 6
 [ $? -ne 0 ] && fail=1
 node_test_floor 'self-host asymmetric signer and internal service-key verification (INV-SEC-104, P5)' deploy/selfhost/tests/asymmetric-jwt.test.mjs 5
 [ $? -ne 0 ] && fail=1

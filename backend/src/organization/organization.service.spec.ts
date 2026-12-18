@@ -752,6 +752,23 @@ describe('OrganizationService', () => {
       );
     });
 
+    it('defaults current_step to 1 when not provided', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      const created = { id: 'os1', current_step: 1 };
+      mockPrismaService.onboarding_state.create.mockResolvedValue(created);
+
+      const result = await service.updateOnboardingState('u1', {
+        persona: 'school_admin',
+      });
+
+      expect(result).toEqual(created);
+      expect(mockPrismaService.onboarding_state.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ current_step: 1 }),
+        }),
+      );
+    });
+
     it('should update existing state with partial fields', async () => {
       const existingState = {
         id: 'state-1',
@@ -1353,7 +1370,8 @@ describe('OrganizationService', () => {
   // preset currency ("uses canonical country currency and timezone despite a
   // crafted client override"), atomic settings merge ("should update
   // organization details when org exists"), current_step default
-  // ("defaults current_step to 1 when not provided") and the RPC rethrow
+  // (updateOnboardingState › "defaults current_step to 1 when not provided")
+  // and the RPC rethrow
   // ("logs and rethrows when standalone $queryRaw rejects").
   describe('initializeOrganization — current failure and group contracts', () => {
     const KE = { id: 'KE', currency: 'KES', timezone: 'Africa/Nairobi' };

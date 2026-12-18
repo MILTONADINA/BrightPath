@@ -19480,14 +19480,24 @@ STRUCT-GLOBAL-AC-PENDING (`BP-INVITATION-ISSUE-001` AC-005,
 
 **Normative:** The packet's patch MUST change exactly those three register
 cells from `PENDING` to `APPLIES` and otherwise only the files their rebind
-needs; it MUST NOT write the owner receipt. Its apply script MUST refuse, with
-nothing changed, unless the receipt reads `Status: ACCEPTED BY THE OWNER`, and
-the reconciliation tool MUST keep a settled cell in the brief's subject only
-under that accepted receipt. An agent never runs a signing mode.
+needs; it MUST NOT write the owner receipt. A Status line is never trusted on
+its own: the apply script and the reconciliation tool MUST accept the receipt
+only through `scripts/owner-cells-accept.py`, which requires that the last
+commit touching the receipt changed only its draft Status line into the exact
+ACCEPTED text, carries a valid SSH signature of the owner key (the owner
+verification of `scripts/sign-adr007-amendment-4.py`: owner principal, ED25519,
+`OWNER_FINGERPRINT`), and that the patch, the register-pin helper and (before
+applying) the register have exactly the sha256 the signed receipt names. The
+apply script MUST refuse before any write otherwise, MUST restore its starting
+tree on any later stop, and MUST commit only after every check passed. An
+agent never runs a signing mode.
 
 **Falsified by:** a patch that changes a fourth cell, a non-cell column or the
-receipt; an apply run that changes any file while the receipt is a draft; a
-reconciliation that counts a settled cell without the accepted receipt.
+receipt; an apply run that changes any file while the receipt is a draft, is
+accepted by an unsigned commit or one signed by a non-owner key, names other
+patch or helper bytes, or was signed for a register that has since changed; an
+apply run that leaves a modified tree or a commit after a failed check; a
+reconciliation that counts a settled cell without a verified owner-signed ACCEPT.
 
 **Why:** A worker edit of these cells would be a self-issued owner disposition;
 the owner's act must be one signed step, after which engineering work is

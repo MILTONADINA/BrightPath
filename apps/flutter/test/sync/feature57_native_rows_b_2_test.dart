@@ -143,7 +143,7 @@ Future<IntentState> stateOf(Harness h, String id) async =>
 
 void main() {
   test(
-    '$_reqStorage FR-010 NOT_PROVEN (shell-cache isolation only checked on a cursor store): offline storage is one structured, partitioned '
+    '$_reqStorage FR-010 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, the harness fakes it; the whole-app shell-cache and no-response-cache proof is feature57_fr010_shell_cache_test.dart): offline storage is one structured, partitioned '
     'Drift database whose committed intent survives a restart',
     () async {
       final h = Harness(active: partitionB);

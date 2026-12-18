@@ -616,12 +616,6 @@ describe('GdprService', () => {
     });
   });
 
-  describe('requestDataErasure - edge', () => {
-    it('should have requestDataErasure method', () => {
-      expect(service.requestDataErasure).toBeDefined();
-    });
-  });
-
   // ── Coverage: updateConsent, exportUserData notifications/consents, deleteUserData consents ──
   describe('updateConsent (lines 76-88)', () => {
     it('should throw if tenantId is empty', async () => {
@@ -643,12 +637,30 @@ describe('GdprService', () => {
         setting_category: `user_consent_${subjectId}_marketing`,
         settings: { version: 1 },
       });
-      prisma.tenant_settings.update.mockResolvedValue({ id: 'c1' });
+      prisma.tenant_settings.updateMany.mockResolvedValue({ count: 1 });
       const result = await service.updateConsent('c1', true, mockTenantId, {
         ...CONSENT_ACTOR,
         actorUserId: subjectId,
       });
-      expect(result).toBeDefined();
+      // The response is the written consent: granted with a timestamp, the
+      // version bumped from the one read (1 -> 2).
+      expect(result).toEqual({
+        id: 'c1',
+        consent_type: '',
+        granted: true,
+        granted_at: expect.any(String),
+        legal_basis: 'consent',
+        version: 2,
+      });
+      expect(prisma.tenant_settings.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'c1',
+            tenant_id: mockTenantId,
+            settings: { path: ['version'], equals: 1 },
+          }),
+        }),
+      );
     });
   });
 

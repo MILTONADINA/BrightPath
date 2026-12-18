@@ -84,10 +84,6 @@ describe('SupabaseStrategy', () => {
     mockPrisma.$queryRaw.mockResolvedValue([]);
   });
 
-  it('should be defined', () => {
-    expect(strategy).toBeDefined();
-  });
-
   it('REGRESSION: refuses a caller whose tenant has been decommissioned', async () => {
     // The platform "remove this school" button flips tenants.status/is_active.
     // Nothing read those columns, so a terminated school's staff, parents and
@@ -579,8 +575,12 @@ describe('SupabaseStrategy', () => {
 
   it('supports JWKS-only verification when SUPABASE_JWT_SECRET is not set', () => {
     delete process.env.SUPABASE_JWT_SECRET;
-    expect(new SupabaseStrategy(mockPrisma as never)).toBeDefined();
-    process.env.SUPABASE_JWT_SECRET = 'test-secret'; // restore
+    try {
+      // Construction must not require the legacy HS256 secret.
+      expect(() => new SupabaseStrategy(mockPrisma as never)).not.toThrow();
+    } finally {
+      process.env.SUPABASE_JWT_SECRET = 'test-secret'; // restore
+    }
   });
 
   // Branch coverage: L67 arm=1 — lockTime is falsy

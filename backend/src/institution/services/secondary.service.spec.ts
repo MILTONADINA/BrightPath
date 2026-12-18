@@ -628,7 +628,7 @@ describe('SecondaryService', () => {
 
       expect(result.is_active).toBe(false);
       expect(mockPrisma.prefect_board.update).toHaveBeenCalledWith({
-        where: { id: 'pb-1' },
+        where: { id: 'pb-1', tenant_id: tenantId },
         data: expect.objectContaining({
           is_active: false,
           end_date: expect.any(Date),

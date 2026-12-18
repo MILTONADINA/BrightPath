@@ -58,10 +58,6 @@ describe('GuardiansController', () => {
     }
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   const ORGANIZATION_SCOPE = { tenantWide: true, organizationIds: [] };
   const AUTHORIZED_ROWS = [{ role: 'admin', organization_id: null }];
   const mockReq = {

@@ -20,14 +20,15 @@ export async function advanceGradeProjection(
   version: GradeVersionRow,
   input: { state: 'PUBLISHED' | 'WITHDRAWN'; publicationId: string | null },
 ): Promise<number> {
-  const key = {
-    tenant_id: actor.tenantId,
-    organization_id: actor.organizationId,
-    assessment_id: version.assessment_id,
-    learner_id: version.learner_id,
-  };
   const row = await tx.grade_current_projections.upsert({
-    where: { grade_current_projection_key: key },
+    where: {
+      grade_current_projection_key: {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+        assessment_id: version.assessment_id,
+        learner_id: version.learner_id,
+      },
+    },
     create: {
       ...versionScope(actor),
       assessment_id: version.assessment_id,

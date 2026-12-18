@@ -10,7 +10,9 @@
 //                                                                        written by the server itself
 //   POST /api/v1/auth/web-session/login (new password)                 -> 200 + __Host-bp_session cookie
 //   GET  /api/v1/auth/roles                                            -> contains the invited role (no accept call)
-//   POST /api/v1/identity/invitations/accept (same subject, cookie)    -> 409 IDENTITY.INVITATION.REFUSED
+//   POST /api/v1/identity/invitations/accept (same subject, cookie)    -> 409 IDENTITY.INVITATION.ALREADY_ACCEPTED
+//     (invitation tenant, before expiry, school grant still present; other callers/failed ownership checks
+//      receive the generic 409 IDENTITY.INVITATION.REFUSED)
 //   the setup link replayed by its own subject, other password         -> 200, same body, nothing changed
 //   the setup link under another address                               -> 400 AUTH.CEREMONY.LINK_INVALID
 // A second test proves the identity-opaque no-op: an invitation for an address that already has an

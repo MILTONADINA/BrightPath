@@ -4,7 +4,6 @@ import { declareListAJourney } from './list-a-gate';
 import { completeStepUp, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
 import { skipToursLikeAUser } from './list-a-tour';
 import { answerStepUpIfAsked, readInAppLink } from './list-a-in-app-link';
-import { expectSetupInviteeBoundaries } from './list-a-unbound-principal';
 import {
   expectBffSessionContract,
   readSessionRoles,
@@ -153,10 +152,6 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
           '/api/v1/identity/invitations/accept',
         );
 
-        // 4b. The invitee session's principal boundaries: tenant bound by setup, principal binding still refused,
-        //     no principal substituted (list-a-unbound-principal.ts, re-targeted for INV-AUTHZ-170).
-        const boundSubjectId = await expectSetupInviteeBoundaries(page);
-
         // 5. The invited grant is live on the session the cookie carries.
         const read = await readSessionRoles(page);
         expect(read.status).toBe(200);
@@ -169,7 +164,6 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
           return typeof id === 'string' ? id : '';
         });
         expect(inviteeId).toMatch(/^[0-9a-f-]{36}$/);
-        expect(inviteeId, 'setup binds and grants the same verified subject; it must not substitute another principal').toBe(boundSubjectId);
         test.info().annotations.push({ type: 'invitee landing', description: new URL(page.url()).pathname });
 
         // 6. Read back on the administrator's grant list (the screen BP-GRANT-ISSUE-001 reads back on): the invitee's

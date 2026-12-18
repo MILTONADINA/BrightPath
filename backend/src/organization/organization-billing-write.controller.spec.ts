@@ -36,10 +36,6 @@ describe('OrganizationBillingWriteController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('createPaymentMethod delegates with sub, dto and jwt tenant', () => {
     const dto: CreatePaymentMethodDto = { type: 'card', last_four: '4242' };
     const created = { id: 'pm1' };

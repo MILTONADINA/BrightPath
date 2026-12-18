@@ -3,6 +3,8 @@ import { OrganizationOnboardingController } from './organization-onboarding.cont
 import { OrganizationService } from './organization.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
+import { TrackOnboardingEventDto } from './dto/track-onboarding-event.dto';
 
 describe('OrganizationOnboardingController', () => {
   let controller: OrganizationOnboardingController;
@@ -34,10 +36,6 @@ describe('OrganizationOnboardingController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
 
   describe('getTenantOnboardingStatus', () => {
     it('forwards validated keyset pagination to the service', async () => {
@@ -108,32 +106,46 @@ describe('OrganizationOnboardingController', () => {
     });
   });
 
-  it('getUserOnboardingState — falsy sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getUserOnboardingState({ sub: '', tenant_id: '' }),
+  describe('empty tenant claim: self-scoped onboarding never fabricates a tenant', () => {
+    const noTenant = { sub: '', tenant_id: '' };
+
+    it('getUserOnboardingState reads by sub only (no role, no tenant)', async () => {
+      mockService.getUserOnboardingState.mockResolvedValue({ step: 1 });
+      await expect(
+        controller.getUserOnboardingState(noTenant),
+      ).resolves.toEqual({ step: 1 });
+      expect(mockService.getUserOnboardingState).toHaveBeenCalledWith('');
+      expect(mockService.getUserOnboardingState.mock.calls[0]).toHaveLength(1);
+    });
+
+    it('updateOnboardingState forwards sub, body and the (empty) tenant claim unchanged', async () => {
+      const body = new UpdateOnboardingStateDto();
+      mockService.updateOnboardingState.mockResolvedValue({ ok: true });
+      await controller.updateOnboardingState(noTenant, body);
+      expect(mockService.updateOnboardingState).toHaveBeenCalledWith(
+        '',
+        body,
+        '',
       );
-    } catch (_) {}
-  });
-  it('updateOnboardingState — falsy sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateOnboardingState({ sub: '', tenant_id: '' }, {} as any),
-      );
-    } catch (_) {}
-  });
-  it('completeOnboarding — falsy sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.completeOnboarding({ sub: '', tenant_id: '' }),
-      );
-    } catch (_) {}
-  });
-  it('trackOnboardingEvent — falsy sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.trackOnboardingEvent({ sub: '', tenant_id: '' }, {} as any),
-      );
-    } catch (_) {}
+    });
+
+    it('completeOnboarding completes by sub only (no role, no tenant)', async () => {
+      mockService.completeOnboarding.mockResolvedValue({ ok: true });
+      await controller.completeOnboarding(noTenant);
+      expect(mockService.completeOnboarding).toHaveBeenCalledWith('');
+      expect(mockService.completeOnboarding.mock.calls[0]).toHaveLength(1);
+    });
+
+    it('trackOnboardingEvent is refused as RELEASE.OPERATION.DISABLED and persists nothing', async () => {
+      await expect(
+        controller.trackOnboardingEvent(
+          noTenant,
+          new TrackOnboardingEventDto(),
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'RELEASE.OPERATION.DISABLED' },
+      });
+      expect(mockService.trackOnboardingEvent).not.toHaveBeenCalled();
+    });
   });
 });

@@ -19391,13 +19391,20 @@ cookie is refused by the global credential-channel guard with 403
 AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED before the release gate, the Bearer guard,
 the reauth guard, any handler or any provider call. A handler-level copy of the
 refusal MUST use the same code. A Bearer request MUST still reach the route's
-own guards. Portal clients MUST read the refusal as "not available" and offer
-the web-session ceremony instead.
+own guards. Portal clients MUST NOT send any request to `auth/mfa/*`: the
+portal's replace and remove are answered locally with the same code and no
+request, and read as "not available". The portal's Replace action (the
+provider MFA ceremony and the BFF settings panel) MUST run the web-session
+replacement ceremony (`/auth/web-session/mfa/replace` then `/verify`) instead.
+No web-session remove ceremony exists, so portal Remove stays "not available";
+this clause claims no portal factor removal.
 
 **Falsified by:** any `auth/mfa/*` route evaluating or acting on a portal
 session; a portal-cookie request answered with any status other than 403 or
-any code other than AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED; or a Bearer request
-refused by the channel guard.
+any code other than AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED; a Bearer request
+refused by the channel guard; any portal source naming an `/auth/mfa/` request
+path; or the portal Replace action calling anything other than the web-session
+replacement ceremony.
 
 **Why:** The older native MFA routes evaluated a portal session cookie instead
 of refusing the channel (only challenge refused it, with an uncoded 403), so
@@ -19405,8 +19412,10 @@ portal callers fell into reauth and elevation answers on routes that can
 never serve them.
 
 **Enforced by:** `backend/src/auth-ceremonies/native-mfa-portal-channel.INV-SEC-275.http.spec.ts`,
-`backend/src/auth-ceremonies/mfa-ceremony.controller.spec.ts` and
-`apps/portal/src/components/auth-ceremonies/mfa/mfa-error-map.test.ts`.
+`backend/src/auth-ceremonies/mfa-ceremony.controller.spec.ts`,
+`apps/portal/src/components/auth-ceremonies/mfa/mfa-error-map.test.ts`,
+`apps/portal/src/components/auth-ceremonies/mfa/inv-sec-275-no-native-mfa-route.test.ts`
+and `apps/portal/src/components/auth-ceremonies/mfa/us-05-4-mfa-enrol-lose-remove.test.tsx`.
 
 ### INV-SEC-276 — Step-up MUST be evaluated only for a caller that release admission and authorization allow
 

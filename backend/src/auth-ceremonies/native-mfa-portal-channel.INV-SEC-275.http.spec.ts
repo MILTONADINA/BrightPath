@@ -36,20 +36,15 @@ function nativeMfaRoutes(): Route[] {
   const base = String(
     Reflect.getMetadata(PATH_METADATA, MfaCeremonyController),
   );
-  const proto = MfaCeremonyController.prototype as unknown as Record<
-    string,
-    unknown
-  >;
+  const proto: object = MfaCeremonyController.prototype;
   return Object.getOwnPropertyNames(proto)
     .filter((name) => name !== 'constructor')
     .flatMap((handler) => {
-      const fn = proto[handler];
-      const path: unknown = Reflect.getMetadata(PATH_METADATA, fn as object);
+      const fn: unknown = Reflect.get(proto, handler);
+      if (typeof fn !== 'function') return [];
+      const path: unknown = Reflect.getMetadata(PATH_METADATA, fn);
       if (typeof path !== 'string') return [];
-      const method: unknown = Reflect.getMetadata(
-        METHOD_METADATA,
-        fn as object,
-      );
+      const method: unknown = Reflect.getMetadata(METHOD_METADATA, fn);
       const verb = method === RequestMethod.GET ? 'get' : 'post';
       expect([RequestMethod.GET, RequestMethod.POST]).toContain(method);
       return [{ verb, path: `/${base}/${path}`, handler }];

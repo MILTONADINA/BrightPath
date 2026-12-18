@@ -141,7 +141,7 @@ async function resolveGuardian(
   const unattached = candidates[0];
   if (unattached) {
     await tx.guardians.update({
-      where: { id: unattached.id },
+      where: { id: unattached.id, tenant_id: tenantId },
       data: { user_id: identity.userId, updated_at: new Date() },
     });
     return unattached.id;

@@ -51,7 +51,6 @@
     "TENANCY-001|backend/src/grades/grade-upsert-one.helper.ts|grades.update|where:id",
     "TENANCY-001|backend/src/grades/grades-upsert.service.ts|grades.update|where:id",
     "TENANCY-001|backend/src/grades/rubrics-write.service.ts|grading_rubrics.update|where:id",
-    "TENANCY-001|backend/src/guardians/guardian-import.helper.ts|guardians.update|where:id",
     "TENANCY-001|backend/src/guardians/guardians-links-concurrency.helper.ts|student_guardians.update|where:id",
     "TENANCY-001|backend/src/guardians/guardians.service.ts|guardians.update|where:id",
     "TENANCY-001|backend/src/identity/platform-administrator-invitation.helper.ts|profiles.findUnique|where:id",

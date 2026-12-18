@@ -66,7 +66,7 @@ export function saveIntegrationSettings(
     );
     if (existing) {
       return tx.integration_settings.update({
-        where: { id: existing.id },
+        where: { id: existing.id, tenant_id: tenantId },
         data: {
           provider,
           is_active: isEnabled ?? existing.is_active,

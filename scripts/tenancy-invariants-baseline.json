@@ -154,7 +154,6 @@
     "TENANCY-001|backend/src/security/security-write.service.ts|user_sessions.update|where:id",
     "TENANCY-001|backend/src/settings/settings-comms-whatsapp-write.helper.ts|whatsapp_settings.update|where:id",
     "TENANCY-001|backend/src/settings/settings-comms.service.ts|sms_settings.update|where:id",
-    "TENANCY-001|backend/src/settings/settings-integration-store.helper.ts|integration_settings.update|where:id",
     "TENANCY-001|backend/src/subscriptions/dunning-dispatch.helper.ts|dunning_dispatches.updateMany|where:id,OR",
     "TENANCY-001|backend/src/subscriptions/dunning-dispatch.helper.ts|dunning_dispatches.updateMany|where:id,status",
     "TENANCY-001|backend/src/subscriptions/dunning-dispatch.helper.ts|dunning_dispatches.updateMany|where:id,status",

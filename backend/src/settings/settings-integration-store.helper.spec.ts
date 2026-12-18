@@ -14,6 +14,7 @@ function concurrentHarness(initial: StoredRow | null) {
   let lockTail = Promise.resolve();
   let creates = 0;
   let updates = 0;
+  const updateWheres: unknown[] = [];
 
   const prisma = {
     $transaction: jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
@@ -47,6 +48,7 @@ function concurrentHarness(initial: StoredRow | null) {
           }),
           update: jest.fn(async ({ where, data }: any) => {
             updates += 1;
+            updateWheres.push(where);
             stored = { ...stored!, ...data, id: where.id };
             return { ...stored };
           }),
@@ -66,6 +68,7 @@ function concurrentHarness(initial: StoredRow | null) {
     stored: () => stored,
     creates: () => creates,
     updates: () => updates,
+    updateWheres: () => updateWheres,
   };
 }
 
@@ -118,6 +121,11 @@ describe('saveIntegrationSettings concurrency', () => {
       smtp_password: 'keep-tag',
     });
     expect(harness.updates()).toBe(2);
+    // Each write is tenant-predicated, not keyed by the row id alone.
+    expect(harness.updateWheres()).toEqual([
+      { id: 'existing-email-row-tag', tenant_id: 'tenant-concurrent-tag' },
+      { id: 'existing-email-row-tag', tenant_id: 'tenant-concurrent-tag' },
+    ]);
   });
 
   it('serializes first setup to one authoritative row while allowing provider change', async () => {

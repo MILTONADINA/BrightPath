@@ -55,6 +55,7 @@ vi.mock('@/components/ui/separator', () => ({
 vi.mock('@/components/ui/alert', () => ({
   Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
   AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>,
+  AlertTitle: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
@@ -158,4 +159,27 @@ describe('ConsentManager - render attempt', () => {
     const togglesEl = screen.queryByTestId('consent-toggles');
     expect(errorEl !== null || loadingEl !== null || togglesEl !== null).toBe(true);
   });
+
+  it('stops loading and asks the visitor to sign in when there is no signed-in user', async () => {
+    const { ConsentManager } = await import('@/components/privacy/ConsentManager');
+    const api = await import('@/lib/api/consent');
+    vi.mocked(api.getCurrentUserForConsent).mockResolvedValueOnce(null);
+    vi.mocked(api.loadUserConsents).mockClear();
+    wrap(<ConsentManager />);
+    expect(await screen.findByText('Sign in to manage your consent preferences.')).toBeInTheDocument();
+    expect(screen.queryByText('Loading consents...')).toBeNull();
+    expect(screen.queryByTestId('consent-toggles')).toBeNull();
+    expect(vi.mocked(api.loadUserConsents)).not.toHaveBeenCalled();
+  });
+
+  it('shows an error, never unconsented toggles, when the consent read fails', async () => {
+    const { ConsentManager } = await import('@/components/privacy/ConsentManager');
+    const api = await import('@/lib/api/consent');
+    vi.mocked(api.loadUserConsents).mockRejectedValueOnce(new Error('consent read failed'));
+    wrap(<ConsentManager />);
+    expect(await screen.findByText('Consent preferences unavailable')).toBeInTheDocument();
+    expect(screen.queryByTestId('consent-toggles')).toBeNull();
+    expect(screen.queryByText('Loading consents...')).toBeNull();
+  });
 });
+

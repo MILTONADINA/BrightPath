@@ -17,16 +17,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { useSecuritySettings, type SecuritySettings } from "@/hooks/useSecuritySettings";
 import { MFAStatusCard } from "@/components/settings/MFAStatusCard";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import Box from "@mui/material/Box";
 
 export default function SecuritySettingsPage() {
-  const { settings, isLoading, updateSettings } = useSecuritySettings();
+  const { settings, isLoading, isError, error, refetch, updateSettings } = useSecuritySettings();
   const [localSettings, setLocalSettings] = useState<SecuritySettings | null>(null);
 
   useEffect(() => {
     if (settings) setLocalSettings(settings);
   }, [settings]);
+
+  if (isError && !localSettings) {
+    return <ErrorState error={error} title="Security settings unavailable" retry={() => { void refetch(); }} />;
+  }
 
   if (isLoading || !localSettings) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;

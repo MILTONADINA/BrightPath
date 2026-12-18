@@ -31,10 +31,6 @@ describe('StudentsTranscriptController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('getInfo forwards student id and sub', () => {
     service.getInfo.mockReturnValue({ id: 's-1' });
     const organizationScope = {

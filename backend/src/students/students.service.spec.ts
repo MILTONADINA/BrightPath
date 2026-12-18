@@ -165,10 +165,6 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('create', () => {
     it('should create a student with minimal data', async () => {
       const mockUser = {

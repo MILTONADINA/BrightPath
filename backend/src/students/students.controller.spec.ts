@@ -72,10 +72,6 @@ describe('StudentsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('admits a standalone WARDEN to the organization-scoped picker', () => {
     const roles = Reflect.getMetadata(
       ROLES_KEY,

@@ -28,10 +28,6 @@ describe('StudentsEnrollOpsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('importRecord forwards dto and sub', () => {
     service.importRecord.mockReturnValue({ id: 'st-1' });
     const req = { user: { sub: 'u-1' } } as never;

@@ -1,8 +1,8 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:6fc20e8280822b30fb980301bcd26de5578e1e23b6cfcf790eaa7fd0a4ca5173",
+  "digest": "sha256:998e778934be1e64b6aea5f1a2265cf5b2ab6293cd74b14f500d116a6781967e",
   "count": 3324,
-  "unclassified_count": 67,
+  "unclassified_count": 0,
   "operations": [
     {
       "id": "backend:DELETE /api/v1/academic/courses/:id",
@@ -45732,7 +45732,7 @@
       "method": "ANY",
       "path": "/functions/v1/accept-invitation",
       "owning_module": "supabase/functions/accept-invitation",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/accept-invitation/index.ts"
@@ -45743,7 +45743,7 @@
       "method": "ANY",
       "path": "/functions/v1/ai-generate-homework",
       "owning_module": "supabase/functions/ai-generate-homework",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/ai-generate-homework/index.ts"
@@ -45754,7 +45754,7 @@
       "method": "ANY",
       "path": "/functions/v1/ai-suggest-message",
       "owning_module": "supabase/functions/ai-suggest-message",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/ai-suggest-message/index.ts"
@@ -45765,7 +45765,7 @@
       "method": "ANY",
       "path": "/functions/v1/ai-translate",
       "owning_module": "supabase/functions/ai-translate",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/ai-translate/index.ts"
@@ -45776,8 +45776,10 @@
       "method": "ANY",
       "path": "/functions/v1/airtel-webhook",
       "owning_module": "supabase/functions/airtel-webhook",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "provider-callback",
+      "guards": [
+        "timingSafeEqual"
+      ],
       "public_marker": false,
       "source": "supabase/functions/airtel-webhook/index.ts"
     },
@@ -45787,8 +45789,10 @@
       "method": "ANY",
       "path": "/functions/v1/bulk-create-users",
       "owning_module": "supabase/functions/bulk-create-users",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveProvisioningPrincipal"
+      ],
       "public_marker": false,
       "source": "supabase/functions/bulk-create-users/index.ts"
     },
@@ -45798,8 +45802,10 @@
       "method": "ANY",
       "path": "/functions/v1/bulk-import-execute",
       "owning_module": "supabase/functions/bulk-import-execute",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveProvisioningPrincipal"
+      ],
       "public_marker": false,
       "source": "supabase/functions/bulk-import-execute/index.ts"
     },
@@ -45809,8 +45815,10 @@
       "method": "ANY",
       "path": "/functions/v1/bulk-import-validate",
       "owning_module": "supabase/functions/bulk-import-validate",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/bulk-import-validate/index.ts"
     },
@@ -45820,8 +45828,10 @@
       "method": "ANY",
       "path": "/functions/v1/cleanup-test-users",
       "owning_module": "supabase/functions/cleanup-test-users",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/cleanup-test-users/index.ts"
     },
@@ -45831,8 +45841,10 @@
       "method": "ANY",
       "path": "/functions/v1/compute-usage-snapshot",
       "owning_module": "supabase/functions/compute-usage-snapshot",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/compute-usage-snapshot/index.ts"
     },
@@ -45842,8 +45854,10 @@
       "method": "ANY",
       "path": "/functions/v1/connect-bank-account-oauth",
       "owning_module": "supabase/functions/connect-bank-account-oauth",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/connect-bank-account-oauth/index.ts"
     },
@@ -45853,7 +45867,7 @@
       "method": "ANY",
       "path": "/functions/v1/create-bulk-invitations",
       "owning_module": "supabase/functions/create-bulk-invitations",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/create-bulk-invitations/index.ts"
@@ -45864,7 +45878,7 @@
       "method": "ANY",
       "path": "/functions/v1/create-invitation",
       "owning_module": "supabase/functions/create-invitation",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/create-invitation/index.ts"
@@ -45875,8 +45889,10 @@
       "method": "ANY",
       "path": "/functions/v1/create-stripe-payment-intent",
       "owning_module": "supabase/functions/create-stripe-payment-intent",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/create-stripe-payment-intent/index.ts"
     },
@@ -45886,8 +45902,10 @@
       "method": "ANY",
       "path": "/functions/v1/download-submissions",
       "owning_module": "supabase/functions/download-submissions",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/download-submissions/index.ts"
     },
@@ -45897,7 +45915,7 @@
       "method": "ANY",
       "path": "/functions/v1/gdpr-delete-data",
       "owning_module": "supabase/functions/gdpr-delete-data",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/gdpr-delete-data/index.ts"
@@ -45908,7 +45926,7 @@
       "method": "ANY",
       "path": "/functions/v1/gdpr-export-data",
       "owning_module": "supabase/functions/gdpr-export-data",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/gdpr-export-data/index.ts"
@@ -45919,8 +45937,10 @@
       "method": "ANY",
       "path": "/functions/v1/generate-pdf-report",
       "owning_module": "supabase/functions/generate-pdf-report",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/generate-pdf-report/index.ts"
     },
@@ -45930,8 +45950,10 @@
       "method": "ANY",
       "path": "/functions/v1/generate-receipt-pdf",
       "owning_module": "supabase/functions/generate-receipt-pdf",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/generate-receipt-pdf/index.ts"
     },
@@ -45941,8 +45963,10 @@
       "method": "ANY",
       "path": "/functions/v1/generate-report-card",
       "owning_module": "supabase/functions/generate-report-card",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/generate-report-card/index.ts"
     },
@@ -45952,8 +45976,10 @@
       "method": "ANY",
       "path": "/functions/v1/generate-student-report",
       "owning_module": "supabase/functions/generate-student-report",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/generate-student-report/index.ts"
     },
@@ -45963,8 +45989,10 @@
       "method": "ANY",
       "path": "/functions/v1/generate-subscription-invoice",
       "owning_module": "supabase/functions/generate-subscription-invoice",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "getUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/generate-subscription-invoice/index.ts"
     },
@@ -45974,8 +46002,10 @@
       "method": "ANY",
       "path": "/functions/v1/generate-subscription-invoice-pdf",
       "owning_module": "supabase/functions/generate-subscription-invoice-pdf",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "authorizeBillingCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/generate-subscription-invoice-pdf/index.ts"
     },
@@ -45985,8 +46015,10 @@
       "method": "ANY",
       "path": "/functions/v1/get-attendance-report",
       "owning_module": "supabase/functions/get-attendance-report",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/get-attendance-report/index.ts"
     },
@@ -45996,8 +46028,10 @@
       "method": "ANY",
       "path": "/functions/v1/get-class-performance",
       "owning_module": "supabase/functions/get-class-performance",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/get-class-performance/index.ts"
     },
@@ -46007,8 +46041,10 @@
       "method": "ANY",
       "path": "/functions/v1/get-integration-credentials",
       "owning_module": "supabase/functions/get-integration-credentials",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "authorizeCredentialCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/get-integration-credentials/index.ts"
     },
@@ -46018,8 +46054,10 @@
       "method": "ANY",
       "path": "/functions/v1/get-network-usage",
       "owning_module": "supabase/functions/get-network-usage",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "getUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/get-network-usage/index.ts"
     },
@@ -46029,8 +46067,10 @@
       "method": "ANY",
       "path": "/functions/v1/get-platform-stripe-settings",
       "owning_module": "supabase/functions/get-platform-stripe-settings",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "getUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/get-platform-stripe-settings/index.ts"
     },
@@ -46040,7 +46080,7 @@
       "method": "ANY",
       "path": "/functions/v1/handle-principal-transfer",
       "owning_module": "supabase/functions/handle-principal-transfer",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/handle-principal-transfer/index.ts"
@@ -46051,7 +46091,7 @@
       "method": "ANY",
       "path": "/functions/v1/health",
       "owning_module": "supabase/functions/health",
-      "auth_class": "unclassified",
+      "auth_class": "none-declared",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/health/index.ts"
@@ -46062,8 +46102,10 @@
       "method": "ANY",
       "path": "/functions/v1/initiate-airtel-payment",
       "owning_module": "supabase/functions/initiate-airtel-payment",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "getUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/initiate-airtel-payment/index.ts"
     },
@@ -46073,7 +46115,7 @@
       "method": "ANY",
       "path": "/functions/v1/initiate-card-payment",
       "owning_module": "supabase/functions/initiate-card-payment",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/initiate-card-payment/index.ts"
@@ -46084,8 +46126,10 @@
       "method": "ANY",
       "path": "/functions/v1/initiate-mpesa-payment",
       "owning_module": "supabase/functions/initiate-mpesa-payment",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "getUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/initiate-mpesa-payment/index.ts"
     },
@@ -46095,8 +46139,10 @@
       "method": "ANY",
       "path": "/functions/v1/initiate-mtn-payment",
       "owning_module": "supabase/functions/initiate-mtn-payment",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "getUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/initiate-mtn-payment/index.ts"
     },
@@ -46106,8 +46152,10 @@
       "method": "ANY",
       "path": "/functions/v1/mpesa-webhook",
       "owning_module": "supabase/functions/mpesa-webhook",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "provider-callback",
+      "guards": [
+        "secretEquals"
+      ],
       "public_marker": false,
       "source": "supabase/functions/mpesa-webhook/index.ts"
     },
@@ -46117,8 +46165,10 @@
       "method": "ANY",
       "path": "/functions/v1/mtn-webhook",
       "owning_module": "supabase/functions/mtn-webhook",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "provider-callback",
+      "guards": [
+        "queryAuthoritativeMtnStatus"
+      ],
       "public_marker": false,
       "source": "supabase/functions/mtn-webhook/index.ts"
     },
@@ -46128,8 +46178,10 @@
       "method": "ANY",
       "path": "/functions/v1/onboarding-group",
       "owning_module": "supabase/functions/onboarding-group",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "getUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/onboarding-group/index.ts"
     },
@@ -46139,8 +46191,10 @@
       "method": "ANY",
       "path": "/functions/v1/onboarding-standalone",
       "owning_module": "supabase/functions/onboarding-standalone",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "getUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/onboarding-standalone/index.ts"
     },
@@ -46150,7 +46204,7 @@
       "method": "ANY",
       "path": "/functions/v1/process-bank-transfer",
       "owning_module": "supabase/functions/process-bank-transfer",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/process-bank-transfer/index.ts"
@@ -46161,8 +46215,10 @@
       "method": "ANY",
       "path": "/functions/v1/process-fee-reminders",
       "owning_module": "supabase/functions/process-fee-reminders",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "cron-secret",
+      "guards": [
+        "timingSafeEqual"
+      ],
       "public_marker": false,
       "source": "supabase/functions/process-fee-reminders/index.ts"
     },
@@ -46172,8 +46228,10 @@
       "method": "ANY",
       "path": "/functions/v1/process-notifications",
       "owning_module": "supabase/functions/process-notifications",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "hmac-shared-secret",
+      "guards": [
+        "verifyHmacAuth"
+      ],
       "public_marker": false,
       "source": "supabase/functions/process-notifications/index.ts"
     },
@@ -46183,7 +46241,7 @@
       "method": "ANY",
       "path": "/functions/v1/seed-production-test-data",
       "owning_module": "supabase/functions/seed-production-test-data",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/seed-production-test-data/index.ts"
@@ -46194,8 +46252,10 @@
       "method": "ANY",
       "path": "/functions/v1/send-email",
       "owning_module": "supabase/functions/send-email",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "service-role-bearer",
+      "guards": [
+        "authorizeServiceSendCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/send-email/index.ts"
     },
@@ -46205,7 +46265,7 @@
       "method": "ANY",
       "path": "/functions/v1/send-email-otp",
       "owning_module": "supabase/functions/send-email-otp",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/send-email-otp/index.ts"
@@ -46216,8 +46276,10 @@
       "method": "ANY",
       "path": "/functions/v1/send-email-ses",
       "owning_module": "supabase/functions/send-email-ses",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "service-role-bearer",
+      "guards": [
+        "authorizeServiceSendCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/send-email-ses/index.ts"
     },
@@ -46227,8 +46289,10 @@
       "method": "ANY",
       "path": "/functions/v1/send-invitation-email",
       "owning_module": "supabase/functions/send-invitation-email",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session-or-service-role-bearer",
+      "guards": [
+        "authorizeSendCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/send-invitation-email/index.ts"
     },
@@ -46238,8 +46302,10 @@
       "method": "ANY",
       "path": "/functions/v1/send-invitation-sms",
       "owning_module": "supabase/functions/send-invitation-sms",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "service-role-bearer",
+      "guards": [
+        "authorizeServiceSendCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/send-invitation-sms/index.ts"
     },
@@ -46249,8 +46315,10 @@
       "method": "ANY",
       "path": "/functions/v1/send-invitation-whatsapp",
       "owning_module": "supabase/functions/send-invitation-whatsapp",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "service-role-bearer",
+      "guards": [
+        "authorizeServiceSendCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/send-invitation-whatsapp/index.ts"
     },
@@ -46260,8 +46328,10 @@
       "method": "ANY",
       "path": "/functions/v1/send-payment-reminder",
       "owning_module": "supabase/functions/send-payment-reminder",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "authorizeCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/send-payment-reminder/index.ts"
     },
@@ -46271,7 +46341,7 @@
       "method": "ANY",
       "path": "/functions/v1/send-resume-email",
       "owning_module": "supabase/functions/send-resume-email",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/send-resume-email/index.ts"
@@ -46282,8 +46352,10 @@
       "method": "ANY",
       "path": "/functions/v1/send-sms",
       "owning_module": "supabase/functions/send-sms",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "service-role-bearer",
+      "guards": [
+        "authorizeServiceSendCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/send-sms/index.ts"
     },
@@ -46293,7 +46365,7 @@
       "method": "ANY",
       "path": "/functions/v1/send-verification-email",
       "owning_module": "supabase/functions/send-verification-email",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/send-verification-email/index.ts"
@@ -46304,8 +46376,10 @@
       "method": "ANY",
       "path": "/functions/v1/send-whatsapp",
       "owning_module": "supabase/functions/send-whatsapp",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "service-role-bearer",
+      "guards": [
+        "authorizeServiceSendCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/send-whatsapp/index.ts"
     },
@@ -46315,8 +46389,10 @@
       "method": "ANY",
       "path": "/functions/v1/store-integration-credentials",
       "owning_module": "supabase/functions/store-integration-credentials",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "authorizeCredentialCaller"
+      ],
       "public_marker": false,
       "source": "supabase/functions/store-integration-credentials/index.ts"
     },
@@ -46326,8 +46402,10 @@
       "method": "ANY",
       "path": "/functions/v1/stripe-webhook",
       "owning_module": "supabase/functions/stripe-webhook",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "provider-callback",
+      "guards": [
+        "verifyStripeWebhookEvent"
+      ],
       "public_marker": false,
       "source": "supabase/functions/stripe-webhook/index.ts"
     },
@@ -46337,8 +46415,10 @@
       "method": "ANY",
       "path": "/functions/v1/sync-bank-account",
       "owning_module": "supabase/functions/sync-bank-account",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/sync-bank-account/index.ts"
     },
@@ -46348,8 +46428,10 @@
       "method": "ANY",
       "path": "/functions/v1/test-email-connection",
       "owning_module": "supabase/functions/test-email-connection",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "verifyUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/test-email-connection/index.ts"
     },
@@ -46359,8 +46441,10 @@
       "method": "ANY",
       "path": "/functions/v1/test-mpesa-connection",
       "owning_module": "supabase/functions/test-mpesa-connection",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "verifyUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/test-mpesa-connection/index.ts"
     },
@@ -46370,8 +46454,10 @@
       "method": "ANY",
       "path": "/functions/v1/test-sms-connection",
       "owning_module": "supabase/functions/test-sms-connection",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "verifyUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/test-sms-connection/index.ts"
     },
@@ -46381,8 +46467,10 @@
       "method": "ANY",
       "path": "/functions/v1/test-stripe-connection",
       "owning_module": "supabase/functions/test-stripe-connection",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "verifyUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/test-stripe-connection/index.ts"
     },
@@ -46392,8 +46480,10 @@
       "method": "ANY",
       "path": "/functions/v1/test-whatsapp-connection",
       "owning_module": "supabase/functions/test-whatsapp-connection",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "verifyUser"
+      ],
       "public_marker": false,
       "source": "supabase/functions/test-whatsapp-connection/index.ts"
     },
@@ -46403,7 +46493,7 @@
       "method": "ANY",
       "path": "/functions/v1/verify-email-otp",
       "owning_module": "supabase/functions/verify-email-otp",
-      "auth_class": "unclassified",
+      "auth_class": "inert",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/verify-email-otp/index.ts"
@@ -46414,7 +46504,7 @@
       "method": "ANY",
       "path": "/functions/v1/webauthn-authenticate",
       "owning_module": "supabase/functions/webauthn-authenticate",
-      "auth_class": "unclassified",
+      "auth_class": "none-declared",
       "guards": [],
       "public_marker": false,
       "source": "supabase/functions/webauthn-authenticate/index.ts"
@@ -46425,8 +46515,10 @@
       "method": "ANY",
       "path": "/functions/v1/webauthn-register",
       "owning_module": "supabase/functions/webauthn-register",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/webauthn-register/index.ts"
     },
@@ -46436,8 +46528,10 @@
       "method": "ANY",
       "path": "/functions/v1/webauthn-verify",
       "owning_module": "supabase/functions/webauthn-verify",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "supabase-session",
+      "guards": [
+        "resolveCallerTenant"
+      ],
       "public_marker": false,
       "source": "supabase/functions/webauthn-verify/index.ts"
     },
@@ -46447,8 +46541,10 @@
       "method": "ANY",
       "path": "/functions/v1/webauthn-verify-auth",
       "owning_module": "supabase/functions/webauthn-verify-auth",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "webauthn-assertion",
+      "guards": [
+        "verifyAssertionSignature"
+      ],
       "public_marker": false,
       "source": "supabase/functions/webauthn-verify-auth/index.ts"
     },
@@ -46458,8 +46554,10 @@
       "method": "ANY",
       "path": "/functions/v1/whatsapp-webhook",
       "owning_module": "supabase/functions/whatsapp-webhook",
-      "auth_class": "unclassified",
-      "guards": [],
+      "auth_class": "provider-callback",
+      "guards": [
+        "verifyPostSignature"
+      ],
       "public_marker": false,
       "source": "supabase/functions/whatsapp-webhook/index.ts"
     },

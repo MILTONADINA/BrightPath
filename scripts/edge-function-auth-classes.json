@@ -1,0 +1,210 @@
+{
+  "schema": "brightpath.edge-function-auth-classes.v1",
+  "note": "Authentication class of each Edge Function entrypoint and the call that decides it (INV-VERIFY-367). It states how a caller is authenticated, never what the caller is authorized to do or which tenant/school scope is enforced. scripts/generate-operation-catalogue.mjs fails unless deciding_guard is called in supabase/functions/<name>/index.ts. Inert entrypoints (retired/disabled, no I/O) are derived structurally and must not be listed. Classification enables nothing.",
+  "functions": {
+    "airtel-webhook": {
+      "auth_class": "provider-callback",
+      "deciding_guard": "timingSafeEqual"
+    },
+    "bulk-create-users": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveProvisioningPrincipal"
+    },
+    "bulk-import-execute": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveProvisioningPrincipal"
+    },
+    "bulk-import-validate": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "cleanup-test-users": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "compute-usage-snapshot": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "connect-bank-account-oauth": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "create-stripe-payment-intent": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "download-submissions": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "generate-pdf-report": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCaller"
+    },
+    "generate-receipt-pdf": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCaller"
+    },
+    "generate-report-card": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "generate-student-report": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "generate-subscription-invoice": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "getUser"
+    },
+    "generate-subscription-invoice-pdf": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "authorizeBillingCaller"
+    },
+    "get-attendance-report": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "get-class-performance": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "get-integration-credentials": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "authorizeCredentialCaller"
+    },
+    "get-network-usage": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "getUser"
+    },
+    "get-platform-stripe-settings": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "getUser"
+    },
+    "health": {
+      "auth_class": "none-declared",
+      "deciding_guard": null
+    },
+    "initiate-airtel-payment": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "getUser"
+    },
+    "initiate-mpesa-payment": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "getUser"
+    },
+    "initiate-mtn-payment": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "getUser"
+    },
+    "mpesa-webhook": {
+      "auth_class": "provider-callback",
+      "deciding_guard": "secretEquals"
+    },
+    "mtn-webhook": {
+      "auth_class": "provider-callback",
+      "deciding_guard": "queryAuthoritativeMtnStatus"
+    },
+    "onboarding-group": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "getUser"
+    },
+    "onboarding-standalone": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "getUser"
+    },
+    "process-fee-reminders": {
+      "auth_class": "cron-secret",
+      "deciding_guard": "timingSafeEqual"
+    },
+    "process-notifications": {
+      "auth_class": "hmac-shared-secret",
+      "deciding_guard": "verifyHmacAuth"
+    },
+    "send-email": {
+      "auth_class": "service-role-bearer",
+      "deciding_guard": "authorizeServiceSendCaller"
+    },
+    "send-email-ses": {
+      "auth_class": "service-role-bearer",
+      "deciding_guard": "authorizeServiceSendCaller"
+    },
+    "send-invitation-email": {
+      "auth_class": "supabase-session-or-service-role-bearer",
+      "deciding_guard": "authorizeSendCaller"
+    },
+    "send-invitation-sms": {
+      "auth_class": "service-role-bearer",
+      "deciding_guard": "authorizeServiceSendCaller"
+    },
+    "send-invitation-whatsapp": {
+      "auth_class": "service-role-bearer",
+      "deciding_guard": "authorizeServiceSendCaller"
+    },
+    "send-payment-reminder": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "authorizeCaller"
+    },
+    "send-sms": {
+      "auth_class": "service-role-bearer",
+      "deciding_guard": "authorizeServiceSendCaller"
+    },
+    "send-whatsapp": {
+      "auth_class": "service-role-bearer",
+      "deciding_guard": "authorizeServiceSendCaller"
+    },
+    "store-integration-credentials": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "authorizeCredentialCaller"
+    },
+    "stripe-webhook": {
+      "auth_class": "provider-callback",
+      "deciding_guard": "verifyStripeWebhookEvent"
+    },
+    "sync-bank-account": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "test-email-connection": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "verifyUser"
+    },
+    "test-mpesa-connection": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "verifyUser"
+    },
+    "test-sms-connection": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "verifyUser"
+    },
+    "test-stripe-connection": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "verifyUser"
+    },
+    "test-whatsapp-connection": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "verifyUser"
+    },
+    "webauthn-authenticate": {
+      "auth_class": "none-declared",
+      "deciding_guard": null
+    },
+    "webauthn-register": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "webauthn-verify": {
+      "auth_class": "supabase-session",
+      "deciding_guard": "resolveCallerTenant"
+    },
+    "webauthn-verify-auth": {
+      "auth_class": "webauthn-assertion",
+      "deciding_guard": "verifyAssertionSignature"
+    },
+    "whatsapp-webhook": {
+      "auth_class": "provider-callback",
+      "deciding_guard": "verifyPostSignature"
+    }
+  }
+}

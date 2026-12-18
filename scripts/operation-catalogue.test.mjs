@@ -8,7 +8,7 @@
 import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -17,6 +17,9 @@ import { fileURLToPath } from 'node:url';
 import {
   CATALOGUE_RELATIVE_PATH,
   DEFAULT_ROOT,
+  EDGE_AUTH_CLASSES_RELATIVE_PATH,
+  EDGE_AUTH_CLASSES_SCHEMA,
+  EDGE_DECLARED_AUTH_CLASSES,
   buildCatalogue,
   digestOperations,
   diffCatalogue,
@@ -114,8 +117,140 @@ test('INV-VERIFY-090 Known gap list is exactly the unclassified operations', () 
     .filter((op) => op.auth_class === 'unclassified')
     .map((op) => op.id)
     .sort();
-  assert.ok(unclassified.length > 0, 'expected the unclassified Edge Functions to be catalogued');
+  // Re-targeted (INV-VERIFY-367): the Known gap may now be empty, so the
+  // non-vacuity precondition is that every Edge Function entrypoint in source
+  // is catalogued, not that some of them are unclassified.
+  const fnRoot = join(DEFAULT_ROOT, 'supabase', 'functions');
+  const entrypoints = readdirSync(fnRoot, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith('_') && !e.name.startsWith('.'))
+    .map((e) => `edge:${e.name}`)
+    .sort();
+  const edgeOps = committed.operations.filter((op) => op.surface === 'edge-function').map((op) => op.id).sort();
+  assert.ok(entrypoints.length > 0, 'expected Edge Function entrypoints in source');
+  assert.deepEqual(edgeOps, entrypoints);
   assert.deepEqual(listed, unclassified);
+});
+
+// ---------------------------------------------------------------------------
+// INV-VERIFY-367: an Edge Function auth class is derived structurally (inert)
+// or from a declared deciding guard the generator proves is called.
+// ---------------------------------------------------------------------------
+
+const EDGE_DECL = (functions) =>
+  JSON.stringify({ schema: EDGE_AUTH_CLASSES_SCHEMA, functions });
+const GUARDED_FN = `import { serve } from "../_shared/release-contained-serve.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+serve(async (req) => {
+  const caller = await resolveCallerTenant(req);
+  if ("error" in caller) return new Response("no", { status: caller.status });
+  return new Response("ok");
+});
+`;
+const INERT_FN = `import { serve } from "../_shared/release-contained-serve.ts";
+import { corsHeaders } from "../_shared/cors.ts";
+serve((req) => new Response("gone", { status: 410, headers: corsHeaders(null) }));
+`;
+
+function edgeCatalogue(files) {
+  return buildCatalogue(enumerateOperations(fixtureRoot({ ...WIDGETS_FILES, ...files })));
+}
+
+test('INV-VERIFY-367 fixture: a declared deciding guard that is called classifies the function', () => {
+  const catalogue = edgeCatalogue({
+    'supabase/functions/guarded/index.ts': GUARDED_FN,
+    [EDGE_AUTH_CLASSES_RELATIVE_PATH]: EDGE_DECL({
+      guarded: { auth_class: 'supabase-session', deciding_guard: 'resolveCallerTenant' },
+    }),
+  });
+  const op = catalogue.operations.find((o) => o.id === 'edge:guarded');
+  assert.equal(op.auth_class, 'supabase-session');
+  assert.deepEqual(op.guards, ['resolveCallerTenant']);
+  assert.equal(catalogue.unclassified_count, 0);
+});
+
+test('INV-VERIFY-367 fixture: a declared guard that is never called fails generation', () => {
+  const uncalled = GUARDED_FN.replace('await resolveCallerTenant(req)', '{ userId: "x" }');
+  assert.throws(
+    () =>
+      edgeCatalogue({
+        'supabase/functions/guarded/index.ts': uncalled,
+        [EDGE_AUTH_CLASSES_RELATIVE_PATH]: EDGE_DECL({
+          guarded: { auth_class: 'supabase-session', deciding_guard: 'resolveCallerTenant' },
+        }),
+      }),
+    /supabase\/functions\/guarded\/index\.ts: declared deciding_guard resolveCallerTenant is never called/,
+  );
+});
+
+test('INV-VERIFY-367 fixture: an undeclared non-inert function stays unclassified', () => {
+  const catalogue = edgeCatalogue({ 'supabase/functions/guarded/index.ts': GUARDED_FN });
+  assert.equal(catalogue.operations.find((o) => o.id === 'edge:guarded').auth_class, 'unclassified');
+  assert.equal(catalogue.unclassified_count, 1);
+});
+
+test('INV-VERIFY-367 fixture: inert is derived only for an I/O-free entrypoint or a leading top-level throw', () => {
+  const catalogue = edgeCatalogue({
+    'supabase/functions/gone/index.ts': INERT_FN,
+    'supabase/functions/thrown/index.ts':
+      'import { serve } from "../_shared/release-contained-serve.ts";\nthrow new Error("disabled");\nserve(() => fetch("https://x"));\n',
+    'supabase/functions/env/index.ts': INERT_FN.replace('"gone"', 'Deno.env.get("K") ?? "gone"'),
+    'supabase/functions/fetcher/index.ts': INERT_FN.replace('new Response("gone"', 'await fetch("https://x") && new Response("gone"'),
+    'supabase/functions/dynimport/index.ts': INERT_FN.replace('new Response("gone"', '(await import("npm:x")) && new Response("gone"'),
+    'supabase/functions/extra/index.ts': `import { x } from "../_shared/supabase-client.ts";\n${INERT_FN}`,
+    'supabase/functions/lateThrow/index.ts':
+      'import { serve } from "../_shared/release-contained-serve.ts";\nserve(() => fetch("https://x"));\nthrow new Error("late");\n',
+  });
+  const cls = (name) => catalogue.operations.find((o) => o.id === `edge:${name}`).auth_class;
+  assert.equal(cls('gone'), 'inert');
+  assert.equal(cls('thrown'), 'inert');
+  for (const name of ['env', 'fetcher', 'dynimport', 'extra', 'lateThrow']) {
+    assert.equal(cls(name), 'unclassified', name);
+  }
+});
+
+test('INV-VERIFY-367 fixture: malformed, stale and shadowing declarations fail generation', () => {
+  const cases = [
+    [{ guarded: { auth_class: 'tenant-admin', deciding_guard: 'resolveCallerTenant' } }, /guarded: unknown auth_class "tenant-admin"/],
+    [{ guarded: { auth_class: 'none-declared', deciding_guard: 'resolveCallerTenant' } }, /guarded: deciding_guard must be null for none-declared/],
+    [{ guarded: { auth_class: 'supabase-session', deciding_guard: null } }, /guarded: deciding_guard must be an identifier/],
+    [{ ghost: { auth_class: 'none-declared', deciding_guard: null } }, /declares missing Edge Functions: ghost/],
+    [{ gone: { auth_class: 'none-declared', deciding_guard: null } }, /gone: inert entrypoint must not be declared/],
+  ];
+  for (const [functions, expected] of cases) {
+    assert.throws(
+      () =>
+        edgeCatalogue({
+          'supabase/functions/guarded/index.ts': GUARDED_FN,
+          'supabase/functions/gone/index.ts': INERT_FN,
+          [EDGE_AUTH_CLASSES_RELATIVE_PATH]: EDGE_DECL(functions),
+        }),
+      expected,
+    );
+  }
+  assert.throws(
+    () => edgeCatalogue({ [EDGE_AUTH_CLASSES_RELATIVE_PATH]: JSON.stringify({ schema: 'other', functions: {} }) }),
+    /schema must be brightpath\.edge-function-auth-classes\.v1/,
+  );
+});
+
+test('INV-VERIFY-367 live: every Edge Function has a closed-vocabulary class and declared ones name their called guard', () => {
+  const committed = JSON.parse(readFileSync(CATALOGUE, 'utf8'));
+  const declarations = JSON.parse(readFileSync(join(DEFAULT_ROOT, EDGE_AUTH_CLASSES_RELATIVE_PATH), 'utf8'));
+  const allowed = new Set([...EDGE_DECLARED_AUTH_CLASSES, 'inert']);
+  const edgeOps = committed.operations.filter((op) => op.surface === 'edge-function');
+  assert.ok(edgeOps.length > 0);
+  for (const op of edgeOps) {
+    const name = op.id.slice('edge:'.length);
+    assert.ok(allowed.has(op.auth_class), `${op.id}: ${op.auth_class}`);
+    const declared = declarations.functions[name];
+    if (op.auth_class === 'inert') {
+      assert.equal(declared, undefined, op.id);
+      assert.deepEqual(op.guards, []);
+    } else {
+      assert.equal(declared.auth_class, op.auth_class, op.id);
+      assert.deepEqual(op.guards, declared.deciding_guard === null ? [] : [declared.deciding_guard], op.id);
+    }
+  }
 });
 
 test('generator output is byte-identical across two runs', () => {

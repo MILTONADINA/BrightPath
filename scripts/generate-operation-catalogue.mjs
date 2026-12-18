@@ -13,8 +13,12 @@
 //     resolve to an enumerated backend route, otherwise generation fails.
 //
 // Auth classes are the statically declared guard names only (no runtime authz
-// evaluation). Edge Functions have no declared auth class in the repo and are
-// emitted as 'unclassified' rather than guessed.
+// evaluation). An Edge Function's auth class (INV-VERIFY-367) is either
+// derived structurally ('inert': the entrypoint can reach no data, secret or
+// provider) or read from scripts/edge-function-auth-classes.json, whose
+// deciding_guard must be called in the entrypoint; anything else is emitted as
+// 'unclassified' rather than guessed. An auth class is the authentication
+// class only: it asserts nothing about authorization or tenant/school scope.
 //
 // Any construct the scanner cannot read statically (non-literal route/prefix
 // argument, duplicate operation id, function directory without index.ts,
@@ -379,7 +383,115 @@ function scanBackendRoutes(root, ts) {
   return { ops, controllers };
 }
 
-function scanEdgeFunctions(root) {
+export const EDGE_AUTH_CLASSES_RELATIVE_PATH = 'scripts/edge-function-auth-classes.json';
+export const EDGE_AUTH_CLASSES_SCHEMA = 'brightpath.edge-function-auth-classes.v1';
+// Closed vocabulary for a declared Edge Function authentication class.
+export const EDGE_DECLARED_AUTH_CLASSES = Object.freeze([
+  'supabase-session',
+  'service-role-bearer',
+  'supabase-session-or-service-role-bearer',
+  'cron-secret',
+  'hmac-shared-secret',
+  'provider-callback',
+  'webauthn-assertion',
+  'none-declared',
+]);
+// An inert entrypoint may import only these modules (and nothing else).
+const INERT_IMPORTS = new Set([
+  '../_shared/release-contained-serve.ts',
+  '../_shared/cors.ts',
+  '../_shared/retired-edge.ts',
+]);
+const INERT_FORBIDDEN_IDENTIFIERS = new Set(['Deno', 'fetch', 'createClient', 'eval', 'Function']);
+
+function loadEdgeAuthDeclarations(root) {
+  const path = join(root, EDGE_AUTH_CLASSES_RELATIVE_PATH);
+  // Absent declarations classify nothing: every non-inert function stays
+  // 'unclassified' (fail closed toward the honest answer).
+  if (!existsSync(path)) return new Map();
+  const doc = JSON.parse(readFileSync(path, 'utf8'));
+  if (doc.schema !== EDGE_AUTH_CLASSES_SCHEMA || !doc.functions || typeof doc.functions !== 'object') {
+    throw new Error(`${EDGE_AUTH_CLASSES_RELATIVE_PATH}: schema must be ${EDGE_AUTH_CLASSES_SCHEMA} with a functions object`);
+  }
+  const out = new Map();
+  for (const [name, entry] of Object.entries(doc.functions)) {
+    const cls = entry?.auth_class;
+    const guard = entry?.deciding_guard;
+    if (!EDGE_DECLARED_AUTH_CLASSES.includes(cls)) {
+      throw new Error(`${EDGE_AUTH_CLASSES_RELATIVE_PATH}: ${name}: unknown auth_class ${JSON.stringify(cls)}`);
+    }
+    if (cls === 'none-declared' ? guard !== null : typeof guard !== 'string' || !/^[A-Za-z_$][\w$]*$/.test(guard)) {
+      throw new Error(
+        `${EDGE_AUTH_CLASSES_RELATIVE_PATH}: ${name}: deciding_guard must be ${cls === 'none-declared' ? 'null for none-declared' : 'an identifier'}`,
+      );
+    }
+    out.set(name, { auth_class: cls, deciding_guard: guard });
+  }
+  return out;
+}
+
+// True when the module's evaluation can reach no data, secret or provider:
+// either an unconditional top-level throw precedes every non-import statement,
+// or it imports release-contained-serve plus only the CORS/retired helpers and
+// names none of the I/O identifiers.
+function isInertEntrypoint(ts, sf) {
+  const body = sf.statements.filter((st) => !ts.isImportDeclaration(st));
+  if (body.length > 0 && ts.isThrowStatement(body[0])) return true;
+  const specifiers = sf.statements
+    .filter((st) => ts.isImportDeclaration(st) && ts.isStringLiteral(st.moduleSpecifier))
+    .map((st) => st.moduleSpecifier.text);
+  if (!specifiers.includes('../_shared/release-contained-serve.ts')) return false;
+  if (!specifiers.every((spec) => INERT_IMPORTS.has(spec))) return false;
+  let io = false;
+  const visit = (node) => {
+    if (io) return;
+    if (ts.isIdentifier(node) && INERT_FORBIDDEN_IDENTIFIERS.has(node.text)) io = true;
+    else if (node.kind === ts.SyntaxKind.ImportKeyword) io = true; // dynamic import()
+    else ts.forEachChild(node, visit);
+  };
+  ts.forEachChild(sf, visit);
+  return !io;
+}
+
+function callsGuard(ts, sf, guard) {
+  let found = false;
+  const visit = (node) => {
+    if (found) return;
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      if (
+        (ts.isIdentifier(callee) && callee.text === guard) ||
+        (ts.isPropertyAccessExpression(callee) && callee.name.text === guard)
+      ) {
+        found = true;
+        return;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return found;
+}
+
+function edgeAuthFor(ts, name, indexPath, declarations) {
+  const rel = `supabase/functions/${name}/index.ts`;
+  const sf = ts.createSourceFile(indexPath, readFileSync(indexPath, 'utf8'), ts.ScriptTarget.Latest, true);
+  const declared = declarations.get(name);
+  if (isInertEntrypoint(ts, sf)) {
+    if (declared) {
+      throw new Error(`${EDGE_AUTH_CLASSES_RELATIVE_PATH}: ${name}: inert entrypoint must not be declared`);
+    }
+    return { auth_class: 'inert', guards: [] };
+  }
+  if (!declared) return { auth_class: 'unclassified', guards: [] };
+  if (declared.deciding_guard === null) return { auth_class: declared.auth_class, guards: [] };
+  if (!callsGuard(ts, sf, declared.deciding_guard)) {
+    throw new Error(`${rel}: declared deciding_guard ${declared.deciding_guard} is never called`);
+  }
+  return { auth_class: declared.auth_class, guards: [declared.deciding_guard] };
+}
+
+function scanEdgeFunctions(root, ts) {
   const fnRoot = join(root, 'supabase', 'functions');
   // INV-VERIFY-010: an absent edge-function tree used to answer [], so the
   // catalogue was regenerated (and drift-checked) without those operations
@@ -387,6 +499,7 @@ function scanEdgeFunctions(root) {
   if (!existsSync(fnRoot)) {
     throw new Error(`INV-VERIFY-010: required evidence tree is missing: ${fnRoot}`);
   }
+  const declarations = loadEdgeAuthDeclarations(root);
   const ops = [];
   for (const entry of readdirSync(fnRoot, { withFileTypes: true }).sort((a, b) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
@@ -399,17 +512,23 @@ function scanEdgeFunctions(root) {
     if (!existsSync(index) || !statSync(index).isFile()) {
       throw new Error(`supabase/functions/${entry.name}: directory has no index.ts entrypoint`);
     }
+    const auth = edgeAuthFor(ts, entry.name, index, declarations);
     ops.push({
       id: `edge:${entry.name}`,
       surface: 'edge-function',
       method: 'ANY',
       path: `/functions/v1/${entry.name}`,
       owning_module: `supabase/functions/${entry.name}`,
-      auth_class: 'unclassified',
-      guards: [],
+      auth_class: auth.auth_class,
+      guards: auth.guards,
       public_marker: false,
       source: `supabase/functions/${entry.name}/index.ts`,
     });
+  }
+  const scanned = new Set(ops.map((op) => op.id.slice('edge:'.length)));
+  const stale = [...declarations.keys()].filter((name) => !scanned.has(name));
+  if (stale.length > 0) {
+    throw new Error(`${EDGE_AUTH_CLASSES_RELATIVE_PATH}: declares missing Edge Functions: ${stale.join(', ')}`);
   }
   return ops;
 }
@@ -518,7 +637,7 @@ export function enumerateOperations(root = DEFAULT_ROOT) {
   for (const op of routes) delete op.controller;
   const ops = [
     ...deployable,
-    ...scanEdgeFunctions(root),
+    ...scanEdgeFunctions(root, ts),
     ...scanScheduledJobs(root, deployable),
     ...scanControlPlaneOperations(root, ts),
   ];

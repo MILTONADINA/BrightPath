@@ -445,7 +445,7 @@ echo "     index exist as a new, ordered migration (assessment-soft-delete-migra
 node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
 [ $? -ne 0 ] && fail=1
 echo "     ADR-007: every backend route, Edge entrypoint and scheduled job is in backend/operation-catalogue.json."
-node_test_floor 'operation catalogue completeness' scripts/operation-catalogue.test.mjs 13
+node_test_floor 'operation catalogue completeness' scripts/operation-catalogue.test.mjs 29
 [ $? -ne 0 ] && fail=1
 echo "     INV-VERIFY-090 (feature 39 FR-008/FR-012): every typed release-catalogue entry binds"
 echo "     exactly one catalogued backend route, once, with one meaning; every boot route kind"

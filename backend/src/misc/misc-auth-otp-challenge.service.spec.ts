@@ -250,7 +250,7 @@ describe('MiscAuthOtpChallengeService', () => {
         data: { verified: true, updated_at: expect.any(Date) },
       });
       expect(prisma.__tx.public_users.updateMany).toHaveBeenCalledWith({
-        where: { id: USER },
+        where: { id: USER, tenant_id: TENANT },
         data: expect.objectContaining({ phone: PHONE }),
       });
       expect(prisma.__tx.user_phone_verifications.create).toHaveBeenCalledWith({

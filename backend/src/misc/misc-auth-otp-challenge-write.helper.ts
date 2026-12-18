@@ -64,7 +64,7 @@ export function consumePhoneOtpChallenge(
     });
     if (consumed.count !== 1) return false;
     await tx.public_users.updateMany({
-      where: { id: userId },
+      where: { id: userId, tenant_id: tenantId },
       data: { phone_verified_at: now, phone, updated_at: now },
     });
     await tx.user_phone_verifications.create({

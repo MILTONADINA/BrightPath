@@ -216,7 +216,7 @@ describe('PlatformSettingsJsonService', () => {
       });
 
       expect(transactionSystemUpdate).toHaveBeenCalledWith({
-        where: { id: 'global-row' },
+        where: { id: 'global-row', tenant_id: null },
         data: expect.objectContaining({
           value: [
             { id: 'existing-a', value: 1 },

@@ -375,7 +375,7 @@ describe('NotificationService', () => {
       // push channel never delivers and reconcile records 'failed' (NOT a false
       // 'sent'). The in-app row above is durably persisted regardless.
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'notif-1' },
+        where: { id: 'notif-1', tenant_id: 't1' },
         data: expect.objectContaining({
           status: 'failed',
           sent_at: null,

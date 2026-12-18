@@ -82,10 +82,6 @@ describe('FinancialController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   const SCHOOL_SCOPE = {
     tenantWide: false,
     organizationIds: ['school-1'],

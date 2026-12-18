@@ -248,7 +248,7 @@ void main() {
   );
 
   test(
-    '$_reqSend FR-011 NOT_PROVEN (crash before send, authorization change and effect-graph paths unproven; two dependency-hold mutations survive): dispatch is keyed by the stable intent_id under its '
+    '$_reqSend FR-011 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, the harness fakes it; crash before send, authorization change, partial effect graph and dependency-hold paths are in feature57_fr011_dispatch_paths_test.dart): dispatch is keyed by the stable intent_id under its '
     'bound idempotency key in dependency order and never creates a second '
     'intent',
     () async {

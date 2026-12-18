@@ -8888,7 +8888,8 @@ their tests), except byte-for-byte vendored third-party bundles under
 CommonJS globals only for `.cjs`) and `eqeqeq` (nullish `== null` excepted),
 and `pnpm exec eslint scripts deploy --max-warnings=0` MUST exit 0. It MUST NOT
 lint or alter the backend, portal, marketing or package configurations. A rule
-MUST NOT be silenced by an inline directive (unused directives are errors);
+MUST NOT be silenced by an inline directive (`noInlineConfig`: an inline
+`eslint-disable` or `global` comment has no effect and is itself reported);
 narrowing a rule requires a written reason in the config.
 
 **Falsified by:** a script under `scripts/` or `deploy/` with an undefined
@@ -8911,7 +8912,8 @@ ceiling but never read.
 **Enforced by:** gate `[15c]`, `eslint.config.mjs`, and
 `scripts/lint-node-scripts-gate.test.mjs` (the exact gate command against a
 scratch copy of the root config: a clean script passes, a planted undefined
-name and ES-module `require`/`__dirname` fail, files outside `scripts/` and
+name, ES-module `require`/`__dirname` and an inline `eslint-disable` over an
+undefined name fail, files outside `scripts/` and
 `deploy/` are not linted, and the gate step fails closed).
 
 ## INV-SEC — secrets, headers, guards

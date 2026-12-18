@@ -998,7 +998,7 @@ echo "     [15c] Repository Node scripts lint (root eslint.config.mjs over scrip
 # The gate checkers, generators and deployment drivers are code too; before this
 # step nothing linted them, so an undefined name in a rarely-taken branch of a
 # gate stayed a latent ReferenceError. Prove the step's own failure mode first.
-node_test_floor 'scripts lint gate fails on a planted undefined name' scripts/lint-node-scripts-gate.test.mjs 4
+node_test_floor 'scripts lint gate fails on a planted undefined name' scripts/lint-node-scripts-gate.test.mjs 5
 [ $? -ne 0 ] && fail=1
 node_test_floor 'count-tables.js runs as an ES module (first no-undef the scripts lint found)' scripts/count-tables.test.mjs 1
 [ $? -ne 0 ] && fail=1

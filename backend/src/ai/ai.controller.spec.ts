@@ -12,11 +12,16 @@ import { ForbiddenException } from '@nestjs/common';
 
 describe('AiController', () => {
   let controller: AiController;
+  const aiServiceMock = {
+    getSettings: jest.fn().mockResolvedValue({ enabled: true }),
+    ensureSettings: jest.fn().mockResolvedValue({ enabled: true }),
+    updateSettings: jest.fn().mockResolvedValue(undefined),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AiController],
-      providers: [{ provide: AiService, useValue: {} }],
+      providers: [{ provide: AiService, useValue: aiServiceMock }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -189,6 +194,7 @@ describe('AiController', () => {
         Reflect.apply(controller.getSettings, controller, [
           {
             user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            organizationScope: { tenantWide: true, organizationIds: [] },
           },
         ]),
       ForbiddenException,
@@ -208,6 +214,7 @@ describe('AiController', () => {
         Reflect.apply(controller.ensureSettings, controller, [
           {
             user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            organizationScope: { tenantWide: true, organizationIds: [] },
           },
         ]),
       ForbiddenException,
@@ -226,13 +233,18 @@ describe('AiController', () => {
       () =>
         Reflect.apply(controller.updateSettings, controller, [
           {},
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } },
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          },
         ]),
       ForbiddenException,
     );
   });
 
-  const serviceMockBags = (): Record<string, object> => ({});
+  const serviceMockBags = (): Record<string, object> => ({
+    aiService: aiServiceMock,
+  });
   const mocksIn = (
     value: object,
     path: string,

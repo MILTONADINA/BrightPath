@@ -1,7 +1,7 @@
 /**
  * FR-004 / US-05.4 / FR-011: the portal's only MFA surface.
  *
- * Provider-owned TOTP through the NestJS BFF (`/api/v1/auth/mfa/*`); no
+ * Provider-owned TOTP through the NestJS BFF (`/api/v1/auth/web-session/mfa/*`); no
  * BrightPath seed, verifier or backup codes, no direct provider SDK call, no SMS or
  * email option. The MFA population sets up two authenticators so losing one
  * never silently downgrades assurance; the lost-device path is the second

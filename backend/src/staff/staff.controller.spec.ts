@@ -379,7 +379,11 @@ describe('StaffController', () => {
     it('assignSubject with null tenant_id', async () => {
       await expectRefusal(
         roots(),
-        () => assignmentsController.assignSubject(fixture({}), noTenant()),
+        () =>
+          assignmentsController.assignSubject(
+            fixture({}),
+            fixture({ user: { sub: 'user-1' } }),
+          ),
         ForbiddenException,
         TENANT,
       );
@@ -388,7 +392,11 @@ describe('StaffController', () => {
     it('removeSubjectAssignment with null tenant_id', async () => {
       await expectRefusal(
         roots(),
-        () => assignmentsController.removeAssignment('a1', noTenant()),
+        () =>
+          assignmentsController.removeAssignment(
+            'a1',
+            fixture({ user: { sub: 'user-1' } }),
+          ),
         ForbiddenException,
         TENANT,
       );
@@ -397,7 +405,11 @@ describe('StaffController', () => {
     it('getAssignments with null tenant_id', async () => {
       await expectRefusal(
         roots(),
-        () => assignmentsController.getAssignments('s1', noTenant()),
+        () =>
+          assignmentsController.getAssignments(
+            's1',
+            fixture({ user: { sub: 'user-1' } }),
+          ),
         ForbiddenException,
         TENANT,
       );

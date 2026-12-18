@@ -47,6 +47,7 @@ export class DisciplinaryStatsService {
       await Promise.all([
         this.prisma.behavior_incidents.findMany({
           where: incidentWhere,
+          omit: { witnesses: true }, // FR-005: the witness partition is not a summary field
           orderBy: { incident_date: 'desc' },
           take: 10,
         }),
@@ -161,6 +162,7 @@ export class DisciplinaryStatsService {
       }),
       this.prisma.behavior_incidents.findMany({
         where: leaf,
+        omit: { witnesses: true }, // FR-005: the witness partition is not a stats field
         include: {
           students: {
             select: {

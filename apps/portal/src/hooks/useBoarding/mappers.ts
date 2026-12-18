@@ -58,7 +58,9 @@ export function mapDormitoryRoom(row: Record<string, unknown>): DormitoryRoom {
 /**
  * Backend `exeat_requests` row → portal `ExeatRequest`.
  * Verified columns are `leave_start` / `leave_end` (the page reads
- * `departure_date` / `expected_return_date`).
+ * `departure_date` / `expected_return_date`). Those are the PLANNED leave
+ * window; the observed transitions are `sign_out_time` / `sign_in_time`, null
+ * until a departure / return is recorded (BP-BOARDING-CUSTODY-001).
  */
 export function mapExeatRequest(row: Record<string, unknown>): ExeatRequest {
   return {
@@ -67,5 +69,7 @@ export function mapExeatRequest(row: Record<string, unknown>): ExeatRequest {
       (row.departure_date as string) ?? (row.leave_start as string) ?? '',
     expected_return_date:
       (row.expected_return_date as string) ?? (row.leave_end as string) ?? '',
+    sign_out_time: (row.sign_out_time as string | null | undefined) ?? null,
+    sign_in_time: (row.sign_in_time as string | null | undefined) ?? null,
   } as ExeatRequest;
 }

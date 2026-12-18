@@ -132,7 +132,9 @@ test('smoke handoff refuses without the CA or provisioning result, and a FAIL or
     provisioned: { tenant_id: 't', organization_ids: ['s'] }, session: { email: 'a@example.test', password: 'test-password-2' }, out: () => {} };
   const never = () => assert.fail('no spawn before inputs are complete');
   for (const missing of [{ caFile: undefined }, { caFile: '' }, { provisioned: { organization_ids: ['s'] } },
-    { provisioned: { tenant_id: 't', organization_ids: [] } }, { session: { email: 'a@example.test' } }])
+    { provisioned: { tenant_id: 't', organization_ids: [] } }, { session: { email: 'a@example.test' } },
+    // A short credential would make the private-value filter erase legitimate evidence lines.
+    { session: { email: 'a@example.test', password: 'p' } }, { session: { email: 'a@b', password: 'test-password-2' } }])
     assert.throws(() => runFirstSchoolSmoke({ ...base, ...missing, spawn: never }), /FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED/);
   // No variant observed: none is supplied or invented.
   let argv;

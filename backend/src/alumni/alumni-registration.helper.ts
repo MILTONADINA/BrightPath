@@ -59,13 +59,21 @@ export async function registerForEventTx(
 ) {
   const { alumniId, eventId, tenantId, maxAttendees } = args;
   const existing = await tx.alumni_event_registrations.findFirst({
-    where: { alumni_id: alumniId, event_id: eventId },
+    where: {
+      alumni_id: alumniId,
+      event_id: eventId,
+      alumni_events: { tenant_id: tenantId },
+    },
     select: { id: true, attendance_status: true },
   });
   const reactivating = !existing || existing.attendance_status === 'cancelled';
   if (maxAttendees != null && reactivating) {
     const active = await tx.alumni_event_registrations.count({
-      where: { event_id: eventId, attendance_status: { not: 'cancelled' } },
+      where: {
+        event_id: eventId,
+        alumni_events: { tenant_id: tenantId },
+        attendance_status: { not: 'cancelled' },
+      },
     });
     if (active >= maxAttendees) {
       throw alumniEventCapacityConflict();
@@ -76,7 +84,7 @@ export async function registerForEventTx(
       throw new BadRequestException('Already registered for this event');
     }
     return tx.alumni_event_registrations.update({
-      where: { id: existing.id },
+      where: { id: existing.id, alumni_events: { tenant_id: tenantId } },
       data: { attendance_status: 'registered' },
       select: ALUMNI_EVENT_REGISTRATION_LIVE_SELECT,
     });

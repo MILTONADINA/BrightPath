@@ -88,7 +88,7 @@ export class SubjectsWithdrawController {
       throw new NotFoundException('Course enrollment not found');
     }
     return this.prisma.student_course_enrollments.update({
-      where: { id: enrollmentId },
+      where: { id: enrollmentId, tenant_id: tenantId },
       data: { status: 'withdrawn', updated_at: new Date() },
     });
   }

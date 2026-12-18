@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { OPERATION_FLOOR, generate } from './shared-ts-projection.mjs';
+import { OPERATION_FLOOR, generate, strayEntries } from './shared-ts-projection.mjs';
 
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), 'shared-ts-projection.mjs');
 
@@ -37,6 +37,23 @@ function scratch(doc) {
   mkdirSync(join(dir, 'generated'));
   return { spec, out: join(dir, 'generated', 'operations.ts') };
 }
+
+test('strayEntries fails closed on a missing directory and inventories existing entries', () => {
+  const { spec, out } = scratch(fixture());
+  rmSync(dirname(out), { recursive: true });
+  assert.throws(() => strayEntries(out), {
+    message: `generated directory does not exist: ${dirname(out)}`,
+  });
+  const args = ['--spec', spec, '--out', out, '--min-operations', '2'];
+  const missing = run(['--check', ...args]);
+  assert.notEqual(missing.status, 0);
+  assert.ok(missing.stderr.includes(`generated directory does not exist: ${dirname(out)}`));
+  assert.equal(run(['--write', ...args]).status, 0);
+  assert.deepEqual(strayEntries(out), []);
+  assert.equal(run(['--check', ...args]).status, 0);
+  writeFileSync(join(dirname(out), 'stray.ts'), '// stray fixture\n');
+  assert.deepEqual(strayEntries(out), ['stray.ts']);
+});
 
 test('generation is byte-deterministic and sorted by operationId', () => {
   const first = generate(fixture());

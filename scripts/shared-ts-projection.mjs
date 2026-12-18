@@ -130,7 +130,7 @@ function blocks(text) {
  */
 export function strayEntries(outPath) {
   const dir = dirname(outPath);
-  if (!existsSync(dir)) return [];
+  if (!existsSync(dir)) throw new Error(`generated directory does not exist: ${dir}`);
   const own = basename(outPath);
   return readdirSync(dir)
     .filter((name) => name !== own)

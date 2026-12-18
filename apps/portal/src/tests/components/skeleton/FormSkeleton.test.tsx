@@ -38,11 +38,6 @@ const wrap = (ui: React.ReactElement) =>
   );
 
 describe('FormSkeleton (skeleton/FormSkeleton)', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<FormSkeleton />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders a card wrapper', () => {
     wrap(<FormSkeleton />);
     expect(screen.getByTestId('card')).toBeTruthy();

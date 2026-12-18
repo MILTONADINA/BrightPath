@@ -72,11 +72,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AppSidebar', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AppSidebar />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders desktop sidebar on non-mobile', () => {
     wrap(<AppSidebar />);
     expect(screen.getByRole('complementary')).toBeDefined();

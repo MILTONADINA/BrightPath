@@ -128,11 +128,6 @@ const settle = async (result: RenderResult) => {
 };
 
 describe('SetupChecklist', () => {
-  it('renders SetupChecklist without crashing', () => {
-    const { container } = wrap(<SetupChecklist />);
-    expect(container).toBeTruthy();
-  });
-
   it('navigates only to real, non-404 portal routes', () => {
     navigateMock.mockClear();
     const { getByText } = wrap(<SetupChecklist />);

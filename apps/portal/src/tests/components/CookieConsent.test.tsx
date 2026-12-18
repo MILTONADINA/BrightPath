@@ -1,28 +1,38 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
+import { beforeEach, describe, it, expect } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { CookieConsent } from '@/components/CookieConsent';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const stored = () => JSON.parse(localStorage.getItem('cookie-consent') ?? 'null') as Record<string, boolean> | null;
 
 describe('CookieConsent', () => {
-  it('renders CookieConsent without crashing', () => {
-    const { container } = wrap(<CookieConsent />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('shows the consent choices when no decision is stored', () => {
+    render(<CookieConsent />);
+    expect(screen.getByRole('button', { name: 'Accept All' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reject Optional' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Customize' })).toBeInTheDocument();
+  });
+
+  it('Accept All stores every category as granted and hides the banner', () => {
+    render(<CookieConsent />);
+    fireEvent.click(screen.getByRole('button', { name: 'Accept All' }));
+    expect(stored()).toEqual({ essential: true, analytics: true, performance: true });
+    expect(screen.queryByRole('button', { name: 'Accept All' })).toBeNull();
+  });
+
+  it('Reject Optional stores only essential cookies as granted', () => {
+    render(<CookieConsent />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reject Optional' }));
+    expect(stored()).toEqual({ essential: true, analytics: false, performance: false });
+    expect(screen.queryByRole('button', { name: 'Reject Optional' })).toBeNull();
+  });
+
+  it('does not ask again once a decision is stored', () => {
+    localStorage.setItem('cookie-consent', JSON.stringify({ essential: true, analytics: false, performance: false }));
+    const { container } = render(<CookieConsent />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

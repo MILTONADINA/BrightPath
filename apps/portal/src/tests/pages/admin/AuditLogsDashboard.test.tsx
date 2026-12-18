@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const audit = vi.hoisted(() => ({ state: { logs: [] as unknown[], isLoading: false, error: null as Error | null } }));
 vi.mock('@/hooks/useAuditLogs', () => ({
-  useAuditLogs: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAuditLogs: () => audit.state
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -54,8 +55,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AuditLogsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AuditLogsDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    Object.assign(audit.state, { logs: [], isLoading: false, error: null });
+  });
+
+  it('shows the Audit Logs header and the empty state when no logs are returned', () => {
+    wrap(<AuditLogsDashboard />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Audit Logs');
+    expect(screen.getByText('No audit logs')).toBeInTheDocument();
+  });
+
+  it('shows the load-failure state instead of an empty log when the read fails', () => {
+    audit.state.error = new Error('forbidden');
+    wrap(<AuditLogsDashboard />);
+    expect(screen.getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(screen.queryByText('No audit logs')).toBeNull();
   });
 });

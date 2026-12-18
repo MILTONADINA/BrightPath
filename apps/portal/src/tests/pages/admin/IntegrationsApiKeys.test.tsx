@@ -40,11 +40,13 @@ const diagnosticProps = {
 };
 
 describe('IntegrationsApiKeys — ApiKeysCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('says no production or test record is stored when the key list is empty', () => {
+    const { getByText, queryByTestId } = wrap(
       <ApiKeysCard {...diagnosticProps} apiKeys={[]} isLoading={false} />
     );
-    expect(container).toBeTruthy();
+    expect(getByText('No stored production record')).toBeInTheDocument();
+    expect(getByText('No stored test record')).toBeInTheDocument();
+    expect(queryByTestId('loadingspinner')).toBeNull();
   });
 
   it('shows loading spinner when loading', () => {

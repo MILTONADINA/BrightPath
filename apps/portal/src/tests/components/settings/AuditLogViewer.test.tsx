@@ -112,11 +112,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AuditLogViewer (settings)', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AuditLogViewer />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Audit Log title', () => {
     wrap(<AuditLogViewer />);
     expect(screen.getByText('Audit Log')).toBeTruthy();

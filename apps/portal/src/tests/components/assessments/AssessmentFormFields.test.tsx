@@ -77,11 +77,6 @@ const renderFields = (
   );
 
 describe('AssessmentFormFields', () => {
-  it('renders without crashing', () => {
-    const { container } = renderFields();
-    expect(container).toBeTruthy();
-  });
-
   // Root-cause regression guard: the primary fields (name, type, class, course)
   // were previously dropped from the extracted component, leaving the create
   // form un-submittable (required zod fields with no inputs).
@@ -139,13 +134,16 @@ describe('AssessmentFormFields', () => {
     expect(getByText('Term 2')).toBeTruthy();
   });
 
-  it('renders with undefined option lists gracefully', () => {
-    const { container } = renderFields({
-      classes: undefined,
-      courses: undefined,
-      terms: undefined,
-    });
-    expect(container).toBeTruthy();
+  it('renders labels but no class/course/term options when the option lists are undefined', () => {
+    const { getByText, queryByText } = wrap(
+      <AssessmentFormFields form={mockForm} classes={undefined} courses={undefined} terms={undefined} />,
+    );
+    expect(getByText('Class')).toBeInTheDocument();
+    expect(getByText('Course')).toBeInTheDocument();
+    expect(queryByText('Grade 7A')).toBeNull();
+    expect(queryByText('Mathematics')).toBeNull();
+    expect(queryByText('Term 1')).toBeNull();
+    expect(getByText('Exam')).toBeInTheDocument();
   });
 
   it('renders date input field', () => {

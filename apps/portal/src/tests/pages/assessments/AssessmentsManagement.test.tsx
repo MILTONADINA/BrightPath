@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -28,12 +28,17 @@ vi.mock('@/components/ui/tabs', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ placeholder, value, onChange }: React.InputHTMLAttributes<HTMLInputElement>) => <input placeholder={placeholder} value={value} onChange={onChange} />
 }));
 
-vi.mock('@/components/assessments/AssessmentsTable', () => ({ AssessmentsTable: () => <div data-testid="assessmentstable" /> }));
+const quiz = vi.hoisted(() => ({ list: { available: false } }));
+vi.mock('@/components/assessments/lms-quiz/useLmsQuizList', () => ({ useLmsQuizList: () => quiz.list }));
+vi.mock('@/components/assessments/lms-quiz/QuizAuthoringPanel', () => ({ default: () => <div data-testid="quizauthoring" /> }));
+vi.mock('@/components/assessments/lms-quiz/LmsQuizSection', () => ({ default: () => <div data-testid="lmsquizsection" /> }));
 
-vi.mock('@/components/assessments/GradesTable', () => ({ default: ({ children, ...props }: any) => <div data-testid="gradestable" {...props}>{children}</div> }));
+vi.mock('@/components/assessments/AssessmentsTable', () => ({ AssessmentsTable: ({ searchQuery }: { searchQuery: string }) => <div data-testid="assessmentstable" data-query={searchQuery} /> }));
+
+vi.mock('@/components/assessments/GradesTable', () => ({ default: ({ searchQuery }: { searchQuery: string }) => <div data-testid="gradestable" data-query={searchQuery} /> }));
 
 vi.mock('@/components/assessments/CreateAssessmentDialog', () => ({ default: ({ children, ...props }: any) => <div data-testid="createassessmentdialog" {...props}>{children}</div> }));
 
@@ -47,8 +52,26 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AssessmentsManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssessmentsManagement />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    quiz.list.available = false;
+  });
+
+  it('shows the heading with Assessments and Grades tabs and no Quizzes tab when quizzes are unavailable', () => {
+    wrap(<AssessmentsManagement />);
+    expect(screen.getByRole('heading', { name: 'Assessments & Grading' })).toBeInTheDocument();
+    expect(screen.getAllByTestId('tabstrigger').map((t) => t.textContent)).toEqual(['Assessments', 'Grades']);
+  });
+
+  it('adds the Quizzes tab when the quiz list is available', () => {
+    quiz.list.available = true;
+    wrap(<AssessmentsManagement />);
+    expect(screen.getAllByTestId('tabstrigger').map((t) => t.textContent)).toEqual(['Assessments', 'Grades', 'Quizzes']);
+  });
+
+  it('passes the typed search query to both the assessments and grades tables', () => {
+    wrap(<AssessmentsManagement />);
+    fireEvent.change(screen.getByPlaceholderText('Search by name, class, or subject...'), { target: { value: 'Maths' } });
+    expect(screen.getByTestId('assessmentstable')).toHaveAttribute('data-query', 'Maths');
+    expect(screen.getByTestId('gradestable')).toHaveAttribute('data-query', 'Maths');
   });
 });

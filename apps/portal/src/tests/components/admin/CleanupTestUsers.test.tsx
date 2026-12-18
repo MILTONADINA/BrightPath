@@ -46,11 +46,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CleanupTestUsers', () => {
-  it('renders CleanupTestUsers without crashing', () => {
-    const { container } = wrap(<CleanupTestUsers />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows the disabled-in-this-build notice on a 404 instead of a failure toast', async () => {
     toast.mockClear();
     vi.mocked(backendApi.delete).mockRejectedValueOnce(httpError(404));

@@ -83,3 +83,20 @@ test('a passing mention of a banner word is not a declaration and does not exclu
   assert.equal(ok.status, 0, ok.stdout);
   assert.equal(lastLine(ok.stdout), 'G1.5 unmarked stale examples: 0');
 });
+
+test('a G1.5 marker in the first 15 lines is not a file banner: its reach stays 15 lines', (t) => {
+  const fees = "const { data } = await supabase.from('fees').select('*');";
+  const early = ['# Guide', '', MARK, '', STALE, ...lines(41), fees, ''].join('\n');
+  const out = run(docsTree(t, { 'docs/guides/early.md': early }));
+  assert.equal(out.status, 1, out.stdout);
+  assert.match(out.stdout, /^docs\/guides\/early\.md:47: /m);
+  assert.equal(lastLine(out.stdout), 'G1.5 unmarked stale examples: 1');
+});
+
+test('a blockquote that merely starts with a banner word is not a declaration', (t) => {
+  const prose = ['# Records', '', '> Archived records live in cold storage.', ...lines(20), STALE, ''].join('\n');
+  const out = run(docsTree(t, { 'docs/runbooks/records.md': prose }));
+  assert.equal(out.status, 1, out.stdout);
+  assert.match(out.stdout, /^docs\/runbooks\/records\.md:24: /m);
+  assert.equal(lastLine(out.stdout), 'G1.5 unmarked stale examples: 1');
+});

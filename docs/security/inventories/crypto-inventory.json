@@ -286,7 +286,7 @@
     {
       "rule": "non-constant-time-compare",
       "file": "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx",
-      "line": 111,
+      "line": 110,
       "code": "if (password !== confirmPassword) errors.confirmPassword = \"Passwords don't match\";",
       "disposition": "accepted",
       "review": "compares the two password fields the user typed in one browser form (new versus confirm) before submit; no stored secret is compared and the server never relies on this check"

@@ -70935,7 +70935,7 @@
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
@@ -70958,7 +70958,7 @@
       "expression": "webSessionRequest<T>({",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
@@ -70980,7 +70980,7 @@
       "expression": "webSessionRequest<T>({",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
@@ -71002,7 +71002,7 @@
       "expression": "webSessionRequest<T>({",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
@@ -71024,7 +71024,7 @@
       "expression": "webSessionRequest<T>({",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
@@ -71100,7 +71100,7 @@
       "expression": "webSessionRequest<T>({",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
@@ -71124,7 +71124,7 @@
       "expression": "webSessionRequest<T>({",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
@@ -71148,7 +71148,7 @@
       "expression": "webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null })",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
@@ -71171,7 +71171,7 @@
       "expression": "webSessionRequest<{ factor_ref: string; otpauth_uri: string }>({",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
@@ -71194,7 +71194,7 @@
       "expression": "webSessionRequest<{ status: string }>({",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
@@ -71217,7 +71217,7 @@
       "expression": "webSessionRequest<{ status: string; sessions_revoked: boolean; csrfToken?: string }>({",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
@@ -71240,7 +71240,7 @@
       "expression": "backendApi.post<unknown>(\"/identity/invitations/accept\", body, { headers })",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/lib/api/identity/identity-api.ts:94"
       ],
       "allowlist_reason": null
@@ -71485,7 +71485,7 @@
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:247",
@@ -71508,7 +71508,7 @@
       "expression": "bffRequest(fetcher, { method: 'POST', path, body, csrf: true })",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:247",
@@ -71531,7 +71531,7 @@
       "expression": "bffRequest(fetcher, { method: 'POST', path, body, csrf: true })",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:247",
@@ -71554,7 +71554,7 @@
       "expression": "bffRequest(fetcher, { method: 'POST', path, body, csrf: true })",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:247",
@@ -71577,7 +71577,7 @@
       "expression": "bffRequest(fetcher, {",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
         "apps/portal/src/components/web-session/StepUpDialog.tsx:51",
@@ -71600,7 +71600,7 @@
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
         "apps/portal/src/components/web-session/StepUpDialog.tsx:51",
@@ -71647,7 +71647,7 @@
       "expression": "bffRequest(fetcher, { method: 'GET', path: '/status' })",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:264",
@@ -71694,7 +71694,7 @@
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/lib/web-session/invitation-setup-client.ts:26",
         "apps/portal/src/lib/web-session/invitation-setup-client.ts:24"
       ],
@@ -71715,7 +71715,7 @@
       "expression": "bffRequest(fetcher, request)",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/lib/web-session/invitation-setup-client.ts:26"
       ],
       "allowlist_reason": null
@@ -71735,7 +71735,7 @@
       "expression": "bffRequest(fetcher, request)",
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:55",
+        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:54",
         "apps/portal/src/lib/web-session/invitation-setup-client.ts:26"
       ],
       "allowlist_reason": null

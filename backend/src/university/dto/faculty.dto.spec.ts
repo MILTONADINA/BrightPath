@@ -2,7 +2,7 @@
 import { InstitutionModelFacultyVersionCreateDto as FacultyVersionCreate62 } from './university-structure-versions.dto';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CreateFacultyDto } from './faculty.dto';
+import { CreateFacultyDto, FacultyResponseDto } from './faculty.dto';
 
 describe('CreateFacultyDto', () => {
   it('validates without created_at (L117 arm=1)', async () => {
@@ -26,20 +26,19 @@ describe('CreateFacultyDto', () => {
   });
 
   // Branch coverage: L117/120 arm=1 — created_at and updated_at
-  it('should validate faculty dto with timestamps', async () => {
-    const { plainToInstance } = await import('class-transformer');
-    const m = await import('./faculty.dto');
-    const DtoClass = Object.values(m).find(
-      (v) => typeof v === 'function' && v.name?.includes('Response'),
-    ) as any;
-    if (!DtoClass) return;
-    const dto = plainToInstance(DtoClass, {
+  it('maps a faculty response with its timestamps intact', () => {
+    const createdAt = new Date('2026-01-01T00:00:00.000Z');
+    const updatedAt = new Date('2026-02-01T00:00:00.000Z');
+    const dto = plainToInstance(FacultyResponseDto, {
       id: 'f1',
       name: 'Engineering',
-      created_at: new Date(),
-      updated_at: new Date(),
+      created_at: createdAt,
+      updated_at: updatedAt,
     });
-    expect(dto).toBeDefined();
+    expect(dto).toBeInstanceOf(FacultyResponseDto);
+    expect(dto).toMatchObject({ id: 'f1', name: 'Engineering' });
+    expect(dto.created_at).toEqual(createdAt);
+    expect(dto.updated_at).toEqual(updatedAt);
   });
 });
 

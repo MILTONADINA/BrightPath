@@ -760,7 +760,7 @@ export const TRIAGE_SIZE = 298;
 // path from admitted bounded expiry; the same 298 identities/classes remain.
 // OWNER-INVITE-002: shared setup lookup/profile initialization moves two citations;
 // the same 298 debt identities and classes remain, with no new allowance.
-export const TRIAGE_SHA256 = '76cf0a1c990b7df666982ae3209336c837004b7bd1ebdf90d0c7c84150837ed6';
+export const TRIAGE_SHA256 = '910d3733e4c20a1b4cd69dc44bc27d10e73bd0c468ad87e6099a42e637f48775';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

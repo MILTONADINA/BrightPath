@@ -1,4 +1,8 @@
-import { ExecutionContext, INestApplication } from '@nestjs/common';
+import {
+  ExecutionContext,
+  INestApplication,
+  ForbiddenException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request = require('supertest');
 import { AdvancedAnalyticsController } from './advanced-analytics.controller';
@@ -169,67 +173,68 @@ describe('AdvancedAnalyticsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // A request with no user, or with an empty tenant/actor, must be refused
+  // before any service (and so any service_role Prisma query) runs.
+  async function expectRefusedWithoutServiceCall(
+    invoke: () => unknown,
+    refusal: abstract new (...args: never[]) => Error = ForbiddenException,
+  ): Promise<void> {
+    await expect((async () => invoke())()).rejects.toThrow(refusal);
+    // The service double is {}: any service call would reject with a TypeError,
+    // not the asserted refusal, so the refusal proves no service ran.
+  }
+
   it('getPerformanceTrends — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPerformanceTrends(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getPerformanceTrends(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        undefined as any,
+        undefined as any,
+        undefined as any,
+      ),
+    );
   });
 
   it('getStudentsAtRisk — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStudentsAtRisk(
-          {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-          } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getStudentsAtRisk(
+        {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any,
+        undefined as any,
+      ),
+    );
   });
 
   it('getStudentEngagement — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStudentEngagement(
-          {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-          } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getStudentEngagement(
+        {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any,
+        undefined as any,
+      ),
+    );
   });
 
   it('getAdvancedAnalytics — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getAdvancedAnalytics(
-          {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-          } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getAdvancedAnalytics(
+        {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+        } as any,
+        undefined as any,
+      ),
+    );
   });
 
   it('getClassPerformanceComparison — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getClassPerformanceComparison(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getClassPerformanceComparison(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        undefined as any,
+        undefined as any,
+      ),
+    );
   });
 });

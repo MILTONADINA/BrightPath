@@ -7,11 +7,11 @@
  * refusal is reported as the exact register row and criterion that refuse it.
  *
  * The cell terms are called through, never replaced: a call-through spy only
- * records which register row the denying term named. The pinned refusals are
- * open owner dispositions (STRUCT-GLOBAL-AC-PENDING, OWNER-ONLY): both review
- * records and the K14 reconciliation propose APPLIES, and no owner receipt
- * settles them yet. A governed register edit that settles one changes the
- * runtime table, the CSV and this pin together.
+ * records which register row the denying term named. The three cells that
+ * refused the journey until 2026-12-18 (BP-INVITATION-ISSUE-001 AC-005,
+ * BP-ACADEMIC-LEVEL-001 AC-005 and AC-006) were settled APPLIES by the owner's
+ * signed receipt OWNER_CELLS_RECEIPT (STRUCT-GLOBAL-AC-PENDING, OWNER-ONLY);
+ * the runtime table, the CSV, the reconciliation and this pin changed together.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,8 +47,14 @@ const JOURNEY = [
   'POST /api/v1/attendance/policies/:id/publish',
 ];
 
-/** Open owner dispositions that refuse a journey operation today. */
-const OWNER_PENDING_REFUSALS: Record<string, string[]> = {
+/** Open owner dispositions that refuse a journey operation today: none. */
+const OWNER_PENDING_REFUSALS: Record<string, string[]> = {};
+
+const OWNER_CELLS_RECEIPT =
+  'docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md';
+
+/** The cells the owner's signed receipt settled, and the operations they refused before it. */
+const OWNER_SETTLED: Record<string, string[]> = {
   'POST /api/v1/platform/tenants/:tenantId/administrator-invitations': [
     'BP-INVITATION-ISSUE-001/AC-005',
   ],
@@ -196,20 +202,35 @@ describe('INV-AUTHZ-191 the first-school journey is admitted unless a named regi
 
   it('each journey operation is admitted, or refused only by its named PENDING register cells', async () => {
     const actual: Record<string, string[]> = {};
+    const admitted: string[] = [];
     for (const op of JOURNEY) {
       for (const route of routes.get(op) ?? []) {
         denied.clear();
         const refusal = await releaseRefusal(route, true);
-        if (!refusal) continue;
+        if (!refusal) {
+          admitted.push(op);
+          continue;
+        }
         const cells = [...denied].flatMap(pendingCells).sort();
         // A refusal no cell term reported is named as such, never hidden.
         actual[op] = cells.length ? cells : [`NOT_A_CELL:${refusal}`];
       }
     }
     expect(actual).toEqual(OWNER_PENDING_REFUSALS);
+    // The operations the settled cells refused before the receipt are now admitted.
+    for (const op of Object.keys(OWNER_SETTLED))
+      expect({ op, admitted: admitted.includes(op) }).toEqual({
+        op,
+        admitted: true,
+      });
   });
 
-  it('every refusing cell is PENDING in the register CSV and the K14 reconciliation proposes APPLIES (owner receipt missing)', () => {
+  it('every settled cell is APPLIES in the register CSV, the runtime table and the K14 reconciliation, under the signed owner receipt', () => {
+    expect(
+      readFileSync(join(ROOT, OWNER_CELLS_RECEIPT), 'utf8')
+        .split('\n')
+        .find((line) => line.startsWith('Status: ')),
+    ).toMatch(/^Status: ACCEPTED BY THE OWNER /);
     const register = registerRows();
     const reconciled = new Map(
       (
@@ -230,14 +251,21 @@ describe('INV-AUTHZ-191 the first-school journey is admitted unless a named regi
         }
       ).cells.map((c) => [`${c.row_or_control}/${c.criterion}`, c.reconciled]),
     );
-    const cells = [...new Set(Object.values(OWNER_PENDING_REFUSALS).flat())];
+    const cells = [...new Set(Object.values(OWNER_SETTLED).flat())];
+    expect(cells).toHaveLength(3);
     for (const cell of cells) {
       const [row, criterion] = cell.split('/');
       expect({
         cell,
         register: register.get(row)?.[criterion],
         reconciled: reconciled.get(cell),
-      }).toEqual({ cell, register: 'PENDING', reconciled: 'APPLIES' });
+        runtimePending: pendingCells(row).includes(cell),
+      }).toEqual({
+        cell,
+        register: 'APPLIES',
+        reconciled: 'APPLIES',
+        runtimePending: false,
+      });
     }
   });
 

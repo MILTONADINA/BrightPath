@@ -35,8 +35,15 @@ describe('feature 21 FR-008 applicability and projections', () => {
       expect(Object.keys(row.cells).sort()).toEqual(
         [...GLOBAL_CRITERIA].sort(),
       );
-      expect(Object.values(row.cells)).toContain('PENDING');
-      expect(isRequirementAdmitted(id, new Set([id]))).toBe(false);
+      // Only the owner-settled row (signed receipt OWNER-CELLS-FIRST-SCHOOL-20261218)
+      // is free of PENDING cells; it activates only when a profile admits it.
+      const pending = Object.values(row.cells).includes('PENDING');
+      expect({ id, pending }).toEqual({
+        id,
+        pending: id !== 'BP-INVITATION-ISSUE-001',
+      });
+      expect(isRequirementAdmitted(id, new Set([id]))).toBe(!pending);
+      expect(isRequirementAdmitted(id, new Set())).toBe(false);
     }
     const controllers = moduleControllers(IdentityModule);
     const paths = featureApiPaths(controllers);

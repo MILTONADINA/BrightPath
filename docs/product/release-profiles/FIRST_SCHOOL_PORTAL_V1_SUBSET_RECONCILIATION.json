@@ -25,21 +25,21 @@
     {
       "id": "R2",
       "path": "docs/product/PRODUCT_SPEC.md",
-      "sha256": "1fcd65e4d1b8a04827a30799403a3200fddef40e0a05233a8ff6bb41041fe9fb",
+      "sha256": "a25d4b1dab97a127ae98832741ccdb1a1a1de56e40a19b3b8f9215147604f935",
       "expected_by_brief_v2": "34bd6adf9b2470617b2b06a28718eac0a449432e771cd4138cc54f79e86957a2",
       "match": false
     },
     {
       "id": "R3",
       "path": "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
-      "sha256": "1eec1122bd5a798ac6aabec2c12f4794ff4bbccf3bbea4ff3b079ca85c54dbc9",
+      "sha256": "daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2",
       "expected_by_brief_v2": "5d5cc38b321122a88fe48114a43cd90746714522386263fa872e7c3e145185d3",
       "match": false
     },
     {
       "id": "R4",
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "7cb012e534150b9593083ea6456b684537abbbea222574c414754809b10bdb03",
+      "sha256": "f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657",
       "expected_by_brief_v2": "af1b87eb724b477db0b87cd6c159dd40190887514761581ed2f51d4ae40b26a4",
       "match": false
     },
@@ -2340,7 +2340,7 @@
       "row_or_control": "BP-INVITATION-ISSUE-001",
       "group": "list_A",
       "criterion": "AC-005",
-      "register_current": "PENDING",
+      "register_current": "APPLIES",
       "first_record": "APPLIES",
       "first_record_disposition": "APPLICABLE",
       "k14": "APPLIES",
@@ -2436,7 +2436,7 @@
       "row_or_control": "BP-ACADEMIC-LEVEL-001",
       "group": "list_A",
       "criterion": "AC-005",
-      "register_current": "PENDING",
+      "register_current": "APPLIES",
       "first_record": "APPLIES",
       "first_record_disposition": "APPLICABLE",
       "k14": "APPLIES",
@@ -2448,7 +2448,7 @@
       "row_or_control": "BP-ACADEMIC-LEVEL-001",
       "group": "list_A",
       "criterion": "AC-006",
-      "register_current": "PENDING",
+      "register_current": "APPLIES",
       "first_record": "APPLIES",
       "first_record_disposition": "APPLICABLE",
       "k14": "APPLIES",

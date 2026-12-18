@@ -47,7 +47,6 @@ jest.setTimeout(120_000);
 const CELL_BLOCKED = [
   'POST /api/v1/academic/assessments',
   'PUT /api/v1/academic/assessments/:id',
-  'GET /api/v1/academic/level-structures/in-force',
   'GET /api/v1/academic/subject-versions/in-force',
   'GET /api/v1/finance/corrections',
   'GET /api/v1/finance/corrections/:id',
@@ -55,8 +54,6 @@ const CELL_BLOCKED = [
   'GET /api/v1/finance/reversals',
   'GET /api/v1/finance/settlements/:id',
   'PATCH /api/v1/finance/fee-policy-drafts/:id',
-  'POST /api/v1/academic/level-structures',
-  'POST /api/v1/academic/level-structures/:id/supersede',
   'POST /api/v1/academic/subject-versions',
   'POST /api/v1/academic/subject-versions/:id/archive',
   'POST /api/v1/academic/subject-versions/:id/supersede',
@@ -72,6 +69,13 @@ const CELL_BLOCKED = [
   'POST /api/v1/finance/reversals/:id/decision',
   'POST /api/v1/finance/settlements/:id/allocations',
   'POST /api/v1/finance/settlements/manual',
+];
+// Admitted since the owner's signed receipt OWNER-CELLS-FIRST-SCHOOL-20261218
+// settled BP-ACADEMIC-LEVEL-001 AC-005/006 and BP-INVITATION-ISSUE-001 AC-005.
+const OWNER_SETTLED_ADMITTED = [
+  'GET /api/v1/academic/level-structures/in-force',
+  'POST /api/v1/academic/level-structures',
+  'POST /api/v1/academic/level-structures/:id/supersede',
   'POST /api/v1/identity/invitations',
   'POST /api/v1/identity/invitations/:id/revoke',
   'POST /api/v1/platform/tenants/:tenantId/administrator-invitations',
@@ -250,6 +254,12 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
     recordCellDenials();
     const actual = await refused(true);
     expect(Object.keys(actual).sort()).toEqual([...CELL_BLOCKED].sort());
+    for (const op of OWNER_SETTLED_ADMITTED)
+      expect({ op, enabled: enabled.includes(op), refused: op in actual }).toEqual({
+        op,
+        enabled: true,
+        refused: false,
+      });
     for (const [op, refusal] of Object.entries(actual))
       expect({ op, cell: refusal.endsWith(':CELL') }).toEqual({
         op,

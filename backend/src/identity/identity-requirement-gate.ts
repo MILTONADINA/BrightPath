@@ -102,6 +102,9 @@ const FULL_SCOPE_PENDING = cells([
   '012',
 ]);
 const INVITATION_PENDING_005 = cells(['005']);
+// BP-INVITATION-ISSUE-001 AC-005 settled APPLIES by the owner's signed receipt
+// docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md (STRUCT-GLOBAL-AC-PENDING).
+const OWNER_SETTLED_ALL_APPLIES = cells([]);
 
 function pilot(position: ProfilePosition, c = PILOT_PENDING_005_006) {
   return {
@@ -141,7 +144,7 @@ export const IDENTITY_REQUIREMENT_APPLICABILITY: Readonly<
   ),
   'BP-INVITATION-ISSUE-001': pilot(
     'LIST_A_PROPOSED_ENABLED',
-    INVITATION_PENDING_005,
+    OWNER_SETTLED_ALL_APPLIES,
   ),
   'BP-IDENTITY-RECOVERY-ASSIST-001': fullScope(),
   'BP-INVITATION-REISSUE-001': fullScope(),

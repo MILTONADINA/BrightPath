@@ -166,11 +166,12 @@ describe('INV-AUTHZ-190 feature-21 invitation gates', () => {
     (_name, make, route) => {
       restricted();
       const seen = jest.spyOn(identityGate, 'assertRequirementAdmitted');
-      // Register cell 005 of BP-INVITATION-ISSUE-001 is PENDING: the cell
-      // term (unchanged, deny-only) still refuses at this head.
+      // Register cell 005 of BP-INVITATION-ISSUE-001 is APPLIES since the
+      // owner's signed receipt OWNER-CELLS-FIRST-SCHOOL-20261218: the cell term
+      // (unchanged, deny-only) now passes and the decision admits.
       expect(
         refusal(() => make().canActivate(http(request(route, route)))),
-      ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+      ).toBeNull();
       expect(seen).toHaveBeenCalledTimes(1);
       const [requirement, admitted, overrides] = seen.mock.calls[0];
       expect(requirement).toBe('BP-INVITATION-ISSUE-001');
@@ -206,10 +207,15 @@ describe('INV-AUTHZ-190 feature-21 invitation gates', () => {
     expect(refusal(() => gate.canActivate(http(request(PLATFORM, null))))).toBe(
       ErrorCode.RELEASE_OPERATION_DISABLED,
     );
-    // Nor do its signed cell overrides apply there: the decision alone still meets cell 005.
+    // Nor do its signed cell overrides apply there: the cell term receives none.
+    // (Cell 005 is APPLIES in the register since the owner receipt
+    // OWNER-CELLS-FIRST-SCHOOL-20261218, so the decision alone now admits.)
+    const seen = jest.spyOn(identityGate, 'assertRequirementAdmitted');
     expect(
       refusal(() => gate.canActivate(http(request(PLATFORM, PLATFORM)))),
-    ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+    ).toBeNull();
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(seen.mock.calls[0][2]).toEqual({});
   });
 
   it.each(gates)(
@@ -246,10 +252,22 @@ describe('INV-AUTHZ-190 feature-24 LocalePolicyAdmissionGuard', () => {
 
   it('(a) restricted, manifest names the route -> admitted once the register term passes; refused by its PENDING cells today', () => {
     restricted();
+    // BP-ACADEMIC-LEVEL-001 has no PENDING cell since the owner receipt
+    // OWNER-CELLS-FIRST-SCHOOL-20261218: the level-structure create is admitted.
     expect(
       refusal(() => guard().canActivate(http(request(LEVEL, LEVEL)))),
+    ).toBeNull();
+    // BP-ACADEMIC-SUBJECT-001 still has PENDING 005..006: refused by its cells.
+    const SUBJECT = '/api/v1/academic/subject-versions';
+    const subject = () =>
+      new LocalePolicyAdmissionGuard({
+        getAllAndOverride: () => 'LOCALE_SUBJECT_CREATE',
+      } as unknown as Reflector);
+    expect(
+      refusal(() => subject().canActivate(http(request(SUBJECT, SUBJECT)))),
     ).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
     jest.spyOn(localeCatalogue, 'requirementActivatable').mockReturnValue(true);
+    expect(subject().canActivate(http(request(SUBJECT, SUBJECT)))).toBe(true);
     expect(guard().canActivate(http(request(LEVEL, LEVEL)))).toBe(true);
   });
 

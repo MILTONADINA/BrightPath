@@ -62,18 +62,23 @@ describe('FR-005 / FR-008 feature 21 release gate', () => {
       ).includes('PENDING');
       expect(isRequirementAdmitted(id, admitted)).toBe(!hasPending);
     }
-    // Every row has a PENDING cell today, so nothing activates.
+    // Every row but the owner-settled BP-INVITATION-ISSUE-001 (signed receipt
+    // OWNER-CELLS-FIRST-SCHOOL-20261218) has a PENDING cell, so only it activates,
+    // and only when the profile names it.
     expect(
-      IDENTITY_REQUIREMENT_IDS.some((id) =>
+      IDENTITY_REQUIREMENT_IDS.filter((id) =>
         isRequirementAdmitted(id, admitted),
       ),
-    ).toBe(false);
+    ).toEqual(['BP-INVITATION-ISSUE-001']);
+    expect(isRequirementAdmitted('BP-INVITATION-ISSUE-001')).toBe(false);
   });
 
   it('matches the spec register cells for the invitation and full-scope rows', () => {
     const issue = IDENTITY_REQUIREMENT_APPLICABILITY['BP-INVITATION-ISSUE-001'];
-    expect(issue.cells['005']).toBe('PENDING');
+    expect(issue.cells['005']).toBe('APPLIES');
     expect(issue.cells['006']).toBe('APPLIES');
+    const accept = IDENTITY_REQUIREMENT_APPLICABILITY['BP-INVITATION-ACCEPT-001'];
+    expect(accept.cells['005']).toBe('PENDING');
     const pickup = IDENTITY_REQUIREMENT_APPLICABILITY['BP-PICKUP-LINK-001'];
     expect(pickup.cells['013']).toBe('APPLIES');
     expect(pickup.cells['001']).toBe('PENDING');

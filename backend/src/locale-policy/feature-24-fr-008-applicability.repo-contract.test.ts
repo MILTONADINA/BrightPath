@@ -35,8 +35,14 @@ describe('feature 24 FR-008 applicability and projections', () => {
       LOCALE_POLICY_APPLICABILITY,
     )) {
       expect(Object.keys(cells).sort()).toEqual(criteria);
-      expect(Object.values(cells)).toContain('PENDING');
-      expect(requirementActivatable(requirement)).toBe(false);
+      // Only the owner-settled BP-ACADEMIC-LEVEL-001 (signed receipt
+      // OWNER-CELLS-FIRST-SCHOOL-20261218) is free of PENDING cells.
+      const pending = Object.values(cells).includes('PENDING');
+      expect({ requirement, pending }).toEqual({
+        requirement,
+        pending: requirement !== 'BP-ACADEMIC-LEVEL-001',
+      });
+      expect(requirementActivatable(requirement)).toBe(!pending);
     }
     for (const op of LOCALE_POLICY_OPERATIONS) {
       expect(LOCALE_POLICY_APPLICABILITY[op.requirement]).toBeDefined();

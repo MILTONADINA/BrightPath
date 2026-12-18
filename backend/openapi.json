@@ -125379,7 +125379,7 @@
             "description": "Forbidden"
           },
           "422": {
-            "description": "STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE, STOCK.MOVEMENT.SIGN_INVALID, ASSET.CLASS.NOT_ENABLED"
+            "description": "STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE, STOCK.MOVEMENT.SIGN_INVALID, STOCK.LOT.EXPIRED, ASSET.CLASS.NOT_ENABLED"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -125391,6 +125391,77 @@
           }
         ],
         "summary": "Append one signed stock movement (FR-009)",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/stores/lots/quarantine-expired": {
+      "post": {
+        "operationId": "AssetStockLedgerController_quarantineExpiredLot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetStockExpiredLotQuarantineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Both legs recorded, or the recorded pair replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetStockExpiredLotQuarantineResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "STOCK.LOT.NOT_EXPIRED, STOCK.LOT.NOTHING_ON_HAND, STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Quarantine the on-hand stock of an expired lot",
         "tags": [
           "Assets"
         ]
@@ -125451,6 +125522,9 @@
           },
           "409": {
             "description": "STOCK.RESERVATION.STALE"
+          },
+          "422": {
+            "description": "STOCK.LOT.EXPIRED, STOCK.BALANCE.NEGATIVE"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -128833,7 +128907,7 @@
             "description": "RELEASE.OPERATION.DISABLED: not admitted by the active release profile"
           },
           "422": {
-            "description": "STOCK.BALANCE.NEGATIVE"
+            "description": "STOCK.BALANCE.NEGATIVE, STOCK.LOT.EXPIRED"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -299502,6 +299576,77 @@
         },
         "required": [
           "movement",
+          "replayed"
+        ]
+      },
+      "AssetStockExpiredLotQuarantineDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation id"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lot": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "unit": {
+            "type": "string",
+            "example": "box",
+            "description": "The item's exact unit"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "itemId",
+          "lot",
+          "unit",
+          "reason"
+        ]
+      },
+      "AssetStockExpiredLotQuarantineResultDto": {
+        "type": "object",
+        "properties": {
+          "out": {
+            "description": "The ON_HAND TRANSFER_OUT leg",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetStockMovementRowDto"
+              }
+            ]
+          },
+          "in": {
+            "nullable": true,
+            "description": "The QUARANTINED TRANSFER_IN leg",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetStockMovementRowDto"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal moved, serialised as a JSON string"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier intent_id was replayed"
+          }
+        },
+        "required": [
+          "out",
+          "in",
+          "quantity",
           "replayed"
         ]
       },

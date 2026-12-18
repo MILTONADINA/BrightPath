@@ -77,7 +77,8 @@ export async function lotStates(
  * 422 STOCK.LOT.EXPIRED when it carries a past expiry, names a lot whose
  * recorded expiry has passed, or (naming no lot) needs more than the stock held
  * outside expired lots. Disposal and withdrawals from QUARANTINED stay open, so
- * expired stock can still be written off or quarantined.
+ * expired stock can still be written off; it reaches QUARANTINED only through
+ * the paired POST /assets/stores/lots/quarantine-expired (quarantineExpiredLotAtomic).
  */
 export async function assertNotIssuingExpiredStock(
   tx: Prisma.TransactionClient,

@@ -721,6 +721,7 @@ import 'package:brightpath_api/src/model/asset_journey_reports_controller_mainte
 import 'package:brightpath_api/src/model/asset_journey_reports_controller_missing200_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_reports_controller_register200_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_reports_controller_scan201_response.dart';
+import 'package:brightpath_api/src/model/asset_journey_reports_controller_stock200_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_reports_controller_valuation200_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_reservation_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_reservation_row_dto.dart';
@@ -728,6 +729,12 @@ import 'package:brightpath_api/src/model/asset_journey_scan_batch_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_scan_batch_result_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_scan_item_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_scan_result_dto.dart';
+import 'package:brightpath_api/src/model/asset_journey_stock_cohort_dto.dart';
+import 'package:brightpath_api/src/model/asset_journey_stock_completeness_dto.dart';
+import 'package:brightpath_api/src/model/asset_journey_stock_lot_dto.dart';
+import 'package:brightpath_api/src/model/asset_journey_stock_open_variances_dto.dart';
+import 'package:brightpath_api/src/model/asset_journey_stock_report_dto.dart';
+import 'package:brightpath_api/src/model/asset_journey_stock_row_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_transition_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_transition_row_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_valuation_cohort_dto.dart';
@@ -770,12 +777,15 @@ import 'package:brightpath_api/src/model/asset_stock_count_row_dto.dart';
 import 'package:brightpath_api/src/model/asset_stock_count_variance_row_dto.dart';
 import 'package:brightpath_api/src/model/asset_stock_counts_controller_correct_variance201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_counts_controller_record_count201_response.dart';
+import 'package:brightpath_api/src/model/asset_stock_expired_lot_quarantine_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_expired_lot_quarantine_result_dto.dart';
 import 'package:brightpath_api/src/model/asset_stock_item_class_dto.dart';
 import 'package:brightpath_api/src/model/asset_stock_item_class_result_dto.dart';
 import 'package:brightpath_api/src/model/asset_stock_ledger_controller_append_movement201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_ledger_controller_apply_reservation201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_ledger_controller_classify_item200_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_ledger_controller_get_balance200_response.dart';
+import 'package:brightpath_api/src/model/asset_stock_ledger_controller_quarantine_expired_lot201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_model_completeness_dto.dart';
 import 'package:brightpath_api/src/model/asset_stock_model_controller_custody_history200_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_model_controller_handover200_response.dart';
@@ -1234,6 +1244,7 @@ import 'package:brightpath_api/src/model/conduct_command_receipt_view.dart';
 import 'package:brightpath_api/src/model/conduct_custody_append_view.dart';
 import 'package:brightpath_api/src/model/conduct_custody_event_response_view.dart';
 import 'package:brightpath_api/src/model/conduct_custody_read_response_view.dart';
+import 'package:brightpath_api/src/model/conduct_decision_support_bias_evaluation_view.dart';
 import 'package:brightpath_api/src/model/conduct_decision_support_controller_propose201_response.dart';
 import 'package:brightpath_api/src/model/conduct_decision_support_proposal_view.dart';
 import 'package:brightpath_api/src/model/conduct_evidence_custody_controller_append_custody201_response.dart';
@@ -1622,6 +1633,7 @@ import 'package:brightpath_api/src/model/disclosure_decision_dto.dart';
 import 'package:brightpath_api/src/model/disclosure_request_dto.dart';
 import 'package:brightpath_api/src/model/dismiss_alert_dto.dart';
 import 'package:brightpath_api/src/model/dispatch_thank_you_dto.dart';
+import 'package:brightpath_api/src/model/disposed_verify_mismatch_dto.dart';
 import 'package:brightpath_api/src/model/dispute_recipient_authorization_dto.dart';
 import 'package:brightpath_api/src/model/dispute_recruitment_check_dto.dart';
 import 'package:brightpath_api/src/model/document_access_log_response_dto.dart';
@@ -5938,6 +5950,7 @@ part 'serializers.g.dart';
   AssetJourneyReportsControllerMissing200Response,
   AssetJourneyReportsControllerRegister200Response,
   AssetJourneyReportsControllerScan201Response,
+  AssetJourneyReportsControllerStock200Response,
   AssetJourneyReportsControllerValuation200Response,
   AssetJourneyReservationDto,
   AssetJourneyReservationRowDto,
@@ -5945,6 +5958,12 @@ part 'serializers.g.dart';
   AssetJourneyScanBatchResultDto,
   AssetJourneyScanItemDto,
   AssetJourneyScanResultDto,
+  AssetJourneyStockCohortDto,
+  AssetJourneyStockCompletenessDto,
+  AssetJourneyStockLotDto,
+  AssetJourneyStockOpenVariancesDto,
+  AssetJourneyStockReportDto,
+  AssetJourneyStockRowDto,
   AssetJourneyTransitionDto,
   AssetJourneyTransitionRowDto,
   AssetJourneyValuationCohortDto,
@@ -5987,12 +6006,15 @@ part 'serializers.g.dart';
   AssetStockCountVarianceRowDto,
   AssetStockCountsControllerCorrectVariance201Response,
   AssetStockCountsControllerRecordCount201Response,
+  AssetStockExpiredLotQuarantineDto,
+  AssetStockExpiredLotQuarantineResultDto,
   AssetStockItemClassDto,
   AssetStockItemClassResultDto,
   AssetStockLedgerControllerAppendMovement201Response,
   AssetStockLedgerControllerApplyReservation201Response,
   AssetStockLedgerControllerClassifyItem200Response,
   AssetStockLedgerControllerGetBalance200Response,
+  AssetStockLedgerControllerQuarantineExpiredLot201Response,
   AssetStockModelCompletenessDto,
   AssetStockModelControllerCustodyHistory200Response,
   AssetStockModelControllerHandover200Response,
@@ -6451,6 +6473,7 @@ part 'serializers.g.dart';
   ConductCustodyAppendView,
   ConductCustodyEventResponseView,
   ConductCustodyReadResponseView,
+  ConductDecisionSupportBiasEvaluationView,
   ConductDecisionSupportControllerPropose201Response,
   ConductDecisionSupportProposalView,
   ConductEvidenceCustodyControllerAppendCustody201Response,
@@ -6839,6 +6862,7 @@ part 'serializers.g.dart';
   DisclosureRequestDto,
   DismissAlertDto,
   DispatchThankYouDto,
+  DisposedVerifyMismatchDto,
   DisputeRecipientAuthorizationDto,
   DisputeRecruitmentCheckDto,
   DocumentAccessLogResponseDto,

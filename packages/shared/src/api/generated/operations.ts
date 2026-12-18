@@ -2180,6 +2180,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/assets/stores/items/{id}/balance',
     tags: ['Assets'],
   },
+  AssetStockLedgerController_quarantineExpiredLot: {
+    method: 'POST',
+    path: '/api/v1/assets/stores/lots/quarantine-expired',
+    tags: ['Assets'],
+  },
   AssetStockModelController_custodyHistory: {
     method: 'GET',
     path: '/api/v1/assets/{id}/custody-history',

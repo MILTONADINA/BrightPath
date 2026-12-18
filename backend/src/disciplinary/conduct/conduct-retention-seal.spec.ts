@@ -222,6 +222,40 @@ describe('FR-014 conduct retention seal enforcement on evidence reads', () => {
     await expect(disclose(b)).rejects.toMatchObject(SEALED);
   });
 
+  /** `count` runs, newest first from 2026-12-10, each retaining `copies` of ITEM. */
+  const retainedPage = (count: number, copies: RetentionStep['copy'][]) =>
+    Array.from({ length: count }, (_, k) =>
+      run(
+        copies.map((copy) => step('retain', copy)),
+        new Date(Date.UTC(2026, 11, 10) - k * 60_000).toISOString(),
+      ),
+    );
+
+  it('fails closed when a full page of runs leaves a copy undecided, since an older seal may lie past the page', async () => {
+    // 100 newer runs decide only the evidence copy; the 101st (oldest) seals
+    // export and is never read, so the truncated history must deny.
+    const b = build([
+      ...retainedPage(100, ['evidence']),
+      run([step('seal', 'export')], '2026-11-01T00:00:00Z'),
+    ]);
+    await expect(disclose(b)).rejects.toMatchObject(SEALED);
+    await expect(readCustody(b)).rejects.toMatchObject(SEALED);
+    expect(b.prisma.conduct_retention_runs.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 100 }),
+    );
+  });
+
+  it('discloses past a full page once every copy is decided by a newer unsealed outcome', async () => {
+    const b = build([
+      ...retainedPage(100, ['evidence', 'projection', 'export', 'backup']),
+      run([step('seal', 'export')], '2026-11-01T00:00:00Z'),
+    ]);
+    await expect(disclose(b)).resolves.toEqual({
+      evidence_id: ITEM,
+      object_digest: DIGEST,
+    });
+  });
+
   it('keeps the purpose-grant refusal first, so a caller without the grant learns nothing about a seal', async () => {
     const b = build(
       [run([step('seal')], '2026-12-01T00:00:00Z')],

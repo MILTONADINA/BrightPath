@@ -42,6 +42,7 @@ import 'package:brightpath_api/src/model/asset_journey_reports_controller_mainte
 import 'package:brightpath_api/src/model/asset_journey_reports_controller_missing200_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_reports_controller_register200_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_reports_controller_scan201_response.dart';
+import 'package:brightpath_api/src/model/asset_journey_reports_controller_stock200_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_reports_controller_valuation200_response.dart';
 import 'package:brightpath_api/src/model/asset_journey_reservation_dto.dart';
 import 'package:brightpath_api/src/model/asset_journey_scan_batch_dto.dart';
@@ -2510,7 +2511,7 @@ class AssetJourneysApi {
     );
   }
 
-  /// Stock/lot/expiry/reservation/variance report (disabled: Feature 59 ledger absent)
+  /// As-of stock per item and lot: buckets, expiry, held reservations, open variances
   ///
   ///
   /// Parameters:
@@ -2528,9 +2529,10 @@ class AssetJourneysApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetJourneyReportsControllerStock200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetJourneyReportsControllerStock({
+  Future<Response<AssetJourneyReportsControllerStock200Response>>
+      assetJourneyReportsControllerStock({
     required String organizationId,
     num? limit = 25,
     String? cursor,
@@ -2600,7 +2602,37 @@ class AssetJourneysApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetJourneyReportsControllerStock200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(AssetJourneyReportsControllerStock200Response),
+            ) as AssetJourneyReportsControllerStock200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetJourneyReportsControllerStock200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Per-currency valuation; policy-missing rows explicit

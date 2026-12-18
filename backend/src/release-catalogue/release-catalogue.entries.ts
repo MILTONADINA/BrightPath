@@ -4964,6 +4964,45 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:asset.alert.list',
   },
   {
+    // FR-012 (BP-BLUEPRINT-0764-001 lot expiry): expired ON_HAND stock cannot
+    // be issued or transferred out, so this is its only route to QUARANTINED.
+    // Listing the effect never admits it; the route stays release-denied.
+    catalogue_operation_id: 'asset.stock.lot.quarantine_expired',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/assets/stores/lots/quarantine-expired',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0764-001',
+    acceptance_ids: ['BP-BLUEPRINT-0764-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ASSET_STOCK_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'replay the same intent and body to read back the recorded TRANSFER_OUT/TRANSFER_IN pair; a changed body under the intent is refused',
+    purpose:
+      'move the whole on-hand quantity of one expired lot from ON_HAND to QUARANTINED in one atomic pair with its audit row',
+    resource_scope:
+      'one stock item and lot at the authenticated tenant, locked inside a school leaf where an admin or store_keeper role row grants asset.stock.movement.append',
+    duty_separation:
+      'quarantine only; never issues, disposes, releases or re-dates stock; a lot that is not expired or holds nothing on hand is refused',
+    projection:
+      'both movement rows, the exact decimal quantity string and the replay flag',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:asset.stock.lot.quarantine_expired',
+  },
+  {
     // SEC-090/092: retain the accepted tenant-only read alongside the integration entries.
     catalogue_operation_id: 'security.lockouts.read',
     operation_class: 'BUSINESS_HTTP',

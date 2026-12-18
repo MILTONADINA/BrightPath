@@ -17,7 +17,29 @@ Dockerfile adds, by exact apt package name: `ruby`, `python3`, `python3-pip`,
 `python3-venv`, `jq`, `shellcheck`, `unzip`, `zip`, `xz-utils`,
 `build-essential`, `curl`, `git`, `ripgrep`, `rsync`, `openssh-client`, `wget`,
 `ca-certificates`, `procps` and `uuid-runtime` (the last two are used by the
-supervisor spec, which runs in-job). The apt lists are deleted in the same layer.
+supervisor spec, which runs in-job), `openjdk-21-jre-headless` (`java` for
+OpenAPI Generator 7.20.0 in Local gates [27]; no gate pins a Java version, the
+build asserts major 21) and `luajit` (the Envoy query-apikey filter test in
+Local gates [71]). The apt lists are deleted in the same layer.
+
+The image also installs `trivy` 0.77.0, the exact pin in
+`scripts/check-container-iac-scan.mjs` that Local gates [81] compares, from the
+upstream release tarball, refused unless its SHA-256 matches that release's
+`trivy_0.77.0_checksums.txt` entry for the build architecture (arm64 or amd64).
+The archive stores the binary as uid 1001, the job user here, so it and
+`gitleaks` are extracted with `tar --no-same-owner` and stay root-owned.
+
+The last root layer is a gate-tool check: the build fails unless every tool
+`scripts/ci-local-gates-preflight.sh` demands, other than the ones the Local
+gates job installs itself (`pnpm`, `deno`, `dart`, `flutter`, `semgrep`), is on
+PATH, `openssl` is in a system directory and `docker compose` v2 answers.
+`scripts/ci/runner-image-gate-tools.test.mjs` (Local gates [65]) derives the
+demanded list by running the preflight with an empty tool PATH and fails when a
+demanded tool or pinned version is provided by neither that check nor the Local
+gates job. Job 154858428544 (c3de3d9e88) stopped before gate [1] on exactly
+these three tools. The Local gates job also checks out full history
+(`fetch-depth: 0`): the preflight needs `origin/dev` for gates [69] and [94] and
+the pinned history commits of gates [73] and [98].
 
 Chromium's OS dependencies are installed as root during the image build with
 `npx -y playwright@1.64.0 install-deps chromium`, using the lockfile's Playwright

@@ -15173,6 +15173,16 @@ register a job-started hook that refuses a job when the system `node` or `npm` d
 pin or either tool is missing (`scripts/ops/runner/Dockerfile`,
 `scripts/ops/runner/job-started.sh`; `scripts/workflow-node-pin.test.mjs` keeps the image tag,
 its build check and the hook equal to the workflows' pin).
+The image MUST also provide, installed as root at build time and verified by a per-architecture
+SHA-256 where it is a downloaded release, every tool that `scripts/ci-local-gates-preflight.sh`
+demands and the Local gates job does not install in its own steps, at the exact version the
+preflight compares; a downloaded binary MUST stay root-owned. The Local gates job MUST check out
+the history its gates read (`origin/dev` and the pinned history commits), and no later fetch may
+make that clone shallow again. Job 154858428544 (c3de3d9e88) stopped before gate `[1]` on a
+missing `java`, `luajit` and `trivy` 0.77.0 and on a shallow clone
+(`scripts/ci/runner-image-gate-tools.test.mjs`, gate `[65]`, derives the demanded list by running
+the preflight, so a new preflight tool without an image or job update fails; the job's
+reviewed digest in `scripts/test-verification-workflow-guards.py` pins the checkout).
 No tracked script, hook or embedded snippet may read standard input through an encoded
 `readFileSync` (`readFileSync(0, 'utf8')`, `process.stdin.fd` or `/dev/stdin` with an
 encoding argument); it MUST read a Buffer and decode afterwards. The encoded form takes
@@ -15364,7 +15374,7 @@ moved every scan to pushes on `main` and slowed Dependabot to a monthly,
 two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
 Actions budget while production-bound code is still scanned.
 
-**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `scripts/privileged-runner-rule.mjs` with `scripts/privileged-runner-rule.test.mjs` (runner placement and local-runner routing: run by `run_proof` in workflow-guard-tests and by gate `[65]` of `scripts/ci-local-gates.sh`); `scripts/check-governance-bootstrap-source.mjs` with `scripts/check-governance-bootstrap-source.test.mjs` (applies the rule to every workflow; the test runs in CI through `run_proof` in `.github/workflows/workflow-guard-tests.yml` and through `scripts/run-governance-bootstrap-proof.mjs` in `.github/workflows/gate-integrity.yml`, and locally only at gate `[65]`); `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/ci/runner-image-gate-tools.test.mjs` (runner image and Local gates job provide every preflight-demanded gate tool at its pinned version, gate `[65]`); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `scripts/privileged-runner-rule.mjs` with `scripts/privileged-runner-rule.test.mjs` (runner placement and local-runner routing: run by `run_proof` in workflow-guard-tests and by gate `[65]` of `scripts/ci-local-gates.sh`); `scripts/check-governance-bootstrap-source.mjs` with `scripts/check-governance-bootstrap-source.test.mjs` (applies the rule to every workflow; the test runs in CI through `run_proof` in `.github/workflows/workflow-guard-tests.yml` and through `scripts/run-governance-bootstrap-proof.mjs` in `.github/workflows/gate-integrity.yml`, and locally only at gate `[65]`); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and

@@ -51,7 +51,7 @@ export function MessageRetractDialog({ open, messageId, onClose, onRetracted }: 
       setResult(r);
       onRetracted?.(r);
     },
-    onError: (err) => setError(versionsError(err)),
+    onError: (err) => setError(versionsError(err, true)),
   });
 
   const busy = retract.isPending;

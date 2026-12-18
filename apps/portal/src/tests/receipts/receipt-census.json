@@ -484,19 +484,23 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/communication/versions/AnnouncementComposeForm.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports a failed save with versionsError(err, true) (INV-VERIFY-191 fix in versionsApi.ts), but no receipt suite drives this screen yet."
     },
     "pages/communication/versions/AnnouncementHistoryDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports a failed save with versionsError(err, true) (INV-VERIFY-191 fix in versionsApi.ts), but no receipt suite drives this screen yet."
     },
     "pages/communication/versions/MessageHistoryDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent after a failure and reports a failed save with versionsError(err, true) (INV-VERIFY-191 fix in versionsApi.ts), but no receipt suite drives this screen yet."
     },
     "pages/communication/versions/MessageRetractDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/communication/g52-message-retract-receipt.test.tsx"
+      ]
     },
     "pages/communication/versions/versionsApi.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/communication/g52-message-retract-receipt.test.tsx"
+      ]
     },
     "pages/conduct/FinalizeHearingPanel.tsx": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

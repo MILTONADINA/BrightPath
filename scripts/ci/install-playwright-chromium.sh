@@ -21,7 +21,11 @@ shell_root=$(pnpm --filter "$1" exec node -e '
   process.stdout.write(match[1] + "/chromium_headless_shell-" + match[2]);
 ')
 shell_binary=$(find "$shell_root" -type f -name chrome-headless-shell -print)
-if [[ ! -f "$shell_binary" ]]; then
+# Corpus floor: exactly one headless shell must be found; zero means the install wrote
+# nothing here, more than one means a stale revision shares the folder.
+MIN_SHELL_BINARIES=1
+shell_binaries_found=$(printf '%s\n' "$shell_binary" | awk 'NF { n++ } END { print n + 0 }')
+if [[ "$shell_binaries_found" -ne "$MIN_SHELL_BINARIES" || ! -f "$shell_binary" ]]; then
   echo "ERROR: installed Chromium headless shell not found uniquely under $shell_root" >&2
   exit 1
 fi

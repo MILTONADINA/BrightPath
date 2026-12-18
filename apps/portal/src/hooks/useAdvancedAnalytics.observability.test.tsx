@@ -95,6 +95,8 @@ describe('advanced analytics outage observability', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.isError).toBe(false);
     expect(result.current.data).toEqual([]);
+    expect(mocks.apiGet).toHaveBeenCalledTimes(1);
+    expect(mocks.apiGet.mock.calls[0][0]).toBe('/analytics/advanced/students-at-risk');
   });
 
   it('preserves genuine measured zero engagement metrics as successful data', async () => {
@@ -126,5 +128,7 @@ describe('advanced analytics outage observability', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.isError).toBe(false);
     expect(result.current.data).toEqual(measuredZero);
+    expect(mocks.apiGet).toHaveBeenCalledTimes(1);
+    expect(mocks.apiGet.mock.calls[0][0]).toBe('/analytics/advanced/student-engagement');
   });
 });

@@ -63,8 +63,16 @@ describe("INV-AUTHZ-044 platform-scope step-up purposes in the portal", () => {
 
   it("suspending and activating a tenant requests PLATFORM_TENANT_LIFECYCLE, never the tenant-scoped purpose", async () => {
     const { suspendTenant, activateTenant } = await import("@/lib/api/platform/directory-and-reports");
-    await suspendTenant("00000000-0000-4000-8000-000000000001");
-    await activateTenant("00000000-0000-4000-8000-000000000001");
+    const { backendApi } = await import("@/lib/api/backend-api-client");
+    const patch = vi.mocked(backendApi.patch);
+    patch.mockClear();
+    await expect(suspendTenant("00000000-0000-4000-8000-000000000001")).resolves.toEqual({ success: true });
+    await expect(activateTenant("00000000-0000-4000-8000-000000000001")).resolves.toEqual({ success: true });
     expect(stepUp.purposes).toEqual(["PLATFORM_TENANT_LIFECYCLE", "PLATFORM_TENANT_LIFECYCLE"]);
+    // The step-up wraps the exact status change it authorizes.
+    expect(patch.mock.calls).toEqual([
+      ["/platform/tenants/00000000-0000-4000-8000-000000000001", { status: "suspended" }],
+      ["/platform/tenants/00000000-0000-4000-8000-000000000001", { status: "active" }],
+    ]);
   });
 });

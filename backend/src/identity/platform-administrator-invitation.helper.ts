@@ -82,8 +82,10 @@ async function validateAndIssue(
     );
   }
   await assertLeafSchool(prisma, tenantId, dto.leaf_school_id);
+  // INV-AUTHZ-174 / INV-TENANCY-001: a live platform operator is a tenant-less
+  // profile; the read names that itself, so a tenant-bound account is refused.
   const self = await prisma.profiles.findUnique({
-    where: { id: actor.principalId },
+    where: { id: actor.principalId, tenant_id: null },
     select: { email: true, status: true, archived_at: true },
   });
   if (!isLiveOperatorProfile(self))

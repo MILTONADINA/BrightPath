@@ -350,6 +350,12 @@ describe('BP-INVITATION-ISSUE-001 FR-020 operator issues the first school admini
     );
   });
 
+  it('INV-TENANCY-001 / INV-AUTHZ-174: an operator whose profile became tenant-bound is refused before any row', async () => {
+    const w = world();
+    w.db.profiles.rows.find((p) => p.id === OPERATOR)!.tenant_id = TENANT_GONE;
+    await refused(w, () => w.issue({}), ErrorCode.ACCESS_AUTHORITY_DENIED);
+  });
+
   it('BP-TENANT-RESTRICT-001 FR-022: an unknown tenant, a restricted tenant and a tenant under an in-force restriction is refused before any row', async () => {
     const w = world();
     await refused(

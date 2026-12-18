@@ -33,3 +33,22 @@ describe('UsernameLoginForm — empty submit', () => {
     await waitFor(() => expect(loginWithUsernameOrEmail).not.toHaveBeenCalled());
   });
 });
+
+describe('UsernameLoginForm — filled submit', () => {
+  it('sends the typed identifier and password to loginWithUsernameOrEmail', async () => {
+    loginWithUsernameOrEmail.mockReset().mockResolvedValue({ success: false, error: 'Invalid username/email or password' });
+    render(
+      <MemoryRouter>
+        <UsernameLoginForm />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText('Username or Email'), { target: { value: 'jane.doe' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pw-123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByText('Invalid username/email or password')).toBeInTheDocument();
+    expect(loginWithUsernameOrEmail).toHaveBeenCalledTimes(1);
+    expect(loginWithUsernameOrEmail).toHaveBeenCalledWith('jane.doe', 'pw-123');
+  });
+});

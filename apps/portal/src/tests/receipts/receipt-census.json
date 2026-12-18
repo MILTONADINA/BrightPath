@@ -130,7 +130,9 @@
       "residue": "Reviewed 2026-12-18, compliant by reading: errors.ts classifies no answer, a 5xx and in-progress as ambiguous and keeps both identities with the payload frozen; no receipt suite drives it yet."
     },
     "hooks/useTranscriptIssuance.ts": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/tertiary/g52-transcript-delivery-receipt.test.tsx"
+      ]
     },
     "hooks/useTransport/vehicles-trips-fuel.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
@@ -783,16 +785,18 @@
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
     "pages/tertiary/transcripts/DisclosureSelectionDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent until a 2xx and shows a failed save with classifyTranscriptSaveError (INV-VERIFY-191 fix in transcript-errors.ts), but no receipt suite drives this dialog yet."
     },
     "pages/tertiary/transcripts/IssueTranscriptDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent until a 2xx and shows a failed save with classifyTranscriptSaveError (INV-VERIFY-191 fix in transcript-errors.ts), but no receipt suite drives this dialog yet."
     },
     "pages/tertiary/transcripts/TranscriptDeliveryDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "suites": [
+        "tests/pages/tertiary/g52-transcript-delivery-receipt.test.tsx"
+      ]
     },
     "pages/tertiary/transcripts/TranscriptLabelDialog.tsx": {
-      "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
+      "residue": "Reviewed 2026-12-18: keeps its intent until a 2xx and shows a failed save with classifyTranscriptSaveError (INV-VERIFY-191 fix in transcript-errors.ts), but no receipt suite drives this dialog yet."
     },
     "pages/transport/custody/AssignLearnerDialog.tsx": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

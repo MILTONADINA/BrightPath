@@ -38,6 +38,7 @@ const TITLES: Record<TranscriptErrorInfo['kind'], string> = {
   expired: 'Retrieval window closed',
   offline: 'You are offline',
   invalid: 'Not accepted',
+  unconfirmed: 'Not confirmed',
   error: 'Could not load transcript requests',
 };
 

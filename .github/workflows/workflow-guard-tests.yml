@@ -196,7 +196,7 @@ jobs:
           run_proof scripts/gitleaks-database-uri-rule.test.mjs 3
           run_proof scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs 5
           run_proof scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs 3
-          run_proof scripts/check-masterpiece-lifecycle.test.mjs 28
+          run_proof scripts/check-masterpiece-lifecycle.test.mjs 34
           run_proof scripts/cto-readiness-error-tracking.test.mjs 2
           run_proof scripts/release-evidence/record-ux-evidence.test.mjs 7
           run_proof scripts/session-custody-channel-policy.test.mjs 9
@@ -207,7 +207,7 @@ jobs:
           run_proof scripts/check-migration-review.system-email.test.mjs 5
           run_proof scripts/egress-census.test.mjs 6
           run_proof scripts/ci/setup-flutter.test.mjs 9
-          run_proof scripts/security-inventories.test.mjs 13
+          run_proof scripts/security-inventories.test.mjs 21
           run_proof scripts/workflow-guards-dependency-scope.test.mjs 3
           exit "$status"
 

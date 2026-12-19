@@ -12,6 +12,8 @@ import { TimetableVersionViewController } from '../timetable/timetable-version-v
 import { AttendanceCorrectionController } from '../attendance/attendance-correction.controller';
 import { AttendanceConfiguredSessionController } from '../attendance/attendance-configured-session.controller';
 import { AttendanceConfiguredCommitController } from '../attendance/attendance-configured-commit.controller';
+import { AttendanceCommitReadController } from '../attendance/attendance-commit-read.controller';
+import { AttendancePolicyController } from '../attendance/attendance-policy.controller';
 import request = require('supertest');
 import { AmbiguousCredentialGuard } from '../auth/bff-intake.gate';
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
@@ -202,7 +204,9 @@ describe('v1 native Bearer production HTTP envelope', () => {
       modelled.map((row) => row.operation).sort(),
     );
     expect(CENSUS).toHaveLength(89);
-    expect(modelled).toHaveLength(4);
+    // 7 = the four original native operations plus batch 81 wave 3's three
+    // catalogued attendance reads (commit, roster, policies/current).
+    expect(modelled).toHaveLength(7);
     for (const row of modelled) {
       expect(
         [...registry.definitions.values()].some(
@@ -250,6 +254,10 @@ describe('v1 native Bearer production HTTP envelope', () => {
           AttendanceCorrectionController,
           AttendanceConfiguredSessionController,
           AttendanceConfiguredCommitController,
+          // Batch 81 wave 3: the commit read and the published-policy read
+          // live on their own compiled controllers.
+          AttendanceCommitReadController,
+          AttendancePolicyController,
         ]),
       );
       const installed = [...actual.definitions].find(

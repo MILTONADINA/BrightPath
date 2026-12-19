@@ -64,10 +64,15 @@ test('current Flutter sources, generated mobile client and typed catalogue repro
   assert.deepEqual(report, stored);
   assert.equal(markdown(report), readFileSync('docs/security/inventories/flutter-release-calls.md', 'utf8'));
   assert.equal(report.operation_count, 89);
-  assert.equal(report.catalogued_count, 9);
+  // Batch 81 wave 3 (ce1c10935a's twelve-entry catalogue) catalogued the three
+  // attendance reads the Flutter sources call — attendance.commit.read,
+  // attendance.session.roster and attendance.policy.current: catalogued 9 -> 12,
+  // uncatalogued 80 -> 77; the operation total and the generated-client rows
+  // (7) are unchanged.
+  assert.equal(report.catalogued_count, 12);
   const generated = report.operations.filter((row) => row.sources.some((source) => source.transport === 'GENERATED'));
   assert.equal(generated.length, 7);
-  assert.equal(report.operations.find((row) => row.binding === 'GET /api/v1/attendance/configured-sessions/:id/commit').catalogued, false);
+  assert.equal(report.operations.find((row) => row.binding === 'GET /api/v1/attendance/configured-sessions/:id/commit').catalogued, true);
   assert.ok(report.native_step_up_unavailable.some((row) => row.handler === 'RoleGrantsController.issue'));
   const native = readFileSync('backend/src/release-authority/native-execution-policy.helper.ts', 'utf8');
   const installed = [...native.matchAll(/'(backend:[^']+)'/g)].map((match) => match[1]).sort();
@@ -77,7 +82,7 @@ test('current Flutter sources, generated mobile client and typed catalogue repro
 test('CLI checks freshness and rejects unknown modes instead of silently writing', () => {
   const checked = spawnSync(process.execPath, ['scripts/check-flutter-release-calls.mjs', '--check'], { encoding: 'utf8' });
   assert.equal(checked.status, 0, checked.stderr);
-  assert.match(checked.stdout, /89 operations; 9 catalogued; 80 uncatalogued/);
+  assert.match(checked.stdout, /89 operations; 12 catalogued; 77 uncatalogued/);
   const invalid = spawnSync(process.execPath, ['scripts/check-flutter-release-calls.mjs', '--enable'], { encoding: 'utf8' });
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /usage:/);

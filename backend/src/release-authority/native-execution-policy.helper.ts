@@ -18,6 +18,13 @@ export const NATIVE_V1_OPERATION_IDS: ReadonlySet<string> = new Set([
   'backend:POST /api/v1/attendance/configured-sessions',
   'backend:POST /api/v1/attendance/configured-sessions/:id/commits',
   'backend:POST /api/v1/attendance/commits/:id/corrections',
+  // Batch 81 wave 3 (ce1c10935a): the three catalogued attendance reads the
+  // Flutter census lists as PROFILE_REQUIRED — attendance.commit.read,
+  // attendance.session.roster and attendance.policy.current. Appended last so
+  // the set's first member (the step-up proofs read it) never moves.
+  'backend:GET /api/v1/attendance/configured-sessions/:id/commit',
+  'backend:GET /api/v1/attendance/configured-sessions/:id/roster',
+  'backend:GET /api/v1/attendance/policies/current',
 ]);
 
 /**

@@ -104,9 +104,17 @@ assert.ok(
 // typed bindings are added (POST /api/v1/academic/calendar-years academic.year.create,
 // POST /api/v1/release-authority/cohorts/changes release.authority.change_cohort). Nothing else moved:
 // non-catalogued 2771 -> 2768; typed 134 -> 139; probes and generic sync unchanged.
-const NON_CATALOGUED_BINDINGS = 2768;
+// Batch 81 wave 3 (ce1c10935a, the twelve catalogued operations), measured on the built
+// artifact: the twelve SchoolCapabilityGuard routes move from the unmapped baseline to the
+// typed catalogue — attendance.policy.list/.current, attendance.commit.read,
+// attendance.session.list/.read/.roster, enrolment.prerequisite.authorize with
+// enrolment.prerequisite-policy.draft/.publish, and publication.grade.draft.save/.decide/.publish.
+// Nothing else moved: non-catalogued 2768 -> 2756; typed 139 -> 151; probes and generic sync
+// unchanged. The attendance reads' catalogue dependencies (attendance.session.open/.commit)
+// were already typed, so the widest typed allowlist stays dependency-closed.
+const NON_CATALOGUED_BINDINGS = 2756;
 const GENERIC_SYNC_BINDINGS = 5;
-const TYPED_CATALOGUE_BINDINGS = 139;
+const TYPED_CATALOGUE_BINDINGS = 151;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

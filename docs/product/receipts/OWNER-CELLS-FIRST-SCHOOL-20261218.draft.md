@@ -1,8 +1,6 @@
 # Owner receipt: three first-school register cells (BP-GLOBAL-AC-005 / -006)
 
-Status: ACCEPTED BY THE OWNER 2026-12-18 CST — SIGNED (document decision only; activates nothing).
-
-Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED.
+Status: DRAFT — NOT ACCEPTED, NOT SIGNED.
 Signer (if signed): Milton Adina (accountable owner, OWNER-DOC-001), only through
 `python3 scripts/sign-owner-receipt.py OWNER-CELLS-1218 ACCEPT|REJECT` in the
 owner's own terminal. Drafted 2026-12-18 by a cloud worker session; no agent
@@ -64,9 +62,15 @@ unless the register still has the bytes it had when this receipt was drafted
 
 | File | sha256 |
 | --- | --- |
-| `docs/evidence/owner-cells-packet-20261218/cells.patch` | `9de2212d21bbe9fab3b53e6b37d85caaee7c9a3ca70eb5db5efbbbb1a4c848d8` |
+| `docs/evidence/owner-cells-packet-20261218/cells.patch` | `abac258bbd9dabd195db90b406de2bcd226253a6055f846dda1a3e12d2961a6f` |
 | `docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py` | `68540346a3a1d8ede511b51b8e40edc98f7d03f52c6a4e7ed7fb3e9a5bee7e5e` |
 | `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv (before cells.patch)` | `24595f512b21729dddaaad750af4e798a93e49fcdd67f978aaba13b47d96b852` |
+
+Re-drafted 2026-12-19: the merge with dev moved the base under the packet, so
+cells.patch was regenerated for these same three cells — the eighteen files dev
+did not touch keep their 2026-12-18 hunks byte for byte; only the PROFILE-R2
+receipt and the signing tool, the two files dev also changed, carry new hunks.
+The owner's 2026-12-18 signature covered the prior bytes.
 
 ## After ACCEPT (engineering, not the owner)
 

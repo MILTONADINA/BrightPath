@@ -305,7 +305,7 @@ ITEMS.update({
     "OWNER-CELLS-1218": reviewed_draft_item(
         "Three first-school register cells APPLIES (STRUCT-GLOBAL-AC-PENDING; activates nothing)",
         "docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md",
-        "8a82db7eb19149841923d07331e8f4e630e33f468a221cd43f0b1d0ff6439298", "OWNER CELLS 1218"),
+        "fa3dc34bb8e5c3fe847f74814a5f5e11e62a814cb189a0bf763ff1dd7d157abb", "OWNER CELLS 1218"),
 })
 
 

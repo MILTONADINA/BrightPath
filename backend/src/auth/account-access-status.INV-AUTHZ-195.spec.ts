@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every production source under auth, auth-ceremonies and identity and asserts none keeps its own copy of the access-ending status list.
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 import * as ts from 'typescript';

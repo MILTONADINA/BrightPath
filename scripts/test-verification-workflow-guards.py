@@ -236,7 +236,12 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     # The full-suite exit/ignored/test-floor checks remain unchanged.
     # INV-SEC-087: Chromium provisioning now uses the privilege-aware helper;
     # no routing, triggers, test floors or failure propagation changed.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "60a0ef4b493391ea65f1a821c18a2ac861b025a3684007eaede8931b12a5637e",
+    # INV-VERIFY-050: checkout now takes full history (fetch-depth: 0) so the
+    # gate preflight resolves origin/dev ([69], [94]) and the pinned commits of
+    # [73] and [98]; the PR-base fetch skips when the base is already present
+    # and never passes --depth (which re-shallowed the full clone). No routing,
+    # triggers, gate command, test floors or failure propagation changed.
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "a608e90a80af2264800a8f7b3a1c4836ee773716edd3505ab208899ad5442747",
     # Re-pinned 2026-11-06 after review of 65099b164, ad4121a18, 551fd54ac and
     # cb02fe3ec (INV-VERIFY-079): adds the fail-closed summary proof step and
     # parses the Deno counts with awk; the exit, ignored>0 and floor checks are unchanged.

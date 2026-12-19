@@ -18,6 +18,23 @@ export function code(secret, now) {
   return String((mac.readUInt32BE(mac[mac.length - 1] & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
 
+// The runbook appendix operator-readback counts (rehearsal `operator-repeat`), parameterised.
+// t.counts runs it inside a READ ONLY transaction and returns the one json row.
+export const COUNT_KEYS = ['operator', 'release_owner', 'operator_audits', 'owner_audits', 'bootstrap_bindings', 'binding_audits'];
+export const BOOTSTRAP_COUNTS_SQL = `SELECT json_build_object(
+ 'operator', (SELECT count(*) FROM public.access_grants WHERE principal_id=$1::uuid AND scope_kind='PLATFORM' AND role='platform_operator' AND status='ACTIVE' AND NOT delegable AND mfa_condition='REQUIRED'),
+ 'release_owner', (SELECT count(*) FROM public.access_grants WHERE principal_id=$1::uuid AND scope_kind='PLATFORM' AND role='platform_release_owner' AND status='ACTIVE' AND NOT delegable AND mfa_condition='REQUIRED'),
+ 'operator_audits', (SELECT count(*) FROM public.control_plane_audit_facts WHERE action='access.platform_grant.bootstrapped'),
+ 'owner_audits', (SELECT count(*) FROM public.control_plane_audit_facts WHERE action='access.release_owner_grant.bootstrapped'),
+ 'bootstrap_bindings', (SELECT count(*) FROM public.mfa_factor_bindings WHERE user_id=$1::uuid AND provider_factor_id=$2 AND status='ACTIVE' AND provenance='BOOTSTRAP'),
+ 'binding_audits', (SELECT count(*) FROM public.control_plane_audit_facts WHERE action='access.mfa_factor_binding.bootstrapped')) AS counts`;
+async function bootstrapCounts(t, subject, factorId) {
+  const row = await t.counts(BOOTSTRAP_COUNTS_SQL, [subject, factorId]);
+  const counts = Object.fromEntries(COUNT_KEYS.map(k => [k, Number(row?.[k])]));
+  if (Object.keys(row ?? {}).length !== COUNT_KEYS.length || COUNT_KEYS.some(k => !Number.isInteger(counts[k]))) refuse();
+  return counts;
+}
+
 export async function createOperator(t, env, bootstrap, entropy = randomBytes) {
   // GoTrue, not SQL or a locally substituted seed, generates the enrolled TOTP
   // secret. Its enrolment reply is the only usable source of that secret.
@@ -48,14 +65,27 @@ export async function createOperator(t, env, bootstrap, entropy = randomBytes) {
     BRIGHTPATH_BOOTSTRAP_DATABASE_HOST: new URL(env.DATABASE_URL).hostname,
     BRIGHTPATH_HOSTED_BOOTSTRAP_SECRET: confirmation, BP_BOOTSTRAP_CONFIRMATION: confirmation };
   let granted = false, binding;
-  const result = await bootstrap(['--provider-subject', SUBJECT, '--provider-factor-id', factor.id,
+  const bootstrapArgv = ['--provider-subject', SUBJECT, '--provider-factor-id', factor.id,
     '--database-url-env', 'DATABASE_URL', '--secret-env', 'BP_BOOTSTRAP_CONFIRMATION',
-    '--reason', 'fresh practice first operator'], grantEnv, line => {
+    '--reason', 'fresh practice first operator'];
+  const result = await bootstrap([...bootstrapArgv], grantEnv, line => {
     if (/^HOSTED_BOOTSTRAP_GRANTED grant_id=\S+$/.test(line)) granted = true;
     const match = /^HOSTED_BOOTSTRAP_FACTOR_BOUND binding_id=(\S+)$/.exec(line);
     if (match) binding = match[1];
   });
   if (result !== 0 || !granted || !present(binding)) refuse();
+  // Runbook step 10: a repeat of the same protected CLI must refuse (generic
+  // HOSTED_BOOTSTRAP_REFUSED, exit 1) and write nothing. The CLI prints that one
+  // line from a catch-all (connection failures too), so the refusal alone proves
+  // only "refused"; "wrote nothing" is the grant/binding/audit counts, read
+  // read-only before and after the repeat, being identical.
+  const before = await bootstrapCounts(t, SUBJECT, factor.id);
+  if (before.operator !== 1 || before.release_owner !== 1 || before.bootstrap_bindings !== 1) refuse();
+  const repeated = [];
+  const again = await bootstrap([...bootstrapArgv], grantEnv, line => { repeated.push(line); });
+  if (again !== 1 || repeated.length !== 1 || repeated[0] !== 'HOSTED_BOOTSTRAP_REFUSED') refuse();
+  const after = await bootstrapCounts(t, SUBJECT, factor.id);
+  if (COUNT_KEYS.some(k => after[k] !== before[k])) refuse();
   const browser = { Origin: env.BFF_PORTAL_ORIGIN,
     'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' };
   const login = await t.http('http://127.0.0.1:3000/api/v1/auth/web-session/login', {
@@ -64,9 +94,10 @@ export async function createOperator(t, env, bootstrap, entropy = randomBytes) {
   if (!login.ok) refuse();
   const cookie = login.headers.getSetCookie().find(c => c.startsWith('__Host-bp_session='))?.split(';')[0];
   if (!present(cookie)) refuse();
-  // The web-session factor reference is the grant's bound binding id. No release
-  // image serves GET /auth/web-session/mfa/factors (it has no release-catalogue
-  // entry, so the build removes the route); the driver's first step-up checks
-  // this reference against the account's active bindings and fails closed.
+  // The web-session factor reference is the grant's bound binding id. The driver
+  // never reads GET /auth/web-session/mfa/factors (catalogued since batch 79 as
+  // auth.bff.web_session_mfa_factors, but not in the operator's PUBLICATION
+  // profile); its first step-up checks this reference against the account's
+  // active bindings and fails closed.
   return { EMAIL, PASSWORD, SUBJECT, FACTOR_REF: binding, TOTP_KEY };
 }

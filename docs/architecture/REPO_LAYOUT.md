@@ -89,6 +89,7 @@ naming its reader. Both files and directories count; staged additions count.
 | `docker-compose.production.yml`   | IaC gate, `scripts/sec-ops-hardening.test.mjs`, staging release-root proof.                                | KEEP    | —                                                    |
 | `docker-compose.yml`              | IaC gate and security hardening proof; root Dockerfile build consumer.                                     | KEEP    | —                                                    |
 | `docs`                            | Specs, runbooks, historical evidence, people and traceability gate.                                        | KEEP    | —                                                    |
+| `eslint.config.mjs`               | ESLint flat config for the repository's Node scripts under scripts/ and deploy/ (gate [15c], INV-STRUCT-012). | KEEP    | —                                                    |
 | `features`                        | Feature requirements and specification traceability gates.                                                 | KEEP    | —                                                    |
 | `infra`                           | Unreferenced duplicate promtail config; compose mounts `monitoring/`, not this folder.                     | REMOVE  | —                                                    |
 | `k6`                              | `k6/README.md` documents direct scenario commands; `docs/STACK_GAPS.md`.                                   | KEEP    | —                                                    |

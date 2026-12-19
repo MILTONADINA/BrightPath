@@ -44,7 +44,7 @@ function untouchedPrisma() {
   return { prisma, touched };
 }
 
-describe('BP-MESSAGE-DIRECT-001 FR-027 the direct audience boundary is deny-by-default', () => {
+describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (disabled in V1 per OWNER-COMMS-001 and the grant is empty until OWNER-GRANT-001; only the deny-by-default refusal is asserted) the direct audience boundary is deny-by-default', () => {
   it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (built and enabled; disabled in V1 per OWNER-COMMS-001, the grant is empty until OWNER-GRANT-001)', () => {
     const { prisma, touched } = untouchedPrisma();
     const dispatcher = { resume: jest.fn() };
@@ -71,7 +71,7 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 the direct audience boundary is deny-by-d
   });
 });
 
-describe('BP-MESSAGE-GROUP-001 FR-029 the group audience boundary is deny-by-default', () => {
+describe('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (disabled in V1 per OWNER-COMMS-001; group management, history visibility and removal rules are undecided; only the deny-by-default refusal is asserted) the group audience boundary is deny-by-default', () => {
   it('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (built and enabled; disabled in V1 per OWNER-COMMS-001, group management, history visibility and removal rules are undecided)', async () => {
     const service = new RecordBoundariesMessageGroupService();
 

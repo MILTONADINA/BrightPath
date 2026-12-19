@@ -17,7 +17,29 @@ Dockerfile adds, by exact apt package name: `ruby`, `python3`, `python3-pip`,
 `python3-venv`, `jq`, `shellcheck`, `unzip`, `zip`, `xz-utils`,
 `build-essential`, `curl`, `git`, `ripgrep`, `rsync`, `openssh-client`, `wget`,
 `ca-certificates`, `procps` and `uuid-runtime` (the last two are used by the
-supervisor spec, which runs in-job). The apt lists are deleted in the same layer.
+supervisor spec, which runs in-job), `openjdk-21-jre-headless` (`java` for
+OpenAPI Generator 7.20.0 in Local gates [27]; no gate pins a Java version, the
+build asserts major 21) and `luajit` (the Envoy query-apikey filter test in
+Local gates [71]). The apt lists are deleted in the same layer.
+
+The image also installs `trivy` 0.77.0, the exact pin in
+`scripts/check-container-iac-scan.mjs` that Local gates [81] compares, from the
+upstream release tarball, refused unless its SHA-256 matches that release's
+`trivy_0.77.0_checksums.txt` entry for the build architecture (arm64 or amd64).
+The archive stores the binary as uid 1001, the job user here, so it and
+`gitleaks` are extracted with `tar --no-same-owner` and stay root-owned.
+
+The last root layer is a gate-tool check: the build fails unless every tool
+`scripts/ci-local-gates-preflight.sh` demands, other than the ones the Local
+gates job installs itself (`pnpm`, `deno`, `dart`, `flutter`, `semgrep`), is on
+PATH, `openssl` is in a system directory and `docker compose` v2 answers.
+`scripts/ci/runner-image-gate-tools.test.mjs` (Local gates [65]) derives the
+demanded list by running the preflight with an empty tool PATH and fails when a
+demanded tool or pinned version is provided by neither that check nor the Local
+gates job. Job 154858428544 (c3de3d9e88) stopped before gate [1] on exactly
+these three tools. The Local gates job also checks out full history
+(`fetch-depth: 0`): the preflight needs `origin/dev` for gates [69] and [94] and
+the pinned history commits of gates [73] and [98].
 
 Chromium's OS dependencies are installed as root during the image build with
 `npx -y playwright@1.64.0 install-deps chromium`, using the lockfile's Playwright
@@ -177,7 +199,11 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   `prisma/migrations`-only schema (`subjects.department_id` comes from
   `supabase/migrations/20260817021000_w008_hod_authority_and_scoping.sql`,
   which the job never applies). That failure is pre-existing and open. Routing
-  it needs a real runner proof first. A test pins it secret-free.
+  it needs a real runner proof first. A test pins it secret-free. A proof must
+  also cover the fixed `5432:5432` service port: runner containers use the VM's
+  host network, so two concurrent slots (or any other 5432 listener in `bp-ci`)
+  collide; a dynamic port (`- 5432` with `job.services.postgres.ports[5432]`)
+  avoids that, and the image would need `postgresql-client` for the `psql` step.
 - `android-build#build-android` (a `pull_request` job) stays hosted for two
   reasons: it is privileged (it reads three secrets, `secrets.SUPABASE_URL`,
   `secrets.SUPABASE_ANON_KEY` and `secrets.API_BASE_URL`, each with a literal
@@ -187,28 +213,103 @@ Jobs pinned to `ubuntu-latest` regardless (each has a comment in the workflow):
   hosted: `supabase db start` and `supabase gen types --local` start the full
   Supabase container set on linux-arm64 through the colima `bp-ci` socket, and no
   run of that on a `bp-local` runner is recorded. It is in `HOSTED_EXEMPTIONS`
-  until a runner proof exists, the same standard as `e2e-backend`.
-- Android builds (`flutter-ci` analyze-and-test, `flutter-release`): Android SDK
-  build-tools have no linux-arm64 build.
-- Lighthouse CI (`performance` `lighthouse`, a `pull_request` job): needs
-  Google Chrome, which has no linux-arm64 build.
+  until a runner proof exists, the same standard as `e2e-backend`. Two hazards a
+  proof must cover: `supabase/config.toml` fixes the project id and ports, so two
+  concurrent slots on the one VM daemon collide; and the job has no `supabase stop`
+  step, so on the shared VM daemon a container left by an earlier job could be
+  reused and types generated from a stale database.
+- `flutter-release` Android build: privileged (signing secrets).
 - CodeQL: no linux-arm64 bundle; it runs on main push and dispatch only.
-- The portal vitest `test` matrix in `ci-comprehensive`: each shard peaks at
-  about 7-9 GB, too close to the default 10 GB per-container cap (`BP_RUNNER_MEMORY`).
-- `macos-latest` iOS build is untouched.
+- `macos-latest` iOS build is privileged (it reads `secrets.SUPABASE_URL`,
+  `secrets.SUPABASE_ANON_KEY` and `secrets.API_BASE_URL`, each with a literal
+  fallback), so it may not use a self-hosted route.
 
 Every other non-privileged `pull_request` job MUST use the routed expression.
 `localRunnerRoutingProblems` in `scripts/privileged-runner-rule.mjs` enforces
 this (INV-VERIFY-050). Its `HOSTED_EXEMPTIONS` holds only the non-privileged
-`pull_request` jobs above that cannot run on the local runner:
-`ci-comprehensive#test`, `e2e-tests#e2e-backend`,
-`flutter-ci#analyze-and-test`, `performance#lighthouse` and
+`pull_request` jobs above that cannot run on the local runner or whose run there
+is unproven: `e2e-tests#e2e-backend` and
 `schema-validation#generated-types-freshness`. The privileged jobs, `android-build#build-android`, `flutter-release`,
 CodeQL and `macos-latest` are not in it: they are excused by other rules
 (privileged, not on `pull_request`, or macOS).
 
 These consume hosted minutes and will not run while minutes are exhausted.
 Required status contexts are unchanged: job names were not edited.
+
+## Switching: `BP_MACOS_RUNNER` (native macOS route)
+
+Non-privileged `pull_request` jobs that the linux-arm64 container cannot run but a
+native macOS arm64 runner can (labels `self-hosted`, `macos-local`) use:
+
+    runs-on: ${{ fromJSON(vars.BP_MACOS_RUNNER || '"ubuntu-latest"') }}
+
+While `BP_MACOS_RUNNER` is unset these jobs stay on their previous GitHub-hosted
+`ubuntu-latest` placement, so the route changes nothing until the variable is set.
+The list is closed: `MACOS_ROUTED_JOBS` in `scripts/privileged-runner-rule.mjs`
+holds each job with its reason, a job on the expression that is not listed fails,
+and a listed job that moved, became privileged, left `pull_request` or no longer
+exists fails. A privileged job can never use it.
+
+- `ci-comprehensive#test` (16 shards): each vitest shard peaks at about 7-9 GB, too
+  close to the default 10 GB per-container cap (`BP_RUNNER_MEMORY`) of the Linux
+  slots.
+- `flutter-ci#analyze-and-test`: `flutter build apk/appbundle` needs Android SDK
+  build-tools (aapt2), which have a darwin-arm64 build but no linux-arm64 build.
+- `performance#lighthouse`: Lighthouse CI and `apps/portal/scripts/check-preview.mjs`
+  (`channel: 'chrome'`) need Google Chrome, which has a macOS arm64 build but no
+  linux-arm64 build.
+
+The jobs assume what the hosted image preinstalls, so the macOS runner host must
+provide: Node.js 24.21.0 (with its bundled npm and `npx`) first on the `PATH` of the
+runner service, the exact version every workflow's `setup-node` step pins, checked
+with `node --version` printing `v24.21.0` from that service environment;
+Google Chrome (lighthouse and `check-preview.mjs`), an Android SDK with
+`ANDROID_HOME` set in the runner service environment (flutter-ci; the job has no
+SDK setup step), Xcode command-line tools, and `curl`. Node is not optional:
+`flutter-ci#analyze-and-test` has no `setup-node` step and runs
+`bash scripts/mobile-dart-sdk.sh --check` (`npx --yes`) and `node --test` on the
+host's Node, and `ci-comprehensive#test` and `performance#lighthouse` run
+`pnpm/action-setup` before `setup-node`, whose installer crashed on an old Node
+(see Image above). The Linux image pins this Node; nothing pins it on the Mac. The jobs pin `TZ: UTC` where
+results can depend on the zone (vitest, flutter tests). `lighthouse` serves the
+preview on fixed port 4173, so two lighthouse runs on one Mac at once collide; its
+scores are measured on a shared, loaded host rather than a clean VM. Sixteen
+vitest shards at 7-9 GB each compete with everything else on the Mac for memory.
+One native runner takes one job at a time, so the 16 shards (each with a 60-minute
+timeout) and the other two jobs queue behind each other: the required checks of a
+PR finish only after the whole queue drains, and every concurrent PR waits behind
+it. Register enough runners, or accept that wall-clock time, before setting the
+variable.
+
+The macOS runner is not provisioned by this repository and its isolation is not
+proven here; `docs/security/agent-runner-permissions.json` declares no macOS runner.
+The Linux security model below (no host share, ephemeral container) does not apply
+to a native runner: a job runs as a user on the Mac itself, with no container.
+
+The threat is third-party code, not only the PR author. Every same-repository pull
+request runs these jobs, including the `dependabot/*` PRs that
+`.github/dependabot.yml` opens for the npm, pub and GitHub Actions ecosystems. Those
+jobs run `pnpm install` (pnpm 9 runs dependency lifecycle scripts; the repository
+sets no `ignore-scripts` or `onlyBuiltDependencies`), `flutter pub get`, and
+`npx --yes`, so a new or compromised dependency version executes its own code
+natively on the Mac. Before setting the variable, all of the following are required:
+
+1. A dedicated non-admin macOS account that runs only the runner service: not in
+   the `admin` group, no sudo rule, no login-keychain secrets, no SSH keys, no `gh`
+   or cloud CLI credentials, no other checkouts and no other users' files readable.
+2. An independently reviewed macOS runner entry in
+   `docs/security/agent-runner-permissions.json` that names that account, its work
+   directory and the jobs above. The reviewer is not the operator.
+3. A recorded read test from a job on that runner showing it cannot read
+   `~/.ssh`, `~/.config/gh`, `.env` files or other users' checkouts (it prints no
+   contents), and a canary run of each job above on it.
+
+Without all three the route stays unset. Then:
+
+    gh variable set BP_MACOS_RUNNER --repo MILTONADINA/BrightPath --body '["self-hosted","macos-local"]'
+
+    # back to GitHub-hosted (variable absent => "ubuntu-latest")
+    gh variable delete BP_MACOS_RUNNER --repo MILTONADINA/BrightPath
 
 ## Security model
 

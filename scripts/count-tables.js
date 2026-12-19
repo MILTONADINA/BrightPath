@@ -1,4 +1,4 @@
-const fs = require('fs');
+import fs from 'node:fs';
 
 const content = fs.readFileSync('src/integrations/supabase/types.ts', 'utf8');
 const lines = content.split('\n');

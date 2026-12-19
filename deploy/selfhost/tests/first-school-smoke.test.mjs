@@ -4,7 +4,16 @@ import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { firstSchoolSmoke, smokeTotp } from '../practice/first-school-smoke.mjs';
+import {
+  firstSchoolSmoke,
+  smokeTotp,
+  parseSmokeArgs,
+  step14Evidence,
+  step14Verdict,
+  STEP14_LINE,
+  STEP14_GAPS,
+  STEP14_PROFILE,
+} from '../practice/first-school-smoke.mjs';
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const email = 'smoke@example.test';
@@ -26,7 +35,14 @@ test('TOTP agrees with independent HMAC-SHA1 zero-seed vectors', () => {
 
 async function fixture(
   t,
-  { refuseAt = -1, errorCode = 'RELEASE.OPERATION.DISABLED', mismatch = false } = {}
+  {
+    refuseAt = -1,
+    errorCode = 'RELEASE.OPERATION.DISABLED',
+    mismatch = false,
+    variant = id(5),
+    principalTenant = id(1),
+    gapCatalogue,
+  } = {}
 ) {
   const requests = [],
     lines = [],
@@ -66,7 +82,7 @@ async function fixture(
         data = {
           csrfToken: csrf,
           principal: {
-            tenantId: id(1),
+            tenantId: principalTenant,
             userId: id(2),
             mustChangePassword: false,
             assurance: index > 4 ? 'aal2' : 'aal1',
@@ -166,8 +182,10 @@ async function fixture(
         baseUrl: `http://127.0.0.1:${server.address().port}`,
         email,
         password,
+        tenantId: id(1),
         schoolId: id(4),
-        schemaVariantId: id(5),
+        ...(variant ? { schemaVariantId: variant } : {}),
+        ...(gapCatalogue ? { gapCatalogue } : {}),
         output: (line) => lines.push(line),
         now: () => clock,
         sleep: async (ms) => {
@@ -178,9 +196,24 @@ async function fixture(
   };
 }
 
-test('real DTO sequence, rotated cookie/CSRF, readback and honest product gaps', async (t) => {
+const PASS_LINE = 'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write-readback';
+const FAIL_GAPS = 'STEP14 verdict FAIL at=academic-year enabled-gaps=8';
+const gapNames = [
+  'academic-year',
+  'calendar',
+  'class',
+  'learner',
+  'enrolment',
+  'attendance-policy-readback',
+  'attendance-mark',
+  'attendance-readback',
+];
+const gapText = (g) =>
+  `STEP14 ${g.name} GAP ${g.reason} requirement=${g.requirement} profile-line=${g.line} ${g.status}`;
+
+test('real DTO sequence, rotated cookie/CSRF and readback; enabled-row GAPs make the verdict FAIL', async (t) => {
   const f = await fixture(t);
-  assert.deepEqual(await f.run(), { status: 'NOT_REACHED', exitCode: 2 });
+  assert.deepEqual(await f.run(), { status: 'FAIL', exitCode: 1, gaps: 8, enabledGaps: 8 });
   assert.deepEqual(f.errors, []);
   assert.deepEqual(
     f.requests.map((r) => `${r.method} ${r.path}`),
@@ -198,18 +231,166 @@ test('real DTO sequence, rotated cookie/CSRF, readback and honest product gaps',
       `POST /api/v1/attendance/policies/${id(7)}/publish`,
     ]
   );
-  for (const name of [
-    'academic-year',
-    'calendar',
-    'class',
-    'learner',
-    'enrolment',
-    'attendance-mark',
-    'attendance-readback',
-  ]) {
-    assert.ok(f.lines.some((line) => line.startsWith(`STEP14 ${name} GAP `)));
+  // The acceptance write and its independent readback were observed...
+  assert.ok(f.lines.includes('STEP14 level-create PASS status=201'));
+  assert.ok(f.lines.includes('STEP14 level-readback PASS status=200'));
+  // ...but every GAP names an enabled profile row, so the step does not pass.
+  assert.deepEqual(
+    f.lines.filter((line) => / GAP /.test(line)),
+    gapNames.map((name) => gapText(STEP14_GAPS[name]))
+  );
+  assert.equal(f.lines.at(-1), FAIL_GAPS);
+  assert.ok(f.lines.every((line) => STEP14_LINE.test(line)), 'every printed line has a forwardable shape');
+  assert.ok(!f.lines.some((line) => line.startsWith('STEP14 verdict PASS')));
+});
+
+test('without an admitted schema variant the acceptance write is BLOCKED; enabled-row GAPs still make it FAIL', async (t) => {
+  const f = await fixture(t, { variant: null });
+  assert.deepEqual(await f.run(), { status: 'FAIL', exitCode: 1, gaps: 8, enabledGaps: 8 });
+  assert.deepEqual(f.errors, []);
+  const paths = f.requests.map((r) => `${r.method} ${r.path}`);
+  assert.ok(paths.includes(`GET /api/v1/academic/level-structures/in-force?organization_id=${id(4)}`));
+  assert.ok(!paths.includes('POST /api/v1/academic/level-structures'));
+  assert.ok(f.lines.includes('STEP14 level-date PASS status=200'));
+  assert.ok(f.lines.includes('STEP14 level BLOCKED requires-admitted-schema-variant'));
+  assert.ok(f.lines.includes('STEP14 attendance-policy-publish PASS status=201'));
+  assert.equal(f.lines.at(-1), FAIL_GAPS);
+});
+
+// If every GAP were on an excluded row (a hypothetical profile), the served run decides on the write.
+const excludedCatalogue = Object.fromEntries(
+  Object.entries(STEP14_GAPS).map(([k, g]) => [k, { ...g, status: 'excluded' }])
+);
+
+test('with only excluded-row GAPs: PASS needs the confirmed readback; a BLOCKED write is NOT_REACHED', async (t) => {
+  const passed = await fixture(t, { gapCatalogue: excludedCatalogue });
+  assert.deepEqual(await passed.run(), { status: 'PASS', exitCode: 0, gaps: 8, enabledGaps: 0 });
+  assert.equal(passed.lines.at(-1), `${PASS_LINE} gaps=8`);
+  assert.ok(passed.lines.includes('STEP14 level-readback PASS status=200'));
+  const blocked = await fixture(t, { gapCatalogue: excludedCatalogue, variant: null });
+  assert.deepEqual(await blocked.run(), { status: 'NOT_REACHED', exitCode: 2, gaps: 8, enabledGaps: 0 });
+  assert.equal(blocked.lines.at(-1), 'STEP14 verdict NOT_REACHED at=level');
+  assert.ok(!blocked.lines.some((line) => line.startsWith('STEP14 level-readback')));
+  for (const f of [passed, blocked]) {
+    assert.deepEqual(f.errors, []);
+    assert.ok(f.lines.every((line) => STEP14_LINE.test(line)));
   }
-  assert.equal(f.lines.at(-1), 'STEP14 first-school NOT_REACHED product-gaps');
+});
+
+test('verdict rule: enabled GAP is FAIL, unconfirmed write is NOT_REACHED, PASS only with readback and excluded GAPs', () => {
+  const excluded = { name: 'x', status: 'excluded' };
+  const enabled = { name: 'class', status: 'enabled' };
+  const v = (input) => step14Verdict({ gaps: [], confirmed: false, blocked: null, ...input });
+  assert.deepEqual(v({ gaps: [excluded], confirmed: true }), {
+    line: `${PASS_LINE} gaps=1`,
+    result: { status: 'PASS', exitCode: 0, gaps: 1, enabledGaps: 0 },
+  });
+  assert.equal(v({ confirmed: true }).line, `${PASS_LINE} gaps=0`);
+  assert.deepEqual(v({ gaps: [excluded], blocked: 'level' }), {
+    line: 'STEP14 verdict NOT_REACHED at=level',
+    result: { status: 'NOT_REACHED', exitCode: 2, gaps: 1, enabledGaps: 0 },
+  });
+  // A confirmed readback never outweighs a GAP on an enabled row.
+  for (const confirmed of [true, false])
+    assert.deepEqual(v({ gaps: [excluded, enabled], confirmed, blocked: confirmed ? null : 'level' }), {
+      line: 'STEP14 verdict FAIL at=class enabled-gaps=1',
+      result: { status: 'FAIL', exitCode: 1, gaps: 2, enabledGaps: 1 },
+    });
+  for (const input of [{ gaps: [excluded], confirmed: true }, { blocked: 'level' }, { gaps: [enabled] }])
+    assert.match(v(input).line, STEP14_LINE);
+});
+
+test('every GAP is tied to the exact profile line that enables or excludes its requirement row', async () => {
+  const profile = (await readFile(STEP14_PROFILE, 'utf8')).split('\n');
+  const at = (prefix) => profile.findIndex((l) => l.startsWith(prefix)) + 1;
+  const listA = at('### A. '),
+    listB = at('### B. '),
+    surface = at('## 4. ');
+  assert.ok(listA > 0 && listB > listA && surface > listB, 'profile section headings moved');
+  assert.deepEqual(Object.keys(STEP14_GAPS), gapNames);
+  for (const g of Object.values(STEP14_GAPS)) {
+    const text = profile[g.line - 1] ?? '';
+    assert.ok(text.includes(`\`${g.requirement}\``), `${g.name}: line ${g.line} does not name ${g.requirement}`);
+    const inA = g.line > listA && g.line < listB;
+    const inBC = g.line > listB && g.line < surface;
+    assert.equal(g.status, inA ? 'enabled' : inBC ? 'excluded' : 'unplaced', `${g.name}: profile line ${g.line}`);
+    // A list-A row in a table names the row once; an enabled GAP can never hide as excluded.
+    if (inA) assert.match(text, /^\| \d+ \| `BP-/);
+  }
+});
+
+test('a session in any tenant other than the provisioned one is FAIL before MFA or school effects', async (t) => {
+  const f = await fixture(t, { principalTenant: id(98) });
+  await assert.rejects(f.run(), { message: 'SMOKE_STOP' });
+  assert.equal(f.requests.length, 2);
+  assert.deepEqual(f.lines.slice(-2), [
+    'STEP14 administrator-session REFUSED status=200 code=RESPONSE_MISMATCH',
+    'STEP14 verdict FAIL at=administrator-session',
+  ]);
+});
+
+test('provisioned tenant and school are required UUIDs before any request; the CLI parser refuses drift', async (t) => {
+  const f = await fixture(t);
+  for (const inputs of [
+    { tenantId: undefined },
+    { schoolId: undefined },
+    { tenantId: 'tenant-1' },
+    { schemaVariantId: 'variant-1' },
+  ]) {
+    await assert.rejects(
+      firstSchoolSmoke({ baseUrl: f.baseUrl, email, password, tenantId: id(1), schoolId: id(4), ...inputs }),
+      { message: 'SMOKE_INPUTS_REQUIRED' }
+    );
+  }
+  assert.equal(f.requests.length, 0);
+  assert.deepEqual(parseSmokeArgs(['https://x.test/', '--tenant', id(1), '--school', id(4)]), {
+    baseUrl: 'https://x.test/',
+    tenantId: id(1),
+    schoolId: id(4),
+  });
+  assert.equal(
+    parseSmokeArgs(['https://x.test/', '--school', id(4), '--tenant', id(1), '--schema-variant', id(5)])
+      .schemaVariantId,
+    id(5)
+  );
+  for (const argv of [
+    ['https://x.test/', id(4), id(5)],
+    ['https://x.test/', '--tenant', id(1)],
+    ['https://x.test/', '--tenant', id(1), '--school', id(4), '--school', id(4)],
+    ['https://x.test/', '--tenant', id(1), '--school', 'school-1'],
+    ['https://x.test/', '--tenant', id(1), '--school', id(4), '--insecure', 'true'],
+    ['--tenant', id(1), '--school', id(4)],
+  ]) {
+    assert.throws(() => parseSmokeArgs(argv), { message: 'SMOKE_ARGUMENT_REFUSED' }, argv.join(' '));
+  }
+});
+
+test('step-14 evidence keeps exact shapes only and drops any line with a private value', () => {
+  const stdout = [
+    'STEP14 login PASS status=200',
+    'STEP14 mfa-enroll REFUSED status=404 code=RELEASE.OPERATION.DISABLED',
+    'STEP14 level BLOCKED requires-admitted-schema-variant',
+    gapText(STEP14_GAPS.class),
+    `${PASS_LINE} gaps=0`,
+    'STEP14 verdict FAIL at=login',
+    FAIL_GAPS,
+    'STEP14 verdict NOT_REACHED at=level',
+    'STEP14 first-school NOT_REACHED product-gaps',
+    'STEP14 class GAP no-catalogued-cohort-readback',
+    `STEP14 login PASS status=200 ${password}`,
+    'STEP14 mfa-enroll REFUSED status=404 code=SMOKE_PASSWORD_X',
+    'Error: boom',
+  ].join('\n');
+  assert.deepEqual(step14Evidence(stdout, [email, 'SMOKE_PASSWORD_X']), [
+    'STEP14 login PASS status=200',
+    'STEP14 mfa-enroll REFUSED status=404 code=RELEASE.OPERATION.DISABLED',
+    'STEP14 level BLOCKED requires-admitted-schema-variant',
+    gapText(STEP14_GAPS.class),
+    `${PASS_LINE} gaps=0`,
+    'STEP14 verdict FAIL at=login',
+    FAIL_GAPS,
+    'STEP14 verdict NOT_REACHED at=level',
+  ]);
 });
 
 test('refusal stops immediately with exact status and error code at every request', async (t) => {
@@ -218,8 +399,10 @@ test('refusal stops immediately with exact status and error code at every reques
     await assert.rejects(f.run(), { message: 'SMOKE_STOP' });
     assert.deepEqual(f.errors, []);
     assert.equal(f.requests.length, index + 1);
-    assert.match(f.lines.at(-1), /REFUSED status=404 code=RELEASE\.OPERATION\.DISABLED$/);
-    assert.ok(!f.lines.some((line) => line.includes('NOT_REACHED')));
+    assert.match(f.lines.at(-2), /REFUSED status=404 code=RELEASE\.OPERATION\.DISABLED$/);
+    assert.equal(f.lines.at(-1), `STEP14 verdict FAIL at=${f.lines.at(-2).split(' ')[1]}`);
+    assert.ok(!f.lines.some((line) => line.includes('NOT_REACHED') || line.startsWith('STEP14 verdict PASS')));
+    assert.equal(f.lines.filter((line) => line.startsWith('STEP14 verdict ')).length, 1);
   }
 });
 
@@ -254,7 +437,10 @@ test('read-back mismatch stops before later mutations', async (t) => {
   const f = await fixture(t, { mismatch: true });
   await assert.rejects(f.run(), { message: 'SMOKE_STOP' });
   assert.equal(f.requests.length, 9);
-  assert.equal(f.lines.at(-1), 'STEP14 level-readback REFUSED status=200 code=RESPONSE_MISMATCH');
+  assert.deepEqual(f.lines.slice(-2), [
+    'STEP14 level-readback REFUSED status=200 code=RESPONSE_MISMATCH',
+    'STEP14 verdict FAIL at=level-readback',
+  ]);
   assert.deepEqual(f.errors, []);
 });
 
@@ -262,7 +448,14 @@ test('CLI exits nonzero at uncatalogued MFA enrol, without printing credentials'
   const f = await fixture(t, { refuseAt: 2 });
   const child = spawn(
     process.execPath,
-    ['deploy/selfhost/practice/first-school-smoke.mjs', f.baseUrl],
+    [
+      'deploy/selfhost/practice/first-school-smoke.mjs',
+      f.baseUrl,
+      '--tenant',
+      id(1),
+      '--school',
+      id(4),
+    ],
     { stdio: ['pipe', 'pipe', 'pipe'] }
   );
   let output = '';
@@ -276,6 +469,7 @@ test('CLI exits nonzero at uncatalogued MFA enrol, without printing credentials'
   const [code] = await once(child, 'close');
   assert.equal(code, 1);
   assert.match(output, /STEP14 mfa-enroll REFUSED status=404 code=RELEASE\.OPERATION\.DISABLED/);
+  assert.match(output, /STEP14 verdict FAIL at=mfa-enroll/);
   assert.equal(f.requests.length, 3);
   assert.equal(output.includes(password), false);
   assert.equal(output.includes('test-session-'), false);
@@ -295,9 +489,17 @@ test('mapped writes exist and documented missing operations remain gaps in this 
     'POST /api/v1/attendance/policies',
     'POST /api/v1/attendance/configured-sessions',
     'POST /api/v1/attendance/configured-sessions/:id/commits',
+    // Catalogued creates whose rows stay GAPs only for want of an independent readback.
+    'POST /api/v1/academic/calendar-years',
+    'POST /api/v1/schools/:organizationId/learner-onboarding',
   ]) {
     assert.ok(catalogue.includes(`binding: '${binding}'`), binding);
   }
+  // The GAP reasons claim no catalogued readback: no catalogued GET serves those resources.
+  // (A grade-history read keyed by a learner id is not a learner-record readback.)
+  for (const resource of ['calendar-years', 'academic/calendars', 'academic/cohorts', 'learners', 'learner-onboarding',
+    'attendance/policies', 'configured-sessions'])
+    assert.equal(new RegExp(`'GET /api/v1/[^']*${resource}`).test(catalogue), false, resource);
   for (const binding of [
     'POST /api/v1/academic-years',
     'POST /api/v1/classes',
@@ -307,5 +509,67 @@ test('mapped writes exist and documented missing operations remain gaps in this 
     'GET /api/v1/attendance/configured-sessions/:id/roster',
   ]) {
     assert.equal(catalogue.includes(`binding: '${binding}'`), false, binding);
+  }
+});
+
+test('runbook section 14 and the practice README state the ruled verdict, not a write-only PASS', async () => {
+  const runbook = await readFile('docs/deployment/HOSTED_RUNBOOK.md', 'utf8');
+  const flat = (text) => text.replace(/\s+/g, ' ');
+  const section = flat(runbook.slice(runbook.indexOf('## 14. '), runbook.indexOf('## 15. ')));
+  const readme = flat(await readFile('deploy/selfhost/practice/README.md', 'utf8'));
+  assert.ok(section.startsWith('## 14. '));
+  // Restored BASE sentence (verdict finding 1).
+  assert.ok(
+    section.includes(
+      'All rows remain NOT REACHED until their actual served effects and independent readbacks are observed.'
+    )
+  );
+  for (const text of [section, readme]) {
+    assert.ok(text.includes(`${PASS_LINE} gaps=<n>`));
+    assert.ok(text.includes('enabled-gaps=<n>'));
+    assert.ok(text.includes('STEP14 verdict NOT_REACHED at=<step>'));
+    assert.ok(!text.includes('read-school-write gaps='), 'the write-only PASS scope is gone');
+  }
+  assert.ok(!section.includes('There is no third outcome'));
+  assert.ok(section.includes('independent readback'));
+  // Every GAP's row and profile line is named in the section 14 table.
+  for (const g of Object.values(STEP14_GAPS))
+    assert.ok(section.includes(`\`${g.requirement}\` (profile line ${g.line})`), g.name);
+});
+
+test('a *.localhost origin must resolve to loopback only before any credential is sent (verdict finding 4)', async () => {
+  const attempt = async (lookup) => {
+    const lines = [];
+    const error = await firstSchoolSmoke({
+      baseUrl: 'https://bp-job.localhost:1/',
+      email,
+      password,
+      tenantId: id(1),
+      schoolId: id(4),
+      output: (line) => lines.push(line),
+      lookup,
+    }).catch((e) => e);
+    return { lines, message: error?.message };
+  };
+  const refused = ['STEP14 origin-resolve REFUSED status=0 code=LOCALHOST_NOT_LOOPBACK', 'STEP14 verdict FAIL at=origin-resolve'];
+  for (const lookup of [
+    async () => [{ address: '10.0.0.5', family: 4 }],
+    async () => [{ address: '127.0.0.1', family: 4 }, { address: '192.0.2.1', family: 4 }],
+    async () => [],
+    async () => {
+      throw new Error('ENOTFOUND');
+    },
+  ]) {
+    assert.deepEqual(await attempt(lookup), { lines: refused, message: 'SMOKE_STOP' });
+  }
+  // Loopback passes the check; the request itself then meets the (closed) port as a transport FAIL.
+  for (const address of ['127.0.0.1', '::1']) {
+    const r = await attempt(async (host, options) => {
+      assert.equal(host, 'bp-job.localhost');
+      assert.deepEqual(options, { all: true });
+      return [{ address, family: address.includes(':') ? 6 : 4 }];
+    });
+    assert.equal(r.lines[0], 'STEP14 login REFUSED status=0 code=TRANSPORT_FAILED');
+    for (const line of r.lines) assert.match(line, STEP14_LINE);
   }
 });

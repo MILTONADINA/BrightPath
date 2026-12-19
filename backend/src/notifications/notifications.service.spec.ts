@@ -379,7 +379,7 @@ describe('NotificationService', () => {
         data: expect.objectContaining({
           status: 'failed',
           sent_at: null,
-          error: expect.stringContaining('FCM not configured'),
+          error: expect.stringContaining('PUSH_NOT_CONFIGURED'),
         }),
       });
     });

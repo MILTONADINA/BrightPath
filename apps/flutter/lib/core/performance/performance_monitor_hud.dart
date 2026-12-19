@@ -4,17 +4,27 @@ import 'package:flutter/scheduler.dart';
 import 'performance_monitor_core.dart';
 
 // ---------------------------------------------------------------------------
-// PerformanceOverlay — debug/profile only HUD
+// PerformanceOverlay — debug-only HUD
 // ---------------------------------------------------------------------------
 
 /// A translucent HUD that shows FPS, API latency, and slow frame count.
 ///
-/// Render this above your root widget tree in debug or profile mode only.
-/// It auto-refreshes every second without rebuilding the rest of the tree.
+/// Shown in debug builds only: in profile and release builds it is a
+/// transparent passthrough with no ticker, so a profile-build recording never
+/// has the HUD covering on-screen status text. It auto-refreshes every second
+/// without rebuilding the rest of the tree.
 class PerformanceHud extends StatefulWidget {
   final Widget child;
 
-  const PerformanceHud({super.key, required this.child});
+  /// Whether this is a debug build. Tests pass false to exercise the
+  /// profile/release path, which `flutter test` (always debug) cannot reach.
+  final bool debugBuild;
+
+  const PerformanceHud({
+    super.key,
+    required this.child,
+    @visibleForTesting this.debugBuild = kDebugMode,
+  });
 
   @override
   State<PerformanceHud> createState() => _PerformanceHudState();
@@ -22,7 +32,7 @@ class PerformanceHud extends StatefulWidget {
 
 class _PerformanceHudState extends State<PerformanceHud>
     with SingleTickerProviderStateMixin {
-  late final Ticker _ticker;
+  Ticker? _ticker;
   PerformanceSummary _summary = const PerformanceSummary(
     avgApiMs: 0,
     avgScreenMs: 0,
@@ -38,6 +48,7 @@ class _PerformanceHudState extends State<PerformanceHud>
   @override
   void initState() {
     super.initState();
+    if (!widget.debugBuild) return;
     _ticker = createTicker(_onTick)..start();
     PerformanceMonitor.instance.attachFrameTracking();
   }
@@ -59,15 +70,17 @@ class _PerformanceHudState extends State<PerformanceHud>
 
   @override
   void dispose() {
-    _ticker.dispose();
-    PerformanceMonitor.instance.detachFrameTracking();
+    if (_ticker != null) {
+      _ticker!.dispose();
+      PerformanceMonitor.instance.detachFrameTracking();
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // The HUD is only shown in debug or profile builds.
-    if (kReleaseMode) return widget.child;
+    // Debug builds only: never in profile or release builds.
+    if (!widget.debugBuild) return widget.child;
 
     return Stack(
       children: [

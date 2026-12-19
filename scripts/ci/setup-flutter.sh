@@ -28,6 +28,9 @@
 #                              else $HOME/.cache/brightpath-tool-cache
 #   SETUP_FLUTTER_SOURCE_URL   source repository; defaults to
 #                              https://github.com/flutter/flutter.git
+#   SETUP_FLUTTER_DART_PIN_FILE file whose DART_VERSION="x.y.z" line pins the
+#                              Dart the SDK must bundle; defaults to
+#                              <repo>/scripts/mobile-dart-sdk.sh
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -39,7 +42,15 @@ die() {
   exit 1
 }
 
+DART_PIN_FILE="${SETUP_FLUTTER_DART_PIN_FILE:-$REPO_ROOT/scripts/mobile-dart-sdk.sh}"
+
 [ -f "$FVMRC" ] || die "pin file is missing: $FVMRC"
+# Gate [27] (scripts/mobile-dart-sdk.sh) and the gate preflight compare `dart`
+# exactly against this pin; the Dart on PATH is the one this SDK bundles, so
+# the SDK must bundle exactly it (the same awk the preflight uses).
+[ -f "$DART_PIN_FILE" ] || die "Dart pin file is missing: $DART_PIN_FILE"
+DART_PIN="$(awk -F'"' '/^DART_VERSION="/ { print $2; exit }' "$DART_PIN_FILE")"
+[ -n "$DART_PIN" ] || die "no DART_VERSION=\"x.y.z\" pin in $DART_PIN_FILE"
 
 # The pin must be an exact release, never a channel name: the same contract
 # scripts/test-flutter-workflow-guards.sh enforces over apps/flutter/.fvmrc.
@@ -116,6 +127,9 @@ fi
 REPORTED="$(printf '%s\n' "$VERSION_OUT" | sed -n 's/^Flutter \([0-9][^ ]*\).*/\1/p' | tail -1)"
 [ -n "$REPORTED" ] || die "flutter --version reported no version inside $SDK_DIR"
 [ "$REPORTED" = "$PIN" ] || die "flutter --version reports $REPORTED but the pin is $PIN"
+DART_REPORTED="$(printf '%s\n' "$VERSION_OUT" | awk '$1 == "Tools" { for (i = 2; i < NF; i++) if ($i == "Dart") { print $(i + 1); exit } }')"
+[ -n "$DART_REPORTED" ] || die "flutter --version reported no bundled Dart version inside $SDK_DIR"
+[ "$DART_REPORTED" = "$DART_PIN" ] || die "Flutter $PIN bundles Dart $DART_REPORTED but $DART_PIN_FILE pins DART_VERSION $DART_PIN"
 printf '%s\n' "$PIN" > "$STAMP"
 
 if [ -n "${GITHUB_PATH:-}" ]; then
@@ -124,5 +138,5 @@ if [ -n "${GITHUB_PATH:-}" ]; then
 else
   printf 'PATH: GITHUB_PATH is unset; add %s/bin to PATH to use this SDK\n' "$SDK_DIR"
 fi
-printf 'PASS: flutter --version reports %s (pin %s, %s) at %s/bin\n' \
-  "$REPORTED" "$PIN" "$PLATFORM" "$SDK_DIR"
+printf 'PASS: flutter --version reports %s (pin %s, %s) with Dart %s (pin %s) at %s/bin\n' \
+  "$REPORTED" "$PIN" "$PLATFORM" "$DART_REPORTED" "$DART_PIN" "$SDK_DIR"

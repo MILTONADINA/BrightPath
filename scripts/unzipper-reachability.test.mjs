@@ -34,7 +34,7 @@ test('INV-SEC-067 rejects direct unzipper access across source surfaces, includi
     // Exercise the exact production rule (including paths) without running
     // unrelated, expensive whole-program invariants on this hostile corpus.
     const contents = await readFile(config, 'utf8');
-    const rule = contents.match(/  - id: brightpath-no-direct-unzipper\b[\s\S]*?(?=\n  - id:|$)/);
+    const rule = contents.match(/ {2}- id: brightpath-no-direct-unzipper\b[\s\S]*?(?=\n {2}- id:|$)/);
     assert.ok(rule, 'unzipper reachability invariant must exist');
     const fixtureConfig = path.join(scratch, 'rule.yml');
     await writeFile(fixtureConfig, `rules:\n${rule[0]}\n`);

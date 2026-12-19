@@ -1,13 +1,13 @@
 import { mkdtempSync } from './test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { OPERATION_FLOOR, generate } from './shared-ts-projection.mjs';
+import { OPERATION_FLOOR, generate, strayEntries } from './shared-ts-projection.mjs';
 
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), 'shared-ts-projection.mjs');
 
@@ -30,10 +30,30 @@ const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding:
 
 function scratch(doc) {
   const dir = mkdtempSync(join(tmpdir(), 'shared-ts-projection-'));
+  // The spec lives outside the generated directory: --check requires that
+  // directory to hold the projection alone (INV-VERIFY-214).
   const spec = join(dir, 'openapi.json');
   writeFileSync(spec, JSON.stringify(doc));
-  return { spec, out: join(dir, 'operations.ts') };
+  mkdirSync(join(dir, 'generated'));
+  return { spec, out: join(dir, 'generated', 'operations.ts') };
 }
+
+test('strayEntries fails closed on a missing directory and inventories existing entries', () => {
+  const { spec, out } = scratch(fixture());
+  rmSync(dirname(out), { recursive: true });
+  assert.throws(() => strayEntries(out), {
+    message: `generated directory does not exist: ${dirname(out)}`,
+  });
+  const args = ['--spec', spec, '--out', out, '--min-operations', '2'];
+  const missing = run(['--check', ...args]);
+  assert.notEqual(missing.status, 0);
+  assert.ok(missing.stderr.includes(`generated directory does not exist: ${dirname(out)}`));
+  assert.equal(run(['--write', ...args]).status, 0);
+  assert.deepEqual(strayEntries(out), []);
+  assert.equal(run(['--check', ...args]).status, 0);
+  writeFileSync(join(dirname(out), 'stray.ts'), '// stray fixture\n');
+  assert.deepEqual(strayEntries(out), ['stray.ts']);
+});
 
 test('generation is byte-deterministic and sorted by operationId', () => {
   const first = generate(fixture());
@@ -104,4 +124,28 @@ test('F6: an operation count below the floor fails; the real floor is the true c
   assert.notEqual(below.status, 0);
   assert.match(below.stderr, /2 operations is below the floor/);
   assert.ok(OPERATION_FLOOR >= 3181, `floor ${OPERATION_FLOOR}`);
+});
+
+test('INV-VERIFY-214: a hand-written file beside the projection fails --check, naming it', () => {
+  const { spec, out } = scratch(fixture());
+  const args = ['--spec', spec, '--out', out, '--min-operations', '2'];
+  assert.equal(run(['--write', ...args]).status, 0);
+  assert.equal(run(['--check', ...args]).status, 0);
+  const stray = join(dirname(out), 'types.ts');
+  writeFileSync(stray, 'export type Widget = { id: string };\n');
+  const planted = run(['--check', ...args]);
+  assert.equal(planted.status, 1);
+  assert.match(planted.stderr, /entries the generator does not write: types\.ts/);
+  rmSync(stray);
+  assert.equal(run(['--check', ...args]).status, 0);
+});
+
+test('INV-VERIFY-214: an edit outside every operation block still fails --check', () => {
+  const { spec, out } = scratch(fixture());
+  const args = ['--spec', spec, '--out', out, '--min-operations', '2'];
+  assert.equal(run(['--write', ...args]).status, 0);
+  writeFileSync(out, readFileSync(out, 'utf8').replace('DO NOT EDIT', 'edit freely'));
+  const planted = run(['--check', ...args]);
+  assert.equal(planted.status, 1);
+  assert.match(planted.stderr, /is stale against/);
 });

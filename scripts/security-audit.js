@@ -81,7 +81,7 @@ function checkFile(filePath) {
     }
 
     const content = fs.readFileSync(filePath, 'utf8');
-    secretPatterns.forEach((pattern, index) => {
+    secretPatterns.forEach((pattern) => {
       const matches = content.match(pattern);
       if (matches) {
         secrets.push({
@@ -91,7 +91,7 @@ function checkFile(filePath) {
         });
       }
     });
-  } catch (error) {
+  } catch {
     // Skip files that can't be read
   }
 }
@@ -142,8 +142,6 @@ if (productionSecrets.length === 0) {
 
 // 3. Check environment variables
 console.log('3️⃣  Checking environment variables...');
-const envExample = path.join(__dirname, '..', '.env.example');
-const envLocal = path.join(__dirname, '..', '.env.local');
 
 const envVars = {
   required: [

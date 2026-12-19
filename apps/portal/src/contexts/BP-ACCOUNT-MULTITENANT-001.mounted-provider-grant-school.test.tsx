@@ -113,6 +113,9 @@ describe("BP-ACCOUNT-MULTITENANT-001 / ADR-006 current school in the mounted aut
   it("BP-ACCOUNT-MULTITENANT-001 / ADR-006 clearing the identity (sign-out or principal reset) drops the grant school", async () => {
     const auth = await mountProvider();
     await load(grantOnly, NO_ROLE_ROWS, [SCHOOL_1]);
+    // Precondition: the grant school was current, so the reset below has something to clear.
+    expect(auth.current?.getCurrentSchoolId()).toBe(SCHOOL_1);
+    expect(auth.current?.grantSchools).toEqual([SCHOOL_1]);
     await act(async () => {
       loader().setProfile(null);
       loader().setRoles([]);

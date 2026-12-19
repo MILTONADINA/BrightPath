@@ -3159,7 +3159,12 @@ learner with the same 404 as a missing one and reduces only in-scope
 enrolment rows, and
 `backend/src/grades/transcript-fee-school-scope.INV-TENANCY-013.spec.ts` proves
 the transcript fee reads (current obligation, retrieval access, student fee
-total) carry the caller's school predicate. The in-memory-WHERE evaluators in
+total) carry the caller's school predicate.
+`backend/src/common/tenancy/G6.3.grade-writes-sibling-school.spec.ts` proves
+the academic-publication grade submit, moderate, decide, publish, correct and
+withdraw writes read their target version or assessment only under the caller's
+tenant and leaf-school predicate, so a sibling-school or tenant-B id answers
+not-found before any write (preflight G6.3). The in-memory-WHERE evaluators in
 `backend/src/common/guards/school-scoped-resource.guards.spec.ts`,
 `backend/src/classes/class-scoped-read.helper.spec.ts`,
 `backend/src/organization/organization-school-basic.helper.spec.ts`,
@@ -8871,6 +8876,46 @@ and reference names; semantic copying, identifier coincidence and external
 checkout/reader records still require independent review of the work-package
 attestation. Hashes are SHA-256 of lower-cased whole tokens, not readable names.
 
+### INV-STRUCT-012 — Repository Node scripts MUST lint clean
+
+**Applies to:** every tracked `.js`, `.mjs` and `.cjs` file under `scripts/`
+and `deploy/` (gate checkers, generators, seed/fixture/practice drivers and
+their tests), except byte-for-byte vendored third-party bundles under
+`scripts/vendor/`.
+
+**Normative:** The root `eslint.config.mjs` MUST lint exactly that set with
+`@eslint/js` recommended rules, Node built-in globals for ES modules (Node
+CommonJS globals only for `.cjs`) and `eqeqeq` (nullish `== null` excepted),
+and `pnpm exec eslint scripts deploy --max-warnings=0` MUST exit 0. It MUST NOT
+lint or alter the backend, portal, marketing or package configurations. A rule
+MUST NOT be silenced by an inline directive (`noInlineConfig`: an inline
+`eslint-disable` or `global` comment has no effect and is itself reported);
+narrowing a rule requires a written reason in the config.
+
+**Falsified by:** a script under `scripts/` or `deploy/` with an undefined
+name (including `require`, `module` or `__dirname` in an ES module),
+unreachable code, a switch fallthrough, a constant condition, an async
+promise executor, an unused binding or a loose non-nullish equality, while the
+gate step still passes; or the step failing to fail on a planted undefined
+name.
+
+**Why:** These scripts are the gates and the deployment drivers, yet nothing
+linted them: workers could not lint the scripts they changed (`eslint` from
+the repository root had no configuration). The first run found
+`scripts/count-tables.js` calling `require` in an ES module (it died with a
+ReferenceError before reading anything), `scripts/shrink-only-ratchet.mjs`
+throwing from a `finally` block (a cleanup failure replaced the error that
+made the baseline replacement fail), and `BASELINE_CEILING` in
+`scripts/check-grant-before-rls.mjs` documented as pinning the baseline
+ceiling but never read.
+
+**Enforced by:** gate `[15c]`, `eslint.config.mjs`, and
+`scripts/lint-node-scripts-gate.test.mjs` (the exact gate command against a
+scratch copy of the root config: a clean script passes, a planted undefined
+name, ES-module `require`/`__dirname` and an inline `eslint-disable` over an
+undefined name fail, files outside `scripts/` and
+`deploy/` are not linted, and the gate step fails closed).
+
 ## INV-SEC — secrets, headers, guards
 
 ### INV-SEC-144 — Production configuration MUST be discoverable and absent cron authentication MUST NOT look ready
@@ -10567,6 +10612,29 @@ neither.
 **Enforced by:** `scripts/check-supabase-advisor.mjs` and the reachability and
 failure-propagation checks in `scripts/test-schema-validation-guards.py`.
 
+### INV-SEC-270 — Agent commands MUST NOT reach the hosted Supabase project
+
+**Applies to:** PreToolUse shell commands and hosted operational scripts.
+
+**Normative:** Agent shell commands MUST refuse the hosted Supabase CLI forms
+and advisor checker, even if an owner opt-in is present. Local stack commands
+and inert quoted documentation MUST remain allowed. The advisor checker MUST
+refuse with exit 2 before CLI execution unless `BP_ALLOW_HOSTED_ADVISOR=owner`;
+this is an owner-run or explicitly configured hosted CI step, never a local
+gate. Other hosted operational entrypoints MUST refuse non-loopback targets
+unless `BP_ALLOW_HOSTED_PROJECT=owner`; unknown targets MUST NOT count as local.
+Tests MUST stub the CLI or transport rather than contact a hosted project.
+
+**Falsified by:** any named hosted form returning exit 0 from the hook, a local
+stack or inert prose being refused, or an operational entrypoint reaching its
+transport before the explicit owner opt-in.
+
+**Why:** A read-only advisor invocation still touches production. An installed
+CLI and linked checkout are not authorization to access the hosted project.
+
+**Enforced by:** `.claude/hooks/guard-dangerous-bash.test.mjs`,
+`scripts/hosted-project-guard.test.mjs`, and `scripts/check-supabase-advisor.mjs`.
+
 ### INV-SEC-019 — An active security scan MUST target only an explicit allowlisted origin
 
 **Applies to:** DAST and Nuclei workflow targets
@@ -12060,7 +12128,8 @@ exception that is incomplete or past its expiry MUST fail the gate. An advisory
 muted outside the register (for example `pnpm.auditConfig.ignoreGhsas` or
 `ignoreCves` in `package.json`) MUST fail unless a live register entry with the
 same finding id covers it. The workspace production dependency audit MUST gate
-at HIGH. Scanner evidence MUST fail on a missing scanner target, a scanner exit
+at HIGH, and the full workspace audit, development dependencies included, MUST
+gate at CRITICAL locally exactly as CI's security-audit job does. Scanner evidence MUST fail on a missing scanner target, a scanner exit
 other than a completed scan, a malformed report, a zero scanned population, an
 unrecognised severity, or a finding at or above the threshold that no live
 exception covers. No scanner step may end in a concealed success.
@@ -12081,13 +12150,14 @@ the audit passes; `pnpm audit` failing to reach the registry and the step
 reading the empty output as clean; a `"severity": "high"` advisory ranked below
 the threshold because its case was not normalised; a lockfile that
 resolves mysql2 below 3.25.0 (SEC-080) or domutils below 4.1.0 (SEC-081) while
-the gate passes.
+the gate passes; a CRITICAL advisory reachable only through a development
+dependency (vite 7.3.7, GHSA-p4f5-76q4-ffq7) while the local gates pass.
 
 **Why:** A permanent ignore list and a critical-only threshold let known HIGH
 advisories ship indefinitely with no owner and no end date, and a scanner that
 read nothing printed the same success as a clean one.
 
-**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); the advisory floors `scripts/dependency-advisory-floors.test.mjs` (gate `[77]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
+**Enforced by:** gate `[77]` — `scripts/check-supply-chain-exceptions.mjs` over a fresh `pnpm audit --prod --json`, with its row tests and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); the advisory floors `scripts/dependency-advisory-floors.test.mjs` (gate `[77]`); the full workspace audit (`pnpm audit --json`, development dependencies included) through the same checker at `--threshold CRITICAL`, proven through the gate's own shell text by `scripts/workspace-dev-audit-gate.test.mjs` (gate `[77]`); also the workspace production audit step of `.github/workflows/security.yml`. The `brightpath-no-direct-unzipper` rule in `.claude/semgrep/brightpath-invariants.yml` runs through gate `[8]`, with alias/subpath proofs in `scripts/unzipper-reachability.test.mjs` at gate `[77]`.
 
 ### INV-SEC-068 — Every deployable surface MUST produce a CycloneDX 1.5 SBOM bound to its committed lockfile
 
@@ -13005,7 +13075,12 @@ checker, a checker with no mutation suite, and a documentation line naming a
 checker are not findings; its floors (80 gate blocks, 80 invocations, 30 mutation
 proofs) make a reflowed gate script fail instead of scanning nothing. Inline shell
 gates with no self-testable checker, and the human break/restore step for them,
-remain the process obligation of the VERIFY step.
+remain the process obligation of the VERIFY step. Its read-only
+`--list-unproven` inventory (preflight G6.2) also credits a checker whose
+hyphenated `--self-test` runs or whose sibling suite (`<base>.test.mjs`,
+`test_<name>.py`) is executed by a test-runner line of the gate script, and
+never a suite named only in prose; its `--selftest` proves both directions on a
+planted gate fixture.
 
 ### INV-VERIFY-002 — A tree-walking check MUST assert it scanned something
 
@@ -13318,7 +13393,9 @@ only through `scripts/ci/setup-flutter.sh`: the published Flutter release
 manifest carries no linux-arm64 archive, so `subosito/flutter-action` resolved
 no version there and the job died before any gate ran. The script obtains the
 exact `apps/flutter/.fvmrc` tag from the official source repository, verifies
-`flutter --version` reports exactly the pin, and puts the SDK on `PATH`; it
+`flutter --version` reports exactly the pin and a bundled Dart equal to the
+`DART_VERSION` of `scripts/mobile-dart-sdk.sh` (which gate `[27]` and the
+preflight compare exactly), and puts the SDK on `PATH`; it
 fails closed on a cache holding a different pin, so an upgrade is never
 silent and a downgrade is never allowed. Its proof suite
 `scripts/ci/setup-flutter.test.mjs` (workflow-guard-tests) exercises every
@@ -15147,7 +15224,12 @@ local runners serve it; only a job listed with its reason in
 `HOSTED_EXEMPTIONS` in `scripts/privileged-runner-rule.mjs` (a job the
 linux-arm64 runner container cannot run, or whose run there is unproven), a job guarded by
 `github.event_name != 'pull_request'`, or a `macos-latest` job MAY stay
-hosted, and a stale or now-privileged exemption MUST be rejected
+hosted, and a stale or now-privileged exemption MUST be rejected. A job listed with
+its reason in the closed `MACOS_ROUTED_JOBS` list (one the linux-arm64 container
+cannot run but a native macOS arm64 runner can) MUST instead declare exactly
+`${{ fromJSON(vars.BP_MACOS_RUNNER || '"ubuntu-latest"') }}`; an unlisted job on that
+expression, a listed job on any other `runs-on`, and a listed job that is
+privileged, not a `pull_request` job or absent MUST be rejected
 (`localRunnerRoutingProblems`, applied by
 `scripts/check-governance-bootstrap-source.mjs`); an exemption whose workflow
 file has been deleted or renamed is stale too, and a `pull_request` job that
@@ -15183,6 +15265,20 @@ register a job-started hook that refuses a job when the system `node` or `npm` d
 pin or either tool is missing (`scripts/ops/runner/Dockerfile`,
 `scripts/ops/runner/job-started.sh`; `scripts/workflow-node-pin.test.mjs` keeps the image tag,
 its build check and the hook equal to the workflows' pin).
+The image MUST also provide, installed as root at build time and verified by a per-architecture
+SHA-256 where it is a downloaded release, every tool that `scripts/ci-local-gates-preflight.sh`
+demands and the Local gates job does not install in its own steps, at the exact version the
+preflight compares; a downloaded binary MUST stay root-owned. The Local gates job MUST check out
+the history its gates read (`origin/dev` and the pinned history commits), and no later fetch may
+make that clone shallow again. Job 154858428544 (c3de3d9e88) stopped before gate `[1]` on a
+missing `java`, `luajit` and `trivy` 0.77.0 and on a shallow clone
+(`scripts/ci/runner-image-gate-tools.test.mjs`, gate `[65]`, derives the demanded list by running
+the preflight, so a new preflight tool without an image or job update fails; a job-installed
+`flutter` or `dart` passes only when the demanded version is the `apps/flutter/.fvmrc` pin or the
+`scripts/mobile-dart-sdk.sh` `DART_VERSION` that `scripts/ci/setup-flutter.sh` compares at run
+time, which `scripts/ci/setup-flutter.test.mjs` proves fails closed on another bundled Dart; the
+same gate asserts the job's `fetch-depth: 0` checkout and the absence of any depth-limited fetch,
+and the job's reviewed digest in `scripts/test-verification-workflow-guards.py` pins the checkout).
 No tracked script, hook or embedded snippet may read standard input through an encoded
 `readFileSync` (`readFileSync(0, 'utf8')`, `process.stdin.fd` or `/dev/stdin` with an
 encoding argument); it MUST read a Buffer and decode afterwards. The encoded form takes
@@ -15374,7 +15470,7 @@ moved every scan to pushes on `main` and slowed Dependabot to a monthly,
 two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
 Actions budget while production-bound code is still scanned.
 
-**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `scripts/privileged-runner-rule.mjs` with `scripts/privileged-runner-rule.test.mjs` (runner placement and local-runner routing: run by `run_proof` in workflow-guard-tests and by gate `[65]` of `scripts/ci-local-gates.sh`); `scripts/check-governance-bootstrap-source.mjs` with `scripts/check-governance-bootstrap-source.test.mjs` (applies the rule to every workflow; the test runs in CI through `run_proof` in `.github/workflows/workflow-guard-tests.yml` and through `scripts/run-governance-bootstrap-proof.mjs` in `.github/workflows/gate-integrity.yml`, and locally only at gate `[65]`); `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/ci/runner-image-gate-tools.test.mjs` (runner image and Local gates job provide every preflight-demanded gate tool at its pinned version, gate `[65]`); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `scripts/privileged-runner-rule.mjs` with `scripts/privileged-runner-rule.test.mjs` (runner placement and local-runner routing: run by `run_proof` in workflow-guard-tests and by gate `[65]` of `scripts/ci-local-gates.sh`); `scripts/check-governance-bootstrap-source.mjs` with `scripts/check-governance-bootstrap-source.test.mjs` (applies the rule to every workflow; the test runs in CI through `run_proof` in `.github/workflows/workflow-guard-tests.yml` and through `scripts/run-governance-bootstrap-proof.mjs` in `.github/workflows/gate-integrity.yml`, and locally only at gate `[65]`); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and
@@ -16312,7 +16408,11 @@ in another test is not execution. A registration MUST name a file that exists. T
 guard's own floor MUST equal its real passing test count, and every other `run_proof`
 or `node_test_floor` floor MUST be at least 1; the guard does not check that those
 floors equal each file's real count, and `node --test` registrations carry no floor.
-Each file's exact count is held by its own registration. The only files exempt are those listed in the guard's
+Each file's exact count is held by its own registration. A file registered with a
+floor in more than one place (a workflow `run_proof`, a `ci-local-gates.sh`
+`node_test_floor`, or the `PROOFS` list of `scripts/run-governance-bootstrap-proof.mjs`)
+MUST carry the same floor in each, except the files in the guard's shrink-only
+`FLOOR_MISMATCH_DEBT`, whose looser copy sits in a hash-pinned governance step. The only files exempt are those listed in the guard's
 `UNREGISTERED_DEBT`, which may shrink and never grow; a listed file that gains a
 registration or disappears MUST be removed from it. A file a `run_proof` line in
 `.github/workflows/workflow-guard-tests.yml` executes, and every local module it imports,
@@ -16322,7 +16422,8 @@ import (a package is loaded with `createRequire(<repo>/backend/package.json)`).
 **Falsified by:** a `scripts/**/*.test.mjs` file named by no gate; a static bare package
 import reachable from a `workflow-guard-tests.yml` `run_proof` file; a registration
 naming a file that does not exist; a registered floor below 1 or a guard floor that differs from
-its real test count; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
+its real test count; two registered floors for one file that differ outside
+`FLOOR_MISMATCH_DEBT`, or a new entry in it; a new `UNREGISTERED_DEBT` entry; or a registered test that fails.
 
 **Why:** Eight script tests had no gate that ran them: three true orphans
 (`check-portal-coverage-surface`, `verify-vercel-deployment` and
@@ -18936,10 +19037,43 @@ signed three-operation baseline.
 `backend/src/auth/web-ceremonies/gotrue-ceremony-provider.subject.spec.ts`,
 `backend/src/release-authority/release-auth-ac-006.execution-registry.spec.ts`,
 `backend/src/release-authority/adr007-preprincipal-ids-census.spec.ts` and the
-catalogue/whole-chain census checks, plus
+catalogue/whole-chain census checks,
+`deploy/selfhost/tests/setup-grant-contract.test.mjs` (gate [71]: portal setup
+always checks acceptance; only the authenticated grant-holder ALREADY_ACCEPTED
+outcome bypasses a refusal, never the session's tenant shape), plus
 gate [17]'s required migration-lineage regression through
 `scripts/run-migration-regression-gate.sh`. These are local conformance evidence, not
 owner signatures or production activation.
+
+### INV-AUTHZ-176 — Invitation replay disclosure MUST be restricted to its authenticated school-grant holder
+
+**Applies to:** authenticated invitation acceptance and portal invitation setup.
+
+**Normative:** Setup completion MUST retain its neutral answer for new and
+existing accounts. Portal setup MUST attempt authenticated acceptance regardless
+of session tenant shape. Only a consumed invitation replay by the same subject,
+with a matching session tenant and an existing grant whose tenant, school,
+principal and invitation intent match, MAY answer 409
+`IDENTITY.INVITATION.ALREADY_ACCEPTED`. Expired or revoked invitations, another
+subject, another tenant and failed ownership reads MUST retain the generic
+`IDENTITY.INVITATION.REFUSED` answer. The distinct answer MUST contain no grant,
+tenant, school or subject identifiers. Only this distinct code may bypass the
+portal setup refusal UI; a tenantless successful acceptance requires fresh
+sign-in before role refresh. Accept-only links retain their existing behavior.
+
+**Falsified by:** skipping acceptance for an existing tenant-bound account;
+proceeding after REFUSED; disclosing acceptance to a different subject; returning
+grant or tenant data in the replay body.
+
+**Why:** A tenant-bound session cannot distinguish a new setup-granted account
+from an existing account whose invitation is still pending. Only server-side
+grant ownership can support an honest dashboard outcome without disclosing
+another person's invitation consumption.
+
+**Enforced by:**
+`backend/src/identity/identity-invitation-already-accepted.spec.ts`,
+`apps/portal/src/tests/pages/IdentityAcceptInvitationPage.setup.test.tsx`,
+`deploy/selfhost/tests/setup-grant-contract.test.mjs`.
 
 ### INV-AUTHZ-172 — A tenant-less PLATFORM grantee MUST hold a live tenant-less users mirror written with its grant
 
@@ -19008,6 +19142,32 @@ hid credential copies; several fixture factories had no complete cleanup owner.
 `scripts/pre-principal-response-proof.test.mjs` (normal and exceptional cleanup,
 post-teardown absence assertions, and explicit fixture cleanup ownership).
 
+### INV-VERIFY-214 — A generated client directory MUST hold only its generator's output
+
+**Applies to:** `packages/shared/src/api/generated/` (the TypeScript client
+projection of `backend/openapi.json`).
+
+**Normative:** Every entry in a generated client directory MUST be a file its
+canonical generator writes. The freshness check MUST fail, naming the entry,
+when the directory holds any other file or folder, because the package
+re-exports that directory as generated contract while no regeneration ever
+compares a hand-written neighbour with the OpenAPI document. Any edit to the
+generated file, including one outside every operation block, MUST fail the
+same check.
+
+**Falsified by:** placing a hand-written `types.ts` beside
+`operations.ts`, or editing the generated header, and observing
+`node scripts/shared-ts-projection.mjs --check` exit 0.
+
+**Why:** the byte comparison covered one file only; the "generated, do not
+hand-edit" contract held for that file while the directory around it was
+unchecked, so hand-written DTO shapes could enter the client under the
+generated label.
+
+**Enforced by:** `scripts/shared-ts-projection.mjs` (`strayEntries`, `--check`)
+with planted stray-file and header-edit proofs in
+`scripts/shared-ts-projection.test.mjs` (gate `[27]`).
+
 ### INV-VERIFY-172 — An owner receipt that changes several files MUST apply all edits or none and show every byte first
 
 **Applies to:** multi-file decisions in `scripts/sign-owner-receipt.py`, starting
@@ -19040,6 +19200,102 @@ An incomplete receipt would claim custody acceptance against inconsistent files.
 **Enforced by:** `scripts/sign-owner-receipt.test.mjs` (full preview, pin and
 old-text refusals, rollback fault injection, wrong-key refusal, rejection-only
 edit and disposable-key signed-commit verification through the custody verifier).
+
+### INV-VERIFY-174 — Generated reconciliation outputs bound by an owner receipt MUST equal what their tool derives from the current inputs
+
+**Applies to:** `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json`
+and `.md`, generated by `docs/product/release-profiles/k14-tools/reconcile.py`
+and pinned by the PROFILE-R2 receipt. This clause grants no acceptance, settles
+no register cell and signs nothing.
+
+**Normative:** At every commit the committed outputs MUST be byte-identical to
+what `reconcile.py --check` derives from the inputs it reads (profile, product
+specification, requirement register, blueprint reconciliation, review records
+and owner decisions), so `--check` reports `CHECK OK`. A change to any of those
+inputs MUST regenerate the outputs in the same change; a hand edit of an output
+MUST fail. `--check` MUST NOT write. A receipt that states `CHECK OK` and pins
+the outputs is stale when this check fails.
+
+**Falsified by:** a commit at which `reconcile.py --check` prints `CHECK DRIFT`
+while gates pass; an input change accepted without regenerated outputs; a
+hand-edited output accepted; or `--check` changing a tracked file.
+
+**Why:** on 2026-12-17 the committed outputs carried three stale input digests
+(PRODUCT_SPEC.md, register, blueprint reconciliation) while the PROFILE-R2
+receipt pinned them and said `CHECK OK`; no gate ran the check, so the receipt
+silently bound outputs that no longer matched their inputs.
+
+**Enforced by:** gate [41] runs `scripts/k14-reconciliation-freshness.test.mjs`
+(the real tree reports `CHECK OK` and is unchanged by the check; in a disposable
+shared clone a changed input and a hand-edited output are each refused with
+`CHECK DRIFT` and no write); `scripts/ci-local-gates-preflight.sh` names the
+brief commit `1033ef052` as a need when a shallow clone lacks it.
+
+### INV-VERIFY-175 — An editable document MUST NOT show a stale client-access or role-authority example unless it is marked superseded
+
+**Applies to:** every `docs/**/*.md` file except the bound, canonical or
+historical folders `docs/audit/`, `docs/architecture/`, `docs/product/`,
+`docs/release/` and any `ADR/` folder, and files whose first 15 lines declare
+themselves superseded, historical, retired or archived
+(`docs/release/G1_5_SUPERSEDED_EXAMPLES.md`, preflight row G1.5).
+
+**Normative:** A line showing a direct client Supabase business call
+(`supabase.from(`, `.rpc(`, `.channel(`, `.storage(`, `.functions.invoke(`), a
+tenant taken from a request header, a role label used as authority
+(`RolesGuard + @Roles`) or the retired client data path MUST sit within the 15
+lines below a `SUPERSEDED (preflight G1.5` marker. `docs/release/g1_5_stale_examples_check.py`
+MUST report every unmarked occurrence by file and line and exit non-zero.
+
+**Falsified by:** an unmarked stale example in an editable document while gates
+pass; a marker accepted more than 15 lines above the example; or the checker
+exiting zero with an unmarked occurrence.
+
+**Why:** the 2026-11-26 G1.5 sweep marked every stale example, but its checker
+ran in no gate, so a new copy-paste example could reappear unnoticed and teach
+agents the pattern CLAUDE.md rule 3 forbids.
+
+**Enforced by:** gate [41] runs `scripts/g1-5-stale-examples.test.mjs` (the real
+docs tree reports 0; planted unmarked, out-of-window and excluded fixtures in a
+disposable docs tree prove refusal and the documented exclusions).
+
+### INV-VERIFY-191 — A first-school portal save MUST show saved only on the server's 2xx, and MUST treat no answer or a 5xx as an unknown outcome retried under the same intent
+
+**Applies to:** the first-school portal screens that send an effectful write
+under an intent id or `Idempotency-Key` and carry a G5.2 receipt suite:
+configured attendance, grade draft, submit, review, correction and
+publication, learner onboarding, manual settlement, recorded and manual
+payments, finance corrections and allocation (preflight row G5.2); and the
+client classifier each of them uses to turn an HTTP failure into a screen
+state. Other effectful screens (for example role grants and fee policy) are
+not yet covered by a receipt suite and are listed as G5.2 residue.
+
+**Normative:** The screen MUST NOT show a saved, created or recorded state
+before the server's 2xx for that write. When no response arrives, or the
+response is any 5xx, the screen MUST show that the outcome is unknown
+(it may have been saved), MUST NOT show a definitive refusal, and a retry MUST
+reuse the same intent id and `Idempotency-Key`. Only a definitive 4xx answer
+or changed details may rotate the intent; a 408 MAY also be treated as
+unknown. A tab loss or remount while a save
+is pending MUST NOT come back as saved.
+
+**Falsified by:** a screen that shows saved while its write is pending; a 5xx
+after a save shown as "Something went wrong" or another refusal; a
+retry after such an answer sent under a new intent id; or a remounted screen
+that shows the earlier save as done.
+
+**Why:** the learner onboarding screen (`useLearnerOnboard.ts`) treated only a
+missing response as unknown. A 502, 503 or 504 after the save was shown as a
+refusal and rotated the intent, although the learner record may already have
+been created, while the attendance, grade and finance clients already treated
+any 5xx as unknown. No clause stated the rule, so each screen chose its own
+classifier.
+
+**Enforced by:** the per-screen `apps/portal/src/tests/pages/**/g52-*.test.tsx`
+and `apps/portal/src/tests/components/fees/g52-*.test.tsx` suites and
+`apps/portal/src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx`,
+run by `apps/portal` vitest; `apps/portal/src/tests/pages/students/g52-learner-onboard-receipt.test.tsx`
+proves pending, 408/500/502/503/504, definitive 4xx and remount cases for
+learner onboarding.
 
 ### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
 

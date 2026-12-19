@@ -128,6 +128,17 @@ test('generator output is byte-identical across two runs', () => {
   assert.equal(readFileSync(outs[0], 'utf8'), readFileSync(outs[1], 'utf8'));
 });
 
+test('an unknown flag or a bare --out is refused before anything is written', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bp-opcat-args-'));
+  const out = join(dir, 'never.json');
+  for (const args of [['--help', '--out', out], ['--chek', '--out', out], ['--out']]) {
+    const run = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+    assert.equal(run.status, 2, `${args.join(' ')}: ${run.stdout}`);
+    assert.match(run.stderr, /usage: generate-operation-catalogue\.mjs/);
+  }
+  assert.throws(() => readFileSync(out, 'utf8'), /ENOENT/);
+});
+
 test('fixture: a route in source that the catalogue lacks is reported missing', () => {
   const root = fixtureRoot({ ...WIDGETS_FILES });
   const expected = enumerateOperations(root);

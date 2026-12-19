@@ -36,8 +36,10 @@ permissions:
 jobs:
   lighthouse:
     name: Lighthouse CI
-    # Stays GitHub-hosted: Lighthouse CI needs Google Chrome, which has no linux-arm64 build.
-    runs-on: ubuntu-latest
+    # macOS local route (MACOS_ROUTED_JOBS): Lighthouse CI and check-preview.mjs (channel: chrome)
+    # need Google Chrome, which has no linux-arm64 build but has a macOS arm64 build.
+    # Falls back to GitHub-hosted ubuntu-latest while vars.BP_MACOS_RUNNER is unset.
+    runs-on: ${{ fromJSON(vars.BP_MACOS_RUNNER || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 

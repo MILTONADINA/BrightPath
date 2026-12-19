@@ -146,7 +146,7 @@ function canonicalRepositoryPath(value) {
 
 function repositoryDocumentReference(value, requiredPrefix = 'docs/') {
   if (typeof value !== 'string') return null;
-  const match = value.match(/^([^#]+)#([A-Za-z0-9][A-Za-z0-9._\/-]*)$/);
+  const match = value.match(/^([^#]+)#([A-Za-z0-9][A-Za-z0-9._/-]*)$/);
   if (!match || !canonicalRepositoryPath(match[1]) || !match[1].startsWith(requiredPrefix) ||
       !match[1].endsWith('.md')) return null;
   return { path: match[1], fragment: match[2] };
@@ -953,7 +953,7 @@ export function workflowUsesOnlyDifference(baseText, headText) {
   for (const [itemPath, value] of rightByPath) {
     const before = leftByPath.get(itemPath);
     if (value !== before) {
-      const actionPattern = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.\/-]+)?)@[^\s]+$/;
+      const actionPattern = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_./-]+)?)@[^\s]+$/;
       const beforeMatch = typeof before === 'string' ? before.match(actionPattern) : null;
       const afterMatch = value.match(actionPattern);
       if (!beforeMatch || !afterMatch || beforeMatch[1] !== afterMatch[1]) return false;

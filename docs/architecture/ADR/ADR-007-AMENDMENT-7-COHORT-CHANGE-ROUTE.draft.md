@@ -1,6 +1,8 @@
 # ADR-007 Amendment 7 — Cohort-change route, boot policy v4 and the bound invitation step-up
 
-Status: DRAFT — NOT ACCEPTED, NOT SIGNED.
+Status: ACCEPTED BY THE OWNER 2026-12-18 CST — SIGNED (document decision only; activates nothing).
+
+Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED.
 
 ## Scope and authority
 

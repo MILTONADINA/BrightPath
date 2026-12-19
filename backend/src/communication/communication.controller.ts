@@ -29,8 +29,10 @@ import {
   CommUpdateMessageDto,
 } from './dto/comm-messages.dto';
 import {
+  CommCapabilityRouteGuard,
   CommSendPermission,
   CommSendPermissionGuard,
+  RequireCommCapability,
 } from './comm-send-permission.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
@@ -93,6 +95,9 @@ export class CommunicationController {
   }
 
   @Patch('messages/:id')
+  // FR-024: editing a sent message is a send step.
+  @UseGuards(CommCapabilityRouteGuard)
+  @RequireCommCapability('communication.message.send')
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,

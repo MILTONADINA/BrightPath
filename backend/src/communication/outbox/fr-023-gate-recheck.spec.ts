@@ -451,7 +451,7 @@ describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-ti
     expect(retrySandbox.send).toHaveBeenCalledTimes(1);
   });
 
-  it('BP-BLUEPRINT-0478-R04-AC-001 FR-023: the state controller remains GET-only and the distinct acceptance controller declares POST', () => {
+  it('BP-BLUEPRINT-0478-R04-AC-001 FR-023 NOT_PROVEN (route-shape check only; real PostgreSQL and separate-process worker-death evidence not run): the state controller remains GET-only and the distinct acceptance controller declares POST', () => {
     const proto: object = CommDispatchStateController.prototype;
     const routes = Object.getOwnPropertyNames(proto)
       .map(

@@ -86,7 +86,7 @@
 import ts from 'typescript';
 import { EMPTY_DTO_DECLARATION, isDeclaredEmptyDto } from './declared-empty-dto.mjs';
 import path from 'node:path';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import {
   compareScalarDebt,
   updateShrinkOnlyRatchet,

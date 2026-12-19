@@ -1,4 +1,7 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { invitationAlreadyAcceptedByCaller } from './identity-invitation-replay.helper';
 import { declareProfileTenantBinding } from '../common/profile-tenant-binding.helper';
 import { readConfirmedProviderEmail } from '../auth/confirmed-provider-email.helper';
 import { operationDisabled } from './identity-requirement-gate';
@@ -19,12 +22,9 @@ import type { IdentityInvitationAcceptDto } from './dto/identity-invitation.dto'
 /**
  * US-21.3 / FR-019 / FR-026: accept one still-current pending invitation once.
  *
- * The hash-bound secret is the only lookup key. Expiry, revocation, replay,
- * wrong subject, wrong tenant and a narrowed inviter all end in the one
- * generic refusal (reason class only in the internal audit label). The
- * consumption is a compare-and-set on (state = pending, version), so of a
- * concurrent acceptance and revocation exactly one wins. The grant is written
- * in the same transaction through the grant port (OWNER-GRANT-001 role-grant
+ * Only the consuming school-grant holder learns ALREADY_ACCEPTED on replay.
+ * Other refusals stay generic; a consumption/revocation CAS has one winner.
+ * The grant is written atomically through the grant port (OWNER-GRANT-001 role-grant
  * template); a ceiling naming no first-school role, or a refused grant rule,
  * writes nothing and the whole acceptance rolls back.
  *
@@ -219,7 +219,22 @@ export async function acceptIdentityInvitation(
       capabilityCeilingRef: row.capability_ceiling_ref,
     })
     .catch(() => false);
-  if (reason) return refuse(reason);
+  if (reason) {
+    const alreadyAccepted =
+      reason === 'replayed' &&
+      (await invitationAlreadyAcceptedByCaller(deps.prisma, row, session));
+    try {
+      return await refuse(reason);
+    } catch (error) {
+      if (alreadyAccepted) {
+        throw new DomainException(
+          ErrorCode.IDENTITY_INVITATION_ALREADY_ACCEPTED,
+          'You have already accepted this invitation.',
+        );
+      }
+      throw error;
+    }
+  }
   if (!inviterStillAuthorized) return refuse('inviter_narrowed');
   // A withdrawn guardian release row makes the invitation unusable: the same
   // generic refusal, labelled 'revoked' internally (the authority is gone).

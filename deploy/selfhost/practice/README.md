@@ -126,8 +126,13 @@ Use two terminals. Commands are in order, with no credential values:
    command can report 0 after a refusal.
 
    The runner must print
-   PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed
-   then PRACTICE_CUSTODIAN_READY production_boot=required type=continue.
+   PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed,
+   then PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED counts=unchanged
+   (runbook step 10: the custodian calls the protected bootstrap a second time and
+   refuses the whole preparation unless that repeat answers exactly the generic
+   refusal and the grant/binding/audit counts, read in a READ ONLY transaction
+   before and after the repeat, are identical; the refusal line alone would only
+   prove "refused", since the CLI prints it for any failure), then PRACTICE_CUSTODIAN_READY production_boot=required type=continue.
    Leave it waiting; no inputs are persisted for a second invocation.
 
 2. Terminal B, a fresh production-mode boot from the compose file. The later job
@@ -135,11 +140,11 @@ Use two terminals. Commands are in order, with no credential values:
    compose.json:
 
        cd /Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217/repo
-       docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json up -d --no-build --no-deps --force-recreate backend
+       docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json up -d --wait --wait-timeout 120 --no-build --no-deps --force-recreate backend
        docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json exec -T backend node -e 'fetch("http://127.0.0.1:3000/api/v1/health").then(r=>{if(!r.ok)process.exitCode=1;else console.log("PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK")}).catch(()=>{console.error("PRACTICE_CUSTODIAN_HEALTH_REFUSED");process.exitCode=1})'
 
-   Compose must exit 0 with backend started; after boot is healthy the second
-   command must print PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK, exit 0. A boot or
+   Compose must exit 0 only once the backend is healthy (`--wait`, at most 120 s),
+   so the health exec never races a starting backend; the second command must print PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK, exit 0. A boot or
    health refusal must not be overridden by continuing Terminal A.
 
 3. Terminal A: type the literal line `continue` and press Enter. Each child must
@@ -150,10 +155,14 @@ Use two terminals. Commands are in order, with no credential values:
 
    The runner exits 0 only after all requested actions finish. On any failure it
    prints only PRACTICE_CUSTODIAN_REFUSED to stderr and exits 1. Child stderr is
-   never forwarded. Of the driver's stdout only its three fixed evidence shapes
+   never forwarded. Of the driver's stdout only its four fixed evidence shapes
    pass through, before the status check, so a refused step still shows the
-   served request that failed: `PRACTICE_HTTP method=… path=/api/v1/… status=… code=…`
-   (query-free path), `PRACTICE_DRIVER_PREFLIGHT …` and `PRACTICE_ONBOARDING …`;
+   served request that failed: `STEP14 …` smoke lines (step, PASS status, REFUSED
+   status and code, GAP reason with requirement and profile line, BLOCKED reason,
+   verdict), `PRACTICE_HTTP method=… path=/api/v1/… status=… code=…`
+   (query-free path; a segment is a route word, a record id or a whole readable
+   intent id `sha256:<64 hex>`, so the intent read-backs stay in the ledger),
+   `PRACTICE_DRIVER_PREFLIGHT …` and `PRACTICE_ONBOARDING …`;
    a matching line that contains any operator input is dropped. The canonical
    hosted success messages are checked inside the stack, not printed with their
    IDs. The forwarded PRACTICE_HTTP lines are the served-request ledger for the
@@ -179,14 +188,21 @@ their modes too. Do not mount or publish that directory to another container.
 
 The step-7 root invocation (from an authorized fresh external run folder) is:
 
-    docker run -d --name "${project}-practice-signer" --rm --network none --user root -v "$repo/deploy/selfhost/practice:/gen:ro" -v "$run:/out" -v "$repo/backend/scripts:/scripts:ro" "${project}:candidate" node /gen/gen-practice-release-root.mjs --backend /app/dist --out /out/root --instance "$project" --environment "practice-${project}" --boot-policy v4 --serve true --socket-dir /tmp/practice-signer --profile-contract-set publication-school --artifact-root /app/dist --response-proof-script /scripts/pre-principal-response-proof.mjs
+    docker run -d --no-healthcheck --name "${project}-practice-signer" --rm --network none --user root -v "$repo/deploy/selfhost/practice:/gen:ro" -v "$run:/out" -v "$repo/backend/scripts:/scripts:ro" "${project}:candidate" node /gen/gen-practice-release-root.mjs --backend /app/dist --out /out/root --instance "$project" --environment "practice-${project}" --boot-policy v4 --serve true --socket-dir /tmp/practice-signer --profile-contract-set publication-school --artifact-root /app/dist --response-proof-script /scripts/pre-principal-response-proof.mjs
 
 No private key file is written or read, including on the school subcommand.
+`--no-healthcheck`: the signer serves no HTTP, so the candidate image's backend
+HEALTHCHECK (`backend/Dockerfile.selfhost`) would otherwise mark it unhealthy
+while it works; every non-HTTP role of that image disables it.
 
 Order: preflight -> publication -> provision -> root school signing ->
 admit-profile -> change-cohort -> SCHOOL DISABLED -> STAGED -> invitation,
 setup and fresh administrator sign-in -> first-school smoke. The generated
-PUBLICATION stays at six operations. The installed contract pins PUBLICATION
+PUBLICATION has exactly five operations, `publicationRequirements` in
+`practice-root-core.cjs`: `auth.bff.web_session_login`, `auth.bff.web_session_refresh`,
+`auth.bff.web_session_logout`, `identity.platform_administrator.invitation_issue`,
+`auth.bff.setup_complete`. Step-up is a v4 bound prerequisite, never a
+PUBLICATION operation. The installed contract pins PUBLICATION
 to its exact publication id and SCHOOL by kind, at most one entry per kind.
 The from-zero root emits neither a placeholder SCHOOL profile nor stand-in SQL.
 
@@ -204,9 +220,21 @@ New schools never reinstall boot policy: its bytes, digest and live baseline
 trust stay unchanged. A signer process lost before school signing cannot be
 replaced with new keys under the existing root; stop, do not read private files.
 
-After onboarding the driver invokes `first-school-smoke.mjs` if present.
-Otherwise it stops with the explicit `FIRST_SCHOOL_SMOKE_MISSING` line; this is
-not a completed acceptance run. The custodian forwards this fixed line without
+After onboarding the driver invokes `first-school-smoke.mjs` if present, with
+the provisioning result's tenant and leaf school (`--tenant`, `--school`), an
+admitted schema variant only when `BP_PRACTICE_SCHEMA_VARIANT_ID` names an
+observed one, and `NODE_EXTRA_CA_CERTS` set to the stack's own `certs/leaf.crt`
+(the same CA the driver's own client uses; TLS verification is never disabled).
+The smoke child inherits only PATH and HOME, no operator input. Its `STEP14 …`
+lines are re-printed into the ledger; the step passes only on exit 0 with
+`STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write-readback gaps=<n>`
+(one school write confirmed by an independent catalogued readback, and no GAP on
+a row the profile enables). Any refusal ends `STEP14 verdict FAIL at=<step>`, a
+GAP on an enabled row ends `STEP14 verdict FAIL at=<step> enabled-gaps=<n>`
+(exit 1), and an unconfirmed acceptance write ends
+`STEP14 verdict NOT_REACHED at=<step>` (exit 2) (runbook step 14).
+Without the smoke file it stops with the explicit `FIRST_SCHOOL_SMOKE_MISSING`
+line; this is not a completed acceptance run. The custodian forwards this fixed line without
 forwarding arbitrary child error text. Stop only the named signer container
 owned by the authorized later job when its signing work finishes. No command
 in this document authorizes touching an existing shared stack.

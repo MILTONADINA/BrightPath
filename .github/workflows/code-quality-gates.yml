@@ -32,9 +32,14 @@ jobs:
     # one authoritative script.
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
+      # Full history: the gate preflight requires origin/dev (gates [69] migration
+      # order and [94] mutation scope take their merge base from it) and the
+      # pinned history commits of gates [73] and [98]. A shallow checkout failed
+      # every run with "neither origin/dev nor dev resolves".
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
       - name: Fetch exact PR base for graph proof selection
         env:
           GRAPH_PROOF_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -44,7 +49,10 @@ jobs:
             ''|*[!0-9a-f]*) exit 1 ;;
           esac
           test "${#GRAPH_PROOF_BASE_SHA}" -eq 40
-          git fetch --no-tags --depth=1 origin "$GRAPH_PROOF_BASE_SHA"
+          # Never --depth here: a depth-limited fetch into the full clone above
+          # writes .git/shallow and makes it shallow again.
+          if git cat-file -e "${GRAPH_PROOF_BASE_SHA}^{commit}" 2>/dev/null; then exit 0; fi
+          git fetch --no-tags origin "$GRAPH_PROOF_BASE_SHA"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: '24.21.0' }

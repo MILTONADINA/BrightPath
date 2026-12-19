@@ -18,9 +18,12 @@
 // only by authenticated status.
 //
 // Real code under test: core/offline/intent/* (store, dispatcher, transport,
-// wire results) and core/database (the Drift schema). Only the HTTP boundary
+// wire results) and core/database (the Drift schema). Faked: the HTTP boundary
 // (the production `DioIntentTransport` over a scripted `HttpClientAdapter`,
-// and the `IntentTransport` seam) and the clock are faked.
+// and the `IntentTransport` seam), the clock, and the at-rest intent sealer
+// (`FakeSealer`): production has only `RefusingIntentSealer` until the native
+// custody ADR is approved, so every test here whose intent is sealed
+// successfully is titled NOT_PROVEN (feature57_native_custody_prerequisite_test).
 
 import 'dart:typed_data';
 
@@ -143,7 +146,7 @@ Future<IntentState> stateOf(Harness h, String id) async =>
 
 void main() {
   test(
-    '$_reqStorage FR-010 NOT_PROVEN (shell-cache isolation only checked on a cursor store): offline storage is one structured, partitioned '
+    '$_reqStorage FR-010 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, the harness fakes it; the whole-app shell-cache and no-response-cache proof is feature57_fr010_shell_cache_test.dart): offline storage is one structured, partitioned '
     'Drift database whose committed intent survives a restart',
     () async {
       final h = Harness(active: partitionB);
@@ -248,7 +251,7 @@ void main() {
   );
 
   test(
-    '$_reqSend FR-011 NOT_PROVEN (crash before send, authorization change and effect-graph paths unproven; two dependency-hold mutations survive): dispatch is keyed by the stable intent_id under its '
+    '$_reqSend FR-011 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, the harness fakes it; crash before send, authorization change, partial effect graph and dependency-hold paths are in feature57_fr011_dispatch_paths_test.dart): dispatch is keyed by the stable intent_id under its '
     'bound idempotency key in dependency order and never creates a second '
     'intent',
     () async {
@@ -337,7 +340,7 @@ void main() {
   );
 
   test(
-    'BP-OFFLINE-SEND-001 FR-012: a batch returns one typed result per item, a credential '
+    'BP-OFFLINE-SEND-001 FR-012 NOT_PROVEN (production at-rest intent sealer pending the native custody ADR, the harness fakes it; see feature57_native_custody_prerequisite_test.dart): a batch returns one typed result per item, a credential '
     'never enters a durable payload, and a receive timeout after the request '
     'was sent, an HTML captive-portal 200 and a process death inside the batch '
     'each keep the same indeterminate operation until authenticated status '

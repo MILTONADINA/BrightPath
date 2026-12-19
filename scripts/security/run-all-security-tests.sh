@@ -51,6 +51,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Refuse before reachability probes, Playwright, or report writes.
+node "$SCRIPT_DIR/../hosted-project-owner-guard.mjs" "$API_URL" "$APP_URL" || exit $?
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'

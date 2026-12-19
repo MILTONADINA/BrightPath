@@ -240,7 +240,7 @@ export function releaseAuthorityProblems(documents) {
     !appSetup.includes(
       "allowSwaggerExport && process.env.SWAGGER_EXPORT === 'true'",
     ) ||
-    /process\.env\.SWAGGER_ENABLED\s*===\s*['\"]true['\"]/.test(appSetup) ||
+    /process\.env\.SWAGGER_ENABLED\s*===\s*['"]true['"]/.test(appSetup) ||
     serverless.includes("allowSwaggerExport: true")
   ) {
     problems.push(

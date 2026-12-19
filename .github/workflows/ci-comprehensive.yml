@@ -164,8 +164,10 @@ jobs:
   # runners.
   test:
     needs: setup
-    # Stays GitHub-hosted: each vitest shard peaks at ~7-9 GB, too close to the 10 GB local runner limit (Docker VM is ~12 GB).
-    runs-on: ubuntu-latest
+    # macOS local route (MACOS_ROUTED_JOBS): each vitest shard peaks at ~7-9 GB, too close to the
+    # 10 GB linux runner container cap; the native macOS runner has no per-container cap.
+    # Falls back to GitHub-hosted ubuntu-latest while vars.BP_MACOS_RUNNER is unset.
+    runs-on: ${{ fromJSON(vars.BP_MACOS_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -192,6 +194,9 @@ jobs:
         env:
           CI: true
           NODE_ENV: test
+          # Hosted runners and the linux container run in UTC; a native macOS runner
+          # inherits the host's zone. Pin it so every placement runs the same suite.
+          TZ: UTC
           NODE_OPTIONS: --max-old-space-size=12288
           VITE_SUPABASE_URL: http://localhost:54321
           VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "c658b4e071e06676aebe911d04c97cb19f9e4aad",
+  "sourceCommit": "df6291d9a60d0e150a86969e6f06ef3c58db0396",
   "reviewStatus": "inventory-only-not-authorization",
   "sources": [
     {
@@ -137,7 +137,7 @@
     },
     {
       "path": "docs/ops/LOCAL_ACTIONS_RUNNER.md",
-      "sha256": "6f7d14ddf683607bcbf3a5310511340ded67c6066a9b5fcb1dc7785c01d2e174"
+      "sha256": "2b95b347143bc7ea0ca045758f5df4bc0db0025a23f0d9c7a8d8caf32eb7f7c7"
     },
     {
       "path": "scripts/canonical-backend-verification.mjs",
@@ -153,7 +153,7 @@
     },
     {
       "path": "scripts/loop-graph/run.mjs",
-      "sha256": "b314ee712df949adabde40dc28b7356d32007c7f0c19be8628f6722abe3bee93"
+      "sha256": "1958dcb964449490b80436b34e92e4bf27e7a8e3154d87bb2b66b7fa93be8145"
     },
     {
       "path": "scripts/ops/local-actions-runner.sh",
@@ -161,7 +161,7 @@
     },
     {
       "path": "scripts/ops/runner/Dockerfile",
-      "sha256": "314c812c8b3ee09f32c6412adec62a68973baa1b1c02b29b9bfcf5a5610a7402"
+      "sha256": "5fb989c0352f7dd99375da01d757fa06de669b62871387beaa2b2aa74eaeb3fa"
     },
     {
       "path": "scripts/ops/runner/job-started.sh",

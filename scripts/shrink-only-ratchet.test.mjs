@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
+  atomicReplace,
   compareCounterDebt,
   compareIdentityDebt,
   compareRatioFloor,
@@ -396,4 +397,39 @@ test('rise-only direction: malformed ratios fail closed', () => {
   assert.throws(() => compareRatioFloor({ a: r(1, 2) }, { a: { numerator: 1 } }), /denominator/);
   assert.throws(() => compareRatioFloor(null, {}), /expected an object/);
   assert.throws(() => compareRatioFloor({}, []), /expected an object/);
+});
+
+test('atomicReplace keeps the primary failure when temporary-file cleanup also fails', () => {
+  const root = mkdtempSync(join(tmpdir(), 'brightpath-ratchet-atomic-'));
+  try {
+    const target = join(root, 'baseline.txt');
+    writeFileSync(target, 'old\n');
+    const primary = Object.assign(new Error('rename refused'), { code: 'EXDEV' });
+    const cleanup = Object.assign(new Error('unlink refused'), { code: 'EACCES' });
+    const fs = {
+      writeFileSync,
+      chmodSync,
+      renameSync: () => {
+        throw primary;
+      },
+      unlinkSync: () => {
+        throw cleanup;
+      },
+    };
+    assert.throws(
+      () => atomicReplace(target, 'new\n', 0o644, fs),
+      (error) => error instanceof AggregateError && error.errors[0] === primary && error.errors[1] === cleanup,
+    );
+    // Cleanup failure alone (after a successful rename) is still fatal.
+    const lonely = { writeFileSync, chmodSync, renameSync: () => {}, unlinkSync: fs.unlinkSync };
+    assert.throws(() => atomicReplace(target, 'new\n', 0o644, lonely), (error) => error === cleanup);
+    // The real path still replaces the file and leaves no temporary behind
+    // (the two injected cases above left theirs, since their unlink refused).
+    const before = new Set(readdirSync(root));
+    atomicReplace(target, 'new\n', 0o644);
+    assert.equal(readFileSync(target, 'utf8'), 'new\n');
+    assert.deepEqual(readdirSync(root).filter((name) => !before.has(name)), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

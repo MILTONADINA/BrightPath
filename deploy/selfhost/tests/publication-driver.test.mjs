@@ -235,18 +235,22 @@ test('cohort accepts only documented 201 success and preserves deterministic int
   }
 });
 
-test('rehearsal smoke hands origin and public ids in argv, credentials only as in-memory JSON stdin', () => {
+test('rehearsal smoke hands origin and the provisioned tenant/leaf in argv, credentials only as in-memory JSON stdin', () => {
   const calls = [];
   const session = { email: 'admin@school.example', password: 'test-password-1' };
-  const options = { origin: 'https://bp-job.localhost:8443', schemaVariantId: 'variant-1', provisioned, session,
-    env: {}, spawn: (...args) => { calls.push(args); return { status: 0 }; } };
+  const pass = { status: 0, stdout: 'STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write-readback gaps=0' };
+  const options = { origin: 'https://bp-job.localhost:8443', caFile: '/run/certs/leaf.crt', schemaVariantId: 'variant-1',
+    provisioned, session, env: {}, out: () => {}, spawn: (...args) => { calls.push(args); return pass; } };
   rehearsal.runFirstSchoolSmoke(options);
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], process.execPath);
   assert.ok(calls[0][1][0].endsWith('/first-school-smoke.mjs'));
-  assert.deepEqual(calls[0][1].slice(1), [options.origin, 'school-1', 'variant-1']);
+  assert.deepEqual(calls[0][1].slice(1), [options.origin, '--tenant', 'tenant-1', '--school', 'school-1', '--schema-variant', 'variant-1']);
   assert.deepEqual(JSON.parse(calls[0][2].input), session);
   assert.ok(!calls[0][1].includes(session.password));
   assert.throws(() => rehearsal.runFirstSchoolSmoke({ ...options, spawn: () => ({ status: 2 }) }), /FIRST_SCHOOL_SMOKE_REFUSED/);
-  assert.throws(() => rehearsal.runFirstSchoolSmoke({ ...options, schemaVariantId: undefined }), /FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED/);
+  // The variant is optional (none exists on a from-zero target); the stack CA is not.
+  rehearsal.runFirstSchoolSmoke({ ...options, schemaVariantId: undefined });
+  assert.deepEqual(calls[1][1].slice(1), [options.origin, '--tenant', 'tenant-1', '--school', 'school-1']);
+  assert.throws(() => rehearsal.runFirstSchoolSmoke({ ...options, caFile: undefined }), /FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED/);
 });

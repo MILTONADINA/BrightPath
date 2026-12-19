@@ -7,6 +7,48 @@ const hookPath = fileURLToPath(
   new URL('./guard-dangerous-bash.mjs', import.meta.url),
 );
 
+const hostedForms = [
+  'db advisors --linked', 'gen types typescript --project-ref test-project',
+  'gen types typescript --project-ref=test-project', 'db advisors --linked=true',
+  'db push', 'db pull', 'db remote commit', 'functions deploy sample',
+  'secrets set TEST=value', 'secrets unset TEST', 'secrets list',
+  'link', 'projects list', 'inspect db table-stats',
+];
+for (const runner of ['supabase', 'pnpm exec supabase', 'npx --yes supabase', 'pnpm dlx supabase', '/opt/bin/supabase']) {
+  for (const form of hostedForms) {
+    test(`hosted Supabase denied: ${runner} ${form}`, () => {
+      const result = runGuard(`${runner} ${form}`);
+      assert.equal(result.status, 2, result.stderr);
+      assert.match(result.stderr, /hosted Supabase project access \(owner rule: never touched by an agent\) needs a human/);
+    });
+  }
+}
+for (const command of [
+  'node scripts/check-supabase-advisor.mjs', './scripts/check-supabase-advisor.mjs',
+  'pnpm exec node ./scripts/check-supabase-advisor.mjs --update',
+  'BP_ALLOW_HOSTED_ADVISOR=owner node /repo/scripts/check-supabase-advisor.mjs',
+  'bash -lc "supabase db push"', 'echo "$(supabase projects list)"',
+  'env npx --package supabase supabase db pull', 'pnpm dlx supabase@2.120.0 db push',
+]) {
+  test(`hosted Supabase denied: ${command}`, () => {
+    assert.equal(runGuard(command).status, 2);
+  });
+}
+for (const command of [
+  'supabase start', 'supabase stop', 'supabase db start', 'supabase db reset',
+  'supabase gen types typescript --local', 'supabase db advisors --local',
+  'pnpm exec supabase db reset', 'npx supabase db advisors --local',
+  'node scripts/check-spec-traceability.mjs',
+  'echo "supabase db push --linked"',
+  "printf '%s\\n' 'node scripts/check-supabase-advisor.mjs'",
+  "cat <<'DOC'\nsupabase db push\nnode scripts/check-supabase-advisor.mjs\nDOC\n",
+]) {
+  test(`hosted guard preserves local/prose: ${command}`, () => {
+    const result = runGuard(command);
+    assert.equal(result.status, 0, result.stderr);
+  });
+}
+
 function runGuard(command, inheritedEnvironment = {}) {
   const env = { ...process.env };
   for (const name of ['PGHOST', 'PGHOSTADDR', 'PGDATABASE', 'PGSERVICE']) {

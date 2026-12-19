@@ -83,6 +83,53 @@ for (const [item, path] of Object.entries(DRAFTS)) {
   }
 }
 
+// The owner signed A7 in ddbadb925f. Its review pin stays the pre-decision bytes (as for A5);
+// the ceremony tests above run on those reviewed bytes in a throwaway repository.
+const A7_SIGNED_COMMIT = 'ddbadb925f';
+const A7_SIGNED_RESULT = '4b7476fea93404083b18da23ceb2cc72c81071ad259f65f91358940bc251bbcd';
+const sha256 = (data) => createHash('sha256').update(data).digest('hex');
+
+function ownerFingerprint() {
+  return readFileSync(join(root, A4), 'utf8').match(/^OWNER_FINGERPRINT = "(SHA256:[^"]+)"$/m)[1];
+}
+
+test('A7 is recorded as decided: signed bytes, reviewed pin, refused again, owner-signed commit', (t) => {
+  const path = DRAFTS.A7;
+  const before = execFileSync('git', ['status', '--porcelain=v1'], { cwd: root, encoding: 'utf8' });
+  assert.equal(sha256(readFileSync(join(root, path))), A7_SIGNED_RESULT);
+  assert.match(readFileSync(join(root, path), 'utf8'), /^Status: ACCEPTED BY THE OWNER .+ — SIGNED/m);
+  assert.equal(sha256(reviewedBytes(root, path)), pins().A7.pins[path]);
+  const show = run(root, ['A7', 'show']);
+  assert.equal(show.status, 0, show.stderr);
+  assert.match(show.stdout, SIGNED);
+  for (const mode of ['ACCEPT', 'REJECT']) {
+    const again = run(root, ['A7', mode, '--allowed-signers', '/nonexistent']);
+    assert.equal(again.status, 2);
+    assert.match(again.stderr, /REFUSING: A7 is already signed by the owner/);
+  }
+  // The signed commit introduces exactly the signed result and is verified against an
+  // allowed-signers file built from the key whose fingerprint the tooling registers.
+  const git = (...a) => execFileSync('git', a, { cwd: root, env, encoding: 'utf8' });
+  assert.equal(sha256(execFileSync('git', ['show', `${A7_SIGNED_COMMIT}:${path}`], { cwd: root, env })),
+    A7_SIGNED_RESULT);
+  const armored = git('cat-file', 'commit', A7_SIGNED_COMMIT)
+    .match(/-----BEGIN SSH SIGNATURE-----\n([\s\S]+?)-----END SSH SIGNATURE-----/)[1];
+  const blob = Buffer.from(armored.replace(/\s+/g, ''), 'base64');
+  assert.equal(blob.subarray(0, 6).toString(), 'SSHSIG');
+  const key = blob.subarray(14, 14 + blob.readUInt32BE(10));
+  assert.equal(`SHA256:${createHash('sha256').update(key).digest('base64').replace(/=+$/, '')}`, ownerFingerprint());
+  const dir = mkdtempSync(join(scratch, 'bp-a7-signers-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const allowed = join(dir, 'allowed-signers');
+  writeFileSync(allowed, `owner ssh-ed25519 ${key.toString('base64')}\n`);
+  const verify = spawnSync('git', ['-c', 'gpg.format=ssh', '-c', 'gpg.ssh.program=/usr/bin/ssh-keygen',
+    '-c', `gpg.ssh.allowedSignersFile=${allowed}`, 'verify-commit', A7_SIGNED_COMMIT],
+  { cwd: root, env, encoding: 'utf8' });
+  assert.equal(verify.status, 0, verify.stderr);
+  assert.match(verify.stderr, /Good "git" signature for owner with ED25519 key/);
+  assert.equal(execFileSync('git', ['status', '--porcelain=v1'], { cwd: root, encoding: 'utf8' }), before);
+});
+
 function privateClone(t) {
   const dir = mkdtempSync(join(scratch, 'bp-sign-owner-clone-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

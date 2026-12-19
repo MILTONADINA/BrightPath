@@ -450,7 +450,7 @@ test('the hook gate validates the executable mode stored in Git', () => {
 });
 
 test('the dangerous-bash proof floor is ratcheted to the complete suite', () => {
-  assert.match(gates, /DANGEROUS_BASH_TESTS" -lt 185/);
+  assert.match(gates, /DANGEROUS_BASH_TESTS" -lt 275/);
 });
 
 test('all post-edit hooks prove checkout resolution outside the root cwd', () => {

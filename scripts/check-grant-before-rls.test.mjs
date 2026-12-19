@@ -20,6 +20,7 @@ test('G6.2 grant disk fixture rejects tenant-only writes and restores', (t) => {
 import test from 'node:test';
 
 import {
+  baselineProblems,
   effectiveWrites,
   findViolations,
   isTenantOnly,
@@ -34,6 +35,15 @@ const enable = 'ALTER TABLE public.t ENABLE ROW LEVEL SECURITY;';
 
 test('inline selftest passes', () => {
   assert.deepEqual(selftest(), []);
+});
+
+test('the baseline file cannot raise its ceiling past the in-code BASELINE_CEILING', () => {
+  const finding = [{ table: 'students', problem: 'tenant-only-write:UPDATE', detail: 'x', detailHash: 'abc' }];
+  // Recording the violation AND raising the JSON ceiling is not enough: the reviewed constant (0) still binds.
+  const problems = baselineProblems(finding, { violations: finding, ceiling: 1 }, []);
+  assert.ok(problems.some((problem) => problem.includes('exceeds BASELINE_CEILING 0')), problems.join('\n'));
+  // The live baseline (ceiling 0, no violations) is within the constant.
+  assert.deepEqual(baselineProblems([], { violations: [], ceiling: 0 }, []), []);
 });
 
 test('a tenant predicate is a tenant predicate, a role check is not', () => {

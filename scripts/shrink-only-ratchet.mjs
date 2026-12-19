@@ -153,23 +153,44 @@ export function compareRatioFloor(current, baseline) {
   return { regressions, improvements };
 }
 
-function atomicReplace(path, contents, mode) {
+const ATOMIC_REPLACE_FS = { writeFileSync, chmodSync, renameSync, unlinkSync };
+
+/**
+ * Write-temporary-then-rename. A failure to remove the temporary file is still
+ * fatal, but it never replaces the error that made the replacement fail: both
+ * are reported together. (A `throw` inside `finally` used to discard the
+ * primary error whenever cleanup also failed.) `fs` is injectable for tests.
+ */
+export function atomicReplace(path, contents, mode, fs = ATOMIC_REPLACE_FS) {
   const absolute = resolve(path);
   const temporary = resolve(
     dirname(absolute),
     `.${basename(absolute)}.ratchet-${process.pid}-${randomBytes(8).toString('hex')}`,
   );
-  try {
-    writeFileSync(temporary, contents, { encoding: 'utf8', flag: 'wx', mode });
-    chmodSync(temporary, mode);
-    renameSync(temporary, absolute);
-  } finally {
+  let cleanupError = null;
+  const removeTemporary = () => {
     try {
-      unlinkSync(temporary);
+      fs.unlinkSync(temporary);
     } catch (error) {
-      if (error?.code !== 'ENOENT') throw error;
+      if (error?.code !== 'ENOENT') cleanupError = error;
     }
+  };
+  try {
+    fs.writeFileSync(temporary, contents, { encoding: 'utf8', flag: 'wx', mode });
+    fs.chmodSync(temporary, mode);
+    fs.renameSync(temporary, absolute);
+  } catch (error) {
+    removeTemporary();
+    if (cleanupError) {
+      throw new AggregateError(
+        [error, cleanupError],
+        `atomic replace of ${absolute} failed and its temporary file could not be removed`,
+      );
+    }
+    throw error;
   }
+  removeTemporary();
+  if (cleanupError) throw cleanupError;
 }
 
 function stableStamp(path) {

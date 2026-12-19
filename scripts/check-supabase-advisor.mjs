@@ -5,19 +5,25 @@
 // baseline. Use `--update` only to seal strict downward progress.
 //
 // Usage:
-//   node scripts/check-supabase-advisor.mjs        # gate
-//   node scripts/check-supabase-advisor.mjs --update  # tighten reviewed baseline
+// Owner only (never an agent; no dry-run mode):
+//   BP_ALLOW_HOSTED_ADVISOR=owner node scripts/check-supabase-advisor.mjs
+//   BP_ALLOW_HOSTED_ADVISOR=owner node scripts/check-supabase-advisor.mjs --update
 //
 // Requires `supabase` CLI on PATH and a linked project.
 
 import { execSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   compareCounterDebt,
   updateShrinkOnlyRatchet,
 } from './shrink-only-ratchet.mjs';
+
+if (process.env.BP_ALLOW_HOSTED_ADVISOR !== 'owner') {
+  console.error('REFUSED: this check reaches the hosted project and is an owner-run step; requires BP_ALLOW_HOSTED_ADVISOR=owner.');
+  process.exit(2);
+}
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');

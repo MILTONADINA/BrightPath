@@ -100,6 +100,11 @@ describe('FR-005 privacy console has no reachable success path', () => {
     renderConsole();
     await lookUp();
     expect(await screen.findByRole('alert')).toHaveTextContent('You do not have permission');
+    expect(mockGet).toHaveBeenCalledTimes(1);
+    expect(mockGet).toHaveBeenCalledWith(`/privacy/rights-cases/${CASE_ID}`, {
+      params: { organization_id: ORG },
+    });
+    expect(screen.queryByRole('heading', { name: 'Case receipt' })).not.toBeInTheDocument();
     expect(mockPost).not.toHaveBeenCalled();
   });
 

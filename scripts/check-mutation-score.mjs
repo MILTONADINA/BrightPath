@@ -344,7 +344,8 @@ export function selftest() {
     check('rejects a report with no files object', rejects(summarizeReport(readReport(write('nofiles.json', { schemaVersion: '1' })), files).problems, /no "files"/));
     check('rejects a null report', rejects(summarizeReport(null, files).problems, /no "files"/));
     check('rejects a report naming no file', rejects(summarizeReport(report({}), files).problems, /empty/));
-    const { [files[1]]: _dropped, ...partial } = full;
+    const partial = { ...full };
+    delete partial[files[1]];
     check('rejects a mutated file with no report entry', rejects(summarizeReport(report(partial), files).problems, /src\/b\.ts: no report entry/));
     check('rejects a file with no scoreable mutant', rejects(summarizeReport(report({ ...full, [files[2]]: mutants(['Ignored', 'CompileError']) }), files).problems, /no scoreable mutant/));
     check('rejects a Pending mutant', rejects(summarizeReport(report({ ...full, [files[3]]: mutants(['Killed', 'Pending']) }), files).problems, /Pending/));

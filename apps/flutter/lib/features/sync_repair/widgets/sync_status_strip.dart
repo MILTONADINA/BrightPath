@@ -7,10 +7,13 @@ import '../../../l10n/l10n_context.dart';
 
 /// Production sync status line (FR-025, BP-OFFLINE-STATUS-UX-001).
 ///
-/// Renders [syncDisplayStatusProvider], which derives from the NestJS health
-/// probe and the principal's queue — never from Wi-Fi presence. It is hidden
-/// only when the derived status is synchronized, so an unreachable server or
-/// one open conflict always shows a non-synchronized line. [onReview] opens
+/// Renders [syncStripStatusProvider], which derives from the authenticated
+/// NestJS probe and the visible queue — never from Wi-Fi presence. It is
+/// hidden when there is nothing to report: synchronized, or nobody signed in
+/// with an empty queue. Signed out it never claims "unreachable" (no probe
+/// ran) but still shows an open conflict or pending work. For a signed-in
+/// principal an unreachable server or one open conflict always shows a
+/// non-synchronized line. [onReview] opens
 /// conflict review (open conflicts) or sync repair (everything else).
 class SyncStatusStrip extends ConsumerWidget {
   const SyncStatusStrip({super.key, this.onReview});
@@ -19,8 +22,10 @@ class SyncStatusStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(syncDisplayStatusProvider);
-    if (allChangesSynced(status)) return const SizedBox.shrink();
+    final status = ref.watch(syncStripStatusProvider);
+    if (status == null || allChangesSynced(status)) {
+      return const SizedBox.shrink();
+    }
     final hasConflicts = ref.watch(syncStateProvider).conflictedCount > 0;
     final l10n = context.l10n;
     final label = localizedSyncDisplayStatus(l10n, status);

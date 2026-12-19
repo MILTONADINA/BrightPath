@@ -67,10 +67,6 @@ try {
                          (perf.metrics?.initialJSSize && perf.metrics.initialJSSize <= 512000) ||
                          (perf.metrics?.formatted?.initialJSSize && parseFloat(perf.metrics.formatted.initialJSSize.replace(/[^0-9.]/g, '')) <= 500);
 
-    // If initialJS not in perf report, we'll check it from bundle size check below
-    // For now, mark as pending - will be updated after bundle size check
-    let finalInitialJSPass = initialJSPass;
-
     // Check productionSize status (excludes source maps) if available, otherwise use totalSize
     const productionSizePass = perf.status?.productionSize === 'pass' ||
                                (perf.metrics?.productionSize && perf.metrics.productionSize <= 5 * 1024 * 1024);

@@ -8,12 +8,10 @@
  *
  * OWNER-INVITE-001 Option A: the emailed link is the ACCOUNT_SETUP ceremony
  * link and carries `purpose=setup`. The invitee types the address the mail was
- * sent to and their password; the page then runs the BFF setup ceremony
- * (GET-less POST /auth/web-session/setup/complete, which creates the invited
- * subject server-side when none exists), signs in through the BFF, accepts the
- * invitation and refreshes the session's roles so the invitee lands on the
- * invited role's home. A link without the setup purpose keeps the accept-only
- * path for an invitee who already holds a session.
+ * sent to and their password; the page runs the BFF setup ceremony (which for
+ * a new subject creates it, consumes the invitation and grants: INV-AUTHZ-170),
+ * signs in fresh, always checks acceptance and refreshes roles. Only the
+ * server's ALREADY_ACCEPTED outcome bypasses a refusal. Without setup: accept-only.
  */
 import { useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -28,7 +26,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { acceptIdentityInvitation } from "@/lib/api/identity/identity-api";
-import { mapIdentityError } from "@/lib/api/identity/identity-error-map";
+import { isInvitationAlreadyAccepted, mapIdentityError } from "@/lib/api/identity/identity-error-map";
 import {
   currentWebSessionPrincipal,
   webSessionLogin,
@@ -37,10 +35,7 @@ import {
 } from "@/lib/api/auth/web-session";
 import { SignInMfaStep } from "@/components/auth-ceremonies/mfa/SignInMfaStep";
 import { ceremonyFailureCopy } from "@/lib/web-session/bff-ceremonies-client";
-import {
-  completeInvitationSetup,
-  isInvitationSetupFragment,
-} from "@/lib/web-session/invitation-setup-client";
+import { completeInvitationSetup, isInvitationSetupFragment } from "@/lib/web-session/invitation-setup-client";
 import {
   AcceptInvitationView,
   type AcceptInvitationState,
@@ -78,7 +73,13 @@ export default function IdentityAcceptInvitationPage() {
 
   const accept = useMutation({
     ...IDENTITY_MUTATION_OPTIONS,
-    mutationFn: () => acceptIdentityInvitation({ intent_id: intent.current(), token }),
+    mutationFn: async () => {
+      try {
+        await acceptIdentityInvitation({ intent_id: intent.current(), token });
+      } catch (error) {
+        if (!setup || !isInvitationAlreadyAccepted(error)) throw error;
+      }
+    },
     onSuccess: () => {
       intent.rotate();
       setState("accepted");
@@ -100,7 +101,6 @@ export default function IdentityAcceptInvitationPage() {
     },
   });
 
-  /** Setup link: ceremony, sign-in, acceptance, refreshed roles, dashboard. */
   const submitSetup = async (event: FormEvent) => {
     event.preventDefault();
     if (!online || state === "submitting") return;
@@ -155,15 +155,15 @@ export default function IdentityAcceptInvitationPage() {
       );
       return;
     }
+    tenantlessAtAccept.current = principal.tenantId === null;
+    const next = acceptAndRebind;
     if (principal.mfaRequired) {
-      setMfaResume(() => () => void acceptAndRebind());
+      setMfaResume(() => () => void next());
       return;
     }
-    await acceptAndRebind();
+    await next();
   };
 
-  /** Redeem, then sign in again: the session was minted before the tenant was
-   * bound, and the server refuses a session whose tenant changed under it. */
   const acceptAndRebind = async () => {
     setMfaResume(null);
     try {
@@ -171,6 +171,7 @@ export default function IdentityAcceptInvitationPage() {
     } catch {
       return; // onError already set the state.
     }
+    if (!tenantlessAtAccept.current) return finish();
     let rebound;
     try {
       rebound = await webSessionLogin(email.trim().toLowerCase(), password);
@@ -188,8 +189,6 @@ export default function IdentityAcceptInvitationPage() {
 
   const finish = async () => {
     setMfaResume(null);
-    // Gap 10: the new role is now live in the session, so the invitee lands on
-    // the invited role's dashboard instead of a role-less landing page.
     await refreshUserData().catch(() => undefined);
     void navigate("/dashboard", { replace: true });
   };

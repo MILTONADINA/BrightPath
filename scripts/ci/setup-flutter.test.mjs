@@ -5,7 +5,8 @@
 // run the real script against a local tagged git fixture, so no network and
 // no real Flutter SDK are needed: every accept/reject branch of the script
 // (cold install, cache reuse, pin-change fail-closed, channel-name pin,
-// wrong reported version, missing pin, unstamped cache) is exercised here.
+// wrong reported version, wrong bundled Dart, missing pin, unstamped cache)
+// is exercised here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -25,6 +26,11 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SCRIPT = join(root, 'scripts', 'ci', 'setup-flutter.sh');
+// The Dart the real SDK must bundle: gate [27] and the preflight compare `dart`
+// exactly against this line of scripts/mobile-dart-sdk.sh.
+const DART_PIN = /^DART_VERSION="([^"]+)"/m.exec(
+  readFileSync(join(root, 'scripts', 'mobile-dart-sdk.sh'), 'utf8'),
+)[1];
 
 // The script derives its platform from uname; mirror that derivation so the
 // assertions bind to the same directory the script writes.
@@ -39,14 +45,17 @@ function git(args, cwd) {
 }
 
 // A local "official source repository": one commit carrying bin/flutter that
-// prints `reported`, tagged at exactly `version`.
-function buildSourceRepo(version, reported = version) {
+// prints `reported` and a Tools line bundling Dart `dart` (the real
+// `flutter --version` layout), tagged at exactly `version`. `dart: null`
+// prints no Tools line.
+function buildSourceRepo(version, reported = version, dart = DART_PIN) {
   const dir = mkdtempSync(join(tmpdir(), 'brightpath-setup-flutter-src-'));
   git(['init', '-q'], dir);
   mkdirSync(join(dir, 'bin'));
   writeFileSync(
     join(dir, 'bin', 'flutter'),
-    `#!/bin/sh\nprintf 'Flutter ${reported} • channel stable • fixture\\n'\n`,
+    `#!/bin/sh\nprintf 'Flutter ${reported} • channel stable • fixture\\n'\n` +
+      (dart === null ? '' : `printf 'Tools • Dart ${dart} • DevTools 2.0.0\\n'\n`),
   );
   chmodSync(join(dir, 'bin', 'flutter'), 0o755);
   git(['add', '.'], dir);
@@ -55,11 +64,14 @@ function buildSourceRepo(version, reported = version) {
   return dir;
 }
 
-function runScript({ fvmrc, cacheRoot, sourceUrl, githubPath }) {
+function runScript({ fvmrc, cacheRoot, sourceUrl, githubPath, dartPinFile }) {
+  const env = { ...process.env };
+  delete env.SETUP_FLUTTER_DART_PIN_FILE;
+  if (dartPinFile) env.SETUP_FLUTTER_DART_PIN_FILE = dartPinFile;
   return spawnSync('bash', [SCRIPT, fvmrc], {
     encoding: 'utf8',
     env: {
-      ...process.env,
+      ...env,
       SETUP_FLUTTER_CACHE_ROOT: cacheRoot,
       SETUP_FLUTTER_SOURCE_URL: sourceUrl,
       GITHUB_PATH: githubPath,
@@ -93,7 +105,10 @@ test('cold install clones the pinned tag, verifies it, stamps the cache and expo
 
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^INSTALL: cloning Flutter 3\.50\.1 /m);
-  assert.match(result.stdout, new RegExp(`^PASS: flutter --version reports 3\\.50\\.1 \\(pin 3\\.50\\.1, ${PLATFORM}\\) `, 'm'));
+  assert.match(
+    result.stdout,
+    new RegExp(`^PASS: flutter --version reports 3\\.50\\.1 \\(pin 3\\.50\\.1, ${PLATFORM}\\) with Dart ${DART_PIN.replaceAll('.', '\\.')} \\(pin ${DART_PIN.replaceAll('.', '\\.')}\\) `, 'm'),
+  );
   assert.equal(
     readFileSync(join(cache, 'flutter-sdk', PLATFORM, '.brightpath-flutter-pin'), 'utf8').trim(),
     '3.50.1',
@@ -198,4 +213,41 @@ test('an unstamped cache directory fails closed instead of being adopted', (t) =
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /exists but is unstamped/);
+});
+
+test('an SDK bundling another Dart than scripts/mobile-dart-sdk.sh pins fails closed', (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), 'brightpath-setup-flutter-'));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  // The Flutter tag is right, but its bundled Dart is not the gate [27] pin.
+  const result = runScript({
+    fvmrc: writeFvmrc(tmp, '3.50.1'),
+    cacheRoot: join(tmp, 'cache'),
+    sourceUrl: buildSourceRepo('3.50.1', '3.50.1', '9.9.9'),
+    githubPath: join(tmp, 'github-path'),
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, new RegExp(`bundles Dart 9\\.9\\.9 but .*mobile-dart-sdk\\.sh pins DART_VERSION ${DART_PIN.replaceAll('.', '\\.')}`));
+  assert.doesNotMatch(result.stdout, /^PASS:/m);
+});
+
+test('the bundled Dart is compared against the pin file, and a missing Tools line or pin fails', (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), 'brightpath-setup-flutter-'));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const pinFile = join(tmp, 'dart-pin.sh');
+  writeFileSync(pinFile, 'DART_VERSION="3.99.0"\n');
+  const options = { fvmrc: writeFvmrc(tmp, '3.50.1'), githubPath: join(tmp, 'github-path') };
+  const ok = runScript({ ...options, cacheRoot: join(tmp, 'c1'), sourceUrl: buildSourceRepo('3.50.1', '3.50.1', '3.99.0'), dartPinFile: pinFile });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /with Dart 3\.99\.0 \(pin 3\.99\.0\)/);
+  const noTools = runScript({ ...options, cacheRoot: join(tmp, 'c2'), sourceUrl: buildSourceRepo('3.50.1', '3.50.1', null), dartPinFile: pinFile });
+  assert.equal(noTools.status, 1);
+  assert.match(noTools.stderr, /reported no bundled Dart version/);
+  const blank = join(tmp, 'blank.sh');
+  writeFileSync(blank, '# no pin\n');
+  const noPin = runScript({ ...options, cacheRoot: join(tmp, 'c3'), sourceUrl: buildSourceRepo('3.50.1'), dartPinFile: blank });
+  assert.equal(noPin.status, 1);
+  assert.match(noPin.stderr, /no DART_VERSION="x\.y\.z" pin in/);
+  const absent = runScript({ ...options, cacheRoot: join(tmp, 'c4'), sourceUrl: buildSourceRepo('3.50.1'), dartPinFile: join(tmp, 'absent.sh') });
+  assert.equal(absent.status, 1);
+  assert.match(absent.stderr, /Dart pin file is missing/);
 });

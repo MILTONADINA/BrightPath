@@ -90,6 +90,18 @@ const entry = (e: ErrorRegistryEntry): ErrorRegistryEntry => Object.freeze(e);
 
 export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   entry({
+    code: ErrorCode.IDENTITY_INVITATION_ALREADY_ACCEPTED,
+    status: ERROR_STATUS_MAP[ErrorCode.IDENTITY_INVITATION_ALREADY_ACCEPTED],
+    meaning:
+      'The authenticated subject already accepted its own school invitation',
+    message_key: 'error.identity.invitation.already_accepted',
+    details: [],
+    retryability: 'never',
+    reconciliation: 'none',
+    client_transition: 'check_result',
+    disclosure: 'opaque',
+  }),
+  entry({
     code: ErrorCode.AUTH_MACHINE_REFUSED,
     status: ERROR_STATUS_MAP[ErrorCode.AUTH_MACHINE_REFUSED],
     meaning: 'The machine request was not admitted',

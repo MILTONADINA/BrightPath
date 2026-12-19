@@ -107,9 +107,9 @@ folder and `bp-job-p-c4f1`. `mkdir` refuses an existing folder: a rehearsal from
 zero first tears down the previous run (step 16) and moves its folder to the
 Trash. Put the source clone at `$RUN/repo`. On Docker Desktop for macOS, a file
 bind of a freshly created folder can fail with `stat ...: operation not
-permitted` until the folder has been mounted once; mounting the directory
-read-only in a throwaway container first is an environment step, not a product
-failure.
+permitted` until the folder has been mounted once; the `core` action (step 4)
+performs that read-only priming mount itself before starting anything. It is an
+environment step, not a product failure.
 
 Using a file editor or the agent file tool, save Appendix A verbatim as
 `$RUN/rehearsal.mjs` (not in the repository). Then:
@@ -219,8 +219,11 @@ uninterpolated JSON template.
 node "$RUN/rehearsal.mjs" "$RUN" core
 ```
 
-Expected: five services healthy and `REHEARSAL_COMMAND action=core exit_code=0`.
-This creates only this project's database/Auth/REST/Storage/gateway. It does not
+Expected: `MOUNT_PRIME ok=true` and `REHEARSAL_COMMAND action=mount-prime exit_code=0`
+(the action first mounts `$RUN` and the source clone read-only in a throwaway,
+network-less container of the built image, the Docker Desktop environment step
+of step 2), then five services healthy and `REHEARSAL_COMMAND action=core exit_code=0`.
+`core` therefore runs after `build`. This creates only this project's database/Auth/REST/Storage/gateway. It does not
 start the shared local-stack CLI. Provider startup owns its auth/storage
 schemas; application migrations remain step 5. On timeout retain the exact
 unhealthy service line, rerun once after an interrupted command, then diagnose
@@ -594,22 +597,48 @@ the installed boot policy and schedules independently of code.
 
 ## 10. Bootstrap exactly one platform operator and release owner
 
-PRACTICE, only after step 8's baseline readback succeeds:
+PRACTICE from zero, only after step 8's baseline readback succeeds. Steps 10-14
+run through ONE memory-only custodian invocation
+([practice README, "Custodian run"](../../deploy/selfhost/practice/README.md#custodian-run));
+do not run the superseded Appendix A operator actions (see the Appendix A
+preface) or the practice driver without the custodian. Terminal A, from the
+source clone:
 
 ```sh
-node "$RUN/rehearsal.mjs" "$RUN" operator
+cd "$RUN/repo"
+node deploy/selfhost/practice/custodian-run.mjs preflight sections-12-14
 ```
 
-This uses the provider's supported administrative account creation API, then its
-password and TOTP enrollment/verification APIs for that one synthetic operator.
-Signup stays off. The provider SDK runs in the owned backend against the private
-gateway, not through a forged public-edge header. Password, factor secret and
-transient provider session stay private; only statuses are printed. The
-repository's protected CLI then creates the two grants. Read-only counts must
-show one of each grant and each bootstrap audit. A second CLI call must refuse
-without changing those counts; temporary bootstrap roots are passed by name to
-the one-shot process only. This is not an administrator invitation or an
-application session seed. Do not rerun account creation after partial failure.
+Expected, in order: `PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed`,
+`PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED counts=unchanged`, then
+`PRACTICE_CUSTODIAN_READY production_boot=required type=continue` (leave it
+waiting; step 11 continues it). Inside the backend container the custodian uses
+the provider's supported administrative account creation API, then its password
+and TOTP enrollment/verification APIs for that one synthetic operator. Signup
+stays off. Password, factor secret and transient provider session stay in
+process memory; only statuses are printed. The repository's protected CLI entry
+then creates the two grants, and the custodian calls it a second time with the
+same inputs: that repeat must answer the generic `HOSTED_BOOTSTRAP_REFUSED`
+(exit 1) and write nothing, or the whole preparation refuses. The CLI prints that
+refusal from one catch-all, so it proves only "refused"; "wrote nothing" is
+checked separately: the custodian reads the Appendix A `operator-readback`
+grant/binding/audit counts (`BOOTSTRAP_COUNTS_SQL` in
+`deploy/selfhost/practice/custodian-stack.mjs`, in a `READ ONLY` transaction)
+before and after the repeat, requires one operator grant, one release-owner
+grant and one bootstrap binding before it, and refuses unless all six counts are
+identical after it. This is not an
+administrator invitation or an application session seed. Do not rerun account
+creation after partial failure. Read-only counts afterwards:
+
+```sh
+node "$RUN/rehearsal.mjs" "$RUN" lifecycle-state
+```
+
+Expected `verified_provider_factors` 1, `active_bff_factor_bindings` 1,
+`school_admin_grants` 0 and `schools` 0. `lifecycle-state` does not count the two
+platform grants or the bootstrap audits; their unchanged state across the
+refused repeat is the custodian's before/after count comparison, reported only
+as `counts=unchanged` on the `PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT` line.
 
 OWNER DEPLOYMENT only after migrations, verified authority prerequisites and
 provider administration: create the intended confirmed provider subject with
@@ -687,99 +716,44 @@ the losing connection waiting on the actual advisory lock, not a lock shim.
 
 ## 11. Owner acceptance, signed profiles, release-control session and step-up
 
-PRACTICE authenticated ingress, after step 10:
+PRACTICE authenticated ingress, after step 10, continues the SAME custodian.
+Terminal B, a fresh production-mode boot of the installed root, then the
+in-container health check:
 
 ```sh
-node "$RUN/rehearsal.mjs" "$RUN" configure-policy
-node "$RUN/rehearsal.mjs" "$RUN" operator-login
-node "$RUN/rehearsal.mjs" "$RUN" operator-step-up
+cd "$RUN/repo"
+docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json up -d --wait --wait-timeout 120 --no-build --no-deps --force-recreate backend
+docker compose --env-file /dev/null --project-name bp-job-p-c4f1 --file ../compose.json exec -T backend node -e 'fetch("http://127.0.0.1:3000/api/v1/health").then(r=>{if(!r.ok)process.exitCode=1;else console.log("PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK")}).catch(()=>{console.error("PRACTICE_CUSTODIAN_HEALTH_REFUSED");process.exitCode=1})'
 ```
 
-The actual operator password is sent only to the BFF login with same-origin
-Origin/Fetch Metadata. A successful response's opaque cookie and CSRF stay in
-the private directory; only cookie flags and response status are recorded. The
-helper requests status and factor discovery as diagnostics; record their
-refusals separately. Neither is enabled by the exact-three-operation bootstrap
-baseline. Step 10's protected CLI now returns the application `binding_id`, so
-`operator-step-up` uses that reference, not the provider factor id and not
-browser enrollment. It computes the artifact-admission binding through the exact
-image's repository helpers, waits for a fresh TOTP interval, and sends a real
-operation-bound password/TOTP elevation with the private BFF cookie and CSRF.
-The request MUST include `bound_operation`:
-`control-plane:release-authority.admit-artifact`, plus purpose
-`PLATFORM_RELEASE_CONTROL`, the operation's `idempotency_key` and
-`evidence_digest`, and the protected application `factor_ref`. An older
-rehearsal helper that omits the operation label is not a valid driver for this
-step; update its request before use, never weaken admission to accommodate it. On
-any elevation refusal, stop dependent control/provisioning there. Only after
-HTTP 200 does it attempt artifact admission; do not insert an elevation or
-binding, substitute a provider factor id, or exempt enrollment from admission.
+Expected `PRACTICE_CUSTODIAN_PRODUCTION_HEALTH_OK`, exit 0. Then type the literal
+line `continue` in Terminal A. The custodian's driver signs the operator in
+through the BFF login with same-origin Origin/Fetch Metadata, and for every
+control act requests a fresh `PLATFORM_RELEASE_CONTROL` elevation bound to that
+exact operation (`bound_operation`, the operation's `idempotency_key` and
+`evidence_digest`, the application `factor_ref` = step 10's binding id). It
+then admits the non-boot PUBLICATION, stages it, revokes the boot baseline and
+enables PUBLICATION (below), each followed by an independently elevated intent
+read-back. The ledger shows `PRACTICE_HTTP method=… path=… status=… code=…`
+lines only, including the `GET /api/v1/release-authority/intents/sha256:<hex>`
+read-backs. No admit-artifact runs from zero: the fresh boot already admitted
+the boot artifact (its `ADMIT_ARTIFACT` audit actor is `signed-boot-installation`);
+a later artifact uses the custodian's `admit-artifact` action and must answer
+201 `ADMITTED`. Any refusal stops the custodian with `PRACTICE_CUSTODIAN_REFUSED`;
+reconcile it, never rerun with a new identity.
 
-If login returns `AUTH.CEREMONY.BUDGET_EXHAUSTED` before the first provider
-call, check configuration before calling it actual exhaustion. Appendix A
-requires both layers of login budgets and ceremony lifetimes; these are not
-generated secrets. Apply and measure that policy before the first sign-in; the
-same command also repairs an older initialized rehearsal:
+`init` already writes the practice login budgets and ceremony lifetimes from
+the repository's public template fixture; `configure-policy` only repairs an
+older initialized rehearsal. If login returns `AUTH.CEREMONY.BUDGET_EXHAUSTED`
+before the first provider call, check that configuration before calling it
+actual exhaustion; never raise a budget to mask exhaustion.
 
-```sh
-node "$RUN/rehearsal.mjs" "$RUN" configure-policy
-node "$RUN/rehearsal.mjs" "$RUN" operator-login
-```
-
-The numeric practice values are taken from the repository's public template
-fixture, not an environment file. The helper changes no key or database row,
-does not raise a budget to mask exhaustion, and recreates only its backend.
-
-Expected on a fresh practice target: elevation HTTP 200, then artifact
-admission HTTP 403 `RELEASE_AUTHORITY_ADMISSION_REFUSED` with
-`REHEARSAL_ADMISSION status=403 ... boot_admitted=true` and
-`REHEARSAL_OPERATOR_INGRESS login=true step_up=proved admission=already-admitted-at-boot`.
-Step 8's boot installation already admitted this exact artifact manifest (its
-`ADMIT_ARTIFACT` audit actor is `signed-boot-installation`), so the operator's
-admission of the same bytes is the typed refusal of INV-SEC-263: it writes
-nothing and leaves the bound step-up unspent. Record its finding with
-`step-up-diagnostic`; the expected denial signal is
-`release_authority_admission_refused findings=ALREADY_ADMITTED_OR_SEQUENCE_TAKEN`.
-Any other finding, a 503, or a 201 (boot did not admit the artifact) is
-BLOCKED. A later artifact, such as an upgrade, goes through this same step-up
-and must answer 201 `ADMITTED`.
-
-If elevation succeeds but artifact admission returns 503, repeat the step-up
-with the same identifier-free denial capture as `login-diagnostic` (one attach
-client to this project's backend only, reason tokens only, no raw log):
-
-```sh
-node "$RUN/rehearsal.mjs" "$RUN" step-up-diagnostic
-```
-
-If the real password login still returns the generic 503 while baseline and
-readiness are up, run the independent provider/JWKS diagnostic:
-
-```sh
-node "$RUN/rehearsal.mjs" "$RUN" identity-diagnostic
-```
-
-It uses the same operator's supported provider password API privately and the
-repository's real token verifier. It records only password status, algorithm,
-public/private JWKS status and verification status; never a token or key. The
-public request sends no fabricated edge/client-address header. A public JWKS
-refusal is not fixed by selecting `dual`, copying a private JWKS to the browser,
-or weakening the verifier. Record the exact proxy boundary and stop the
-dependent operator journey; continue independent steps and cleanup.
-
-If provider verification succeeds but BFF sign-in still refuses, collect only
-the existing server's identifier-free cause/release-denial tokens while
-repeating that same supported login:
-
-```sh
-node "$RUN/rehearsal.mjs" "$RUN" login-diagnostic
-```
-
-The helper attaches a live client to ONLY this project's backend, records that
-client's PID, filters stdout/stderr in memory and terminates only that exact
-client. No raw log is printed or retained, no second backend starts, and no
-request header, policy, verifier, session or database row is substituted. A 503
-remains BLOCKED; a denial token narrows diagnosis but is not successful ingress.
+Superseded diagnostics: Appendix A's `operator-login`, `operator-step-up`,
+`step-up-diagnostic`, `identity-diagnostic` and `login-diagnostic` read the
+operator capture `operator.private.json`, which the custodian never writes; they
+apply only to an older initialized rehearsal and cannot run from zero. From
+zero, diagnose a refusal from the custodian ledger's exact route/status/code and
+the identifier-free backend logs of this project only.
 
 Observed on the third rehearsal: provider password issuance, public JWKS and
 backend verifier all succeeded, but the real BFF login returned HTTP 503
@@ -872,13 +846,17 @@ post-provision school signing completes. It reads no external private-key file.
 Generation emits no placeholder SCHOOL profile and no stand-in cohort SQL.
 The non-boot
 `publication-profile.signed.json` follows the boot baseline's sequence and
-digest, enables exactly sign-in/refresh/logout, invitation issue,
-setup-complete and the web-session step-up, and has signed generation-time
-PUBLICATION stage/enable WIDEN receipts with readable intent ids.
+digest, enables exactly five PUBLICATION operations (`auth.bff.web_session_login`,
+`auth.bff.web_session_refresh`, `auth.bff.web_session_logout`,
+`identity.platform_administrator.invitation_issue`, `auth.bff.setup_complete`;
+the web-session step-up is a v4 bound prerequisite, never a PUBLICATION
+operation), and has signed generation-time PUBLICATION stage/enable WIDEN
+receipts with readable intent ids.
 After provisioning, the root `school --tenant <returned-tenant> --school
 <returned-leaf> --out /out/root` subcommand emits `school-profile.signed.json`
 under `root/schools/<returned-leaf>/`. It follows that PUBLICATION manifest and contains all
-six PUBLICATION operations plus its SCHOOL operations. Its only
+five PUBLICATION operations plus its SCHOOL operations, including the
+web-session step-up. Its only
 WIDEN receipt is `school-widen.signed.json`: DISABLED -> STAGED.
 
 Admit the non-boot PUBLICATION manifest DISABLED, STAGE it, terminalize the old
@@ -897,16 +875,18 @@ assertion. Every control act and intent readback needs a fresh one-use
 `PLATFORM_RELEASE_CONTROL` step-up bound to that exact operation and semantic
 input. Provisioning instead uses `PLATFORM_TENANT_LIFECYCLE`.
 
-The bounded P driver is `deploy/selfhost/practice/rehearsal.mjs`; from repo/
-run `node deploy/selfhost/practice/rehearsal.mjs "$RUN" preflight` before any
-rebuild/root replacement. The custodian must inject the existing operator's
+The bounded P driver is `deploy/selfhost/practice/rehearsal.mjs`; it runs only
+as the custodian's child (`custodian-run.mjs preflight …`), never bare: a bare
+invocation refuses with `PRACTICE_OPERATOR_INPUTS_MISSING` before any network
+effect. The custodian injects the operator's
 `BP_PRACTICE_OPERATOR_EMAIL`, `BP_PRACTICE_OPERATOR_PASSWORD`,
 `BP_PRACTICE_OPERATOR_SUBJECT`, `BP_PRACTICE_OPERATOR_FACTOR_REF` and
 `BP_PRACTICE_OPERATOR_TOTP_KEY` in the process environment. Do not put values
 in argv or history. The driver deliberately does not read private captures,
 secrets.json or .env. Missing inputs stop before network effects.
-Subcommands are `admit-artifact` (later artifacts; the boot artifact is already
-admitted), `publication`, `cohort`, `provision-onboard`, and the ordered
+Custodian/driver actions are `admit-artifact` (later artifacts; the boot artifact is already
+admitted), `publication`, `cohort` and `provision-onboard` (an already-published
+stack only; superseded from zero), and the ordered
 `sections-12-14` continuation (preflight -> publication -> provision -> school
 signing -> admit-profile -> change-cohort -> stage -> onboarding -> smoke).
 Use that single continuation, not `cohort` before provisioning. A refused control act stops dependent work;
@@ -951,30 +931,32 @@ POST /api/v1/platform/tenants/provision
 {"owner_contact_email":"<intended-school-owner>","country_code":"<approved-country>","institution_type":"<approved-type>","institution_name":"<school-name>","legal_ack":true,"topology":"STANDALONE","intent_id":"<stable-uuid>"}
 ```
 
-PRACTICE, only after step 11's `step_up=proved`:
+PRACTICE: no separate command. After PUBLICATION is ENABLED the same custodian
+continuation (`sections-12-14`) provisions; afterwards read the counts:
 
 ```sh
-node deploy/selfhost/practice/rehearsal.mjs "$RUN" provision-onboard
 node "$RUN/rehearsal.mjs" "$RUN" lifecycle-state
 ```
 
-`operator-provision` posts a synthetic first school (`KE`, `k12`,
+The continuation posts a synthetic first school (`KE`, `k12`,
 `Practice First School`, an `.example` owner contact, `STANDALONE`, a new
-`intent_id` recorded in `provision-intent.public.json`) under a fresh
+`intent_id` recorded in `publication-provision.public.json`) under a fresh
 `PLATFORM_TENANT_LIFECYCLE` step-up bound to that exact input through the
-image's own `provisioningBinding`. It is admitted by the boot policy's
-first-school condition (Amendment 4 point 7): the tenant table must be empty.
-Expected `REHEARSAL_PROVISION status=201`, then `lifecycle-state` with one
-school, one committed provision and one pending invitation; the SCHOOL
-administrator grant appears only after step 13's acceptance.
+image's own `provisioningBinding`, then replays the SAME intent under a fresh
+step-up as its read-back. It is admitted by the boot policy's first-school
+condition (Amendment 4 point 7): the tenant table must be empty. Expected two
+`PRACTICE_HTTP method=POST path=/api/v1/platform/tenants/provision status=201 code=none`
+lines, then `lifecycle-state` with one school, one committed provision and one
+pending invitation; the SCHOOL administrator grant appears only after step 13's
+acceptance.
 
 The operator's authority here is its PLATFORM access grant, read from the
-grant store; no `user_roles` role label is involved (INV-AUTHZ-173). On a
-refusal, `node "$RUN/rehearsal.mjs" "$RUN" provision-diagnostic` reruns this
-step with the same identifier-free log capture as `step-up-diagnostic`: a
-grant-store refusal shows `tenant.provision denied: ACCESS.AUTHORITY.DENIED`,
-and a role-label gate shows an `authz_denied` line with reason
-`ROLE_INSUFFICIENT` and the route template only.
+grant store; no `user_roles` role label is involved (INV-AUTHZ-173). A refusal
+stops the custodian; never rerun it with a new intent. The superseded
+`provision-diagnostic` needs the old operator capture and cannot run from zero.
+In this project's backend logs a grant-store refusal shows
+`tenant.provision denied: ACCESS.AUTHORITY.DENIED`, and a role-label gate shows
+an `authz_denied` line with reason `ROLE_INSUFFICIENT` and the route template only.
 
 Expected HTTP 201 coherent `tenant_id` and `organization_ids`. The first
 organization is the operational leaf; `schools.id` is a different profile UUID.
@@ -1009,9 +991,11 @@ subscription tier is granted by this runbook.
 Practice scope decision PRACTICE-PUBLICATION-SCOPE (2026-12-14 23:57 CST),
 amended by PRACTICE-PUBLICATION-SCOPE-A1 (2026-12-15): the non-boot PUBLICATION
 profile is limited to the exact-three baseline plus
-`identity.platform_administrator.invitation_issue`, setup-complete and the
-web-session step-up (the operator's PLATFORM_ROLE_GRANT step-up before the
-invitation is outside the control-plane prerequisite bindings). The invitee's
+`identity.platform_administrator.invitation_issue` and setup-complete: five
+PUBLICATION operations. The web-session step-up (including the operator's
+PLATFORM_ROLE_GRANT step-up before the invitation) is a v4 bound prerequisite,
+never a PUBLICATION operation (`deploy/selfhost/practice/practice-root-core.cjs`
+`publicationRequirements`). The invitee's
 session status comes from the SCHOOL cohort its school is assigned to. Recovery
 start, recovery complete and `identity.principal.bind` remain unlisted and
 refused; section 13 does not call the separate accept route. This decision
@@ -1125,43 +1109,81 @@ replacement map below is bound to
 `backend/src/release-catalogue/release-catalogue.entries.ts`, the practice SCHOOL
 profile selection in `deploy/selfhost/practice/practice-root-core.cjs`, and the
 controllers/DTOs named below. Catalogue membership is not activation or a grant.
-Every actual refusal stops the driver immediately; a missing product operation
-is a GAP, and independent steps continue. No live success is pre-recorded.
+Every actual refusal stops the driver immediately; a step that cannot be
+independently observed is a GAP, and independent steps continue. Each GAP line
+names its requirement row and the exact line of
+`docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` that enables (list A)
+or excludes (lists B/C) that row (`deploy/selfhost/practice/step14-gaps.mjs`;
+`first-school-smoke.test.mjs` proves each line). A GAP on a row the profile
+enables is a FAIL, not an accepted gap. No live success is pre-recorded.
 
 | Step | Catalogued mapping and required observation | Empty-school gap / driver behavior |
 | --- | --- | --- |
 | Health | `GET /api/v1/health` and `/health/detailed`: 200, healthy and every check up | Independent measurements below; not proof of a working school. |
 | Invited administrator | `POST /api/v1/auth/web-session/login` with `email`, `password`; `GET /api/v1/auth/web-session/status` | Check tenant/principal and password setup; all later calls carry cookie, unsafe calls carry `X-BP-CSRF` and same-origin metadata. Backend grants, not role labels, authorize school effects. |
 | MFA | `POST /api/v1/auth/web-session/mfa/enroll` with v4 `intent_id`, then `/verify` and `/challenge` with `factor_ref`, six-digit `code`; status read must show `aal2` | `WebCeremonyMfaEnrollDto`/`VerifyDto`/`ChallengeDto`; secret comes from `otpauth_uri`. Wait for a fresh TOTP time-step before challenge; preserve rotated cookie/CSRF. Enrol/verify catalogue admission is parallel work: until admitted, expect an honest 404 refusal, not a bypass. |
-| Academic year and calendar | `POST /api/v1/academic/calendars` with `intent_id`, existing `academic_year_id`, `terms` (`term_no`, `label`, `starts_on`, `ends_on`); `POST /academic/calendars/:id/publish` with `intent_id` | GAP: neither legacy year-create binding is catalogued (catalogue academic block explicitly excludes `/academic-years`). `RecordBoundaryCalendarDraftDto` and `academic-calendar-draft.helper.ts` require an existing year; calendar publication cannot create it. Driver stops this dependent step, not other work. Calendar history/validation GETs are also uncatalogued. |
-| Grade/level | `POST /api/v1/academic/level-structures` with `intent_id`, `organization_id`, `schema_variant_id`, `effective_from`, `levels` (`code`, `name`, `ordinal`); read `GET /academic/level-structures/in-force?organization_id=...` before and after | `LocalePolicyCreateLevelStructureDto`: use only the observed leaf and independently admitted schema variant supplied by caller. Driver takes the school date from the first read, creates one synthetic level only if no structure exists, and compares persisted ID, leaf, variant and levels on readback. Missing references or an existing structure are explicit gaps; never overwrite a school's structure. |
-| Class | `POST /api/v1/academic/cohorts` with `intent_id`, `calendar_version_id`, `name`, `level_code`, `capacity` | `RecordBoundaryCohortPublishDto` requires a published period and active grade. GAP: blocked by absent year/calendar, and cohort list/version GETs are uncatalogued. Driver does not call legacy `/classes`. |
-| Learner enrolled into class | `POST /api/v1/enrolment-memberships` or enrolment-batch create/items/commit; catalogued `GET /api/v1/enrolment-batches/:batchId/items` reads item outcomes | GAP: catalogue `enrolmentBatchEntry` explicitly says existing learners only, no learner creation. Membership creation consumes an authorized prerequisite and existing learner/cohort. There is no catalogued student-create binding; a batch read cannot bootstrap an empty school or prove learner creation. Driver emits learner and enrolment gaps without seeding children. |
-| Attendance policy | `POST /api/v1/attendance/policies` with `intent_id`, `configuration`; `POST /attendance/policies/:id/publish` with fresh `intent_id`, returned `base_version` | `CreatePolicyDraftDto`/`PublishPolicyDto`: driver independently drafts/publishes synthetic session `smoke`, enabled status `PRESENT`, correction window zero; checks returned ID/status/configuration. GAP: policy GETs are uncatalogued, so the publication response is not an independent readback. |
-| One attendance mark and readback | `POST /api/v1/attendance/configured-sessions` with `intent_id`, `cohort_id`, `session_date`, `configured_session_id`; `POST /:id/commits` with `intent_id`, `base_roster_version`, `policy_version_id`, `marks` (`learner_id`, uppercase `status`) | `OpenConfiguredSessionDto` expects `classes.id`, not an invented cohort-version ID. `CommitConfiguredSessionDto` requires every roster learner explicitly marked. GAP: no enrolled class/learner; no catalogued configured-session/roster GET for independent mark readback. Catalogue attendance comments explicitly identify this projection gap. Driver must not call legacy bulk-mark or silently treat session open as a mark. |
+| Academic year and calendar | `POST /api/v1/academic/calendars` with `intent_id`, existing `academic_year_id`, `terms` (`term_no`, `label`, `starts_on`, `ends_on`); `POST /academic/calendars/:id/publish` with `intent_id` | GAP, enabled row `BP-ACADEMIC-CALENDAR-001` (profile line 102): year creation is catalogued as `POST /api/v1/academic/calendar-years` (the legacy `/academic-years` stays uncatalogued), but no catalogued GET reads a year or calendar back, so neither can be independently observed. `RecordBoundaryCalendarDraftDto` and `academic-calendar-draft.helper.ts` require an existing year. The driver does not write what it cannot read back. |
+| Grade/level | `POST /api/v1/academic/level-structures` with `intent_id`, `organization_id`, `schema_variant_id`, `effective_from`, `levels` (`code`, `name`, `ordinal`); read `GET /academic/level-structures/in-force?organization_id=...` before and after | The acceptance write (enabled row `BP-ACADEMIC-LEVEL-001`, profile line 103), confirmed by the independent catalogued `in-force` readback. `LocalePolicyCreateLevelStructureDto`: use only the observed leaf and independently admitted schema variant supplied by caller. Driver takes the school date from the first read, creates one synthetic level only if no structure exists, and compares persisted ID, leaf, variant and levels on readback. Without an admitted variant, or with an existing structure, the write is `BLOCKED` (never overwrite a school's structure) and the acceptance is not reached. |
+| Class | `POST /api/v1/academic/cohorts` with `intent_id`, `calendar_version_id`, `name`, `level_code`, `capacity` | `RecordBoundaryCohortPublishDto` requires a published period and active grade. GAP, enabled row `BP-ACADEMIC-COHORT-001` (profile line 105): cohort list/version GETs are uncatalogued, and the year/calendar it needs is itself unobservable. Driver does not call legacy `/classes`. |
+| Learner enrolled into class | `POST /api/v1/enrolment-memberships` or enrolment-batch create/items/commit; catalogued `GET /api/v1/enrolment-batches/:batchId/items` reads item outcomes | GAP, enabled rows `BP-LEARNER-ONBOARD-001` (profile line 137) and `BP-ENROLMENT-CREATE-001` (profile line 108): learner creation is catalogued (`POST /api/v1/schools/:organizationId/learner-onboarding`) but no catalogued GET reads a learner back; catalogue `enrolmentBatchEntry` says existing learners only, and membership creation consumes an existing learner and cohort. A batch read cannot bootstrap an empty school or prove learner creation. Driver emits learner and enrolment gaps without seeding children. |
+| Attendance policy | `POST /api/v1/attendance/policies` with `intent_id`, `configuration`; `POST /attendance/policies/:id/publish` with fresh `intent_id`, returned `base_version` | `CreatePolicyDraftDto`/`PublishPolicyDto`: driver independently drafts/publishes synthetic session `smoke`, enabled status `PRESENT`, correction window zero; checks returned ID/status/configuration. GAP, enabled row `BP-ATTENDANCE-POLICY-001` (profile line 110): policy GETs are uncatalogued, so the publication response is not an independent readback and this write is not the acceptance write. |
+| One attendance mark and readback | `POST /api/v1/attendance/configured-sessions` with `intent_id`, `cohort_id`, `session_date`, `configured_session_id`; `POST /:id/commits` with `intent_id`, `base_roster_version`, `policy_version_id`, `marks` (`learner_id`, uppercase `status`) | `OpenConfiguredSessionDto` expects `classes.id`, not an invented cohort-version ID. `CommitConfiguredSessionDto` requires every roster learner explicitly marked. GAP, enabled rows `BP-ATTENDANCE-CAPTURE-001` (profile line 112) and `BP-ATTENDANCE-PROJECTION-001` (profile line 115): no enrolled class/learner; no catalogued configured-session/roster GET for independent mark readback. Catalogue attendance comments explicitly identify this projection gap. Driver must not call legacy bulk-mark or silently treat session open as a mark. |
 
 Run only on the independently authorized synthetic practice target after step 13.
 The caller must supply `email` and `password` as JSON on stdin from memory (for
 example the onboarding custodian pipes its in-memory JSON directly); never use a
-credential file, command-line password or captured session. The two optional
-public UUID arguments are the observed provisioned leaf and admitted schema
-variant; omit both to record the level prerequisite gap. Do not guess them.
+credential file, command-line password or captured session. The public inputs
+are the provisioning result itself: `--tenant` is its `tenant_id` and `--school`
+its `organization_ids[0]` (the operational leaf). `--schema-variant` is optional
+and only an independently admitted variant; without it the level create is
+`BLOCKED` and the acceptance is NOT_REACHED (no variant row exists on a from-zero
+target until an owner/counsel decision admits one). Do not guess or invent any of them.
+The process trusts the target's certificate through its own CA only
+(`NODE_EXTRA_CA_CERTS=$RUN/certs/leaf.crt` on the practice stack); never disable
+TLS verification. The practice origin `https://bp-job.localhost:<port>` is
+resolved by the operator host's own resolver (the driver's client dials
+127.0.0.1); unless every address is loopback the smoke stops at
+`STEP14 origin-resolve REFUSED status=0 code=LOCALHOST_NOT_LOOPBACK` before
+sending any credential. In the practice continuation `sections-12-14` supplies all of
+this itself (`deploy/selfhost/practice/rehearsal.mjs` `runFirstSchoolSmoke`).
 
 ```sh
 # stdin: caller-owned in-memory JSON {"email": ..., "password": ...}
-node deploy/selfhost/practice/first-school-smoke.mjs "$BASE_URL" "$SCHOOL_ID" "$SCHEMA_VARIANT_ID"
+NODE_EXTRA_CA_CERTS="$RUN/certs/leaf.crt" node deploy/selfhost/practice/first-school-smoke.mjs "$BASE_URL" --tenant "$PROVISIONED_TENANT" --school "$PROVISIONED_SCHOOL"
 ```
 
-The module also exports `firstSchoolSmoke({ baseUrl, email, password, schoolId,
-schemaVariantId })` for a custodian that already holds the sign-in in memory.
-One line per attempted step is printed as `STEP14 <name> <status>`. A refusal
-includes the exact HTTP status and machine error code (credential-like or absent
-codes are redacted), stops all later requests and exits 1. Transport failures use
-status 0. Completed independent work with product gaps ends `NOT_REACHED` and
-exits 2, never 0. Preserve that output as evidence; do not replay ambiguous
-mutations with fresh intents. The fake-server tests exercise protocol behavior,
-not a release build or first-school acceptance. All rows remain NOT REACHED
-until their actual served effects and independent readbacks are observed.
+The module also exports `firstSchoolSmoke({ baseUrl, email, password, tenantId,
+schoolId, schemaVariantId })` for a custodian that already holds the sign-in in
+memory. One line per attempted step is printed as `STEP14 <name> <status>`.
+
+Verdict (CTO ruling 2026-12-18). Step 14 prints PASS only when the invited
+administrator signs in, the session is in the provisioned tenant, MFA reaches
+`aal2`, the provisioned leaf school is read (`level-structures/in-force`), and one
+school write (the level-structure create) is confirmed by an INDEPENDENT readback
+through the catalogued `GET /api/v1/academic/level-structures/in-force`, and every
+GAP line names a row the profile excludes. Then it prints
+`STEP14 verdict PASS scope=administrator-aal2-tenant-school-read-school-write-readback gaps=<n>`
+and exits 0. Otherwise:
+
+- Any refusal prints the step's exact HTTP status and machine error code
+  (credential-like or absent codes are redacted), then `STEP14 verdict FAIL at=<step>`,
+  stops all later requests and exits 1; transport failures use status 0.
+- Any GAP on a row the profile enables ends
+  `STEP14 verdict FAIL at=<first such step> enabled-gaps=<n>` and exits 1, even if
+  the acceptance write was confirmed.
+- With no enabled-row GAP but no confirmed acceptance write (it was `BLOCKED`:
+  no admitted schema variant, or an existing structure) it ends
+  `STEP14 verdict NOT_REACHED at=<step>` and exits 2, never 0.
+
+Against the current catalogue every GAP above is on an enabled row, so a run
+ends FAIL until those rows have catalogued, served readbacks; that is the honest
+state, not a driver defect. `runFirstSchoolSmoke` re-prints only the STEP14
+shapes into the run ledger and the custodian forwards them; the continuation
+completes only on exit 0 with that exact PASS line. Preserve that output as
+evidence; do not replay ambiguous mutations with fresh intents. The fake-server
+and handoff tests exercise protocol and transport behavior, not a release build
+or first-school acceptance. All rows remain NOT REACHED until their actual
+served effects and independent readbacks are observed.
 
 Independent final measurement on the own target, even after ingress is blocked:
 
@@ -1188,6 +1210,19 @@ separately authorized owner, with `BP_BACKUP_KEY_FILE` injected by name, runs:
 bash deploy/selfhost/backup/pg-dump-hourly.sh
 bash deploy/selfhost/backup/restore-drill.sh '<verified-archive-path>'
 ```
+
+PRACTICE, on the throwaway stack only: the drill's container must stay inside
+this run's Compose project name space, so pass its prefix (the default
+`bp-restore-drill-…` is outside the job's authorization):
+
+```sh
+mkdir -p "$RUN/backup-work"
+BP_DRILL_CONTAINER_PREFIX=bp-job-p-c4f1-restore-drill BP_BACKUP_KEY_FILE="$RUN/backup-key.private" TMPDIR="$RUN/backup-work" bash deploy/selfhost/backup/restore-drill.sh '<verified-archive-path>'
+```
+
+The drill proves the archive restores into a scratch database; it does not
+serve the application. The step-14 repeat on a restored application is a
+separate, separately authorized stack and no practice action performs it yet.
 
 Expected: backup publishes checked encrypted archive/checksum and a drill prints
 `drill PASS: ... (<elapsed>s, container removed on exit)`. Bind both to exact
@@ -1234,10 +1269,15 @@ directory for owner disposal; never copy secrets or practice receipts into the
 repository. The helper compares the two protected projects' running container
 names with the before snapshot and prints
 `REHEARSAL_PROTECTED_PROJECTS unchanged=true` only on an exact match. It never
-inspects or changes those containers.
+inspects or changes those containers. It also prints
+`REHEARSAL_PROTECTED_CHANGE added=<names|none> removed=<names|none>` for the
+protected projects and
+`REHEARSAL_OTHER_PROJECTS_CHANGE added=… removed=… verdict=not-judged` for every
+other project except this one (`snapshot-absent` for a run initialized before
+`containers-before.json` existed). Only the protected names decide `unchanged`.
 
 If this returns `unchanged=false`, retain both name snapshots and report the
-added/removed protected names. Concurrent jobs can change that comparison; the
+added/removed protected names from `REHEARSAL_PROTECTED_CHANGE`. Concurrent jobs can change that comparison; the
 comparison alone cannot establish who changed them. Never stop, recreate or
 otherwise repair a protected project to make the assertion pass. Own resources
 may still be proved absent, but protected-project invariance is NOT VERIFIED.
@@ -1275,7 +1315,11 @@ final commit report with redacted output.
 From-zero continuation order supersedes the older diagnostic-only actions in
 this materializer: root (`--boot-policy v4`, original signer kept alive) ->
 wait for `PRACTICE_ROOT_SIGNER_READY` -> install-root -> production boot ->
-custodian preflight -> `sections-12-14`. That continuation performs publication,
+custodian preflight -> `sections-12-14`. Superseded actions: `operator`,
+`operator-login`, `operator-step-up`, `operator-provision`, `identity-diagnostic`,
+`login-diagnostic`, `step-up-diagnostic`, `provision-diagnostic` (they read the
+old operator capture that the custodian never writes); keep them only to
+diagnose an older initialized stack. That continuation performs publication,
 provision, exact-scope school signing, admit-profile, change-cohort, stage,
 onboarding and smoke in that order. Never run the old `cohort` before provision,
 apply stand-in SQL, or reinstall boot after a new school. The original signer's
@@ -1432,14 +1476,27 @@ SELECT 'REHEARSAL_BOOT_STATE ' || json_build_object(
   'generation', (SELECT generation FROM public.release_authority_fences WHERE target_key = 'self-hosted:${project}:practice-${project}')
 );`
   );
+const protectedPrefixes = ['bp-v1-20261120-', 'bp-v1b-20261127-'];
+const containerNames = (text) => text.trim().split('\n').filter(Boolean).sort();
 const protectedNames = (text) =>
-  text
-    .trim()
-    .split('\n')
-    .filter(
-      (n) => n.startsWith('bp-v1-20261120-') || n.startsWith('bp-v1b-20261127-')
-    )
-    .sort();
+  containerNames(text).filter((n) => protectedPrefixes.some((p) => n.startsWith(p)));
+// Teardown comparison. Only the named protected projects decide `unchanged`;
+// every other project's added/removed names are reported, never judged.
+function teardownComparison(beforeAll, afterAll, protectedBefore, ownProject, prefixes) {
+  const diff = (a, b) => a.filter((n) => !b.includes(n));
+  const isProtected = (n) => prefixes.some((p) => n.startsWith(p));
+  const isOther = (n) => !isProtected(n) && !n.startsWith(ownProject + '-');
+  const protectedAfter = afterAll.filter(isProtected);
+  const result = {
+    protectedAdded: diff(protectedAfter, protectedBefore),
+    protectedRemoved: diff(protectedBefore, protectedAfter),
+    otherAdded: beforeAll ? diff(afterAll.filter(isOther), beforeAll) : null,
+    otherRemoved: beforeAll ? diff(beforeAll.filter(isOther), afterAll) : null,
+  };
+  result.unchanged =
+    result.protectedAdded.length === 0 && result.protectedRemoved.length === 0;
+  return result;
+} // end teardownComparison
 const occupiedPorts = new Set();
 async function freePort() {
   const s = createServer();
@@ -1465,6 +1522,7 @@ if (action === 'init') {
   ]);
   if (before.code) process.exit(before.code);
   put('protected-before.json', protectedNames(before.output));
+  put('containers-before.json', containerNames(before.output));
   const ports = cmd('ports-before', 'docker', ['ps', '--format', '{{.Ports}}']);
   if (ports.code) process.exit(ports.code);
   for (const m of ports.output.matchAll(/:(\d+)->/g))
@@ -1723,6 +1781,26 @@ if (action === 'init') {
       'deploy/selfhost/provider-edge',
     ]).code;
 } else if (action === 'core') {
+  // Docker Desktop for macOS: a file bind from a freshly created folder fails
+  // with `stat ...: operation not permitted` until that folder has been
+  // mounted once (step 2). Prime the run folder and the source clone read-only
+  // in a throwaway, network-less container of the built image, then start.
+  const prime = cmd('mount-prime', 'docker', [
+    'run',
+    '--rm',
+    '--no-healthcheck',
+    '--network',
+    'none',
+    '-v',
+    `${run}:/prime/run:ro`,
+    '-v',
+    `${repo}:/prime/repo:ro`,
+    `${project}:candidate`,
+    'node',
+    '-e',
+    "const ok=require('fs').existsSync('/prime/repo/deploy/selfhost/volumes/db/bp-selfhost-init.sql');console.log('MOUNT_PRIME ok='+ok);process.exitCode=ok?0:1;",
+  ]);
+  if (prime.code) process.exit(prime.code);
   process.exitCode = dc('core', [
     'up',
     '-d',
@@ -2360,9 +2438,12 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     }
   }
 } else if (action === 'root') {
+  // The signer serves no HTTP: the image's backend HEALTHCHECK would mark it
+  // unhealthy forever, so every non-HTTP role disables it.
   process.exitCode = cmd(action, 'docker', [
     'run',
     '-d',
+    '--no-healthcheck',
     '--name',
     `${project}-practice-signer`,
     '--rm',
@@ -2406,6 +2487,7 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
   const allowlist = cmd('build-allowlist', 'docker', [
     'run',
     '--rm',
+    '--no-healthcheck',
     '--network',
     'none',
     '--user',
@@ -2597,12 +2679,25 @@ console.log(JSON.stringify({evidence_digest,idempotency_key:admissionIdempotency
     '--format',
     '{{.Names}}',
   ]);
-  const unchanged =
-    !after.code &&
-    JSON.stringify(protectedNames(after.output)) ===
-      JSON.stringify(
-        JSON.parse(readFileSync(join(run, 'protected-before.json'), 'utf8'))
-      );
+  const allBefore = existsSync(join(run, 'containers-before.json'))
+    ? JSON.parse(readFileSync(join(run, 'containers-before.json'), 'utf8'))
+    : null;
+  const compared = teardownComparison(
+    allBefore,
+    after.code ? [] : containerNames(after.output),
+    JSON.parse(readFileSync(join(run, 'protected-before.json'), 'utf8')),
+    project,
+    protectedPrefixes
+  );
+  const list = (names) =>
+    names === null ? 'snapshot-absent' : names.join(',') || 'none';
+  console.log(
+    `REHEARSAL_PROTECTED_CHANGE added=${list(compared.protectedAdded)} removed=${list(compared.protectedRemoved)}`
+  );
+  console.log(
+    `REHEARSAL_OTHER_PROJECTS_CHANGE added=${list(compared.otherAdded)} removed=${list(compared.otherRemoved)} verdict=not-judged`
+  );
+  const unchanged = !after.code && compared.unchanged;
   console.log(`REHEARSAL_PROTECTED_PROJECTS unchanged=${unchanged}`);
   if (!unchanged) process.exitCode = 1;
 } else throw new Error('REHEARSAL_ACTION_REFUSED');

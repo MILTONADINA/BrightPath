@@ -173,11 +173,6 @@ function testTitle(call) {
   return "";
 }
 
-function testBodyText(call, sf) {
-  const body = call.arguments[call.arguments.length - 1];
-  return body ? body.getText(sf) : "";
-}
-
 /** Whether an expression names one of the guard's imported bindings. */
 function namesBinding(text, names, minLength = 3) {
   for (const name of names) {

@@ -11,6 +11,7 @@ import ipaddress
 import json
 import math
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -23,6 +24,16 @@ from pathlib import Path
 FLUTTER = "flutter"
 HERE = Path(__file__).resolve().parents[1]
 KILL_MARKER = "ADR012-DEVICE d2-rotate-kill provider rotated; SIGKILL before persist"
+# Required local staging origin for the phase build defines. No default host:
+# a hard-coded one went stale when a staging stack was retired.
+STAGING_ORIGIN_ENV = "BP_STAGING_ORIGIN"
+# A local origin name: DNS labels only. Percent-escapes, `;`, `_` and the like
+# resolve to loopback on macOS but may decode to another host downstream.
+LOCAL_NAME_SHAPE = re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*")
+
+
+class StagingOriginMissing(Exception):
+    pass
 
 
 @dataclass(frozen=True)
@@ -93,9 +104,27 @@ def origin(url):
     return parsed.scheme, parsed.hostname.lower(), port
 
 
+def plain_origin_text(url):
+    """Refuse text the URL parser would silently repair or drop.
+
+    urlsplit removes tab/CR/LF and ignores an empty `?`/`#`, so a validated
+    parse can differ from the raw string; nothing raw is ever returned.
+    """
+    if (
+        not isinstance(url, str)
+        or not url.isascii()
+        or any(ch.isspace() or not ch.isprintable() for ch in url)
+        or any(ch in url for ch in "?#\\")
+    ):
+        raise ValueError("origin has whitespace, control or reserved characters")
+
+
 def local_origin(url):
+    """The normalized loopback origin `scheme://host[:port]`, rebuilt from
+    the parsed parts (never the raw input)."""
+    plain_origin_text(url)
     parsed = urllib.parse.urlsplit(url)
-    _scheme, host, port = origin(url)
+    scheme, host, _port = origin(url)
     if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
         raise ValueError("expected an origin without path/query/fragment")
     local_name = host == "localhost" or host.endswith(".localhost")
@@ -105,12 +134,17 @@ def local_origin(url):
         local_ip = False
     if not local_name and not local_ip:
         raise ValueError("only loopback/local .localhost origins are admitted")
-    addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    if not local_ip and not LOCAL_NAME_SHAPE.fullmatch(host):
+        raise ValueError("a local origin name is letters, digits, '-' and '.' only")
+    addresses = socket.getaddrinfo(host, _port, type=socket.SOCK_STREAM)
     if not addresses or not all(
         ipaddress.ip_address(a[4][0]).is_loopback for a in addresses
     ):
         raise ValueError("local origin did not resolve exclusively to loopback")
-    return url.rstrip("/")
+    netloc = f"[{host}]" if ":" in host else host
+    if parsed.port is not None:
+        netloc += f":{parsed.port}"
+    return f"{scheme}://{netloc}"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -227,6 +261,15 @@ def d7_audit(platform, flows, origins, session_retained):
     )
 
 
+def staging_origin(environ=None):
+    """The required local staging origin, normalized by local_origin. No
+    trimming: a value with whitespace or a control character is refused."""
+    value = (os.environ if environ is None else environ).get(STAGING_ORIGIN_ENV, "")
+    if not value:
+        raise StagingOriginMissing()
+    return local_origin(value)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -242,9 +285,26 @@ def main():
     audit.add_argument("--auth-origin", required=True)
     audit.add_argument("--backend-origin", required=True)
     audit.add_argument("--platform", choices=("android", "ios"), required=True)
+    commands.add_parser(
+        "validate-origin",
+        help=f"print the normalized {STAGING_ORIGIN_ENV}, or refuse with exit 2",
+    )
     args = parser.parse_args()
+    if args.command == "validate-origin":
+        # The one origin decision for every runner: they call this before any
+        # side effect and use only the printed, normalized origin.
+        try:
+            print(staging_origin())
+            return 0
+        except StagingOriginMissing:
+            reason = "is not set"
+        except (ValueError, OSError):
+            reason = "is not a loopback/.localhost origin (scheme://host[:port])"
+        print(f"ADR012-HOST refused: {STAGING_ORIGIN_ENV} {reason}", file=sys.stderr)
+        return 2
     try:
         if args.command == "phase":
+            base = staging_origin()
             command = [
                 FLUTTER,
                 "test",
@@ -254,9 +314,9 @@ def main():
                 args.serial,
                 "--no-uninstall",
                 "--dart-define=BP_ADR012_PHASE=" + args.name,
-                "--dart-define=SUPABASE_URL=https://bp-staging.localhost:18443",
+                "--dart-define=SUPABASE_URL=" + base,
                 "--dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key",
-                "--dart-define=API_BASE_URL=https://bp-staging.localhost:18443/api/v1",
+                "--dart-define=API_BASE_URL=" + base + "/api/v1",
             ]
             command += ["--dart-define=" + define for define in args.defines]
             result = run_bounded(command, args.log, args.timeout)
@@ -278,6 +338,13 @@ def main():
                 capture["session_retained"],
             )
         return 0
+    except StagingOriginMissing:
+        print(
+            f"ADR012-HOST refused: {STAGING_ORIGIN_ENV} is not set; export the "
+            "local staging origin (scheme://host:port). There is no default host.",
+            file=sys.stderr,
+        )
+        return 2
     except (ValueError, OSError, KeyError, TypeError):
         # Provider bodies and input credentials must never reach a log/traceback.
         print(

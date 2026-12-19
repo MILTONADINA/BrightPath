@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations_generated/l10n/app_localizations.dart';
 import 'connectivity_monitor.dart' show isOnlineProvider;
+import 'sync_principal.dart';
 import 'sync_state.dart';
 
 /// User-facing sync status derived from authoritative reachability and queue
@@ -54,4 +55,24 @@ final syncDisplayStatusProvider = Provider<SyncDisplayStatus>((ref) {
     state: ref.watch(syncStateProvider),
     serverReachable: ref.watch(isOnlineProvider),
   );
+});
+
+/// Status for the visible sync strip, or null when it has nothing to report.
+///
+/// With a signed-in principal it is [syncDisplayStatusProvider]. Without one
+/// no authenticated probe runs, so a false `isOnlineProvider` means "unknown",
+/// never "the probe failed": the strip makes no reachability claim then. It
+/// still reports the visible queue (a locked entry's read partition, or an
+/// unfenced store shows it): an open conflict or failure is attention and
+/// pending work is pending, so one unresolved conflict never reads as
+/// synchronized (FR-025). Only an empty queue hides it. Queueing decisions
+/// keep using [syncDisplayStatusProvider] / `isOnlineProvider`.
+final syncStripStatusProvider = Provider<SyncDisplayStatus?>((ref) {
+  final signedIn = ref.watch(syncPrincipalPresentProvider);
+  if (signedIn) return ref.watch(syncDisplayStatusProvider);
+  final queueOnly = deriveSyncDisplayStatus(
+    state: ref.watch(syncStateProvider),
+    serverReachable: true, // no reachability claim without a probe
+  );
+  return queueOnly == SyncDisplayStatus.synchronized ? null : queueOnly;
 });

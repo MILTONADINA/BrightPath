@@ -4,9 +4,10 @@ import { declareListAJourney } from './list-a-gate';
 import { completeStepUp, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
 import { skipToursLikeAUser } from './list-a-tour';
 import { answerStepUpIfAsked, readInAppLink } from './list-a-in-app-link';
-import { expectUnboundPrincipalRefused } from './list-a-unbound-principal';
+import { expectSetupInviteeBoundaries } from './list-a-unbound-principal';
 import {
   expectBffSessionContract,
+  SESSION_COOKIE,
   readSessionRoles,
   submitSignInForm,
   watchProviderCalls,
@@ -24,8 +25,9 @@ import type { Page } from '@playwright/test';
  *  - BP-INVITATION-ISSUE-001 + BP-INVITATION-ACCEPT-001 (feature 21 FR-019,
  *    FR-025, FR-026; feature 96 US-96.3; INV-SEC-218): the school administrator
  *    invites a teacher in the portal (password + TOTP step-up), the invitee
- *    opens the setup link the administrator was shown, sets a password, is
- *    accepted and lands signed in with the invited role.
+ *    opens the setup link the administrator was shown, sets a password (setup
+ *    itself consumes the invitation and grants: INV-AUTHZ-170), signs in fresh
+ *    checks acceptance and lands with the invited role after ALREADY_ACCEPTED.
  *  - BP-IDENTITY-RECOVERY-001 (feature 05 FR-003, FR-011) through
  *    BP-IDENTITY-RECOVERY-ASSIST-001 (INV-SEC-220): the administrator creates a
  *    reset link for the same invitee on the users view, the invitee opens it,
@@ -103,11 +105,10 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
       //    the fragment.
       const link = await readInAppLink(admin, 'Invitation link');
       expect(link).toMatch(/^\/accept#t=[0-9a-f]{64}&purpose=setup$/);
-      // The setup-only provider identity is refused school access and unapproved binding before the invitee
-      // accepts; the token is the one in the link the administrator was shown.
+      // INV-AUTHZ-170: setup/complete itself creates the subject, consumes the invitation and writes the grant,
+      // so the page checks the server's already-accepted outcome after signing in.
       const invitationToken = /#t=([0-9a-f]{64})&/.exec(link)?.[1] ?? '';
       expect(invitationToken, 'the shown link carries the 64-hex setup token').toMatch(/^[0-9a-f]{64}$/);
-      const unboundSubjectId = await expectUnboundPrincipalRefused(browser, baseURL, invitee, invitationToken);
       const context = await browser.newContext({ baseURL });
       try {
         const page = await context.newPage();
@@ -131,9 +132,19 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
         await page.locator('#accept-email').fill(invitee.email);
         await page.locator('#accept-password').fill(invitee.password);
         await page.locator('#accept-password-confirm').fill(invitee.password);
+        const setupComplete = page.waitForResponse((response) => response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/api/v1/auth/web-session/setup/complete');
+        const acceptComplete = page.waitForResponse((response) => response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/api/v1/identity/invitations/accept');
         await page.getByRole('button', { name: 'Set password & accept invitation' }).click();
+        const setupResponse = await setupComplete;
+        expect(setupResponse.status()).toBe(200);
+        expect((await setupResponse.allHeaders())['set-cookie'] ?? '', 'setup/complete sets no session cookie').not.toContain(SESSION_COOKIE);
+        const acceptResponse = await acceptComplete;
+        expect(acceptResponse.status()).toBe(409);
+        expect(await acceptResponse.json()).toMatchObject({ error: { code: 'IDENTITY.INVITATION.ALREADY_ACCEPTED' } });
 
-        // 3. Accepted: the invitee leaves the accept flow signed in (a tenant MFA challenge is not scripted here).
+        // 3. Joined by setup: the invitee leaves the accept flow signed in (a tenant MFA challenge is not scripted here).
         const mfa = signInMfaStep(page);
         await expect
           .poll(async () => (leftAcceptFlow(page) ? 'landed' : (await mfa.isVisible()) ? 'mfa' : 'waiting'), { timeout: 60_000 })
@@ -146,12 +157,15 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
         await expectBffSessionContract(page, [invitee.password]);
         expect(providerCalls, 'the portal must never call the provider').toEqual([]);
         expect(ceremonyCalls).toEqual(
-          expect.arrayContaining([
-            '/api/v1/auth/web-session/setup/complete',
-            '/api/v1/auth/web-session/login',
-            '/api/v1/identity/invitations/accept',
-          ]),
+          expect.arrayContaining(['/api/v1/auth/web-session/setup/complete', '/api/v1/auth/web-session/login']),
         );
+        expect(ceremonyCalls, 'every setup invitee checks acceptance after sign-in').toContain(
+          '/api/v1/identity/invitations/accept',
+        );
+
+        // 4b. The invitee session's principal boundaries: tenant bound by setup, principal binding still refused,
+        //     no principal substituted (list-a-unbound-principal.ts, re-targeted for INV-AUTHZ-170).
+        const boundSubjectId = await expectSetupInviteeBoundaries(browser, baseURL, invitee);
 
         // 5. The invited grant is live on the session the cookie carries.
         const read = await readSessionRoles(page);
@@ -165,7 +179,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
           return typeof id === 'string' ? id : '';
         });
         expect(inviteeId).toMatch(/^[0-9a-f-]{36}$/);
-        expect(inviteeId, 'acceptance binds the same verified subject; it must not substitute another principal').toBe(unboundSubjectId);
+        expect(inviteeId, 'setup binds and grants the same verified subject; it must not substitute another principal').toBe(boundSubjectId);
         test.info().annotations.push({ type: 'invitee landing', description: new URL(page.url()).pathname });
 
         // 6. Read back on the administrator's grant list (the screen BP-GRANT-ISSUE-001 reads back on): the invitee's

@@ -87,6 +87,10 @@ describe('INV-AUTHZ-195 account states that end access', () => {
   });
 
   it('the impersonation target refusal covers every access-ending state', () => {
+    // Gate [34b]: the corpus is an import the vacuity detector cannot prove
+    // non-empty, so prove it here — an empty list would refuse nothing and
+    // pass whatever the product does.
+    expect(DISABLED_PROFILE_STATUSES.length).toBeGreaterThan(0);
     for (const status of DISABLED_PROFILE_STATUSES) {
       expect(UNAVAILABLE_TARGET_STATUSES).toContain(status);
     }

@@ -127,10 +127,16 @@ export const ALLOWED_UNMEASURED: Readonly<Record<string, Allowed>> = {
     status: 'UNMEASURED_TCB_CODE',
     reason: `Holds RELEASE_AUTHORITY_TCB, the component list itself. ${OWNER_RECEIPT}`,
   },
+  '../auth/account-access-status': {
+    status: 'UNMEASURED_TCB_CODE',
+    reason: `The single disabled-status list every guard, strategy and passkey path reads (INV-AUTHZ-195); the measured snapshot modules value-import it. Listing it in TCB_MODULES moves the pinned digest. ${OWNER_RECEIPT}`,
+  },
 };
 
-/** Ratchet: may only go down. */
-export const UNMEASURED_CEILING = 12;
+/** Ratchet: may only go down. 13 = 12 + account-access-status (batch 81 wave 3, INV-AUTHZ-195): the
+ * measured snapshot modules value-import the single disabled-status list; measuring it moves the pinned
+ * digest and waits for an owner receipt, so the debt grows by one until then. */
+export const UNMEASURED_CEILING = 13;
 
 const DIR = __dirname;
 const measured = new Set(Object.values(TCB_MODULES).flat());

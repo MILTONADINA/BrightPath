@@ -6,7 +6,7 @@
   },
   "activation": "OWNER_SIGNED_ADR012_A2_REQUIRED; inventory is not release approval",
   "operation_count": 89,
-  "catalogued_count": 9,
+  "catalogued_count": 12,
   "operations": [
     {
       "binding": "DELETE /api/v1/notifications/device-token",
@@ -86,10 +86,10 @@
     {
       "binding": "GET /api/v1/attendance/configured-sessions/:id/commit",
       "operation": "backend:GET /api/v1/attendance/configured-sessions/:id/commit",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "attendance.commit.read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "PROFILE_REQUIRED",
       "sources": [
         {
           "file": "apps/flutter/lib/core/api/api_client.dart",
@@ -103,10 +103,10 @@
     {
       "binding": "GET /api/v1/attendance/configured-sessions/:id/roster",
       "operation": "backend:GET /api/v1/attendance/configured-sessions/:id/roster",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "attendance.session.roster",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "PROFILE_REQUIRED",
       "sources": [
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart",
@@ -144,10 +144,10 @@
     {
       "binding": "GET /api/v1/attendance/policies/current",
       "operation": "backend:GET /api/v1/attendance/policies/current",
-      "catalogue_operation_id": null,
-      "catalogued": false,
-      "operation_class": null,
-      "verdict": "REFUSED_UNCATALOGUED",
+      "catalogue_operation_id": "attendance.policy.current",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "PROFILE_REQUIRED",
       "sources": [
         {
           "file": "apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart",

@@ -940,7 +940,7 @@
       "table": "career_exploration_activities",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/institution/services/jss-assessments.service.ts:102"
+      "serializer": "backend/src/institution/services/jss-assessments.service.ts:104"
     },
     {
       "model": "child_milestone_progress",
@@ -1794,7 +1794,7 @@
       "table": "jss_practical_scores",
       "field": "score",
       "kind": "Decimal",
-      "serializer": "backend/src/institution/services/jss-assessments.service.ts:75"
+      "serializer": "backend/src/institution/services/jss-assessments.service.ts:61"
     },
     {
       "model": "kcpe_student_progress",

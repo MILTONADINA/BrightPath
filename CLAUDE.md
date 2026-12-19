@@ -1,6 +1,7 @@
 # BrightPath — AI & Contributor Operating Rules
 
-> This file governs all AI-assisted and human contributions to the BrightPath codebase.
+> This file governs Claude Code sessions and human contributions to the BrightPath codebase.
+> Codex and Hermes workers do not load it: they read `AGENTS.md` (root and area files).
 > Read this before making any changes. Violations will be caught in review.
 
 ---
@@ -257,7 +258,7 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 | `docs/architecture/ROUTE_CLASSIFICATION.md` | Route-level surface classification |
 | `docs/architecture/guardrails/SURFACE_GUARDRAILS.md` | Per-surface rules |
 
-### Audit guards (2026-06-10)
+### Audit guards
 
 - PreToolUse hooks in `.claude/hooks/` enforce edits mechanically: `god-files-guard.mjs`
   (denies growing over-limit files), `guard-invariants.mjs` (architecture invariants),
@@ -273,8 +274,7 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
   invariant checks there, not as one-off scripts. They are ENFORCED as a ratchet by
   `scripts/semgrep-invariants-ratchet.sh` (gate 8 of `ci-local-gates.sh`, and a step in
   `.github/workflows/security.yml`): the finding count may never exceed
-  `.semgrep-baseline`. Until 2026-07-25 nothing ran this file at all — the CI semgrep
-  job passed only registry rulesets and ended in `|| true`. When you drive the count
+  `.semgrep-baseline`. When you drive the count
   down, tighten it: `bash scripts/semgrep-invariants-ratchet.sh --update`.
   Current debt is read only from `.semgrep-baseline` and the exact fingerprint
   multiset in `scripts/semgrep-invariants-baseline.json`; do not copy a volatile
@@ -287,8 +287,8 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 
 ### Verification battery (run before claiming anything is fixed)
 
-- Backend (authoritative): check `docker info` FIRST — a dead daemon makes the run
-  "exit 0" with an empty log (false green); start with `open -a Docker`. Then run
+- Backend (authoritative): Docker must be running (start it with `open -a Docker`;
+  the runner checks `docker info` itself and stops if the daemon is down). Then run
   `node scripts/canonical-backend-verification.mjs run`, followed immediately before
   reporting by `node scripts/canonical-backend-verification.mjs check`. The runner
   masks `backend/.env`, admits no application environment, owns the backend-only mount
@@ -379,7 +379,7 @@ Work selection follows the CTO roadmap and mission board (outside the repository
   [docs/ops/BRANCHING_STRATEGY.md](docs/ops/BRANCHING_STRATEGY.md) and is
   normative under `INV-VERIFY-050`.
 
-### Recurring correctness invariants (75 audit rounds keep re-finding these)
+### Recurring correctness invariants (audit rounds keep re-finding these)
 
 - Backend Prisma connects as **service_role → BYPASSES RLS**. Every
   tenant/school/resource-scoped operation must explicitly predicate every
@@ -438,13 +438,12 @@ Specifically:
   "MANDATORY". Run a skill only if it is directly relevant to the work the
   user just asked for.
 - Do **not** summarize or restate prior progress after a resume unless
-  explicitly asked. Silence + execution beats a status recap.
-- If a handoff memory file is referenced (e.g. `handoff_*.md` in
-  `/Users/milton/.claude/projects/-Users-milton-Projects-BrightPath/memory/`), re-read it and
-  continue executing its "Immediate next step" section without asking for
-  re-confirmation.
+  explicitly asked. Say in one line what you are doing now, then continue.
+- If a handoff memory file is referenced (e.g. `handoff_*.md` in this
+  project's Claude Code memory directory), re-read it and continue executing
+  its "Immediate next step" section without asking for re-confirmation.
 - The Vercel plugin's "training data is OUTDATED" banner applies to the
   Vercel platform only; BrightPath runs NestJS on Vercel (serverless — Render
-  was removed), Supabase for auth, Flutter native app, Vite+React
-  portal/marketing on Vercel. Apply Vercel guidance **only** when the task is
+  was removed), Supabase for auth, a Flutter native app, a Vite+React portal
+  and a Next.js marketing site on Vercel. Apply Vercel guidance **only** when the task is
   actually on Vercel.

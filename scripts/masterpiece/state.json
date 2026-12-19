@@ -3905,8 +3905,8 @@
       "artifact": "backend/src/academic/research-projects.service.ts:38 [47e674db8] Bare-array list capped at 200 with no completeness signal; rows past the cap look absent. | pre-fix reproducing evidence: backend/src/academic/academic-convergence-pagination.repro.spec.ts 'research-projects findAll: 201 rows': Expected length: 201 / Received length: 200 | fixed by merged PR #494",
       "regression_test": {
         "path": "backend/src/academic/research-projects.service.spec.ts",
-        "body_sha256": "b5e33c1feb14bae14b28d28983a5eabde8e94d7ebca50f90b66a1659b13ad241",
-        "revert_proof": "PR #494 body revert->fail->restore->pass evidence (Each fix: revert \u2192 1 failed, restore \u2192 passed (exact jest lines in ba1803c7e's message).). Pinned spec: academic/research-projects.service.spec.ts."
+        "body_sha256": "04ebf9767581637a0f7de44bcc7e0828b491f75809a17f30bf0303bd98bbf426",
+        "revert_proof": "PR #494 body revert->fail->restore->pass evidence (Each fix: revert \u2192 1 failed, restore \u2192 passed (exact jest lines in ba1803c7e's message).). Pinned spec: academic/research-projects.service.spec.ts. | re-pinned 2026-12-19 (batch 81, 92805a8302): the spec's update assertion now pins the principal tenant the write carries (INV-TENANCY-001); no assertion removed. Revert proof re-run on this tree: findAll ignores the caller's page at the paginated call site -> Tests: 1 failed, 26 passed, 27 total; restored -> Tests: 27 passed, 27 total."
       },
       "owner_decision_id": null
     },
@@ -3947,8 +3947,8 @@
       "artifact": "backend/src/academic/research-projects.service.ts:90 [47e674db8] Offset datetime becomes a Date on the previous UTC day for the @db.Date column (also :166, :169). | pre-fix reproducing evidence: backend/src/academic/academic-convergence-records.repro.spec.ts 'research proposal_date keeps the calendar day': Expected: \"2026-03-01\" / Received: \"2026-02-28\" | fixed by merged PR #479",
       "regression_test": {
         "path": "backend/src/academic/academic-calendar-dates.spec.ts",
-        "body_sha256": "4579f455db0f9156329129c3e22bb9dc8ca3ac9c41d1553cc19798bafeb53b00",
-        "revert_proof": "PR #479 body revert->fail->restore->pass evidence (Source close removed | 2 failed; Year fallback removed | 1 failed; Research create / update date reverted | 1 / 1 failed; Academic year date reverted | 1 failed; Term date reverted | 1 failed). Pinned spec: academic/academic-calendar-dates.spec.ts."
+        "body_sha256": "ff0f8f21d981df19550ab23e8a9ef1c255021c7010b9a8a7436ba91decb38455",
+        "revert_proof": "PR #479 body revert->fail->restore->pass evidence (Source close removed | 2 failed; Year fallback removed | 1 failed; Research create / update date reverted | 1 / 1 failed; Academic year date reverted | 1 failed; Term date reverted | 1 failed). Pinned spec: academic/academic-calendar-dates.spec.ts. | re-pinned 2026-12-19 (batch 81, 6032584238 + 508d5f7a55): the spec's year/term date assertions became exact UTC-midnight Date equalities and the year-update bound test was added (INV-TIME-008); no assertion removed. Revert proof re-run: research create writes proposal_date raw -> Tests: 1 failed, 7 passed, 8 total; restored -> Tests: 8 passed, 8 total."
       },
       "owner_decision_id": null
     },
@@ -3961,8 +3961,8 @@
       "artifact": "backend/src/academic/academic-years.service.ts:39 [47e674db8] Raw offset datetime string is written to a @db.Date column rather than a calendar date. Prisma's resulting day was not executed. | pre-fix reproducing evidence: backend/src/academic/academic-convergence-records.repro.spec.ts 'academic year start_date written to @db.Date': Received string: \"2026-09-01T00:00:00+02:00\" | fixed by merged PR #479",
       "regression_test": {
         "path": "backend/src/academic/academic-calendar-dates.spec.ts",
-        "body_sha256": "4579f455db0f9156329129c3e22bb9dc8ca3ac9c41d1553cc19798bafeb53b00",
-        "revert_proof": "PR #479 body revert->fail->restore->pass evidence (Source close removed | 2 failed; Year fallback removed | 1 failed; Research create / update date reverted | 1 / 1 failed; Academic year date reverted | 1 failed; Term date reverted | 1 failed). Pinned spec: academic/academic-calendar-dates.spec.ts."
+        "body_sha256": "ff0f8f21d981df19550ab23e8a9ef1c255021c7010b9a8a7436ba91decb38455",
+        "revert_proof": "PR #479 body revert->fail->restore->pass evidence (Source close removed | 2 failed; Year fallback removed | 1 failed; Research create / update date reverted | 1 / 1 failed; Academic year date reverted | 1 failed; Term date reverted | 1 failed). Pinned spec: academic/academic-calendar-dates.spec.ts. | re-pinned 2026-12-19 (batch 81, 6032584238 + 508d5f7a55): same spec edits as academic-7; no assertion removed. Revert proof re-run: academic year create writes start_date raw -> Tests: 1 failed, 7 passed, 8 total; restored -> Tests: 8 passed, 8 total."
       },
       "owner_decision_id": null
     },
@@ -3975,8 +3975,8 @@
       "artifact": "backend/src/academic/academic-term-write.helper.ts:79 [47e674db8] Raw offset datetime string is written to a @db.Date term column. Prisma's resulting day was not executed. | pre-fix reproducing evidence: backend/src/academic/academic-convergence-records.repro.spec.ts 'term start_date written to @db.Date': Received string: \"2026-10-01T00:00:00+02:00\" | fixed by merged PR #479",
       "regression_test": {
         "path": "backend/src/academic/academic-calendar-dates.spec.ts",
-        "body_sha256": "4579f455db0f9156329129c3e22bb9dc8ca3ac9c41d1553cc19798bafeb53b00",
-        "revert_proof": "PR #479 body revert->fail->restore->pass evidence (Source close removed | 2 failed; Year fallback removed | 1 failed; Research create / update date reverted | 1 / 1 failed; Academic year date reverted | 1 failed; Term date reverted | 1 failed). Pinned spec: academic/academic-calendar-dates.spec.ts."
+        "body_sha256": "ff0f8f21d981df19550ab23e8a9ef1c255021c7010b9a8a7436ba91decb38455",
+        "revert_proof": "PR #479 body revert->fail->restore->pass evidence (Source close removed | 2 failed; Year fallback removed | 1 failed; Research create / update date reverted | 1 / 1 failed; Academic year date reverted | 1 failed; Term date reverted | 1 failed). Pinned spec: academic/academic-calendar-dates.spec.ts. | re-pinned 2026-12-19 (batch 81, 6032584238 + 508d5f7a55): same spec edits as academic-7; no assertion removed. Revert proof re-run: term create writes start_date raw -> Tests: 1 failed, 7 passed, 8 total; restored -> Tests: 8 passed, 8 total."
       },
       "owner_decision_id": null
     },
@@ -6329,8 +6329,8 @@
       "artifact": "pre-fix finding @ 91054e441: backend/src/users/users.service.ts:72 [91054e441] create() stores the admin-typed email, not the auth identity email. Invariant inferred from getProfile; owner to confirm. | evidence: users-convergence.repro.spec.ts:396 fails: 'expect(stored[0].email).toBe(auth.email);' (166: > 396 |) Expected \"real@x.test\" Received \"typed-by-admin@x.test\". getProfile copies authUser.email (users-profile.service.ts:39). | fixed by merged PR #510",
       "regression_test": {
         "path": "backend/src/users/users-identity-email-binding.spec.ts",
-        "body_sha256": "980ee9cb76c037bd28b6f710899ccd97d9baee8f892c996fd69d5e539f8b62f1",
-        "revert_proof": "2026-12-08: restore admin-typed create email in users.service.ts instead of identity resolver; reverted: Tests:       2 failed, 4 passed, 6 total (exit 1, repeated alone); restored: Tests:       6 passed, 6 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L184."
+        "body_sha256": "7ec58c2aeec90a5e6b95b41e8185986fe6353bd380353b797a340c876402e344",
+        "revert_proof": "2026-12-08: restore admin-typed create email in users.service.ts instead of identity resolver; reverted: Tests:       2 failed, 4 passed, 6 total (exit 1, repeated alone); restored: Tests:       6 passed, 6 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L184. | re-pinned 2026-12-19 (batch 81, 470ed8a13b): the spec's replacement assertion now pins the tenant the profile write carries (INV-TENANCY-001); no assertion removed. Revert proof re-run: users.service.ts create binds the admin-typed email instead of the auth identity -> Tests: 2 failed, 4 passed, 6 total; restored -> Tests: 6 passed, 6 total."
       },
       "owner_decision_id": null
     },
@@ -6343,8 +6343,8 @@
       "artifact": "pre-fix finding @ 91054e441: backend/src/users/user-role-set-replacement.helper.ts:113 [91054e441] Account email change in the directory never reaches the auth identity used to log in. Invariant inferred; owner to confirm. | evidence: users-convergence.repro.spec.ts:459 fails: 'expect(auth.email).toBe(profile.email);' (183: > 459 |) Expected \"new@x.test\" Received \"old@x.test\". Line 113 writes profiles.email only. | fixed by merged PR #510",
       "regression_test": {
         "path": "backend/src/users/users-identity-email-binding.spec.ts",
-        "body_sha256": "980ee9cb76c037bd28b6f710899ccd97d9baee8f892c996fd69d5e539f8b62f1",
-        "revert_proof": "2026-12-08: restore directory-supplied email on replacement in user-role-set-replacement.helper.ts instead of unchanged-identity check; reverted: Tests:       2 failed, 4 passed, 6 total (exit 1, repeated alone); restored: Tests:       6 passed, 6 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L185."
+        "body_sha256": "7ec58c2aeec90a5e6b95b41e8185986fe6353bd380353b797a340c876402e344",
+        "revert_proof": "2026-12-08: restore directory-supplied email on replacement in user-role-set-replacement.helper.ts instead of unchanged-identity check; reverted: Tests:       2 failed, 4 passed, 6 total (exit 1, repeated alone); restored: Tests:       6 passed, 6 total (exit 0). Evidence: docs/evidence/b67-ledger-reclose-20261208.json L185. | re-pinned 2026-12-19 (batch 81, 470ed8a13b): same spec edit as users-15; no assertion removed. Revert proof re-run: user-role-set-replacement.helper.ts writes the directory-supplied email instead of the unchanged-identity check -> Tests: 2 failed, 4 passed, 6 total; restored -> Tests: 6 passed, 6 total."
       },
       "owner_decision_id": null
     },

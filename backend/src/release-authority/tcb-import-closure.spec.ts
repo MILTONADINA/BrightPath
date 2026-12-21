@@ -22,6 +22,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { mkdtempSync } from '../../test/temp-root';
+import { DISABLED_PROFILE_STATUSES } from '../auth/account-access-status';
 import { measureModules, TCB_MODULES } from './production-boot-probe.helper';
 
 type Status = 'OUTSIDE' | 'UNMEASURED_TCB_CODE';
@@ -194,6 +195,13 @@ function unmeasuredImports(): Map<string, string[]> {
 
 describe('ADR-007 TCB measurement import closure', () => {
   it('INV-AUTHZ-195 account status bytes and its complete leaf closure are measured by the fence', () => {
+    // Exercise the measured leaf's runtime export as well as its source closure.
+    // Source spelling alone cannot establish the status contract readers consume.
+    for (const status of ['suspended', 'compromised', 'archived', 'disabled']) {
+      expect(DISABLED_PROFILE_STATUSES.includes(status)).toBe(true);
+    }
+    expect(DISABLED_PROFILE_STATUSES.includes('active')).toBe(false);
+    expect(Object.isFrozen(DISABLED_PROFILE_STATUSES)).toBe(true);
     const leaf = '../auth/account-access-status';
     const modules = TCB_MODULES.FENCE_READER_OPERATION_GATE;
     expect(modules).toContain(leaf);

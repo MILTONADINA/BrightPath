@@ -45,10 +45,12 @@ if (process.argv.includes('--check')) {
   const id = (a) => `${a.file}:${a.start ?? a.base_start}:${a.end ?? a.base_end}`;
   const actual = assertions.map(id).sort();
   const classified = review.assertions.map(id).sort();
+  const sourceById = new Map(assertions.map((a) => [id(a), a.assertion]));
   const kinds = ['replaced by a stronger assertion', 'covered elsewhere', 'genuinely dropped'];
   if (review.base !== base || JSON.stringify(actual) !== JSON.stringify(classified) ||
       new Set(classified).size !== classified.length ||
-      review.assertions.some((a) => !kinds.includes(a.classification) || !a.replacement_or_coverage))
+      review.assertions.some((a) => !kinds.includes(a.classification) || !a.replacement_or_coverage ||
+        a.source_assertion !== sourceById.get(id(a))))
     throw new Error('batch-81 assertion classification is incomplete or stale');
   const counts = kinds.map((kind) => `${kind}=${review.assertions.filter((a) => a.classification === kind).length}`);
   console.log(`B81_ASSERTION_REVIEW_OK total=${assertions.length} ${counts.join('; ')}`);

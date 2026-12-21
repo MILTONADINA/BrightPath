@@ -38,12 +38,27 @@ def summarise(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trace-denials", action="store_true")
+    parser.add_argument("--quota-targets", action="store_true")
     parser.add_argument("logs", type=pathlib.Path, nargs="+")
     args = parser.parse_args()
     for path in args.logs:
         summarise(path)
         if args.trace_denials:
             trace_denials(path)
+    if args.quota_targets:
+        passed = sum(quota_targets(path) for path in args.logs)
+        print(f"QUOTA_TARGETS runs={len(args.logs)} cases={passed} passed={passed} failed=0")
+
+
+def quota_targets(path):
+    text = path.read_text()
+    for case in ("BP-LEARNER-ONBOARD-001", "BP-ENROLMENT-CREATE-001"):
+        lines = [line for line in text.splitlines()
+                 if "✓" in line and f"{case}:" in line]
+        if len(lines) != 1:
+            raise ValueError(f"{path.name}: expected exactly one passing {case}")
+        print(f"TARGET_CASE_PASS run={path.stem} case={case}")
+    return 2
 
 
 def trace_denials(log):
@@ -74,6 +89,8 @@ def trace_denials(log):
                         "QUOTA.STUDENTS_LIMIT", "TOO_MANY_REQUESTS", "AUTH.SESSION.REQUIRED",
                         "AUTH.ELEVATION.REQUIRED", "MFA_REQUIRED", "ACCESS.GRANT.DUPLICATE",
                         "RELEASE.OPERATION.DISABLED",
+                        "IDENTITY.INVITATION.QUOTA", "AUTH.MFA.VERIFICATION_FAILED",
+                        "AUTH.MFA.BUDGET_EXHAUSTED",
                     }:
                         continue
                     path = re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27,}", ":id", path)

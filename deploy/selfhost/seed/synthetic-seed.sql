@@ -87,10 +87,14 @@ FROM bp_accounts a
 ON CONFLICT DO NOTHING;
 
 -- 2. Tenant, school (organization leaf plus one school row), academic year and grade level.
-INSERT INTO public.tenants (id, slug, name, type, status, subscription_status, country_code, currency, timezone, is_active)
+-- Fixed synthetic capacity, not a release-profile/product limit. List-A consumes at most five learners
+-- per run (two roster cases, withdrawal bootstrap, single onboarding, placement onboarding).
+-- Do not derive/increase this cap from consumption on each journey run. See list-a-capacity.sql.
+INSERT INTO public.tenants (id, slug, name, type, status, subscription_status, country_code, currency, timezone, is_active, max_students)
 VALUES (pg_temp.bp_uuid(1, 1), 'synthetic-demo-school', 'Synthetic Demo School', 'standalone', 'active',
-        'active', 'KE', 'KES', 'Africa/Nairobi', true)
-ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, status = 'active', is_active = true, updated_at = now();
+        'active', 'KE', 'KES', 'Africa/Nairobi', true, 200)
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, status = 'active', is_active = true,
+  max_students = EXCLUDED.max_students, updated_at = now();
 
 -- Access: SubscriptionGuard reads tenant_subscription, not tenants.subscription_status. Without a row every
 -- tenant request answers 402 SUBSCRIPTION.INACTIVE. The plan is synthetic and zero-cost (real plans and prices

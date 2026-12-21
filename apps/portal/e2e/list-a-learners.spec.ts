@@ -9,6 +9,7 @@ import { declareAcademicSetupJourneys } from './list-a-academic';
 import { captureAuditMutation, expectAuditSearchFindsMutation } from './list-a-audit';
 import { declareUnsavedInputJourneys } from './list-a-unsaved-input';
 import { expectPlatformGrantBackendDenied } from './list-a-role-backend';
+import { freshWithdrawalEnrolment } from './withdrawal-fixture';
 import {
   ROSTER_CREATION_CASES,
   ROSTER_CLASS_NOT_SAVED_NOTICE,
@@ -23,7 +24,8 @@ import {
  * unique to the run and carry an E2E prefix.
  *
  *   E2E_ROSTER_PERIOD          academic period name offered on /students/roster-batch
- *   E2E_WITHDRAW_ENROLMENT_ID  an ACTIVE synthetic enrolment, fresh for every run
+ *   E2E_WITHDRAW_ENROLMENT_ID  local stack B synthetic template (may be consumed);
+ *                            bootstrap a new learner/enrolment without altering it
  *
  * Row 51 creates learner records only; no seeded class is required. Both an
  * empty class slot and a synthetic, unresolved class hint are exercised. A
@@ -121,7 +123,10 @@ declareListAJourney('withdrawal', ['admin'], { E2E_WITHDRAW_ENROLMENT_ID: ENROLM
     test('BP-PROGRESSION-WITHDRAW-001: admin withdraws one active enrolment from today with a reason; the recorded exit reads back after a reload', async ({
       adminPage: page,
     }) => {
-      const route = `/academic/enrollments/${ENROLMENT}/withdraw`;
+      // Keep the shared sign-in and all server limits; only the consumed
+      // synthetic learner/enrolment is replaced, never any rate-control state.
+      const enrolment = freshWithdrawalEnrolment(ENROLMENT);
+      const route = `/academic/enrollments/${enrolment}/withdraw`;
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       await expectAuthenticatedView(page, route, /withdraw learner/i);
 
@@ -165,7 +170,7 @@ declareAcademicSetupJourneys();
 declareListAJourney('role boundary school administrator', ['admin', 'teacher'], { E2E_PLATFORM_GRANTEE_ID: PLATFORM_GRANTEE }, () =>
   test.describe('list A role boundaries: school administrator', () => {
     test('BP-GRANT-ISSUE-001 (platform scope; backend refusal assertions added; staging NOT_PROVEN): the school administrator is turned away from the platform access screen that only the platform operator holds', async ({
-      adminPage: page,
+      adminSeparatePage: page,
       teacherPage,
     }) => {
       await expectPlatformGrantBackendDenied(page, teacherPage, PLATFORM_GRANTEE);

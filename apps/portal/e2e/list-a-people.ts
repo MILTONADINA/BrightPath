@@ -137,7 +137,19 @@ export function declarePeopleJourneys(): void {
         await issued.getByRole('button', { name: 'Reissue invitation' }).click();
         const confirm = page.getByRole('dialog', { name: 'Replace this invitation?' });
         await expect(confirm).toContainText('The old link will stop working');
+        const replacement = page.waitForResponse((response) =>
+          response.request().method() === 'POST' &&
+          /^\/api\/v1\/identity\/invitations\/[^/]+\/reissue$/.test(new URL(response.url()).pathname)
+        );
         await confirm.getByRole('button', { name: 'Reissue invitation' }).click();
+        const response = await replacement;
+        if (!response.ok()) {
+          const body: unknown = await response.json();
+          const error = body !== null && typeof body === 'object' && 'error' in body ? body.error : null;
+          const code = error !== null && typeof error === 'object' && 'code' in error ? error.code : 'unavailable';
+          // Never print the invitation link, request body, session proof or envelope identifiers.
+          console.warn(`[invitation-reissue] endpoint=POST /api/v1/identity/invitations/:id/reissue status=${response.status()} code=${typeof code === 'string' ? code : 'unavailable'}`);
+        }
 
         const live = page.getByTestId('identity-live-region');
         await stepUpIfAsked(page, page.getByLabel('Invitation link'));

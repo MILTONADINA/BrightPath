@@ -269,6 +269,13 @@ describe('one sign-in per principal per run, and a TOTP window only when it was 
       `at most three list A spec files sign the shared administrator in; found ${signsAdminIn.length}: ${signsAdminIn.join(', ')}`,
     );
   });
+  it('the school-administrator platform boundary keeps both principals in separate contexts', () => {
+    const learners = code('e2e/list-a-learners.spec.ts');
+    const boundary = learners.slice(learners.indexOf("declareListAJourney('role boundary school administrator'"));
+    assert.match(boundary, /adminSeparatePage: page/);
+    assert.match(boundary, /teacherPage/);
+    assert.doesNotMatch(boundary, /\badminPage: page/);
+  });
   it('the reused state is the worker memory plus a storage-state file under the Playwright output dir only', () => {
     // A failed test replaces the worker, so memory alone re-signed the principal in after every failure (third
     // staging run: nine full-school-ops-b journeys starved). The kept state therefore also lives in one file per

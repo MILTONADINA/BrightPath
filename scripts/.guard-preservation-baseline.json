@@ -1,6 +1,6 @@
 {
   "_provenance": "INV-SEC-003: guard modules with no test that declares and asserts an admitting path. Shrink-only — retire entries with --update when a guard gains an admit test; never add one to silence a new guard.",
-  "count": 33,
+  "count": 32,
   "guards": [
     "backend/src/academic-versions/academic-assignment-current.guard.ts",
     "backend/src/alumni-outcomes/alumni-outcomes-activation.guard.ts",
@@ -27,7 +27,6 @@
     "backend/src/library/library-reservation-authz.guard.ts",
     "backend/src/lms/lms-assignment-model-capability.guard.ts",
     "backend/src/lms/lms-assignment-mutable-fields.guard.ts",
-    "backend/src/locale-policy/locale-policy-admission.guard.ts",
     "backend/src/misc/misc-event-attendees.guard.ts",
     "backend/src/onboarding/onboarding-invitation-acceptance.guard.ts",
     "backend/src/onboarding/onboarding-invitation-organization.guard.ts",

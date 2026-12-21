@@ -153,6 +153,11 @@ describe('IntegrationsService', () => {
   let canonicalGatewayRow: Record<string, unknown> | null;
 
   const mockPrismaService = {
+    integration_settings: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
     integrations: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -329,7 +334,7 @@ describe('IntegrationsService', () => {
         safaricom: { id: 'sms-safaricom' },
         africastalking: { id: 'sms-africastalking' },
       };
-      (mockPrismaService as any).integration_settings = {
+      mockPrismaService.integration_settings = {
         findFirst: jest
           .fn()
           .mockImplementation(({ where }: any) =>
@@ -346,7 +351,7 @@ describe('IntegrationsService', () => {
       });
 
       expect(
-        (mockPrismaService as any).integration_settings.update,
+        mockPrismaService.integration_settings.update,
       ).toHaveBeenCalledWith({
         where: { id: 'sms-africastalking', tenant_id: 't1' },
         data: expect.objectContaining({ provider: 'africastalking' }),
@@ -360,7 +365,7 @@ describe('IntegrationsService', () => {
       // The old key was (tenant_id, integration_type, provider), so moving a
       // tenant from safaricom to africastalking inserted a second SMS row and
       // getCredentials then returned whichever one it happened to find.
-      (mockPrismaService as any).integration_settings = {
+      mockPrismaService.integration_settings = {
         // Honours the WHERE deliberately. A mock that returns the row whatever
         // it is asked cannot detect the regression this test is named after:
         // re-adding `provider` to the key would still "find" the row here and
@@ -385,7 +390,7 @@ describe('IntegrationsService', () => {
         (mockPrismaService as any).integration_settings.create,
       ).not.toHaveBeenCalled();
       expect(
-        (mockPrismaService as any).integration_settings.update,
+        mockPrismaService.integration_settings.update,
       ).toHaveBeenCalledWith({
         where: { id: 'existing-sms-row', tenant_id: 't1' },
         data: expect.objectContaining({ provider: 'africastalking' }),

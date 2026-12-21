@@ -1,7 +1,7 @@
 {
   "scope": "Source assertion classification, not a test PASS or release/convergence receipt. Base line numbers refer to the pinned merge base. Includes multiline expression edits and insertion-only changes inside existing assertions. Custom helpers and changed quantified test corpora are listed separately in the companion review.",
   "base": "e2e717ddeba53a419af68d88a2d973728ce6c23a",
-  "reviewed_head": "c7df468047f001313d5cff9d8f66cfe1bd719166",
+  "reviewed_head": "781238756cef46e7041e5c62f493e2b0c5a1b693",
   "inventory_command": "node scripts/b81-verdict-assertion-inventory.mjs",
   "assertions": [
     {
@@ -233,16 +233,18 @@
       "base_start": 348,
       "base_end": 353,
       "classification": "replaced by a stronger assertion",
-      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
-      "source_assertion": "expect(\n        (mockPrismaService as any).integration_settings.update,\n      ).toHaveBeenCalledWith({\n        where: { id: 'sms-africastalking' },\n        data: expect.objectContaining({ provider: 'africastalking' }),\n      });"
+      "replacement_or_coverage": "The same update assertion now uses the declared integration_settings Jest mock without a cast, retains the exact row id and provider, and additionally requires the tenant predicate. source_assertion is a verbatim historical merge-base quote, not current source.",
+      "source_assertion": "expect(\n        (mockPrismaService as any).integration_settings.update,\n      ).toHaveBeenCalledWith({\n        where: { id: 'sms-africastalking' },\n        data: expect.objectContaining({ provider: 'africastalking' }),\n      });",
+      "replacement_assertion": "expect(\n        mockPrismaService.integration_settings.update,\n      ).toHaveBeenCalledWith({\n        where: { id: 'sms-africastalking', tenant_id: 't1' },\n        data: expect.objectContaining({ provider: 'africastalking' }),\n      });"
     },
     {
       "file": "backend/src/integrations/integrations.service.spec.ts",
       "base_start": 387,
       "base_end": 392,
       "classification": "replaced by a stronger assertion",
-      "replacement_or_coverage": "The same exact write/read assertion now also requires the tenant (and recipient/school where applicable) predicate; the previous fields and effect assertions are retained.",
-      "source_assertion": "expect(\n        (mockPrismaService as any).integration_settings.update,\n      ).toHaveBeenCalledWith({\n        where: { id: 'existing-sms-row' },\n        data: expect.objectContaining({ provider: 'africastalking' }),\n      });"
+      "replacement_or_coverage": "The same update assertion now uses the declared integration_settings Jest mock without a cast, retains the exact row id and provider, and additionally requires the tenant predicate. source_assertion is a verbatim historical merge-base quote, not current source.",
+      "source_assertion": "expect(\n        (mockPrismaService as any).integration_settings.update,\n      ).toHaveBeenCalledWith({\n        where: { id: 'existing-sms-row' },\n        data: expect.objectContaining({ provider: 'africastalking' }),\n      });",
+      "replacement_assertion": "expect(\n        mockPrismaService.integration_settings.update,\n      ).toHaveBeenCalledWith({\n        where: { id: 'existing-sms-row', tenant_id: 't1' },\n        data: expect.objectContaining({ provider: 'africastalking' }),\n      });"
     },
     {
       "file": "backend/src/library/library-title-edit.spec.ts",

@@ -19263,6 +19263,44 @@ agents the pattern CLAUDE.md rule 3 forbids.
 docs tree reports 0; planted unmarked, out-of-window and excluded fixtures in a
 disposable docs tree prove refusal and the documented exclusions).
 
+### INV-VERIFY-215 — The V1 preflight completion record MUST agree with the checklist, the evidence inventory and the dated row record, and its fact anchors MUST hold at the checked head
+
+**Applies to:** the V1 completion record section of
+`docs/architecture/PREFLIGHT_CHECKLIST.md`, the inventory
+`docs/release/V1_PREFLIGHT_EVIDENCE.md`, the dated record
+`docs/evidence/preflight-v1-rows-20261208.json` and the per-row classification
+`docs/evidence/preflight-v1-classification-20261217.md`. The record grants no
+release, activation, convergence or live approval.
+
+**Normative:** The record's binding MUST equal the checklist's 58 checkbox
+rows in source order; every classification row MUST cite a checkbox line,
+carry exactly one of PROVEN-LOCALLY, PROVABLE-LOCALLY-NOW, NEEDS-REAL-HOST or
+OWNER-ONLY, and repeat its dated status exactly; the recorded totals MUST
+agree across the classification, the inventory header, the dated record and
+the record itself; every repository path a classification row or the record
+cites MUST resolve at the checked head; and the record's V1 first-school fact
+anchors — the bound step-up migration of `f915743738`, the two
+BP-SAAS-ACTIVATE-001 catalogue ids, the activation snapshot column, the
+agreement-offer billing period and the withdrawn trial — MUST hold at the
+head the record names. A head the record names MUST exist and be an ancestor
+of HEAD.
+
+**Falsified by:** a hand-edited total, a dropped, duplicated or reordered row,
+an unknown class, a status that differs from the dated record, a cited line
+that is not a checkbox, a cited path that no longer resolves, a moved anchor
+file, a binding head that is not an ancestor, or a record that drops the
+rehearsal gate or any required reference.
+
+**Why:** three hand-maintained records (the 12-08 status inventory, the
+12-17 closure classification and the checklist binding) plus the V1
+first-school facts in decision notes had no forced agreement; the totals
+script's own CLI reported stale source evidence on dev while the record prose
+stood still, and closed PR #887 left the computed-status mechanism unmerged.
+
+**Enforced by:** gate [41] runs
+`scripts/check-v1-preflight-completion.test.mjs` (the real tree plus nine
+mutation fixtures) and `scripts/check-v1-preflight-completion.mjs`.
+
 ### INV-VERIFY-191 — A first-school portal save MUST show saved only on the server's 2xx, and MUST treat no answer or a 5xx as an unknown outcome retried under the same intent
 
 **Applies to:** the first-school portal screens that send an effectful write

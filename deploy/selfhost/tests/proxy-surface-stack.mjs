@@ -49,7 +49,9 @@ export async function createSurfaceStack() {
       image: model.services.db.image,
       environment: { POSTGRES_PASSWORD: password, POSTGRES_DB: 'postgres' },
       volumes: ['data:/var/lib/postgresql/data', `${work}/init.sql:/docker-entrypoint-initdb.d/init-scripts/99-surface.sql:ro`],
-      healthcheck: { test: ['CMD', 'pg_isready', '-U', 'postgres'], interval: '1s', timeout: '3s', retries: 60 },
+      // The entrypoint's temporary server accepts sockets before init scripts finish.
+      // Auth needs the final TCP listener, not that temporary socket-only server.
+      healthcheck: { test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres'], interval: '1s', timeout: '3s', retries: 60 },
     },
     auth: {
       image: model.services.auth.image,

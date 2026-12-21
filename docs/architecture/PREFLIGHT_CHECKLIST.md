@@ -1,10 +1,10 @@
 # BrightPath Phase-Gated Preflight Checklist
 
 > **Document ID:** BP-CHECK-PREFLIGHT
-> **Version:** 2.0-draft.1
-> **Content date:** 2026-09-04
+> **Version:** 2.1
+> **Content date:** 2026-09-04 (gate rows); V1 completion record added 2026-12-20
 > **Status:** Active process gate. It does not assert that any row currently
-> passes.
+> passes. The V1 completion record at the end binds the measured V1 dispositions at a named head; it marks no row done and grants no release, activation, convergence or live approval.
 > **Authority:** `MASTERPIECE_WORKFLOW.md`, `PRODUCT_SPEC.md`,
 > `PLATFORM_INVARIANTS_SPEC.md`, accepted ADRs and the exact release profile
 > override historical checklists, estimates and implementation sketches.
@@ -194,3 +194,80 @@ March 2026 status text, elapsed-time estimates and an HTTP 200 are not proof.
 
 A phase or release cannot pass while any applicable row is `FAIL` or
 `PENDING`.
+
+## V1 completion record — FIRST_SCHOOL_PORTAL_V1 (2026-12-20)
+
+> This record completes the checklist's V1 application at dev `38bdc9d133`
+> (batch 80 head). It marks no row above done and grants no release,
+> activation, convergence or live approval. Gate [41] runs
+> `scripts/check-v1-preflight-completion.mjs` (INV-VERIFY-215), which
+> re-verifies this binding and its fact anchors at every head.
+
+### Binding
+
+One row of this checklist corresponds to each of the 58 checkboxes above, in
+source order (IDs `G0.1`–`G8.3`). The per-row records are:
+
+- `docs/release/V1_PREFLIGHT_EVIDENCE.md` — the evidence inventory table.
+- `docs/evidence/preflight-v1-rows-20261208.json` — the dated machine record
+  the inventory statuses come from. Measured 2026-12-08 on `388f37fcea`:
+
+58 rows: MET 0, PARTIAL 39, NOT MET 18, NOT APPLICABLE 1.
+
+- `docs/evidence/preflight-v1-classification-20261217.md` — the per-row
+  closure classification (batch 79 head, re-verified at `38bdc9d133`; every
+  cited evidence path resolves at that head):
+
+PROVEN-LOCALLY 0 | PROVABLE-LOCALLY-NOW 34 | NEEDS-REAL-HOST 5 | OWNER-ONLY 19 | total 58
+
+The 34 PROVABLE-LOCALLY-NOW rows are the locally provable rows the board
+closes with the counted rehearsal. NEEDS-REAL-HOST names G3.7, G3.8, G7.1,
+G7.5 and G7.7. The 19 OWNER-ONLY rows include G7.6, whose recorded NOT
+APPLICABLE the ADR-012 Amendment A2 reopen question may move; the
+classification poses that question and this record does not decide it.
+
+### V1 first-school facts
+
+The first-school entitlement is BP-SAAS-ACTIVATE-001 activation (decisions
+FIRST-SCHOOL-ENTITLEMENT and FIRST-SCHOOL-ENTITLEMENT-A1, 2026-12-15). Its
+three gap cells:
+
+- **G1 catalogue** — `platform.tenant.subscription_activate` and
+  `platform.tenant.activation_offers_read` are catalogued under
+  BP-SAAS-ACTIVATE-001 (platform-operator grant; the PLATFORM_TENANT_LIFECYCLE
+  step-up maps `saas.activate`). Anchored at
+  `backend/src/release-authority/release-authority-execution-registry.helper.ts`.
+- **G2 owner-signed agreement offer** — the live release owner records the one
+  tenant-addressed no-charge agreement offer (billing period `agreement`,
+  `terms_ref` OWNER-COMMERCIAL-001) through the bound control-plane route;
+  approval is the owner's release-owner authority. Anchored at
+  `backend/src/tenancy-lifecycle/dto/commercial-offer.dto.ts`
+  (`OFFER_BILLING_PERIODS`). The solo-operator approver-CHECK narrowing was
+  sequenced as Amendment 8 and had not landed at `38bdc9d133`.
+- **G3 snapshot column** — an active activation sets
+  `tenants.subscription_status = 'active'` in the same transaction;
+  restriction stays the only exit (LB-06-F05). Anchored at
+  `backend/src/tenancy-lifecycle/first-school-entitlement.spec.ts`.
+
+The trial path is WITHDRAWN: `BP-SAAS-TRIAL-001` sits in list C of
+FIRST_SCHOOL_PORTAL_V1 — one written controlled-release agreement, no public
+plan, price, free tier or trial (OWNER-COMMERCIAL-001).
+
+Storage for the bound cohort-change and invitation step-ups is migration
+`f915743738`
+(`supabase/migrations/20261215140000_control_plane_pending_elevations_amendment7.sql`).
+
+### What closes this item, and what remains
+
+- The counted rehearsal on stack P (the production-mode practice stack)
+  follows the frozen commit; this record does not start it. It closes the 34
+  locally provable rows, and the hosted rows are measured on the local Docker
+  production stand-in in that rehearsal. The managed target is the documented
+  go-live step.
+- NEEDS-REAL-HOST (5): G3.7, G3.8, G7.1, G7.5, G7.7 — the selected host, an
+  owned domain and a promoted deployment.
+- OWNER-ONLY (19): the PROFILE-R2 signature, candidate selection
+  (OWNER-ARTIFACT-001), the host purchase, attended device runs, the counsel
+  matrix and the G7.6 reopen ruling.
+- The per-row list is re-rendered at the freeze; a row moves only with the
+  evidence its own acceptance criterion asks for, never by rewording.

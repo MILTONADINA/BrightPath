@@ -2018,6 +2018,13 @@ node_test_floor 'K14 subset reconciliation outputs are fresh' scripts/k14-reconc
 node_test_floor 'G1.5 stale-example checker and its refusals' scripts/g1-5-stale-examples.test.mjs 4
 [ $? -ne 0 ] && fail=1
 
+# INV-VERIFY-215: the V1 completion record agrees with the checklist, the evidence
+# inventory, the dated row record and the per-row classification, and its V1
+# first-school fact anchors hold at the checked head.
+node_test_floor 'V1 preflight completion record agreement proofs' scripts/check-v1-preflight-completion.test.mjs 10 && \
+  node scripts/check-v1-preflight-completion.mjs
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[42] DTO validation bounds fit the columns they ultimately write."
 echo "     INV-CONTRACT-007: @Max, @MaxLength and bounded numeric regexes"
 echo "     are useful only when the accepted value fits the destination; a"

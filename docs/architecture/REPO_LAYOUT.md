@@ -107,8 +107,8 @@ naming its reader. Both files and directories count; staged additions count.
 | `security`                        | Supply-chain exception register read by security workflow and `scripts/check-supply-chain-exceptions.mjs`. | KEEP    | —                                                    |
 | `sharp`                           | Version-output scratch; references resolve to the package, not this root file.                             | REMOVE  | —                                                    |
 | `stryker.conf.js`                 | Stryker mutation-tool configuration and mutation-score verification.                                       | KEEP    | —                                                    |
-| `supabase`                        | Migration/Edge verification, database history and CLI discovery.                        
-| `tools`                           | Local runner artefacts; holds only `.gitignore` (added by de33b580d5); CTO-reviewed 2026-12-21. |                   | KEEP    | —                                                    |
+| `supabase`                        | Migration/Edge verification, database history and CLI discovery.                          | KEEP    | —                                          |
+| `tools`                           | Local runner artefacts; holds only `.gitignore` (added by de33b580d5); CTO-reviewed 2026-12-21. | KEEP    | —                                                                                              |
 | `tests`                           | `docs/load-testing-guide.md` executes the real `tests/load` scenarios.                                     | KEEP    | —                                                    |
 | `vercel.json`                     | Root hosting build/rewrite/header configuration.                                                           | KEEP    | —                                                    |
 

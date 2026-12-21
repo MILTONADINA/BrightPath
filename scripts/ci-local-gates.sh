@@ -2500,6 +2500,7 @@ for selfhost_f in $selfhost_files; do
     deploy/selfhost/tests/first-school-onboarding.test.mjs) ;; # INV-AUTHZ-170 setup ceremony, floor below
     deploy/selfhost/tests/seed-bound-invitation.test.mjs) ;; # INV-SEC-268 per-invitation wire binding, floor below
     deploy/selfhost/tests/seed-platform-grantee.test.mjs) ;; # INV-AUTHZ-174 tenant-less platform fixture, floor below
+    deploy/selfhost/tests/list-a-capacity.test.mjs) ;; # INV-VERIFY-086 retained capacity and headroom, floor below
     deploy/selfhost/tests/fixture-client-contracts.test.mjs) ;; # INV-SEC-268 server-derived bound step-up for every fixture client, floor below
     deploy/selfhost/tests/setup-grant-contract.test.mjs) ;; # INV-AUTHZ-170 setup neutral; accept checks the grant-holder outcome, floor below
     deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
@@ -2530,6 +2531,8 @@ node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170)' deploy/
 node_test_floor 'seed invitation step-up matches server (INV-SEC-268)' deploy/selfhost/tests/seed-bound-invitation.test.mjs 6
 [ $? -ne 0 ] && fail=1
 node_test_floor 'platform grantee is separate and tenant-less (INV-AUTHZ-174)' deploy/selfhost/tests/seed-platform-grantee.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'list-A retained capacity and headroom (INV-VERIFY-086)' deploy/selfhost/tests/list-a-capacity.test.mjs 10
 [ $? -ne 0 ] && fail=1
 node_test_floor 'fixture/seed/proof clients send every server-derived bound step-up (INV-SEC-268)' deploy/selfhost/tests/fixture-client-contracts.test.mjs 5
 [ $? -ne 0 ] && fail=1

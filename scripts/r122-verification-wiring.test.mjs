@@ -1300,3 +1300,39 @@ test('payment reversal DB binding and money-lock reproducers stay wired into the
   assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
   assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=1304/);
 });
+
+function assertListACapacityWiring(source) {
+  const start = source.indexOf('hr; echo "[71]');
+  const end = source.indexOf('hr; echo "[72]', start);
+  assert.ok(start >= 0 && end > start);
+  const section = source.slice(start, end);
+  assert.match(section, /deploy\/selfhost\/tests\/list-a-capacity\.test\.mjs\) ;;/);
+  assert.match(
+    section,
+    /node_test_floor 'list-A retained capacity and headroom \(INV-VERIFY-086\)' deploy\/selfhost\/tests\/list-a-capacity\.test\.mjs 10\n\[ \$\? -ne 0 \] && fail=1/
+  );
+}
+
+test('gate 71 runs all ten list-A capacity cases and propagates their status', () => {
+  assertListACapacityWiring(gates);
+});
+
+test('gate 71 capacity wiring rejects an inventory-only registration', () => {
+  const mutant = gates.replace(
+    "node_test_floor 'list-A retained capacity and headroom (INV-VERIFY-086)' deploy/selfhost/tests/list-a-capacity.test.mjs 10",
+    ''
+  );
+  assert.notEqual(mutant, gates);
+  assert.throws(() => assertListACapacityWiring(mutant));
+});
+
+test('gate 71 capacity wiring rejects a missing inventory entry or a reduced floor', () => {
+  for (const text of [
+    'deploy/selfhost/tests/list-a-capacity.test.mjs) ;;',
+    'deploy/selfhost/tests/list-a-capacity.test.mjs 10',
+  ]) {
+    const mutant = gates.replace(text, 'missing-capacity-registration');
+    assert.notEqual(mutant, gates);
+    assert.throws(() => assertListACapacityWiring(mutant));
+  }
+});

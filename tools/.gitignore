@@ -1,0 +1,2 @@
+# Checkout-local Deno pin; install from the official release, never commit binaries.
+/deno-2.9.0/

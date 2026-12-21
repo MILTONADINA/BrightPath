@@ -117,7 +117,7 @@ Vercel preview on those updated SHAs. Existing runner containers are not
 changed by an image build: the CTO owns slot cutover/canary via the supervisor
 runbook; this worker must not stop shared jobs or register runners.
 
-### O10 daily drain and remaining Hobby constraint
+### O10 pre-launch daily schedules on Hobby
 
 The authorized backend drain schedule is `0 0 * * *` (UTC). This changes the
 invocation cadence, not a job timestamp, lease, retry count or retention
@@ -130,15 +130,31 @@ endpoint, so they also lose minute-level wakeups. This is pre-launch cadence,
 not evidence of production queue-latency or revocation SLO compliance. The
 controller's existing next-minute comment does not describe this deployment.
 
-The configuration also contains sub-daily payment-cleanup,
-subscription-lifecycle, event-feed-retention, comm-outbox,
-principal-exit-fence, cohort-export-generate, audit-integrity,
-comm-evidence-expiry and tertiary-notice-dispatch schedules. Changing only
-the drain does NOT establish Hobby compatibility. Their retention, dispatch,
-financial and security timing requirements need an owner-approved free-tier
-schedule plan before changing them; this task only explicitly authorizes
-the drain cadence. Do not claim the Vercel preview is unblocked until every
-schedule has been validated and a preview has actually passed.
+The runner-toolchain continuation authorizes the remaining nine schedules to
+be daily under O10 (no hosted paid tier before launch readiness). Each keeps
+its first UTC minute-of-hour and runs in hour 0: event-feed-retention at 00:15,
+comm-evidence-expiry at 00:20, and payment-cleanup, subscription-lifecycle,
+comm-outbox, principal-exit-fence, cohort-export-generate, audit-integrity and
+tertiary-notice-dispatch at 00:00. The already-daily drain is unchanged.
+This preserves each schedule's earliest daily occurrence rather than adding
+another delay. It does not change service logic, leases, expiry or budgets.
+
+Payment cleanup and subscription transitions now wake daily; retention and
+evidence-expiry sweeps also run daily. Communication outbox retries, principal
+exit fencing, cohort export generation and tertiary notice dispatch lose their
+minute-level wakeups; integrity sweeps lose their quarter-hour cadence. Work
+may wait until the next day and a bounded invocation may leave backlog. These
+are pre-launch cost constraints, not proof of financial, security, delivery or
+revocation timing compliance. A real Vercel preview must pass before claiming
+preview deployment is unblocked.
+
+The CTO must canary and then cut over every Linux `bp-local-<slot>` supervisor
+to `bp-actions-runner:3fe5378015`, after its current job finishes, using the
+supervisor procedure below. Do not cut over native `macos-local` runners to a
+Linux image. Push both runner-toolchain commits on
+`feature/runner-toolchain-1220`, integrate via its PR to dev, update affected
+PR heads and retrigger Local gates, workflow-guards and the backend Vercel
+preview. Building the image does not replace any running slot.
 
 The supervisor needs, on the Mac that hosts the runners:
 

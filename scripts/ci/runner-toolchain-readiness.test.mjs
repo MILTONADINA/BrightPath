@@ -34,7 +34,7 @@ test('an ephemeral checkout produces and checks its own canonical receipt before
   assert.throws(() => assertBefore(`${source.replace(check, '')}\n${check}`, check, gates), /must precede/);
 });
 
-test('the runner provides a Java 21 JDK and the authorized drain cron is daily UTC', () => {
+test('the runner provides a Java 21 JDK and all O10 Hobby crons are daily UTC', () => {
   const image = read('scripts/ops/runner/Dockerfile');
   assert.match(image, /^\s+openjdk-21-jdk-headless \\$/m);
   assert.ok(image.includes("javac -version 2>&1 | grep -q '^javac 21\\.'"));
@@ -42,4 +42,11 @@ test('the runner provides a Java 21 JDK and the authorized drain cron is daily U
   const drains = config.crons.filter((cron) => cron.path === '/api/v1/internal/jobs/drain');
   assert.equal(drains.length, 1);
   assert.equal(drains[0].schedule, '0 0 * * *');
+  assert.equal(config.crons.length, 10);
+  for (const cron of config.crons) {
+    assert.match(cron.schedule, /^\d{1,2} \d{1,2} \* \* \*$/, cron.path);
+    const [minute, hour] = cron.schedule.split(' ').map(Number);
+    assert.ok(minute >= 0 && minute <= 59, cron.path);
+    assert.ok(hour >= 0 && hour <= 23, cron.path);
+  }
 });

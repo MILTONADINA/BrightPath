@@ -23,7 +23,7 @@ import { mkdtempSync } from '../../../scripts/test-temp-root.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFileSync, rmdirSync, unlinkSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -53,12 +53,8 @@ for (const kind of ['bind', 'volume']) {
         assert.ok(ok(docker(['volume', 'rm', identity])));
         assert.equal(docker(['volume', 'inspect', identity]).status, 1);
       }
-      else {
-        try { unlinkSync(path.join(directory, 'object')); } catch (error) {
-          if (error.code !== 'ENOENT') throw error;
-        }
-      }
-      rmdirSync(directory);
+      // test-temp-root owns the directory and asserts its removal. Its earlier
+      // after hook may already have removed it; this hook owns only Docker resources.
     });
     const made = docker(['create', '--name', identity, '--network', 'none',
       '--mount', `type=${kind},source=${source},target=/var/lib/storage`, image]);

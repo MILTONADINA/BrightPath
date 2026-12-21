@@ -1,0 +1,9 @@
+{
+  "status": "pending",
+  "session_custody_adr": "ADR-012",
+  "session_custody_adr_status": "accepted",
+  "session_custody_threat_model": "TM-NATIVE-SESSION-CUSTODY",
+  "approved_by": "Milton Adina",
+  "approval_date": "2026-12-13",
+  "release_profile": "native-android-production"
+}

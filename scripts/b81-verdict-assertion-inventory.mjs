@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { currentAssertionEvidence } from './b81-assertion-source.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
 const base = git('merge-base', 'origin/dev', 'HEAD').trim();
@@ -50,10 +51,24 @@ if (process.argv.includes('--check')) {
   if (review.base !== base || JSON.stringify(actual) !== JSON.stringify(classified) ||
       new Set(classified).size !== classified.length ||
       review.assertions.some((a) => !kinds.includes(a.classification) || !a.replacement_or_coverage ||
-        a.source_assertion !== sourceById.get(id(a))))
+        a.source_assertion !== sourceById.get(id(a)) || a.source_origin !== 'historical-merge-base'))
     throw new Error('batch-81 assertion classification is incomplete or stale');
+  let current = 0;
+  let suppressions = 0;
+  for (const a of review.assertions) {
+    if (/\bas\s+any\b/.test(a.source_assertion) && !a.replacement_assertion)
+      throw new Error('historical suppression requires a source-bound current assertion');
+    if (a.replacement_assertion !== undefined) {
+      if (a.replacement_origin !== 'current-worktree')
+        throw new Error('replacement assertion must be tagged as current-worktree');
+      suppressions += currentAssertionEvidence(a.file, a.replacement_assertion).suppressions;
+      current++;
+    }
+  }
+  if (suppressions) throw new Error(`current-source assertion suppressions=${suppressions}`);
   const counts = kinds.map((kind) => `${kind}=${review.assertions.filter((a) => a.classification === kind).length}`);
   console.log(`B81_ASSERTION_REVIEW_OK total=${assertions.length} ${counts.join('; ')}`);
+  console.log(`B81_CURRENT_ASSERTIONS_OK total=${current} suppressions=${suppressions} historical=${assertions.length}`);
 } else {
   console.log(JSON.stringify({ base, head: git('rev-parse', 'HEAD').trim(), assertions }, null, 2));
 }

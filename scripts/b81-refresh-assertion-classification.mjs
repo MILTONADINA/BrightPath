@@ -1,9 +1,10 @@
 // Rebind reviewed classifications only when every old assertion is byte-identical.
-// This does not classify new assertions or certify replacement coverage at HEAD.
+// This does not classify new assertions or certify semantic replacement coverage.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import ts from 'typescript';
+import { currentAssertionEvidence } from './b81-assertion-source.mjs';
 
 const path = 'docs/evidence/b81-verdict-1220c-assertion-classification.json';
 const review = JSON.parse(readFileSync(path, 'utf8'));
@@ -31,7 +32,15 @@ const assertions = inventory.assertions.map((a) => {
   }
   visit(ast);
   assert.deepEqual(matches, [a.assertion], `base assertion changed: ${id(a)}`);
-  return { ...classifications.get(id(a)), source_assertion: a.assertion };
+  const classified = classifications.get(id(a));
+  const replacement = {};
+  if (classified.replacement_assertion !== undefined) {
+    assert.equal(currentAssertionEvidence(a.file, classified.replacement_assertion).suppressions, 0,
+      `current-source assertion contains a suppression: ${id(a)}`);
+    replacement.replacement_origin = 'current-worktree';
+  }
+  return { ...classified, source_assertion: a.assertion,
+    source_origin: 'historical-merge-base', ...replacement };
 });
 const updated = { ...review, base: inventory.base, reviewed_head: inventory.head,
   inventory_command: 'node scripts/b81-verdict-assertion-inventory.mjs', assertions };

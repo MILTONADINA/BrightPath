@@ -5,6 +5,7 @@ import { skipToursLikeAUser } from './list-a-tour';
 import { completeStepUp, stepUpDialog, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
 import { readInAppLink } from './list-a-in-app-link';
 import type { Locator, Page } from '@playwright/test';
+import { BUDGET_PACING_TIMEOUT_MS, paceListABudget } from './list-a-budget-pacing';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A people journeys: staff invitations (issue and
@@ -116,6 +117,10 @@ export function declarePeopleJourneys(): void {
   declareListAJourney('staff invitations', ['admin'], {}, () =>
     test.describe('list A people journeys: staff invitations', () => {
       test.describe.configure({ timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
+      test.beforeAll(async () => {
+        test.setTimeout(BUDGET_PACING_TIMEOUT_MS);
+        await paceListABudget('invitations');
+      });
 
       test('BP-INVITATION-ISSUE-001: the school administrator invites a teacher after a password + TOTP step-up; the server records the pending invitation and shows its expiry', async ({
         adminPage: page,

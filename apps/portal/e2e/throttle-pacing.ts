@@ -55,3 +55,16 @@ export function recoveryWait(failure: ObservedReadFailure | null, attempt: numbe
 
 /** Re-reads allowed after the first throttled answer before the journey reports the throttle itself. */
 export const THROTTLE_REREADS = 3;
+
+/** A list-A fixture opens a new document and its shell fans out into reads.
+ * Let the preceding journey's full long-tier/aggregate window expire BEFORE
+ * that navigation, rather than bursting then renewing an otherwise live session.
+ * This is local stack-B harness pacing only, not a client/server policy change.
+ */
+export function listASessionReadPause(env: NodeJS.ProcessEnv): number {
+  if (env.E2E_LIST_A_JOURNEYS !== 'true' || env.COMPOSE_PROJECT_NAME !== 'bp-v1b-20261127') return 0;
+  if (new URL(env.APP_URL ?? '').origin !== 'https://bp-staging-b.localhost:19443') {
+    throw new Error('list-A session pacing requires the local stack B origin');
+  }
+  return MAX_PAUSE_MS;
+}

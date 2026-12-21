@@ -31,7 +31,7 @@ async function bffCall(
       // The browser adopts Set-Cookie itself. A caller's proof may predate a
       // verify/challenge/elevation rotation, so derive it from the current jar
       // before EVERY write, just as the portal rederives after ceremonies.
-      if (method !== 'GET') {
+      if (method !== 'GET' || url === '/api/v1/auth/web-session/status') {
         let status: Response;
         for (let attempt = 0; ; attempt += 1) {
           status = await fetch('/api/v1/auth/web-session/status', {
@@ -54,6 +54,7 @@ async function bffCall(
         if (status.status !== 200 || typeof csrf !== 'string' || !csrf) {
           throw new Error(`the current BFF session answered ${status.status} without a CSRF proof`);
         }
+        if (method === 'GET') return { status: status.status, json: envelope };
         headers['x-bp-csrf'] = csrf;
       }
       const response = await fetch(url, {

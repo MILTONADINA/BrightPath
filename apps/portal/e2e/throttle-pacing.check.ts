@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { recoveryWait, throttleWait, THROTTLE_REREADS } from './throttle-pacing.ts';
+import { listASessionReadPause, recoveryWait, throttleWait, THROTTLE_REREADS } from './throttle-pacing.ts';
 
 /** INV-SEC-197: the harness waits out a throttled read on the same session; the wait is bounded and honest. */
 describe('throttleWait', () => {
@@ -48,5 +49,30 @@ describe('recoveryWait', () => {
   });
   it('does not retry when no failing read was observed', () => {
     assert.equal(recoveryWait(null, 0).retry, false);
+  });
+});
+
+describe('listASessionReadPause', () => {
+  const local = {
+    E2E_LIST_A_JOURNEYS: 'true', COMPOSE_PROJECT_NAME: 'bp-v1b-20261127',
+    APP_URL: 'https://bp-staging-b.localhost:19443',
+  };
+  it('waits the entire long-tier window without changing any rate control', () => {
+    assert.equal(listASessionReadPause(local), 60_000);
+    assert.throws(() => listASessionReadPause({ ...local, APP_URL: 'https://example.com' }));
+  });
+  it('does not change unrelated targets or non-list-A fixtures', () => {
+    assert.equal(listASessionReadPause({}), 0);
+    assert.equal(listASessionReadPause({ ...local, E2E_LIST_A_JOURNEYS: 'false' }), 0);
+    assert.equal(listASessionReadPause({ ...local, COMPOSE_PROJECT_NAME: 'other' }), 0);
+  });
+  it('waits before restore/sign-in, inside the independently budgeted fixture', () => {
+    const source = readFileSync(new URL('./auth.fixture.ts', import.meta.url), 'utf8');
+    const fixture = source.slice(source.indexOf('async function authenticatedPage('), source.indexOf('const SIGN_IN_FIXTURE_TIMEOUT_MS'));
+    const pause = fixture.indexOf('await page.waitForTimeout(pauseMs)');
+    assert.ok(pause > 0);
+    assert.ok(pause < fixture.indexOf('await restoredSession('));
+    assert.ok(pause < fixture.indexOf('await countedSignIn('));
+    assert.match(fixture, /listASessionReadPause\(process.env\)/);
   });
 });

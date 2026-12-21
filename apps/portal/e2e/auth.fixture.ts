@@ -23,7 +23,7 @@ import { dropSessionState, keepSessionState, readSessionCookies, specOf } from '
 import { freshTotp } from './totp';
 import { observeSignIn, signInStage, waitForSignInLanding } from './sign-in-readiness';
 import { shellReadEvidence } from './shell-read-evidence';
-import { THROTTLE_REREADS, throttleWait, type ObservedReadFailure } from './throttle-pacing';
+import { listASessionReadPause, THROTTLE_REREADS, throttleWait, type ObservedReadFailure } from './throttle-pacing';
 
 /**
  * E2E auth fixtures sign in through the real portal form. This deliberately
@@ -424,6 +424,11 @@ async function authenticatedPage(
   testInfo: TestInfo
 ) {
   shellReadEvidence(page); // observe the shell's reads from before the first navigation of the journey
+  const pauseMs = listASessionReadPause(process.env);
+  if (pauseMs) {
+    console.log(`[session-read-pacing] principal=${principal} wait_ms=${pauseMs} route=full-window-before-navigation`);
+    await page.waitForTimeout(pauseMs);
+  }
   const reuse = usesSharedSession(principal, options.freshSignIn, options.readOnlyJourneys);
   if (!(reuse && (await restoredSession(page, principal, testInfo)))) {
     await countedSignIn(page, principal, testInfo);

@@ -4,6 +4,7 @@ import { expectAuthenticatedView } from './authenticated-view';
 import { completeStepUp, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
 import type { Page } from '@playwright/test';
 import { strandedOperatorGrants } from './operator-grant-fixture';
+import { BUDGET_PACING_TIMEOUT_MS, paceListABudget } from './list-a-budget-pacing';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journey of the platform operator: the
@@ -67,7 +68,8 @@ declareListAJourney('platform operator grants', ['operator'], { E2E_PLATFORM_GRA
   test.describe.serial('list A platform operator grant journeys', () => {
     test.describe.configure({ timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
     test.beforeAll(async ({ browser, baseURL }) => {
-      test.setTimeout(360_000);
+      test.setTimeout(BUDGET_PACING_TIMEOUT_MS);
+      await paceListABudget('operator-mfa');
       // An earlier interrupted run may have issued but never revoked. Read
       // only this dedicated local fixture, then remove through the SAME
       // guarded UI/password/TOTP path, never by changing an authority row.

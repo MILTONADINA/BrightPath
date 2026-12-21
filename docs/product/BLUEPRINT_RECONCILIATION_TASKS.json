@@ -7,9 +7,9 @@
       "sha256": "35d49fcefff07ce7baad2f8d6529c1039f8eb5e4de185d3cce3cf940c6b66d97"
     },
     "manifest": {
-      "manifest_id": "7de610a0649c4e50eed3776496bcef373754cd6663d8a67335d1ab6282a8af30",
+      "manifest_id": "e0617f29360ba556e4e9cefed4124c571035b65d10510259005155572a8a121e",
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "85fab0a260b91a9fa97fcfa6d81e84bc987d9307f771cefb582a5ee876e7d8ad"
+      "sha256": "f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657"
     },
     "product_spec": {
       "path": "docs/product/PRODUCT_SPEC.md",
@@ -17,7 +17,7 @@
     },
     "register": {
       "path": "docs/product/PRODUCT_REQUIREMENT_REGISTER.csv",
-      "sha256": "24595f512b21729dddaaad750af4e798a93e49fcdd67f978aaba13b47d96b852"
+      "sha256": "daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2"
     }
   },
   "tasks": [

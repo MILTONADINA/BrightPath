@@ -61,6 +61,42 @@ REG_COL = {ac: "BP_GLOBAL_" + ac.replace("-", "_") for ac in ACS}
 
 NOT_IN_REGISTER = "NOT IN REGISTER"
 
+# Subject cells the owner settled APPLIES after the brief, each by a named signed
+# owner receipt (STRUCT-GLOBAL-AC-PENDING, OWNER-ONLY). They stay in the brief's
+# subject with their reconciled value; register_current shows the register.
+# Fail-closed: the receipt's ACCEPT must be in a commit carrying a valid owner SSH
+# signature, bound to the exact packet bytes (scripts/owner-cells-accept.py signed,
+# INV-AUTHZ-323; a Status line alone is never trusted), and the register APPLIES.
+OWNER_CELLS_RECEIPT = "docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md"
+OWNER_SETTLED = {
+    ("BP-INVITATION-ISSUE-001", "AC-005"): OWNER_CELLS_RECEIPT,
+    ("BP-ACADEMIC-LEVEL-001", "AC-005"): OWNER_CELLS_RECEIPT,
+    ("BP-ACADEMIC-LEVEL-001", "AC-006"): OWNER_CELLS_RECEIPT,
+}
+
+_OWNER_ACCEPT = []
+
+
+def owner_accept_verified():
+    """Run the owner-signature verifier once; never trust the receipt's Status line."""
+    if not _OWNER_ACCEPT:
+        result = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "owner-cells-accept.py"), "signed"],
+                                cwd=ROOT, capture_output=True, text=True, check=False)
+        assert result.returncode == 0, (result.stdout + result.stderr).strip()
+        _OWNER_ACCEPT.append(True)
+    return _OWNER_ACCEPT[0]
+
+
+def brief_pending(reg, rid, ac):
+    """True for a register PENDING cell, or a subject cell a signed owner receipt settled."""
+    value = reg[rid].get(REG_COL[ac])
+    receipt = OWNER_SETTLED.get((rid, ac))
+    if receipt is None:
+        return value == "PENDING"
+    assert owner_accept_verified(), f"{receipt}: no verified owner-signed ACCEPT"
+    assert value == "APPLIES", f"{rid}/{ac}: owner-settled cell reads {value!r} in the register"
+    return True
+
 
 def register_label(rid, reg):
     return "(register)" if rid in reg else "(not in register)"
@@ -191,7 +227,7 @@ def build():
         if rid not in reg:
             continue
         for ac in ACS:
-            if reg[rid].get(REG_COL[ac]) == "PENDING":
+            if brief_pending(reg, rid, ac):
                 universe.append((rid, ac))
     assert len(universe) == 346, len(universe)
 
@@ -219,7 +255,7 @@ def build():
         r1v = norm_r1(r1e) if r1e else None
         k1 = k14_value(rid, ac)
         entry = {"row_or_control": rid, "group": group_of(rid), "criterion": ac,
-                 "register_current": "PENDING", "first_record": r1v,
+                 "register_current": reg[rid][REG_COL[ac]], "first_record": r1v,
                  "first_record_disposition": r1e["disposition"] if r1e else None,
                  "k14": k1}
         if r1v is None and k1 is None:
@@ -251,7 +287,7 @@ def build():
         if rid not in reg:
             continue
         for ac in ACS:
-            if reg[rid].get(REG_COL[ac]) == "PENDING":
+            if brief_pending(reg, rid, ac):
                 continue
             r1e = r1_entry(rid, ac)
             if r1e is None:
@@ -376,11 +412,11 @@ def build():
     }
 
     # Section 10 of the brief, recomputed here (N/A-free narrow/wide/wide+C5 counts).
-    narrow = sum(1 for rid in list_a for ac in ACS if reg[rid].get(REG_COL[ac]) == "PENDING")
+    narrow = sum(1 for rid in list_a for ac in ACS if brief_pending(reg, rid, ac))
     c14 = [rid for rid in controls if k14_ctrl[rid]["group"] in ("C1", "C2", "C3", "C4")]
     c5 = ["BP-EXPORT-001", "BP-EXPORT-DOWNLOAD-001", "BP-FILE-CAPABILITY-CUSTODY-001", "BP-FILE-REVOCATION-BOUNDARY-001"]
-    wide = narrow + sum(1 for rid in c14 for ac in ACS if reg[rid].get(REG_COL[ac]) == "PENDING")
-    wide5 = wide + sum(1 for rid in c5 for ac in ACS if reg[rid].get(REG_COL[ac]) == "PENDING")
+    wide = narrow + sum(1 for rid in c14 for ac in ACS if brief_pending(reg, rid, ac))
+    wide5 = wide + sum(1 for rid in c5 for ac in ACS if brief_pending(reg, rid, ac))
     counts["brief_section_10_reproduced"] = {"narrow": narrow, "wide": wide, "wide_with_C5": wide5}
 
     # Receipt tokens: a token is issuable only if no cell referencing it is in conflict.
@@ -689,6 +725,8 @@ def render_md(data):
     w(f"Conditional and added rows with a first-record verdict: {c['conditional_and_added_rows_with_first_verdict']}. K14-only rows (no first verdict): {c['conditional_and_added_rows_k14_only']}.")
     w(f"Controls: {c['controls_subject']} in subject. First-record verdict fields present: {c['controls_first_verdict_present']} (controls carry a note, not a verdict). NOT_COMPARABLE: {c['controls_NOT_COMPARABLE']}. Not in the first record (F02): {c['controls_not_in_first_record']}.")
     w(f"Register PENDING cells in subject: {c['register_pending_cells_in_subject']}. AGREE: {c['cells_status'].get('AGREE', 0)}. DISAGREE: {c['cells_status'].get('DISAGREE', 0)}. K14 only (first record did not propose): {c['cells_status'].get('K14_ONLY', 0)}. Reconciled APPLIES (agreed): {c['cells_agree_APPLIES']}. Reconciled N/A, receipt not issued (agreed): {c['cells_agree_NA_receipt_not_issued']}. Reconciled PENDING: {c['cells_reconciled_PENDING']}.")
+    settled = sorted(f"{x['row_or_control']}/{x['criterion']}" for x in data["cells"] if x["register_current"] == "APPLIES")
+    w(f"Of these, settled APPLIES since the brief by a signed owner receipt ({OWNER_CELLS_RECEIPT}): {len(settled)}" + (f" ({', '.join(settled)})." if settled else "."))
     nr_in, nr_out = split_new_row_cells(data)
     w(f"Outside the PENDING universe (register already APPLIES): {c['cells_outside_pending_universe']} cells. Rows the K14 record created, K14 only: {c['cells_not_in_register_K14_only']} cells ({nr_in} now in the register, {nr_out} not in the register).")
     s10 = c["brief_section_10_reproduced"]

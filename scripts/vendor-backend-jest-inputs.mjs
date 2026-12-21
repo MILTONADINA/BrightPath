@@ -25,6 +25,9 @@ export const INPUTS = Object.freeze([
   'docs/security/inventories/production-mode-admission-census.json',
   'docs/security/inventories/production-mode-admission-census.md',
   'docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md',
+  'docs/product/PRODUCT_REQUIREMENT_REGISTER.csv',
+  'docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md',
+  'docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1_SUBSET_RECONCILIATION.json',
   'deploy/selfhost/practice/practice-root-core.cjs',
 ]);
 

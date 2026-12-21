@@ -193,7 +193,7 @@ ITEMS = {
     },
     "PROFILE-R2": {
         "title": "PROFILE-R2 owner-approval receipt (FIRST_SCHOOL_PORTAL_V1)",
-        "pins": {PROFILE_R2: "18b2cd6d7fdae01d489569398c2e15f3bd9eb8cf0796b892f70563e7b157c47e"},
+        "pins": {PROFILE_R2: "a1cbe497a7e2e9f16810dc1df1edd1f3ecea3857a874179f51cf3a545d006cd6"},
         "blocked": lambda: (profile_r2_stale((ROOT / PROFILE_R2).read_bytes())
                             + profile_r2_section8((ROOT / PROFILE_R2).read_bytes())),
         "modes": {
@@ -302,6 +302,10 @@ ITEMS.update({
         "ADR-007 Amendment 7: cohort-change route, boot policy v4, bound invitation step-up (activates nothing)",
         "docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md",
         "de7c131d02670690a1e9f3a8ff37f1a379afba3caa473d5c38984aa7cbe5ee82", "ADR-007 AMENDMENT 7"),
+    "OWNER-CELLS-1218": reviewed_draft_item(
+        "Three first-school register cells APPLIES (STRUCT-GLOBAL-AC-PENDING; activates nothing)",
+        "docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md",
+        "fa3dc34bb8e5c3fe847f74814a5f5e11e62a814cb189a0bf763ff1dd7d157abb", "OWNER CELLS 1218"),
 })
 
 

@@ -11,6 +11,7 @@ import { grantSchools } from '../auth/role-grants/school-capability-grants.helpe
 import { requestSchoolCapabilityGrants } from '../auth/role-grants/request-school-capability-grants.helper';
 import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
 import { assertRequirementAdmitted } from './identity-requirement-gate';
+import { assertRouteRequirementAdmitted } from './identity-route-admission.helper';
 import { Inject, Optional } from '@nestjs/common';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import {
@@ -25,14 +26,11 @@ import {
  * any session proof (FR-005, FR-025).
  */
 function gate(
-  _context: ExecutionContext,
+  context: ExecutionContext,
   release: ReleaseAdmissionSet,
 ): boolean {
-  assertRequirementAdmitted(
-    'BP-INVITATION-ISSUE-001',
-    release.admitted,
-    release.cellOverrides,
-  );
+  // INV-AUTHZ-190: the single runtime admission term, then the register cells.
+  assertRouteRequirementAdmitted('BP-INVITATION-ISSUE-001', release, context);
   return true;
 }
 

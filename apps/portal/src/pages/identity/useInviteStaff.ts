@@ -19,6 +19,10 @@ function inputsKey(values: InviteStaffValues): string {
   return [values.organizationId, values.contactEmail.toLowerCase(), values.ceilingRef].join("\u0000");
 }
 
+function requireOnline() {
+  if (!navigator.onLine) throw new Error("Network Error");
+}
+
 /** Never pass a displayed secret into React Query's mutation variables. */
 function invitationReference(issued: IdentityInvitationIssued): IdentityInvitationIssued {
   return {
@@ -43,6 +47,7 @@ export function useInviteStaff() {
     // the response. React Query receives no link-bearing result.
     gcTime: 0,
     mutationFn: async (values: InviteStaffValues) => {
+      requireOnline();
       const issued = await issueIdentityInvitation({
         intent_id: issueIntent.current(),
         organization_id: values.organizationId,
@@ -64,11 +69,13 @@ export function useInviteStaff() {
 
   const revoke = useMutation({
     ...IDENTITY_MUTATION_OPTIONS,
-    mutationFn: (issued: IdentityInvitationIssued) =>
-      revokeIdentityInvitation(issued.id, {
+    mutationFn: (issued: IdentityInvitationIssued) => {
+      requireOnline();
+      return revokeIdentityInvitation(issued.id, {
         intent_id: revokeIntent.current(),
         expected_version: issued.version,
-      }),
+      });
+    },
     onSuccess: (revoked) => {
       revokeIntent.rotate();
       setResult({ kind: "revoked", issued: revoked });
@@ -86,6 +93,7 @@ export function useInviteStaff() {
     ...IDENTITY_MUTATION_OPTIONS,
     gcTime: 0,
     mutationFn: async (issued: IdentityInvitationIssued) => {
+      requireOnline();
       const replacement = await reissueIdentityInvitation(issued.id, {
         intent_id: reissueIntent.current(),
         expected_version: issued.version,

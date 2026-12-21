@@ -30,7 +30,9 @@ import { releaseRefusal } from './testing/route-release-decision.spec-helper';
 
 jest.setTimeout(120_000);
 
-const ROOT = join(__dirname, '..', '..', '..');
+// Generated verbatim from the canonical sources; gate [84] checks freshness.
+// The canonical Jest runtime mounts backend/ only (INV-VERIFY-097).
+const ROOT = join(__dirname, '../../test/fixtures/canonical-mount');
 
 /** The first-school journey (HOSTED_RUNBOOK steps 13-14, first-school-smoke.mjs). */
 const JOURNEY = [

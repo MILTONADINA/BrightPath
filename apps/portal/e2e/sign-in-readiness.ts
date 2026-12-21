@@ -48,6 +48,21 @@ function keyNames(body: unknown): string {
   return [...names, ...nested].join(',');
 }
 
+/** A cancelled SPA read can deliver headers but never finish its body.
+ * Diagnostics may not keep an otherwise signed-in fixture in setup forever.
+ */
+export async function diagnosticBody(response: Pick<Response, 'json'>): Promise<unknown> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      response.json().catch(() => null),
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 5_000); }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Observe only auth endpoints. Bodies are reduced to status + key NAMES before logging. */
 export function observeSignIn(
   page: Page,
@@ -68,7 +83,7 @@ export function observeSignIn(
   const onResponse = (response: Response) => {
     const path = new URL(response.url()).pathname;
     if (
-      !/^\/api\/v1\/auth\/(web-session\/(login|status|mfa\/factors|mfa\/challenge)|roles)$/.test(
+      !/^\/api\/v1\/auth\/(web-session\/(login|status|mfa\/factors|mfa\/challenge)|roles|identity\/[^/]+\/reauth)$/.test(
         path
       )
     )
@@ -79,13 +94,20 @@ export function observeSignIn(
       status: response.status(),
       retryAfter: response.headers()['retry-after'] ?? null,
     });
-    const task = response
-      .json()
-      .catch((): null => null)
+    const task = diagnosticBody(response)
       .then((body: unknown) => {
+        const endpoint = path.replace(/\/identity\/[^/]+\/reauth$/, '/identity/:userId/reauth');
         console.warn(
-          `[sign-in-response] principal=${principal} endpoint=${path} status=${response.status()} keys=${keyNames(body)}`
+          `[sign-in-response] principal=${principal} endpoint=${endpoint} status=${response.status()} keys=${keyNames(body)}`
         );
+        if (path.endsWith('/reauth') && !response.ok()) {
+          // Only the public refusal projection, not the full envelope (which
+          // can contain identifiers); never log a successful ceremony body.
+          const error = body && typeof body === 'object' && 'error' in body ? body.error : null;
+          const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
+          const message = error && typeof error === 'object' && 'message' in error ? error.message : null;
+          console.warn(`[sign-in-reauth] principal=${principal} status=${response.status()} body=${body === null ? 'unavailable-after-5s-or-cancelled' : JSON.stringify({ code, message })}`);
+        }
       });
     pending.add(task);
     void task.finally(() => pending.delete(task));

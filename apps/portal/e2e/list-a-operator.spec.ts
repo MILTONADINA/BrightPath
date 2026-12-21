@@ -1,8 +1,9 @@
-import { test, expect } from './auth.fixture';
+import { test, expect, loginViaUI } from './auth.fixture';
 import { declareListAJourney, listAFixture } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import { completeStepUp, STEP_UP_JOURNEY_TIMEOUT_MS } from './list-a-step-up';
 import type { Page } from '@playwright/test';
+import { strandedOperatorGrants } from './operator-grant-fixture';
 
 /**
  * FIRST_SCHOOL_PORTAL_V1 list A journey of the platform operator: the
@@ -65,6 +66,34 @@ async function openPlatformGrants(page: Page) {
 declareListAJourney('platform operator grants', ['operator'], { E2E_PLATFORM_GRANTEE_ID: GRANTEE }, () =>
   test.describe.serial('list A platform operator grant journeys', () => {
     test.describe.configure({ timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
+    test.beforeAll(async ({ browser, baseURL }) => {
+      test.setTimeout(360_000);
+      // An earlier interrupted run may have issued but never revoked. Read
+      // only this dedicated local fixture, then remove through the SAME
+      // guarded UI/password/TOTP path, never by changing an authority row.
+      const stranded = strandedOperatorGrants(GRANTEE);
+      if (!stranded.length) return;
+      // Cleanup must have its OWN session: its purpose elevation must never
+      // carry into the issue journey's asserted fresh step-up/refusal proof.
+      const context = await browser.newContext({ baseURL });
+      try {
+        const page = await context.newPage();
+        await loginViaUI(page, 'operator');
+        for (const id of stranded) {
+          await openPlatformGrants(page);
+          const remove = page.getByRole('form', { name: 'Remove platform access' });
+          await remove.getByLabel('Platform grant ID').fill(id);
+          await remove.getByLabel('Removal reason (optional)').fill('E2E interrupted-run fixture cleanup');
+          await remove.getByRole('button', { name: 'Remove platform access' }).click();
+          await completeStepUp(page, 'operator', PLATFORM_PURPOSE);
+          await expect(page.getByRole('alert').filter({ hasText: `Platform access removed. Grant ${id} is REVOKED.` })).toBeVisible({ timeout: 15_000 });
+          expect(strandedOperatorGrants(GRANTEE), 'authorized cleanup reads back no live synthetic grant').toEqual([]);
+          console.log('[operator-fixture] stranded synthetic grant revoked through portal; live-grant read-back=0');
+        }
+      } finally {
+        await context.close();
+      }
+    });
     test('BP-GRANT-ISSUE-001 (operator scope): the operator grants platform access after a password + TOTP step-up; the server answers an ACTIVE grant', async ({
       operatorPage: page,
     }) => {

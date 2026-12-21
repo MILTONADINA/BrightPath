@@ -194,7 +194,7 @@ async function landingAfterThrottle(
   }
 }
 
-async function loginViaUI(page: Page, principal: AuthPrincipal) {
+export async function loginViaUI(page: Page, principal: AuthPrincipal) {
   const diagnostic = observeSignIn(page, principal);
   try {
     diagnostic.stage('form-loading');
@@ -440,7 +440,9 @@ async function authenticatedPage(
  * unspent TOTP window (totp.ts, up to one 30 s step) because the provider refuses a replayed code, so serial
  * journeys that sign the same principal in twice inside one window need sign-in time plus that wait.
  */
-const SIGN_IN_FIXTURE_TIMEOUT_MS = 75_000;
+// Two landing reads (30 s each), an unspent factor window (30 s), the
+// challenge round-trip and shell (30 s), plus three throttled-read waits.
+const SIGN_IN_FIXTURE_TIMEOUT_MS = 360_000;
 
 /**
  * A principal signed in on a page of its OWN browser context.

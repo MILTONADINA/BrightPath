@@ -7,7 +7,7 @@ import { statusBodyOf } from '../src/lib/web-session/bff-preprincipal-wire.fixtu
 import { portalBff } from './portal-client-bff.ts';
 import { requireBackendRefusalWithoutChange } from './role-boundary-evidence.ts';
 
-const refused = { status: 403, json: { error: { code: 'ACADEMIC.CAPABILITY.NOT_GRANTED' } } };
+const refused = { status: 403, json: { success: false, data: null, error: { code: 'ACADEMIC.CAPABILITY.NOT_GRANTED' } } };
 
 test('backend role evidence accepts only a real refusal with unchanged authoritative read-back', async () => {
   await requireBackendRefusalWithoutChange(async () => ({ version: 1 }), async () => refused);
@@ -104,6 +104,26 @@ test('actual portal client runs in Chromium with HttpOnly cookie and CSRF (local
     assert.deepEqual(calls, [{ method: 'POST', cookie: 'bp-unit-session=session-1', csrf: 'c'.repeat(43),
       intent: 'idem-boundary-1', authorization: undefined }]);
     assert.equal(await page.evaluate(() => document.cookie), '');
+    // Real exception-filter envelopes MUST survive the client's error path.
+    // In particular success:false/data:null may not become a null body.
+    for (const { status, code } of [
+      { status: 403, code: 'AUTH.ELEVATION.REQUIRED' },
+      { status: 429, code: 'TOO_MANY_REQUESTS' },
+      { status: 401, code: 'AUTH.SESSION.REQUIRED' },
+    ]) {
+      assert.equal(typeof status, 'number');
+      const json = { success: false, data: null, error: { code } };
+      await page.route('**/api/v1/boundary-envelope-fixture', (route) => route.fulfill({
+        status, contentType: 'application/json', body: JSON.stringify(json),
+      }));
+      // The refresh on a 401 is itself refused; no different session is minted.
+      await page.route('**/api/v1/auth/web-session/refresh', (route) => route.fulfill({
+        status: 401, contentType: 'application/json', body: JSON.stringify(json),
+      }));
+      const answer = await portalBff(page, { method: 'GET', path: '/boundary-envelope-fixture' });
+      assert.equal(answer.status, status);
+      assert.deepEqual(answer.json, json);
+    }
   } finally {
     await browser?.close();
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

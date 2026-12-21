@@ -80,7 +80,7 @@ describe('sign-in landing recovery evidence', () => {
     evidence.issued(post);
     evidence.record(post, login(204));
     evidence.issued(read);
-    evidence.record(read, get(STATUS, 429, '60'));
+    evidence.record(read, get(STATUS, 429, '61'));
     assert.equal(recoveryWait(evidence.blocking(), 0).retry, false);
   });
   it('beginAttempt drops earlier reads and in-flight older requests but keeps the login verdict', () => {

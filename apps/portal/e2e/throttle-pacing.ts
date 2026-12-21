@@ -9,7 +9,9 @@
  * get around a throttle and it never raises a limit.
  */
 const MIN_PAUSE_MS = 1_500;
-const MAX_PAUSE_MS = 15_000;
+// The long tier is a full minute. A valid 28–60 s Retry-After is a wait,
+// not a reason to abandon the current session and sign in again.
+const MAX_PAUSE_MS = 60_000;
 const STEP_MS = 1_000;
 
 export type ThrottleWait =

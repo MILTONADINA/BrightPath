@@ -169,6 +169,26 @@ function fixture() {
   }
   const register = readFileSync(join(repo, REGISTER), 'utf8').split('\n');
   if (registerHunk(PATCH).added.every((line) => register.includes(line))) {
+    // Backend Prettier wrapped three expressions after the owner bound the packet.
+    // Normalize only these fixture copies to the packet's reviewed postimage;
+    // never rewrite the packet or the signed receipt to accommodate formatting.
+    const wrapped = [
+      ['backend/src/identity/identity-FR-005-FR-008.spec.ts',
+        "    const accept =\n      IDENTITY_REQUIREMENT_APPLICABILITY['BP-INVITATION-ACCEPT-001'];",
+        "    const accept = IDENTITY_REQUIREMENT_APPLICABILITY['BP-INVITATION-ACCEPT-001'];"],
+      ['backend/src/locale-policy/locale-policy-operations.catalogue.ts',
+        'const OWNER_SETTLED_ALL_APPLIES = cells([\n  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,\n]);',
+        'const OWNER_SETTLED_ALL_APPLIES = cells([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);'],
+      ['backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts',
+        '      expect({\n        op,\n        enabled: enabled.includes(op),\n        refused: op in actual,\n      }).toEqual({',
+        '      expect({ op, enabled: enabled.includes(op), refused: op in actual }).toEqual({'],
+    ];
+    for (const [file, formatted, reviewed] of wrapped) {
+      const path = join(repo, file);
+      const text = readFileSync(path, 'utf8');
+      assert.equal(text.includes(formatted) || text.includes(reviewed), true, `${file}: known packet postimage`);
+      writeFileSync(path, text.replace(formatted, reviewed));
+    }
     git('apply', '-R', `${PACKET}/cells.patch`);
   }
   const receipt = readFileSync(join(repo, RECEIPT), 'utf8');

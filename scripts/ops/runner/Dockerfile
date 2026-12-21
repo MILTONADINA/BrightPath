@@ -20,7 +20,7 @@
 #   playwright 1.64.0    Chromium OS dependencies installed as root at build time, not in jobs
 #   job-started hook     /opt/bp/job-started.sh refuses a job before its first step when the system
 #                        node/npm differ from the pin or gitleaks/tsc are missing
-#   openjdk-21-jre-headless  java for OpenAPI Generator 7.20.0 (Local gates [27]); no gate pins a
+#   openjdk-21-jdk-headless  JDK for OpenAPI Generator 7.20.0 (Local gates [27]); no gate pins a
 #                        Java version, the build asserts major 21
 #   luajit               the Envoy query-apikey filter test (Local gates [71]); Envoy runs LuaJIT
 #   trivy 0.77.0         the container and IaC scan (Local gates [81]); release tarball, SHA-256 checked
@@ -47,7 +47,7 @@ RUN apt-get update \
         git \
         jq \
         luajit \
-        openjdk-21-jre-headless \
+        openjdk-21-jdk-headless \
         openssh-client \
         procps \
         python3 \
@@ -119,7 +119,8 @@ RUN for t in diff docker gitleaks getconf git java luajit node npm npx perl pyth
     done \
     && PATH=/usr/bin:/bin:/usr/sbin:/sbin command -v openssl >/dev/null \
     && docker compose version >/dev/null \
-    && java -version 2>&1 | grep -q '^openjdk version "21\.'
+    && java -version 2>&1 | grep -q '^openjdk version "21\.' \
+    && javac -version 2>&1 | grep -q '^javac 21\.'
 
 COPY job-started.sh /opt/bp/job-started.sh
 RUN chmod 0755 /opt/bp/job-started.sh

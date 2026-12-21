@@ -95,6 +95,12 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/semgrep-venv"
           "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep
           echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
+      # Receipts bind HEAD and tracked state, so an ephemeral checkout cannot
+      # reuse a developer's receipt or an artifact from another checkout.
+      - name: Produce canonical backend receipt for this checkout (gate [28])
+        run: |
+          nice -n 10 node scripts/canonical-backend-verification.mjs run
+          node scripts/canonical-backend-verification.mjs check
       - name: Run the gate script
         env:
           SEMGREP_REQUIRED: '1'

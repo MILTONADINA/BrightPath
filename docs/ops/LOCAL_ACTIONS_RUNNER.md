@@ -17,9 +17,9 @@ Dockerfile adds, by exact apt package name: `ruby`, `python3`, `python3-pip`,
 `python3-venv`, `jq`, `shellcheck`, `unzip`, `zip`, `xz-utils`,
 `build-essential`, `curl`, `git`, `ripgrep`, `rsync`, `openssh-client`, `wget`,
 `ca-certificates`, `procps` and `uuid-runtime` (the last two are used by the
-supervisor spec, which runs in-job), `openjdk-21-jre-headless` (`java` for
+supervisor spec, which runs in-job), `openjdk-21-jdk-headless` (`java` for
 OpenAPI Generator 7.20.0 in Local gates [27]; no gate pins a Java version, the
-build asserts major 21) and `luajit` (the Envoy query-apikey filter test in
+build asserts both Java and javac major 21) and `luajit` (the Envoy query-apikey filter test in
 Local gates [71]). The apt lists are deleted in the same layer.
 
 The image also installs `trivy` 0.77.0, the exact pin in
@@ -84,6 +84,77 @@ move every workflow pin, the image tag with its `@sha256:` digest, the build che
 hook together; the Dockerfile hash then changes the image tag and `start` rebuilds.
 
 ## Prerequisites
+
+### Gate prerequisites on ephemeral checkouts
+
+The Local gates workflow runs `nice -n 10 node
+scripts/canonical-backend-verification.mjs run`, then `node
+scripts/canonical-backend-verification.mjs check`, after dependency/tool setup
+and before `scripts/ci-local-gates.sh`. This produces the receipt in the exact
+checkout where gate [28] consumes it. A receipt copied from another HEAD or
+tracked state is not reusable. The canonical runner retains its environment
+isolation, coverage floors and two Jest workers; this is not a replacement
+receipt or a weaker suite. It is the cheapest existing correct producer, not
+a second implementation of backend verification.
+
+Workflow guards installs Semgrep 1.172.0 into its job-local venv and exports
+that bin directory before the proof step: the custody store proofs spawn it
+as well as the later ratchet regression.
+
+To rebuild just the image without restarting shared slots or registering a
+runner, from this checkout on the Mac:
+
+    python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600
+    export DOCKER_HOST="unix://${HOME}/.colima/bp-ci/docker.sock"
+    image_hash=$(git hash-object scripts/ops/runner/Dockerfile)
+    nice -n 10 docker build -t "bp-actions-runner:${image_hash:0:10}" scripts/ops/runner
+
+The CTO must push `feature/runner-toolchain-1220`, integrate it through the
+normal PR to dev, and update/retrigger affected PR branches so they contain
+these workflow and backend configuration changes. Retrigger Code Quality
+Gates / Local gates, Workflow Guard Tests / workflow-guards and the backend
+Vercel preview on those updated SHAs. Existing runner containers are not
+changed by an image build: the CTO owns slot cutover/canary via the supervisor
+runbook; this worker must not stop shared jobs or register runners.
+
+### O10 pre-launch daily schedules on Hobby
+
+The authorized backend drain schedule is `0 0 * * *` (UTC). This changes the
+invocation cadence, not a job timestamp, lease, retry count or retention
+calculation. `JobDrainService.countRemaining` selects pending rows with
+`run_after <= now`; claims use the existing durable lease mechanism and the
+same work/time budgets. Pending work remains pending, and the next invocation
+can claim due work; daily scheduling does not mean all backlog fits a single
+invocation. Provisioning reconciliation/cleanup and bulk imports share this
+endpoint, so they also lose minute-level wakeups. This is pre-launch cadence,
+not evidence of production queue-latency or revocation SLO compliance. The
+controller's existing next-minute comment does not describe this deployment.
+
+The runner-toolchain continuation authorizes the remaining nine schedules to
+be daily under O10 (no hosted paid tier before launch readiness). Each keeps
+its first UTC minute-of-hour and runs in hour 0: event-feed-retention at 00:15,
+comm-evidence-expiry at 00:20, and payment-cleanup, subscription-lifecycle,
+comm-outbox, principal-exit-fence, cohort-export-generate, audit-integrity and
+tertiary-notice-dispatch at 00:00. The already-daily drain is unchanged.
+This preserves each schedule's earliest daily occurrence rather than adding
+another delay. It does not change service logic, leases, expiry or budgets.
+
+Payment cleanup and subscription transitions now wake daily; retention and
+evidence-expiry sweeps also run daily. Communication outbox retries, principal
+exit fencing, cohort export generation and tertiary notice dispatch lose their
+minute-level wakeups; integrity sweeps lose their quarter-hour cadence. Work
+may wait until the next day and a bounded invocation may leave backlog. These
+are pre-launch cost constraints, not proof of financial, security, delivery or
+revocation timing compliance. A real Vercel preview must pass before claiming
+preview deployment is unblocked.
+
+The CTO must canary and then cut over every Linux `bp-local-<slot>` supervisor
+to `bp-actions-runner:3fe5378015`, after its current job finishes, using the
+supervisor procedure below. Do not cut over native `macos-local` runners to a
+Linux image. Push both runner-toolchain commits on
+`feature/runner-toolchain-1220`, integrate via its PR to dev, update affected
+PR heads and retrigger Local gates, workflow-guards and the backend Vercel
+preview. Building the image does not replace any running slot.
 
 The supervisor needs, on the Mac that hosts the runners:
 

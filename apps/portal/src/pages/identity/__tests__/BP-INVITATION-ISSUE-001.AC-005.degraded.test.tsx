@@ -85,7 +85,6 @@ describe("INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-INVITATION-ISSUE-001: school invitat
 
   it("[INV-AUTHZ-321 BP-GLOBAL-AC-005] offline, a send is shown as offline and nothing is queued or replayed when the device returns", async () => {
     setOnline(false);
-    post.mockRejectedValueOnce(lost());
     const { result } = setup();
     act(() => result.current.submit(VALUES));
     await waitFor(() => expect(result.current.result).toMatchObject({ kind: "failed", outcome: { kind: "offline" } }));
@@ -94,7 +93,45 @@ describe("INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-INVITATION-ISSUE-001: school invitat
       window.dispatchEvent(new Event("online"));
     });
     await new Promise((r) => setTimeout(r, 50));
-    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it.each(["issue", "revoke", "reissue"])("[INV-AUTHZ-321] online to offline: %s refuses before transport and reconnect never replays", async (action) => {
+    post.mockResolvedValueOnce({ data: ISSUED });
+    const { result } = setup();
+    act(() => result.current.submit(VALUES));
+    await waitFor(() => expect(result.current.result?.kind).toBe("issued"));
+    post.mockClear();
+    setOnline(false);
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+      if (action === "issue") result.current.submit(VALUES);
+      else if (action === "revoke") result.current.revoke(ISSUED);
+      else result.current.reissue(ISSUED);
+    });
+    await waitFor(() => expect(result.current.result).toMatchObject({ kind: "failed", action, outcome: { kind: "offline" } }));
+    expect(post).not.toHaveBeenCalled();
+    setOnline(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it.each(["issue", "revoke", "reissue"])("[INV-AUTHZ-321] %s checks current connectivity at mutation execution, even before an offline event", async (action) => {
+    const { result } = setup();
+    act(() => {
+      if (action === "issue") result.current.submit(VALUES);
+      else if (action === "revoke") result.current.revoke(ISSUED);
+      else result.current.reissue(ISSUED);
+      // The online render/caller is stale by the time the mutation executes.
+      setOnline(false);
+    });
+    await waitFor(() => expect(result.current.result).toMatchObject({ kind: "failed", action, outcome: { kind: "offline" } }));
+    expect(post).not.toHaveBeenCalled();
+    setOnline(true);
+    act(() => window.dispatchEvent(new Event("online")));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(post).not.toHaveBeenCalled();
   });
 
   it("[INV-AUTHZ-321 BP-GLOBAL-AC-005] a lost revoke answer is indeterminate and the user retry reuses the revoke intent", async () => {

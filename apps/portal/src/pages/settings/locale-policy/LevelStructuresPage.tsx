@@ -142,7 +142,7 @@ export default function LevelStructuresPage() {
           configure your school by default.
         </Alert>
       )}
-      {inForce.data?.on_date && (
+      {online && inForce.data?.on_date && (
         <Typography variant="body2" role="status" sx={{ mb: 2 }}>
           {inForce.data.version
             ? `In force on ${inForce.data.on_date} (school date): version ${inForce.data.version.version_no}.`
@@ -152,7 +152,7 @@ export default function LevelStructuresPage() {
       {structures.isLoading && <LoadingState label="Loading level structure versions" />}
       {structures.isError && <FailureState error={structures.error} />}
       {structures.isSuccess && rows.length === 0 && <EmptyState>No levels yet.</EmptyState>}
-      {rows.length > 0 && (
+      {online && rows.length > 0 && (
         <Stack component="ol" aria-label="Level structure versions" spacing={2} sx={{ pl: 0, listStyle: 'none' }}>
           {rows.map((s) => (
             <Box component="li" key={s.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>

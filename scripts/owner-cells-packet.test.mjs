@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -294,5 +294,49 @@ test('a valid owner-signed ACCEPT for these exact bytes passes the gate and the 
   const apply = spawnSync('bash', [join(f.repo, APPLY)], { cwd: f.repo, env, encoding: 'utf8' });
   assert.match(apply.stdout, /OWNER ACCEPT VERIFIED: /);
   assert.match(apply.stdout, /STOP: commit 1033ef052 is missing/);
+  assert.equal(f.git('status', '--porcelain=v1', '--untracked-files=all'), '');
+});
+
+test('late failure after the local apply commit restores HEAD, tracked bytes and untracked files', () => {
+  const f = fixture();
+  f.accept(f.owner);
+  const head = f.git('rev-parse', 'HEAD');
+  const tree = f.git('rev-parse', 'HEAD^{tree}');
+  const bin = join(dirname(f.repo), 'bin');
+  mkdirSync(bin);
+  const executable = (name, body) => {
+    const path = join(bin, name);
+    writeFileSync(path, `#!/bin/sh\n${body}\n`);
+    chmodSync(path, 0o755);
+  };
+  const realGit = execFileSync('which', ['git'], { encoding: 'utf8' }).trim();
+  const realPython = execFileSync('which', ['python3'], { encoding: 'utf8' }).trim();
+  // Orchestration proof: real signature gate, patch, commit, reset and clean.
+  // Unrelated ledger/reconciliation producers are controlled doubles, not
+  // evidence of their conformance. The packet script itself is unmodified.
+  executable('git', `if [ "$1" = cat-file ] && [ "$3" = '1033ef052^{commit}' ]; then exit 0; fi\nexec "${realGit}" "$@"`);
+  executable('python3', `case "$*" in
+    *owner-cells-accept.py*) exec "${realPython}" "$@" ;;
+    *refresh-register-pin.py*) printf 'fixture ledger refreshed\\n' > rollback-ledger.txt ;;
+    -c*) printf '%s\\n' f05ee70054ba448629ccd60081eba7cbff2cdc72b5d7c0fb68b61963d1f1e657 ;;
+    *) exit 0 ;;
+  esac`);
+  executable('node', `"${realGit}" rev-parse HEAD > "${join(bin, 'late-head')}"
+    "${realGit}" show HEAD:rollback-ledger.txt > "${join(bin, 'committed-ledger')}"
+    printf 'late untracked output\\n' > rollback-untracked.txt
+    echo 'INJECTED LATE FAILURE: receipt tests after local commit'
+    exit 23`);
+  const run = spawnSync('bash', [join(f.repo, APPLY)], {
+    cwd: f.repo, env: { ...env, PATH: `${bin}:${env.PATH}` }, encoding: 'utf8',
+  });
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stdout, /OWNER ACCEPT VERIFIED:/);
+  assert.match(run.stdout, /local commit .*any later STOP resets/);
+  assert.match(run.stdout, /INJECTED LATE FAILURE: receipt tests after local commit/);
+  assert.match(run.stdout, /exited 23.*the tree is restored/);
+  assert.notEqual(readFileSync(join(bin, 'late-head'), 'utf8').trim(), head);
+  assert.equal(readFileSync(join(bin, 'committed-ledger'), 'utf8'), 'fixture ledger refreshed\n');
+  assert.equal(f.git('rev-parse', 'HEAD'), head);
+  assert.equal(f.git('rev-parse', 'HEAD^{tree}'), tree);
   assert.equal(f.git('status', '--porcelain=v1', '--untracked-files=all'), '');
 });

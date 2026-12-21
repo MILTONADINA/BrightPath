@@ -99,6 +99,9 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001: degraded states,
     reads();
   });
   afterEach(() => {
+    // Restore React Query's global online manager even if a transition assertion fails.
+    setOnline(true);
+    act(() => window.dispatchEvent(new Event('online')));
     // Nothing of the form, the intent or the answer is kept in browser storage.
     expect(setItem).not.toHaveBeenCalled();
     expect(localStorage.length + sessionStorage.length).toBe(0);
@@ -174,6 +177,27 @@ describe('INV-AUTHZ-321 BP-GLOBAL-AC-005 BP-ACADEMIC-LEVEL-001: degraded states,
     expect(screen.getByText(OFFLINE_NOTICE)).toBeInTheDocument();
     expect(mockGet).not.toHaveBeenCalled();
     expect(screen.queryByText(/In force on|No level structure version is in force/)).not.toBeInTheDocument();
+  });
+
+  it.each([null, CREATED])('[INV-AUTHZ-321] loaded in-force answer %j is hidden offline, including timeline status, then refreshed on reconnect', async (version) => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/settings/locale-policy') return Promise.resolve(envelope(VIEW));
+      if (url === '/academic/level-structures/in-force') return Promise.resolve(envelope({ on_date: '2026-12-18', version }));
+      return Promise.resolve(envelope({ data: version ? [version] : [], meta: { nextCursor: null, complete: true } }));
+    });
+    renderScreen();
+    expect(await screen.findByText(/In force on|No level structure version is in force/)).toBeInTheDocument();
+    if (version) expect(screen.getByText('Version 1 — In force')).toBeInTheDocument();
+    setOnline(false);
+    act(() => window.dispatchEvent(new Event('offline')));
+    expect(screen.getByText(OFFLINE_NOTICE)).toBeInTheDocument();
+    expect(screen.queryByText(/In force on|No level structure version is in force|Version 1 — In force/)).not.toBeInTheDocument();
+    const readsBeforeReconnect = mockGet.mock.calls.length;
+    setOnline(true);
+    act(() => window.dispatchEvent(new Event('online')));
+    expect(await screen.findByText(/In force on|No level structure version is in force/)).toBeInTheDocument();
+    await waitFor(() => expect(mockGet.mock.calls.length).toBeGreaterThan(readsBeforeReconnect));
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it.each([

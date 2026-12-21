@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
@@ -89,6 +90,31 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 50 and 51 (views) against the product 
         '> **Status: DRAFT, unapproved.**',
       ),
     ).toBe(true);
+  });
+
+  it('PROFILE-R2 status and current section 5 pins bind the reviewed draft bytes', () => {
+    const receipt = docsProduct(
+      'receipts',
+      'PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md',
+    );
+    for (const path of [
+      'PRODUCT_SPEC.md',
+      'release-profiles/FIRST_SCHOOL_PORTAL_V1.md',
+    ]) {
+      const digest = createHash('sha256')
+        .update(docsProduct(path))
+        .digest('hex');
+      expect(receipt).toContain(
+        `\`<set>:docs/product/${path}\` | \`${digest}\``,
+      );
+    }
+    const signer = readFileSync(
+      join(__dirname, '..', '..', '..', 'scripts', 'sign-owner-receipt.py'),
+      'utf8',
+    );
+    const receiptDigest = createHash('sha256').update(receipt).digest('hex');
+    expect(signer).toContain(`"pins": {PROFILE_R2: "${receiptDigest}"}`);
+    expect(receipt).toContain('Status: DRAFT — NOT SIGNED');
   });
 
   it.each(ONBOARD_ROWS)(

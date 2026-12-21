@@ -127,7 +127,8 @@ check_tools() {
       printf 'const n: number = 1;\nconsole.log(n);\n' > "$probe/probe.ts"
       [ "$(node "$probe/probe.ts" 2>/dev/null)" = "1" ] \
         || need "node $(node --version) cannot run .ts files directly — node --test on .ts in [9], [19], [19b], [32]"
-      rm -rf "$probe"
+      rm -f "$probe/probe.ts"
+      rmdir "$probe"
     fi
     node -e "process.exit(typeof require('node:path').matchesGlob === 'function' ? 0 : 1)" 2>/dev/null \
       || need "node $(node --version) has no path.matchesGlob — [71] self-host env passthrough test"
@@ -280,7 +281,8 @@ selftest() {
   done
   out=$(PATH="$tools" "$tools/bash" "$self" 2>&1)
   status=$?
-  rm -rf "$tools"
+  for t in bash env awk tr head cut grep mktemp rm cat; do rm -f "$tools/$t"; done
+  rmdir "$tools"
   if [ "$status" -eq 0 ]; then
     echo "FAIL: preflight selftest: an empty tool PATH was accepted"
     printf '%s\n' "$out"

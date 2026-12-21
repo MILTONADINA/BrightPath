@@ -241,7 +241,10 @@ EXPECTED_REQUIRED_JOB_DIGESTS = {
     # [73] and [98]; the PR-base fetch skips when the base is already present
     # and never passes --depth (which re-shallowed the full clone). No routing,
     # triggers, gate command, test floors or failure propagation changed.
-    "Local gates (mirror of scripts/ci-local-gates.sh)": "a608e90a80af2264800a8f7b3a1c4836ee773716edd3505ab208899ad5442747",
+    # INV-VERIFY-050 / INV-VERIFY-062: 2f46c47ba5 adds the canonical run/check
+    # producer before the unchanged Local gates command. Receipt custody,
+    # coverage floors, routing, triggers and failure propagation are retained.
+    "Local gates (mirror of scripts/ci-local-gates.sh)": "750dd2dd19d35ac6286bf7ef7376741340a53f90f079ee0fed8f71ace1355d43",
     # Re-pinned 2026-11-06 after review of 65099b164, ad4121a18, 551fd54ac and
     # cb02fe3ec (INV-VERIFY-079): adds the fail-closed summary proof step and
     # parses the Deno counts with awk; the exit, ignored>0 and floor checks are unchanged.

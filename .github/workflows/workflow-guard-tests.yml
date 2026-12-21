@@ -136,6 +136,13 @@ jobs:
         working-directory: backend
         run: npm ci --workspaces=false --include-workspace-root=false --ignore-scripts --no-audit --no-fund
 
+      # The custody proofs spawn semgrep too, not just the ratchet regression.
+      - name: Install semgrep before custody and ratchet proofs
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.172.0
+          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
+
       - name: Deploy and smoke workflow contracts
         run: python3 scripts/test-deploy-smoke-workflows.py
 
@@ -207,19 +214,11 @@ jobs:
           run_proof scripts/check-migration-review.system-email.test.mjs 5
           run_proof scripts/egress-census.test.mjs 6
           run_proof scripts/ci/setup-flutter.test.mjs 9
+          run_proof scripts/ci/runner-toolchain-readiness.test.mjs 3
           run_proof scripts/security-inventories.test.mjs 21
           run_proof scripts/workflow-guards-dependency-scope.test.mjs 3
           exit "$status"
 
-      - name: Install semgrep for the ratchet regression tests
-        # INV-SEC-077 follow-up: once backend deps installed, this job reached the
-        # semgrep regression for the first time and failed with "semgrep not installed
-        # under CI". Same version as the security.yml sast-semgrep image; a venv because
-        # the self-hosted runner image ships no pipx.
-        run: |
-          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
-          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.172.0
-          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
       - name: Semgrep ratchet regression tests
         run: |
           semgrep --version

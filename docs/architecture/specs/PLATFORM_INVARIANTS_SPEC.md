@@ -15280,6 +15280,11 @@ the preflight, so a new preflight tool without an image or job update fails; a j
 time, which `scripts/ci/setup-flutter.test.mjs` proves fails closed on another bundled Dart; the
 same gate asserts the job's `fetch-depth: 0` checkout and the absence of any depth-limited fetch,
 and the job's reviewed digest in `scripts/test-verification-workflow-guards.py` pins the checkout).
+Checkout-local producers MUST precede gate consumers: Local gates MUST run and
+check canonical backend verification before consuming its receipt, and Workflow
+guards MUST install and export pinned Semgrep before custody proofs spawn it.
+The O10 pre-launch Vercel Hobby configuration MUST schedule every declared
+backend cron at most once daily, retaining the authorized midnight drain.
 No tracked script, hook or embedded snippet may read standard input through an encoded
 `readFileSync` (`readFileSync(0, 'utf8')`, `process.stdin.fd` or `/dev/stdin` with an
 encoding argument); it MUST read a Buffer and decode afterwards. The encoded form takes
@@ -15471,7 +15476,7 @@ moved every scan to pushes on `main` and slowed Dependabot to a monthly,
 two-PR cadence so scheduled and per-PR scan runs stop consuming the limited
 Actions budget while production-bound code is still scanned.
 
-**Enforced by:** `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/ci/runner-image-gate-tools.test.mjs` (runner image and Local gates job provide every preflight-demanded gate tool at its pinned version, gate `[65]`); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `scripts/privileged-runner-rule.mjs` with `scripts/privileged-runner-rule.test.mjs` (runner placement and local-runner routing: run by `run_proof` in workflow-guard-tests and by gate `[65]` of `scripts/ci-local-gates.sh`); `scripts/check-governance-bootstrap-source.mjs` with `scripts/check-governance-bootstrap-source.test.mjs` (applies the rule to every workflow; the test runs in CI through `run_proof` in `.github/workflows/workflow-guard-tests.yml` and through `scripts/run-governance-bootstrap-proof.mjs` in `.github/workflows/gate-integrity.yml`, and locally only at gate `[65]`); `.github/workflows/branch-protection-check.yml` and the
+**Enforced by:** `scripts/ci/runner-toolchain-readiness.test.mjs` (checkout-local producer ordering, runner JDK and O10 daily cron configuration, workflow-guard-tests); `scripts/workflow-concurrency-policy.test.mjs` (runner concurrency, workflow-guard-tests); `scripts/workflow-node-pin.test.mjs` (exact setup-node versions, workflow-guard-tests); `scripts/ci/runner-image-gate-tools.test.mjs` (runner image and Local gates job provide every preflight-demanded gate tool at its pinned version, gate `[65]`); `scripts/stdin-read-encoding.test.mjs` (Buffer-only stdin reads, workflow-guard-tests); `scripts/privileged-runner-rule.mjs` with `scripts/privileged-runner-rule.test.mjs` (runner placement and local-runner routing: run by `run_proof` in workflow-guard-tests and by gate `[65]` of `scripts/ci-local-gates.sh`); `scripts/check-governance-bootstrap-source.mjs` with `scripts/check-governance-bootstrap-source.test.mjs` (applies the rule to every workflow; the test runs in CI through `run_proof` in `.github/workflows/workflow-guard-tests.yml` and through `scripts/run-governance-bootstrap-proof.mjs` in `.github/workflows/gate-integrity.yml`, and locally only at gate `[65]`); `.github/workflows/branch-protection-check.yml` and the
 executable missing-ref, bypass, source-binding, approval, API-failure,
 exact-schema, effective-ruleset inventory, repository/fork/workflow policy,
 ancestry/reconciliation, real-YAML reachability, display-name uniqueness, and

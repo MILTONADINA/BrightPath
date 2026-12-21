@@ -43,4 +43,65 @@ describe('JssAssessmentsService caller tenant (INV-TENANCY-001)', () => {
     );
     expect(prisma.jss_practical_assessments.findMany).not.toHaveBeenCalled();
   });
+
+  it.each<[string, (service: JssAssessmentsService) => Promise<unknown>]>([
+    ['findAllAssessments', (service) => service.findAllAssessments('user-x')],
+    [
+      'createAssessment',
+      (service) =>
+        service.createAssessment('user-x', {
+          name: 'Practical',
+          subject: 'Science',
+        }),
+    ],
+    ['getScores', (service) => service.getScores('user-x')],
+    [
+      'recordScore',
+      (service) =>
+        service.recordScore('user-x', {
+          assessment_id: '00000000-0000-4000-8000-000000000001',
+          student_id: '00000000-0000-4000-8000-000000000002',
+          score: 10,
+        }),
+    ],
+    [
+      'findAllCareerActivities',
+      (service) => service.findAllCareerActivities('user-x'),
+    ],
+    [
+      'createCareerActivity',
+      (service) =>
+        service.createCareerActivity('user-x', {
+          name: 'Career visit',
+          activity_date: '2026-12-20',
+        }),
+    ],
+    ['getCareerInterests', (service) => service.getCareerInterests('user-x')],
+    [
+      'recordCareerInterest',
+      (service) =>
+        service.recordCareerInterest('user-x', { interest: 'Engineering' }),
+    ],
+  ])(
+    '%s preserves the extracted missing-tenant refusal',
+    async (_name, action) => {
+      for (const profile of [null, { tenant_id: null }]) {
+        const { prisma, service } = harness(profile);
+        const attempt = action(service);
+        await expect(attempt).rejects.toBeInstanceOf(ForbiddenException);
+        await expect(attempt).rejects.toThrow('Tenant not found');
+        expect(prisma.profiles.findUnique).toHaveBeenCalledTimes(1);
+        expect(prisma.profiles.findUnique).toHaveBeenCalledWith({
+          where: { id: 'user-x' },
+          select: { tenant_id: true },
+        });
+        expect(
+          prisma.jss_practical_assessments.findMany,
+        ).not.toHaveBeenCalled();
+        expect(
+          prisma.career_exploration_activities.findMany,
+        ).not.toHaveBeenCalled();
+      }
+    },
+  );
 });

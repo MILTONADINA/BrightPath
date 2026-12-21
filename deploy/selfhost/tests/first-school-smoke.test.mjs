@@ -41,6 +41,7 @@ async function fixture(
     mismatch = false,
     variant = id(5),
     principalTenant = id(1),
+    policyReadback = {},
     gapCatalogue,
   } = {}
 ) {
@@ -140,6 +141,7 @@ async function fixture(
             sessions: [{ id: 'smoke' }],
             correction_window_days: 0,
           },
+          ...policyReadback,
         };
       } else if (req.url.endsWith('/publish')) {
         assert.equal(req.url, `/api/v1/attendance/policies/${id(7)}/publish`);
@@ -456,6 +458,25 @@ test('read-back mismatch stops before later mutations', async (t) => {
     'STEP14 verdict FAIL at=level-readback',
   ]);
   assert.deepEqual(f.errors, []);
+});
+
+test('policy readback replaces the removed GAP only with the same published policy and configuration', async (t) => {
+  assert.equal(STEP14_GAPS['attendance-policy-readback'], undefined);
+  assert.equal(STEP14_GAPS['attendance-readback'].reason, 'roster-read-requires-configured-session');
+  for (const policyReadback of [
+    { id: id(99) },
+    { status: 'draft' },
+    { configuration: { ...configuration, statuses: ['ABSENT'] } },
+  ]) {
+    const f = await fixture(t, { policyReadback, gapCatalogue: excludedCatalogue });
+    await assert.rejects(f.run(), { message: 'SMOKE_STOP' });
+    assert.deepEqual(f.errors, []);
+    assert.deepEqual(f.lines.slice(-2), [
+      'STEP14 attendance-policy-readback REFUSED status=200 code=RESPONSE_MISMATCH',
+      'STEP14 verdict FAIL at=attendance-policy-readback',
+    ]);
+    assert.equal(f.requests.at(-1).path, '/api/v1/attendance/policies/current');
+  }
 });
 
 test('CLI exits nonzero at uncatalogued MFA enrol, without printing credentials', async (t) => {

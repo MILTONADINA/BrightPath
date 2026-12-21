@@ -12,9 +12,17 @@
  * which the signed boot policy pins; it needs a new owner receipt, so the
  * debt entries stay until the owner re-signs.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
-import { TCB_MODULES } from './production-boot-probe.helper';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, extname, join, relative, resolve } from 'node:path';
+import { mkdtempSync } from '../../test/temp-root';
+import { measureModules, TCB_MODULES } from './production-boot-probe.helper';
 
 type Status = 'OUTSIDE' | 'UNMEASURED_TCB_CODE';
 interface Allowed {
@@ -127,16 +135,13 @@ export const ALLOWED_UNMEASURED: Readonly<Record<string, Allowed>> = {
     status: 'UNMEASURED_TCB_CODE',
     reason: `Holds RELEASE_AUTHORITY_TCB, the component list itself. ${OWNER_RECEIPT}`,
   },
-  '../auth/account-access-status': {
-    status: 'UNMEASURED_TCB_CODE',
-    reason: `The single disabled-status list every guard, strategy and passkey path reads (INV-AUTHZ-195); the measured snapshot modules value-import it. Listing it in TCB_MODULES moves the pinned digest. ${OWNER_RECEIPT}`,
-  },
 };
 
-/** Ratchet: may only go down. 13 = 12 + account-access-status (batch 81 wave 3, INV-AUTHZ-195): the
- * measured snapshot modules value-import the single disabled-status list; measuring it moves the pinned
- * digest and waits for an owner receipt, so the debt grows by one until then. */
-export const UNMEASURED_CEILING = 13;
+/** Ratchet: may only go down. INV-AUTHZ-195 has no receipt authorizing new debt:
+ * account-access-status and its import closure (a leaf) are measured in
+ * FENCE_READER_OPERATION_GATE. A changed digest still requires owner admission;
+ * this test does not authorize installation or re-sign any policy. */
+export const UNMEASURED_CEILING = 12;
 
 const DIR = __dirname;
 const measured = new Set(Object.values(TCB_MODULES).flat());
@@ -188,6 +193,32 @@ function unmeasuredImports(): Map<string, string[]> {
 }
 
 describe('ADR-007 TCB measurement import closure', () => {
+  it('INV-AUTHZ-195 account status bytes and its complete leaf closure are measured by the fence', () => {
+    const leaf = '../auth/account-access-status';
+    const modules = TCB_MODULES.FENCE_READER_OPERATION_GATE;
+    expect(modules).toContain(leaf);
+    expect(valueImports(readFileSync(join(DIR, `${leaf}.ts`), 'utf8'))).toEqual(
+      [],
+    );
+    const authority = join(
+      mkdtempSync(join(tmpdir(), 'account-status-tcb-')),
+      'release-authority',
+    );
+    const ext = extname(__filename);
+    for (const name of modules) {
+      const target = join(authority, `${name}${ext}`);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(join(DIR, `${name}${ext}`), target);
+    }
+    const pristine = measureModules(authority, modules);
+    expect(pristine).not.toBeNull();
+    writeFileSync(
+      join(authority, `${leaf}${ext}`),
+      'export const DISABLED_PROFILE_STATUSES = [];\n',
+    );
+    expect(measureModules(authority, modules)).not.toEqual(pristine);
+  });
+
   it('canonicalizes sibling-directory aliases without admitting an unknown module', () => {
     expect(
       canonicalTcbImport(

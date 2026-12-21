@@ -111,6 +111,9 @@ export const TCB_MODULES: Readonly<
     '../auth-ceremonies/authorization-snapshot.helper',
     '../auth-ceremonies/authorization-snapshot.service',
     '../auth-ceremonies/capability-decision.helper',
+    // INV-AUTHZ-195: snapshot admission depends on this import-free status list.
+    // Measure its bytes; adding unmeasured debt cannot substitute for a receipt.
+    '../auth/account-access-status',
     '../auth/auth-hook-secret.guard',
     '../auth/bff-http-policy.helper',
     '../auth/bff-intake.gate',

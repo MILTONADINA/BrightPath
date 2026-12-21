@@ -143,6 +143,88 @@ print(json.dumps({k:{'pins':v['pins'],'modes':{n:{'phrase':s['phrase'],'path':s[
   return JSON.parse(execFileSync('python3', ['-c', code], { cwd: root, env, encoding: 'utf8' }));
 }
 
+function profileGuard(code) {
+  const setup = `import hashlib,importlib.util,re,sys
+from unittest.mock import patch
+spec=importlib.util.spec_from_file_location('profile_guard','${SCRIPT}')
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+data=(m.ROOT/m.PROFILE_R2).read_bytes()
+${code}`;
+  const out = spawnSync('python3', ['-B', '-c', setup], { cwd: root, env, encoding: 'utf8' });
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+  return out.stdout;
+}
+
+test('PROFILE-R2 ceremony stays open but show is SIGNABLE when prerequisites 1-7 are closed (fixture only)', () => {
+  const out = profileGuard(`closed=re.sub(rb'(?ms)^1\\. Engineering/review, then competent owner receipt:.*?(?=^8\\. Engineering/reviewer and owner:)',b'',data)
+assert b"obtain the owner's own signed" in closed
+assert m.profile_r2_section8(closed) == []
+original=m.Path.read_bytes
+def fixture_bytes(path):
+    return closed if path == m.ROOT/m.PROFILE_R2 else original(path)
+m.ITEMS['PROFILE-R2']['pins'][m.PROFILE_R2]=hashlib.sha256(closed).hexdigest()
+with patch.object(m.Path,'read_bytes',fixture_bytes), patch.object(sys,'argv',['sign-owner-receipt.py','PROFILE-R2','show']):
+    m.main()
+print('FIXTURE SIGNABLE: prerequisites 1-7 closed; ceremony item 8 remains open')`);
+  assert.match(out, /^Signable now: yes$/m);
+  assert.match(out, /section 5 verified at signing; owner's signed commit required/);
+  assert.match(out, /SHOW COMPLETE: nothing changed/);
+});
+
+test('PROFILE-R2 keeps every non-ceremony prerequisite and refuses changed ceremony wording', () => {
+  profileGuard(`assert '(1, 2, 3, 4, 5, 6, 7)' in m.profile_r2_section8(data)[0]
+for number in range(1,8):
+    fixture=('## 8. Not ready for signature until\\n\\n'+str(number)+'. Still owed.\\n\\n## 9. Owner block\\n').encode()
+    assert '('+str(number)+')' in m.profile_r2_section8(fixture)[0]
+changed=data.replace(b"obtain the owner's own signed",b"request the owner's own signed")
+assert '(1, 2, 3, 4, 5, 6, 7, 8)' in m.profile_r2_section8(changed)[0]
+print('PASS: prerequisites 1-7 and changed ceremony wording remain blocking')`);
+});
+
+test('PROFILE-R2 post-signature show refuses a missing signed commit before reporting already signed', () => {
+  const out = profileGuard(`signed=data.replace(b'Status: DRAFT \\xe2\\x80\\x94 NOT SIGNED',m.ITEMS['PROFILE-R2']['modes']['ACCEPT']['new']('fixture-date').strip().encode(),1)
+def missing_commit(*args,**kwargs):
+    assert args[0] == 'log'
+    return ''
+with patch.object(m,'signed_state',return_value='fixture signed status'), patch.object(m.Path,'read_bytes',return_value=signed), patch.object(m,'git',side_effect=missing_commit), patch.object(sys,'argv',['sign-owner-receipt.py','PROFILE-R2','show']):
+    try:
+        m.main()
+    except RuntimeError as error:
+        assert str(error) == "PROFILE-R2 owner's signed commit is missing"
+        print('EXPECTED REFUSAL: '+str(error))
+    else:
+        raise AssertionError('post-signature guard accepted a missing commit')`);
+  assert.match(out, /EXPECTED REFUSAL: PROFILE-R2 owner's signed commit is missing/);
+  assert.doesNotMatch(out, /Already signed by the owner/);
+});
+
+test('PROFILE-R2 post-signature guard requires signing-time verification, signature and exact committed bytes', () => {
+  profileGuard(`signed=data.replace(b'Status: DRAFT \\xe2\\x80\\x94 NOT SIGNED',m.ITEMS['PROFILE-R2']['modes']['ACCEPT']['new']('fixture-date').strip().encode(),1)
+def objects(*args,**kwargs):
+    if args[0] == 'log': return 'fixture-commit'
+    if args[0] == 'cat-file': return 'tree fixture\\ngpgsig -----BEGIN SSH SIGNATURE-----\\n fixture'
+    if args == ('show','fixture-commit:'+m.PROFILE_R2): return signed.decode().strip()
+    if args == ('show','fixture-commit^:'+m.PROFILE_R2): return data.decode().strip()
+    raise AssertionError(args)
+with patch.object(m,'git',side_effect=objects):
+    m.profile_r2_signed(signed)
+    for invalid in [signed.replace(m.PROFILE_R2_SIGNING_CHECK.encode(),b''),signed+b'changed']:
+        try:
+            m.profile_r2_signed(invalid)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError('invalid signed receipt accepted')
+with patch.object(m,'git',side_effect=lambda *args: 'fixture-commit' if args[0] == 'log' else 'unsigned commit'):
+    try:
+        m.profile_r2_signed(signed)
+    except RuntimeError as error:
+        assert 'missing an SSH signature' in str(error)
+    else:
+        raise AssertionError('unsigned commit accepted')
+print('PASS: post-signature attestation, signature presence and committed bytes checked; fixtures only')`);
+});
+
 test('every unsigned item pinned digest equals the file in this tree; items and modes are the reviewed set', () => {
   const items = pins();
   assert.deepEqual(Object.keys(items), ITEMS);

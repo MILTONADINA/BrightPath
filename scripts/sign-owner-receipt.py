@@ -116,10 +116,38 @@ def profile_r2_section8(data: bytes) -> list[str]:
             "PROFILE-R2 section 8 is not in its reviewed form; refusing until it is reviewed again")
     start = lines.index(heading) + 1
     end = next((i for i in range(start, len(lines)) if lines[i].startswith("## ")), len(lines))
-    open_items = [line.split(".")[0] for line in lines[start:end] if re.match(r"^\d+\. ", line)]
+    items = list(re.finditer(r"(?ms)^(\d+)\. (.*?)(?=^\d+\. |\Z)", "\n".join(lines[start:end])))
+    ceremony = ("Engineering/reviewer and owner: carry the exact reviewed packet through canonical integration, "
+                "verify section 5 at signing, show the R1 erratum, record ratification/confirmation choices and "
+                "obtain the owner's own signed commit. No merge, production approval or owner act was performed here.")
+    open_items = [match.group(1) for match in items
+                  if not (match.group(1) == "8" and " ".join(match.group(2).split("\n\n", 1)[0].split()) == ceremony)]
+    if items and not open_items:
+        return []
     return ["section 8 still lists " + str(len(open_items)) + " open items (" + ", ".join(open_items)
             + ") before signature" if open_items else "section 8 is present but lists no item; it must be"
             " retitled 'Signature readiness: no open items' by a reviewed change"]
+
+
+PROFILE_R2_SIGNING_CHECK = "; section 5 verified at signing; owner's signed commit required"
+
+
+def profile_r2_signed(data: bytes) -> None:
+    """Require the deferred ceremony's committed status and signing-time check.
+
+    Show reads only Git objects, not signing configuration or key files. The
+    owner ceremony separately verifies the signature with the registered key.
+    """
+    status = next((line for line in data.decode().splitlines() if line.startswith("Status: ")), "")
+    require(PROFILE_R2_SIGNING_CHECK in status, "PROFILE-R2 signed status lacks section 5 verification at signing")
+    commit = git("log", "-1", "--format=%H", "-S", status, "--", PROFILE_R2)
+    require(bool(commit), "PROFILE-R2 owner's signed commit is missing")
+    require("\ngpgsig -----BEGIN SSH SIGNATURE-----\n" in git("cat-file", "commit", commit),
+            "PROFILE-R2 owner's signed commit is missing an SSH signature")
+    require(git("show", commit + ":" + PROFILE_R2) == data.decode().strip(),
+            "PROFILE-R2 signed commit does not contain the current receipt bytes")
+    require("Status: DRAFT — NOT SIGNED\n" in git("show", commit + "^:" + PROFILE_R2) + "\n",
+            "PROFILE-R2 signed commit did not change the reviewed draft status")
 
 
 def signed_state(item: dict) -> str:
@@ -200,10 +228,11 @@ ITEMS = {
             "ACCEPT": {"phrase": "CONFIRM PROFILE-R2", "kind": "edit", "path": PROFILE_R2,
                        "old": "Status: DRAFT — NOT SIGNED\n",
                        "new": lambda date: "Status: SIGNED — PROFILE-R2 CONFIRMED " + date
-                       + " (design acceptance; activates nothing)\n"},
+                       + " (design acceptance; activates nothing)" + PROFILE_R2_SIGNING_CHECK + "\n"},
             "REJECT": {"phrase": "REJECT PROFILE-R2", "kind": "edit", "path": PROFILE_R2,
                        "old": "Status: DRAFT — NOT SIGNED\n",
-                       "new": lambda date: "Status: SIGNED — PROFILE-R2 REJECTED " + date + "\n"}},
+                       "new": lambda date: "Status: SIGNED — PROFILE-R2 REJECTED " + date
+                       + PROFILE_R2_SIGNING_CHECK + "\n"}},
     },
     "OWNER-DECISIONS": {
         "title": "Owner decision record OWNER_DECISIONS_2026-10-07 (ratification)",
@@ -444,6 +473,9 @@ def sign(key: str, item: dict, mode: str, allowed_arg: str) -> None:
     print_changes(spec, date, changes)
     require(A4.owner_confirms(spec["phrase"], "these bytes"), "owner did not confirm")
     checked_pins(item)
+    if key == "PROFILE-R2":
+        require(not profile_r2_stale((ROOT / PROFILE_R2).read_bytes()),
+                "PROFILE-R2 section 5 must be verified at signing")
     require(mode != "ACCEPT" or not item.get("blocked") or not item["blocked"](),
             "the receipt is no longer signable; refusing")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "tree changed during confirmation")
@@ -482,6 +514,8 @@ def sign(key: str, item: dict, mode: str, allowed_arg: str) -> None:
         raise
     signed = git("rev-parse", "HEAD")
     require(A4.verified_commit(signed, allowed), "new commit verification failed; DO NOT PUSH")
+    if key == "PROFILE-R2":
+        profile_r2_signed((ROOT / PROFILE_R2).read_bytes())
     require(git("rev-parse", signed + "^") == head, "the signed commit is not a child of the reviewed HEAD; DO NOT PUSH")
     for path, payload in changes.items():
         require(git("ls-tree", signed, "--", path).split()[:3]
@@ -508,6 +542,8 @@ def main() -> None:
     item = ITEMS[args.item]
     done = signed_state(item)
     if done:
+        if args.item == "PROFILE-R2":
+            profile_r2_signed((ROOT / PROFILE_R2).read_bytes())
         require(args.mode == "show", args.item + " is already signed by the owner (" + done + "); nothing to sign")
         print("Item: " + args.item + " | " + item["title"] + "\nAlready signed by the owner: " + done)
         print("SHOW COMPLETE: nothing changed; no key/config inspection, no signature, no network")

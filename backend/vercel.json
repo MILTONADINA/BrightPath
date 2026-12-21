@@ -12,7 +12,7 @@
   "crons": [
     {
       "path": "/api/v1/internal/jobs/drain",
-      "schedule": "* * * * *"
+      "schedule": "0 0 * * *"
     },
     {
       "path": "/api/v1/internal/cron/payment-cleanup",

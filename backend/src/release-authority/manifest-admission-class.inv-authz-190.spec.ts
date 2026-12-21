@@ -255,7 +255,11 @@ describe('INV-AUTHZ-190 manifest-enabled operations pass every route-level gate'
     const actual = await refused(true);
     expect(Object.keys(actual).sort()).toEqual([...CELL_BLOCKED].sort());
     for (const op of OWNER_SETTLED_ADMITTED)
-      expect({ op, enabled: enabled.includes(op), refused: op in actual }).toEqual({
+      expect({
+        op,
+        enabled: enabled.includes(op),
+        refused: op in actual,
+      }).toEqual({
         op,
         enabled: true,
         refused: false,

@@ -77,7 +77,8 @@ describe('FR-005 / FR-008 feature 21 release gate', () => {
     const issue = IDENTITY_REQUIREMENT_APPLICABILITY['BP-INVITATION-ISSUE-001'];
     expect(issue.cells['005']).toBe('APPLIES');
     expect(issue.cells['006']).toBe('APPLIES');
-    const accept = IDENTITY_REQUIREMENT_APPLICABILITY['BP-INVITATION-ACCEPT-001'];
+    const accept =
+      IDENTITY_REQUIREMENT_APPLICABILITY['BP-INVITATION-ACCEPT-001'];
     expect(accept.cells['005']).toBe('PENDING');
     const pickup = IDENTITY_REQUIREMENT_APPLICABILITY['BP-PICKUP-LINK-001'];
     expect(pickup.cells['013']).toBe('APPLIES');

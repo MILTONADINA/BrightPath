@@ -148,7 +148,9 @@ function cells(applies: number[]): Record<string, ApplicabilityCell> {
 const ATOMIC = cells([1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13]);
 // BP-ACADEMIC-LEVEL-001 AC-005 and AC-006 settled APPLIES by the owner's signed receipt
 // docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md (STRUCT-GLOBAL-AC-PENDING).
-const OWNER_SETTLED_ALL_APPLIES = cells([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+const OWNER_SETTLED_ALL_APPLIES = cells([
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+]);
 
 export const LOCALE_POLICY_APPLICABILITY: Record<
   string,

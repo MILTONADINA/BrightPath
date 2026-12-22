@@ -151,7 +151,8 @@ export class LmsGuardianGrantService {
         await auditAccess(tx, actor, guardianOperation, row.id);
         return { id: row.id, version: row.version_no };
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      // Read Committed so the grant recheck sees commits made during the lock wait.
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
   }
 

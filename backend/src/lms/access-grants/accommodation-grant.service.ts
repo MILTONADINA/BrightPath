@@ -144,7 +144,8 @@ export class LmsAccommodationGrantService {
         await auditAccess(tx, actor, accommodationOperation, row.id);
         return this.view(row);
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      // Read Committed so the grant recheck sees commits made during the lock wait.
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
   }
 

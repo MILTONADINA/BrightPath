@@ -112,7 +112,9 @@ export class LmsAccessPolicyService {
         await auditAccess(tx, actor, policyOperation, row.id);
         return { id: row.id, version: row.version_no };
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      // Not Serializable: its snapshot predates the school lock wait and would
+      // hide a revocation. The school lock and unique keys serialize decisions.
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
   }
 }

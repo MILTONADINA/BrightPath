@@ -41,7 +41,8 @@ export class LmsGovernanceService {
     private readonly storage: TransferPolicyPort,
   ) {}
 
-  private async admitted(
+  /** Scope and release admission for one family operation; used by the readers. */
+  async admitted(
     actor: GovernanceActor,
     family: GovernanceFamily,
     action: 'publish' | 'read',

@@ -15,6 +15,7 @@ export type EvidenceTx = AuditLogWithFactTx &
     | 'access_grants'
     | 'access_grant_revocations'
     | '$executeRaw'
+    | '$queryRaw'
     | 'organizations'
     | 'profiles'
     | 'course_units'

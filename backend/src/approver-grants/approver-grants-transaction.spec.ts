@@ -79,7 +79,6 @@ describe('Named approver effect-time transaction and invitation recovery', () =>
           tenant_id: TENANT,
           organization_id: SCHOOL,
           grant_id: { in: [grant.id] },
-          revoked_at: { lte: NOW },
         },
       }),
     );

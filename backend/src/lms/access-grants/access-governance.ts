@@ -28,6 +28,7 @@ export interface AccessAdmissionPort {
     transaction?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
+export const LMS_ACCESS_ADMISSION = Symbol('LMS_ACCESS_ADMISSION');
 export const REFUSE_ACCESS_ADMISSION: AccessAdmissionPort = {
   isAdmitted: () => Promise.resolve(false),
 };

@@ -1483,7 +1483,10 @@ hr; echo "[28] Canonical backend verification receipt is fail-closed and current
   src/lms/lms-lifecycle-wiring.spec.ts \
   src/lms/lms-completion-reader-wiring.spec.ts \
   src/lms/evidence/lms-evidence-approver-handoff.spec.ts \
-  src/approver-grants/approver-grants-transaction.spec.ts --maxWorkers=3)
+  src/approver-grants/approver-grants-transaction.spec.ts \
+  src/lms/lms-approver-revocation-race.spec.ts \
+  src/lms/lms-lifecycle-routes.spec.ts \
+  src/lms/lms-lifecycle-release.spec.ts --maxWorkers=3)
 [ $? -ne 0 ] && fail=1
 echo "     INV-TENANCY-013: the specs run in the canonical backend jest run this receipt binds;"
 echo "     here every spec the clause names must at least exist on disk."

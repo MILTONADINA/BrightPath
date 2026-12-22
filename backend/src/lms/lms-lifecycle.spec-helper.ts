@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 export type Row = Record<string, unknown>;
 
-interface Query {
+export interface Query {
   where?: Row;
   orderBy?: Record<string, 'asc' | 'desc'>;
   skip?: number;

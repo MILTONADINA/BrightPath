@@ -131,7 +131,11 @@ export function world() {
         is_active: true,
       })),
     ),
-    $executeRaw: jest.fn(() => Promise.resolve(1)),
+    $executeRaw: jest.fn<Promise<number>, unknown[]>(() => Promise.resolve(1)),
+    /** The only raw read is the database clock an in-transaction check takes. */
+    $queryRaw: jest.fn<Promise<{ now: Date }[]>, unknown[]>(() =>
+      Promise.resolve([{ now: NOW }]),
+    ),
     $transaction: jest.fn(
       (fn: (tx: Prisma.TransactionClient) => Promise<unknown>) => run(fn),
     ),

@@ -141,6 +141,7 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
       });
       w.nominated({
         operations: [approverOperation(expectedFamilies[family])],
+        effective_to: null,
       });
       await expect(
         check.isNamedApprover(SCHOOL, family, PERSON, w.tx),
@@ -178,6 +179,7 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
       });
       w.nominated({
         operations: [approverOperation(expectedFamilies[family])],
+        effective_to: null,
       });
       await expect(
         check.isNamedApprover(SCHOOL, family, PERSON, TENANT, w.tx),
@@ -227,7 +229,10 @@ describe('LMS joined lifecycle registration and real approver bindings', () => {
   );
 
   it('does not reuse a request-scoped tenant between requests', async () => {
-    w.nominated({ operations: [approverOperation('lms.guardian_access')] });
+    w.nominated({
+      operations: [approverOperation('lms.guardian_access')],
+      effective_to: null,
+    });
     const otherContext = ContextIdFactory.create();
     module.registerRequestByContextId(
       { user: { tenant_id: FOREIGN } },

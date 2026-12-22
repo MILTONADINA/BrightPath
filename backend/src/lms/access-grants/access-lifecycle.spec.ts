@@ -40,7 +40,8 @@ const decision: DecisionInput = {
   evidenceRef: 'evidence-1',
   provenanceRef: 'source-1',
   effectiveFrom: new Date('2026-12-01T00:00:00Z'),
-  effectiveUntil: new Date('2027-01-01T00:00:00Z'),
+  // The services read the real clock: keep the window far out, never near.
+  effectiveUntil: new Date('2099-01-01T00:00:00Z'),
 };
 const target = {
   materialId: 'material-1',
@@ -483,7 +484,7 @@ describe('J145 guardian publication lifecycle', () => {
     null,
     stored(gi(), { state: 'revoked' }),
     stored(gi(), { effective_until: now }),
-    stored(gi(), { effective_from: new Date('2027-01-01') }),
+    stored(gi(), { effective_from: new Date('2098-01-01') }),
   ])('refuses unavailable or expired guardian decision', async (row) => {
     const h = harness();
     jest
@@ -828,7 +829,7 @@ describe('shared fail-closed boundaries', () => {
   it.each([
     null,
     {
-      effective_from: new Date('2027-01-01'),
+      effective_from: new Date('2098-01-01'),
       effective_until: decision.effectiveUntil,
     },
     {

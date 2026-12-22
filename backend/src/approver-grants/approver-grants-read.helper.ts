@@ -48,6 +48,11 @@ export async function nominations(
     at: Date;
     personId?: string;
     includeScheduled?: boolean;
+    /**
+     * Effect-time checks: any committed revocation row revokes, whatever its
+     * revoked_at says, so a lock wait or clock skew cannot hide one.
+     */
+    anyRevocation?: boolean;
   },
 ): Promise<GrantRecord[]> {
   const rows = await client.access_grants.findMany({
@@ -78,7 +83,7 @@ export async function nominations(
       tenant_id: input.tenantId,
       organization_id: input.organizationId,
       grant_id: { in: rows.map((row) => row.id) },
-      revoked_at: { lte: input.at },
+      ...(input.anyRevocation ? {} : { revoked_at: { lte: input.at } }),
     },
     select: { grant_id: true },
     take: 201,

@@ -33,7 +33,11 @@ jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
 /** The grant is live at the pre-check and revoked just before the append transaction. */
 function race(family: string, revokeInFlight: boolean) {
   const w = world();
-  const grant = w.nominated({ operations: [approverOperation(family)] });
+  // No end date: the pre-check runs on the real clock.
+  const grant = w.nominated({
+    operations: [approverOperation(family)],
+    effective_to: null,
+  });
   const tables = {
     schools: memoryTable([{ tenant_id: TENANT, organization_id: SCHOOL }]),
     lms_governance_versions: memoryTable(),
@@ -43,11 +47,14 @@ function race(family: string, revokeInFlight: boolean) {
     students: memoryTable(),
   };
   Object.assign(w.db, tables);
+  const state = { isolation: 'ReadCommitted' };
   const prisma = asPrisma({
     ...w.db,
     $transaction: async (
       work: (tx: Prisma.TransactionClient) => Promise<unknown>,
+      options?: { isolationLevel?: string },
     ) => {
+      state.isolation = options?.isolationLevel ?? 'ReadCommitted';
       if (revokeInFlight)
         await new ApproverGrantsLifecycle(w.prisma).revoke(issuer(ADMIN), {
           organizationId: SCHOOL,
@@ -62,7 +69,29 @@ function race(family: string, revokeInFlight: boolean) {
   const named = new NamedApproverService(prisma, {
     user: { tenant_id: TENANT },
   });
-  return { w, prisma, named, tables };
+  /**
+   * Another session commits a revocation while the append waits on the school
+   * lock. PostgreSQL fixes a Repeatable Read or Serializable snapshot at the
+   * first statement, before that wait, so such a transaction cannot see it.
+   */
+  const revokeDuringLockWait = (revokedAt: Date) => {
+    w.db.$executeRaw.mockImplementation((...args: unknown[]) => {
+      const sql = args[0] as { values?: unknown[] } | undefined;
+      if (
+        String(sql?.values?.[0]).startsWith('access-role-grants:') &&
+        state.isolation === 'ReadCommitted' &&
+        w.db.access_grant_revocations.rows.length === 0
+      )
+        w.db.access_grant_revocations.rows.push({
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          grant_id: grant.id,
+          revoked_at: revokedAt,
+        });
+      return Promise.resolve(1);
+    });
+  };
+  return { w, prisma, named, tables, state, revokeDuringLockWait };
 }
 
 const governance = (revoke: boolean) => {
@@ -125,10 +154,15 @@ const access = (revoke: boolean) => {
 };
 
 /** No student exists, so a held grant gets past approval to the subject refusal. */
-const decision = (kind: 'guardian' | 'accommodation', revoke: boolean) => {
+const decision = (
+  kind: 'guardian' | 'accommodation',
+  revoke: boolean,
+  arm?: (r: ReturnType<typeof race>) => void,
+) => {
   const family =
     kind === 'guardian' ? 'lms.guardian_access' : 'lms.accommodations';
   const r = race(family, revoke);
+  arm?.(r);
   const approvers = new LmsLifecycleApprovers(r.named);
   const admit = { isAdmitted: () => Promise.resolve(true) };
   const who = { tenantId: TENANT, organizationId: SCHOOL, userId: PERSON };
@@ -227,6 +261,53 @@ it.each(['guardian', 'accommodation'] as const)(
     await expect(decision(kind, true)).rejects.toMatchObject(refusal);
   },
 );
+
+/** AC7: revoked_at later than the caller's clock, as after a wait or with skew. */
+const LATER = [
+  ['during the wait', 1000],
+  ['with a skewed clock', 3_600_000],
+] as const;
+
+describe.each(LATER)('a revocation committed %s', (_name, offset) => {
+  const arm = (r: ReturnType<typeof race>) =>
+    r.revokeDuringLockWait(new Date(Date.now() + offset));
+
+  it.each([
+    ['governance', governance],
+    ['access policy', access],
+    ['evidence', evidence],
+  ] as const)(
+    'lock wait sentinel %s: the append is refused',
+    async (_kind, build) => {
+      const waiting = build(false);
+      arm(waiting);
+      await expect(waiting.run()).rejects.toMatchObject(refusal);
+      expect(writeAuditWithFact).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['guardian', 'accommodation'] as const)(
+    'lock wait sentinel %s decision: the append is refused',
+    async (kind) => {
+      await expect(decision(kind, false, arm)).rejects.toMatchObject(refusal);
+    },
+  );
+});
+
+it('lock wait sentinel clock: takes the evaluation time from the database after the lock', async () => {
+  const waiting = governance(false);
+  waiting.w.db.access_grants.rows.forEach((row) => {
+    if (row.principal_id === PERSON)
+      row.effective_to = new Date('2099-01-01T00:00:00Z');
+  });
+  waiting.w.db.$queryRaw.mockResolvedValue([
+    { now: new Date('2100-01-01T00:00:00Z') },
+  ]);
+  await expect(waiting.run()).rejects.toMatchObject(refusal);
+  expect(waiting.w.db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+    waiting.w.db.$queryRaw.mock.invocationCallOrder[0],
+  );
+});
 
 it('race sentinel evidence: appends while the grant stays, and nothing once it is revoked', async () => {
   const held = evidence(false);

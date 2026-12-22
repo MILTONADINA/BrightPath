@@ -14,10 +14,10 @@ import {
   type ApproverClient,
 } from './approver-grants-read.helper';
 import { lockSchoolGrants } from '../auth/role-grants/role-grant-rules.helper';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 export type ApproverTransaction = ApproverClient &
-  Pick<Prisma.TransactionClient, '$executeRaw'>;
+  Pick<Prisma.TransactionClient, '$executeRaw' | '$queryRaw'>;
 
 export interface NamedApproverPort {
   isNamedApprover(
@@ -66,8 +66,16 @@ export class NamedApproverService implements NamedApproverPort {
       !Number.isFinite(at.getTime())
     )
       return 'APPROVER_NOT_NAMED';
-    if (transaction)
+    let evaluatedAt = at;
+    if (transaction) {
+      // Lock first, then read the database clock: a time captured before the
+      // wait would miss a revocation that committed during it.
       await lockSchoolGrants(transaction, tenantId, schoolOrInstitutionId);
+      const [clock] = await transaction.$queryRaw<{ now: Date }[]>(
+        Prisma.sql`SELECT clock_timestamp() AS now`,
+      );
+      evaluatedAt = clock.now;
+    }
     const client = transaction ?? this.prisma;
     const school = await client.organizations.findFirst({
       where: {
@@ -85,7 +93,8 @@ export class NamedApproverService implements NamedApproverPort {
       tenantId,
       organizationId: schoolOrInstitutionId,
       family,
-      at,
+      at: evaluatedAt,
+      anyRevocation: transaction !== undefined,
     });
     if (rows.some((row) => row.principal_id === personId))
       return 'NAMED_APPROVER';

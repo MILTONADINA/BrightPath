@@ -1,10 +1,11 @@
 {
  "verdict": "PARTIAL",
- "first_line": "OUT-OF-LANE: docs/security/inventories/{egress,crypto}-inventory.json are stale and gate [8] Semgrep ratchet is red on this branch (both also on base c3d61c0085); not regenerated or changed here",
+ "first_line": "OUT-OF-LANE: docs/security/inventories/{egress,crypto}-inventory.json are stale; 2 of the 9 new Semgrep fingerprints are portal BackupRestore specs. IN-LANE AND OPEN: the other 7 are in backend/src/platform-payments, so gate [8] is red on this branch",
  "verdict_reason": "AC1 to AC5 are built and proven. Still open from earlier rounds: the two red gates above, the migration review declarations, the real PostgreSQL regression, and held or quarantined payments have no resolution path.",
  "commits": [
   "d3179304eb code, tests, clause, database proofs",
-  "the commit that carries this report"
+  "50bb4bc157 first round 7 report",
+  "the commit that carries this correction (pool error requirement, report)"
  ],
  "built": [
   {
@@ -76,15 +77,42 @@
   {
    "point": "scripts/run-r124-finance-postgres-regression.sh",
    "why": "No Docker. This round adds no migration or schema change. PGlite only; real PostgreSQL contention not claimed"
+  },
+  {
+   "point": "Seven Semgrep money-conversion findings in backend/src/platform-payments (mpesa-sandbox-subscription.ts:117; stripe-platform-payment.adapter.ts:90, 145 twice, 162 twice; stripe-sandbox-subscription.ts:183)",
+   "why": "From earlier rounds. The rule's accepted form for a boundary conversion is an inline 'justified:' opt-out (as subscription-stripe-provider.helper.ts:33), and this job may not add suppressions. CTO decision: annotate the reviewed boundary conversions, or order a rewrite"
   }
  ],
- "ports": "unchanged from round 6",
- "catalogue_entries_needed": "unchanged from round 6",
- "module_registration_needed": "unchanged from round 6",
+ "ports": [
+  "MpesaPlatformCallbackHandler",
+  "MpesaCallbackStore",
+  "PlatformPaymentLedger (bind takes the reference source)",
+  "PlatformPaymentJournalPort",
+  "StripePlatformInitiation.recover (optional)",
+  "MpesaPlatformInitiation",
+  "PlatformPaymentQuotePort",
+  "MpesaPlatformConfirmation is removed",
+  "PlatformPaymentSql: a binding must surface the driver's code and constraint on a rejected query (AC3 depends on it; a wrapping binding would bring the raw error back with every test green)",
+  "PlatformPaymentObservation.reportedStatus: new optional field, stored on held observations"
+ ],
+ "catalogue_entries_needed": [
+  "collect, checkout read, Stripe callback, M-Pesa callback, scoped reconciliation, verified-evidence read (unchanged from round 4; nothing enabled in release)"
+ ],
+ "module_registration_needed": [
+  "backend/src/app.module.ts: bind coordinator, adapters, custody, dedicated SQL pool, stores and transport (unchanged from round 4; no confirmation port)"
+ ],
  "migrations": [],
- "fields_unconfirmed": "unchanged from round 6 (docs/evidence/platform-payments-r6-report.json); no provider field was added",
+ "fields_unconfirmed": [
+  "Daraja OAuth: access_token, expires_in, client_credentials (simulator only)",
+  "Daraja STK query request BusinessShortCode, Password, Timestamp, CheckoutRequestID and reply ResponseCode, ResultCode, CheckoutRequestID, MerchantRequestID (simulator mpesa.mjs:22-26)",
+  "Daraja query returning ResultCode 1032 for a cancellation; the pending code (the simulator's \"1\" is a placeholder)",
+  "Daraja callback Body.stkCallback, ResultCode 0 and 1032, CallbackMetadata Amount and MpesaReceiptNumber (mpesa.mjs:42-51); Amount spelling",
+  "Daraja keeping the callback URL query values (secret and correlation)",
+  "Stripe 24 hour idempotency key retention: not in the simulator",
+  "Stripe PaymentIntent retrieve fields, metadata echo, payment_method_types[], Idempotency-Key and Stripe-Signature t/v1 (simulator stripe.mjs; never checked against the sandbox)"
+ ],
  "follow_ups": [
-  "Gate [8]: scripts/semgrep-invariants-ratchet.sh reports 9 new fingerprints (baseline 0): 7 are Number()/IEEE money findings in mpesa-sandbox-subscription.ts, stripe-platform-payment.adapter.ts and stripe-sandbox-subscription.ts (all present on base c3d61c0085), 2 are portal BackupRestore specs. A batch pre-flight will fail until an owner job fixes them; the baseline must not be raised",
+  "Gate [8]: scripts/semgrep-invariants-ratchet.sh reports 9 findings, 9 new fingerprints (baseline 0), on base c3d61c0085 and on head. Same count and same expressions; the stripe-sandbox-subscription.ts one moved from line 181 to 183 and its fingerprint changed from e395ae278b7f to 5d9c48e9c769. A batch pre-flight will fail until they are resolved; the baseline must not be raised",
   "Regenerate the security inventories after reviewing the egress census entries",
   "RLS review declarations and restore notes for the three platform payment tables, then the Postgres regression"
  ],
@@ -93,5 +121,13 @@
   "reused settling event surfaced as raw 23505 and the R6 proof asserted the index name as success | savepoint and stable refusal | docs/evidence/platform-payments-r6-database.mjs asserted a raw database error | AC3 database and jest sections | R7 red '23505', green PASS",
   "Semgrep ratchet red on the branch and no earlier round ran it | reported, not reworded | job-rules-1212.md self-check list has no scripts/semgrep-invariants-ratchet.sh step | add that command to the builder preamble when backend/src changes | exit 1 on base and head",
   "agent-lessons.jsonl line not appended: the brief limits writes to this checkout | lines kept here for the CTO | sonnet-fallback-rules-1222.md step 4 conflicts with the checkout-only limit | none | n/a"
- ]
+ ],
+ "checks": {
+  "type_check": "tsc -p src/platform-payments/tsconfig.check.json exit 0 (15 source files); a temporary tsconfig under $TMPDIR over the spec helper and the three changed specs exit 0",
+  "tenancy": "invariants: 436 findings; 114 current / 114 recorded identities; selftest OK",
+  "mount_scope": "PASS: 7082 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+  "security_inventories": "RED: egress and crypto inventories stale (as in round 6; not regenerated)",
+  "semgrep_ratchet": "RED on base and head (see follow_ups)",
+  "after_last_edit": "doc comment only in platform-payment-postgres.ts: eslint exit 0, prettier check clean, platform-payment-postgres.spec.ts 7 passed"
+ }
 }

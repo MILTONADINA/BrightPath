@@ -8,6 +8,10 @@ import type {
 } from './platform-payment-ledger';
 import { refuse } from './platform-payment-helper';
 
+/**
+ * A binding must surface the driver's `code` and `constraint` on a rejected
+ * query: a wrapped error turns a reused settlement back into a raw failure.
+ */
 export interface PlatformPaymentSql {
   query(
     sql: string,

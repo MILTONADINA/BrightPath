@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { boundaryBody, requireBackendRefusalWithoutChange } from './role-boundary-evidence';
 import { portalBff } from './portal-client-bff';
+import { strandedOperatorGrants } from './operator-grant-fixture';
 
 async function readState(page: Page, path: string): Promise<Record<string, unknown>> {
   const answer = await portalBff(page, { method: 'GET', path });
@@ -72,10 +73,13 @@ async function recipientCapabilities(recipient: Page): Promise<unknown> {
  * PurposeElevationVerifier re-reads live operator authority and scope at USE.
  * The target is the dedicated tenant-less platform grantee, not a school
  * account: otherwise INV-AUTHZ-174 could mask the caller boundary. The teacher
- * remains the independent tenant-capability observer before and after; the
- * exact AUTH.ELEVATION.REQUIRED refusal proves the caller fails before issuance.
+ * remains the independent tenant-capability observer before and after. The
+ * exact grantee's live platform grants are also read back from local stack B
+ * before and after and must remain unchanged; the exact AUTH.ELEVATION.REQUIRED
+ * refusal proves the caller fails before issuance.
  */
 export async function expectPlatformGrantBackendDenied(page: Page, observer: Page, granteeId: string): Promise<void> {
+  const grantsBefore = strandedOperatorGrants(granteeId);
   await requireBackendRefusalWithoutChange(
     () => recipientCapabilities(observer),
     () => portalBff(page, {
@@ -84,4 +88,5 @@ export async function expectPlatformGrantBackendDenied(page: Page, observer: Pag
     }),
     'AUTH.ELEVATION.REQUIRED',
   );
+  expect(strandedOperatorGrants(granteeId), 'the refused attempt must not change the exact grantee\'s live platform grants').toEqual(grantsBefore);
 }

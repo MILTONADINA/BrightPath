@@ -169,7 +169,7 @@ declareAcademicSetupJourneys();
 // already signs the administrator in, so the boundary adds no sign-in to the login budget (harness.check.ts).
 declareListAJourney('role boundary school administrator', ['admin', 'teacher'], { E2E_PLATFORM_GRANTEE_ID: PLATFORM_GRANTEE }, () =>
   test.describe('list A role boundaries: school administrator', () => {
-    test('BP-GRANT-ISSUE-001 (platform scope; backend refusal assertions added; staging NOT_PROVEN): the school administrator is turned away from the platform access screen that only the platform operator holds', async ({
+    test('BP-GRANT-ISSUE-001 (platform scope; backend refusal and exact-grantee grant read-back): the school administrator is turned away from the platform access screen that only the platform operator holds', async ({
       adminSeparatePage: page,
       teacherPage,
     }) => {

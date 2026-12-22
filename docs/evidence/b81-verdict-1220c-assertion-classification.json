@@ -1,9 +1,234 @@
 {
   "scope": "Source assertion classification, not a test PASS or release/convergence receipt. Base line numbers refer to the pinned merge base. Includes multiline expression edits and insertion-only changes inside existing assertions. Custom helpers and changed quantified test corpora are listed separately in the companion review.",
   "base": "e2e717ddeba53a419af68d88a2d973728ce6c23a",
-  "reviewed_head": "8ecae01303d2d2a74622bb0d2436f01fdaf838a4",
+  "reviewed_head": "7f4d4d4ba8e43a7a2a05a64edac3eb431320ae82",
   "inventory_command": "node scripts/b81-verdict-assertion-inventory.mjs",
   "assertions": [
+    {
+      "file": "backend/src/academic/BP-RELEASE-AC-001.fr-007.spec.ts",
+      "base_start": 45,
+      "base_end": 50,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same refusal assertion now provides switchToHttp with an empty request, explicitly proving refusal without the route-bound ADR-007 decision (INV-AUTHZ-190).",
+      "source_assertion": "expect(() =>\n          guard.canActivate({\n            getHandler: () => handler,\n            getClass: () => Object,\n          } as never),\n        ).toThrow(ServiceUnavailableException);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 112,
+      "base_end": 112,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "INV-AUTHZ-190 supersedes the obsolete empty static set. The own-route/other-route manifest decision test replaces list authority; the deployment matrix refuses missing decisions and academicCellsAdmit still refuses PENDING rows.",
+      "source_assertion": "expect(FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS.size).toBe(0);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 114,
+      "base_end": 116,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The deployment matrix checks production refusal without a route-bound ADR-007 decision; the deny-only academic cell term remains independently asserted (INV-AUTHZ-190).",
+      "source_assertion": "expect(\n        isAcademicOperationAdmitted(op as never, { NODE_ENV: 'production' }),\n      ).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 117,
+      "base_end": 122,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The deployment matrix retains NODE_ENV=test plus VERCEL=1 and checks refusal both without context and with an empty request context.",
+      "source_assertion": "expect(\n        isAcademicOperationAdmitted(op as never, {\n          NODE_ENV: 'test',\n          VERCEL: '1',\n        }),\n      ).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 123,
+      "base_end": 128,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The deployment matrix retains NODE_ENV=test plus VERCEL_ENV=preview and checks refusal both without context and with an empty request context.",
+      "source_assertion": "expect(\n        isAcademicOperationAdmitted(op as never, {\n          NODE_ENV: 'test',\n          VERCEL_ENV: 'preview',\n        }),\n      ).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 133,
+      "base_end": 137,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The explicit development/test test still asserts isAcademicOperationAdmitted({ NODE_ENV: 'test' }) is true after the helper stops consulting static per-operation lists.",
+      "source_assertion": "expect(\n      isAcademicOperationAdmitted('academic.assessment_policy.publish', {\n        NODE_ENV: 'test',\n      }),\n    ).toBe(true);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 138,
+      "base_end": 144,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The explicit development/test test still refuses production despite ACADEMIC_OPERATIONS_ENABLED=true and RELEASE_PROFILE=FIRST_SCHOOL_PORTAL_V1.",
+      "source_assertion": "expect(\n      isAcademicOperationAdmitted('academic.assessment_policy.publish', {\n        NODE_ENV: 'production',\n        ACADEMIC_OPERATIONS_ENABLED: 'true',\n        RELEASE_PROFILE: 'FIRST_SCHOOL_PORTAL_V1',\n      }),\n    ).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/academic/FR-007.catalogue-operation-gate.spec.ts",
+      "base_start": 145,
+      "base_end": 151,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "INV-AUTHZ-190 supersedes static-set production authority. The own-route manifest decision is admitted, a decision for another route refuses, and the actual guard admits only with its PENDING cell term explicitly held open.",
+      "source_assertion": "expect(\n      isAcademicOperationAdmitted(\n        'academic.assessment_policy.publish',\n        { NODE_ENV: 'production' },\n        new Set(['academic.assessment_policy.publish'] as const),\n      ),\n    ).toBe(true);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/canonical-mount-inputs.repo-contract.test.ts",
+      "base_start": 15,
+      "base_end": 17,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact canonical success text increases from 19 to 22 inputs; per-input byte equality assertions remain.",
+      "source_assertion": "expect(output.trim()).toBe(\n    'PASS: 19 backend Jest inputs match their canonical sources',\n  );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/common/canonical-mount-inputs.repo-contract.test.ts",
+      "base_start": 30,
+      "base_end": 30,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact canonical input count increases from 19 to 22; per-input byte equality assertions remain.",
+      "source_assertion": "expect(inputs).toHaveLength(19);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/identity/identity-FR-005-FR-008.spec.ts",
+      "base_start": 66,
+      "base_end": 70,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Owner-signed OWNER-CELLS-1218 supersedes invitation issue PENDING. The exact admitted list is only BP-INVITATION-ISSUE-001, still refused without profile admission, and every row is checked against its current cells.",
+      "source_assertion": "expect(\n      IDENTITY_REQUIREMENT_IDS.some((id) =>\n        isRequirementAdmitted(id, admitted),\n      ),\n    ).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/identity/identity-FR-005-FR-008.spec.ts",
+      "base_start": 75,
+      "base_end": 75,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "The signed owner-settled invitation issue cell is asserted APPLIES; invitation accept cell 005 is separately asserted PENDING in the same test.",
+      "source_assertion": "expect(issue.cells['005']).toBe('PENDING');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts",
+      "base_start": 38,
+      "base_end": 38,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The all-PENDING assumption becomes the exact owner-settled invitation-issue exception; per-row admission matches pending state and every row refuses under an empty profile.",
+      "source_assertion": "expect(Object.values(row.cells)).toContain('PENDING');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/identity/identity-feature-21-fr-008-applicability.repo-contract.test.ts",
+      "base_start": 39,
+      "base_end": 39,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Every row's admission equals its explicitly asserted pending state, with only the owner-settled invitation-issue exception; every row also refuses under an empty profile.",
+      "source_assertion": "expect(isRequirementAdmitted(id, new Set([id]))).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts",
+      "base_start": 38,
+      "base_end": 38,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Every row's pending state is pinned exactly, with only the owner-settled BP-ACADEMIC-LEVEL-001 exception; activation must equal absence of PENDING cells.",
+      "source_assertion": "expect(Object.values(cells)).toContain('PENDING');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/locale-policy/feature-24-fr-008-applicability.repo-contract.test.ts",
+      "base_start": 39,
+      "base_end": 39,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Every row's activation equals its exactly pinned pending state, with only the owner-settled BP-ACADEMIC-LEVEL-001 exception.",
+      "source_assertion": "expect(requirementActivatable(requirement)).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/locale-policy/locale-policy.FR-008.spec.ts",
+      "base_start": 34,
+      "base_end": 34,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Owner-signed OWNER-CELLS-1218 changes level 005 to APPLIES, now asserted exactly; subject 005 remains separately asserted PENDING in the same test.",
+      "source_assertion": "expect(level['BP-GLOBAL-AC-005']).toBe('PENDING');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/locale-policy/locale-policy.FR-008.spec.ts",
+      "base_start": 35,
+      "base_end": 35,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Owner-signed OWNER-CELLS-1218 changes level 006 to APPLIES, now asserted exactly; subject 006 remains separately asserted PENDING in the same test.",
+      "source_assertion": "expect(level['BP-GLOBAL-AC-006']).toBe('PENDING');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/locale-policy/locale-policy.FR-008.spec.ts",
+      "base_start": 48,
+      "base_end": 48,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Every row's activation matches its explicitly pinned pending state with only the owner-settled level exception; unknown requirement still refuses.",
+      "source_assertion": "expect(requirementActivatable(requirement)).toBe(false);",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-authority/profile-contract-set.repo-contract.test.ts",
+      "base_start": 99,
+      "base_end": 101,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same elevate membership assertion now covers challenge, verify and elevate, including PUBLICATION exclusion for all three.",
+      "source_assertion": "expect(cohort.enabled_operations).toContain(\n    'backend:POST /api/v1/auth/web-session/elevate',\n  );",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-authority/profile-contract-set.repo-contract.test.ts",
+      "base_start": 102,
+      "base_end": 106,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "The same SCHOOL scope assertion now quantifies over challenge, verify and elevate.",
+      "source_assertion": "expect(\n    selectProfileContract(installed, cohort.scope)?.operation_scope_kinds[\n      'backend:POST /api/v1/auth/web-session/elevate'\n    ],\n  ).toBe('SCHOOL');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "backend/src/release-authority/staging-boot-policy.loader.spec.ts",
+      "base_start": 141,
+      "base_end": 143,
+      "classification": "covered elsewhere",
+      "replacement_or_coverage": "Signed owner-settled invitation issue now admits without its redundant override; the same test proves invitation accept still throws without an override and does not throw with its explicit 005 override.",
+      "source_assertion": "expect(() =>\n          assertRequirementAdmitted(requirement, result.admitted),\n        ).toThrow();",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/vendor-backend-jest-inputs.test.mjs",
+      "base_start": 8,
+      "base_end": 8,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact check success text increases from 19 to 22 inputs; stale, missing-copy and missing-source rejections remain.",
+      "source_assertion": "assert.equal(vendorInputs(), 'PASS: 19 backend Jest inputs match their canonical sources');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/vendor-backend-jest-inputs.test.mjs",
+      "base_start": 19,
+      "base_end": 19,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact write success text increases from 19 to 22 inputs; stale, missing-copy and missing-source rejections remain.",
+      "source_assertion": "assert.equal(vendorInputs(root, false), 'PASS: 19 backend Jest inputs vendored verbatim');",
+      "source_origin": "historical-merge-base"
+    },
+    {
+      "file": "scripts/vendor-backend-jest-inputs.test.mjs",
+      "base_start": 20,
+      "base_end": 20,
+      "classification": "replaced by a stronger assertion",
+      "replacement_or_coverage": "Exact check success text increases from 19 to 22 inputs; stale, missing-copy and missing-source rejections remain.",
+      "source_assertion": "assert.equal(vendorInputs(root), 'PASS: 19 backend Jest inputs match their canonical sources');",
+      "source_origin": "historical-merge-base"
+    },
     {
       "file": "backend/src/academic/academic-calendar-dates.spec.ts",
       "base_start": 107,

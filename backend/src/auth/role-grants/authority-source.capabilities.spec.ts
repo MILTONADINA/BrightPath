@@ -22,7 +22,7 @@ import { AuthoritySourceResolver } from './authority-source.resolver';
  * says what the existing grant port of the asserting route can carry;
  * ADMITS_ONCE_BOUND means the research service does not consult it yet.
  */
-type Port = 'ADMITS' | 'NO_TARGET_TENANT' | 'ADMITS_ONCE_BOUND';
+type Port = 'ADMITS' | 'NO_TARGET' | 'NO_TARGET_TENANT' | 'ADMITS_ONCE_BOUND';
 type Row = [SourcedCapability, string, string, Port];
 
 const RESEARCH: Row[] = [
@@ -46,7 +46,8 @@ const OPS: Row[] = [
 
 const RELEASE: Row[] = [
   ['release.manifest.admit', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
-  ['release.manifest.transition', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  // The route port carries no manifest, so no drafter (FR-051).
+  ['release.manifest.transition', 'PLATFORM_OPERATOR', 'PLATFORM', 'NO_TARGET'],
   ['release.manifest.read', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['release.cohort.read', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
@@ -166,7 +167,7 @@ describe.each(ROWS)('AS-AC5 %s', (capability, _holder, _scope, port) => {
     );
     world.grant(capability);
     const granted = world.throughPort(capability, person());
-    if (port !== 'NO_TARGET_TENANT')
+    if (port !== 'NO_TARGET_TENANT' && port !== 'NO_TARGET')
       await expect(granted).resolves.toBeUndefined();
     else
       await expect(granted).rejects.toMatchObject({

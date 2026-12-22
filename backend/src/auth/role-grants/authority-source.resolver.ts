@@ -110,6 +110,28 @@ export class AuthoritySourceResolver {
       .granted;
   }
 
+  /**
+   * FR-051: the transition check of one manifest. Its drafter is whoever
+   * admitted it, read from the stored control-plane record.
+   */
+  async holdsManifestTransition(
+    personId: string,
+    manifestId: string,
+  ): Promise<boolean> {
+    let drafterId: string | undefined;
+    try {
+      const manifest = await this.prisma.release_manifests.findUnique({
+        where: { id: manifestId },
+        select: { admitted_by: true },
+      });
+      drafterId = manifest?.admitted_by ?? undefined;
+    } catch {
+      drafterId = undefined;
+    }
+    const capability = 'release.manifest.transition';
+    return (await this.decide({ capability, personId, drafterId })).granted;
+  }
+
   /** The signature of the research capability check, bound by its service. */
   async holdsResearchCapability(
     context: { tenantId: string; userId: string },
@@ -144,6 +166,7 @@ export class AuthoritySourceResolver {
     if (!personId) return 'PERSON_MISSING';
     if (entry.approves && q.drafterId === personId)
       return 'DRAFTER_CANNOT_APPROVE';
+    if (entry.requiresDrafter && !q.drafterId) return 'DRAFTER_UNKNOWN';
 
     if (entry.holder === 'SCHOOL_NAMED') {
       if (!tenantId) return 'TENANT_NOT_BOUND';

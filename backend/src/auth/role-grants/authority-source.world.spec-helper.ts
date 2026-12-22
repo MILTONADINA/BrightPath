@@ -44,7 +44,10 @@ export function authorityWorld() {
     stepUp: TenantOwnerStepUp | null;
     roster: OperatorRoster | null;
     profiles: { id: string; tenant_id: string | null; status: string }[];
+    /** Manifest id to the person who admitted it. */
+    manifests: Record<string, string>;
   } = {
+    manifests: {},
     nominations: [],
     owner: null,
     stepUp: null,
@@ -68,6 +71,12 @@ export function authorityWorld() {
     update: jest.fn(async () => writes.push('update')),
     create: jest.fn(async () => writes.push('create')),
   };
+  const manifests = {
+    findUnique: jest.fn(async (a: { where: { id: string } }) => {
+      const admitter = state.manifests[a.where.id];
+      return admitter ? { admitted_by: admitter } : null;
+    }),
+  };
   // No role grant of any kind exists in this world.
   const empty = { findMany: jest.fn(async () => []) };
   const prisma = {
@@ -75,6 +84,7 @@ export function authorityWorld() {
     access_grants: empty,
     access_grant_revocations: empty,
     platform_grant_revocations: empty,
+    release_manifests: manifests,
   };
   const resolver = new AuthoritySourceResolver(
     prisma as never,
@@ -103,6 +113,7 @@ export function authorityWorld() {
     resolver,
     tenancy,
     profiles,
+    manifests,
     writes: () => writes.length,
     grant(capability: SourcedCapability) {
       const holder = authoritySourceOf(capability)?.holder;
@@ -135,6 +146,7 @@ export function authorityWorld() {
         personId,
         tenantId: 't1',
         schoolId: 's1',
+        drafterId: 'another-person',
       });
     },
     async throughPort(

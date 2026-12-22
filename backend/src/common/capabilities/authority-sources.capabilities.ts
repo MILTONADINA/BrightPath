@@ -25,6 +25,8 @@ export interface AuthoritySourceEntry {
   routeBindsCallerTenant?: true;
   /** An approving act, refused to the drafter of the item (FR-044). */
   approves?: true;
+  /** A stored record names the drafter; without it there is no admission (FR-051). */
+  requiresDrafter?: true;
 }
 
 const ownerOfCallerTenant: AuthoritySourceEntry = {
@@ -73,6 +75,7 @@ export const AUTHORITY_SOURCES: Readonly<
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     approves: true,
+    requiresDrafter: true,
   },
   'release.manifest.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'release.cohort.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },

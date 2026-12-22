@@ -1,5 +1,5 @@
 {
-  "verdict": "PARTIAL",
+  "verdict": "DONE",
   "base": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
   "launch": "e0d561a051",
   "files_done": [
@@ -42,29 +42,409 @@
   "detector_count_after": 175,
   "folded_sample": {
     "rule": "First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.",
-    "held": 0,
-    "samples": []
+    "held": 20,
+    "unique_runtime_rows": 19,
+    "samples": [
+      {
+        "spec": "backend/src/alumni/alumni.controller.spec.ts",
+        "old_title": "findAllAlumni null",
+        "old_line": 384,
+        "current_title": "AlumniController missing or falsy identity is refused before any read or write findAllAlumni — user absent → ForbiddenException(Tenant context required)",
+        "mutation": "backend/src/alumni/alumni.controller.ts::findAllAlumni body -> return { wrong: true };",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26)",
+        "tests_line": "Tests:       7 failed, 31 skipped, 38 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/alumni/alumni.",
+          "controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:AlumniController missing or falsy identity is refused before any read or write findAllAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniCont",
+          "roller missing or falsy identity is refused before any read or write updateAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write deleteAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write addContribution — u",
+          "ser absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findContributions — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException\\\\(Tenant context required\\\\))$\" \"--json\" \"--outputFile\"",
+          " \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-1.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/alumni/alumni.controller.spec.ts",
+        "old_title": "findAlumni null",
+        "old_line": 389,
+        "current_title": "AlumniController missing or falsy identity is refused before any read or write findAlumni — user absent → ForbiddenException(Tenant context required)",
+        "mutation": "backend/src/alumni/alumni.controller.ts::findAlumni body -> return { wrong: true };",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26)",
+        "tests_line": "Tests:       7 failed, 31 skipped, 38 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/alumni/alumni.",
+          "controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:AlumniController missing or falsy identity is refused before any read or write findAllAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniCont",
+          "roller missing or falsy identity is refused before any read or write updateAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write deleteAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write addContribution — u",
+          "ser absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findContributions — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException\\\\(Tenant context required\\\\))$\" \"--json\" \"--outputFile\"",
+          " \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-1.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/alumni/alumni.controller.spec.ts",
+        "old_title": "updateAlumni null",
+        "old_line": 394,
+        "current_title": "AlumniController missing or falsy identity is refused before any read or write updateAlumni — user absent → ForbiddenException(Tenant context required)",
+        "mutation": "backend/src/alumni/alumni.controller.ts::updateAlumni body -> return { wrong: true };",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26)",
+        "tests_line": "Tests:       7 failed, 31 skipped, 38 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/alumni/alumni.",
+          "controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:AlumniController missing or falsy identity is refused before any read or write findAllAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniCont",
+          "roller missing or falsy identity is refused before any read or write updateAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write deleteAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write addContribution — u",
+          "ser absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findContributions — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException\\\\(Tenant context required\\\\))$\" \"--json\" \"--outputFile\"",
+          " \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-1.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/alumni/alumni.controller.spec.ts",
+        "old_title": "deleteAlumni null",
+        "old_line": 399,
+        "current_title": "AlumniController missing or falsy identity is refused before any read or write deleteAlumni — user absent → ForbiddenException(Tenant context required)",
+        "mutation": "backend/src/alumni/alumni.controller.ts::deleteAlumni body -> return { wrong: true };",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26)",
+        "tests_line": "Tests:       7 failed, 31 skipped, 38 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/alumni/alumni.",
+          "controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:AlumniController missing or falsy identity is refused before any read or write findAllAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniCont",
+          "roller missing or falsy identity is refused before any read or write updateAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write deleteAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write addContribution — u",
+          "ser absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findContributions — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException\\\\(Tenant context required\\\\))$\" \"--json\" \"--outputFile\"",
+          " \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-1.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/alumni/alumni.controller.spec.ts",
+        "old_title": "addContribution null",
+        "old_line": 409,
+        "current_title": "AlumniController missing or falsy identity is refused before any read or write addContribution — user absent → ForbiddenException(Tenant context required)",
+        "mutation": "backend/src/alumni/alumni-contributions.controller.ts::addContribution body -> return { wrong: true };",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26)",
+        "tests_line": "Tests:       7 failed, 31 skipped, 38 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/alumni/alumni.",
+          "controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:AlumniController missing or falsy identity is refused before any read or write findAllAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniCont",
+          "roller missing or falsy identity is refused before any read or write updateAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write deleteAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write addContribution — u",
+          "ser absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findContributions — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException\\\\(Tenant context required\\\\))$\" \"--json\" \"--outputFile\"",
+          " \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-1.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/alumni/alumni.controller.spec.ts",
+        "old_title": "findContributions null",
+        "old_line": 414,
+        "current_title": "AlumniController missing or falsy identity is refused before any read or write findContributions — user absent → ForbiddenException(Tenant context required)",
+        "mutation": "backend/src/alumni/alumni-contributions.controller.ts::findContributions body -> return { wrong: true };",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26)",
+        "tests_line": "Tests:       7 failed, 31 skipped, 38 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/alumni/alumni.",
+          "controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:AlumniController missing or falsy identity is refused before any read or write findAllAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniCont",
+          "roller missing or falsy identity is refused before any read or write updateAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write deleteAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write addContribution — u",
+          "ser absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findContributions — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException\\\\(Tenant context required\\\\))$\" \"--json\" \"--outputFile\"",
+          " \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-1.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/alumni/alumni.controller.spec.ts",
+        "old_title": "getStats null",
+        "old_line": 419,
+        "current_title": "AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException(Tenant context required)",
+        "mutation": "backend/src/alumni/alumni-contributions.controller.ts::getStats body -> return { wrong: true };",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26)",
+        "tests_line": "Tests:       7 failed, 31 skipped, 38 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/alumni/alumni.",
+          "controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:AlumniController missing or falsy identity is refused before any read or write findAllAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniCont",
+          "roller missing or falsy identity is refused before any read or write updateAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write deleteAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write addContribution — u",
+          "ser absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findContributions — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException\\\\(Tenant context required\\\\))$\" \"--json\" \"--outputFile\"",
+          " \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-1.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/owner/owner.controller.spec.ts",
+        "old_title": "findOrganizations null",
+        "old_line": 707,
+        "current_title": "OwnerController request with user absent findOrganizations is refused and never reaches the service",
+        "mutation": "backend/src/owner/owner.controller.ts::findOrganizations body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15",
+        "tests_line": "Tests:       10 failed, 59 skipped, 69 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-2.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/owner/owner.controller.spec.ts",
+        "old_title": "findOrganization null",
+        "old_line": 712,
+        "current_title": "OwnerController request with user absent findOrganization is refused and never reaches the service",
+        "mutation": "backend/src/owner/owner.controller.ts::findOrganization body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15",
+        "tests_line": "Tests:       10 failed, 59 skipped, 69 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-2.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/owner/owner.controller.spec.ts",
+        "old_title": "findOrganizationSchools null",
+        "old_line": 717,
+        "current_title": "OwnerController request with user absent findOrganizationSchools is refused and never reaches the service",
+        "mutation": "backend/src/owner/owner-organization-schools.controller.ts::findOrganizationSchools body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15",
+        "tests_line": "Tests:       10 failed, 59 skipped, 69 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-2.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/owner/owner.controller.spec.ts",
+        "old_title": "createSchool null",
+        "old_line": 725,
+        "current_title": "OwnerController request with user absent createSchool is refused and never reaches the service",
+        "mutation": "backend/src/owner/owner-organization-schools.controller.ts::createSchool body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15",
+        "tests_line": "Tests:       10 failed, 59 skipped, 69 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-2.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/owner/owner.controller.spec.ts",
+        "old_title": "getAvailablePrincipals null",
+        "old_line": 734,
+        "current_title": "OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service",
+        "mutation": "backend/src/owner/owner-organization-schools.controller.ts::getAvailablePrincipals body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15",
+        "tests_line": "Tests:       10 failed, 59 skipped, 69 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-2.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/owner/owner.controller.spec.ts",
+        "old_title": "getNetworkStats null",
+        "old_line": 742,
+        "current_title": "OwnerController request with user absent getNetworkStats is refused and never reaches the service",
+        "mutation": "backend/src/owner/owner.controller.ts::getNetworkStats body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15",
+        "tests_line": "Tests:       10 failed, 59 skipped, 69 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-2.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/owner/owner.controller.spec.ts",
+        "old_title": "getNetworkSubscription null",
+        "old_line": 747,
+        "current_title": "OwnerController request with user absent getNetworkSubscription is refused and never reaches the service",
+        "mutation": "backend/src/owner/owner.controller.ts::getNetworkSubscription body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15",
+        "tests_line": "Tests:       10 failed, 59 skipped, 69 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-2.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/owner/owner.controller.spec.ts",
+        "old_title": "getAggregatedMetrics null",
+        "old_line": 752,
+        "current_title": "OwnerController request with user absent getAggregatedMetrics is refused and never reaches the service",
+        "mutation": "backend/src/owner/owner.controller.ts::getAggregatedMetrics body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15",
+        "tests_line": "Tests:       10 failed, 59 skipped, 69 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-2.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/owner/owner.controller.spec.ts",
+        "old_title": "getOwnerContext null",
+        "old_line": 761,
+        "current_title": "OwnerController request with user absent getOwnerContext is refused and never reaches the service",
+        "mutation": "backend/src/owner/owner.controller.ts::getOwnerContext body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15",
+        "tests_line": "Tests:       10 failed, 59 skipped, 69 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-2.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/owner/owner.controller.spec.ts",
+        "old_title": "getOwnerContext user-empty",
+        "old_line": 766,
+        "current_title": "OwnerController request with user empty getOwnerContext is refused and never reaches the service",
+        "mutation": "backend/src/owner/owner.controller.ts::getOwnerContext body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15",
+        "tests_line": "Tests:       10 failed, 59 skipped, 69 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-2.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/library/library-fines.controller.spec.ts",
+        "old_title": "findFines — user absent",
+        "old_line": 118,
+        "current_title": "LibraryFinesController request with user absent findFines is refused and never reaches the service",
+        "mutation": "backend/src/library/library-fines.controller.ts::findFines body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/library/library-fines.controller.spec.ts:177:15",
+        "tests_line": "Tests:       2 failed, 9 skipped, 11 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/library/librar",
+          "y-fines.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:LibraryFinesController request with user absent findFines is refused and never reaches the service|LibraryFinesController request with falsy tenant/sub findFines is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-3.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/library/library-fines.controller.spec.ts",
+        "old_title": "findFines — falsy tenant/sub",
+        "old_line": 123,
+        "current_title": "LibraryFinesController request with falsy tenant/sub findFines is refused and never reaches the service",
+        "mutation": "backend/src/library/library-fines.controller.ts::findFines body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/library/library-fines.controller.spec.ts:177:15",
+        "tests_line": "Tests:       2 failed, 9 skipped, 11 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/library/librar",
+          "y-fines.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:LibraryFinesController request with user absent findFines is refused and never reaches the service|LibraryFinesController request with falsy tenant/sub findFines is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-3.json\""
+        ]
+      },
+      {
+        "spec": "backend/src/library/library-fines.controller.spec.ts",
+        "old_title": "findFines null",
+        "old_line": 128,
+        "current_title": "LibraryFinesController request with user absent findFines is refused and never reaches the service",
+        "mutation": "backend/src/library/library-fines.controller.ts::findFines body -> return { wrong: true };",
+        "failing_line": "at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/library/library-fines.controller.spec.ts:177:15",
+        "tests_line": "Tests:       2 failed, 9 skipped, 11 total",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/library/librar",
+          "y-fines.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:LibraryFinesController request with user absent findFines is refused and never reaches the service|LibraryFinesController request with falsy tenant/sub findFines is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-3.json\""
+        ]
+      }
+    ],
+    "runs": [
+      {
+        "exit": 1,
+        "status": "failed",
+        "tests_line": "Tests:       7 failed, 31 skipped, 38 total",
+        "last_line": "Test results written to: ../../g11-p3c.JqUnbH/mutation-1.json",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/alumni/alumni.",
+          "controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:AlumniController missing or falsy identity is refused before any read or write findAllAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniCont",
+          "roller missing or falsy identity is refused before any read or write updateAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write deleteAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write addContribution — u",
+          "ser absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findContributions — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException\\\\(Tenant context required\\\\))$\" \"--json\" \"--outputFile\"",
+          " \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-1.json\""
+        ]
+      },
+      {
+        "exit": 1,
+        "status": "failed",
+        "tests_line": "Tests:       10 failed, 59 skipped, 69 total",
+        "last_line": "Test results written to: ../../g11-p3c.JqUnbH/mutation-2.json",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-2.json\""
+        ]
+      },
+      {
+        "exit": 1,
+        "status": "failed",
+        "tests_line": "Tests:       2 failed, 9 skipped, 11 total",
+        "last_line": "Test results written to: ../../g11-p3c.JqUnbH/mutation-3.json",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/library/librar",
+          "y-fines.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:LibraryFinesController request with user absent findFines is refused and never reaches the service|LibraryFinesController request with falsy tenant/sub findFines is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-3.json\""
+        ]
+      },
+      {
+        "exit": 0,
+        "status": "passed",
+        "tests_line": "Tests:       31 skipped, 7 passed, 38 total",
+        "last_line": "Test results written to: ../../g11-p3c.JqUnbH/mutation-4.json",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/alumni/alumni.",
+          "controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:AlumniController missing or falsy identity is refused before any read or write findAllAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniCont",
+          "roller missing or falsy identity is refused before any read or write updateAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write deleteAlumni — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write addContribution — u",
+          "ser absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write findContributions — user absent → ForbiddenException\\\\(Tenant context required\\\\)|AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException\\\\(Tenant context required\\\\))$\" \"--json\" \"--outputFile\"",
+          " \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-4.json\""
+        ]
+      },
+      {
+        "exit": 0,
+        "status": "passed",
+        "tests_line": "Tests:       59 skipped, 10 passed, 69 total",
+        "last_line": "Test results written to: ../../g11-p3c.JqUnbH/mutation-5.json",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/owner/owner.co",
+          "ntroller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:OwnerController request with user absent findOrganizations is refused and never reaches the service|OwnerController request with user absent findOrganization is refused and never reaches the service|OwnerController request with user absent findOrganizationSchools is refused and never reaches the service|OwnerController re",
+          "quest with user absent createSchool is refused and never reaches the service|OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service|OwnerController request with user absent getNetworkStats is refused and never reaches the service|OwnerController request with user absent getNetworkSubscription is refused and never reaches the service|OwnerController",
+          " request with user absent getAggregatedMetrics is refused and never reaches the service|OwnerController request with user absent getOwnerContext is refused and never reaches the service|OwnerController request with user empty getOwnerContext is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-5.json\""
+        ]
+      },
+      {
+        "exit": 0,
+        "status": "passed",
+        "tests_line": "Tests:       9 skipped, 2 passed, 11 total",
+        "last_line": "Test results written to: ../../g11-p3c.JqUnbH/mutation-6.json",
+        "command_parts": [
+          "cd /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3c-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/library/librar",
+          "y-fines.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^(?:LibraryFinesController request with user absent findFines is refused and never reaches the service|LibraryFinesController request with falsy tenant/sub findFines is refused and never reaches the service)$\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutation-6.json\""
+        ]
+      }
+    ],
+    "scratch": "/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA",
+    "production_bytes_restored": true,
+    "launcher_command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutations.mjs",
+    "command_encoding": "Concatenate command_parts without separators to recover each exact child command. Its disposable export was removed after exact production bytes were restored."
   },
   "commits": [
-    "e19f0bf570",
-    "3304f68187",
-    "76026b863b",
-    "61d0e076cc",
-    "f7a9fc63c5",
-    "658ed3f0e7",
-    "63fdd513e3",
-    "84958aee1c",
-    "89aff6835d",
-    "8bb82c4da9",
-    "8581b3ba91",
-    "ed6f4280d3",
-    "2e24311903",
-    "619f4dd73f",
-    "d960d6deb3",
-    "925e1b5d23",
-    "58b2021f35",
-    "0e5ec39336",
-    "87dcf36350"
+    "e19f0bf5701c168fbe054ae54f3caa07a0334811",
+    "3304f68187fdcb282da5e7e755fcfd4cc45d1751",
+    "76026b863b7626f35b6154c15a05ccf91d06f369",
+    "61d0e076ccbf4a1e7294750966d1dfd6b035c644",
+    "f7a9fc63c5a27b9393b9d4447da7920e9dead44a",
+    "658ed3f0e74d03e36bf59e4b485d6acb9df9e44b",
+    "63fdd513e31c371c7c696abee62b684dd05a1daf",
+    "84958aee1c88b526dce0991bc34a3afa5cc2d072",
+    "89aff6835dfec2cf31cfd268e560f9b3c08f6840",
+    "8bb82c4da98b808fa7cbe33f7a15e8e56b4ef37b",
+    "8581b3ba914f6d03bfd33f9acbea6cc4fd002ae3",
+    "ed6f4280d3109de317cd99cab4caf5f91695b045",
+    "2e24311903bc3f958f74e56ff069a7bdc2b22002",
+    "619f4dd73f75d0dcd48abb433952953a1bc5c3fb",
+    "d960d6deb3c065e54b792b464dc5af244efe4d6c",
+    "925e1b5d238ce77e33d0ff4a9eaf9025ce590fa0",
+    "58b2021f3521d95b9663060e58fccf1b441e5403",
+    "0e5ec39336dbbe9f14e5f8e9688638d2ebc5aaa9",
+    "87dcf363501deb5906b4e9648ec72536fc9df9c8",
+    "f9f49971bec9f206991bc8b5af22b661444e6fc8"
   ],
   "tests": [
     {
@@ -170,11 +550,40 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/library/library-fines.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-20.json",
       "last_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "command": "nice -n 10 node /Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutations.mjs",
+      "kind": "mutation",
+      "last_line": "G11 FOLDED_SAMPLE held=20/20 declarations; distinct_runtime_rows=19; production bytes restored"
+    },
+    {
+      "command": "node /Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/verify.mjs",
+      "last_line": "G11 TESTS PASS suites=20 tests=1027 failed=0"
+    },
+    {
+      "command": "nice -n 10 env SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline MIN_FILES=1300 MIN_BLOCKS=19000 sh scripts/portal-vacuous-test-ratchet.sh",
+      "last_line": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+      "count_line": "backend vacuous tests: 11 (baseline 26) over 56208 tests in 7056 files"
+    },
+    {
+      "command": "python3 scripts/count-assertion-free-specs.py --selftest",
+      "last_line": "PASS: assertion-free detector selftest (3 positive, 2 negative shapes)"
+    },
+    {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "last_line": "ℹ pass 15"
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "last_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)"
     }
   ],
   "follow_ups": [],
   "unrun": [
-    "Whole-backend suite, Docker, production build, whole-module coverage comparison: no non-test source changes; bounded single-spec runs only."
+    "Whole-backend suite, Docker, hosted services, full CI, build and release gates: outside the bounded job; no canonical coverage/convergence/release claim.",
+    "Whole-module coverage comparisons: this job changes only five spec files, zero production statements/functions; the task requires single-spec runs and no repetition of passing suites. Coverage adds no production-line completion claim here.",
+    "Backend tsc: no non-test source changes; backend/tsconfig.json excludes *.spec.ts. Jest results are functional, not TypeScript build proof.",
+    "Live gate [11] ratchet with floor 2075: not claimed passing. The requested measurement is 175; detector, blindness floor and all baselines remain untouched."
   ],
   "files": [
     {
@@ -1940,7 +2349,7 @@
             "path": "OwnerController > findOrganizations > should return organizations scoped by tenant",
             "line": 75
           },
-          "reason": "Construction-only presence check is superseded by an actual organization read with exact tenant and actor arguments and returned organizations."
+          "reason": "Construction-only presence check is superseded by an actual organization read with exact tenant arguments and returned list length."
         },
         {
           "title": "findOrganizations null",
@@ -2008,7 +2417,8 @@
             "runtime_title": "OwnerController request with user absent createSchool is refused and never reaches the service",
             "row": "createSchool / user absent"
           },
-          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+          "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run. The replacement also supplies empty HTTP headers; the original malformed request omitted headers and could fail before identity validation. No byte-identical malformed-request equivalence is claimed.",
+          "fixture_normalization": "The matrix supplies the empty headers object required by Express Request. The old {} fixture would fail at the header access before tenant validation. This fold establishes missing-identity refusal on a real request shape, not equivalence to that malformed-request TypeError."
         },
         {
           "title": "getAvailablePrincipals null",
@@ -22238,7 +22648,163 @@
       "tool_cause": "users.controller.spec.ts parameterized callback layout.",
       "class_check": "Per-package ESLint before each spec commit; no suppressions.",
       "proof": "52 tests passed; subsequent G11 ESLINT users.controller.spec.ts PASS."
+    },
+    {
+      "anomaly": "Worker Python kernels were evicted by other jobs.",
+      "instance_fix": "Recovered the last committed ledger and persisted the evidence helper under the explicitly bound scratch root.",
+      "tool_cause": "Shared execution-kernel limit.",
+      "class_check": "Evidence writes preserve the current full ledger and file-boundary commits.",
+      "proof": "G11 LEDGER PASS files=20 gone=95 folded=20 renamed=9 deleted_with_reason=51 restored=15 unexplained_remaining=0"
+    },
+    {
+      "anomaly": "File-tool display truncates very long JSON lines.",
+      "instance_fix": "Kept command text as ordered bounded command_parts in mutation evidence.",
+      "tool_cause": "Per-line read display limit; raw Jest JSON remains in scratch.",
+      "class_check": "Parse the readable JSON before attaching it, and reconcile all named failed/restored runtime rows.",
+      "proof": "G11 FOLDED_SAMPLE held=20/20 declarations; distinct_runtime_rows=19; production bytes restored"
+    },
+    {
+      "anomaly": "Different removed declarations can reference one folded runtime row.",
+      "instance_fix": "Retained all original declaration identities but disclosed 19 distinct runtime rows for 20 mappings.",
+      "tool_cause": "Library findFines null and user absent originally invoke the same absent-user shape.",
+      "class_check": "Mutation runner deduplicates expected runtime names and validates exact failures without runtime errors.",
+      "proof": "G11 FOLDED_SAMPLE held=20/20 declarations; distinct_runtime_rows=19; production bytes restored"
     }
   ],
-  "_written": true
+  "verification": {
+    "tally": {
+      "FOLDED": 20,
+      "RENAMED": 9,
+      "DELETED WITH REASON": 51,
+      "DELETED WITHOUT REASON": 15
+    },
+    "gone": 95,
+    "declarations": {
+      "base": 1010,
+      "after": 949,
+      "rewritten": 84
+    },
+    "existing_assertions": 749,
+    "added_assertions": 28,
+    "changed_files": [
+      "backend/src/analytics/advanced-analytics.service.spec.ts",
+      "backend/src/enrollments/enrollments.service.spec.ts",
+      "backend/src/export/export.service.spec.ts",
+      "backend/src/students/students.service.spec.ts",
+      "backend/src/users/users.controller.spec.ts",
+      "docs/evidence/gate11-deleted-tests-20261221-p3c.json",
+      "docs/evidence/gate11-deleted-tests-20261221-p3c.md"
+    ],
+    "changed_specs": [
+      "backend/src/analytics/advanced-analytics.service.spec.ts",
+      "backend/src/enrollments/enrollments.service.spec.ts",
+      "backend/src/export/export.service.spec.ts",
+      "backend/src/students/students.service.spec.ts",
+      "backend/src/users/users.controller.spec.ts"
+    ],
+    "tests": [
+      {
+        "file": "backend/src/alumni/alumni.controller.spec.ts",
+        "passed": 38,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/owner/owner.controller.spec.ts",
+        "passed": 69,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+        "passed": 62,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/students/students.service.spec.ts",
+        "passed": 79,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/export/export.service.spec.ts",
+        "passed": 38,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/users/users.controller.spec.ts",
+        "passed": 52,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/activities/activities.service.spec.ts",
+        "passed": 74,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/enrollments/enrollments.service.spec.ts",
+        "passed": 123,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/common/guards/subscription.guard.spec.ts",
+        "passed": 34,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/alumni/alumni.service.spec.ts",
+        "passed": 77,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/institution/services/jss.service.spec.ts",
+        "passed": 91,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/alumni/alumni-contributions.controller.spec.ts",
+        "passed": 25,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/boarding/boarding-mess.controller.spec.ts",
+        "passed": 11,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/communication/communication.controller.spec.ts",
+        "passed": 41,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/financial/financial.controller.spec.ts",
+        "passed": 61,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/logs/logs.controller.spec.ts",
+        "passed": 15,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/parents/parents.controller.spec.ts",
+        "passed": 38,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/settings/settings.service.spec.ts",
+        "passed": 61,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/transport/transport-routes.controller.spec.ts",
+        "passed": 27,
+        "failed": 0
+      },
+      {
+        "file": "backend/src/library/library-fines.controller.spec.ts",
+        "passed": 11,
+        "failed": 0
+      }
+    ],
+    "total_passed": 1027
+  },
+  "commits_exclude_containing_receipt_commit": true
 }

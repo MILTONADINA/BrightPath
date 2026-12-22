@@ -1,6 +1,6 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 20 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: DONE. Reviewed 20 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
@@ -41,7 +41,7 @@ Declarations base / launch / after: 35 / 25 / 25; rewritten retained callbacks: 
 
 ### backend/src/owner/owner.controller.spec.ts
 Declarations base / launch / after: 50 / 41 / 41; rewritten retained callbacks: 0.
-- Base :53 OwnerController > should be defined (occurrence 0): DELETED WITH REASON. Construction-only presence check is superseded by an actual organization read with exact tenant and actor arguments and returned organizations.
+- Base :53 OwnerController > should be defined (occurrence 0): DELETED WITH REASON. Construction-only presence check is superseded by an actual organization read with exact tenant arguments and returned list length.
   Current backend/src/owner/owner.controller.spec.ts:75: OwnerController > findOrganizations > should return organizations scoped by tenant.
 - Base :707 OwnerController > findOrganizations null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
   Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent findOrganizations is refused and never reaches the service.
@@ -49,7 +49,7 @@ Declarations base / launch / after: 50 / 41 / 41; rewritten retained callbacks: 
   Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent findOrganization is refused and never reaches the service.
 - Base :717 OwnerController > findOrganizationSchools null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
   Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent findOrganizationSchools is refused and never reaches the service.
-- Base :725 OwnerController > createSchool null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
+- Base :725 OwnerController > createSchool null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run. The replacement also supplies empty HTTP headers; the original malformed request omitted headers and could fail before identity validation. No byte-identical malformed-request equivalence is claimed.
   Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent createSchool is refused and never reaches the service.
 - Base :734 OwnerController > getAvailablePrincipals null (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
   Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user absent getAvailablePrincipals is refused and never reaches the service.
@@ -341,9 +341,47 @@ Detector count after: 175 (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/library/library-fines.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-20.json
     Tests:       11 passed, 11 total
 
+    nice -n 10 node /Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/mutations.mjs
+    G11 FOLDED_SAMPLE held=20/20 declarations; distinct_runtime_rows=19; production bytes restored
+
+    node /Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/verify.mjs
+    G11 TESTS PASS suites=20 tests=1027 failed=0
+
+    nice -n 10 env SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline MIN_FILES=1300 MIN_BLOCKS=19000 sh scripts/portal-vacuous-test-ratchet.sh
+    PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)
+
+    python3 scripts/count-assertion-free-specs.py --selftest
+    PASS: assertion-free detector selftest (3 positive, 2 negative shapes)
+
+    node --test scripts/script-tests-registered.test.mjs
+    ℹ pass 15
+
+    node scripts/check-backend-jest-mount-scope.mjs
+    PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
-Held: 0/20.
+Held: 20/20.
+- findAllAlumni null: backend/src/alumni/alumni.controller.ts::findAllAlumni body -> return { wrong: true };; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26); Tests:       7 failed, 31 skipped, 38 total.
+- findAlumni null: backend/src/alumni/alumni.controller.ts::findAlumni body -> return { wrong: true };; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26); Tests:       7 failed, 31 skipped, 38 total.
+- updateAlumni null: backend/src/alumni/alumni.controller.ts::updateAlumni body -> return { wrong: true };; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26); Tests:       7 failed, 31 skipped, 38 total.
+- deleteAlumni null: backend/src/alumni/alumni.controller.ts::deleteAlumni body -> return { wrong: true };; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26); Tests:       7 failed, 31 skipped, 38 total.
+- addContribution null: backend/src/alumni/alumni-contributions.controller.ts::addContribution body -> return { wrong: true };; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26); Tests:       7 failed, 31 skipped, 38 total.
+- findContributions null: backend/src/alumni/alumni-contributions.controller.ts::findContributions body -> return { wrong: true };; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26); Tests:       7 failed, 31 skipped, 38 total.
+- getStats null: backend/src/alumni/alumni-contributions.controller.ts::getStats body -> return { wrong: true };; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/alumni/alumni.controller.spec.ts:431:26); Tests:       7 failed, 31 skipped, 38 total.
+- findOrganizations null: backend/src/owner/owner.controller.ts::findOrganizations body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15; Tests:       10 failed, 59 skipped, 69 total.
+- findOrganization null: backend/src/owner/owner.controller.ts::findOrganization body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15; Tests:       10 failed, 59 skipped, 69 total.
+- findOrganizationSchools null: backend/src/owner/owner-organization-schools.controller.ts::findOrganizationSchools body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15; Tests:       10 failed, 59 skipped, 69 total.
+- createSchool null: backend/src/owner/owner-organization-schools.controller.ts::createSchool body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15; Tests:       10 failed, 59 skipped, 69 total.
+- getAvailablePrincipals null: backend/src/owner/owner-organization-schools.controller.ts::getAvailablePrincipals body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15; Tests:       10 failed, 59 skipped, 69 total.
+- getNetworkStats null: backend/src/owner/owner.controller.ts::getNetworkStats body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15; Tests:       10 failed, 59 skipped, 69 total.
+- getNetworkSubscription null: backend/src/owner/owner.controller.ts::getNetworkSubscription body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15; Tests:       10 failed, 59 skipped, 69 total.
+- getAggregatedMetrics null: backend/src/owner/owner.controller.ts::getAggregatedMetrics body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15; Tests:       10 failed, 59 skipped, 69 total.
+- getOwnerContext null: backend/src/owner/owner.controller.ts::getOwnerContext body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15; Tests:       10 failed, 59 skipped, 69 total.
+- getOwnerContext user-empty: backend/src/owner/owner.controller.ts::getOwnerContext body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/owner/owner.controller.spec.ts:819:15; Tests:       10 failed, 59 skipped, 69 total.
+- findFines — user absent: backend/src/library/library-fines.controller.ts::findFines body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/library/library-fines.controller.spec.ts:177:15; Tests:       2 failed, 9 skipped, 11 total.
+- findFines — falsy tenant/sub: backend/src/library/library-fines.controller.ts::findFines body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/library/library-fines.controller.spec.ts:177:15; Tests:       2 failed, 9 skipped, 11 total.
+- findFines null: backend/src/library/library-fines.controller.ts::findFines body -> return { wrong: true };; at /Users/milton/.hermes/cache/scratch/g11-p3c-mutant-86a8tA/backend/src/library/library-fines.controller.spec.ts:177:15; Tests:       2 failed, 9 skipped, 11 total.
 
 ## Files left
 
@@ -351,8 +389,14 @@ Held: 0/20.
 []
 
 ## Unrun
-Whole-backend suite, Docker, production build, whole-module coverage comparison: no non-test source changes; bounded single-spec runs only.
+Whole-backend suite, Docker, hosted services, full CI, build and release gates: outside the bounded job; no canonical coverage/convergence/release claim.
+Whole-module coverage comparisons: this job changes only five spec files, zero production statements/functions; the task requires single-spec runs and no repetition of passing suites. Coverage adds no production-line completion claim here.
+Backend tsc: no non-test source changes; backend/tsconfig.json excludes *.spec.ts. Jest results are functional, not TypeScript build proof.
+Live gate [11] ratchet with floor 2075: not claimed passing. The requested measurement is 175; detector, blindness floor and all baselines remain untouched.
 
 ## LESSONS
 Shell TMPDIR differed from declared Hermes scratch root. | Removed the newly created empty directory and explicitly exported TMPDIR=/Users/milton/.hermes/cache/scratch before writing any scratch data. | Shell inherited TMPDIR, not the runtime description. | Scratch runner refuses paths outside /Users/milton/.hermes/cache/scratch. | Explicit scratch path and runner path assertion.
 A long parameterized-test callback failed Prettier after its behavioral run passed. | Applied the formatter-requested line breaks/indentation only. | users.controller.spec.ts parameterized callback layout. | Per-package ESLint before each spec commit; no suppressions. | 52 tests passed; subsequent G11 ESLINT users.controller.spec.ts PASS.
+Worker Python kernels were evicted by other jobs. | Recovered the last committed ledger and persisted the evidence helper under the explicitly bound scratch root. | Shared execution-kernel limit. | Evidence writes preserve the current full ledger and file-boundary commits. | G11 LEDGER PASS files=20 gone=95 folded=20 renamed=9 deleted_with_reason=51 restored=15 unexplained_remaining=0
+File-tool display truncates very long JSON lines. | Kept command text as ordered bounded command_parts in mutation evidence. | Per-line read display limit; raw Jest JSON remains in scratch. | Parse the readable JSON before attaching it, and reconcile all named failed/restored runtime rows. | G11 FOLDED_SAMPLE held=20/20 declarations; distinct_runtime_rows=19; production bytes restored
+Different removed declarations can reference one folded runtime row. | Retained all original declaration identities but disclosed 19 distinct runtime rows for 20 mappings. | Library findFines null and user absent originally invoke the same absent-user shape. | Mutation runner deduplicates expected runtime names and validates exact failures without runtime errors. | G11 FOLDED_SAMPLE held=20/20 declarations; distinct_runtime_rows=19; production bytes restored

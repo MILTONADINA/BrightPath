@@ -1,0 +1,1121 @@
+{
+  "verdict": "PARTIAL",
+  "base_commit": "d2d840924fe8a21c69876f8ac9ed0ad1118705b6",
+  "commits": [
+    "93c140c1d1",
+    "b4b47e4b9a",
+    "8eb74fbbad",
+    "a21a5de389",
+    "92e948db7d",
+    "05374d38bf",
+    "444f127092",
+    "883a938e5a",
+    "b306e625d2",
+    "4f94ec8899",
+    "c55ff01e98",
+    "9e2ef08258",
+    "4d8e4c88ea",
+    "2d950fd8b6"
+  ],
+  "commit_note": "Implementation commits only; the commit that contains this report is listed by the final git log, not embedded in its own contents. Per-family commits follow the task-specific delivery instruction.",
+  "spec_clauses": [
+    "INV-VERIFY-099",
+    "INV-VERIFY-100"
+  ],
+  "specification_integrity": "The current task and INV-VERIFY-099 require preservation through refusal and deliberate discard only. Tests challenge missing registration, lost paste on grid replacement, older receipts and inaccessible actions. No new invariant, activation, retention or backend authority decision is made.",
+  "families": [
+    {
+      "family": "platform grants",
+      "status": "guarded",
+      "implementation": "Issue and revoke use separate whole-draft snapshots. Generated grant ID does not overwrite an in-progress revoke draft.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/platform-grants-round2.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  2 passed (2)"
+    },
+    {
+      "family": "operator tenant provisioning",
+      "status": "guarded",
+      "implementation": "Full request draft plus lookup draft; PENDING is not a save receipt. Retry acknowledges the original submitted snapshot only on COMMITTED.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/provisioning-round2.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  1 passed (1)"
+    },
+    {
+      "family": "tenant restriction and lift",
+      "status": "guarded",
+      "implementation": "Kind, effective time, reason and exact confirmation; shared close/Escape/backdrop/route interception. Every editable control is locked during submission.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/restriction-round2.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  2 passed (2)"
+    },
+    {
+      "family": "subscription activation and other admitted lifecycle actions",
+      "status": "guarded",
+      "implementation": "Activation offer/evidence/confirmation; trial offer/confirmation; entitlement suspend/lift fields; cancellation fields. Dry-run reason and lookup are additionally guarded by deletion-plan tests.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/lifecycle-round2.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  5 passed (5)"
+    },
+    {
+      "family": "roster grid, paste buffer, supersede and context replacement",
+      "status": "guarded",
+      "implementation": "Grid rows, unsubmitted paste and next-draft rows have independent registrations. Paste is lifted above the grid so validation cannot unmount and erase it. Only committed submitted rows release the row registration; pending paste and retry drafts do not.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/roster-round2.test.tsx --maxWorkers=2 -t \"^grid\"",
+      "evidence_log_line": "      Tests  1 passed | 2 skipped (3)"
+    },
+    {
+      "family": "locale level and subject versions",
+      "status": "guarded",
+      "implementation": "All variant, effective-date, level and subject fields are registered. Refusals retain them; receipt callbacks acknowledge captured submitted values, not later edits.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/locale-round2.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  2 passed (2)"
+    },
+    {
+      "family": "correction source and both correction decisions",
+      "status": "guarded",
+      "implementation": "Source lookup releases only for the matching server-loaded settlement; decision forms remain registered until a successful server decision changes their state and removes the form. Back/reload/context replacement consult the shared guard.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/corrections-round2.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  3 passed (3)"
+    },
+    {
+      "family": "principal session-revoke panel",
+      "status": "guarded",
+      "implementation": "Register search and target; onSuccess acknowledges the per-call submitted snapshot. Refusal keeps both values.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/principal-session-round2.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  1 passed (1)"
+    },
+    {
+      "family": "assessment-definition change dialog",
+      "status": "guarded",
+      "implementation": "Register the whole DefinitionValues snapshot and guard close/reload. Confirmed version receipt acknowledges only that snapshot.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/definition-change-round2.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  1 passed (1)"
+    },
+    {
+      "family": "grade-manager scale/GPA and enabled context siblings",
+      "status": "guarded",
+      "implementation": "Register complete scale semantics/bands and GPA treatments. Guard template replacement, manager tabs and assessment replacement. Publication workspace also guards tab and learner replacement. Appeals remain absent with the current null server signal.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/grade-config-round2.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  2 passed (2)"
+    },
+    {
+      "family": "existing correction prepare form",
+      "status": "already guarded",
+      "source": "apps/portal/src/pages/finance/adjustments/CorrectionsPage.tsx:58",
+      "note": "Existing parent registration retained; this round adds the source and two decision children, not a duplicate prepare registration."
+    },
+    {
+      "family": "grade appeals",
+      "status": "left",
+      "reason": "Not enabled by the current portal signal. No client activation invented.",
+      "evidence_command": "git show HEAD:apps/portal/src/components/grades/lifecycle-publication/appeal-stage.ts",
+      "evidence_log_line": "export const CURRENT_APPEAL_STAGE_SIGNAL: AppealStageSignal | null = null;"
+    }
+  ],
+  "a11y_screens": [
+    {
+      "route": "/teacher/home",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/teacher/dashboard",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/principal/dashboard",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/dashboard",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/finance/dashboard",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/platform-admin",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/platform-admin/dashboard",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/accept",
+      "status": "tested",
+      "scope": "Real redirect into the tested identity acceptance screen; named keyboard action and axe after routing.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-acceptance-round2.a11y.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  9 passed (9)"
+    },
+    {
+      "route": "/accept-invitation",
+      "status": "tested",
+      "scope": "Real legacy-query redirect into the tested identity acceptance screen.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-acceptance-round2.a11y.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  9 passed (9)"
+    },
+    {
+      "route": "/accept-invitation/:token",
+      "status": "tested",
+      "scope": "Real legacy-path redirect into the tested identity acceptance screen.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-acceptance-round2.a11y.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  9 passed (9)"
+    },
+    {
+      "route": "/reset-password",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/auth/recovery",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/auth/setup",
+      "status": "tested",
+      "scope": "Invalid/empty link, populated form, saving, server error and completion; keyboard order includes both visibility toggles; axe.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-account-ceremonies-round2.a11y.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  9 passed (9)"
+    },
+    {
+      "route": "/auth/mfa",
+      "status": "tested",
+      "scope": "Factor loading, no factors/enrolment introduction, load error and populated factor challenge; radio keyboard selection, code focus and axe.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-account-ceremonies-round2.a11y.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  9 passed (9)"
+    },
+    {
+      "route": "/identity/accept",
+      "status": "tested",
+      "scope": "Missing link, ready, in-flight, refusal, accepted and setup-validation states; names, roles, keyboard order, focus and axe.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-acceptance-round2.a11y.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  9 passed (9)"
+    },
+    {
+      "route": "/admin/role-grants",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/users-roles",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/principal/access/grants",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/principal/access/exits/:exitId",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/settings/sessions",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/security/sessions",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/platform-admin/tenants",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/platform-admin/tenants/provisioning",
+      "status": "tested",
+      "scope": "Route body: DashboardLayout is replaced; empty/loading/error/committed states, explicit names, keyboard order, focus and WCAG A/AA axe. Not a shell claim.",
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-provisioning-round2.a11y.test.tsx --maxWorkers=2",
+      "evidence_log_line": "      Tests  4 passed (4)"
+    },
+    {
+      "route": "/platform-admin/tenants/:id/restriction",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/platform-admin/tenants/:id/lifecycle",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/platform-admin/subscriptions",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/platform-admin/platform-grants",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/academic/calendar",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/academic/grade-levels",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/academic/data",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/classes",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/academic-structure",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/academic-years",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/grade-levels",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/classes",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/subjects",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/school-settings",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/curriculum/subjects",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/academic/calendar-versions",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/academic/cohort-versions",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/academic/staff-assignments",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/students/onboard",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/students/roster-batch",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/academic/enrollments/:classId?",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/enrollment",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/enrollments",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/attendance/policy",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/attendance/tracker",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/attendance/mark/:classId",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/attendance/stats",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/teacher/attendance",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/academic/assessment-definitions",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/grades/class-entry",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/grades/manager",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/grades/assessment/:id",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/grading/verification",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/grading/scale",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/teacher/assessments",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/teacher/grade-entry",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/teacher/grade-entry/:assessmentId",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/principal/grade-release",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/finance/collection/fee-items",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/finance/collection/fee-drafts",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/finance/collection/issue",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/finance/collection/settlements/:settlementId",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/finance/adjustments/settlements/new",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/finance/adjustments/corrections",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/finance/adjustments/corrections/approvals",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/finance/adjustments/reports",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/finance/reports",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/finance/student-summary",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/invoice/:id",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/reports",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/principal/reports",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/principal/reports/projections/:projection",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/audit-search",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/admin/audit-logs",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    },
+    {
+      "route": "/platform-admin/audit-logs/control-plane",
+      "status": "left",
+      "reason": "Not exercised in this round. Continue after the provisioning/invitation/setup/MFA tranche; no whole-screen accessibility closure is claimed."
+    }
+  ],
+  "tests": [
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/platform-grants-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  2 passed (2)",
+      "last_line": "   Duration  3.37s (transform 274ms, setup 214ms, import 881ms, tests 1.58s, environment 476ms)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  2 failed (2)",
+          "change": "Shared adapter registration forced false; both issue and revoke fail unload protection. Initial beforeEach also returned a mock as a teardown function; corrected to a block body before restoration."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  2 passed (2)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/principal-session-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  1 passed (1)",
+      "last_line": "   Duration  5.47s (transform 671ms, setup 677ms, import 1.67s, tests 1.60s, environment 1.18s)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  1 failed (1)",
+          "change": "Shared adapter registration forced false."
+        },
+        {
+          "kind": "fail",
+          "result_line": "      Tests  1 failed (1)",
+          "reason": "Wait for candidates after search changes the query key."
+        },
+        {
+          "kind": "fail",
+          "result_line": "      Tests  1 failed (1)",
+          "reason": "Wait for the real MUI confirmation exit before accessing the outside leave link."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  1 passed (1)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/restriction-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  2 passed (2)",
+      "last_line": "   Duration  10.05s (transform 707ms, setup 713ms, import 1.24s, tests 6.87s, environment 838ms)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  2 failed (2)",
+          "change": "Restrict and lift close, Escape, backdrop, route and receipt paths."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  2 passed (2)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/lifecycle-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  5 passed (5)",
+      "last_line": "   Duration  15.19s (transform 489ms, setup 544ms, import 1.20s, tests 12.47s, environment 680ms)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  5 failed (5)",
+          "change": "Activation, trial, entitlement suspension/lift and cancellation."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  5 passed (5)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/definition-change-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  1 passed (1)",
+      "last_line": "   Duration  7.41s (transform 591ms, setup 627ms, import 1.14s, tests 4.27s, environment 978ms)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  1 failed (1)",
+          "change": "Assessment definition version-change dialog."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  1 passed (1)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/locale-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  2 passed (2)",
+      "last_line": "   Duration  2.92s (transform 255ms, setup 213ms, import 605ms, tests 1.51s, environment 440ms)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  2 failed (2)",
+          "change": "Level structure and subject version full drafts."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  2 passed (2)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/grade-config-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  2 passed (2)",
+      "last_line": "   Duration  6.93s (transform 791ms, setup 347ms, import 1.50s, tests 4.47s, environment 415ms)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  2 failed (2)",
+          "change": "Scale and GPA configuration, including manager tab and template replacement."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  2 passed (2)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/corrections-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  3 passed (3)",
+      "last_line": "   Duration  4.37s (transform 205ms, setup 210ms, import 505ms, tests 3.10s, environment 386ms)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  3 failed (3)",
+          "change": "Source registration also forced false; both decision registrations disabled through adapter."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  3 passed (3)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/pending-snapshots-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  3 passed (3)",
+      "last_line": "   Duration  3.86s (transform 310ms, setup 398ms, import 892ms, tests 1.58s, environment 783ms)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  3 failed (3)",
+          "change": "Adapter disabled and restriction controls unlocked. Older locale receipt cannot acknowledge newer edits; restrictions lock pending fields."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  3 passed (3)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/grade-workspace-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  1 passed (1)",
+      "last_line": "   Duration  4.00s (transform 906ms, setup 254ms, import 1.72s, tests 1.12s, environment 662ms)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  1 failed (1)",
+          "change": "Workspace tab interception removed, adapter disabled. Registered child probe proves parent context wiring; not an actual grade-history form receipt claim."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  1 passed (1)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/provisioning-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  1 passed (1)",
+      "last_line": "   Duration  1.80s (transform 152ms, setup 167ms, import 381ms, tests 774ms, environment 321ms)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  1 failed (1)",
+          "change": "Adapter registration disabled."
+        },
+        {
+          "kind": "fail",
+          "result_line": "      Tests  1 failed (1)",
+          "reason": "Expected unused resumable copy; fixed expectation to the actual PENDING status copy."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  1 passed (1)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/roster-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  1 failed | 2 passed (3)",
+      "last_line": "   Duration  20.98s (transform 2.09s, setup 472ms, import 3.79s, tests 15.31s, environment 1.02s)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  3 failed (3)",
+          "change": "Adapter disabled: paste and supersede fail."
+        },
+        {
+          "kind": "fail",
+          "result_line": "      Tests  1 failed | 2 passed (3)",
+          "reason": "Error fixture was transport-shaped, while assertion expected a definitive refusal. Corrected to a typed 422 response; reran only the failing grid case."
+        }
+      ],
+      "passing_cases": [
+        "unsubmitted paste survives grid replacement and commit",
+        "supersede refusal/close/Escape/backdrop/route/receipt"
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/roster-round2.test.tsx --maxWorkers=2 -t \"^grid\"",
+      "result_line": "      Tests  1 passed | 2 skipped (3)",
+      "last_line": "   Duration  10.51s (transform 1.40s, setup 339ms, import 3.83s, tests 5.40s, environment 576ms)",
+      "note": "Only the previously failing case was selected; the other cases already passed. No skip annotation was added."
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/roster-retry-draft-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  1 passed (1)",
+      "last_line": "   Duration  5.44s (transform 924ms, setup 279ms, import 1.86s, tests 2.57s, environment 542ms)",
+      "runs": [
+        {
+          "kind": "fail",
+          "result_line": "      Tests  1 failed (1)",
+          "reason": "Fixture used a non-retryable item code; corrected to ENROLMENT.BATCH.CAPACITY_CHANGED from the client catalogue."
+        },
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  1 failed (1)",
+          "change": "Only nextDraft registration replaced with an empty snapshot; unload protection fails."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  1 passed (1)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/deletion-plan-round2.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  2 passed (2)",
+      "last_line": "   Duration  6.14s (transform 442ms, setup 586ms, import 1.39s, tests 2.68s, environment 989ms)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  2 failed (2)",
+          "change": "Adapter disabled."
+        },
+        {
+          "kind": "fail",
+          "result_line": "      Tests  2 failed (2)",
+          "reason": "Plan status is rendered with its plan-ID prefix; matched the same status text within that rendered line."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  2 passed (2)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-provisioning-round2.a11y.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  4 passed (4)",
+      "last_line": "   Duration  15.54s (transform 803ms, setup 588ms, import 2.66s, tests 10.51s, environment 1.50s)",
+      "runs": [
+        {
+          "kind": "mutation",
+          "result_line": "      Tests  3 failed | 1 passed (4)",
+          "change": "Removed the owner-email label. Axe reports: \"Form elements must have labels (label)\"."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  4 passed (4)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-acceptance-round2.a11y.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  9 passed (9)",
+      "last_line": "   Duration  10.57s (transform 1.46s, setup 831ms, import 4.20s, tests 3.04s, environment 2.12s)",
+      "runs": [
+        {
+          "kind": "fail",
+          "result_line": "      Tests  3 failed | 6 passed (9)",
+          "reason": "Original missing busy state plus incomplete identity API mock. Preserved real IdentityApiError/newIdentityIntentId exports via partial mock; focused mutation below isolates the product defect."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  9 passed (9)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-account-ceremonies-round2.a11y.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  9 passed (9)",
+      "last_line": "   Duration  10.41s (transform 1.92s, setup 785ms, import 4.19s, tests 3.22s, environment 1.92s)",
+      "runs": [
+        {
+          "kind": "finding",
+          "result_line": "      Tests  2 failed | 7 passed (9)",
+          "reason": "Password visibility buttons were excluded from keyboard focus; removed tabIndex=-1. MFA loading assertion initially selected multiple status regions; scoped it to the loading text region."
+        },
+        {
+          "kind": "pass",
+          "result_line": "      Tests  9 passed (9)"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-acceptance-round2.a11y.test.tsx --maxWorkers=2 -t 'in-flight'",
+      "result_line": "      Tests  1 failed | 8 skipped (9)",
+      "last_line": "   Duration  7.85s (transform 1.65s, setup 841ms, import 3.78s, tests 1.33s, environment 1.50s)",
+      "kind": "mutation",
+      "change": "With corrected fixture exports, remove submitting state transition: aria-busy remains false. Restored full file passes above."
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/components/auth/PasswordInput.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  16 passed (16)",
+      "last_line": "   Duration  3.59s (transform 259ms, setup 661ms, import 754ms, tests 413ms, environment 1.37s)",
+      "runs": [
+        {
+          "kind": "pass",
+          "result_line": "      Tests  16 passed (16)",
+          "scope": "existing regression, after final production edits"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/pages/IdentityAcceptInvitationPage.refusal.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  5 passed (5)",
+      "last_line": "   Duration  3.28s (transform 1.02s, setup 281ms, import 1.85s, tests 425ms, environment 503ms)",
+      "runs": [
+        {
+          "kind": "pass",
+          "result_line": "      Tests  5 passed (5)",
+          "scope": "existing regression, after final production edits"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/pages/students/roster-batch/feature96-US-96.1.roster-batch-screen.test.tsx --maxWorkers=2",
+      "result_line": "      Tests  13 passed (13)",
+      "last_line": "   Duration  10.33s (transform 1.32s, setup 296ms, import 2.53s, tests 6.45s, environment 717ms)",
+      "runs": [
+        {
+          "kind": "pass",
+          "result_line": "      Tests  13 passed (13)",
+          "scope": "existing regression, after final production edits"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter @brightpath/portal typecheck",
+      "result_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+      "last_line": "PASS",
+      "runs": 1
+    },
+    {
+      "command": "nice -n 10 node scripts/check-backend-jest-mount-scope.mjs",
+      "result_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "last_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "result_line": "ℹ pass 15",
+      "last_line": "ℹ duration_ms 312.344"
+    }
+  ],
+  "test_totals": {
+    "new_unsaved_cases": 29,
+    "new_a11y_cases": 22,
+    "existing_regression_cases": 34,
+    "new_test_files": 17,
+    "a11y_routes_tested_or_forwarded": 7,
+    "a11y_routes_left": 71
+  },
+  "follow_ups": [
+    {
+      "scope": "remaining direct-screen accessibility",
+      "routes": [
+        "/teacher/home",
+        "/teacher/dashboard",
+        "/principal/dashboard",
+        "/admin/dashboard",
+        "/finance/dashboard",
+        "/platform-admin",
+        "/platform-admin/dashboard",
+        "/reset-password",
+        "/auth/recovery",
+        "/admin/role-grants",
+        "/admin/users-roles",
+        "/principal/access/grants",
+        "/principal/access/exits/:exitId",
+        "/settings/sessions",
+        "/security/sessions",
+        "/platform-admin/tenants",
+        "/platform-admin/tenants/:id/restriction",
+        "/platform-admin/tenants/:id/lifecycle",
+        "/platform-admin/subscriptions",
+        "/platform-admin/platform-grants",
+        "/academic/calendar",
+        "/academic/grade-levels",
+        "/academic/data",
+        "/classes",
+        "/admin/academic-structure",
+        "/admin/academic-years",
+        "/admin/grade-levels",
+        "/admin/classes",
+        "/admin/subjects",
+        "/admin/school-settings",
+        "/curriculum/subjects",
+        "/academic/calendar-versions",
+        "/academic/cohort-versions",
+        "/academic/staff-assignments",
+        "/students/onboard",
+        "/students/roster-batch",
+        "/academic/enrollments/:classId?",
+        "/admin/enrollment",
+        "/admin/enrollments",
+        "/attendance/policy",
+        "/attendance/tracker",
+        "/attendance/mark/:classId",
+        "/attendance/stats",
+        "/teacher/attendance",
+        "/academic/assessment-definitions",
+        "/grades/class-entry",
+        "/grades/manager",
+        "/grades/assessment/:id",
+        "/grading/verification",
+        "/grading/scale",
+        "/teacher/assessments",
+        "/teacher/grade-entry",
+        "/teacher/grade-entry/:assessmentId",
+        "/principal/grade-release",
+        "/finance/collection/fee-items",
+        "/finance/collection/fee-drafts",
+        "/finance/collection/issue",
+        "/finance/collection/settlements/:settlementId",
+        "/finance/adjustments/settlements/new",
+        "/finance/adjustments/corrections",
+        "/finance/adjustments/corrections/approvals",
+        "/finance/adjustments/reports",
+        "/finance/reports",
+        "/finance/student-summary",
+        "/invoice/:id",
+        "/reports",
+        "/principal/reports",
+        "/principal/reports/projections/:projection",
+        "/admin/audit-search",
+        "/admin/audit-logs",
+        "/platform-admin/audit-logs/control-plane"
+      ],
+      "reason": "The long-list allowance is used: only the first-school provisioning/invitation/setup/MFA tranche has new stateful direct-screen coverage here."
+    },
+    {
+      "scope": "other active jobs, explicit exclusion",
+      "paths": [
+        "apps/portal/src/pages/attendance/**",
+        "apps/portal/src/components/attendance/**",
+        "apps/portal/src/components/grades/lifecycle-entry/**",
+        "apps/portal/src/pages/grades/GradeEntry*"
+      ],
+      "forms": [
+        "attendance policy and marking/session forms",
+        "grade lifecycle entry and bulk-draft forms",
+        "class grade-entry context/input forms"
+      ],
+      "reason": "Not modified by this worker; reconcile guard and accessibility evidence on the assembled branch."
+    },
+    {
+      "scope": "browser owner lane",
+      "paths": [
+        "apps/portal/e2e/list-a-unsaved-input.ts"
+      ],
+      "reason": "Extend native browser reload/close/history/sign-out checks for these form families. Browser runs and port 8080 were forbidden here."
+    },
+    {
+      "scope": "currently absent appeal stage and archive/restore transitions",
+      "reason": "Do not activate client controls. Reconcile guard/receipt/state tests when the backend publishes the applicable stage/transition authority."
+    }
+  ],
+  "unrun": [
+    {
+      "command": "whole portal Vitest suite",
+      "reason": "Forbidden; single-file commands only."
+    },
+    {
+      "command": "Playwright/browser/device/manual screen-reader runs",
+      "reason": "Forbidden browser/stack lane; jsdom is not native-browser or device evidence."
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal build",
+      "reason": "Not requested; one canonical portal typecheck plus named tests only."
+    },
+    {
+      "command": "backend suite, Docker, deploy, migrations, hosted services",
+      "reason": "Outside this task and prohibited."
+    },
+    {
+      "command": "remaining direct-screen a11y files",
+      "reason": "Not authored/run; each remaining route is listed above."
+    }
+  ],
+  "verification_limits": [
+    "No passing file was rerun just to obtain another pass. The roster file had two passing cases and one fixture failure; only the failed case was selected for repair verification.",
+    "Mutation restoration and fixture-error repairs require a restored run; expected failures are recorded separately, not misreported as product failures.",
+    "The final async wrappers align synchronous UI callbacks with LeaveAction Promise<void>. Earlier family runs preceded that return-contract-only alignment; final existing regressions, all-file ESLint and the single canonical typecheck ran afterwards.",
+    "Provisioning accessibility is route-body scope with DashboardLayout replaced. Invitation aliases forward to the real identity acceptance page; their target state battery is shared, not independently reimplemented.",
+    "Axe WCAG A/AA runs do not prove rendered contrast, native prompts, screen-reader speech, adverse-network behaviour or release readiness. jsdom can warn that canvas getContext is not implemented; no axe rule was disabled.",
+    "Roster tests can emit the existing NO_I18NEXT_INSTANCE warning and exercise the declared English fallback, not translated-locale behaviour.",
+    "No floor, threshold, baseline, ratchet, generated contract, migration or assertion was removed or weakened."
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "Mock returned by an expression-bodied beforeEach was treated as teardown and consumed a queued refusal.",
+      "instance_fix": "Use block-bodied mockReset setup.",
+      "tool_cause": "apps/portal/src/tests/unsaved-input/platform-grants-round2.test.tsx:17; principal-session-round2.test.tsx:13",
+      "class_check": "Mutation must fail at the unload assertion; restored refusal/receipt paths must finish without teardown errors.",
+      "proof": [
+        "Error: Refused",
+        "      Tests  2 passed (2)",
+        "      Tests  1 passed (1)"
+      ],
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/platform-grants-round2.test.tsx --maxWorkers=2"
+    },
+    {
+      "anomaly": "Search changes query identity, and a MUI dialog remains modal during its exit animation.",
+      "instance_fix": "Await refreshed candidate options and actual warning/confirmation removal before outside-page interaction.",
+      "tool_cause": "apps/portal/src/tests/unsaved-input/principal-session-round2.test.tsx; dialog-round2-helper.tsx",
+      "class_check": "Keep all value/navigation assertions and use the real MUI dialog.",
+      "proof": [
+        "TestingLibraryElementError: Unable to find role=\"button\" and name \"Confirm sign-out\"",
+        "      Tests  1 passed (1)"
+      ],
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/principal-session-round2.test.tsx --maxWorkers=2"
+    },
+    {
+      "anomaly": "Raw React act import did not configure the testing-library act environment.",
+      "instance_fix": "Import act from @testing-library/react.",
+      "tool_cause": "apps/portal/src/tests/unsaved-input/pending-snapshots-round2.test.tsx:2",
+      "class_check": "Deferred older receipt with a newer edit; restriction pending-field assertions.",
+      "proof": [
+        "Warning: The current testing environment is not configured to support act(...)",
+        "      Tests  3 passed (3)"
+      ],
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/unsaved-input/pending-snapshots-round2.test.tsx --maxWorkers=2"
+    },
+    {
+      "anomaly": "Invitation accept-only path never entered the submitting state.",
+      "instance_fix": "Set submitting before mutate, restoring disabled action and busy/live feedback.",
+      "tool_cause": "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:286",
+      "class_check": "An unresolved real page mutation must expose aria-busy=true and disable acceptance.",
+      "proof": [
+        "  aria-busy=\"false\"",
+        "      Tests  1 failed | 8 skipped (9)",
+        "      Tests  9 passed (9)"
+      ],
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-acceptance-round2.a11y.test.tsx --maxWorkers=2"
+    },
+    {
+      "anomaly": "Password visibility controls had tabIndex=-1.",
+      "instance_fix": "Let MUI IconButton participate in keyboard order.",
+      "tool_cause": "apps/portal/src/components/auth/PasswordInput.tsx:112",
+      "class_check": "Exact setup form tab sequence includes both named visibility controls before submission.",
+      "proof": [
+        "Error: expect(element).toHaveFocus()",
+        "      Tests  9 passed (9)"
+      ],
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-account-ceremonies-round2.a11y.test.tsx --maxWorkers=2"
+    },
+    {
+      "anomaly": "Several test fixtures asserted unused copy, an unexported mock class, or a non-retryable item code.",
+      "instance_fix": "Match the rendered status line, preserve real module exports with partial mocks, and select a declared retryable code.",
+      "tool_cause": "new provisioning/deletion-plan/roster-retry tests and first-school-acceptance-round2.a11y.test.tsx",
+      "class_check": "Use real pages/panels and their real error/intent helpers; do not replace failed interactions with import-only assertions.",
+      "proof": [
+        "Error: [vitest] No \"IdentityApiError\" export is defined on the \"@/lib/api/identity/identity-api\" mock. Did you forget to return it from \"vi.mock\"?",
+        "      Tests  9 passed (9)",
+        "      Tests  1 passed (1)"
+      ],
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-acceptance-round2.a11y.test.tsx --maxWorkers=2"
+    }
+  ],
+  "invariant_changes": [],
+  "open_questions": [],
+  "verification": [
+    {
+      "evidence_command": "pnpm --filter @brightpath/portal exec eslint src/components/auth/PasswordInput.tsx src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx src/components/unsaved-input/useUnsavedDraft.ts src/pages/academic/AssessmentDefinitionChangeDialog.tsx src/pages/admin/role-grants/PrincipalSessionRevokePanel.tsx src/pages/finance/adjustments/CorrectionApprovalsPage.tsx src/pages/finance/adjustments/CorrectionsPage.tsx src/pages/finance/adjustments/components/CorrectionResultPanel.tsx src/pages/finance/adjustments/components/CorrectionSourceStep.tsx src/pages/finance/adjustments/components/approvals/ApprovalDecisionForm.tsx src/pages/finance/adjustments/components/approvals/CorrectionReviewPanel.tsx src/pages/grades/GradesManager.tsx src/pages/grades/gpa/GpaRuleEditor.tsx src/pages/grades/scale/GradingScaleEditor.tsx src/pages/identity/IdentityAcceptInvitationPage.tsx src/pages/platform/platform-grants/PlatformGrantsPage.tsx src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx src/pages/settings/locale-policy/LevelStructuresPage.tsx src/pages/settings/locale-policy/SubjectVersionsPage.tsx src/pages/students/roster-batch/RosterBatchEntryGrid.tsx src/pages/students/roster-batch/RosterBatchPage.tsx src/pages/students/roster-batch/RosterBatchSupersedeDialog.tsx src/pages/tenancy-lifecycle/TenantRestrictionDialog.tsx src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx src/pages/tenancy-lifecycle/platform/EntitlementSuspensionDialog.tsx src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx src/pages/tenancy-lifecycle/platform/TenantCancellationDialog.tsx src/pages/tenancy-lifecycle/platform/TrialStartDialog.tsx src/tests/a11y/first-school-acceptance-round2.a11y.test.tsx src/tests/a11y/first-school-account-ceremonies-round2.a11y.test.tsx src/tests/a11y/first-school-provisioning-round2.a11y.test.tsx src/tests/unsaved-input/corrections-round2.test.tsx src/tests/unsaved-input/definition-change-round2.test.tsx src/tests/unsaved-input/deletion-plan-round2.test.tsx src/tests/unsaved-input/dialog-round2-helper.tsx src/tests/unsaved-input/grade-config-round2.test.tsx src/tests/unsaved-input/grade-workspace-round2.test.tsx src/tests/unsaved-input/lifecycle-round2.test.tsx src/tests/unsaved-input/locale-round2.test.tsx src/tests/unsaved-input/pending-snapshots-round2.test.tsx src/tests/unsaved-input/platform-grants-round2.test.tsx src/tests/unsaved-input/principal-session-round2.test.tsx src/tests/unsaved-input/provisioning-round2.test.tsx src/tests/unsaved-input/restriction-round2.test.tsx src/tests/unsaved-input/roster-retry-draft-round2.test.tsx src/tests/unsaved-input/roster-round2.test.tsx --no-warn-ignored --max-warnings=0 && printf 'PASS: all changed portal files pass ESLint with zero warnings\\n'",
+      "evidence_log_line": "PASS: all changed portal files pass ESLint with zero warnings"
+    },
+    {
+      "evidence_command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "evidence_log_line": "Lockfile is up to date, resolution step is skipped"
+    },
+    {
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600",
+      "evidence_log_line": "OK level=1 swap_rate=0p/s available=78.8GB swap_used=0.0GB"
+    },
+    {
+      "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal typecheck",
+      "evidence_log_line": "portal typecheck: 0 errors (baseline 0, syntax-class 0)"
+    }
+  ]
+}

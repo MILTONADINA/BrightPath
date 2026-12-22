@@ -268,6 +268,59 @@ try {
       });
       assert.equal((await h.ledger.get(scope)).status, 'quarantined');
     });
+  await section(
+    'an M-Pesa prompt never confirmed paid or cancelled has an operator way out',
+    async () => {
+      const scope = await seed('KE');
+      // Insufficient funds: the platform holds it as unknown, not as failed.
+      const transport = h.mpesaStub({ queryCode: '1' });
+      const service = h.mpesaService(transport);
+      await service.collect(scope, 'mpesa', PHONE);
+      assert.equal(
+        (await service.reconcile(scope, 'mpesa')).status,
+        'indeterminate',
+      );
+      // What the callback intake records for a code it does not know.
+      await h.ledger.append(scope, {
+        status: 'indeterminate',
+        eventId: 'review:code',
+        fingerprint: 'c',
+        mpesa: { reason: 'unknown_callback_code' },
+      });
+      const retire = () => service.retireStranded(scope, 'mpesa', OPERATOR);
+      await assert.rejects(retire(), /PLATFORM_PAYMENT_RELEASE_REFUSED/);
+      h.clock.at = new Date('2026-12-23T13:00:00Z');
+      await assert.rejects(service.reconcile(scope, 'mpesa'), stranded);
+      await assert.rejects(service.collect(scope, 'mpesa', PHONE), stranded);
+      assert.equal((await retire()).released, 'operator_no_intent');
+      transport.queryCode = '0';
+      await paidAgain(scope, (retry) => service.collect(retry, 'mpesa', PHONE));
+      assert.equal(
+        (await service.reconcile(scope, 'mpesa')).status,
+        'quarantined',
+      );
+    },
+  );
+  await section(
+    'an operator cannot retire an attempt that reported money',
+    async () => {
+      const scope = await seed('KE');
+      const service = h.mpesaService(h.mpesaStub());
+      await service.collect(scope, 'mpesa', PHONE);
+      await h.ledger.append(scope, {
+        status: 'indeterminate',
+        eventId: 'review:held',
+        fingerprint: 'r',
+        mpesa: { reason: 'callback_amount_mismatch' },
+      });
+      h.clock.at = new Date('2026-12-23T13:00:00Z');
+      await assert.rejects(
+        service.retireStranded(scope, 'mpesa', OPERATOR),
+        /PLATFORM_PAYMENT_RELEASE_REFUSED/,
+      );
+      assert.equal((await row(scope)).status, 'pending');
+    },
+  );
   const {
     createStripeSubscriptionIntent,
   } = require('../finance/subscription-stripe-provider.helper.ts');

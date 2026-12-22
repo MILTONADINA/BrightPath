@@ -2057,8 +2057,10 @@ release the attempt and retire its reservation in the transaction that records
 it, so that the invoice can be reserved and paid again. An outcome that is truly
 unknown MUST keep the claim. A dispatched attempt with no reference after 24
 hours MUST be answered `PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED`, and is
-retired only by a recorded operator decision, never by age alone. A provider's
-terminal failure MUST retire the reservation.
+retired only by a recorded operator decision, never by age alone. An M-Pesa
+prompt accepted but neither confirmed paid nor cancelled after 24 hours is
+answered and retired the same way, never once any money was reported for it. A
+provider's terminal failure MUST retire the reservation.
 An attempt MUST NOT be released as not sent from an earlier read: whether it was
 ever dispatched, bound or observed is decided in the same journal transaction
 that appends the release, and the database refuses that release after a

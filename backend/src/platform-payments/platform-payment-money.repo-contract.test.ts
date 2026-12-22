@@ -19,6 +19,8 @@ const SECTIONS = [
   'a claim left before any send is released by reconcile',
   'a lost card reply older than a day names the operator action',
   'a lost M-Pesa reply older than a day names the operator action',
+  'an M-Pesa prompt never confirmed paid or cancelled has an operator way out',
+  'an operator cannot retire an attempt that reported money',
   'a school-finance card request in flight is never posted over',
   'a school-finance M-Pesa request in flight is never posted over',
   'the finance path never posts a platform reservation',

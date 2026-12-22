@@ -45,14 +45,10 @@ export class PlatformPaymentService {
       provider.merchant,
     );
     this.assertRecord(scope, row, provider);
-    if (row.binding) return this.ledger.get(scope);
+    if (row.binding) return this.settled(scope);
     // Refusals known with nothing sent never consume the claim.
     await provider.preflight(expected, phone);
-    if (!(await this.ledger.claim(scope))) {
-      const current = await this.ledger.get(scope);
-      assertNotStranded(current, this.runtime.now());
-      return current;
-    }
+    if (!(await this.ledger.claim(scope))) return this.settled(scope);
     let binding;
     try {
       binding = await provider.create(expected, phone);
@@ -106,7 +102,14 @@ export class PlatformPaymentService {
     }
     const observation = await provider.reconcile(row.expected, row.binding);
     await this.ledger.append(scope, observation);
-    return this.ledger.get(scope);
+    return this.settled(scope);
+  }
+
+  /** The current row, or the operator action if nothing else can settle it. */
+  private async settled(scope: PlatformPaymentScope) {
+    const current = await this.ledger.get(scope);
+    assertNotStranded(current, this.runtime.now());
+    return current;
   }
 
   /**

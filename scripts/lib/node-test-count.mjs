@@ -61,7 +61,8 @@ export function floorProblem(counts, status, floor) {
  * printing no summary; without this, a helper called from a test would report a missing count.
  */
 export function childEnv(env = process.env) {
-  const { NODE_TEST_CONTEXT: _ignored, ...rest } = env;
+  const rest = { ...env };
+  delete rest.NODE_TEST_CONTEXT;
   return rest;
 }
 

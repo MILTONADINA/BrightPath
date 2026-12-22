@@ -149,27 +149,77 @@ try {
     console.log(`LMS_CUSTODY_HELD ${name}`);
   }
 
-  // Sources with no database custody yet. Reported, never asserted as correct.
-  const published = await db.query(
-    `SELECT count(*)::int AS n FROM public.lms_material_publication_versions
-     WHERE material_id = $1 AND state = 'published'`,
-    [material],
-  );
-  assert.equal(published.rows[0].n, 1);
-  for (const [name, statement] of [
-    ['published material source rewrite', `UPDATE public.course_materials SET external_url = 'https://other.example/x' WHERE publication_state = 'published'`],
-    ['published material removal', `DELETE FROM public.course_materials WHERE publication_state = 'published'`],
+  // Published material sources and the append-only evidence records.
+  if (process.argv.includes('--drop-custody'))
+    await db.exec(`
+      DROP TRIGGER course_materials_published_custody ON public.course_materials;
+      DROP TRIGGER course_materials_published_custody_no_truncate ON public.course_materials;`);
+  await db.exec('SET session_replication_role = replica');
+  const draft = id(216), school2 = id(217);
+  await seed('organizations', { id: school2, tenant_id: tenant, type: 'school', is_active: true });
+  await seed('users', { id: approver });
+  await seed('course_materials', {
+    id: draft, tenant_id: tenant, organization_id: school, course_id: course, material_type: 'link',
+    title: 'Draft link', uploaded_by: author, source_kind: 'external',
+    external_url: 'https://learning.example/draft', publication_state: 'draft', publication_version_no: 0,
+  });
+  for (const [n, subject] of [[218, material], [219, draft]])
+    await seed('lms_media_representations', {
+      id: id(n), tenant_id: tenant, organization_id: school, material_id: subject, profile_id: 'profile-1',
+      codec: 'h264', container: 'mp4', byte_size: 10, operation_id: 'lms.media.representation.record',
+    });
+  for (const [n, owner] of [[220, school], [221, school2]])
+    await seed('lms_discussion_policy_versions', {
+      id: id(n), tenant_id: tenant, organization_id: owner, version: 1, operation_id: 'lms.discussion.policy.publish',
+    });
+  await seed('lms_completion_evidence', {
+    id: id(222), tenant_id: tenant, organization_id: school, course_id: course, module_id: id(223),
+    learner_id: id(224), evidence_version: 1, source: 'school-rule', operation_id: 'lms.completion.evidence.record',
+  });
+  await db.exec('SET session_replication_role = origin');
+
+  const custody = /lms\.material_source_custody/;
+  const appendOnly = /lms\.append_only/;
+  const own = `WHERE id = '${material}'`;
+  for (const [name, statement, refusal] of [
+    ['published material source rewrite', `UPDATE public.course_materials SET external_url = 'https://other.example/x' ${own}`, custody],
+    ['published material object swap', `UPDATE public.course_materials SET source_kind = 'object', file_url = 'other', external_url = NULL ${own}`, custody],
+    ['published material removal', `DELETE FROM public.course_materials ${own}`, custody],
+    ['published material truncate', `TRUNCATE public.course_materials CASCADE`, /lms\.material_source_custody|lms\.append_only/],
+    ['media representation rewrite', `UPDATE public.lms_media_representations SET codec = 'vp9' WHERE id = '${id(218)}'`, appendOnly],
+    ['media representation removal', `DELETE FROM public.lms_media_representations WHERE id = '${id(218)}'`, appendOnly],
+    ['discussion policy rewrite', `UPDATE public.lms_discussion_policy_versions SET appeal_window_days = 9`, appendOnly],
+    ['discussion policy removal', `DELETE FROM public.lms_discussion_policy_versions WHERE id = '${id(220)}'`, appendOnly],
+    ['completion evidence rewrite', `UPDATE public.lms_completion_evidence SET source = 'other'`, appendOnly],
+    ['completion evidence removal', `DELETE FROM public.lms_completion_evidence`, appendOnly],
+    ['discussion policy truncate', `TRUNCATE public.lms_discussion_policy_versions`, appendOnly],
+    ['completion evidence truncate', `TRUNCATE public.lms_completion_evidence`, appendOnly],
+    ['media representation truncate', `TRUNCATE public.lms_media_representations`, appendOnly],
   ]) {
-    await db.exec('BEGIN');
-    try {
-      const result = await db.query(statement);
-      console.log(`LMS_CUSTODY_GAP ${name} rows=${result.affectedRows}`);
-    } catch (error) {
-      console.log(`LMS_CUSTODY_HELD ${name}: ${error.message}`);
-    } finally {
-      await db.exec('ROLLBACK');
-    }
+    await assert.rejects(db.exec(statement), refusal, `${name} was not refused`);
+    console.log(`LMS_CUSTODY_HELD ${name}`);
   }
+
+  // What must keep working: withdrawal, a title edit, an erasure of the
+  // uploader reference, a draft discard and a school removal cascade.
+  const works = async (name, statement, rows = 1) => {
+    const result = await db.query(statement);
+    assert.equal(result.affectedRows, rows, name);
+    console.log(`LMS_CUSTODY_ALLOWS ${name}`);
+  };
+  await works('published material title edit', `UPDATE public.course_materials SET title = 'Renamed' ${own}`);
+  await works('withdrawal', `UPDATE public.course_materials SET publication_state = 'withdrawn', publication_version_no = 2 ${own}`);
+  await works('uploader reference change', `UPDATE public.course_materials SET uploaded_by = '${approver}' ${own}`);
+  await assert.rejects(db.exec(`DELETE FROM public.course_materials ${own}`), custody);
+  console.log('LMS_CUSTODY_HELD withdrawn material removal');
+  await works('draft source edit', `UPDATE public.course_materials SET external_url = 'https://learning.example/d2' WHERE id = '${draft}'`);
+  await works('draft discard', `DELETE FROM public.course_materials WHERE id = '${draft}'`);
+  const left = await db.query('SELECT id FROM public.lms_media_representations WHERE material_id = $1', [draft]);
+  assert.equal(left.rows.length, 0);
+  console.log('LMS_CUSTODY_ALLOWS draft representation cascade');
+  await works('school removal cascade', `DELETE FROM public.organizations WHERE id = '${school2}'`);
+  const gone = await db.query('SELECT id FROM public.lms_discussion_policy_versions WHERE organization_id = $1', [school2]);
+  assert.equal(gone.rows.length, 0);
 } finally {
   await prisma.$disconnect();
   await pool.end();

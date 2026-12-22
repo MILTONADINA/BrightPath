@@ -18,7 +18,20 @@ it('retains referenced LMS sources and refuses a revoked grant through real Pris
     'access policy removal',
     'measurement rewrite',
     'measurement removal',
+    'published material source rewrite',
+    'published material removal',
+    'withdrawn material removal',
+    'media representation removal',
+    'discussion policy rewrite',
+    'completion evidence removal',
   ])
     expect(output).toContain(`LMS_CUSTODY_HELD ${held}`);
+  for (const allowed of [
+    'withdrawal',
+    'draft discard',
+    'uploader reference change',
+    'school removal cascade',
+  ])
+    expect(output).toContain(`LMS_CUSTODY_ALLOWS ${allowed}`);
   process.stdout.write(output);
 }, 310_000);

@@ -732,12 +732,11 @@ describe('Platform API', () => {
   });
 
   describe('saveCustomReport', () => {
-    it('should save report', async () => {
+    it('refuses unavailable authoring without pretending to persist', async () => {
       const report = { id: 'r1', name: 'Test', query_type: 'sql', parameters: {}, created_at: '', updated_at: '' };
       mockPost.mockResolvedValue({ data: report });
-      const res = await saveCustomReport(report);
-      expect(mockPost).toHaveBeenCalledWith('/platform/custom-reports', report);
-      expect(res.id).toBe('r1');
+      await expect(saveCustomReport(report)).rejects.toThrow('Custom report authoring is not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

@@ -59,8 +59,8 @@ export default function PerformanceMetricsDashboard() {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Performance Metrics</Box>
           <Card>
-            <CardHeader><CardTitle>Telemetry unavailable</CardTitle></CardHeader>
-            <CardContent><Box sx={{ color: 'text.secondary' }}>{data?.unavailableReason}</Box></CardContent>
+            <CardHeader><Box component="h2" sx={{ typography: 'h6', fontWeight: 600, m: 0 }}>Telemetry unavailable</Box></CardHeader>
+            <CardContent><Box sx={{ color: 'text.secondary' }}>{data?.unavailableReason ?? 'Platform performance telemetry is not available for this deployment.'}</Box></CardContent>
           </Card>
         </Box>
       </DashboardLayout>

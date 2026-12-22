@@ -270,16 +270,10 @@ describe('Tertiary API', () => {
   // ============================================================================
 
   describe('registerStudentForCourse', () => {
-    it('registers a student for a course offering', async () => {
-      const reg = { id: 'r1', student_id: 'stu-1', course_offering_id: 'off-1', enrollment_id: 'enr-1', status: 'registered' as const };
-      mockPost.mockResolvedValue({ data: reg });
-      const result = await registerStudentForCourse('stu-1', 'off-1', 'enr-1');
-      expect(mockPost).toHaveBeenCalledWith('/university/course-registrations', {
-        studentId: 'stu-1',
-        courseOfferingId: 'off-1',
-        enrollmentId: 'enr-1',
-      });
-      expect(result.id).toBe('r1');
+    it('refuses three legacy IDs instead of claiming a governed registration', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'r1' } });
+      await expect(registerStudentForCourse('stu-1', 'off-1', 'enr-1')).rejects.toThrow('Legacy course registration is not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -324,13 +318,10 @@ describe('Tertiary API', () => {
   // ============================================================================
 
   describe('generateTranscript', () => {
-    it('generates transcript for an enrollment', async () => {
-      const transcript = { courses: [], totalCredits: 120, gpa: 3.5 };
-      mockGet.mockResolvedValue({ data: transcript });
-      const result = await generateTranscript('enr-1');
-      expect(mockGet).toHaveBeenCalledWith('/university/transcripts/enr-1');
-      expect(result.gpa).toBe(3.5);
-      expect(result.totalCredits).toBe(120);
+    it('refuses instead of inventing credits, GPA or an empty transcript', async () => {
+      mockGet.mockResolvedValue({ data: { courses: [], totalCredits: 120, gpa: 3.5 } });
+      await expect(generateTranscript('enr-1')).rejects.toThrow('University transcripts are not available');
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 
@@ -346,7 +337,7 @@ describe('Tertiary API', () => {
 
     it('propagates post errors', async () => {
       mockPost.mockRejectedValue(new Error('Conflict'));
-      await expect(registerStudentForCourse('stu-1', 'off-1', 'enr-1')).rejects.toThrow('Conflict');
+      await expect(createCourse({ course_code: 'C1', course_name: 'Course', credit_hours: 3, theory_hours: 2, practical_hours: 1, level: 1, is_elective: false, is_active: true })).rejects.toThrow('Conflict');
     });
   });
 });

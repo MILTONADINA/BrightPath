@@ -107,34 +107,33 @@ describe('PDFGenerator', () => {
       ],
     };
 
-    it('fetches data from backend and returns a Blob', async () => {
+    it('refuses without reads or rendering: configured legacy payload', async () => {
       mockBackendApi.get.mockResolvedValueOnce({ data: mockReportData });
-      const generator = new PDFGenerator();
-      const result = await generator.generateReportCard('stu-001', 'term-001');
-      expect(mockBackendApi.get).toHaveBeenCalledWith(
-        expect.stringContaining('/reports/report-card-data/stu-001/term-001')
-      );
-      expect(result).toBeInstanceOf(Blob);
+      await expect(new PDFGenerator().generateReportCard('stu-001', 'term-001')).rejects.toThrow('Report card PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('throws when backend returns no data', async () => {
+    it('refuses without reads or rendering: null legacy payload', async () => {
       mockBackendApi.get.mockResolvedValueOnce({ data: null });
-      const generator = new PDFGenerator();
-      await expect(generator.generateReportCard('stu-002', 'term-001')).rejects.toThrow(
-        'Failed to fetch report card data'
-      );
+      await expect(new PDFGenerator().generateReportCard('stu-002', 'term-001')).rejects.toThrow('Report card PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('handles empty grades array', async () => {
+    it('refuses without reads or rendering: empty grades', async () => {
       mockBackendApi.get.mockResolvedValueOnce({
         data: { ...mockReportData, grades: [] },
       });
-      const generator = new PDFGenerator();
-      const result = await generator.generateReportCard('stu-003', 'term-001');
-      expect(result).toBeInstanceOf(Blob);
+      await expect(new PDFGenerator().generateReportCard('stu-003', 'term-001')).rejects.toThrow('Report card PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('handles grades with null scores', async () => {
+    it('refuses without reads or rendering: null scores', async () => {
       mockBackendApi.get.mockResolvedValueOnce({
         data: {
           ...mockReportData,
@@ -143,62 +142,43 @@ describe('PDFGenerator', () => {
           ],
         },
       });
-      const generator = new PDFGenerator();
-      const result = await generator.generateReportCard('stu-004', 'term-001');
-      expect(result).toBeInstanceOf(Blob);
+      await expect(new PDFGenerator().generateReportCard('stu-004', 'term-001')).rejects.toThrow('Report card PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('omits every deselected section from the generated document', async () => {
+    it('refuses without reads or rendering: all sections deselected', async () => {
       mockBackendApi.get.mockResolvedValueOnce({ data: mockReportData });
 
-      await new PDFGenerator().generateReportCard('stu-sections-off', 'term-001', {
+      await expect(new PDFGenerator().generateReportCard('stu-sections-off', 'term-001', {
         grades: false,
         attendance: false,
         comments: false,
-      });
-
-      const renderedText = mockPdfText.mock.calls.flat().join('\n');
+      })).rejects.toThrow('Report card PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
       expect(mockAutoTable).not.toHaveBeenCalled();
-      expect(renderedText).not.toContain('Total Subjects');
-      expect(renderedText).not.toContain('Attendance Records');
-      expect(renderedText).not.toContain('Teacher Comments');
-      expect(renderedText).not.toContain('Excellent');
-      expect(mockBackendApi.get).toHaveBeenCalledTimes(1);
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('preserves grades, attendance, and tagged comments when all sections are selected', async () => {
+    it('refuses without reads or rendering: all sections selected', async () => {
       mockBackendApi.get.mockImplementation((url: string) => Promise.resolve({
         data: url.startsWith('/attendance/')
           ? { present: 47, absent: 2, late: 1, total: 50, attendanceRate: 94 }
           : mockReportData,
       }));
 
-      await new PDFGenerator().generateReportCard('stu-all-sections', 'term-001', {
+      await expect(new PDFGenerator().generateReportCard('stu-all-sections', 'term-001', {
         grades: true,
         attendance: true,
         comments: true,
-      });
-
-      expect(mockAutoTable).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          head: [['Subject', 'Assessment', 'Score', 'Grade', 'Points']],
-        })
-      );
-      expect(mockBackendApi.get).toHaveBeenNthCalledWith(
-        2,
-        '/attendance/stats/student/stu-all-sections',
-        { params: { startDate: '2026-01-05', endDate: '2026-04-03' } }
-      );
-      const renderedText = mockPdfText.mock.calls.flat().join('\n');
-      expect(renderedText).toContain('Attendance Records');
-      expect(renderedText).toContain('Present: 47');
-      expect(renderedText).toContain('Teacher Comments');
-      expect(renderedText).toContain('Mathematics: Excellent');
-      expect(renderedText).toContain('English: Good');
+      })).rejects.toThrow('Report card PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('sends term bounds to the attendance stats as calendar days', async () => {
+    it('refuses without reads or rendering: midnight term bounds', async () => {
       mockBackendApi.get.mockImplementation((url: string) => Promise.resolve({
         data: url.startsWith('/attendance/')
           ? { present: 1, absent: 0, late: 0, total: 1, attendanceRate: 100 }
@@ -212,42 +192,34 @@ describe('PDFGenerator', () => {
             },
       }));
 
-      await new PDFGenerator().generateReportCard('stu-term-days', 'term-001', {
+      await expect(new PDFGenerator().generateReportCard('stu-term-days', 'term-001', {
         grades: false,
         attendance: true,
         comments: false,
-      });
-
-      expect(mockBackendApi.get).toHaveBeenNthCalledWith(
-        2,
-        '/attendance/stats/student/stu-term-days',
-        { params: { startDate: '2026-01-05', endDate: '2026-04-03' } }
-      );
+      })).rejects.toThrow('Report card PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('preserves only the requested content for a mixed section selection', async () => {
+    it('refuses without reads or rendering: mixed section selection', async () => {
       mockBackendApi.get.mockImplementation((url: string) => Promise.resolve({
         data: url.startsWith('/attendance/')
           ? { present: 8, absent: 1, late: 1, total: 10, attendanceRate: 80 }
           : mockReportData,
       }));
 
-      await new PDFGenerator().generateReportCard('stu-attendance-only', 'term-001', {
+      await expect(new PDFGenerator().generateReportCard('stu-attendance-only', 'term-001', {
         grades: false,
         attendance: true,
         comments: false,
-      });
-
-      const renderedText = mockPdfText.mock.calls.flat().join('\n');
-      expect(renderedText).toContain('Attendance Records');
-      expect(renderedText).toContain('Present: 8');
+      })).rejects.toThrow('Report card PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
       expect(mockAutoTable).not.toHaveBeenCalled();
-      expect(renderedText).not.toContain('Total Subjects');
-      expect(renderedText).not.toContain('Teacher Comments');
-      expect(renderedText).not.toContain('Excellent');
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('fails closed when the term has no calendar bounds and attendance is requested', async () => {
+    it('refuses without reads or rendering: missing term bounds with attendance selected', async () => {
       mockBackendApi.get.mockResolvedValueOnce({
         data: {
           ...mockReportData,
@@ -255,17 +227,17 @@ describe('PDFGenerator', () => {
         },
       });
 
-      await expect(
-        new PDFGenerator().generateReportCard('stu-no-bounds', 'term-001', {
+      await expect(new PDFGenerator().generateReportCard('stu-no-bounds', 'term-001', {
           grades: false,
           attendance: true,
           comments: false,
-        })
-      ).rejects.toThrow('The term has no calendar start and end date');
-      expect(mockBackendApi.get).toHaveBeenCalledTimes(1);
+        })).rejects.toThrow('Report card PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('fails closed when a term bound is a non-midnight timestamp instead of all-time attendance', async () => {
+    it('refuses without reads or rendering: non-midnight term bounds', async () => {
       mockBackendApi.get.mockResolvedValueOnce({
         data: {
           ...mockReportData,
@@ -277,27 +249,27 @@ describe('PDFGenerator', () => {
         },
       });
 
-      await expect(
-        new PDFGenerator().generateReportCard('stu-instant-bound', 'term-001', {
+      await expect(new PDFGenerator().generateReportCard('stu-instant-bound', 'term-001', {
           grades: false,
           attendance: true,
           comments: false,
-        })
-      ).rejects.toThrow('The term has no calendar start and end date');
-      expect(mockBackendApi.get).toHaveBeenCalledTimes(1);
+        })).rejects.toThrow('Report card PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('does not require term bounds when attendance is not part of the report', async () => {
+    it('refuses without reads or rendering: grades selected without attendance', async () => {
       mockBackendApi.get.mockResolvedValueOnce({ data: mockReportData });
 
-      const result = await new PDFGenerator().generateReportCard('stu-grades-only', 'term-001', {
+      await expect(new PDFGenerator().generateReportCard('stu-grades-only', 'term-001', {
         grades: true,
         attendance: false,
         comments: false,
-      });
-
-      expect(result).toBeInstanceOf(Blob);
-      expect(mockBackendApi.get).toHaveBeenCalledTimes(1);
+      })).rejects.toThrow('Report card PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
   });
 
@@ -397,45 +369,46 @@ describe('PDFGenerator', () => {
       ],
     };
 
-    it('fetches data from backend and returns a Blob', async () => {
+    it('refuses without reads or rendering: configured legacy payload', async () => {
       mockBackendApi.get.mockResolvedValueOnce({ data: mockTimetableData });
-      const generator = new PDFGenerator();
-      const result = await generator.generateTimetable('class-001');
-      expect(mockBackendApi.get).toHaveBeenCalledWith(
-        expect.stringContaining('/reports/timetable-data/class-001')
-      );
-      expect(result).toBeInstanceOf(Blob);
+      await expect(new PDFGenerator().generateTimetable('class-001')).rejects.toThrow('Timetable PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('throws when timetable data is not found', async () => {
+    it('refuses without reads or rendering: null timetable payload', async () => {
       mockBackendApi.get.mockResolvedValueOnce({ data: null });
-      const generator = new PDFGenerator();
-      await expect(generator.generateTimetable('class-bad')).rejects.toThrow(
-        'Timetable data not found'
-      );
+      await expect(new PDFGenerator().generateTimetable('class-bad')).rejects.toThrow('Timetable PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('generates landscape timetable by default', async () => {
+    it('refuses without reads or rendering: landscape orientation', async () => {
       mockBackendApi.get.mockResolvedValueOnce({ data: mockTimetableData });
-      const generator = new PDFGenerator();
-      const result = await generator.generateTimetable('class-002', 'landscape');
-      expect(result).toBeInstanceOf(Blob);
+      await expect(new PDFGenerator().generateTimetable('class-002', 'landscape')).rejects.toThrow('Timetable PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('generates portrait timetable when specified', async () => {
+    it('refuses without reads or rendering: portrait orientation', async () => {
       mockBackendApi.get.mockResolvedValueOnce({ data: mockTimetableData });
-      const generator = new PDFGenerator();
-      const result = await generator.generateTimetable('class-003', 'portrait');
-      expect(result).toBeInstanceOf(Blob);
+      await expect(new PDFGenerator().generateTimetable('class-003', 'portrait')).rejects.toThrow('Timetable PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('handles empty entries', async () => {
+    it('refuses without reads or rendering: empty timetable entries', async () => {
       mockBackendApi.get.mockResolvedValueOnce({
         data: { ...mockTimetableData, entries: [] },
       });
-      const generator = new PDFGenerator();
-      const result = await generator.generateTimetable('class-004');
-      expect(result).toBeInstanceOf(Blob);
+      await expect(new PDFGenerator().generateTimetable('class-004')).rejects.toThrow('Timetable PDF export is not available');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
   });
 

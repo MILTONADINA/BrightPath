@@ -767,17 +767,11 @@ describe('Analytics API', () => {
   });
 
   describe('fetchStudentRiskScore', () => {
-    it('should fetch single student risk score', async () => {
-      mockGet.mockResolvedValue({ data: { student_id: 's1', risk_score: 30 } } as never);
-      const result = await fetchStudentRiskScore('s1');
-      expect(mockGet).toHaveBeenCalledWith('/analytics/risk/scores/s1');
-      expect(result).toEqual({ student_id: 's1', risk_score: 30 });
-    });
-
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('Not found'));
-      const result = await fetchStudentRiskScore('s1');
-      expect(result).toBeNull();
+    it.each(['response', 'outage'])('refuses without probing a score route despite a configured %s', async (scenario) => {
+      if (scenario === 'response') mockGet.mockResolvedValue({ data: { student_id: 's1', risk_score: 30 } });
+      else mockGet.mockRejectedValue(new Error('Not found'));
+      await expect(fetchStudentRiskScore('s1')).rejects.toThrow('Individual predictive risk scores are not available');
+      expect(mockGet).not.toHaveBeenCalled();
     });
   });
 

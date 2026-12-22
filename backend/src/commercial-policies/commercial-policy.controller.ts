@@ -19,6 +19,12 @@ import {
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  CommercialPolicyDraftPageDto,
+  CommercialPolicyDraftResponseDto,
+  CommercialPolicyPublicationResponseDto,
+} from './commercial-policy-response.dto';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import {
   CancellationPolicyDraftDto,
@@ -46,6 +52,7 @@ export class CommercialPolicyController {
   constructor(private readonly policies: CommercialPolicyService) {}
 
   @Post('cancellation/drafts')
+  @ProjectedResponse(CommercialPolicyDraftResponseDto, { created: true })
   @ApiOperation({ summary: 'Draft a tenant cancellation policy version' })
   draftCancellation(
     @Req() req: AuthenticatedRequest,
@@ -64,6 +71,7 @@ export class CommercialPolicyController {
   }
 
   @Post('subscription/drafts')
+  @ProjectedResponse(CommercialPolicyDraftResponseDto, { created: true })
   @ApiOperation({ summary: 'Draft a subscription policy version' })
   draftSubscription(
     @Req() req: AuthenticatedRequest,
@@ -89,6 +97,7 @@ export class CommercialPolicyController {
   }
 
   @Get(':family/drafts')
+  @ProjectedResponse(CommercialPolicyDraftPageDto)
   @ApiOperation({ summary: "List one scope's drafts, newest first" })
   list(
     @Req() req: AuthenticatedRequest,
@@ -102,6 +111,7 @@ export class CommercialPolicyController {
   }
 
   @Post(':family/drafts/:draftId/publication')
+  @ProjectedResponse(CommercialPolicyPublicationResponseDto, { created: true })
   @ApiOperation({ summary: "Publish another person's draft as a new version" })
   publish(
     @Req() req: AuthenticatedRequest,

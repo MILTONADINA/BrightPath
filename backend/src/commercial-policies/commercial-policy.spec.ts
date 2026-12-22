@@ -478,6 +478,45 @@ describe('INV-AUTHZ-564 commercial policy routes', () => {
       .expect(400);
   });
 
+  it('sends an omitted subscription term as not set, never as a number', async () => {
+    await request(app.getHttpServer())
+      .post(routes[1][1])
+      .send({
+        intent_id: 'i-2',
+        reason: 'Platform default',
+        skew_tolerance_seconds: 4,
+        allows_immediate_cancel: false,
+        minimum_rights: ['export'],
+      })
+      .expect(201);
+    expect(calls).toMatchObject([
+      [
+        DRAFTER,
+        'subscription',
+        {
+          tenant_id: null,
+          terms: {
+            grace_period_hours: null,
+            notice_hours: null,
+            appeal_window_hours: null,
+            outage_rule: null,
+            skew_tolerance_seconds: 4,
+          },
+        },
+      ],
+    ]);
+  });
+
+  it('publishes the named draft in the named scope', async () => {
+    await request(app.getHttpServer())
+      .post(routes[3][1])
+      .send({ tenant_id: null, intent_id: 'p-1' })
+      .expect(201);
+    expect(calls).toEqual([
+      [DRAFTER, 'cancellation', A, { tenant_id: null, intent_id: 'p-1' }],
+    ]);
+  });
+
   it('lists at most 100 at a time', async () => {
     await request(app.getHttpServer())
       .get(`${routes[2][1]}&limit=101`)

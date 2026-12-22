@@ -18,6 +18,8 @@ import { JobRetentionPoliciesService } from '../../queues/governed-job-retention
 import { currentRetentionPolicy } from '../../queues/webhook-retention.helper';
 import { hasBlockingHold } from '../../files/usage/files-cleanup.helper';
 import { EvidenceHoldsService } from '../../files/usage/governed-evidence-holds.service';
+import { governedKcseRows } from '../../analytics/governed-kcse-rows.helper';
+import { KcseResultsService } from '../../analytics/governed-kcse-results.service';
 
 const ROOT = join(__dirname, '../../../..');
 const TENANT = randomUUID();
@@ -183,6 +185,41 @@ describe('GR-AC6 governed tables', () => {
       /append-only/,
     );
     await refused(`DELETE FROM public.job_retention_policies`, /append-only/);
+  });
+
+  it('J116 reads a published result for its own tenant and year only', async () => {
+    const [school] = await sql<{ id: string }>(
+      `SELECT id FROM public.organizations WHERE tenant_id = '${TENANT}' LIMIT 1`,
+    );
+    const student = randomUUID();
+    const subject = randomUUID();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.students (id, tenant_id, organization_id, admission_number, first_name, last_name)
+       VALUES ('${student}', '${TENANT}', '${school.id}', 'A1', 'Test', 'Learner')`,
+    );
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.subjects (id, tenant_id, name, code) VALUES ('${subject}', '${TENANT}', 'S', 'S1')`,
+    );
+    const scope = { tenantId: TENANT, organizationId: school.id };
+    const service = new KcseResultsService(prisma, records, {
+      canDraft: async () => true,
+      isNamedApprover: async () => true,
+    });
+    const draft = await service.draft(scope, DRAFTER, randomUUID(), {
+      organizationId: school.id,
+      action: 'RECORD',
+      studentId: student,
+      subjectId: subject,
+      year: 2030,
+      points: 7,
+    });
+    const read = (tenant: string, year: number) =>
+      governedKcseRows(prisma)(tenant, year).then((r) => r.rows.length);
+    expect(await read(TENANT, 2030)).toBe(0);
+    await service.publish(scope, APPROVER, randomUUID(), draft.id);
+    expect(await read(TENANT, 2030)).toBe(1);
+    expect(await read(TENANT, 2029)).toBe(0);
+    expect(await read(randomUUID(), 2030)).toBe(0);
   });
 
   it('J139 routes a published account and the database refuses changes and self-approval', async () => {

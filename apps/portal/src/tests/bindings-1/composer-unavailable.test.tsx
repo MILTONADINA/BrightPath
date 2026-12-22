@@ -43,7 +43,8 @@ afterEach(() => {
 describe('AC3 message composer not-available state', () => {
   it('AC3 says so before anything is typed or pressed', async () => {
     render(<><Toaster /><MessageComposer /></>);
-    expect(await screen.findByText(NOTICE)).toBeInTheDocument();
+    expect(await screen.findByText(NOTICE)).toHaveTextContent(/waits for an approved server dispatch/i);
+    expect(screen.queryByText(/published operation/i)).not.toBeInTheDocument();
     expectNoEffect();
   });
 

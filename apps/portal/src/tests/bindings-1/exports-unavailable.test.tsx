@@ -58,9 +58,10 @@ describe('AC4 browser exports are not available', () => {
     await act(() => run(result.current));
     expect(effects.toast).toHaveBeenCalledExactlyOnceWith({
       title: 'Export not available',
-      description: expect.stringMatching(new RegExp(`^${name} export is not available`, 'i')),
+      description: expect.stringMatching(new RegExp(`^${name} export is not available here\\. It waits for approval`, 'i')),
       variant: 'destructive',
     });
+    expect(JSON.stringify(effects.toast.mock.calls)).not.toMatch(/published operation/i);
     expect(effects.pdf).not.toHaveBeenCalled();
     expect(effects.enrollments).not.toHaveBeenCalled();
     expect(effects.download).not.toHaveBeenCalled();
@@ -69,7 +70,8 @@ describe('AC4 browser exports are not available', () => {
   it('AC4 the bulk generator offers no export, reads no selector and traps no keyboard', async () => {
     const user = userEvent.setup();
     const { container } = render(<><BulkReportGenerator /><button>After generator</button></>);
-    expect(screen.getByText(/bulk report card export is not available/i)).toBeVisible();
+    expect(screen.getByText(/bulk report card export is not available here\. it waits for approval/i)).toBeVisible();
+    expect(screen.queryByText(/published operation/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /generate/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();

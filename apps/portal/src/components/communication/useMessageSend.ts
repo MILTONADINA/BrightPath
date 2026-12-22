@@ -12,11 +12,11 @@ export const MESSAGE_CHANNELS = ["sms", "whatsapp"] as const;
 export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];
 
 /**
- * Feature 09 FR-028: every send from this composer needs the recipients'
- * phone numbers, and no published operation resolves them.
+ * Feature 09 FR-028: SMS waits for the owner, and a composed message has no
+ * approved governed server dispatch. The browser does not assemble recipients.
  */
 export const MESSAGE_SEND_UNAVAILABLE =
-  "Sending messages from this screen is not available. No published operation resolves recipients' phone numbers.";
+  "Sending messages from this screen is not available. It waits for an approved server dispatch of composed messages.";
 const NOTICE_ID = "message-send-unavailable";
 
 interface SendMessageParams {

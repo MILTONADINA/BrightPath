@@ -2,9 +2,9 @@ import { useToast } from "@/hooks/useToast";
 import type { ReportCardSections } from "@/lib/pdf/pdf-generator";
 
 /**
- * Feature 52 FR-020: no published operation serves the data or artifact of
- * these exports, so each call only says so. Nothing is read, built or
- * downloaded in the browser.
+ * Feature 52 FR-020: what may be issued and exported as a browser-built
+ * document is not approved, so each call only says so. Nothing is read, built
+ * or downloaded in the browser.
  */
 export function usePDFGeneration() {
   const { toast } = useToast();
@@ -12,7 +12,7 @@ export function usePDFGeneration() {
   const unavailable = async (name: string) => {
     toast({
       title: "Export not available",
-      description: `${name} export is not available. No published operation serves it.`,
+      description: `${name} export is not available here. It waits for approval of what may be issued and exported.`,
       variant: "destructive",
     });
   };

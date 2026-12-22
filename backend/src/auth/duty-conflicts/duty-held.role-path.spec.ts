@@ -26,8 +26,7 @@ const teacherOnly = ROLE_CAPABILITIES.teacher.filter(
 )[0];
 
 /** The call the role path has to add, on the client type it holds. */
-function roleCheck(data: ReturnType<typeof database>) {
-  const tx = data.db as unknown as RoleGrantTx;
+function roleCheck(tx: RoleGrantTx) {
   return assertGrantKeepsDutiesApart(
     createPrismaGrantStore(tx as GrantClient),
     {
@@ -70,7 +69,7 @@ describe('J168 r2 AC3 the check the role path must call (FR-019)', () => {
       platform: [{ operation_a: adminOnly, operation_b: teacherOnly }],
       held: held(),
     });
-    await expect(roleCheck(data)).rejects.toMatchObject(CONFLICT);
+    await expect(roleCheck(data.db as never)).rejects.toMatchObject(CONFLICT);
   });
 
   it('J168 r2 AC3 allows the second role after the first is revoked by its fact', async () => {
@@ -80,6 +79,6 @@ describe('J168 r2 AC3 the check the role path must call (FR-019)', () => {
       held: rows,
       revoked: [{ tenant_id: T1, grant_id: rows[0].id }],
     });
-    await expect(roleCheck(data)).resolves.toBeUndefined();
+    await expect(roleCheck(data.db as never)).resolves.toBeUndefined();
   });
 });

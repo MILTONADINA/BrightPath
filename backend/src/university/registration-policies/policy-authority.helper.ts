@@ -4,6 +4,7 @@ import { assertLeafSchool } from '../../auth/role-grants/role-grant-rules.helper
 import { scopeCoversOrganization } from '../../common/organization-scope.helper';
 import type { UniversityAuthorizationContext } from '../university-authorization-context.helper';
 import type { PolicyFamily } from './policy-contract';
+import { requirePolicyProposer } from '../university-governance-roles';
 import { requireSchoolNamedApprover } from '../../approver-grants/named-approver-check.helper';
 
 export interface PolicyActor extends UniversityAuthorizationContext {
@@ -32,8 +33,9 @@ export async function requirePolicyAuthority(
   )
     policyAuthorityRefused();
   await assertLeafSchool(tx, actor.tenantId, organizationId);
-  // Drafting does not require approval; publication still rejects its author.
-  if (action === 'draft') return;
+  // Drafting needs a proposing role here, not approval; publication still
+  // rejects its author and requires the school-named approver.
+  if (action === 'draft') return requirePolicyProposer(actor, organizationId);
   await requireSchoolNamedApprover(tx, {
     tenantId: actor.tenantId,
     organizationId,

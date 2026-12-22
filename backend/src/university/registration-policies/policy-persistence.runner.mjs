@@ -132,7 +132,7 @@ try {
   const actor = (id) => ({
     tenantId: tenant,
     userId: id,
-    roleRows: [],
+    roleRows: [{ role: 'admin', organization_id: school }],
     organizationScope: { tenantWide: false, organizationIds: [school] },
     mfaVerified: true,
     impersonated: false,

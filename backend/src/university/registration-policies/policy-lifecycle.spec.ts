@@ -56,7 +56,7 @@ const values: Record<PolicyFamily, Prisma.InputJsonObject> = {
 const actor: PolicyActor = {
   tenantId: 'tenant-a',
   userId: 'editor',
-  roleRows: [],
+  roleRows: [{ role: 'admin', organization_id: 'school-a' }],
   organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
   mfaVerified: true,
   impersonated: false,

@@ -16,6 +16,7 @@ import {
   policyTransitionPayload,
   writePolicyAudit,
 } from './policy-lifecycle.helper';
+import { requirePolicyProposer } from '../university-governance-roles';
 
 /** A1-A4: reviewed append-only publication, no role inference or historical rewrite. */
 @Injectable()
@@ -31,6 +32,8 @@ export class ExaminationPoliciesService {
   ) {
     const request = canonicalCommand(command);
     assertPolicyScope(context, command.organizationId);
+    if (command.transition === 'draft')
+      requirePolicyProposer(context, command.organizationId);
     return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       // All families for one programme share its row lock, including simultaneous first publications.
       const programmes = await tx.$queryRaw<{ id: string }[]>`

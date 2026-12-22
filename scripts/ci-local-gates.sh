@@ -2798,6 +2798,7 @@ node scripts/vendor-backend-jest-inputs.mjs --check
   src/university/university-lifecycles.wiring.spec.ts \
   src/university/university-lifecycles-http.spec.ts \
   src/university/university-governance-http.spec.ts \
+  src/university/university-policy-proposer.spec.ts \
   src/university/university-governance-readers.spec.ts \
   src/university/panels/research-governance.service.spec.ts \
   src/university/panels/research-governance-availability.service.spec.ts \

@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { UniversityQualificationsService } from './qualifications/university-qualifications.service';
@@ -28,6 +28,7 @@ import {
   ApiUniversityLifecycleSuccess,
   ApiUniversityRead,
 } from './university-lifecycle.docs';
+import { GOVERNANCE_ROUTE_ROLES } from './university-governance-roles';
 import { lifecycleActor } from './university-lifecycle-http.helper';
 import { qualificationFactView } from './university-governance-http.helper';
 
@@ -35,7 +36,7 @@ import { qualificationFactView } from './university-governance-http.helper';
 @ApiBearerAuth('supabase-jwt')
 @Controller('university/governance/qualifications/:family/facts')
 @UseGuards(SupabaseGuard, RolesGuard)
-@Roles(...Object.values(UserRole))
+@Roles(...GOVERNANCE_ROUTE_ROLES)
 export class UniversityQualificationFactsController {
   constructor(
     private readonly service: UniversityQualificationsService,

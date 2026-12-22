@@ -235,7 +235,12 @@ export async function lifecycleApp(
       const actor = req.headers['x-test-actor'] ?? ids.author;
       Object.assign(
         req,
-        universityTestRequest(tenant, actor, 'admin', ids.school),
+        universityTestRequest(
+          tenant,
+          actor,
+          req.headers['x-test-role'] ?? 'admin',
+          ids.school,
+        ),
       );
       next();
     },

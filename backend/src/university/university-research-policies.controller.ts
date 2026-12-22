@@ -14,7 +14,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ExaminationPoliciesService } from './examination-policies/examination-policies.service';
@@ -26,6 +26,10 @@ import {
   UniversityLifecycleView,
 } from './dto/university-lifecycle.dto';
 import {
+  GOVERNANCE_ROUTE_ROLES,
+  POLICY_PROPOSER_ROLES,
+} from './university-governance-roles';
+import {
   lifecycleActor,
   researchPolicyCommand,
   researchPolicyView,
@@ -35,11 +39,12 @@ import {
 @ApiBearerAuth('supabase-jwt')
 @Controller('university/governance/research-policies')
 @UseGuards(SupabaseGuard, RolesGuard)
-@Roles(...Object.values(UserRole))
+@Roles(...GOVERNANCE_ROUTE_ROLES)
 export class UniversityResearchPoliciesController {
   constructor(private readonly service: ExaminationPoliciesService) {}
 
   @Post(':family/drafts')
+  @Roles(...POLICY_PROPOSER_ROLES)
   @HttpCode(200)
   @ApiOperation({
     summary: 'Draft an institution research policy without publishing it',

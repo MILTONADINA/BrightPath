@@ -46,6 +46,12 @@ const REFUSING = [
   'POST :family/withdrawals',
   'GET :family/current',
   'GET :family/versions/:id',
+  'POST appointments',
+  'POST endings',
+  'POST capability-issues',
+  'POST capability-revocations',
+  'GET current',
+  'GET versions/:id',
   // rank 1
   'POST :id/ethics-approvals',
   'POST :id/ethics-approvals/:approvalId/revoke',

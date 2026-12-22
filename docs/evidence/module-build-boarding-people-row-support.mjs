@@ -36,6 +36,11 @@ export const approvers = {
 export async function open() {
   const { db, files, failures } = await replayChain(fileURLToPath(new URL('../../supabase/migrations', import.meta.url)));
   assert.deepEqual(failures, [], 'whole-chain replay must have no failures');
+  // Use an explicit UTC PostgreSQL session for this diagnostic probe.
+  // Prisma serializes DateTime bind values without an offset; PGlite otherwise
+  // inherits the host timezone and shifts persisted instants on this adapter.
+  await db.exec("SET TIME ZONE 'UTC'");
+  assert.deepEqual((await db.query('SHOW timezone')).rows, [{ TimeZone: 'UTC' }]);
   const pool = new Pool();
   const query = async (config, params) => {
     const sql = typeof config === 'string' ? config : config.text;

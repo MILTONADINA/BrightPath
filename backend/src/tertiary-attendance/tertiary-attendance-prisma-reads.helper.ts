@@ -15,7 +15,7 @@ import {
 } from './tertiary-attendance-prisma-batches.helper';
 import { conflict } from './tertiary-attendance-prisma-values.helper';
 
-function publications(value: Prisma.JsonValue): PublicationVersion[] {
+export function publications(value: Prisma.JsonValue): PublicationVersion[] {
   if (!Array.isArray(value)) conflict();
   return value.map((row) => {
     if (

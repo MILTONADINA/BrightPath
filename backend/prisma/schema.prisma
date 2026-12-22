@@ -29792,6 +29792,24 @@ model attendance_policy_publications {
   @@schema("public")
 }
 
+model course_session_roster_entries {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  organization_id       String   @db.Uuid
+  session_id            String   @db.Uuid
+  roster_version        Int
+  learner_id            String   @db.Uuid
+  unit_key              String
+  registered_kinds      String[]
+  exempt_item_ids       String[] @default([])
+  accommodated_item_ids String[] @default([])
+  added_by              String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, session_id, roster_version, learner_id])
+  @@schema("public")
+}
+
 model course_session_policy_pins {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid

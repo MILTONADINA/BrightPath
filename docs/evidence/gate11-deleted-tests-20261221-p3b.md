@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 7 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 8 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 15; RENAMED 8; DELETED WITH REASON 39; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
+Totals: FOLDED 20; RENAMED 8; DELETED WITH REASON 40; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -245,6 +245,29 @@ Base → launch → after declarations: 45 → 40 → 40; retained unchanged/cha
   RENAMED. Same omitted-student call now asserts [] and tenant-only where/take:100; the old title incorrectly claimed an own-student filter.
   Current backend/src/institution/services/primary.service.spec.ts:795: PrimaryService > getProgress — studentId provided > getProgress without a studentId reads the tenant progress rows (no student filter), capped at 100.
 
+## 8. backend/src/boarding/boarding.service.spec.ts
+
+Base → launch → after declarations: 82 → 78 → 78; retained unchanged/changed 72/4.
+
+- Base :160 BoardingService > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by real tenant-scoped dormitory results and query assertions.
+  Current backend/src/boarding/boarding.service.spec.ts:167: BoardingService > findAllDormitories > should return all dormitories for a tenant.
+- Base :1575 BoardingService > branch coverage — fallback arms > allocateBed with room.capacity=null (L169 ?? arm) (occurrence 0)
+  FOLDED. Duplicate null-capacity allocation scenario now uses a complete active-room/placement world and asserts BadRequestException at zero occupancy. Literal ids and dates differ; the preserved behavior is null capacity refusal, not acceptance of incomplete room doubles.
+  Current backend/src/boarding/boarding.service.spec.ts:1624: BoardingService > allocateBed — room at full capacity > should throw when room is at capacity with null capacity (L169). Row {"method": "allocateBed", "input": "null room capacity, zero occupancy", "callback_line": 1624}.
+- Base :1588 BoardingService > branch coverage — fallback arms > getLeaveRequests without date filters (L263,L264 if arm1) (occurrence 0)
+  FOLDED. Duplicate unfiltered exeat listing is consolidated into the exact tenant/live-student where assertion. Empty filters and omitted filters select the same no-date predicate; the exact old tenant literals are not preserved.
+  Current backend/src/boarding/boarding.service.spec.ts:632: BoardingService > findExeatRequests > should return all exeat requests for a tenant. Row {"method": "findExeatRequests", "input": "no date filters", "callback_line": 632}.
+- Base :1600 BoardingService > no date filter branches > getExeatRequests without dates (L263,L264) (occurrence 0)
+  FOLDED. Duplicate unfiltered exeat listing is consolidated into the exact tenant/live-student where assertion. Empty filters and omitted filters select the same no-date predicate; the exact old tenant literals are not preserved.
+  Current backend/src/boarding/boarding.service.spec.ts:632: BoardingService > findExeatRequests > should return all exeat requests for a tenant. Row {"method": "findExeatRequests", "input": "no date filters", "callback_line": 632}.
+- Base :1643 BoardingService > getExeatRequests — with date filters > should apply fromDate and toDate (L263, L264) (occurrence 0)
+  FOLDED. Duplicate two-sided exeat date range now asserts exact gte/lte dates in leave_start. Dates differ, but both-boundary filtering is directly asserted.
+  Current backend/src/boarding/boarding.service.spec.ts:665: BoardingService > findExeatRequests > should filter by date range. Row {"method": "findExeatRequests", "input": "fromDate and toDate", "callback_line": 665}.
+- Base :1658 BoardingService > allocateBed branch: null capacity > should treat null capacity as 0 via ?? fallback (occurrence 0)
+  FOLDED. Duplicate null-capacity allocation scenario now uses a complete active-room/placement world and asserts BadRequestException at zero occupancy. Literal ids and dates differ; the preserved behavior is null capacity refusal, not acceptance of incomplete room doubles.
+  Current backend/src/boarding/boarding.service.spec.ts:1624: BoardingService > allocateBed — room at full capacity > should throw when room is at capacity with null capacity (L169). Row {"method": "allocateBed", "input": "null room capacity, zero occupancy", "callback_line": 1624}.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -298,6 +321,10 @@ Tests:       35 passed, 35 total
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/institution/services/primary.service.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/institution/services/primary.service.spec.ts".
 Tests:       40 passed, 40 total
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/boarding/boarding.service.spec.ts" "--maxWorkers=2" "--colors=false"
+Exit 0; Ran all test suites within paths "src/boarding/boarding.service.spec.ts".
+Tests:       78 passed, 78 total
 
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
@@ -458,7 +485,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/boarding/boarding.service.spec.ts
 - backend/src/grades/grades-read.controller.spec.ts
 - backend/src/academic/terms.service.spec.ts
 - backend/src/classes/classes.service.spec.ts

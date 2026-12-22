@@ -9,10 +9,10 @@
     "backend/src/assessments/assessments.service.spec.ts",
     "backend/src/staff/staff.service.spec.ts",
     "backend/src/timetable/timetable-entries.controller.spec.ts",
-    "backend/src/institution/services/primary.service.spec.ts"
+    "backend/src/institution/services/primary.service.spec.ts",
+    "backend/src/boarding/boarding.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/boarding/boarding.service.spec.ts",
     "backend/src/grades/grades-read.controller.spec.ts",
     "backend/src/academic/terms.service.spec.ts",
     "backend/src/classes/classes.service.spec.ts",
@@ -26,9 +26,9 @@
     "backend/src/teacher/teacher.controller.spec.ts",
     "backend/src/tvet/tvet.controller.spec.ts"
   ],
-  "folded": 15,
+  "folded": 20,
   "renamed": 8,
-  "deleted_with_reason": 39,
+  "deleted_with_reason": 40,
   "deleted_without_reason": 6,
   "restored": {
     "count": 6,
@@ -174,6 +174,18 @@
         "Ran all test suites within paths \"src/institution/services/primary.service.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-6.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/boarding/boarding.service.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       78 passed, 78 total",
+        "Time:        1.631 s",
+        "Ran all test suites within paths \"src/boarding/boarding.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-7.log"
     }
   ],
   "checks": [
@@ -9373,6 +9385,1835 @@
             "line": 795,
             "direct": true,
             "file": "backend/src/institution/services/primary.service.spec.ts"
+          }
+        }
+      ]
+    },
+    {
+      "rank": 8,
+      "file": "backend/src/boarding/boarding.service.spec.ts",
+      "status": "DONE",
+      "base_declarations": 82,
+      "launch_declarations": 78,
+      "after_declarations": 78,
+      "retained_unchanged": 72,
+      "retained_changed": 4,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "BoardingService > should be defined",
+          "occurrence": 0,
+          "line": 160,
+          "direct": true
+        },
+        {
+          "title": "should return all dormitories for a tenant",
+          "path": "BoardingService > findAllDormitories > should return all dormitories for a tenant",
+          "occurrence": 0,
+          "line": 165,
+          "direct": true
+        },
+        {
+          "title": "should return boarding statistics",
+          "path": "BoardingService > getBoardingStats > should return boarding statistics",
+          "occurrence": 0,
+          "line": 180,
+          "direct": true
+        },
+        {
+          "title": "should handle zero capacity gracefully",
+          "path": "BoardingService > getBoardingStats > should handle zero capacity gracefully",
+          "occurrence": 0,
+          "line": 198,
+          "direct": true
+        },
+        {
+          "title": "should create and return a dormitory",
+          "path": "BoardingService > createDormitory > should create and return a dormitory",
+          "occurrence": 0,
+          "line": 221,
+          "direct": true
+        },
+        {
+          "title": "should filter by type (gender_restriction)",
+          "path": "BoardingService > findAllDormitories — filters > should filter by type (gender_restriction)",
+          "occurrence": 0,
+          "line": 243,
+          "direct": true
+        },
+        {
+          "title": "should filter by isActive",
+          "path": "BoardingService > findAllDormitories — filters > should filter by isActive",
+          "occurrence": 0,
+          "line": 253,
+          "direct": true
+        },
+        {
+          "title": "should filter by isActive false",
+          "path": "BoardingService > findAllDormitories — filters > should filter by isActive false",
+          "occurrence": 0,
+          "line": 263,
+          "direct": true
+        },
+        {
+          "title": "should return dormitory when found",
+          "path": "BoardingService > findDormitoryById > should return dormitory when found",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "BoardingService > findDormitoryById > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 287,
+          "direct": true
+        },
+        {
+          "title": "should update a dormitory after verifying existence",
+          "path": "BoardingService > updateDormitory > should update a dormitory after verifying existence",
+          "occurrence": 0,
+          "line": 300,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent dormitory",
+          "path": "BoardingService > updateDormitory > should throw NotFoundException for non-existent dormitory",
+          "occurrence": 0,
+          "line": 316,
+          "direct": true
+        },
+        {
+          "title": "should delete a dormitory after verifying existence",
+          "path": "BoardingService > deleteDormitory > should delete a dormitory after verifying existence",
+          "occurrence": 0,
+          "line": 329,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when bed allocations reference the dormitory",
+          "path": "BoardingService > deleteDormitory > should throw ConflictException when bed allocations reference the dormitory",
+          "occurrence": 0,
+          "line": 343,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent dormitory",
+          "path": "BoardingService > deleteDormitory > should throw NotFoundException for non-existent dormitory",
+          "occurrence": 0,
+          "line": 359,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the locked dormitory vanishes before delete",
+          "path": "BoardingService > deleteDormitory > fails closed when the locked dormitory vanishes before delete",
+          "occurrence": 0,
+          "line": 368,
+          "direct": true
+        },
+        {
+          "title": "should create a room when parent dormitory exists",
+          "path": "BoardingService > createRoom > should create a room when parent dormitory exists",
+          "occurrence": 0,
+          "line": 385,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when dormitory does not exist",
+          "path": "BoardingService > createRoom > should throw NotFoundException when dormitory does not exist",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "should filter by dormitoryId when provided",
+          "path": "BoardingService > findAllRooms > should filter by dormitoryId when provided",
+          "occurrence": 0,
+          "line": 413,
+          "direct": true
+        },
+        {
+          "title": "should filter by tenant via relation when no dormitoryId",
+          "path": "BoardingService > findAllRooms > should filter by tenant via relation when no dormitoryId",
+          "occurrence": 0,
+          "line": 423,
+          "direct": true
+        },
+        {
+          "title": "should allocate bed successfully",
+          "path": "BoardingService > allocateBed > should allocate bed successfully",
+          "occurrence": 0,
+          "line": 478,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant student_id before any allocation (R9-04)",
+          "path": "BoardingService > allocateBed > rejects a cross-tenant student_id before any allocation (R9-04)",
+          "occurrence": 0,
+          "line": 511,
+          "direct": true
+        },
+        {
+          "title": "should resolve the room scoped to the caller tenant (R4-07)",
+          "path": "BoardingService > allocateBed > should resolve the room scoped to the caller tenant (R4-07)",
+          "occurrence": 0,
+          "line": 527,
+          "direct": true
+        },
+        {
+          "title": "should 404 (no existence leak) when roomId belongs to another tenant (R4-07)",
+          "path": "BoardingService > allocateBed > should 404 (no existence leak) when roomId belongs to another tenant (R4-07)",
+          "occurrence": 0,
+          "line": 551,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when student already has allocation",
+          "path": "BoardingService > allocateBed > should throw BadRequestException when student already has allocation",
+          "occurrence": 0,
+          "line": 564,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when room not found",
+          "path": "BoardingService > allocateBed > should throw NotFoundException when room not found",
+          "occurrence": 0,
+          "line": 574,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the locked room vanishes before delete",
+          "path": "BoardingService > allocateBed > fails closed when the locked room vanishes before delete",
+          "occurrence": 0,
+          "line": 583,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when room is at capacity",
+          "path": "BoardingService > allocateBed > should throw BadRequestException when room is at capacity",
+          "occurrence": 0,
+          "line": 595,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when no academic year found",
+          "path": "BoardingService > allocateBed > should throw BadRequestException when no academic year found",
+          "occurrence": 0,
+          "line": 609,
+          "direct": true
+        },
+        {
+          "title": "should return all exeat requests for a tenant",
+          "path": "BoardingService > findExeatRequests > should return all exeat requests for a tenant",
+          "occurrence": 0,
+          "line": 630,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId",
+          "path": "BoardingService > findExeatRequests > should filter by studentId",
+          "occurrence": 0,
+          "line": 643,
+          "direct": true
+        },
+        {
+          "title": "should filter by status",
+          "path": "BoardingService > findExeatRequests > should filter by status",
+          "occurrence": 0,
+          "line": 653,
+          "direct": true
+        },
+        {
+          "title": "should filter by date range",
+          "path": "BoardingService > findExeatRequests > should filter by date range",
+          "occurrence": 0,
+          "line": 663,
+          "direct": true
+        },
+        {
+          "title": "should approve a pending exeat request",
+          "path": "BoardingService > approveExeatRequest > should approve a pending exeat request",
+          "occurrence": 0,
+          "line": 682,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when request not found",
+          "path": "BoardingService > approveExeatRequest > should throw NotFoundException when request not found",
+          "occurrence": 0,
+          "line": 742,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when already transitioned (double-approve)",
+          "path": "BoardingService > approveExeatRequest > should throw ConflictException when already transitioned (double-approve)",
+          "occurrence": 0,
+          "line": 759,
+          "direct": true
+        },
+        {
+          "title": "should reject an exeat request",
+          "path": "BoardingService > rejectExeatRequest > should reject an exeat request",
+          "occurrence": 0,
+          "line": 791,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when request not found",
+          "path": "BoardingService > rejectExeatRequest > should throw NotFoundException when request not found",
+          "occurrence": 0,
+          "line": 839,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when already transitioned",
+          "path": "BoardingService > rejectExeatRequest > should throw ConflictException when already transitioned",
+          "occurrence": 0,
+          "line": 854,
+          "direct": true
+        },
+        {
+          "title": "should create an exeat request",
+          "path": "BoardingService > createExeatRequest > should create an exeat request",
+          "occurrence": 0,
+          "line": 880,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant student_id before any write (R8-09)",
+          "path": "BoardingService > createExeatRequest > rejects a cross-tenant student_id before any write (R8-09)",
+          "occurrence": 0,
+          "line": 906,
+          "direct": true
+        },
+        {
+          "title": "rejects a PARENT-only caller not linked to the student (cross-family)",
+          "path": "BoardingService > createExeatRequest > rejects a PARENT-only caller not linked to the student (cross-family)",
+          "occurrence": 0,
+          "line": 923,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a caller identity has no route-authorized roles",
+          "path": "BoardingService > createExeatRequest > fails closed when a caller identity has no route-authorized roles",
+          "occurrence": 0,
+          "line": 949,
+          "direct": true
+        },
+        {
+          "title": "allows a PARENT-only caller linked to the student (guardian link)",
+          "path": "BoardingService > createExeatRequest > allows a PARENT-only caller linked to the student (guardian link)",
+          "occurrence": 0,
+          "line": 967,
+          "direct": true
+        },
+        {
+          "title": "lets a staff caller bypass the parent-child guard (hierarchy < 80)",
+          "path": "BoardingService > createExeatRequest > lets a staff caller bypass the parent-child guard (hierarchy < 80)",
+          "occurrence": 0,
+          "line": 998,
+          "direct": true
+        },
+        {
+          "title": "returns an existing pending exeat instead of filing a duplicate (idempotency)",
+          "path": "BoardingService > createExeatRequest > returns an existing pending exeat instead of filing a duplicate (idempotency)",
+          "occurrence": 0,
+          "line": 1021,
+          "direct": true
+        },
+        {
+          "title": "rechecks and locks the live student before creating the exeat row",
+          "path": "BoardingService > createExeatRequest > rechecks and locks the live student before creating the exeat row",
+          "occurrence": 0,
+          "line": 1058,
+          "direct": true
+        },
+        {
+          "title": "BP-BOARDING-RETURN-AC-001: a return on a departed leave records the observed arrival, not the expected return time",
+          "path": "BoardingService > recordExeatReturn > BP-BOARDING-RETURN-AC-001: a return on a departed leave records the observed arrival, not the expected return time",
+          "occurrence": 0,
+          "line": 1098,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when request not found",
+          "path": "BoardingService > recordExeatReturn > should throw NotFoundException when request not found",
+          "occurrence": 0,
+          "line": 1131,
+          "direct": true
+        },
+        {
+          "title": "BP-BOARDING-RETURN-AC-001: a return with no recorded departure is refused as TRANSITION_OUT_OF_ORDER and kept as a discrepancy",
+          "path": "BoardingService > recordExeatReturn > BP-BOARDING-RETURN-AC-001: a return with no recorded departure is refused as TRANSITION_OUT_OF_ORDER and kept as a discrepancy",
+          "occurrence": 0,
+          "line": 1139,
+          "direct": true
+        },
+        {
+          "title": "should create a mess bill",
+          "path": "BoardingService > createMessBill > should create a mess bill",
+          "occurrence": 0,
+          "line": 1175,
+          "direct": true
+        },
+        {
+          "title": "refuses an initial collection (B65-C1): no bill is created",
+          "path": "BoardingService > createMessBill > refuses an initial collection (B65-C1): no bill is created",
+          "occurrence": 0,
+          "line": 1214,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant hostel_allocation_id before any write",
+          "path": "BoardingService > createMessBill > rejects a cross-tenant hostel_allocation_id before any write",
+          "occurrence": 0,
+          "line": 1228,
+          "direct": true
+        },
+        {
+          "title": "should return all mess bills for a tenant",
+          "path": "BoardingService > findMessBills > should return all mess bills for a tenant",
+          "occurrence": 0,
+          "line": 1253,
+          "direct": true
+        },
+        {
+          "title": "should filter by hostel allocation id",
+          "path": "BoardingService > findMessBills > should filter by hostel allocation id",
+          "occurrence": 0,
+          "line": 1263,
+          "direct": true
+        },
+        {
+          "title": "should filter by payment status",
+          "path": "BoardingService > findMessBills > should filter by payment status",
+          "occurrence": 0,
+          "line": 1273,
+          "direct": true
+        },
+        {
+          "title": "should update a mess bill after verifying existence",
+          "path": "BoardingService > updateMessBill > should update a mess bill after verifying existence",
+          "occurrence": 0,
+          "line": 1288,
+          "direct": true
+        },
+        {
+          "title": "translates a concurrent database amount conflict to 409",
+          "path": "BoardingService > updateMessBill > translates a concurrent database amount conflict to 409",
+          "occurrence": 0,
+          "line": 1325,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when mess bill not found",
+          "path": "BoardingService > updateMessBill > should throw NotFoundException when mess bill not found",
+          "occurrence": 0,
+          "line": 1346,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when no tenant context",
+          "path": "BoardingService > updateMessBill > should throw NotFoundException when no tenant context",
+          "occurrence": 0,
+          "line": 1356,
+          "direct": true
+        },
+        {
+          "title": "should end a bed allocation",
+          "path": "BoardingService > endBedAllocation > should end a bed allocation",
+          "occurrence": 0,
+          "line": 1367,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when allocation not found",
+          "path": "BoardingService > endBedAllocation > should throw NotFoundException when allocation not found",
+          "occurrence": 0,
+          "line": 1386,
+          "direct": true
+        },
+        {
+          "title": "delegates to the allocations service compare-and-set",
+          "path": "BoardingService > transitionAllocationStatus > delegates to the allocations service compare-and-set",
+          "occurrence": 0,
+          "line": 1402,
+          "direct": true
+        },
+        {
+          "title": "throws when the allocation is no longer pending",
+          "path": "BoardingService > transitionAllocationStatus > throws when the allocation is no longer pending",
+          "occurrence": 0,
+          "line": 1426,
+          "direct": true
+        },
+        {
+          "title": "should return allocations for a tenant",
+          "path": "BoardingService > findBedAllocations > should return allocations for a tenant",
+          "occurrence": 0,
+          "line": 1448,
+          "direct": true
+        },
+        {
+          "title": "should filter by roomId",
+          "path": "BoardingService > findBedAllocations > should filter by roomId",
+          "occurrence": 0,
+          "line": 1463,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId",
+          "path": "BoardingService > findBedAllocations > should filter by studentId",
+          "occurrence": 0,
+          "line": 1473,
+          "direct": true
+        },
+        {
+          "title": "should filter by status",
+          "path": "BoardingService > findBedAllocations > should filter by status",
+          "occurrence": 0,
+          "line": 1483,
+          "direct": true
+        },
+        {
+          "title": "should update room after verifying ownership",
+          "path": "BoardingService > updateRoom > should update room after verifying ownership",
+          "occurrence": 0,
+          "line": 1498,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when room not found",
+          "path": "BoardingService > updateRoom > should throw NotFoundException when room not found",
+          "occurrence": 0,
+          "line": 1515,
+          "direct": true
+        },
+        {
+          "title": "should delete room after verifying ownership",
+          "path": "BoardingService > deleteRoom > should delete room after verifying ownership",
+          "occurrence": 0,
+          "line": 1530,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when room not found",
+          "path": "BoardingService > deleteRoom > should throw NotFoundException when room not found",
+          "occurrence": 0,
+          "line": 1545,
+          "direct": true
+        },
+        {
+          "title": "allocateBed — branch edge cases",
+          "path": "BoardingService > allocateBed — branch edge cases",
+          "occurrence": 0,
+          "line": 1561,
+          "direct": true
+        },
+        {
+          "title": "getBoardingStats — branch edge cases",
+          "path": "BoardingService > getBoardingStats — branch edge cases",
+          "occurrence": 0,
+          "line": 1567,
+          "direct": true
+        },
+        {
+          "title": "allocateBed with room.capacity=null (L169 ?? arm)",
+          "path": "BoardingService > branch coverage — fallback arms > allocateBed with room.capacity=null (L169 ?? arm)",
+          "occurrence": 0,
+          "line": 1575,
+          "direct": true
+        },
+        {
+          "title": "getLeaveRequests without date filters (L263,L264 if arm1)",
+          "path": "BoardingService > branch coverage — fallback arms > getLeaveRequests without date filters (L263,L264 if arm1)",
+          "occurrence": 0,
+          "line": 1588,
+          "direct": true
+        },
+        {
+          "title": "getExeatRequests without dates (L263,L264)",
+          "path": "BoardingService > no date filter branches > getExeatRequests without dates (L263,L264)",
+          "occurrence": 0,
+          "line": 1600,
+          "direct": true
+        },
+        {
+          "title": "should throw when room is at capacity with null capacity (L169)",
+          "path": "BoardingService > allocateBed — room at full capacity > should throw when room is at capacity with null capacity (L169)",
+          "occurrence": 0,
+          "line": 1612,
+          "direct": true
+        },
+        {
+          "title": "should apply fromDate and toDate (L263, L264)",
+          "path": "BoardingService > getExeatRequests — with date filters > should apply fromDate and toDate (L263, L264)",
+          "occurrence": 0,
+          "line": 1643,
+          "direct": true
+        },
+        {
+          "title": "should treat null capacity as 0 via ?? fallback",
+          "path": "BoardingService > allocateBed branch: null capacity > should treat null capacity as 0 via ?? fallback",
+          "occurrence": 0,
+          "line": 1658,
+          "direct": true
+        },
+        {
+          "title": "should apply only toDate filter",
+          "path": "BoardingService > findExeatRequests: only toDate (L263 arm=1) > should apply only toDate filter",
+          "occurrence": 0,
+          "line": 1681,
+          "direct": true
+        },
+        {
+          "title": "should apply only fromDate filter",
+          "path": "BoardingService > findExeatRequests: only fromDate (L264 arm=1) > should apply only fromDate filter",
+          "occurrence": 0,
+          "line": 1693,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should return all dormitories for a tenant",
+          "path": "BoardingService > findAllDormitories > should return all dormitories for a tenant",
+          "occurrence": 0,
+          "line": 167,
+          "direct": true
+        },
+        {
+          "title": "should return boarding statistics",
+          "path": "BoardingService > getBoardingStats > should return boarding statistics",
+          "occurrence": 0,
+          "line": 182,
+          "direct": true
+        },
+        {
+          "title": "should handle zero capacity gracefully",
+          "path": "BoardingService > getBoardingStats > should handle zero capacity gracefully",
+          "occurrence": 0,
+          "line": 200,
+          "direct": true
+        },
+        {
+          "title": "should create and return a dormitory",
+          "path": "BoardingService > createDormitory > should create and return a dormitory",
+          "occurrence": 0,
+          "line": 223,
+          "direct": true
+        },
+        {
+          "title": "should filter by type (gender_restriction)",
+          "path": "BoardingService > findAllDormitories — filters > should filter by type (gender_restriction)",
+          "occurrence": 0,
+          "line": 245,
+          "direct": true
+        },
+        {
+          "title": "should filter by isActive",
+          "path": "BoardingService > findAllDormitories — filters > should filter by isActive",
+          "occurrence": 0,
+          "line": 255,
+          "direct": true
+        },
+        {
+          "title": "should filter by isActive false",
+          "path": "BoardingService > findAllDormitories — filters > should filter by isActive false",
+          "occurrence": 0,
+          "line": 265,
+          "direct": true
+        },
+        {
+          "title": "should return dormitory when found",
+          "path": "BoardingService > findDormitoryById > should return dormitory when found",
+          "occurrence": 0,
+          "line": 280,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "BoardingService > findDormitoryById > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 289,
+          "direct": true
+        },
+        {
+          "title": "should update a dormitory after verifying existence",
+          "path": "BoardingService > updateDormitory > should update a dormitory after verifying existence",
+          "occurrence": 0,
+          "line": 302,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent dormitory",
+          "path": "BoardingService > updateDormitory > should throw NotFoundException for non-existent dormitory",
+          "occurrence": 0,
+          "line": 318,
+          "direct": true
+        },
+        {
+          "title": "should delete a dormitory after verifying existence",
+          "path": "BoardingService > deleteDormitory > should delete a dormitory after verifying existence",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when bed allocations reference the dormitory",
+          "path": "BoardingService > deleteDormitory > should throw ConflictException when bed allocations reference the dormitory",
+          "occurrence": 0,
+          "line": 345,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent dormitory",
+          "path": "BoardingService > deleteDormitory > should throw NotFoundException for non-existent dormitory",
+          "occurrence": 0,
+          "line": 361,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the locked dormitory vanishes before delete",
+          "path": "BoardingService > deleteDormitory > fails closed when the locked dormitory vanishes before delete",
+          "occurrence": 0,
+          "line": 370,
+          "direct": true
+        },
+        {
+          "title": "should create a room when parent dormitory exists",
+          "path": "BoardingService > createRoom > should create a room when parent dormitory exists",
+          "occurrence": 0,
+          "line": 387,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when dormitory does not exist",
+          "path": "BoardingService > createRoom > should throw NotFoundException when dormitory does not exist",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "should filter by dormitoryId when provided",
+          "path": "BoardingService > findAllRooms > should filter by dormitoryId when provided",
+          "occurrence": 0,
+          "line": 415,
+          "direct": true
+        },
+        {
+          "title": "should filter by tenant via relation when no dormitoryId",
+          "path": "BoardingService > findAllRooms > should filter by tenant via relation when no dormitoryId",
+          "occurrence": 0,
+          "line": 425,
+          "direct": true
+        },
+        {
+          "title": "should allocate bed successfully",
+          "path": "BoardingService > allocateBed > should allocate bed successfully",
+          "occurrence": 0,
+          "line": 480,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant student_id before any allocation (R9-04)",
+          "path": "BoardingService > allocateBed > rejects a cross-tenant student_id before any allocation (R9-04)",
+          "occurrence": 0,
+          "line": 513,
+          "direct": true
+        },
+        {
+          "title": "should resolve the room scoped to the caller tenant (R4-07)",
+          "path": "BoardingService > allocateBed > should resolve the room scoped to the caller tenant (R4-07)",
+          "occurrence": 0,
+          "line": 529,
+          "direct": true
+        },
+        {
+          "title": "should 404 (no existence leak) when roomId belongs to another tenant (R4-07)",
+          "path": "BoardingService > allocateBed > should 404 (no existence leak) when roomId belongs to another tenant (R4-07)",
+          "occurrence": 0,
+          "line": 553,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when student already has allocation",
+          "path": "BoardingService > allocateBed > should throw BadRequestException when student already has allocation",
+          "occurrence": 0,
+          "line": 566,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when room not found",
+          "path": "BoardingService > allocateBed > should throw NotFoundException when room not found",
+          "occurrence": 0,
+          "line": 576,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the locked room vanishes before delete",
+          "path": "BoardingService > allocateBed > fails closed when the locked room vanishes before delete",
+          "occurrence": 0,
+          "line": 585,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when room is at capacity",
+          "path": "BoardingService > allocateBed > should throw BadRequestException when room is at capacity",
+          "occurrence": 0,
+          "line": 597,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when no academic year found",
+          "path": "BoardingService > allocateBed > should throw BadRequestException when no academic year found",
+          "occurrence": 0,
+          "line": 611,
+          "direct": true
+        },
+        {
+          "title": "should return all exeat requests for a tenant",
+          "path": "BoardingService > findExeatRequests > should return all exeat requests for a tenant",
+          "occurrence": 0,
+          "line": 632,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId",
+          "path": "BoardingService > findExeatRequests > should filter by studentId",
+          "occurrence": 0,
+          "line": 645,
+          "direct": true
+        },
+        {
+          "title": "should filter by status",
+          "path": "BoardingService > findExeatRequests > should filter by status",
+          "occurrence": 0,
+          "line": 655,
+          "direct": true
+        },
+        {
+          "title": "should filter by date range",
+          "path": "BoardingService > findExeatRequests > should filter by date range",
+          "occurrence": 0,
+          "line": 665,
+          "direct": true
+        },
+        {
+          "title": "should approve a pending exeat request",
+          "path": "BoardingService > approveExeatRequest > should approve a pending exeat request",
+          "occurrence": 0,
+          "line": 684,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when request not found",
+          "path": "BoardingService > approveExeatRequest > should throw NotFoundException when request not found",
+          "occurrence": 0,
+          "line": 744,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when already transitioned (double-approve)",
+          "path": "BoardingService > approveExeatRequest > should throw ConflictException when already transitioned (double-approve)",
+          "occurrence": 0,
+          "line": 761,
+          "direct": true
+        },
+        {
+          "title": "should reject an exeat request",
+          "path": "BoardingService > rejectExeatRequest > should reject an exeat request",
+          "occurrence": 0,
+          "line": 793,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when request not found",
+          "path": "BoardingService > rejectExeatRequest > should throw NotFoundException when request not found",
+          "occurrence": 0,
+          "line": 841,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when already transitioned",
+          "path": "BoardingService > rejectExeatRequest > should throw ConflictException when already transitioned",
+          "occurrence": 0,
+          "line": 856,
+          "direct": true
+        },
+        {
+          "title": "should create an exeat request",
+          "path": "BoardingService > createExeatRequest > should create an exeat request",
+          "occurrence": 0,
+          "line": 882,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant student_id before any write (R8-09)",
+          "path": "BoardingService > createExeatRequest > rejects a cross-tenant student_id before any write (R8-09)",
+          "occurrence": 0,
+          "line": 908,
+          "direct": true
+        },
+        {
+          "title": "rejects a PARENT-only caller not linked to the student (cross-family)",
+          "path": "BoardingService > createExeatRequest > rejects a PARENT-only caller not linked to the student (cross-family)",
+          "occurrence": 0,
+          "line": 925,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a caller identity has no route-authorized roles",
+          "path": "BoardingService > createExeatRequest > fails closed when a caller identity has no route-authorized roles",
+          "occurrence": 0,
+          "line": 951,
+          "direct": true
+        },
+        {
+          "title": "allows a PARENT-only caller linked to the student (guardian link)",
+          "path": "BoardingService > createExeatRequest > allows a PARENT-only caller linked to the student (guardian link)",
+          "occurrence": 0,
+          "line": 969,
+          "direct": true
+        },
+        {
+          "title": "lets a staff caller bypass the parent-child guard (hierarchy < 80)",
+          "path": "BoardingService > createExeatRequest > lets a staff caller bypass the parent-child guard (hierarchy < 80)",
+          "occurrence": 0,
+          "line": 1000,
+          "direct": true
+        },
+        {
+          "title": "returns an existing pending exeat instead of filing a duplicate (idempotency)",
+          "path": "BoardingService > createExeatRequest > returns an existing pending exeat instead of filing a duplicate (idempotency)",
+          "occurrence": 0,
+          "line": 1023,
+          "direct": true
+        },
+        {
+          "title": "rechecks and locks the live student before creating the exeat row",
+          "path": "BoardingService > createExeatRequest > rechecks and locks the live student before creating the exeat row",
+          "occurrence": 0,
+          "line": 1060,
+          "direct": true
+        },
+        {
+          "title": "BP-BOARDING-RETURN-AC-001: a return on a departed leave records the observed arrival, not the expected return time",
+          "path": "BoardingService > recordExeatReturn > BP-BOARDING-RETURN-AC-001: a return on a departed leave records the observed arrival, not the expected return time",
+          "occurrence": 0,
+          "line": 1100,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when request not found",
+          "path": "BoardingService > recordExeatReturn > should throw NotFoundException when request not found",
+          "occurrence": 0,
+          "line": 1133,
+          "direct": true
+        },
+        {
+          "title": "BP-BOARDING-RETURN-AC-001: a return with no recorded departure is refused as TRANSITION_OUT_OF_ORDER and kept as a discrepancy",
+          "path": "BoardingService > recordExeatReturn > BP-BOARDING-RETURN-AC-001: a return with no recorded departure is refused as TRANSITION_OUT_OF_ORDER and kept as a discrepancy",
+          "occurrence": 0,
+          "line": 1141,
+          "direct": true
+        },
+        {
+          "title": "should create a mess bill",
+          "path": "BoardingService > createMessBill > should create a mess bill",
+          "occurrence": 0,
+          "line": 1177,
+          "direct": true
+        },
+        {
+          "title": "refuses an initial collection (B65-C1): no bill is created",
+          "path": "BoardingService > createMessBill > refuses an initial collection (B65-C1): no bill is created",
+          "occurrence": 0,
+          "line": 1216,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant hostel_allocation_id before any write",
+          "path": "BoardingService > createMessBill > rejects a cross-tenant hostel_allocation_id before any write",
+          "occurrence": 0,
+          "line": 1230,
+          "direct": true
+        },
+        {
+          "title": "should return all mess bills for a tenant",
+          "path": "BoardingService > findMessBills > should return all mess bills for a tenant",
+          "occurrence": 0,
+          "line": 1255,
+          "direct": true
+        },
+        {
+          "title": "should filter by hostel allocation id",
+          "path": "BoardingService > findMessBills > should filter by hostel allocation id",
+          "occurrence": 0,
+          "line": 1265,
+          "direct": true
+        },
+        {
+          "title": "should filter by payment status",
+          "path": "BoardingService > findMessBills > should filter by payment status",
+          "occurrence": 0,
+          "line": 1275,
+          "direct": true
+        },
+        {
+          "title": "should update a mess bill after verifying existence",
+          "path": "BoardingService > updateMessBill > should update a mess bill after verifying existence",
+          "occurrence": 0,
+          "line": 1290,
+          "direct": true
+        },
+        {
+          "title": "translates a concurrent database amount conflict to 409",
+          "path": "BoardingService > updateMessBill > translates a concurrent database amount conflict to 409",
+          "occurrence": 0,
+          "line": 1327,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when mess bill not found",
+          "path": "BoardingService > updateMessBill > should throw NotFoundException when mess bill not found",
+          "occurrence": 0,
+          "line": 1348,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when no tenant context",
+          "path": "BoardingService > updateMessBill > should throw NotFoundException when no tenant context",
+          "occurrence": 0,
+          "line": 1358,
+          "direct": true
+        },
+        {
+          "title": "should end a bed allocation",
+          "path": "BoardingService > endBedAllocation > should end a bed allocation",
+          "occurrence": 0,
+          "line": 1369,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when allocation not found",
+          "path": "BoardingService > endBedAllocation > should throw NotFoundException when allocation not found",
+          "occurrence": 0,
+          "line": 1388,
+          "direct": true
+        },
+        {
+          "title": "delegates to the allocations service compare-and-set",
+          "path": "BoardingService > transitionAllocationStatus > delegates to the allocations service compare-and-set",
+          "occurrence": 0,
+          "line": 1404,
+          "direct": true
+        },
+        {
+          "title": "throws when the allocation is no longer pending",
+          "path": "BoardingService > transitionAllocationStatus > throws when the allocation is no longer pending",
+          "occurrence": 0,
+          "line": 1428,
+          "direct": true
+        },
+        {
+          "title": "should return allocations for a tenant",
+          "path": "BoardingService > findBedAllocations > should return allocations for a tenant",
+          "occurrence": 0,
+          "line": 1450,
+          "direct": true
+        },
+        {
+          "title": "should filter by roomId",
+          "path": "BoardingService > findBedAllocations > should filter by roomId",
+          "occurrence": 0,
+          "line": 1465,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId",
+          "path": "BoardingService > findBedAllocations > should filter by studentId",
+          "occurrence": 0,
+          "line": 1475,
+          "direct": true
+        },
+        {
+          "title": "should filter by status",
+          "path": "BoardingService > findBedAllocations > should filter by status",
+          "occurrence": 0,
+          "line": 1485,
+          "direct": true
+        },
+        {
+          "title": "should update room after verifying ownership",
+          "path": "BoardingService > updateRoom > should update room after verifying ownership",
+          "occurrence": 0,
+          "line": 1500,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when room not found",
+          "path": "BoardingService > updateRoom > should throw NotFoundException when room not found",
+          "occurrence": 0,
+          "line": 1517,
+          "direct": true
+        },
+        {
+          "title": "should delete room after verifying ownership",
+          "path": "BoardingService > deleteRoom > should delete room after verifying ownership",
+          "occurrence": 0,
+          "line": 1532,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when room not found",
+          "path": "BoardingService > deleteRoom > should throw NotFoundException when room not found",
+          "occurrence": 0,
+          "line": 1547,
+          "direct": true
+        },
+        {
+          "title": "allocateBed — branch edge cases",
+          "path": "BoardingService > allocateBed — branch edge cases",
+          "occurrence": 0,
+          "line": 1590,
+          "direct": true
+        },
+        {
+          "title": "getBoardingStats — branch edge cases",
+          "path": "BoardingService > getBoardingStats — branch edge cases",
+          "occurrence": 0,
+          "line": 1605,
+          "direct": true
+        },
+        {
+          "title": "should throw when room is at capacity with null capacity (L169)",
+          "path": "BoardingService > allocateBed — room at full capacity > should throw when room is at capacity with null capacity (L169)",
+          "occurrence": 0,
+          "line": 1624,
+          "direct": true
+        },
+        {
+          "title": "should apply only toDate filter",
+          "path": "BoardingService > findExeatRequests: only toDate (L263 arm=1) > should apply only toDate filter",
+          "occurrence": 0,
+          "line": 1653,
+          "direct": true
+        },
+        {
+          "title": "should apply only fromDate filter",
+          "path": "BoardingService > findExeatRequests: only fromDate (L264 arm=1) > should apply only fromDate filter",
+          "occurrence": 0,
+          "line": 1674,
+          "direct": true
+        },
+        {
+          "title": "BP-BOARDING-OCCUPANCY-AC-001: Occupancy: a placement or granted leave cannot prove presence/absence",
+          "path": "BPA-BOARDING D3 > BP-BOARDING-OCCUPANCY-AC-001: Occupancy: a placement or granted leave cannot prove presence/absence",
+          "occurrence": 0,
+          "line": 1862,
+          "direct": true
+        },
+        {
+          "title": "BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival",
+          "path": "BPA-BOARDING D3 > BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival",
+          "occurrence": 0,
+          "line": 1912,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should return all dormitories for a tenant",
+          "path": "BoardingService > findAllDormitories > should return all dormitories for a tenant",
+          "occurrence": 0,
+          "line": 167,
+          "direct": true
+        },
+        {
+          "title": "should return boarding statistics",
+          "path": "BoardingService > getBoardingStats > should return boarding statistics",
+          "occurrence": 0,
+          "line": 182,
+          "direct": true
+        },
+        {
+          "title": "should handle zero capacity gracefully",
+          "path": "BoardingService > getBoardingStats > should handle zero capacity gracefully",
+          "occurrence": 0,
+          "line": 200,
+          "direct": true
+        },
+        {
+          "title": "should create and return a dormitory",
+          "path": "BoardingService > createDormitory > should create and return a dormitory",
+          "occurrence": 0,
+          "line": 223,
+          "direct": true
+        },
+        {
+          "title": "should filter by type (gender_restriction)",
+          "path": "BoardingService > findAllDormitories — filters > should filter by type (gender_restriction)",
+          "occurrence": 0,
+          "line": 245,
+          "direct": true
+        },
+        {
+          "title": "should filter by isActive",
+          "path": "BoardingService > findAllDormitories — filters > should filter by isActive",
+          "occurrence": 0,
+          "line": 255,
+          "direct": true
+        },
+        {
+          "title": "should filter by isActive false",
+          "path": "BoardingService > findAllDormitories — filters > should filter by isActive false",
+          "occurrence": 0,
+          "line": 265,
+          "direct": true
+        },
+        {
+          "title": "should return dormitory when found",
+          "path": "BoardingService > findDormitoryById > should return dormitory when found",
+          "occurrence": 0,
+          "line": 280,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "BoardingService > findDormitoryById > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 289,
+          "direct": true
+        },
+        {
+          "title": "should update a dormitory after verifying existence",
+          "path": "BoardingService > updateDormitory > should update a dormitory after verifying existence",
+          "occurrence": 0,
+          "line": 302,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent dormitory",
+          "path": "BoardingService > updateDormitory > should throw NotFoundException for non-existent dormitory",
+          "occurrence": 0,
+          "line": 318,
+          "direct": true
+        },
+        {
+          "title": "should delete a dormitory after verifying existence",
+          "path": "BoardingService > deleteDormitory > should delete a dormitory after verifying existence",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when bed allocations reference the dormitory",
+          "path": "BoardingService > deleteDormitory > should throw ConflictException when bed allocations reference the dormitory",
+          "occurrence": 0,
+          "line": 345,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent dormitory",
+          "path": "BoardingService > deleteDormitory > should throw NotFoundException for non-existent dormitory",
+          "occurrence": 0,
+          "line": 361,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the locked dormitory vanishes before delete",
+          "path": "BoardingService > deleteDormitory > fails closed when the locked dormitory vanishes before delete",
+          "occurrence": 0,
+          "line": 370,
+          "direct": true
+        },
+        {
+          "title": "should create a room when parent dormitory exists",
+          "path": "BoardingService > createRoom > should create a room when parent dormitory exists",
+          "occurrence": 0,
+          "line": 387,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when dormitory does not exist",
+          "path": "BoardingService > createRoom > should throw NotFoundException when dormitory does not exist",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "should filter by dormitoryId when provided",
+          "path": "BoardingService > findAllRooms > should filter by dormitoryId when provided",
+          "occurrence": 0,
+          "line": 415,
+          "direct": true
+        },
+        {
+          "title": "should filter by tenant via relation when no dormitoryId",
+          "path": "BoardingService > findAllRooms > should filter by tenant via relation when no dormitoryId",
+          "occurrence": 0,
+          "line": 425,
+          "direct": true
+        },
+        {
+          "title": "should allocate bed successfully",
+          "path": "BoardingService > allocateBed > should allocate bed successfully",
+          "occurrence": 0,
+          "line": 480,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant student_id before any allocation (R9-04)",
+          "path": "BoardingService > allocateBed > rejects a cross-tenant student_id before any allocation (R9-04)",
+          "occurrence": 0,
+          "line": 513,
+          "direct": true
+        },
+        {
+          "title": "should resolve the room scoped to the caller tenant (R4-07)",
+          "path": "BoardingService > allocateBed > should resolve the room scoped to the caller tenant (R4-07)",
+          "occurrence": 0,
+          "line": 529,
+          "direct": true
+        },
+        {
+          "title": "should 404 (no existence leak) when roomId belongs to another tenant (R4-07)",
+          "path": "BoardingService > allocateBed > should 404 (no existence leak) when roomId belongs to another tenant (R4-07)",
+          "occurrence": 0,
+          "line": 553,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when student already has allocation",
+          "path": "BoardingService > allocateBed > should throw BadRequestException when student already has allocation",
+          "occurrence": 0,
+          "line": 566,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when room not found",
+          "path": "BoardingService > allocateBed > should throw NotFoundException when room not found",
+          "occurrence": 0,
+          "line": 576,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the locked room vanishes before delete",
+          "path": "BoardingService > allocateBed > fails closed when the locked room vanishes before delete",
+          "occurrence": 0,
+          "line": 585,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when room is at capacity",
+          "path": "BoardingService > allocateBed > should throw BadRequestException when room is at capacity",
+          "occurrence": 0,
+          "line": 597,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when no academic year found",
+          "path": "BoardingService > allocateBed > should throw BadRequestException when no academic year found",
+          "occurrence": 0,
+          "line": 611,
+          "direct": true
+        },
+        {
+          "title": "should return all exeat requests for a tenant",
+          "path": "BoardingService > findExeatRequests > should return all exeat requests for a tenant",
+          "occurrence": 0,
+          "line": 632,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId",
+          "path": "BoardingService > findExeatRequests > should filter by studentId",
+          "occurrence": 0,
+          "line": 645,
+          "direct": true
+        },
+        {
+          "title": "should filter by status",
+          "path": "BoardingService > findExeatRequests > should filter by status",
+          "occurrence": 0,
+          "line": 655,
+          "direct": true
+        },
+        {
+          "title": "should filter by date range",
+          "path": "BoardingService > findExeatRequests > should filter by date range",
+          "occurrence": 0,
+          "line": 665,
+          "direct": true
+        },
+        {
+          "title": "should approve a pending exeat request",
+          "path": "BoardingService > approveExeatRequest > should approve a pending exeat request",
+          "occurrence": 0,
+          "line": 684,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when request not found",
+          "path": "BoardingService > approveExeatRequest > should throw NotFoundException when request not found",
+          "occurrence": 0,
+          "line": 744,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when already transitioned (double-approve)",
+          "path": "BoardingService > approveExeatRequest > should throw ConflictException when already transitioned (double-approve)",
+          "occurrence": 0,
+          "line": 761,
+          "direct": true
+        },
+        {
+          "title": "should reject an exeat request",
+          "path": "BoardingService > rejectExeatRequest > should reject an exeat request",
+          "occurrence": 0,
+          "line": 793,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when request not found",
+          "path": "BoardingService > rejectExeatRequest > should throw NotFoundException when request not found",
+          "occurrence": 0,
+          "line": 841,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when already transitioned",
+          "path": "BoardingService > rejectExeatRequest > should throw ConflictException when already transitioned",
+          "occurrence": 0,
+          "line": 856,
+          "direct": true
+        },
+        {
+          "title": "should create an exeat request",
+          "path": "BoardingService > createExeatRequest > should create an exeat request",
+          "occurrence": 0,
+          "line": 882,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant student_id before any write (R8-09)",
+          "path": "BoardingService > createExeatRequest > rejects a cross-tenant student_id before any write (R8-09)",
+          "occurrence": 0,
+          "line": 908,
+          "direct": true
+        },
+        {
+          "title": "rejects a PARENT-only caller not linked to the student (cross-family)",
+          "path": "BoardingService > createExeatRequest > rejects a PARENT-only caller not linked to the student (cross-family)",
+          "occurrence": 0,
+          "line": 925,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a caller identity has no route-authorized roles",
+          "path": "BoardingService > createExeatRequest > fails closed when a caller identity has no route-authorized roles",
+          "occurrence": 0,
+          "line": 951,
+          "direct": true
+        },
+        {
+          "title": "allows a PARENT-only caller linked to the student (guardian link)",
+          "path": "BoardingService > createExeatRequest > allows a PARENT-only caller linked to the student (guardian link)",
+          "occurrence": 0,
+          "line": 969,
+          "direct": true
+        },
+        {
+          "title": "lets a staff caller bypass the parent-child guard (hierarchy < 80)",
+          "path": "BoardingService > createExeatRequest > lets a staff caller bypass the parent-child guard (hierarchy < 80)",
+          "occurrence": 0,
+          "line": 1000,
+          "direct": true
+        },
+        {
+          "title": "returns an existing pending exeat instead of filing a duplicate (idempotency)",
+          "path": "BoardingService > createExeatRequest > returns an existing pending exeat instead of filing a duplicate (idempotency)",
+          "occurrence": 0,
+          "line": 1023,
+          "direct": true
+        },
+        {
+          "title": "rechecks and locks the live student before creating the exeat row",
+          "path": "BoardingService > createExeatRequest > rechecks and locks the live student before creating the exeat row",
+          "occurrence": 0,
+          "line": 1060,
+          "direct": true
+        },
+        {
+          "title": "BP-BOARDING-RETURN-AC-001: a return on a departed leave records the observed arrival, not the expected return time",
+          "path": "BoardingService > recordExeatReturn > BP-BOARDING-RETURN-AC-001: a return on a departed leave records the observed arrival, not the expected return time",
+          "occurrence": 0,
+          "line": 1100,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when request not found",
+          "path": "BoardingService > recordExeatReturn > should throw NotFoundException when request not found",
+          "occurrence": 0,
+          "line": 1133,
+          "direct": true
+        },
+        {
+          "title": "BP-BOARDING-RETURN-AC-001: a return with no recorded departure is refused as TRANSITION_OUT_OF_ORDER and kept as a discrepancy",
+          "path": "BoardingService > recordExeatReturn > BP-BOARDING-RETURN-AC-001: a return with no recorded departure is refused as TRANSITION_OUT_OF_ORDER and kept as a discrepancy",
+          "occurrence": 0,
+          "line": 1141,
+          "direct": true
+        },
+        {
+          "title": "should create a mess bill",
+          "path": "BoardingService > createMessBill > should create a mess bill",
+          "occurrence": 0,
+          "line": 1177,
+          "direct": true
+        },
+        {
+          "title": "refuses an initial collection (B65-C1): no bill is created",
+          "path": "BoardingService > createMessBill > refuses an initial collection (B65-C1): no bill is created",
+          "occurrence": 0,
+          "line": 1216,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant hostel_allocation_id before any write",
+          "path": "BoardingService > createMessBill > rejects a cross-tenant hostel_allocation_id before any write",
+          "occurrence": 0,
+          "line": 1230,
+          "direct": true
+        },
+        {
+          "title": "should return all mess bills for a tenant",
+          "path": "BoardingService > findMessBills > should return all mess bills for a tenant",
+          "occurrence": 0,
+          "line": 1255,
+          "direct": true
+        },
+        {
+          "title": "should filter by hostel allocation id",
+          "path": "BoardingService > findMessBills > should filter by hostel allocation id",
+          "occurrence": 0,
+          "line": 1265,
+          "direct": true
+        },
+        {
+          "title": "should filter by payment status",
+          "path": "BoardingService > findMessBills > should filter by payment status",
+          "occurrence": 0,
+          "line": 1275,
+          "direct": true
+        },
+        {
+          "title": "should update a mess bill after verifying existence",
+          "path": "BoardingService > updateMessBill > should update a mess bill after verifying existence",
+          "occurrence": 0,
+          "line": 1290,
+          "direct": true
+        },
+        {
+          "title": "translates a concurrent database amount conflict to 409",
+          "path": "BoardingService > updateMessBill > translates a concurrent database amount conflict to 409",
+          "occurrence": 0,
+          "line": 1327,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when mess bill not found",
+          "path": "BoardingService > updateMessBill > should throw NotFoundException when mess bill not found",
+          "occurrence": 0,
+          "line": 1348,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when no tenant context",
+          "path": "BoardingService > updateMessBill > should throw NotFoundException when no tenant context",
+          "occurrence": 0,
+          "line": 1358,
+          "direct": true
+        },
+        {
+          "title": "should end a bed allocation",
+          "path": "BoardingService > endBedAllocation > should end a bed allocation",
+          "occurrence": 0,
+          "line": 1369,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when allocation not found",
+          "path": "BoardingService > endBedAllocation > should throw NotFoundException when allocation not found",
+          "occurrence": 0,
+          "line": 1388,
+          "direct": true
+        },
+        {
+          "title": "delegates to the allocations service compare-and-set",
+          "path": "BoardingService > transitionAllocationStatus > delegates to the allocations service compare-and-set",
+          "occurrence": 0,
+          "line": 1404,
+          "direct": true
+        },
+        {
+          "title": "throws when the allocation is no longer pending",
+          "path": "BoardingService > transitionAllocationStatus > throws when the allocation is no longer pending",
+          "occurrence": 0,
+          "line": 1428,
+          "direct": true
+        },
+        {
+          "title": "should return allocations for a tenant",
+          "path": "BoardingService > findBedAllocations > should return allocations for a tenant",
+          "occurrence": 0,
+          "line": 1450,
+          "direct": true
+        },
+        {
+          "title": "should filter by roomId",
+          "path": "BoardingService > findBedAllocations > should filter by roomId",
+          "occurrence": 0,
+          "line": 1465,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId",
+          "path": "BoardingService > findBedAllocations > should filter by studentId",
+          "occurrence": 0,
+          "line": 1475,
+          "direct": true
+        },
+        {
+          "title": "should filter by status",
+          "path": "BoardingService > findBedAllocations > should filter by status",
+          "occurrence": 0,
+          "line": 1485,
+          "direct": true
+        },
+        {
+          "title": "should update room after verifying ownership",
+          "path": "BoardingService > updateRoom > should update room after verifying ownership",
+          "occurrence": 0,
+          "line": 1500,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when room not found",
+          "path": "BoardingService > updateRoom > should throw NotFoundException when room not found",
+          "occurrence": 0,
+          "line": 1517,
+          "direct": true
+        },
+        {
+          "title": "should delete room after verifying ownership",
+          "path": "BoardingService > deleteRoom > should delete room after verifying ownership",
+          "occurrence": 0,
+          "line": 1532,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when room not found",
+          "path": "BoardingService > deleteRoom > should throw NotFoundException when room not found",
+          "occurrence": 0,
+          "line": 1547,
+          "direct": true
+        },
+        {
+          "title": "allocateBed — branch edge cases",
+          "path": "BoardingService > allocateBed — branch edge cases",
+          "occurrence": 0,
+          "line": 1590,
+          "direct": true
+        },
+        {
+          "title": "getBoardingStats — branch edge cases",
+          "path": "BoardingService > getBoardingStats — branch edge cases",
+          "occurrence": 0,
+          "line": 1605,
+          "direct": true
+        },
+        {
+          "title": "should throw when room is at capacity with null capacity (L169)",
+          "path": "BoardingService > allocateBed — room at full capacity > should throw when room is at capacity with null capacity (L169)",
+          "occurrence": 0,
+          "line": 1624,
+          "direct": true
+        },
+        {
+          "title": "should apply only toDate filter",
+          "path": "BoardingService > findExeatRequests: only toDate (L263 arm=1) > should apply only toDate filter",
+          "occurrence": 0,
+          "line": 1653,
+          "direct": true
+        },
+        {
+          "title": "should apply only fromDate filter",
+          "path": "BoardingService > findExeatRequests: only fromDate (L264 arm=1) > should apply only fromDate filter",
+          "occurrence": 0,
+          "line": 1674,
+          "direct": true
+        },
+        {
+          "title": "BP-BOARDING-OCCUPANCY-AC-001: Occupancy: a placement or granted leave cannot prove presence/absence",
+          "path": "BPA-BOARDING D3 > BP-BOARDING-OCCUPANCY-AC-001: Occupancy: a placement or granted leave cannot prove presence/absence",
+          "occurrence": 0,
+          "line": 1862,
+          "direct": true
+        },
+        {
+          "title": "BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival",
+          "path": "BPA-BOARDING D3 > BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival",
+          "occurrence": 0,
+          "line": 1912,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should return all dormitories for a tenant",
+          "reason": "Construction-only presence is subsumed by real tenant-scoped dormitory results and query assertions.",
+          "old": {
+            "title": "should be defined",
+            "path": "BoardingService > should be defined",
+            "occurrence": 0,
+            "line": 160,
+            "direct": true
+          },
+          "target": {
+            "title": "should return all dormitories for a tenant",
+            "path": "BoardingService > findAllDormitories > should return all dormitories for a tenant",
+            "occurrence": 0,
+            "line": 167,
+            "direct": true,
+            "file": "backend/src/boarding/boarding.service.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "should throw when room is at capacity with null capacity (L169)",
+          "reason": "Duplicate null-capacity allocation scenario now uses a complete active-room/placement world and asserts BadRequestException at zero occupancy. Literal ids and dates differ; the preserved behavior is null capacity refusal, not acceptance of incomplete room doubles.",
+          "row": {
+            "method": "allocateBed",
+            "input": "null room capacity, zero occupancy",
+            "callback_line": 1624
+          },
+          "old": {
+            "title": "allocateBed with room.capacity=null (L169 ?? arm)",
+            "path": "BoardingService > branch coverage — fallback arms > allocateBed with room.capacity=null (L169 ?? arm)",
+            "occurrence": 0,
+            "line": 1575,
+            "direct": true
+          },
+          "target": {
+            "title": "should throw when room is at capacity with null capacity (L169)",
+            "path": "BoardingService > allocateBed — room at full capacity > should throw when room is at capacity with null capacity (L169)",
+            "occurrence": 0,
+            "line": 1624,
+            "direct": true,
+            "file": "backend/src/boarding/boarding.service.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "should return all exeat requests for a tenant",
+          "reason": "Duplicate unfiltered exeat listing is consolidated into the exact tenant/live-student where assertion. Empty filters and omitted filters select the same no-date predicate; the exact old tenant literals are not preserved.",
+          "row": {
+            "method": "findExeatRequests",
+            "input": "no date filters",
+            "callback_line": 632
+          },
+          "old": {
+            "title": "getLeaveRequests without date filters (L263,L264 if arm1)",
+            "path": "BoardingService > branch coverage — fallback arms > getLeaveRequests without date filters (L263,L264 if arm1)",
+            "occurrence": 0,
+            "line": 1588,
+            "direct": true
+          },
+          "target": {
+            "title": "should return all exeat requests for a tenant",
+            "path": "BoardingService > findExeatRequests > should return all exeat requests for a tenant",
+            "occurrence": 0,
+            "line": 632,
+            "direct": true,
+            "file": "backend/src/boarding/boarding.service.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "should return all exeat requests for a tenant",
+          "reason": "Duplicate unfiltered exeat listing is consolidated into the exact tenant/live-student where assertion. Empty filters and omitted filters select the same no-date predicate; the exact old tenant literals are not preserved.",
+          "row": {
+            "method": "findExeatRequests",
+            "input": "no date filters",
+            "callback_line": 632
+          },
+          "old": {
+            "title": "getExeatRequests without dates (L263,L264)",
+            "path": "BoardingService > no date filter branches > getExeatRequests without dates (L263,L264)",
+            "occurrence": 0,
+            "line": 1600,
+            "direct": true
+          },
+          "target": {
+            "title": "should return all exeat requests for a tenant",
+            "path": "BoardingService > findExeatRequests > should return all exeat requests for a tenant",
+            "occurrence": 0,
+            "line": 632,
+            "direct": true,
+            "file": "backend/src/boarding/boarding.service.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "should filter by date range",
+          "reason": "Duplicate two-sided exeat date range now asserts exact gte/lte dates in leave_start. Dates differ, but both-boundary filtering is directly asserted.",
+          "row": {
+            "method": "findExeatRequests",
+            "input": "fromDate and toDate",
+            "callback_line": 665
+          },
+          "old": {
+            "title": "should apply fromDate and toDate (L263, L264)",
+            "path": "BoardingService > getExeatRequests — with date filters > should apply fromDate and toDate (L263, L264)",
+            "occurrence": 0,
+            "line": 1643,
+            "direct": true
+          },
+          "target": {
+            "title": "should filter by date range",
+            "path": "BoardingService > findExeatRequests > should filter by date range",
+            "occurrence": 0,
+            "line": 665,
+            "direct": true,
+            "file": "backend/src/boarding/boarding.service.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "should throw when room is at capacity with null capacity (L169)",
+          "reason": "Duplicate null-capacity allocation scenario now uses a complete active-room/placement world and asserts BadRequestException at zero occupancy. Literal ids and dates differ; the preserved behavior is null capacity refusal, not acceptance of incomplete room doubles.",
+          "row": {
+            "method": "allocateBed",
+            "input": "null room capacity, zero occupancy",
+            "callback_line": 1624
+          },
+          "old": {
+            "title": "should treat null capacity as 0 via ?? fallback",
+            "path": "BoardingService > allocateBed branch: null capacity > should treat null capacity as 0 via ?? fallback",
+            "occurrence": 0,
+            "line": 1658,
+            "direct": true
+          },
+          "target": {
+            "title": "should throw when room is at capacity with null capacity (L169)",
+            "path": "BoardingService > allocateBed — room at full capacity > should throw when room is at capacity with null capacity (L169)",
+            "occurrence": 0,
+            "line": 1624,
+            "direct": true,
+            "file": "backend/src/boarding/boarding.service.spec.ts"
           }
         }
       ]

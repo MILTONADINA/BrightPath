@@ -1,4 +1,9 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import {
@@ -62,7 +67,11 @@ export class FacilitySafetyDecisionService {
           operation,
           now,
         );
-        await requireWorkOrder(tx, actor, command.workOrderId);
+        const order = await requireWorkOrder(tx, actor, command.workOrderId);
+        if ([order.assignee_id, order.completed_by].includes(actor.userId))
+          throw new ForbiddenException({
+            code: 'SECURITY_LIFECYCLE_SELF_DECISION',
+          });
         const scope = lifecycleScope(actor);
         const prior = await tx.facility_work_order_safety_decisions.findFirst({
           where: { ...scope, id: command.id },

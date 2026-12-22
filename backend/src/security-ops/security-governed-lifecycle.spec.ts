@@ -490,6 +490,20 @@ describe('governed writers: isolation, actor binding, locking and denial log', (
     );
   });
 
+  it.each(['assignee_id', 'completed_by'])(
+    'refuses a safety decision by the order %s',
+    async (column) => {
+      const f = lifecycleFixture();
+      await f.configuration.publishWorkOrderType(ACTOR, publication, NOW);
+      await f.createOrder();
+      f.db.rows('facility_work_orders')[0][column] = ACTOR.userId;
+      await expect(f.safety.record(ACTOR, decision, NOW)).rejects.toMatchObject(
+        response('SECURITY_LIFECYCLE_SELF_DECISION'),
+      );
+      expect(f.db.rows('facility_work_order_safety_decisions')).toEqual([]);
+    },
+  );
+
   it('refuses a later decision that does not name the latest one', async () => {
     const f = lifecycleFixture();
     await f.configuration.publishWorkOrderType(ACTOR, publication, NOW);

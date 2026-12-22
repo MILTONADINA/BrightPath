@@ -32,12 +32,23 @@ export type StoredRecord = Omit<ReleaseEvidenceRecordDto, 'captured_at'> & {
   request_digest: string | null;
 };
 
-export function recordView({
-  request_digest: _digest,
-  captured_at,
-  ...row
-}: StoredRecord): ReleaseEvidenceRecordDto {
-  return { ...row, captured_at: captured_at.toISOString() };
+/** Field by field: a column added to the row never rides along. */
+export function recordView(row: StoredRecord): ReleaseEvidenceRecordDto {
+  return {
+    id: row.id,
+    release_manifest_digest: row.release_manifest_digest,
+    artifact_digest: row.artifact_digest,
+    catalogue_digest: row.catalogue_digest,
+    surface: row.surface,
+    tree_hash: row.tree_hash,
+    kind: row.kind,
+    result: row.result,
+    population_count: row.population_count,
+    recorded_by: row.recorded_by,
+    recorded_by_kind: row.recorded_by_kind,
+    captured_at: row.captured_at.toISOString(),
+    supersedes_id: row.supersedes_id,
+  };
 }
 
 /** For callers that do not pass through the HTTP validation pipe. */

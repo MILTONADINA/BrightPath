@@ -5,7 +5,11 @@ import request = require('supertest');
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { DomainException } from '../../common/errors/domain.exception';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RecordReleaseEvidenceDto } from './record-release-evidence.dto';
+import { declaredResponseKeys } from '../../common/validation/response-projection';
+import {
+  RecordReleaseEvidenceDto,
+  ReleaseEvidenceRecordDto,
+} from './record-release-evidence.dto';
 import {
   RELEASE_EVIDENCE_PRODUCER_AUTHORITY,
   RefusingReleaseEvidenceProducerAuthority,
@@ -316,6 +320,9 @@ describe('release evidence HTTP handoff (FR-023)', () => {
         recorded_by: PRODUCER.producerId,
       });
       expect(store.records).toHaveLength(1);
+      expect(Object.keys(res.body as object).sort()).toEqual(
+        declaredResponseKeys(ReleaseEvidenceRecordDto).sort(),
+      );
     } finally {
       await app.close();
     }

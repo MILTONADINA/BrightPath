@@ -10,7 +10,6 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiHeader,
   ApiNotFoundResponse,
@@ -21,6 +20,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { requireIdempotencyKey } from '../../auth/security-keys-supply-chain.helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import {
   RecordReleaseEvidenceDto,
   ReleaseEvidenceRecordDto,
@@ -46,7 +46,7 @@ export class ReleaseEvidenceController {
   @ApiOperation({
     summary: 'Append a release evidence record or a correction of one',
   })
-  @ApiCreatedResponse({ type: ReleaseEvidenceRecordDto })
+  @ProjectedResponse(ReleaseEvidenceRecordDto, { created: true })
   @ApiForbiddenResponse({
     description: 'SECURITY.CAPABILITY.DENIED or RELEASE.PROVENANCE.BROKEN',
   })

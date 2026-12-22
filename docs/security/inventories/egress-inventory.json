@@ -19,9 +19,9 @@
   ],
   "note": "Line numbers are as of generation and are not compared; per-file site counts are compared, as in the INV-SEC-098 census.",
   "totals": {
-    "files": 89,
-    "sites": 133,
-    "unlisted_files": 2,
+    "files": 90,
+    "sites": 134,
+    "unlisted_files": 3,
     "guarded_consumers": 6
   },
   "files": [
@@ -1389,6 +1389,23 @@
       "control": "backend-capability",
       "reason": "PUT of file bytes to the one-purpose, short-lived Storage capability URL the NestJS reservation just issued (CLAUDE.md rule 3); the portal never chooses the host",
       "reviewed_site_count": 1
+    },
+    {
+      "file": "apps/portal/src/lib/api/self-signup/practice-person-client.ts",
+      "surface": "portal",
+      "sites": [
+        {
+          "kind": "fetch",
+          "code": "export function createPracticePersonClient(fetchImpl: typeof fetch = fetch) {",
+          "count": 1
+        }
+      ],
+      "literal_hosts": [],
+      "config_keys": [],
+      "allowlisted": false,
+      "control": "UNLISTED",
+      "reason": null,
+      "reviewed_site_count": null
     },
     {
       "file": "apps/portal/src/lib/auth/session-roles.ts",

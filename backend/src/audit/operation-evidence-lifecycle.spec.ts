@@ -273,6 +273,11 @@ describe('J140 school-named artifact-bound collection', () => {
     );
     expect(expired.data[0].links.requirement).toBe('missing');
     expect(expired.data[0].completion).toBe('incomplete');
+    const early = await reader.listOperationEvidence(
+      {},
+      new Date('2026-12-22T07:00:00Z'),
+    );
+    expect(early.data[0].links.requirement).toBe('missing');
   });
 
   it('refuses unavailable bindings and an artifact mismatch rather than accepting a caller claim', async () => {

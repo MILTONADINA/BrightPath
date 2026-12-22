@@ -426,7 +426,7 @@ describe('J130 refusals, isolation, locking and denial log', () => {
   });
 
   it('predicates tenant and school on every read of issue, revoke and reassign', async () => {
-    const { service, db } = fixture();
+    const { service, rounds, db } = fixture();
     await service.issue(ACTOR, issue, NOW);
     await service.issue(ACTOR, issue, NOW);
     await service.revoke(ACTOR, revoke, NOW);
@@ -439,6 +439,7 @@ describe('J130 refusals, isolation, locking and denial log', () => {
       { ...next, id: id(13), officerId: REPLACEMENT },
       NOW,
     );
+    await rounds.get({ ...ACTOR, userId: REPLACEMENT }, next.roundId);
     const reads = db.calls.filter((call) => call.op === 'findFirst');
     expect(new Set(reads.map((call) => call.table))).toEqual(
       new Set([

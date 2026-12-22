@@ -35,10 +35,18 @@ import { RoleGrantResolver } from './role-grant.resolver';
 export { NOW };
 
 /**
- * The owner capabilities whose routes hand the request to the check today. The
- * other owner routes pass none, so their caller tenant is unknown (FR-054).
+ * The owner capabilities whose routes hand the request to the check (FR-055);
+ * the caller tenant of the port path comes from it (FR-054).
  */
-const ROUTE_PASSES_REQUEST = new Set(['school.create', 'school.archive']);
+const ROUTE_PASSES_REQUEST = new Set([
+  'school.create',
+  'school.archive',
+  'school.rename',
+  'school.move',
+  'staff.school.transfer',
+  'tenant.slug.claim',
+  'tenant.domain.claim',
+]);
 const request = (tenantId: string) =>
   ({ user: { tenant_id: tenantId } }) as never;
 export const HOLDER = 'p1';

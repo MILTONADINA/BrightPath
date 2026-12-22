@@ -167,7 +167,7 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
     const s = svc('rename');
     const c = new SchoolRenameController(a as never, s as never);
     await c.rename(ID, dto, req);
-    expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'school.rename');
+    expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'school.rename', req);
     expect(s.rename).toHaveBeenCalledWith(TENANT, ID, ACTOR, SCOPE, dto);
     await expect(
       c.rename(ID, dto, { user: { sub: ACTOR } } as any),
@@ -207,6 +207,7 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
     expect(a.assertGranted).toHaveBeenCalledWith(
       ACTOR,
       'staff.school.transfer',
+      req,
     );
     expect(s.transfer).toHaveBeenCalledWith(TENANT, ACTOR, SCOPE, dto);
   });
@@ -216,7 +217,7 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
     const s = svc('move', 'topology');
     const c = new SchoolMoveController(a as never, s as never);
     await c.move(ID, dto, req);
-    expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'school.move');
+    expect(a.assertGranted).toHaveBeenCalledWith(ACTOR, 'school.move', req);
     expect(s.move).toHaveBeenCalledWith(TENANT, ID, ACTOR, SCOPE, dto);
   });
 
@@ -236,6 +237,7 @@ describe('school-scoped controllers carry tenant from JWT and the caller scope',
       2,
       ACTOR,
       'staff.school.transfer',
+      req,
     );
     a.assertGranted.mockRejectedValue(denial);
     s.topology.mockClear();

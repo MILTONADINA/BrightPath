@@ -8,6 +8,11 @@ import { PurposeElevationVerifier } from '../web-credentials/purpose-elevation.h
 import { SessionElevationStore } from '../web-credentials/session-elevation.store';
 import type { ElevationPurpose } from '../web-credentials/session-elevation.policy';
 import { DeletionPlanController } from '../../platform/tenant-lifecycle/deletion-plan.controller';
+import { DomainClaimController } from '../../platform/tenant-lifecycle/domain-claim.controller';
+import { SlugClaimController } from '../../platform/tenant-lifecycle/slug-claim.controller';
+import { SchoolMoveController } from '../../tenancy-lifecycle/school-move.controller';
+import { SchoolRenameController } from '../../tenancy-lifecycle/school-rename.controller';
+import { StaffTransferController } from '../../tenancy-lifecycle/staff-transfer.controller';
 import { CommercialOfferController } from '../../tenancy-lifecycle/commercial-offer.controller';
 import { EntitlementSuspensionController } from '../../tenancy-lifecycle/entitlement-suspension.controller';
 import { LifecycleTimelineController } from '../../tenancy-lifecycle/lifecycle-timeline.controller';
@@ -148,6 +153,17 @@ export function elevationWorld(
     start: spy,
     createDraft: spy,
     approve: spy,
+    rename: spy,
+    topology: spy,
+    move: spy,
+    transfer: spy,
+    reserve: spy,
+    confirm: spy,
+    release: spy,
+    request: spy,
+    verify: spy,
+    rotate: spy,
+    remove: spy,
   } as never;
   const controllers = {
     schoolCreate: new SchoolCreateController(authority, service),
@@ -164,6 +180,11 @@ export function elevationWorld(
       { invalidateTenantCache: jest.fn() } as never,
     ),
     offers: new CommercialOfferController(authority, service),
+    schoolRename: new SchoolRenameController(authority, service),
+    schoolMove: new SchoolMoveController(authority, service),
+    staffTransfer: new StaffTransferController(authority, service),
+    slug: new SlugClaimController(authority, service),
+    domain: new DomainClaimController(authority, service),
   };
 
   return {

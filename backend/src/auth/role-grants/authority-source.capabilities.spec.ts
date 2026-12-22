@@ -24,7 +24,6 @@ import { AuthoritySourceResolver } from './authority-source.resolver';
  */
 type Port =
   | 'ADMITS'
-  | 'NO_REQUEST'
   | 'NO_TARGET'
   | 'NO_TARGET_TENANT'
   | 'ADMITS_ONCE_BOUND';
@@ -58,14 +57,13 @@ const RELEASE: Row[] = [
 ];
 
 const LIFECYCLE: Row[] = [
-  // NO_REQUEST: the route passes no request, so it admits nobody (FR-049).
-  ['school.rename', 'TENANT_OWNER', 'TENANT', 'NO_REQUEST'],
+  ['school.rename', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
   ['school.create', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
   ['school.archive', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
-  ['school.move', 'TENANT_OWNER', 'TENANT', 'NO_REQUEST'],
-  ['staff.school.transfer', 'TENANT_OWNER', 'TENANT', 'NO_REQUEST'],
-  ['tenant.slug.claim', 'TENANT_OWNER', 'TENANT', 'NO_REQUEST'],
-  ['tenant.domain.claim', 'TENANT_OWNER', 'TENANT', 'NO_REQUEST'],
+  ['school.move', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  ['staff.school.transfer', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  ['tenant.slug.claim', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  ['tenant.domain.claim', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
   // Their routes pass the path tenant after binding it (FR-050); a port asked
   // without it still refuses.
   ['tenant.cancel', 'TENANT_OWNER', 'TENANT', 'NO_TARGET_TENANT'],

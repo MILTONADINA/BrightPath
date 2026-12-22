@@ -177,6 +177,22 @@ These clauses narrow FR-042, FR-043 and FR-045 and are applied with them.
 - **AS-R2-AC5**: After sequence 2 verifies, sequence 1 is refused while unexpired; an unknown mark refuses.
 - **AS-R2-AC6**: The tenancy check reads both profile queries and its recorded debt does not grow.
 
+### Call sites, durable roster order and drafters (FR-055 to FR-059)
+
+These clauses narrow FR-042, FR-044, FR-051 and FR-053 and are applied with them.
+
+- **FR-055 (every owner route passes the request)**: The school rename, school move (the move and its topology read), staff transfer, slug-claim and domain-claim routes MUST pass the acting request to the authority check, so the owner record and the fresh `TENANT_LIFECYCLE` step-up are read for them. Without it they refuse. A route role label only narrows and never grants.
+- **FR-056 (durable roster mark)**: The roster mark MUST be kept in a tenant-less, append-only control-plane table that survives a restart and is shared by all instances (row security on, client roles granted nothing), read and raised inside one transaction. Only a write path raises it, and only after the roster signature verified. A read path never writes, and admits only the roster that is exactly the recorded mark: with no mark, a newer roster not yet recorded, an older roster or another roster at the same sequence it refuses.
+- **FR-057 (transition route)**: `POST control/manifests/:id/transitions` MUST ask the drafter-aware transition check about its target manifest, and answer `PROFILE.CAPABILITY.NOT_GRANTED` unless it returns true.
+- **FR-058 (research source)**: The research capability check MUST also consult the school-named source (FR-041). A recorded current research grant keeps its effect. A source that is absent, fails or answers anything but `true` adds no authority.
+- **FR-059 (no approval without a drafter)**: `research.ethics.approve`, `profile.locale.admit`, `ops.signal_inventory.approve`, `release.manifest.admit` and `release.manifest.transition` MUST NOT be admitted by the source unless a stored record names the drafter and the drafter is another person. Where no such record exists the source refuses everyone.
+
+- **AS-R3-AC1**: On each route of FR-055 the recorded owner is admitted after step-up, and is refused with no elevation or when the request is not passed.
+- **AS-R3-AC2**: After a restart an older roster, a different roster at the same sequence and an unreadable mark are refused; a read never writes a mark; client roles cannot read or write the table and nobody can change or delete a row.
+- **AS-R3-AC3**: The admitter of a manifest gets `PROFILE.CAPABILITY.NOT_GRANTED` on every transition of it; another rostered operator passes.
+- **AS-R3-AC4**: A live school nomination holds the research capability; no source, a failing source and a non-`true` answer do not.
+- **AS-R3-AC5**: Each capability of FR-059 is refused to a rostered or named person when no drafter is given.
+
 ## Success Criteria
 
 - **SC-001**: For each of 6 grant-issue adverse cases and the valid case, 0 active grants appear for any refused case and exactly 1 for the valid case.

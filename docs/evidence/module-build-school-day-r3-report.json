@@ -3,7 +3,25 @@
   "note": "Entries AC3.x to AC5.x map the behaviours of rounds 1 and 2: one mutation per entry, restored exactly (git diff empty), green on the 8 mapped test files on the restored tree (8 suites, 83 tests). Entries DLP-7/DLP-8 are round 3 code: failing before the code or under a mutation, passing after. Final run of src/principal and src/exams: 54 suites, 766 tests passed. Test and code paths are under backend/src/.",
   "first_line": "OUT-OF-LANE: features/feature-43-work-and-leave.md and features/feature-87-tertiary-examination.md (spec clauses the round ordered)",
   "cto_decision_needed": "GET /principal/approvals/counts answers 403 for every caller while no named employment.leave.read grant is bound, assessment and expense counts included (rounds 1 and 2 behaviour, DLP-3/DLP-4). Standing answer A2 says refuse only the step that needs the approver. The response shape cannot say 'leave unavailable', so it was not changed.",
-  "commits": ["8f71f00a3c clauses and tests", "ed7d503e93 map", "d1c9b47d3f queue paging and declared refusals", "02eb9be56e type fix of the seek helper", "the commit holding this file"],
+  "cto_decision_needed_paging": "API_DESIGN_SPEC asks for integrity-bound after/before cursors and a response envelope. DLP-7 ships a bare record id and keeps the bare array, so the current portal callers keep working. Stated in the clause; accept or change.",
+  "commits": ["8f71f00a3c clauses and tests", "ed7d503e93 map", "d1c9b47d3f queue paging and declared refusals", "02eb9be56e type fix of the seek helper", "d621063890 report", "cc4a0ed11a isolation spec without the split double cast", "the commit holding this file"],
+  "tests_added": ["principal/principal-leave-projection.isolation.spec.ts (14)", "principal/principal-leave-paging.spec.ts (11)", "exams/exams-operations-cross-school.spec.ts (+1: foreign-tenant learner)"],
+  "coverage": {
+    "command": "nice -n 15 pnpm --filter backend exec jest src/principal src/exams --maxWorkers=2 --coverage with collectCoverageFrom principal/**/*.ts and exams/**/*.ts",
+    "after": "Statements 96.25% (1364/1417); Branches 84.68% (680/803); Functions 99.6% (254/255); Lines 96.63% (1234/1277); 54 suites, 766 tests passed",
+    "uncovered_changed_lines": "none in principal-leave-projection.helper.ts, principal-approvals-list.controller.ts, principal-approvals-list.service.ts, principal-query.dto.ts, exam-timetable-slots.controller.ts, exam-timetable-slot-roles.ts",
+    "base": "not rerun under the load rule; the round 2 base-commit figures were exams 894/921 and principal 417/443 statements (93.6% to 97.1%)"
+  },
+  "checks": {
+    "tsc": "touched files and their imports: exit 0",
+    "eslint": "changed files, --max-warnings=0: clean",
+    "specs_naming_changed_code": "14 files run together: 634 tests passed; dto-invariants: 7 passed; response schema, response projection, separation-of-duty and release-operation-disabled census specs passed",
+    "static": "check-release-catalogue unmapped_new=0; generate-operation-catalogue --check passed; security-inventories current; jest mount scope PASS (7075); script-tests-registered 15 pass",
+    "tenancy": "the gate stops at the known round 2 triage citation before its debt count; the Prisma tenant-filter probe on the three changed principal files reports no finding",
+    "memory_guard": "run once, before the first jest run"
+  },
+  "not_run": ["jest src/release-catalogue, jest.repo-contract config and preflight G3.4 tests: no catalogue entry or new route; the load rule limits runs to changed tests", "any real database"],
+  "follow_ups": ["CTO: the two decisions above", "supervisor: identity reconciliation for J086, J095, J096, J107", "owners: see owner_needs"],
   "lessons": [
     "shared scratchpad: another job overwrote msg1.txt | used names prefixed schoolday-r3 | the scratchpad is shared between jobs | unique names; my first commit message was read back and is mine",
     "ts-jest passed code that did not type-check | explicit return type | transpile-only tests | the touched-file tsc run caught it",
@@ -19,8 +37,17 @@
     "J097": "dashboard reads coded; missing: counts route behaviour (see cto_decision_needed); outside lanes: named-approver grant, portal paging/403/redaction, response schema baseline, regenerated OpenAPI and clients",
     "J107": "NOT BUILT, held: subject assignment identity reconciliation"
   },
-  "jobs_built": ["J089 (server refusal)", "J097 (governed dashboard projection, queue paging)"],
-  "rows_not_built": ["J086", "J095", "J096", "J107", "J089 content lifecycle (owner: scope, supplier, rights)"],
+  "jobs_built": [
+    {"id":"J089","tests":["exams/practice-tests.service.spec.ts","exams/practice-test-results.service.spec.ts","exams/practice-catalogue-refusal.transport.spec.ts","exams/exams-operations-cross-school.spec.ts"]},
+    {"id":"J097","tests":["principal/principal-leave-projection.isolation.spec.ts","principal/principal-leave-projection.helper.spec.ts","principal/principal-leave-paging.spec.ts","principal/principal-approvals.service.spec.ts","principal/principal-approvals-list.service.spec.ts"]}
+  ],
+  "rows_not_built": [
+    {"id":"J086","why":"held: registration and section identity reconciliation goes to the supervisor"},
+    {"id":"J095","why":"held: team, activity and roster identity reconciliation"},
+    {"id":"J096","why":"held: department membership identity and history reconciliation"},
+    {"id":"J107","why":"held: subject assignment identity reconciliation"},
+    {"id":"J089 content lifecycle","why":"owner decides content scope, supplier and rights"}
+  ],
   "catalogue_entries_needed": [],
   "module_registration_needed": [],
   "migrations": [],

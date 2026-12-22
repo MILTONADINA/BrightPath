@@ -648,6 +648,7 @@ describe('BP-BLUEPRINT-0759-001', () => {
       {
         ...ASJ_WHERE,
         id: asjFx.ASSET,
+        asset_category_id: 'cat-1',
         custody_version: 7,
         condition_version: 2,
         condition: 'fair',
@@ -659,6 +660,21 @@ describe('BP-BLUEPRINT-0759-001', () => {
     const orders = memTable(prisma.maintenance_work_orders);
     const acceptances = memTable(prisma.maintenance_acceptances);
     memTable(prisma.asset_reservations);
+    memTable(prisma.asset_class_activation_inputs, [
+      {
+        ...ASJ_WHERE,
+        asset_category_id: 'cat-1',
+        device_network: 'lan',
+        part_lead_time_days: 5,
+        maintenance_lead_time_days: 10,
+        power_environment: 'grid+solar',
+        scanner_available: false,
+        local_unit: 'pc',
+        local_currency: 'KES',
+        procurement_accounting_ref: 'policy-1',
+        specialist_safety_ref: 'none-required',
+      },
+    ]);
     const maintenance = new AssetJourneyMaintenanceService(asjDb(prisma));
     const handover = new AssetJourneyHandoverService(asjDb(prisma));
 
@@ -687,6 +703,12 @@ describe('BP-BLUEPRINT-0759-001', () => {
       resolution: 'replaced fuse',
     });
     if (!order) throw new Error('order missing');
+    expect(prisma.asset_class_activation_inputs.findFirst).toHaveBeenCalledWith(
+      {
+        where: { ...ASJ_WHERE, asset_category_id: 'cat-1' },
+        orderBy: { version: 'desc' },
+      },
+    );
     expect(order).toMatchObject({
       state: 'ISSUED',
       performer_id: PERFORMER,

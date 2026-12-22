@@ -308,6 +308,54 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      # INV-TRUTH-247: the backend refuses what it is not told. One hop: Caddy overwrites
+      # X-Forwarded-For with the client address before it reaches the backend.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      # The settings below are value-less: taken from .env when set, otherwise unset, and the
+      # feature that needs one refuses with a stable code.
+      WEBAUTHN_RP_ID:
+      WEBAUTHN_RP_NAME:
+      WEBAUTHN_ORIGIN:
+      # Refused at boot when BFF_WEB_SESSION_ENABLED=true and one is absent.
+      BFF_LOGIN_ATTEMPT_SECONDS:
+      BFF_REFRESH_ATTEMPT_SECONDS:
+      BFF_PROVIDER_TIMEOUT_MS:
+      MEILISEARCH_HOST:
+      MEILISEARCH_API_KEY:
+      GEMINI_API_KEY:
+      AFRICASTALKING_API_KEY:
+      AFRICASTALKING_USERNAME:
+      AFRICASTALKING_SENDER_ID:
+      STRIPE_SECRET_KEY:
+      MPESA_CONSUMER_KEY:
+      MPESA_CONSUMER_SECRET:
+      MPESA_ENVIRONMENT:
+      MPESA_SHORTCODE:
+      MPESA_PASSKEY:
+      MTN_API_USER:
+      MTN_API_KEY:
+      MTN_SUBSCRIPTION_KEY:
+      MTN_COLLECTION_SUBSCRIPTION_KEY:
+      MTN_ENVIRONMENT:
+      MTN_TARGET_ENVIRONMENT:
+      AIRTEL_CLIENT_ID:
+      AIRTEL_CLIENT_SECRET:
+      AIRTEL_ENVIRONMENT:
+      APP_VERSION_ANDROID_CURRENT:
+      APP_VERSION_ANDROID_MINIMUM:
+      APP_STORE_URL_ANDROID:
+      APP_VERSION_IOS_CURRENT:
+      APP_VERSION_IOS_MINIMUM:
+      APP_STORE_URL_IOS:
+      APP_VERSION_WINDOWS_CURRENT:
+      APP_VERSION_WINDOWS_MINIMUM:
+      APP_STORE_URL_WINDOWS:
+      APP_VERSION_MACOS_CURRENT:
+      APP_VERSION_MACOS_MINIMUM:
+      APP_STORE_URL_MACOS:
+      APP_VERSION_UNKNOWN_CURRENT:
+      APP_VERSION_UNKNOWN_MINIMUM:
+      APP_STORE_URL_UNKNOWN:
       # INV-VERIFY-095: every *_ENV constant the backend declares reaches the container.
       # Value-less: taken from .env when set, otherwise left UNSET (never ''). The boot
       # schema refuses an empty PURPOSE_KEY_LEGACY_DIGEST_UNTIL (measured 2026-11-19).

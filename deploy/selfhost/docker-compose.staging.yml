@@ -69,6 +69,15 @@ services:
       API_PUBLIC_URL: https://bp-staging.localhost:18443
       FRONTEND_URL: https://bp-staging.localhost:18443
       BFF_PORTAL_ORIGIN: https://bp-staging.localhost:18443
+      WEBAUTHN_RP_ID: bp-staging.localhost
+      WEBAUTHN_RP_NAME: BrightPath
+      WEBAUTHN_ORIGIN: https://bp-staging.localhost:18443
+      # The local Meilisearch runs without a master key; this practice value is not a secret.
+      MEILISEARCH_API_KEY: bp-staging-local-search
+      # Set by ./staging/bff.env, like the ceremony lifetimes below.
+      BFF_LOGIN_ATTEMPT_SECONDS: !reset null
+      BFF_REFRESH_ATTEMPT_SECONDS: !reset null
+      BFF_PROVIDER_TIMEOUT_MS: !reset null
       # Signed local release admission (ADR-007 section 2a, INV-AUTHZ-045). The root is generated
       # outside the git tree by staging/gen-staging-release-root.sh; only boot-policy.json and
       # profile-manifest.json are mounted, read-only, at fixed absolute in-container paths. The three

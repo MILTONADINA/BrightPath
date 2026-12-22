@@ -385,6 +385,13 @@ test('gen-staging-bff-env.sh writes every setting the BFF ceremony reader requir
   assert.deepEqual(malformed, [], `not a positive integer in the generated bff.env: ${malformed.join(', ')}`);
 });
 
+test('gen-staging-bff-env.sh writes the attempt windows the BFF refuses to boot without (INV-TRUTH-247)', () => {
+  const env = generatedStagingBffEnv();
+  for (const name of ['BFF_LOGIN_ATTEMPT_SECONDS', 'BFF_REFRESH_ATTEMPT_SECONDS', 'BFF_PROVIDER_TIMEOUT_MS']) {
+    assert.match(env.get(name) ?? '', POSITIVE_INT, `bff.env does not set ${name}`);
+  }
+});
+
 test('the staging overlay resets every generated setting the base compose passes, so bff.env supplies it', () => {
   // A value-less `NAME:` in docker-compose.yml outranks env_file: with no NAME in the shell or .env
   // it leaves NAME unset in the container although ./staging/bff.env sets it. `NAME: !reset null` in

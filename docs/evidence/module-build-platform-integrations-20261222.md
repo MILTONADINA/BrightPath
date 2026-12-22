@@ -1,4 +1,12 @@
-# Platform/integrations build — partial local evidence, 2026-12-22
+# Platform/integrations build — evidence index, 2026-12-22
+
+Continuation: [reviewed publication/projection mechanisms and current handoff](module-build-platform-integrations-continuation-20261222.md).
+That record covers J091/J135/J138/J192/J193/J194/J195/J197, the two additive
+migrations, current verification and retained owner/runtime blockers. The
+original J083-only receipt below is preserved as historical evidence; its
+remaining-work list is superseded by the continuation, not silently closed.
+
+## Historical predecessor receipt (J083)
 
 Verdict: PARTIAL. Only J083 is implemented in this change. The remaining jobs
 are enumerated below; this is not a completion receipt for their lifecycles,

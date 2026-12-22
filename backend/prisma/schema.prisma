@@ -29541,3 +29541,72 @@ model webhook_deliveries_legacy {
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }
+
+/// Closed platform catalogue publication facts; tenant evidence retains both scope predicates.
+model governed_catalogue_publications {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  family              String
+  scope_key           String
+  tenant_id           String?  @db.Uuid
+  organization_id     String?  @db.Uuid
+  catalogue_key       String
+  publication_version Int
+  source_ref          String
+  source_version      Int
+  author_id           String   @db.Uuid
+  reviewer_id         String   @db.Uuid
+  review_ref          String
+  provenance_ref      String
+  reason              String
+  reviewed_at         DateTime @db.Timestamptz(6)
+  effective_from      DateTime @db.Timestamptz(6)
+  effective_to        DateTime @db.Timestamptz(6)
+  supersedes_id       String?  @db.Uuid
+  source_binding      Json
+  target_ref          String
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([family, scope_key, catalogue_key, publication_version], map: "governed_catalogue_publications_version")
+  @@unique([family, source_ref, source_version], map: "governed_catalogue_publications_source")
+  @@index([tenant_id, organization_id, family, catalogue_key], map: "governed_catalogue_publications_scope_idx")
+  @@schema("public")
+}
+
+/// Immutable reviewed-import source versions; commercial terms use the platform price list.
+model governed_catalogue_sources {
+  family          String
+  source_ref      String
+  source_version  Int
+  author_id       String   @db.Uuid
+  scope_key       String
+  tenant_id       String?  @db.Uuid
+  organization_id String?  @db.Uuid
+  body            Json
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([family, source_ref, source_version])
+  @@unique([family, source_ref, source_version, author_id, scope_key], map: "governed_catalogue_sources_author_scope")
+  @@index([tenant_id, organization_id, family], map: "governed_catalogue_sources_scope_idx")
+  @@schema("public")
+}
+
+/// Separate named review and revocation facts; an author never reviews their own source.
+model governed_catalogue_source_decisions {
+  family           String
+  source_ref       String
+  source_version   Int
+  author_id        String   @db.Uuid
+  scope_key        String
+  tenant_id        String?  @db.Uuid
+  organization_id  String?  @db.Uuid
+  decision_version Int
+  decision         String
+  actor_id         String   @db.Uuid
+  review_ref       String
+  reason           String
+  decided_at       DateTime @db.Timestamptz(6)
+
+  @@id([family, source_ref, source_version, decision_version])
+  @@index([tenant_id, organization_id, family], map: "governed_catalogue_source_decisions_scope_idx")
+  @@schema("public")
+}

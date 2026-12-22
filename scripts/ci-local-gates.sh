@@ -1146,6 +1146,8 @@ node scripts/test-portal-vitest-discovery.mjs --selftest && node scripts/test-po
 # INV-VERIFY-086 / ADR-005: joined signup screens and their cookie/CSRF transport.
 pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=3 \
   src/lib/api/self-signup/client.test.ts \
+  src/lib/api/self-signup/practice-person-client.test.ts \
+  src/pages/signup/PracticePersonSignupPage.test.tsx \
   src/pages/signup/SelfSignupPage.test.tsx \
   src/components/onboarding/TrialStandingBanner.test.tsx \
   src/components/onboarding/CustomPlanStep.self-signup.test.tsx \
@@ -1503,7 +1505,19 @@ pnpm --filter backend exec jest --maxWorkers=3 --runTestsByPath \
   src/tenancy-lifecycle/trial-lifecycle-state.spec.ts \
   src/tenancy-lifecycle/trial-lifecycle.service.spec.ts \
   src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts \
-  src/platform-pricing/platform-pricing.service.spec.ts
+  src/platform-pricing/platform-pricing.service.spec.ts \
+  src/approver-grants/approver-grants.spec.ts \
+  src/platform-payments/platform-payment-adapters.spec.ts \
+  src/platform-payments/platform-payment-bindings.spec.ts \
+  src/platform-payments/platform-payment-callback-boundary.spec.ts \
+  src/platform-payments/platform-payment-postgres.spec.ts \
+  src/platform-payments/platform-payment-separation.spec.ts \
+  src/platform-payments/platform-payment-transport.spec.ts \
+  src/platform-payments/platform-payment.service.spec.ts \
+  src/signup-integration/signup-pre-school.spec.ts \
+  src/signup-integration/signup-person-bff.http.spec.ts \
+  src/signup-integration/signup-port-bindings.spec.ts \
+  src/signup-integration/signup-school-handoff.spec.ts
 [ $? -ne 0 ] && fail=1
 pnpm --filter backend exec jest --config jest.repo-contract.config.js --maxWorkers=3 \
   --runTestsByPath src/school-signup/school-signup.persistence.repo-contract.test.ts

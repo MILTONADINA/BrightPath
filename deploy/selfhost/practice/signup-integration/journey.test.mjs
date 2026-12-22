@@ -3,7 +3,8 @@ import test from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { replayChain } from '../../../../scripts/lib/pglite-whole-chain-replay.mjs';
+import { readFileSync } from 'node:fs';
+import { replayChain, expectedColumns, actualColumns, compare } from '../../../../scripts/lib/pglite-whole-chain-replay.mjs';
 import { harness } from '../simulators/test-helper.mjs';
 import { prismaFake } from './prisma.fake.mjs';
 
@@ -24,6 +25,17 @@ const { UnconfiguredSchoolPayment } = load('tenancy-lifecycle/trial-lifecycle.po
 const { PlatformPricingService } = load('platform-pricing/platform-pricing.service.ts');
 const { PostgresPricingAdapter } = load('platform-pricing/postgres-pricing.adapter.ts');
 const { SelfSignupModule } = load('auth/self-signup/signup.module.ts');
+const { PolicySignupFounderIssuer } = load('school-signup/school-signup-policy-issuer.helper.ts');
+const { BffSessionCrypto } = load('auth/bff-session-crypto.helper.ts');
+const { BffHttpPolicy } = load('auth/bff-http-policy.helper.ts');
+const { BffSessionStore } = load('auth/bff-session.store.ts');
+const { SignupPreSchoolStore } = load('signup-integration/signup-pre-school.store.ts');
+const { SignupPersonBffService } = load('signup-integration/signup-person-bff.service.ts');
+const { SignupPersonBffController } = load('signup-integration/signup-person-bff.controller.ts');
+const { SIGNUP_PERSON_BFF_RUNTIME } = load('signup-integration/signup-person-bff.runtime.ts');
+const { SignupSchoolHandoff } = load('signup-integration/signup-school-handoff.helper.ts');
+const { Test } = require('@nestjs/testing');
+const request = require('supertest');
 
 test('release runtime refuses both person registration composition and the joined trial before effects', async () => {
   assert.throws(() => SelfSignupModule.forPractice({ environment: () => ({ NODE_ENV: 'production' }) }), /RELEASE.OPERATION.DISABLED/);
@@ -34,8 +46,8 @@ test('release runtime refuses both person registration composition and the joine
   assert.equal(lookedUp, false);
 });
 
-// This test deliberately supplies fake identity, grant, approved-offer and payment
-// authorities. It proves the joins, not those missing production authorities,
+// This test deliberately supplies fake identity, approved-offer and payment
+// authorities. The founder issuer is real and policy-backed. It proves the joins, not the other missing authorities,
 // a served BFF session, release admission, or a real provider payment.
 test('joined signup, persisted atomic school trial, simulator readback, expiry and isolated reopening', { timeout: 180_000 }, async (t) => {
   const replay = await replayChain(new URL('../../../../supabase/migrations', import.meta.url).pathname);
@@ -43,6 +55,10 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
   t.after(() => pg.close());
   assert.deepEqual(replay.failures, []);
   console.log(`SIGNUP_JOIN_CHAIN migrations=${replay.files.length} failures=0`);
+  const expected = expectedColumns(readFileSync(new URL('../../../../backend/prisma/schema.prisma', import.meta.url), 'utf8'));
+  const parity = compare({ models: expected.models.filter((model) => ['school_signup_policy_versions', 'school_signup_founder_authorizations', 'signup_pre_school_sessions'].includes(model.table)) }, await actualColumns(pg));
+  assert.deepEqual(parity.mismatches, []);
+  console.log('SIGNUP_SCHEMA_PARITY models=3 mismatches=0');
   const mail = await harness(t, 'email');
   const stripe = await harness(t, 'stripe');
   let at = new Date('2026-12-22T12:00:00Z');
@@ -65,22 +81,39 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
       assert.equal(result.status, 200);
     } },
   });
+  const prisma = prismaFake(pg);
+  const bffCrypto = new BffSessionCrypto('v1', [{ id: 'v1', handleKey: Buffer.alloc(32, 1), encryptionKey: Buffer.alloc(32, 2) }]);
+  const sessions = new SignupPreSchoolStore({ $queryRaw: prisma.tx.$queryRaw }, bffCrypto, 'practice-v1', 86400);
+  const policy = new BffHttpPolicy('https://practice.test', 86400, bffCrypto);
+  const personBff = new SignupPersonBffService(sessions, person, store);
+  const module = await Test.createTestingModule({ controllers: [SignupPersonBffController], providers: [
+    { provide: SIGNUP_PERSON_BFF_RUNTIME, useValue: { service: personBff, bff: { policy }, admission: runtime } },
+  ] }).compile();
+  const app = module.createNestApplication();
+  await app.init();
+  t.after(() => app.close());
+  const headers = { Origin: 'https://practice.test', 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' };
   const founders = [];
   for (const email of ['founder-a@example.test', 'founder-b@example.test']) {
-    const accepted = await person.register({ email, method: 'email_password', password: ['Test', 'only', '0001', '!'].join('-') }, '192.0.2.1');
+    const boot = await request(app.getHttpServer()).post('/practice/signup/bootstrap').set(headers).send({}).expect(200);
+    const cookie = boot.headers['set-cookie'][0].split(';')[0];
+    const preSchoolHandle = cookie.split('=')[1];
+    const browser = { ...headers, Cookie: cookie, 'X-BP-CSRF': boot.headers['x-bp-csrf'] };
+    await request(app.getHttpServer()).post('/practice/signup/register').set(browser)
+      .send({ email, password: ['Test', 'only', '0001', '!'].join('-') }).expect(200, { stage: 'confirm_email' });
     const event = (await mail.events()).at(-1);
     await mail.dispatch([event.id]);
     const capture = (await mail.captures()).at(-1);
     assert.equal(capture.message.to[0], email);
-    await person.confirm(accepted.challenge_id, capture.message.text, '192.0.2.1');
+    await request(app.getHttpServer()).post('/practice/signup/confirm').set(browser)
+      .send({ code: capture.message.text }).expect(200, { stage: 'school_details' });
     const row = await store.readEmail(email);
     assert.equal(row.state, 'confirmed');
-    founders.push(row);
+    founders.push({ ...row, preSchoolHandle });
     await pg.query('INSERT INTO profiles(id,email,full_name) VALUES ($1,$2,$3) ON CONFLICT(id) DO NOTHING', [row.subject_id, email, 'Synthetic founder']);
   }
   const grantor = randomUUID();
   await pg.query('INSERT INTO auth.users(id,email,email_confirmed_at) VALUES ($1,$2,now())', [grantor, 'grantor@example.test']);
-  const prisma = prismaFake(pg);
   const prices = new PlatformPricingService(new PostgresPricingAdapter(pg), {
     school: async () => { throw new Error('TEST_AUTHORITY_NOT_BOUND'); },
     assertPublisher: async () => { throw new Error('TEST_AUTHORITY_NOT_BOUND'); },
@@ -114,16 +147,42 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
     },
   });
   const school = new SchoolSignupService(
-    prismaSchoolSignupStore(prisma, { authorize: async (_tx, _scope, subject) => {
-      assert.notEqual(subject, grantor); return grantor;
-    } }), providerSignupIdentity, schoolSignupTrial(opening, runtime, clock),
+    prismaSchoolSignupStore(prisma, new PolicySignupFounderIssuer()),
+    providerSignupIdentity, schoolSignupTrial(opening, runtime, clock),
     new SchoolSignupPracticeGuard(() => ({ kind: 'PRACTICE', candidateEnabled: true })),
   );
   const input = { name: 'Synthetic school', country_code: 'KE', institution_type: 'PRIMARY', topology: 'standalone', expected_student_count: 80 };
   const opened = [];
-  for (const founder of founders) opened.push(await school.create(founder.subject_id, 'idem-0001', { ...input, name: founder.email }));
+  const credentials = new Map();
+  const handoff = new SignupSchoolHandoff({ $queryRaw: prisma.tx.$queryRaw, $transaction: prisma.$transaction }, sessions, bffCrypto, {
+    password: async (email, password, principal) => {
+      const index = founders.findIndex((founder) => founder.email === email);
+      assert.equal(password, ['Test', 'only', '0001', '!'].join('-'));
+      assert.equal(principal.userId, founders[index].subject_id);
+      const accessToken = `test-access-${index + 1}`;
+      credentials.set(accessToken, principal.userId);
+      return { accessToken, refreshToken: `test-refresh-${index + 1}` };
+    },
+  }, { validateProviderAccessToken: async (access) => ({ userId: credentials.get(access), tenant_id: null }) },
+  schoolSignupTrial(opening, runtime, clock), runtime, { idleMs: 600_000, absoluteMs: 600_000 });
+  for (const founder of founders) {
+    const normal = await handoff.open(founder.preSchoolHandle, ['Test', 'only', '0001', '!'].join('-'), 'idem-0001', { ...input, name: founder.email });
+    opened.push(normal.result);
+    const retained = await new BffSessionStore({ $queryRaw: prisma.tx.$queryRaw }, bffCrypto).load(normal.handle);
+    assert.equal(retained.binding.userId, founder.subject_id);
+    assert.equal(retained.binding.tenantId, normal.result.tenantId);
+    assert.equal(retained.binding.scope, 'tenant');
+    await assert.rejects(sessions.read(founder.preSchoolHandle), /SIGNUP_CUSTODY_UNAVAILABLE/);
+  }
+  console.log('SIGNUP_BFF_HANDOFF served_persons=2 csrf=bound challenges=server_held old_custody=consumed normal_sessions=2');
   assert.notEqual(opened[0].tenantId, opened[1].tenantId);
   assert.notEqual(opened[0].schoolId, opened[1].schoolId);
+  const issued = await pg.query(`SELECT a.policy_version,g.mfa_condition,g.granted_by=p.id AS policy_issued
+    FROM school_signup_founder_authorizations a JOIN access_grants g ON g.id=a.grant_id
+    JOIN school_signup_policy_versions p ON p.version=a.policy_version ORDER BY a.school_id`);
+  assert.deepEqual(issued.rows, Array.from({ length: 2 }, () => ({ policy_version: 1, mfa_condition: 'REQUIRED', policy_issued: true })));
+  await assert.rejects(prisma.$transaction((tx) => new PolicySignupFounderIssuer().issue(tx, opened[0], founders[0].subject_id)), /SCHOOL_SIGNUP_POLICY_ISSUER_REFUSED/);
+  console.log('SIGNUP_POLICY_ISSUER grants=2 policy_version=1 mfa=required existing_school=refused');
   assert.equal(Date.parse(opened[0].trialEndsAt) - Date.parse(opened[0].trialStartsAt), 30 * 86_400_000);
   assert.deepEqual(await school.create(founders[0].subject_id, 'idem-0001', { ...input, name: founders[0].email }), opened[0]);
   await assert.rejects(school.create(founders[0].subject_id, 'idem-0002', input), /SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED/);
@@ -168,14 +227,23 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
   await access.requireWrite({}, opened[0]);
   const receipts = await pg.query('SELECT tenant_id,school_id FROM school_trial_payments');
   assert.deepEqual(receipts.rows, [{ tenant_id: opened[0].tenantId, school_id: opened[0].schoolId }]);
-  const rollbackFounder = randomUUID();
-  await pg.query('INSERT INTO auth.users(id,email,email_confirmed_at) VALUES ($1,$2,now())', [rollbackFounder, 'rollback@example.test']);
+  const rollbackAccepted = await person.register({ email: 'rollback@example.test', method: 'email_password', password: ['Test', 'only', '0001', '!'].join('-') }, '192.0.2.2');
+  const rollbackEvent = (await mail.events()).at(-1);
+  await mail.dispatch([rollbackEvent.id]);
+  await person.confirm(rollbackAccepted.challenge_id, (await mail.captures()).at(-1).message.text, '192.0.2.2');
+  const rollbackFounder = (await store.readEmail('rollback@example.test')).subject_id;
+  founders.push({ subject_id: rollbackFounder, email: 'rollback@example.test' });
   await pg.query('INSERT INTO profiles(id,email,full_name) VALUES ($1,$2,$3) ON CONFLICT(id) DO NOTHING', [rollbackFounder, 'rollback@example.test', 'Synthetic rollback founder']);
+  const rollbackPre = await sessions.create();
+  const claiming = await sessions.claimRegistration(rollbackPre.handle);
+  await sessions.registered(claiming, rollbackAccepted.challenge_id);
+  await sessions.confirmed(await sessions.read(rollbackPre.handle), rollbackFounder);
   const counts = async () => (await pg.query(`SELECT
     (SELECT count(*)::int FROM schools) AS schools,
     (SELECT count(*)::int FROM tenants) AS tenants,
     (SELECT count(*)::int FROM tenant_trials) AS trials,
-    (SELECT count(*)::int FROM access_grants) AS grants`)).rows;
+    (SELECT count(*)::int FROM access_grants) AS grants,
+    (SELECT count(*)::int FROM bff_sessions) AS sessions`)).rows;
   const before = await counts();
   const originalQuery = prisma.tx.$queryRaw;
   let accountReads = 0;
@@ -185,11 +253,13 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
     return result;
   };
   try {
-    await assert.rejects(school.create(rollbackFounder, 'idem-0004', input), /TRIAL_OPENING_UNAVAILABLE/);
+    await assert.rejects(handoff.open(rollbackPre.handle, ['Test', 'only', '0001', '!'].join('-'), 'idem-0004', input), /TRIAL_OPENING_UNAVAILABLE/);
   } finally { prisma.tx.$queryRaw = originalQuery; }
   assert.equal(accountReads, 3);
   assert.deepEqual(await counts(), before);
   assert.equal((await pg.query('SELECT tenant_id FROM profiles WHERE id=$1', [rollbackFounder])).rows[0].tenant_id, null);
+  assert.equal((await sessions.read(rollbackPre.handle)).stage, 'school_details');
+  console.log('SIGNUP_HANDOFF_ROLLBACK pre_custody=restored normal_sessions=unchanged school=unchanged trial=unchanged');
   console.log('SIGNUP_JOIN_ROLLBACK school=unchanged tenant=unchanged trial=unchanged grant=unchanged founder=unbound');
   console.log('SIGNUP_JOIN_PASS confirmed=2 schools=2 trial_days=30 expiry=read_only unverified=refused payment=reopened duplicate=replayed second_trial=refused foreign_scope=refused other_founder=unchanged');
 });

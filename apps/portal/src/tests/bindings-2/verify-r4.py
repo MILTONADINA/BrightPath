@@ -25,26 +25,26 @@ print('J066 VERIFIED: mean-scores absent from OpenAPI/catalogue; HodAnalyticsCon
 
 component = 'apps/portal/src/components/department-head/DepartmentAnalytics.tsx'
 source = (ROOT / component).read_text()
-assert '<AlertTitle>Not available</AlertTitle>' in source
+assert 'Not available. This is not a measured zero or an empty cohort.' in source
 assert 'to="/hod/dashboard"' in source
-assert all(word not in source for word in ['useQuery', 'useAuth', 'fetchDepartment', 'recharts', 'toFixed'])
-assert 'not a measured zero or an empty cohort' in source
+assert all(name in source for name in
+           ['fetchDepartmentForHOD', 'fetchDepartmentAssessmentCoverage', 'fetchDepartmentCoursesList'])
+assert all(word not in source for word in ['fetchDepartmentMeanScores', 'toFixed'])
 assert len(source.splitlines()) <= 300
-print('J066 SCREEN: explicit unavailable state; no analytics/auth hooks, fabricated metrics, charts or dead retry; dashboard return retained')
+print('J066 SCREEN: real department, coverage and course reads; Not available for the mean score only')
 
 legacy = 'apps/portal/src/tests/components/department-head/DepartmentAnalytics.test.tsx'
 legacy_source = (ROOT / legacy).read_text()
 assert '<MemoryRouter><DepartmentAnalytics /></MemoryRouter>' in legacy_source
 assert "screen.queryByText('55.0%')).not.toBeInTheDocument()" in legacy_source
-assert "screen.queryByText('No department assigned')).not.toBeInTheDocument()" in legacy_source
-assert "screen.findByRole('alert')).toHaveTextContent('Not available')" in legacy_source
-assert all('expect(h.' + name + ').not.toHaveBeenCalled()' in legacy_source
-           for name in ['fetchDepartment', 'fetchMeans', 'fetchCoverage', 'fetchCourses'])
-print('J066 LEGACY RECONCILED: router fixture; unavailable/no-department distinction; no fabricated metrics or department reads')
+assert "screen.findByText('No department assigned.')" in legacy_source
+assert "toHaveBeenCalledWith('dept-9')" in legacy_source
+assert 'expect(h.fetchMeans).not.toHaveBeenCalled()' in legacy_source
+print('J066 LEGACY RECONCILED: router fixture; real reads asserted; no mean score read or figure')
 
 changed = subprocess.check_output(['git', 'diff', '--name-only', 'eb848801f1'], cwd=ROOT, text=True).splitlines()
 assert component in changed
-assert all(path in {component, legacy} or path.startswith('apps/portal/src/tests/bindings-2/')
+assert all(path in {component, legacy, 'apps/portal/src/lib/api/hod/analytics.ts'} or path.startswith('apps/portal/src/tests/bindings-2/')
            or path.startswith('docs/evidence/portal-bindings-2-') for path in changed), changed
 assert subprocess.check_output(['git', 'branch', '--show-current'], cwd=ROOT, text=True).strip() == 'feature/portal-bindings-2-20261222'
 print('SCOPE: predecessors preserved; r4 DepartmentAnalytics source plus r5 legacy reconciliation and in-lane tests/receipts')

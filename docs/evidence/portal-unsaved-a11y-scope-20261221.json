@@ -1,0 +1,1960 @@
+{
+  "profile": "FIRST_SCHOOL_PORTAL_V1",
+  "basis": "Analyst mapping of proposed list A journeys to current route-table components, not an activation manifest. All backend calls in mapped screens are checked, including disabled actions in mixed legacy pages. Other modules (guardian/student, messaging, timetable, file/export, providers, HR) are not list A roots; if imported from a mapped screen they remain in the graph.",
+  "limitations": [
+    "Direct page source/reference census only; absence of a direct guard is not proof that a transitive child is unguarded.",
+    "A direct accessibility-test reference is not execution evidence or complete screen coverage. See the companion report for actual executed scopes.",
+    "Scope inventory is an analyst mapping, explicitly not an activation manifest. No release activation is inferred."
+  ],
+  "screens": [
+    {
+      "route": "/teacher/home",
+      "symbol": "TeacherHome",
+      "route_binding": "apps/portal/src/routes/teacher.routes.tsx",
+      "source": "apps/portal/src/pages/teacher/TeacherHome.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/teacher/dashboard",
+      "symbol": "TeacherHome",
+      "route_binding": "apps/portal/src/routes/teacher.routes.tsx",
+      "source": "apps/portal/src/pages/teacher/TeacherHome.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/principal/dashboard",
+      "symbol": "PrincipalDashboard",
+      "route_binding": "apps/portal/src/routes/principal.routes.tsx",
+      "source": "apps/portal/src/pages/principal/PrincipalDashboard.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/admin/dashboard",
+      "symbol": "AdminDashboard",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/AdminDashboard.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/finance/dashboard",
+      "symbol": "FinanceDashboard",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/FinanceDashboard.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/platform-admin",
+      "symbol": "PlatformAdminDashboard",
+      "route_binding": "apps/portal/src/routes/platform.routes.tsx",
+      "source": "apps/portal/src/pages/platform/PlatformDashboard.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 143,
+          "text": "<Input placeholder=\"Search tenants...\" value={searchQuery}"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/platform-admin/dashboard",
+      "symbol": "PlatformAdminDashboard",
+      "route_binding": "apps/portal/src/routes/platform.routes.tsx",
+      "source": "apps/portal/src/pages/platform/PlatformDashboard.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 143,
+          "text": "<Input placeholder=\"Search tenants...\" value={searchQuery}"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/dashboard",
+      "symbol": "DashboardPage",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/Dashboard.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/route-accessibility.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "(shared PublicPageLayout)",
+      "symbol": "PublicPageLayout",
+      "route_binding": "apps/portal/src/routes/index.tsx",
+      "source": "apps/portal/src/routes/index.tsx",
+      "shell": true,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "(shared ProtectedPageLayout)",
+      "symbol": "ProtectedPageLayout",
+      "route_binding": "apps/portal/src/routes/index.tsx",
+      "source": "apps/portal/src/routes/index.tsx",
+      "shell": true,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "(shared protected boundary)",
+      "symbol": "ProtectedRoute",
+      "route_binding": "apps/portal/src/components/ProtectedRoute.tsx",
+      "source": "apps/portal/src/components/ProtectedRoute.tsx",
+      "shell": true,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/accept",
+      "symbol": "AcceptInvitation",
+      "route_binding": "apps/portal/src/routes/public.routes.tsx",
+      "source": "apps/portal/src/pages/AcceptInvitation.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/accept-invitation",
+      "symbol": "AcceptInvitation",
+      "route_binding": "apps/portal/src/routes/public.routes.tsx",
+      "source": "apps/portal/src/pages/AcceptInvitation.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/accept-invitation/:token",
+      "symbol": "AcceptInvitation",
+      "route_binding": "apps/portal/src/routes/public.routes.tsx",
+      "source": "apps/portal/src/pages/AcceptInvitation.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "(shared application shell)",
+      "symbol": "default",
+      "route_binding": "apps/portal/src/App.tsx",
+      "source": "apps/portal/src/App.tsx",
+      "shell": true,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "(shared protected layout)",
+      "symbol": "RoleBasedLayout",
+      "route_binding": "apps/portal/src/routes/route-helpers.ts",
+      "source": "apps/portal/src/routes/route-helpers.ts",
+      "shell": true,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/auth",
+      "symbol": "Auth",
+      "route_binding": "apps/portal/src/routes/public.routes.tsx",
+      "source": "apps/portal/src/pages/Auth.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/route-accessibility.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 204,
+          "text": "component=\"form\""
+        },
+        {
+          "line": 216,
+          "text": "<TextField"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { PasswordResetForm, RedirectMessage } from './PasswordResetForm';"
+      ]
+    },
+    {
+      "route": "/reset-password",
+      "symbol": "ResetPassword",
+      "route_binding": "apps/portal/src/routes/public.routes.tsx",
+      "source": "apps/portal/src/pages/ResetPassword.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 117,
+          "text": "<Box component=\"form\" onSubmit={(e) => { void handleResetPassword(e); }} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>"
+        },
+        {
+          "line": 132,
+          "text": "<Input"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/auth/recovery",
+      "symbol": "ResetPassword",
+      "route_binding": "apps/portal/src/routes/public.routes.tsx",
+      "source": "apps/portal/src/pages/ResetPassword.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 117,
+          "text": "<Box component=\"form\" onSubmit={(e) => { void handleResetPassword(e); }} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>"
+        },
+        {
+          "line": 132,
+          "text": "<Input"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/auth/setup",
+      "symbol": "SetupAccount",
+      "route_binding": "apps/portal/src/routes/public.routes.tsx",
+      "source": "apps/portal/src/pages/SetupAccount.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { LinkCompletionForm } from \"@/components/web-session/LinkCompletionForm\";"
+      ]
+    },
+    {
+      "route": "/auth/mfa",
+      "symbol": "MfaCeremonyPage",
+      "route_binding": "apps/portal/src/routes/public.routes.tsx",
+      "source": "apps/portal/src/pages/auth/MfaCeremonyPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/identity/invitations",
+      "symbol": "IdentityInvitationsPage",
+      "route_binding": "apps/portal/src/routes/identity.routes.tsx",
+      "source": "apps/portal/src/pages/identity/IdentityInvitationsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/first-school-identity.a11y.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { IdentityTenantFormatProvider } from \"@/components/identity/identity-format\";"
+      ]
+    },
+    {
+      "route": "/identity/accept",
+      "symbol": "IdentityAcceptInvitationPage",
+      "route_binding": "apps/portal/src/routes/identity.routes.tsx",
+      "source": "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 230,
+          "text": "<Box component=\"form\" onSubmit={(e) => void submitSetup(e)} noValidate>"
+        },
+        {
+          "line": 232,
+          "text": "<TextField"
+        },
+        {
+          "line": 244,
+          "text": "<TextField"
+        },
+        {
+          "line": 256,
+          "text": "<TextField"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { useRef, useState, type FormEvent } from \"react\";"
+      ]
+    },
+    {
+      "route": "/admin/role-grants",
+      "symbol": "RoleGrantsPage",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 201,
+          "text": "<TextField"
+        }
+      ],
+      "direct_guard_sites": [
+        {
+          "line": 87,
+          "text": "useUnsavedInputGuard("
+        }
+      ],
+      "form_related_imports": [
+        "import { GrantListPanel } from './GrantListPanel';",
+        "import { GrantIssueDialog } from './GrantIssueDialog';",
+        "import { GrantRevokeDialog } from './GrantRevokeDialog';",
+        "import { PrincipalSessionRevokePanel } from './PrincipalSessionRevokePanel';"
+      ]
+    },
+    {
+      "route": "/admin/users-roles",
+      "symbol": "UsersRoles",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/UsersRoles.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 123,
+          "text": "<Input"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { AddStaffDialog } from '@/components/staff/AddStaffDialog';",
+        "import { EditUserRoleDialog } from '@/components/admin/EditUserRoleDialog';"
+      ]
+    },
+    {
+      "route": "/principal/access/grants",
+      "symbol": "AccessGrants",
+      "route_binding": "apps/portal/src/routes/principal.routes.tsx",
+      "source": "apps/portal/src/pages/principal/AccessGrants.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { GrantIssueDialog } from \"./GrantIssueDialog\";",
+        "import { type GrantChangeMode, GrantNarrowRevokeDialog } from \"./GrantNarrowRevokeDialog\";"
+      ]
+    },
+    {
+      "route": "/principal/access/exits/:exitId",
+      "symbol": "ExitChecklist",
+      "route_binding": "apps/portal/src/routes/principal.routes.tsx",
+      "source": "apps/portal/src/pages/principal/ExitChecklist.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 125,
+          "text": "<TextField label=\"Person leaving (user id)\" value={principalId} onChange={(e) => setPrincipalId(e.target.value)} />"
+        },
+        {
+          "line": 126,
+          "text": "<TextField"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/settings/sessions",
+      "symbol": "SessionManagement",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/settings/SessionManagement.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { BffSessionsPanel } from \"@/components/web-session/sessions/BffSessionsPanel\";"
+      ]
+    },
+    {
+      "route": "/security/sessions",
+      "symbol": "SessionManagementDashboard",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/security/SessionManagementDashboard.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { BffSessionsPanel } from \"@/components/web-session/sessions/BffSessionsPanel\";"
+      ]
+    },
+    {
+      "route": "/platform-admin/tenants",
+      "symbol": "Tenants",
+      "route_binding": "apps/portal/src/routes/platform.routes.tsx",
+      "source": "apps/portal/src/pages/platform/TenantsManager.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 153,
+          "text": "<Input"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from \"@/components/ui/dialog\";"
+      ]
+    },
+    {
+      "route": "/platform-admin/tenants/provisioning",
+      "symbol": "TenantProvisioningStatus",
+      "route_binding": "apps/portal/src/routes/platform.routes.tsx",
+      "source": "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { ProvisioningStatusPanel } from './ProvisioningStatusPanel';"
+      ]
+    },
+    {
+      "route": "/platform-admin/tenants/:id/restriction",
+      "symbol": "PlatformTenantRestriction",
+      "route_binding": "apps/portal/src/routes/platform.routes.tsx",
+      "source": "apps/portal/src/pages/tenancy-lifecycle/PlatformTenantRestrictionPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import TenantRestrictionDialog, {"
+      ]
+    },
+    {
+      "route": "/platform-admin/tenants/:id/lifecycle",
+      "symbol": "PlatformTenantLifecycle",
+      "route_binding": "apps/portal/src/routes/platform.routes.tsx",
+      "source": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import EntitlementSuspensionDialog, { type SuspensionMode } from './EntitlementSuspensionDialog';",
+        "import SubscriptionActivationDialog from './SubscriptionActivationDialog';",
+        "import TenantCancellationDialog from './TenantCancellationDialog';",
+        "import TrialStartDialog from './TrialStartDialog';"
+      ]
+    },
+    {
+      "route": "/platform-admin/subscriptions",
+      "symbol": "Subscriptions",
+      "route_binding": "apps/portal/src/routes/platform.routes.tsx",
+      "source": "apps/portal/src/pages/platform/PlatformSubscriptions.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/platform-admin/platform-grants",
+      "symbol": "PlatformGrantsPage",
+      "route_binding": "apps/portal/src/routes/platform.routes.tsx",
+      "source": "apps/portal/src/pages/platform/platform-grants/PlatformGrantsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 67,
+          "text": "{access.issue && <Box component=\"form\" aria-label=\"Grant platform access\" onSubmit={(event) => {"
+        },
+        {
+          "line": 72,
+          "text": "<TextField label=\"Recipient profile ID\" value={principal} disabled={pending} required"
+        },
+        {
+          "line": 74,
+          "text": "<TextField label=\"Grant reason (optional)\" value={issueReason} disabled={pending}"
+        },
+        {
+          "line": 78,
+          "text": "{access.revoke && <Box component=\"form\" aria-label=\"Remove platform access\" onSubmit={(event) => {"
+        },
+        {
+          "line": 83,
+          "text": "<TextField label=\"Platform grant ID\" value={grantId} disabled={pending} required"
+        },
+        {
+          "line": 85,
+          "text": "<TextField label=\"Removal reason (optional)\" value={revokeReason} disabled={pending}"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/academic/calendar",
+      "symbol": "AcademicCalendarManager",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/academic/AcademicCalendarManager.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/academic/grade-levels",
+      "symbol": "GradeLevelsManager",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/academic/GradeLevelsManager.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import FormatListNumberedIcon from \"@mui/icons-material/FormatListNumbered\";"
+      ]
+    },
+    {
+      "route": "/academic/data",
+      "symbol": "AcademicDataManager",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/academic/AcademicDataManager.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 186,
+          "text": "<TextField"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/classes",
+      "symbol": "ClassesManagement",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/admin/ClassesManagement.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 172,
+          "text": "<Input id=\"name\" value={newClass.name} onChange={(e) => setNewClass({ ...newClass, name: e.target.value })} placeholder=\"e.g., Grade 1A\" />"
+        },
+        {
+          "line": 176,
+          "text": "<Select value={newClass.grade_level_id || \"\"} onValueChange={(v) => setNewClass({ ...newClass, grade_level_id: v })}>"
+        },
+        {
+          "line": 177,
+          "text": "<SelectTrigger id=\"grade_level\" aria-label=\"Grade level\">"
+        },
+        {
+          "line": 178,
+          "text": "<SelectValue placeholder=\"Select grade level\" />"
+        },
+        {
+          "line": 180,
+          "text": "<SelectContent>"
+        },
+        {
+          "line": 182,
+          "text": "<SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>"
+        },
+        {
+          "line": 189,
+          "text": "<Select value={newClass.academic_year_id || \"\"} onValueChange={(v) => setNewClass({ ...newClass, academic_year_id: v })}>"
+        },
+        {
+          "line": 190,
+          "text": "<SelectTrigger id=\"academic_year\" aria-label=\"Academic year\">"
+        },
+        {
+          "line": 191,
+          "text": "<SelectValue placeholder=\"Select academic year\" />"
+        },
+        {
+          "line": 193,
+          "text": "<SelectContent>"
+        },
+        {
+          "line": 195,
+          "text": "<SelectItem key={y.id} value={y.id}>{y.name}</SelectItem>"
+        },
+        {
+          "line": 203,
+          "text": "<Input id=\"room\" value={newClass.room_number || \"\"} onChange={(e) => setNewClass({ ...newClass, room_number: e.target.value })} placeholder=\"e.g., R101\" />"
+        },
+        {
+          "line": 207,
+          "text": "<Input id=\"capacity\" type=\"number\" value={newClass.capacity || 30} onChange={(e) => setNewClass({ ...newClass, capacity: parseInt(e.target.value) || 30 })} />"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/admin/academic-structure",
+      "symbol": "AcademicStructure",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/AcademicStructure.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/admin/academic-years",
+      "symbol": "AcademicYearManagement",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/AcademicYearManagement.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 211,
+          "text": "<Input"
+        },
+        {
+          "line": 221,
+          "text": "<Input"
+        },
+        {
+          "line": 230,
+          "text": "<Input"
+        },
+        {
+          "line": 239,
+          "text": "<Checkbox"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/admin/grade-levels",
+      "symbol": "GradeLevelManagement",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/GradeLevelManagement.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 145,
+          "text": "<Input id=\"name\" value={newGrade.name} onChange={(e) => setNewGrade({ ...newGrade, name: e.target.value })} placeholder=\"e.g., Grade 1\" />"
+        },
+        {
+          "line": 149,
+          "text": "<Input id=\"code\" value={newGrade.code} onChange={(e) => setNewGrade({ ...newGrade, code: e.target.value })} placeholder=\"e.g., G1\" />"
+        },
+        {
+          "line": 155,
+          "text": "<Input id=\"level\" type=\"number\" value={newGrade.level} onChange={(e) => setNewGrade({ ...newGrade, level: parseInt(e.target.value) || 1 })} />"
+        },
+        {
+          "line": 159,
+          "text": "<Select value={newGrade.education_level} onValueChange={(value) => setNewGrade({ ...newGrade, education_level: value })}>"
+        },
+        {
+          "line": 160,
+          "text": "<SelectTrigger><SelectValue /></SelectTrigger>"
+        },
+        {
+          "line": 161,
+          "text": "<SelectContent>"
+        },
+        {
+          "line": 163,
+          "text": "<SelectItem key={l} value={l} sx={{ textTransform: 'capitalize' }}>{l}</SelectItem>"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/admin/classes",
+      "symbol": "ClassesManagement",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/ClassesManagement.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 172,
+          "text": "<Input id=\"name\" value={newClass.name} onChange={(e) => setNewClass({ ...newClass, name: e.target.value })} placeholder=\"e.g., Grade 1A\" />"
+        },
+        {
+          "line": 176,
+          "text": "<Select value={newClass.grade_level_id || \"\"} onValueChange={(v) => setNewClass({ ...newClass, grade_level_id: v })}>"
+        },
+        {
+          "line": 177,
+          "text": "<SelectTrigger id=\"grade_level\" aria-label=\"Grade level\">"
+        },
+        {
+          "line": 178,
+          "text": "<SelectValue placeholder=\"Select grade level\" />"
+        },
+        {
+          "line": 180,
+          "text": "<SelectContent>"
+        },
+        {
+          "line": 182,
+          "text": "<SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>"
+        },
+        {
+          "line": 189,
+          "text": "<Select value={newClass.academic_year_id || \"\"} onValueChange={(v) => setNewClass({ ...newClass, academic_year_id: v })}>"
+        },
+        {
+          "line": 190,
+          "text": "<SelectTrigger id=\"academic_year\" aria-label=\"Academic year\">"
+        },
+        {
+          "line": 191,
+          "text": "<SelectValue placeholder=\"Select academic year\" />"
+        },
+        {
+          "line": 193,
+          "text": "<SelectContent>"
+        },
+        {
+          "line": 195,
+          "text": "<SelectItem key={y.id} value={y.id}>{y.name}</SelectItem>"
+        },
+        {
+          "line": 203,
+          "text": "<Input id=\"room\" value={newClass.room_number || \"\"} onChange={(e) => setNewClass({ ...newClass, room_number: e.target.value })} placeholder=\"e.g., R101\" />"
+        },
+        {
+          "line": 207,
+          "text": "<Input id=\"capacity\" type=\"number\" value={newClass.capacity || 30} onChange={(e) => setNewClass({ ...newClass, capacity: parseInt(e.target.value) || 30 })} />"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/admin/subjects",
+      "symbol": "SubjectCatalog",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/SubjectCatalog.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { SubjectFormDialog, DeleteSubjectDialog } from \"./SubjectFormDialog\";"
+      ]
+    },
+    {
+      "route": "/admin/school-settings",
+      "symbol": "SchoolSettings",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/SchoolSettings.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/curriculum/subjects",
+      "symbol": "SubjectCatalogManager",
+      "route_binding": "apps/portal/src/routes/shared.routes.operations.tsx",
+      "source": "apps/portal/src/pages/curriculum/SubjectCatalogManager.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/academic/calendar-versions",
+      "symbol": "CalendarVersionsPage",
+      "route_binding": "apps/portal/src/routes/academic-versions.routes.tsx",
+      "source": "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 124,
+          "text": "<Box component=\"form\" noValidate onSubmit={submitYear} aria-label=\"Choose academic year\" sx={{ mb: 2 }}>"
+        },
+        {
+          "line": 126,
+          "text": "<TextField"
+        },
+        {
+          "line": 180,
+          "text": "<Box component=\"form\" noValidate onSubmit={submitDraft} aria-labelledby=\"draft-calendar-title\" sx={{ mt: 3 }}>"
+        },
+        {
+          "line": 185,
+          "text": "<TextField"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { useState, type FormEvent } from 'react';",
+        "import Dialog from '@mui/material/Dialog';",
+        "import DialogActions from '@mui/material/DialogActions';",
+        "import DialogContent from '@mui/material/DialogContent';",
+        "import DialogTitle from '@mui/material/DialogTitle';"
+      ]
+    },
+    {
+      "route": "/academic/cohort-versions",
+      "symbol": "CohortVersionsPage",
+      "route_binding": "apps/portal/src/routes/academic-versions.routes.tsx",
+      "source": "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 128,
+          "text": "<Box component=\"form\" noValidate onSubmit={submit} aria-labelledby=\"publish-cohort-title\">"
+        },
+        {
+          "line": 133,
+          "text": "<TextField"
+        },
+        {
+          "line": 138,
+          "text": "<TextField label=\"Cohort name\" value={name} onChange={(e) => setName(e.target.value)} />"
+        },
+        {
+          "line": 139,
+          "text": "<TextField label=\"Grade level code\" value={levelCode} onChange={(e) => setLevelCode(e.target.value)} />"
+        },
+        {
+          "line": 140,
+          "text": "<TextField"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { useState, type FormEvent } from 'react';"
+      ]
+    },
+    {
+      "route": "/academic/staff-assignments",
+      "symbol": "StaffAssignmentsPage",
+      "route_binding": "apps/portal/src/routes/academic-versions.routes.tsx",
+      "source": "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 137,
+          "text": "<Box component=\"form\" noValidate onSubmit={submit} aria-labelledby=\"assign-staff-title\">"
+        },
+        {
+          "line": 142,
+          "text": "<TextField label=\"Staff member (UUID)\" value={staffId} onChange={(e) => setStaffId(e.target.value)} />"
+        },
+        {
+          "line": 143,
+          "text": "<TextField"
+        },
+        {
+          "line": 148,
+          "text": "<TextField label=\"Subject code\" value={subjectCode} onChange={(e) => setSubjectCode(e.target.value)} />"
+        },
+        {
+          "line": 149,
+          "text": "<TextField"
+        },
+        {
+          "line": 155,
+          "text": "<TextField"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { useState, type FormEvent } from 'react';"
+      ]
+    },
+    {
+      "route": "/students",
+      "symbol": "Students",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/Students.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/dashboard-accessibility.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 147,
+          "text": "<Input"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { AddStudentDialog } from \"@/components/students/StudentDialog\";",
+        "import { EnrollStudentDialog } from \"@/components/students/EnrollStudentDialog\";"
+      ]
+    },
+    {
+      "route": "/students/onboard",
+      "symbol": "LearnerOnboardPage",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [
+        {
+          "line": 65,
+          "text": "useUnsavedInputGuard("
+        }
+      ],
+      "form_related_imports": []
+    },
+    {
+      "route": "/students/roster-batch",
+      "symbol": "RosterBatchRoutePage",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/academic/enrollments/:classId?",
+      "symbol": "EnrollmentsManager",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/academic/EnrollmentsManager.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/academic/enrollments/:enrolmentId/withdraw",
+      "symbol": "WithdrawLearnerPage",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/first-school-withdrawal-reversal.a11y.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { WithdrawLearnerPanel } from './WithdrawLearnerPanel';"
+      ]
+    },
+    {
+      "route": "/admin/enrollment",
+      "symbol": "Enrollment",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/Enrollment.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { AddStudentDialog } from \"@/components/students/AddStudentDialog\";",
+        "import { AddStaffDialog } from \"@/components/staff/AddStaffDialog\";"
+      ]
+    },
+    {
+      "route": "/admin/enrollments",
+      "symbol": "EnrollmentManager",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/EnrollmentManager.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 46,
+          "text": "<Input id=\"class-id\" value={classId} onChange={(e) => setClassId(e.target.value)} placeholder=\"Enter class ID to view enrollments...\" />"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/attendance/policy",
+      "symbol": "AttendancePolicyAdmin",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { PolicyDraftForm } from './configured/PolicyDraftForm';"
+      ]
+    },
+    {
+      "route": "/attendance/configured/mark",
+      "symbol": "ConfiguredSessionMark",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/g56-configured-session-mark.a11y.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [
+        {
+          "line": 58,
+          "text": "useUnsavedInputGuard("
+        }
+      ],
+      "form_related_imports": [
+        "import { CommitPanel } from './configured/CommitPanel';"
+      ]
+    },
+    {
+      "route": "/teacher/attendance/configured",
+      "symbol": "ConfiguredSessionMark",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/g56-configured-session-mark.a11y.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [
+        {
+          "line": 58,
+          "text": "useUnsavedInputGuard("
+        }
+      ],
+      "form_related_imports": [
+        "import { CommitPanel } from './configured/CommitPanel';"
+      ]
+    },
+    {
+      "route": "/attendance/tracker",
+      "symbol": "AttendanceTracker",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/attendance/AttendanceTracker.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 59,
+          "text": "<Input aria-label=\"Class ID (optional)\" value={classId} onChange={(e) => { setClassId(e.target.value); setPage(1); }} placeholder=\"Enter class ID...\" />"
+        },
+        {
+          "line": 63,
+          "text": "<Input aria-label=\"Date (optional)\" type=\"date\" value={date} onChange={(e) => { setDate(e.target.value); setPage(1); }} />"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/attendance/mark/:classId",
+      "symbol": "MarkAttendance",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/MarkAttendance.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { ConflictResolutionDialog } from \"@/components/attendance/ConflictResolutionDialog\";"
+      ]
+    },
+    {
+      "route": "/attendance/session/:id",
+      "symbol": "AttendanceSessionDetail",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/attendance/AttendanceSessionDetail.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/g56-attendance-session-detail.a11y.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/attendance/stats",
+      "symbol": "AttendanceStatsDashboard",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/attendance/AttendanceStatsDashboard.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/teacher/attendance",
+      "symbol": "TeacherAttendance",
+      "route_binding": "apps/portal/src/routes/teacher.routes.tsx",
+      "source": "apps/portal/src/pages/teacher/TeacherAttendance.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 121,
+          "text": "<Input"
+        },
+        {
+          "line": 131,
+          "text": "<Select value={selectedClassId || \"\"} onValueChange={setSelectedClassId}>"
+        },
+        {
+          "line": 132,
+          "text": "<SelectTrigger sx={{ minHeight: '44px' }}>"
+        },
+        {
+          "line": 133,
+          "text": "<SelectValue placeholder=\"Select a class\" />"
+        },
+        {
+          "line": 135,
+          "text": "<SelectContent>"
+        },
+        {
+          "line": 137,
+          "text": "<SelectItem key={classItem.id} value={classItem.id}>"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/academic/assessment-policies",
+      "symbol": "AssessmentPolicyManager",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/first-school-academic.a11y.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 176,
+          "text": "component=\"form\""
+        },
+        {
+          "line": 185,
+          "text": "<TextField"
+        },
+        {
+          "line": 194,
+          "text": "<TextField"
+        },
+        {
+          "line": 208,
+          "text": "<TextField"
+        },
+        {
+          "line": 218,
+          "text": "<TextField"
+        },
+        {
+          "line": 225,
+          "text": "<TextField"
+        },
+        {
+          "line": 253,
+          "text": "<TextField"
+        }
+      ],
+      "direct_guard_sites": [
+        {
+          "line": 100,
+          "text": "useUnsavedInputGuard(save.isPending || JSON.stringify(draft) !== JSON.stringify(EMPTY_DRAFT), JSON.stringify(draft));"
+        }
+      ],
+      "form_related_imports": [
+        "import { useState, type FormEvent } from 'react';",
+        "import { AssessmentPolicyVersionTable, SupersedeConfirmDialog } from './AssessmentPolicyPanels';"
+      ]
+    },
+    {
+      "route": "/academic/assessment-definitions",
+      "symbol": "AssessmentDefinitionsPage",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/academic/AssessmentDefinitionsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import AssessmentDefinitionForm from './AssessmentDefinitionForm';"
+      ]
+    },
+    {
+      "route": "/grades/class-entry",
+      "symbol": "ClassGradeEntry",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/grades/GradeEntry.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 129,
+          "text": "component=\"form\""
+        },
+        {
+          "line": 139,
+          "text": "<TextField"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/grades/manager",
+      "symbol": "GradesManager",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/grades/GradesManager.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { GradingScaleEditor } from \"./scale/GradingScaleEditor\";",
+        "import { GpaRuleEditor } from \"./gpa/GpaRuleEditor\";"
+      ]
+    },
+    {
+      "route": "/grades/assessment/:id",
+      "symbol": "AssessmentDetail",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/grades/AssessmentDetail.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { GradeLifecycleReviewPanel } from \"@/components/grades/lifecycle-review/GradeLifecycleReviewPanel\";"
+      ]
+    },
+    {
+      "route": "/grading/verification",
+      "symbol": "GradeVerificationPage",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/grading/GradeVerificationPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/grading/scale",
+      "symbol": "GradeScaleSnapshotPage",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/grading/GradeScaleSnapshotPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/teacher/assessments",
+      "symbol": "TeacherAssessments",
+      "route_binding": "apps/portal/src/routes/teacher.routes.tsx",
+      "source": "apps/portal/src/pages/teacher/TeacherAssessments.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { CreateAssessmentDialog } from \"./CreateAssessmentDialog\";"
+      ]
+    },
+    {
+      "route": "/teacher/grade-entry",
+      "symbol": "GradeEntry",
+      "route_binding": "apps/portal/src/routes/teacher.routes.tsx",
+      "source": "apps/portal/src/pages/teacher/GradeEntry.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 186,
+          "text": "<Select"
+        },
+        {
+          "line": 193,
+          "text": "<SelectTrigger className=\"min-h-[44px]\">"
+        },
+        {
+          "line": 194,
+          "text": "<SelectValue placeholder=\"Select a class and subject\" />"
+        },
+        {
+          "line": 196,
+          "text": "<SelectContent>"
+        },
+        {
+          "line": 198,
+          "text": "<SelectItem"
+        },
+        {
+          "line": 250,
+          "text": "<Select value={selectedAssessmentId || \"\"} onValueChange={setSelectedAssessmentId}>"
+        },
+        {
+          "line": 251,
+          "text": "<SelectTrigger className=\"min-h-[44px]\">"
+        },
+        {
+          "line": 252,
+          "text": "<SelectValue placeholder=\"Select an assessment\" />"
+        },
+        {
+          "line": 254,
+          "text": "<SelectContent>"
+        },
+        {
+          "line": 256,
+          "text": "<SelectItem key={assessment.id} value={assessment.id}>"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/teacher/grade-entry/:assessmentId",
+      "symbol": "GradeEntryDetail",
+      "route_binding": "apps/portal/src/routes/teacher.routes.tsx",
+      "source": "apps/portal/src/pages/teacher/GradeEntryDetail.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/principal/grade-release",
+      "symbol": "GradeRelease",
+      "route_binding": "apps/portal/src/routes/principal.routes.tsx",
+      "source": "apps/portal/src/pages/principal/GradeRelease.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 234,
+          "text": "<Checkbox"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/finance/collection/fee-items",
+      "symbol": "FeeItemsPage",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { FeeItemEditor } from './FeeItemEditor';"
+      ]
+    },
+    {
+      "route": "/finance/collection/fee-drafts",
+      "symbol": "FeeDraftsPage",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { FeeDraftEditor } from './FeeDraftEditor';",
+        "import { FeePublishDialog } from './FeePublishDialog';"
+      ]
+    },
+    {
+      "route": "/finance/collection/issue",
+      "symbol": "ObligationIssuePage",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/finance/collection/settlements/:settlementId",
+      "symbol": "SettlementAllocationPage",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/collection/SettlementAllocationPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { AllocationForm } from './AllocationForm';"
+      ]
+    },
+    {
+      "route": "/finance/collection/reversals",
+      "symbol": "ReversalsPage",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/collection/ReversalsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/first-school-withdrawal-reversal.a11y.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { ReversalRequestForm } from './ReversalRequestForm';"
+      ]
+    },
+    {
+      "route": "/finance/adjustments/settlements/new",
+      "symbol": "RecordSettlementPage",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/adjustments/RecordSettlementPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 116,
+          "text": "<Box component=\"form\" noValidate onSubmit={review} aria-label=\"Settlement details\">"
+        },
+        {
+          "line": 136,
+          "text": "component=\"form\""
+        }
+      ],
+      "direct_guard_sites": [
+        {
+          "line": 51,
+          "text": "useUnsavedInputGuard(step !== 'done' && hasTypedInput(values), JSON.stringify(values));"
+        }
+      ],
+      "form_related_imports": [
+        "import { useRef, useState, type FormEvent } from 'react';",
+        "import { SettlementFormFields } from './components/SettlementFormFields';"
+      ]
+    },
+    {
+      "route": "/finance/adjustments/corrections",
+      "symbol": "CorrectionsPage",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/adjustments/CorrectionsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [
+        {
+          "line": 58,
+          "text": "useUnsavedInputGuard("
+        }
+      ],
+      "form_related_imports": [
+        "import { useRef, useState, type FormEvent } from 'react';",
+        "import { CorrectionPrepareForm } from './components/CorrectionPrepareForm';",
+        "import { CorrectionResultPanel } from './components/CorrectionResultPanel';"
+      ]
+    },
+    {
+      "route": "/finance/adjustments/corrections/approvals",
+      "symbol": "CorrectionApprovalsPage",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { CorrectionReviewPanel } from './components/approvals/CorrectionReviewPanel';"
+      ]
+    },
+    {
+      "route": "/finance/adjustments/reports",
+      "symbol": "LedgerReportsPage",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/adjustments/LedgerReportsPage.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 100,
+          "text": "<Box component=\"form\" noValidate onSubmit={show} aria-label=\"Report as-of time\">"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { useCallback, useEffect, useState, type FormEvent } from 'react';",
+        "import { TextInput } from './components/FormFields';"
+      ]
+    },
+    {
+      "route": "/finance/invoices",
+      "symbol": "InvoicesPage",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/FinanceInvoices.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/route-accessibility.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 87,
+          "text": "<Input"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { CreateInvoiceDialog } from \"@/components/fees/InvoiceDialog\";",
+        "import { BulkInvoiceDialog } from \"@/components/fees/BulkInvoiceDialog\";"
+      ]
+    },
+    {
+      "route": "/finance/payments-receipts",
+      "symbol": "PaymentsReceipts",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/PaymentsReceipts.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/route-accessibility.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { UnmatchedPaymentsPanel } from \"./UnmatchedPaymentsPanel\";"
+      ]
+    },
+    {
+      "route": "/finance/payments",
+      "symbol": "PaymentsReceipts",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/PaymentsReceipts.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [
+        "apps/portal/src/tests/a11y/route-accessibility.test.tsx"
+      ],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { UnmatchedPaymentsPanel } from \"./UnmatchedPaymentsPanel\";"
+      ]
+    },
+    {
+      "route": "/finance/reports",
+      "symbol": "FinanceReports",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/FinanceReports.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { ReportExportDialog } from \"@/components/finance/ReportExportDialog\";",
+        "import { StatementDialog } from \"@/components/finance/StatementDialog\";"
+      ]
+    },
+    {
+      "route": "/finance/student-summary",
+      "symbol": "StudentFinancialSummary",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/finance/StudentFinancialSummary.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 72,
+          "text": "<Input value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder=\"Enter student ID to view financials...\" />"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/invoice/:id",
+      "symbol": "InvoiceDetail",
+      "route_binding": "apps/portal/src/routes/finance.routes.tsx",
+      "source": "apps/portal/src/pages/InvoiceDetail.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { RecordPaymentDialog } from \"@/components/fees/RecordPaymentDialog\";",
+        "import { MpesaPaymentDialog } from \"@/components/fees/MpesaPaymentDialog\";",
+        "import { VoidInvoiceDialog } from \"@/components/fees/VoidInvoiceDialog\";"
+      ]
+    },
+    {
+      "route": "/reports",
+      "symbol": "Reports",
+      "route_binding": "apps/portal/src/routes/shared.routes.tsx",
+      "source": "apps/portal/src/pages/Reports.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 114,
+          "text": "<Select value={selectedStudent} onValueChange={setSelectedStudent}>"
+        },
+        {
+          "line": 115,
+          "text": "<SelectTrigger id=\"student\">"
+        },
+        {
+          "line": 116,
+          "text": "<SelectValue placeholder=\"Select student\" />"
+        },
+        {
+          "line": 118,
+          "text": "<SelectContent>"
+        },
+        {
+          "line": 131,
+          "text": "<SelectItem key={studentWithProfile.id} value={studentWithProfile.id}>"
+        },
+        {
+          "line": 142,
+          "text": "<Select value={selectedTerm} onValueChange={setSelectedTerm}>"
+        },
+        {
+          "line": 143,
+          "text": "<SelectTrigger id=\"term\">"
+        },
+        {
+          "line": 144,
+          "text": "<SelectValue placeholder=\"Select term\" />"
+        },
+        {
+          "line": 146,
+          "text": "<SelectContent>"
+        },
+        {
+          "line": 157,
+          "text": "<SelectItem key={term.id} value={term.id}>"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/principal/reports",
+      "symbol": "PrincipalReports",
+      "route_binding": "apps/portal/src/routes/principal.routes.tsx",
+      "source": "apps/portal/src/pages/principal/PrincipalReports.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/principal/reports/projections/:projection",
+      "symbol": "ReportProjectionView",
+      "route_binding": "apps/portal/src/routes/principal.routes.tsx",
+      "source": "apps/portal/src/pages/principal/ReportProjectionView.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/admin/audit-search",
+      "symbol": "AuditSearch",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/AuditSearch.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { AuditSearchPanel } from '@/components/tenant-isolation/AuditSearchPanel';"
+      ]
+    },
+    {
+      "route": "/admin/audit-logs",
+      "symbol": "AuditLogViewer",
+      "route_binding": "apps/portal/src/routes/admin.routes.tsx",
+      "source": "apps/portal/src/pages/admin/AuditLogViewer.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [
+        {
+          "line": 93,
+          "text": "<Select value={actionFilter || \"all\"} onValueChange={(v) => setActionFilter(v === \"all\" ? undefined : v)}>"
+        },
+        {
+          "line": 94,
+          "text": "<SelectTrigger id=\"action-filter\" aria-label=\"Filter by action\" sx={{ width: '150px' }}><SelectValue placeholder=\"All actions\" /></SelectTrigger>"
+        },
+        {
+          "line": 95,
+          "text": "<SelectContent><SelectItem value=\"all\">All Actions</SelectItem>{actions.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>"
+        },
+        {
+          "line": 100,
+          "text": "<Select value={entityFilter || \"all\"} onValueChange={(v) => setEntityFilter(v === \"all\" ? undefined : v)}>"
+        },
+        {
+          "line": 101,
+          "text": "<SelectTrigger id=\"entity-filter\" aria-label=\"Filter by entity type\" sx={{ width: '180px' }}><SelectValue placeholder=\"All entities\" /></SelectTrigger>"
+        },
+        {
+          "line": 102,
+          "text": "<SelectContent><SelectItem value=\"all\">All Entities</SelectItem>{entities.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>"
+        }
+      ],
+      "direct_guard_sites": [],
+      "form_related_imports": []
+    },
+    {
+      "route": "/platform-admin/audit-logs/control-plane",
+      "symbol": "OperatorControlPlaneAuditSearch",
+      "route_binding": "apps/portal/src/routes/platform.routes.tsx",
+      "source": "apps/portal/src/pages/platform/OperatorControlPlaneAuditSearch.tsx",
+      "shell": false,
+      "a11y_direct_page_references": [],
+      "source_scan": "direct-source-only",
+      "direct_input_sites": [],
+      "direct_guard_sites": [],
+      "form_related_imports": [
+        "import { AuditSearchPanel } from '@/components/tenant-isolation/AuditSearchPanel';"
+      ]
+    }
+  ],
+  "missing_direct_a11y_screen_references": [
+    "/teacher/home",
+    "/teacher/dashboard",
+    "/principal/dashboard",
+    "/admin/dashboard",
+    "/finance/dashboard",
+    "/platform-admin",
+    "/platform-admin/dashboard",
+    "/accept",
+    "/accept-invitation",
+    "/accept-invitation/:token",
+    "/reset-password",
+    "/auth/recovery",
+    "/auth/setup",
+    "/auth/mfa",
+    "/identity/accept",
+    "/admin/role-grants",
+    "/admin/users-roles",
+    "/principal/access/grants",
+    "/principal/access/exits/:exitId",
+    "/settings/sessions",
+    "/security/sessions",
+    "/platform-admin/tenants",
+    "/platform-admin/tenants/provisioning",
+    "/platform-admin/tenants/:id/restriction",
+    "/platform-admin/tenants/:id/lifecycle",
+    "/platform-admin/subscriptions",
+    "/platform-admin/platform-grants",
+    "/academic/calendar",
+    "/academic/grade-levels",
+    "/academic/data",
+    "/classes",
+    "/admin/academic-structure",
+    "/admin/academic-years",
+    "/admin/grade-levels",
+    "/admin/classes",
+    "/admin/subjects",
+    "/admin/school-settings",
+    "/curriculum/subjects",
+    "/academic/calendar-versions",
+    "/academic/cohort-versions",
+    "/academic/staff-assignments",
+    "/students/onboard",
+    "/students/roster-batch",
+    "/academic/enrollments/:classId?",
+    "/admin/enrollment",
+    "/admin/enrollments",
+    "/attendance/policy",
+    "/attendance/tracker",
+    "/attendance/mark/:classId",
+    "/attendance/stats",
+    "/teacher/attendance",
+    "/academic/assessment-definitions",
+    "/grades/class-entry",
+    "/grades/manager",
+    "/grades/assessment/:id",
+    "/grading/verification",
+    "/grading/scale",
+    "/teacher/assessments",
+    "/teacher/grade-entry",
+    "/teacher/grade-entry/:assessmentId",
+    "/principal/grade-release",
+    "/finance/collection/fee-items",
+    "/finance/collection/fee-drafts",
+    "/finance/collection/issue",
+    "/finance/collection/settlements/:settlementId",
+    "/finance/adjustments/settlements/new",
+    "/finance/adjustments/corrections",
+    "/finance/adjustments/corrections/approvals",
+    "/finance/adjustments/reports",
+    "/finance/reports",
+    "/finance/student-summary",
+    "/invoice/:id",
+    "/reports",
+    "/principal/reports",
+    "/principal/reports/projections/:projection",
+    "/admin/audit-search",
+    "/admin/audit-logs",
+    "/platform-admin/audit-logs/control-plane"
+  ]
+}

@@ -4,6 +4,7 @@
  * school's values come only from its signed policy: nothing is pre-filled (LB-07-ACADEMIC).
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -80,8 +81,8 @@ export default function AssessmentPolicyManager() {
       }
       return backendApi.post('/academic/assessment-policies', body, { headers });
     },
-    onSuccess: () => {
-      setDraft(EMPTY_DRAFT);
+    onSuccess: (_response, body) => {
+      setDraft((latest) => JSON.stringify(toPolicyBody(latest, organizationId ?? '', intentId)) === JSON.stringify(body) ? EMPTY_DRAFT : latest);
       setIntentId(newIntentId());
       setServerError(null);
       setConfirming(false);
@@ -96,6 +97,7 @@ export default function AssessmentPolicyManager() {
     },
   });
 
+  useUnsavedInputGuard(save.isPending || JSON.stringify(draft) !== JSON.stringify(EMPTY_DRAFT), JSON.stringify(draft));
   const update = (patch: Partial<PolicyDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
   const updateWeight = (index: number, patch: Partial<AssessmentWeight>) =>
     update({

@@ -8,6 +8,7 @@
  * never publishes. If the review queue cannot be read, no action is offered.
  */
 import { useState } from 'react';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -29,6 +30,7 @@ export const STAFF_ONLY_NOTICE =
 
 export function GradeLifecycleReviewPanel({ assessmentId }: { assessmentId: string }) {
   const [cursors, setCursors] = useState<Array<string | null>>([null]);
+  const guardedLeave = useGuardedLeave();
   const cursor = cursors[cursors.length - 1];
   const query = useQuery({
     queryKey: ['academic-publication', 'review-queue', assessmentId, cursor],
@@ -104,14 +106,14 @@ export function GradeLifecycleReviewPanel({ assessmentId }: { assessmentId: stri
           <Button
             size="small"
             disabled={cursors.length <= 1}
-            onClick={() => setCursors((c) => c.slice(0, -1))}
+            onClick={() => void guardedLeave(async () => setCursors((c) => c.slice(0, -1)))}
           >
             Previous
           </Button>
           <Button
             size="small"
             disabled={!next_cursor}
-            onClick={() => setCursors((c) => (next_cursor ? [...c, next_cursor] : c))}
+            onClick={() => void guardedLeave(async () => setCursors((c) => (next_cursor ? [...c, next_cursor] : c)))}
           >
             Next
           </Button>

@@ -24,7 +24,7 @@ vi.mock("@/lib/api/identity/identity-api", async (importOriginal) => ({
   listIdentityContexts: h.listContexts,
 }));
 vi.mock("../useInviteStaff", () => ({
-  useInviteStaff: () => ({ submitting: false, result: null, submit: vi.fn(), revoke: vi.fn() }),
+  useInviteStaff: () => ({ submitting: false, result: null, submit: vi.fn(), submitConfirmed: vi.fn(), revoke: vi.fn() }),
 }));
 
 import IdentityInvitationsPage from "../IdentityInvitationsPage";

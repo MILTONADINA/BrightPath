@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/require-await -- in-memory async stand-ins for stores */
 /**
  * The real route chain over in-memory stores: controller, lifecycle authority,
  * grant adapter, source resolver, both step-up adapters and
@@ -46,25 +45,27 @@ function elevationTable() {
     where: Record<string, unknown>,
   ) => Object.entries(where).every(([k, v]) => row[k] === v);
   const session_elevations = {
-    updateMany: async (q: {
+    updateMany: (q: {
       where: Record<string, unknown>;
       data: Record<string, unknown>;
     }) => {
       const hit = rows.filter((row) => matches(row, q.where));
       hit.forEach((row) => Object.assign(row, q.data));
-      return { count: hit.length };
+      return Promise.resolve({ count: hit.length });
     },
-    create: async (q: { data: Record<string, unknown> }) => {
+    create: (q: { data: Record<string, unknown> }) => {
       rows.push({ revoked_at: null, ...q.data });
-      return q.data;
+      return Promise.resolve(q.data);
     },
-    findFirst: async (q: { where: Record<string, unknown> }) =>
-      [...rows].reverse().find((row) => matches(row, q.where)) ?? null,
+    findFirst: (q: { where: Record<string, unknown> }) =>
+      Promise.resolve(
+        [...rows].reverse().find((row) => matches(row, q.where)) ?? null,
+      ),
   };
   const tx = { session_elevations };
   return {
     ...tx,
-    $transaction: async (cb: (t: typeof tx) => unknown) => cb(tx),
+    $transaction: (cb: (t: typeof tx) => unknown) => Promise.resolve(cb(tx)),
   };
 }
 
@@ -81,11 +82,13 @@ export function elevationWorld(
     { id: OWNER, tenant_id: TENANT, status: 'active', archived_at: null },
     { id: OPERATOR, tenant_id: null, status: 'active', archived_at: null },
   ];
-  const findFirst = async ({ where }: { where: Where }) =>
-    profiles.find(
-      (p) => p.id === where.id && p.tenant_id === where.tenant_id,
-    ) ?? null;
-  const empty = { findMany: async () => [] };
+  const findFirst = ({ where }: { where: Where }) =>
+    Promise.resolve(
+      profiles.find(
+        (p) => p.id === where.id && p.tenant_id === where.tenant_id,
+      ) ?? null,
+    );
+  const empty = { findMany: () => Promise.resolve([]) };
   const prisma = {
     profiles: { findFirst },
     access_grants: empty,
@@ -97,38 +100,43 @@ export function elevationWorld(
     context: {
       policy: { sessionHandle: () => 'handle' },
       store: {
-        load: async () => ({
-          binding: {
-            userId: person,
-            tenantId: sessionTenant,
-            sessionId: 's-acting',
-            generation: 1,
-          },
-        }),
+        load: () =>
+          Promise.resolve({
+            binding: {
+              userId: person,
+              tenantId: sessionTenant,
+              sessionId: 's-acting',
+              generation: 1,
+            },
+          }),
       },
       crypto: { digestHandle: () => 'digest' },
     },
     purposeElevation: new PurposeElevationVerifier({
       bindings: {
-        active: async () => [{ providerFactorId: 'f1', factorVersion: 1 }],
+        active: () =>
+          Promise.resolve([{ providerFactorId: 'f1', factorVersion: 1 }]),
       } as never,
       elevations: store,
-      platformOperator: async (userId: string) => userId === OPERATOR,
+      platformOperator: (userId: string) =>
+        Promise.resolve(userId === OPERATOR),
     }),
   };
   const roster = rosterFixture({
     personId: options.rostered === false ? 'someone-else' : OPERATOR,
     capabilities: [capability],
   });
-  const ownerOf = jest.fn(async (tenantId: string) =>
-    ownerRecord({ tenantId, ownerPersonId: options.ownerPersonId ?? OWNER }),
+  const ownerOf = jest.fn((tenantId: string) =>
+    Promise.resolve(
+      ownerRecord({ tenantId, ownerPersonId: options.ownerPersonId ?? OWNER }),
+    ),
   );
   const resolver = new AuthoritySourceResolver(
     prisma as never,
-    { nominationsFor: async () => [] },
+    { nominationsFor: () => Promise.resolve([]) },
     { ownerOf },
     new SessionElevationTenantOwnerStepUp(runtime as never),
-    { current: async () => roster.current() },
+    { current: () => Promise.resolve(roster.current()) },
     memoryRosterMark(),
   );
   const authority = new TenancyLifecycleAuthority(
@@ -139,7 +147,7 @@ export function elevationWorld(
     new SessionElevationTenancyLifecycleStepUp(runtime as never),
   );
 
-  const spy = jest.fn(async (..._args: unknown[]) => ({ ok: true }));
+  const spy = jest.fn((..._args: unknown[]) => Promise.resolve({ ok: true }));
   const service = {
     create: spy,
     archive: spy,

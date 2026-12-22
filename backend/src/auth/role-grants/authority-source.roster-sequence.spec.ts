@@ -106,9 +106,11 @@ describe('AS-R2-AC5 roster sequence', () => {
 
   it('refuses while the mark is unknown, as shipped', async () => {
     const one = roster(1);
-    await expect(
-      instance(() => one, new NoOperatorRosterMark())(),
-    ).resolves.toEqual(refused('ROSTER_SEQUENCE_UNKNOWN'));
+    for (const capability of [WRITE, READ]) {
+      await expect(
+        instance(() => one, new NoOperatorRosterMark(), capability)(),
+      ).resolves.toEqual(refused('ROSTER_SEQUENCE_UNKNOWN'));
+    }
   });
 
   it('refuses when the mark cannot be read', async () => {

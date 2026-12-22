@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/require-await -- in-memory async stand-ins for port reads */
 import {
   authoritySourceOf,
   type SourcedCapability,
@@ -78,22 +77,24 @@ export function authorityWorld() {
   const writes: string[] = [];
   const profiles = {
     findFirst: jest.fn(
-      async (a: { where: { id: string; tenant_id: string | null } }) =>
-        state.profiles.find(
-          (p) => p.id === a.where.id && p.tenant_id === a.where.tenant_id,
-        ) ?? null,
+      (a: { where: { id: string; tenant_id: string | null } }) =>
+        Promise.resolve(
+          state.profiles.find(
+            (p) => p.id === a.where.id && p.tenant_id === a.where.tenant_id,
+          ) ?? null,
+        ),
     ),
-    update: jest.fn(async () => writes.push('update')),
-    create: jest.fn(async () => writes.push('create')),
+    update: jest.fn(() => Promise.resolve(writes.push('update'))),
+    create: jest.fn(() => Promise.resolve(writes.push('create'))),
   };
   const manifests = {
-    findUnique: jest.fn(async (a: { where: { id: string } }) => {
+    findUnique: jest.fn((a: { where: { id: string } }) => {
       const admitter = state.manifests[a.where.id];
-      return admitter ? { admitted_by: admitter } : null;
+      return Promise.resolve(admitter ? { admitted_by: admitter } : null);
     }),
   };
   // No role grant of any kind exists in this world.
-  const empty = { findMany: jest.fn(async () => []) };
+  const empty = { findMany: jest.fn(() => Promise.resolve([])) };
   const prisma = {
     profiles,
     access_grants: empty,
@@ -109,10 +110,10 @@ export function authorityWorld() {
   };
   const resolver = new AuthoritySourceResolver(
     prisma as never,
-    { nominationsFor: async () => state.nominations },
-    { ownerOf: async () => state.owner },
-    { latestStepUp: async () => state.stepUp },
-    { current: async () => state.roster },
+    { nominationsFor: () => Promise.resolve(state.nominations) },
+    { ownerOf: () => Promise.resolve(state.owner) },
+    { latestStepUp: () => Promise.resolve(state.stepUp) },
+    { current: () => Promise.resolve(state.roster) },
     marks,
   );
   const roles = new RoleGrantResolver(prisma as never);

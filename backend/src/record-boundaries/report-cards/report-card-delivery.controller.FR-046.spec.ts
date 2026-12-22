@@ -244,6 +244,32 @@ describe('FR-045 and FR-046 delivery routes', () => {
       .expect(404);
   });
 
+  it("another preparer cannot take over a draft's intent", async () => {
+    admitted();
+    const http = await start({ policies: [] });
+    session = { sub: S, tenant_id: T };
+    await http.post(`${BASE}/policy-drafts`).send(draftBody).expect(201);
+    session = { sub: A, tenant_id: T };
+    await http
+      .post(`${BASE}/policy-drafts`)
+      .send(draftBody)
+      .expect(409)
+      .expect((res) =>
+        expect(res.body.code).toBe('REPORT_CARD.DELIVERY.INTENT_CONFLICT'),
+      );
+    expect(store.drafts).toHaveLength(1);
+  });
+
+  it('an unknown issue is not found, for a write and for the list', async () => {
+    admitted();
+    const http = await start({ issues: [] });
+    await http.post(`${BASE}/observations`).send(observationBody).expect(404);
+    await http
+      .get(`${BASE}/observations?school_id=${O}&issue_id=${I}`)
+      .expect(404);
+    expect(store.deliveries).toHaveLength(0);
+  });
+
   it('lists only this school, newest version first, at most 100 a page', async () => {
     admitted();
     const rows = [1, 2, 3].map((version_no) => ({

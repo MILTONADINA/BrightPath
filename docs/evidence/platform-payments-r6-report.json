@@ -1,0 +1,153 @@
+{
+ "verdict": "DONE",
+ "first_line": "OUT-OF-LANE: docs/security/inventories/{egress,crypto}-inventory.json and scripts/lib/outbound-site-census.mjs: the inventory check is stale and was not regenerated",
+ "commits": [
+  "4dc380f02b (code, tests, clause, migrations)",
+  "this report and the evidence note: the following commit"
+ ],
+ "built": [
+  {
+   "point": "AC1-AC8",
+   "tests": "11 suites, 220 tests pass; platform-payments coverage 100% statements (652/652), 100% functions, 100% lines, 98.43% branches; eslint and tsc over the folder exit 0"
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "AC1",
+   "clause": "INV-CONC-002 and INV-CONC-021, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "backend/src/platform-payments/platform-payment-verification.spec.ts :: AC1 appends no second fact when an identical contradiction is replayed; docs/evidence/platform-payments-r6-database.mjs :: AC1",
+   "red": "FAIL R6 AC1 a replayed identical contradiction appends no second journal fact: Expected values to be strictly deep-equal",
+   "green": "PASS R6 AC1 a replayed identical contradiction appends no second journal fact",
+   "code": "backend/src/platform-payments/platform-payment-ledger.ts; supabase/migrations/20261222215000_platform_payment_journal_scope.sql"
+  },
+  {
+   "criterion": "AC2",
+   "clause": "INV-TENANCY-030 and INV-MONEY-027 (marker scoped to tenant and school), docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "docs/evidence/platform-payments-r6-database.mjs :: AC2 (three sections)",
+   "red": "FAIL R6 AC2 another tenant cannot make the trigger read a payment journal: ... 'error: PLATFORM_PAYMENT_SEQUENCE_CONFLICT'",
+   "green": "PASS R6 AC2 another tenant cannot make the trigger read a payment journal",
+   "code": "supabase/migrations/20261222215000_platform_payment_journal_scope.sql"
+  },
+  {
+   "criterion": "AC3",
+   "clause": "INV-MONEY-271, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "backend/src/platform-payments/platform-payment-verification.spec.ts :: AC3 verifies the stored initiation amount...; AC3 holds a reference learned only from a callback...",
+   "red": "mutation (query success no longer paid): Tests: 1 failed, 14 skipped, 15 total. Before the hold existed: Expected: \"indeterminate\" Received: \"paid\"",
+   "green": "Tests: 14 skipped, 1 passed, 15 total",
+   "code": "backend/src/platform-payments/mpesa-platform-payment.adapter.ts; platform-payment-ledger.ts"
+  },
+  {
+   "criterion": "AC4",
+   "clause": "INV-MONEY-271, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "backend/src/platform-payments/mpesa-platform-settlement.spec.ts :: holds %s durably...; backend/src/platform-payments/platform-payment-verification.spec.ts :: AC4",
+   "red": "mutation (mismatch, duplicate key or unknown code guard removed): Expected: \"indeterminate\" Received: \"paid\"; Tests: 2 failed / 2 failed / 3 failed",
+   "green": "Tests: 13 skipped, 2 passed, 15 total (mismatch, duplicate); 12 skipped, 3 passed (unknown code)",
+   "code": "backend/src/platform-payments/mpesa-platform-review.ts"
+  },
+  {
+   "criterion": "AC5",
+   "clause": "INV-CONC-021 and INV-MONEY-271, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "backend/src/platform-payments/platform-payment-verification.spec.ts :: AC5 adds nothing for a replayed callback...",
+   "red": "mutation (replay dedup removed): Tests: 1 failed, 14 skipped, 15 total",
+   "green": "Tests: 14 skipped, 1 passed, 15 total",
+   "code": "backend/src/platform-payments/platform-payment-ledger.ts; mpesa-platform-callback.ts"
+  },
+  {
+   "criterion": "AC6",
+   "clause": "INV-CONC-014, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "backend/src/platform-payments/stripe-platform-recovery.spec.ts :: recovers the lost create reply with identical bytes/key...",
+   "red": "mutation (different idempotency key on recovery): Tests: 1 failed, 4 skipped, 5 total",
+   "green": "Tests: 4 skipped, 1 passed, 5 total",
+   "code": "backend/src/platform-payments/stripe-sandbox-subscription.ts"
+  },
+  {
+   "criterion": "AC7",
+   "clause": "INV-MONEY-271, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "backend/src/platform-payments/platform-payment-verification.spec.ts :: AC7 refuses every entry point before any I/O without a key",
+   "red": "mutation (assertConfigured removed): Expected substring: \"PROVIDER_NOT_CONFIGURED\" ... Tests: 1 failed",
+   "green": "Tests: 13 skipped, 2 passed, 15 total",
+   "code": "backend/src/platform-payments/platform-payment.service.ts"
+  },
+  {
+   "criterion": "AC8",
+   "clause": "INV-TENANCY-030 and the CLAUDE.md predicate rule",
+   "test": "backend/src/platform-payments/platform-payment-verification.spec.ts :: AC8 refuses a cross-scope request",
+   "red": "mutation (assertScope disabled): Expected substring: \"PLATFORM_PAYMENT_EXPECTATION_MISMATCH\" ... Tests: 2 failed. Removing only the collect pre-check survived, because assertRecord repeats it",
+   "green": "Tests: 13 skipped, 2 passed, 15 total",
+   "code": "backend/src/platform-payments/platform-payment.service.ts"
+  }
+ ],
+ "ac8_exceptions": "Two control-plane lookups carry no tenant predicate by design because they derive the scope: the journal locate by provider reference and the callback locate by merchant and correlation digest.",
+ "not_built": [
+  {
+   "point": "M-Pesa Transaction Status receipt reconciliation (unfinished round 5 work)",
+   "why": "No acceptance criterion asks for it and none of its wire fields is in the simulators; moved to ~/.Trash/2026-12-22-platform-payments-r6 with the round 5 spec draft and network-fetch script (that script was read, never run)."
+  },
+  {
+   "point": "Operator resolution of a held payment",
+   "why": "A lost M-Pesa initiation reply leaves the callback-learned reference held for good (the query carries no amount); a sticky review hold also has no clearing path. Needs a named operator ceremony."
+  },
+  {
+   "point": "Real PostgreSQL regression (scripts/run-r124-finance-postgres-regression.sh)",
+   "why": "Docker is forbidden by the brief. PGlite only."
+  }
+ ],
+ "behaviour_changes": [
+  "Cross-tenant contradiction is no longer marked: the trigger reads only its own tenant and school. A settling event id is still refused for a second intent by the unique index platform_payment_one_settlement_per_event; a non-settling reuse in another tenant is now accepted.",
+  "An authenticated query result 1032 is failed (round 4 kept it indeterminate).",
+  "ledger port bind() now requires the source of the reference (initiation or callback)."
+ ],
+ "changed_committed_assertions": {
+  "superseded_by": "Brief: \"M-Pesa settlement authority is the server's own M-Pesa Express Query for the CheckoutRequestID in its own initiation record; the callback never is; the verified amount is the server's own initiation amount\"; AC2 for the database script.",
+  "items": [
+   "platform-payment-adapters.spec.ts: independent-confirmation port tests (8 mismatch cases, \"never promotes STK status\") replaced by query-result classification; the port is removed",
+   "platform-payment.service.spec.ts: unsigned-amount test: observed count 1 became 2 then 3 (a reconciliation record is added)",
+   "mpesa-platform-callback.spec.ts: callback before the initiation reply: paid inside the race became indeterminate, then paid after the reply and a query; bind mock forwards the source",
+   "docs/evidence/platform-payments-database.mjs: tenant A quarantined by tenant B became A stays paid and B is refused by the index"
+  ]
+ },
+ "ports": [
+  "MpesaPlatformCallbackHandler",
+  "MpesaCallbackStore",
+  "PlatformPaymentLedger (bind takes the reference source)",
+  "PlatformPaymentJournalPort",
+  "StripePlatformInitiation.recover (optional)",
+  "MpesaPlatformInitiation",
+  "PlatformPaymentQuotePort",
+  "MpesaPlatformConfirmation is removed"
+ ],
+ "catalogue_entries_needed": [
+  "collect, checkout read, Stripe callback, M-Pesa callback, scoped reconciliation, verified-evidence read (unchanged from round 4; nothing enabled in release)"
+ ],
+ "module_registration_needed": [
+  "backend/src/app.module.ts: bind coordinator, adapters, custody, dedicated SQL pool, stores and transport (unchanged from round 4; no confirmation port)"
+ ],
+ "migrations": [
+  "supabase/migrations/20261222215000_platform_payment_journal_scope.sql",
+  "supabase/migrations/20261222215100_platform_payment_reconciliation.sql"
+ ],
+ "fields_unconfirmed": [
+  "Daraja OAuth: access_token, expires_in, client_credentials (simulator only)",
+  "Daraja STK query request BusinessShortCode, Password, Timestamp, CheckoutRequestID and reply ResponseCode, ResultCode, CheckoutRequestID, MerchantRequestID (simulator mpesa.mjs:22-26)",
+  "Daraja query returning ResultCode 1032 for a cancellation; the pending code (the simulator's \"1\" is a placeholder)",
+  "Daraja callback Body.stkCallback, ResultCode 0 and 1032, CallbackMetadata Amount and MpesaReceiptNumber (mpesa.mjs:42-51); Amount spelling",
+  "Daraja keeping the callback URL query values (secret and correlation)",
+  "Stripe 24 hour idempotency key retention: not in the simulator",
+  "Stripe PaymentIntent retrieve fields, metadata echo, payment_method_types[], Idempotency-Key and Stripe-Signature t/v1 (simulator stripe.mjs; never checked against the sandbox)"
+ ],
+ "checks": {
+  "spec_traceability": "spec traceability: 557 clauses ... PASS",
+  "tenancy": "tenancy invariants: 436 findings; 114 current / 114 recorded identities",
+  "mount_scope": "PASS: 7082 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+  "database_scripts": "r6, r4 and the first database script end in PASS on 739 migrations",
+  "security_inventories": "RED: egress-inventory.json and crypto-inventory.json are stale (round 4 recorded the same; outside the lane)",
+  "migration_review": "RED: POLICY_MISSING / INDEX_MISSING / RESTORE_PATH_MISSING on 20261222191000 and 20261222203000 (committed in earlier rounds of this branch; owner job). The two new files create no table.",
+  "coverage_base": "round 4 recorded 100% statements; not re-measured"
+ },
+ "follow_ups": [
+  "Owner job: regenerate the security inventories after reviewing the egress census entries",
+  "Owner job: RLS policies or review declarations and restore notes for the three platform payment tables, then run the Postgres regression",
+  "Decide the operator ceremony that resolves held payments",
+  "Check every field under fields_unconfirmed against the provider sandboxes at deployment wiring"
+ ]
+}

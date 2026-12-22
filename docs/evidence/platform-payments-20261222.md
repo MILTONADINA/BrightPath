@@ -703,3 +703,11 @@ does not attempt to predict its own commit hash.
   ]
 }
 ```
+
+## R6 continuation
+
+Built AC1 to AC8 of the round 6 brief (clause INV-MONEY-271). Proofs, red and
+green lines, unconfirmed wire fields, open items and the changed assertions are
+in docs/evidence/platform-payments-r6-report.json. The R4 statement that a
+concrete independent M-Pesa amount source is missing is superseded: the
+authenticated status query verifies the stored initiation amount.

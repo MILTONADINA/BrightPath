@@ -1,5 +1,139 @@
 # Portal self-signup and trial candidate — 2026-12-22
 
+## Round 2 continuation — current result
+
+OUT-OF-LANE: apps/portal/src/routes/public.routes.tsx and the school shell need practice mounting; canonical generated-operation bindings and authorized export retrieval remain integration-owner work. Do not build or enable those here.
+
+Bounded continuation completed: the two newly authorized legacy test files now exercise the server-quote contract. Overall journey verdict remains PARTIAL because a mounted, generated-contract-bound practice journey and completed export retrieval are not this lane's deliverables. No release readiness or production status is claimed. The round-1 section below is historical evidence, including its then-red legacy tests; it is superseded by round 2 for their current status.
+
+Start command: `git status --short && git branch --show-current && git log -3 --oneline`.
+Start output: `feature/portal-signup-trial-20261222` and `a273a9b237 fix(portal): replace fixed signup quotes with BFF trial views; prove 44 journey and accessibility checks`.
+Read that commit and this full predecessor evidence before editing. Read trace rows P01/P13/P14 and G01/G16/G20, BLUEPRINT.md:879-918 and features/feature-93-workflow-account-release-recovery.md:199-225. No already-proven UI implementation was redone. Source patterns remain CustomPlanStep.tsx:17-43 (quote scope and independent confirmation), CustomPlanPriceSummary.tsx:4-16 (exact wire amounts), and fixtures.test-helper.ts:4-11 (test-only contract fixture).
+
+### Numbered deliverables and files
+
+1. Existing BFF registration, email-confirmation, school-description and server-held resume are unchanged. Their page and transport tests ran in the same final focused invocation as the migrated tests. Actual generated bindings, served route/session landing and cross-browser recovery remain integration work.
+2. Migrated apps/portal/src/tests/components/onboarding/CustomPlanStep.test.tsx and CustomPlanPriceSummary.test.tsx from numeric estimates, fixed KES fees, optional modules and storage/seat charges to the existing typed server quote. Tests render the real MUI components; no mocked price-summary component, global icon injection, UI-component mocks, numeric calculation or obsolete JSX props remain. No runtime source changes remain after restoring the deliberate mutations.
+3. Existing trial reminders, early payment, retained read-only/export-request and verified-payment readback tests ran unchanged in the final invocation. Export retrieval/provider effects and backend enforcement remain integration work, not simulated completion.
+4. No route, catalogue, generated source, enabled-screen list or module registration changed. Exact candidate entries are in the preserved handoff below.
+5. Retained screen axe/keyboard checks ran; the migrated summary now additionally checks axe on populated and missing-quote states. Back is activated by keyboard; Continue is checked during loading and after server readback. This is jsdom evidence, not real-browser or assistive-device certification.
+
+### Assertion-by-assertion replacement ledger
+
+Each original assertion has a `Replaces` or `Preserves` comment immediately beside its executable replacement in the test. All original test cases remain, identified S01-S14 and P01-P11. No assertion was dropped without a replacement.
+
+CustomPlanStep.test.tsx:
+
+| ID | Original assertion | Replacement |
+|---|---|---|
+| S01 | Build Your Custom Plan heading | Accessible All modules included heading |
+| S02 | Features card | Server price and region version |
+| S03 | Capacity & Limits card | Quoted expected count and country |
+| S04 | Mock price-summary test id | Real labelled server quote |
+| S05 | Back text | Back accessible button |
+| S06 | Continue to Payment text | Continue button; disabled until quote resolves |
+| S07 | onBack called | Keyboard activation calls onBack exactly once |
+| S08 | onNext called | Exact quote handed off, with independent second country/count request |
+| S09a | Core checkbox checked | All modules included heading |
+| S09b | Core checkbox disabled | No entitlement-changing checkbox exists |
+| S10 | SMS checkbox unchecked | Server trial length and SMS allowance |
+| S11 | Fixed KES 2,000 monthly base fee | Server unit price/minimum; no base fee |
+| S12 | Student Seats input | Exact expected-student/country quote request |
+| S13 | Storage input | Server subtotal; no capacity spinbutton |
+| S14 | Select the modules you need | Unjoined published-price refusal; disabled Continue and no handoff |
+
+CustomPlanPriceSummary.test.tsx:
+
+| ID | Original assertion(s), in original order | Replacement(s), same order |
+|---|---|---|
+| P01 | No Selected Features; no SMS Communications; Student Seats (200 units); +5,000 KES; Storage (10 units); +1,000 KES; 6,500 KES | Same two absence assertions; expected count/country; server rate/minimum; all modules included; server subtotal; exact server total/period |
+| P02 | Total Monthly Cost heading | Accessible all-modules heading |
+| P03 | Estimated 5,000 KES | Exact USD 64.000000 server decimal total |
+| P04 | Base Platform Fee; at least one 2,000 KES | No setup fee/expiry; non-default server rate/minimum |
+| P05 | per month | Server term then month on rerender, no stale total |
+| P06 | Selected Features; SMS Communications | All-modules heading; changed server trial/SMS allowance |
+| P07 | No Selected Features | Same absence assertion |
+| P08 | Capacity Charges; Student Seats | Server zero subtotal; zero active-student basis; server minimum total |
+| P09 | Subject to approval | Immutable price/region versions plus expiry |
+| P10 | +1,000 KES optional feature | Exact server tax; null-tax refusal to assume a rate |
+| P11 | Mock card container | Real labelled summary; populated/empty axe; missing quote has alert and no summary |
+
+### Round-2 commands and exact results
+
+R0 dependency synchronization (before tests):
+`python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline`
+Output: `Already up to date`
+Last line: `Done in 49.4s`
+
+R1 EXPECTED failing mutation proof:
+`python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=3 src/tests/components/onboarding/CustomPlanStep.test.tsx src/tests/components/onboarding/CustomPlanPriceSummary.test.tsx --reporter=verbose`
+Temporary mutations: summary displayed subtotal instead of server total; handoff replaced the confirmed quote's total with '0.00'. P03/P05/P08 and S08 failed, respectively. The failures detect the class of local substitution of authoritative quote amounts at display and handoff, including minimum-due vs zero-subtotal cases.
+Output: `      Tests  4 failed | 21 passed (25)`
+Exact error: `TestingLibraryElementError: Unable to find an element with the text: USD 64.000000 per term, prepaid. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.`
+Last line: ` ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: vitest run --no-coverage --maxWorkers=3 src/tests/components/onboarding/CustomPlanStep.test.tsx src/tests/components/onboarding/CustomPlanPriceSummary.test.tsx --reporter=verbose`
+Both mutations restored with targeted patches before R2. `git diff -- apps/portal/src/components/onboarding/CustomPlanStep.tsx apps/portal/src/components/onboarding/CustomPlanPriceSummary.tsx` returned no output, confirming no runtime-source delta.
+
+R2 restored passing run — all six affected journey/quote files in ONE invocation, no test-name filter, run once passing:
+`python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=3 src/tests/components/onboarding/CustomPlanStep.test.tsx src/tests/components/onboarding/CustomPlanPriceSummary.test.tsx src/lib/api/self-signup/client.test.ts src/pages/signup/SelfSignupPage.test.tsx src/components/onboarding/TrialStandingBanner.test.tsx src/components/onboarding/CustomPlanStep.self-signup.test.tsx --reporter=verbose`
+Output: ` Test Files  6 passed (6)`
+Output: `      Tests  69 passed (69)`
+Last line: `   Duration  8.48s (transform 832ms, setup 1.78s, import 6.19s, tests 9.36s, environment 4.39s)`
+
+R3 (from apps/portal):
+`pnpm exec eslint src/tests/components/onboarding/CustomPlanStep.test.tsx src/tests/components/onboarding/CustomPlanPriceSummary.test.tsx --no-warn-ignored --max-warnings=0 && printf 'PASS migrated onboarding test eslint\n'`
+Last line: `PASS migrated onboarding test eslint`
+
+R4 focused strict TypeScript (not whole-project):
+`python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec tsc -p /Users/milton/.hermes/cache/scratch/portal-signup-r2-typecheck-1222.json --noEmit --incremental false && printf 'PASS focused signup and migrated legacy TypeScript check\n'`
+Last line: `PASS focused signup and migrated legacy TypeScript check`
+Scratch config extends the portal tsconfig, disables composite/incremental output and selects both migrated legacy files, existing signup client/page tests, quote/trial tests and existing Vite/axe/matcher declarations. No repository type-check configuration or baseline changed.
+
+R5:
+`python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 node scripts/check-backend-jest-mount-scope.mjs`
+Last line: `PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)`
+
+R6:
+`python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 node --test scripts/script-tests-registered.test.mjs`
+Output: `ℹ pass 15`
+Output: `ℹ fail 0`
+Last line: `ℹ duration_ms 287.977542`
+R5/R6 source inspected before execution; neither selected invocation contacts a hosted service. Memory guards returned OK. No Docker, application server, full suite, full-project type check or release gate run was performed.
+
+### Current ports and remaining integration
+
+SelfSignupPort, SignupBffBindings and onOpenSchool are unchanged; details and candidate catalogue entries remain in the round-1 handoff below. No new approver policy or grant family is involved; A1-A4 do not require an invented policy value or grant here. A6 is applied by leaving release admission untouched.
+
+```json
+{
+  "verdict": "PARTIAL",
+  "commits": [],
+  "built": [
+    { "point": 1, "tests": ["SelfSignupPage.test.tsx", "client.test.ts"], "scope": "existing candidate BFF and resume checks rerun" },
+    { "point": 2, "tests": ["CustomPlanStep.test.tsx", "CustomPlanPriceSummary.test.tsx", "CustomPlanStep.self-signup.test.tsx"], "scope": "legacy assertion contract migration complete; restored mutation proof" },
+    { "point": 3, "tests": ["TrialStandingBanner.test.tsx"], "scope": "existing trial/read-only checks rerun" },
+    { "point": 4, "tests": [], "scope": "admission unchanged; owner entries retained below" },
+    { "point": 5, "tests": ["CustomPlanPriceSummary.test.tsx", "CustomPlanStep.test.tsx", "SelfSignupPage.test.tsx", "TrialStandingBanner.test.tsx", "CustomPlanStep.self-signup.test.tsx"], "scope": "component axe/keyboard, not real-browser certification" }
+  ],
+  "not_built": [
+    { "point": 1, "why": "generated-operation binding, route mounting and authorized session landing belong to integration owner" },
+    { "point": 3, "why": "authorized completed export retrieval and actual backend/provider enforcement belong to integration owner" },
+    { "point": 5, "why": "real-browser/assistive-device and adverse-network acceptance remains" }
+  ],
+  "ports": ["SelfSignupPort", "SignupBffBindings", "onOpenSchool"],
+  "catalogue_entries_needed": ["owner-assigned register/confirm/resume/founder/quote/standing/pay/export operations", "signup/verification/resume and school-standing screens"],
+  "module_registration_needed": [],
+  "migrations": [],
+  "follow_ups": ["join canonical generated operations and pre-school custody", "mount practice routes and school shell", "complete authorized export retrieval", "integrated backend and real-browser acceptance" ]
+}
+```
+
+### LESSONS — round 2
+
+Anomaly | Instance fix | Tool/source cause | Class check | Proof
+Legacy tariff expectations masked the real quote contract | Migrated every assertion beside its replacement, removing obsolete component mocks | Original CustomPlanStep.test.tsx:34-37 mocked numeric estimatedPrice, CustomPlanPriceSummary.test.tsx:33-42 encoded obsolete tariffs | Render real components against typed server fixtures and assert exact display/handoff fields | R1 fails on both local-amount substitutions; R2 passes all selected files after restoration.
+
+## Round 1 — historical predecessor record (not current legacy-test status)
+
 OUT-OF-LANE: apps/portal/src/tests/components/onboarding/CustomPlanStep.test.tsx and CustomPlanPriceSummary.test.tsx require contract migration; routes, generated API bindings and school-shell mounting require the integration owner.
 
 Verdict: PARTIAL. The in-lane candidate components and BFF transport are implemented and exercised. This is not a served practice deployment, release admission, a real email delivery, a real school activation, or a downloaded export. The existing fixed-price component tests are red after the requested commercial-model replacement, not inherited red. They cannot be edited within this job's lane.

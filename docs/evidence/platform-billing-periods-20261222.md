@@ -207,3 +207,51 @@ New application UUID allocation made the crypto inventory stale | allocate the d
 CLI inherited a non-scratch TMPDIR and later retained the scratch base cwd | explicitly set TMPDIR for outputs, move the initial coverage output into scratch, and return to the authorized root before edits | shell state is persistent and differs from the environment snapshot | explicit workdir on checks and exact root/branch/diff checks before commit | base/current evidence paths both under scratch; rejected wrong-cwd patch modified no files
 
 Coverage JSON file-tool read truncated long lines | parse the actual JSON artifact programmatically and inspect every statement/function counter | read_file reports truncated_lines even when line pagination is complete | reject truncated structured input before decoding; this is a tooling follow-up, not a product workaround | complete coverage artifact inspection found no uncovered statements/functions
+
+## Round 2: clauses and criteria (written before the round's tests and code)
+
+OUT-OF-LANE: features/feature-93-workflow-account-release-recovery.md — the job's lane does not include `features/**`, so the clauses below are written here, in that file's FR format, for the spec owner to apply. Their ids are proposals (`PROPOSED-F93-BP-nn`); none is registered and none is an approval.
+
+### Proposed clauses (behaviour no existing clause states)
+
+- **PROPOSED-F93-BP-01** (`BP-SAAS-RENEW-001`): A period amount MUST be `max(rate × distinct active students at the period cutoff, minimum)` in integer minor units of the price version's currency; the tax status is recorded and no rate is assumed; an unverifiable count, price or out-of-range amount MUST refuse with a stable code.
+- **PROPOSED-F93-BP-02** (`BP-SAAS-RENEW-001`): The count, price version, region, rate, minimum and currency MUST be frozen when the period is opened; students added and price versions published afterwards apply from the next period.
+- **PROPOSED-F93-BP-03** (`BP-SAAS-RENEW-001`): A term-billed period MUST take its boundaries from a published calendar of the school's country and MUST refuse while none is published; a monthly period ends one UTC calendar month later, clamped to the month end.
+- **PROPOSED-F93-BP-04** (`BP-SAAS-RENEW-001`): Each period MUST have exactly one immutable invoice number; until the legal series is decided only a marked practice series is accepted.
+- **PROPOSED-F93-BP-05** (`BP-SAAS-PAST-DUE-001`): A paid school's unpaid renewal MUST record an in-app reminder, keep full access for 14 days from the due instant, then be read-only with export until a verified payment.
+- **PROPOSED-F93-BP-06** (`BP-SAAS-PAST-DUE-001`): Standing deliveries MUST carry an increasing revision and an end of validity, so a delayed delivery cannot replace a newer one.
+- **PROPOSED-F93-BP-07** (`BP-SAAS-RENEW-001`): One tenant subscription bills exactly one school; a second school on it MUST refuse.
+- **PROPOSED-F93-BP-08** (`BP-SAAS-TRIAL-001`, feature 36 FR-011; `BP-SAAS-RENEW-001`): A school MAY pay early during its trial. The first paid period MUST start at the trial end, never at the payment time; its student count is recorded with the time it was taken; a replay MUST open no second period and record no second payment.
+- **PROPOSED-F93-BP-09** (`BP-SAAS-TRIAL-001`, feature 36 FR-011): At trial end without a verified payment the school MUST be read-only with export, with no grace period; a prepared but unpaid first period MUST confer no access.
+
+Source of BP-05, BP-08 and BP-09: the order of 2026-12-22 quoted in the job brief.
+
+### Where built behaviour differs from its nearest clause (owner items, not claimed as covered)
+
+- FR-009 requires a versioned owner-approved past-due policy and says elapsed time alone MUST NOT enter past-due. This build uses a fixed 14 days by the server clock, from the order of 2026-12-22, and there is no policy version. The owner must approve a policy version, or amend FR-009, before any release profile enables it.
+- Whether periods keep opening for a school that lapsed after its trial and never paid.
+- Whether a first payment made after the trial end buys the period that started at trial end (built today) or one that starts at payment.
+- Whose term calendar applies per country, and the legal invoice series (from round 1).
+- No "not authorised" route check and no "no approver named" refusal exist: the branch has no route and no operation that needs an approval.
+
+### Numbered criteria
+
+| Criterion | Behaviour | Clause |
+|---|---|---|
+| C01 | amount and its refusals | PROPOSED-F93-BP-01; feature 93 FR-011 (exact money) |
+| C02 | frozen snapshot; changes apply next period | PROPOSED-F93-BP-02; FR-008 |
+| C03 | term calendar refusal; month boundaries | PROPOSED-F93-BP-03 |
+| C04 | one invoice, practice series only | PROPOSED-F93-BP-04 |
+| C05 | one next period, only when due; resumable | FR-007 |
+| C06 | only exact verified evidence settles | FR-008 |
+| C07 | missed renewal, read-only, recovery | PROPOSED-F93-BP-05; FR-010 |
+| C08 | history is never changed or deleted | FR-010, FR-014 |
+| C09 | every transition recorded and idempotent | FR-007, FR-009, FR-014 |
+| C10 | delayed standing cannot win | PROPOSED-F93-BP-06 |
+| C11 | tenant and school isolation | FR-005, FR-006 (`BP-BLUEPRINT-0491-001`) |
+| C12 | one school per subscription | PROPOSED-F93-BP-07 |
+| C13 | release runtime refused | FR-003, FR-004 (`BP-BLUEPRINT-0488-001`) |
+| C14 | unconfigured dependency refused | FR-003 |
+| C15 | failed write rolls back | FR-006 (crash before commit) |
+| C16 | early payment starts at trial end; replay safe (AC6) | PROPOSED-F93-BP-08 |
+| C17 | trial end unpaid: read-only, no grace | PROPOSED-F93-BP-09 |

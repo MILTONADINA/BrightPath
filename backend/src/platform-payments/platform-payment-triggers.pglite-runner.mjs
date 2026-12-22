@@ -347,6 +347,19 @@ try {
       assert.equal((await ledger.get(c)).status, 'paid');
     },
   );
+  await section(
+    'a reused provider reference is refused by code and held',
+    async () => {
+      const a = await seed();
+      const b = await seed();
+      await open(a, 'ref-reused');
+      await assert.rejects(
+        asService(() => open(b, 'ref-reused')),
+        (error) => error.code === 'PLATFORM_PAYMENT_REFERENCE_IN_USE',
+      );
+      assert.ok(!(await rows(b)).some((e) => e.kind === 'bound'));
+    },
+  );
   await section('a mismatch record persists and refuses paid', async () => {
     const a = await seed();
     await open(a, 'ref-mismatch');

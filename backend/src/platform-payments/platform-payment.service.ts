@@ -9,6 +9,7 @@ import type {
 import type { MpesaPlatformCallbackHandler } from './mpesa-platform-callback';
 import {
   fingerprint,
+  PlatformPaymentError,
   refuse,
   validateExpected,
 } from './platform-payment-helper';
@@ -50,7 +51,7 @@ export class PlatformPaymentService {
     try {
       const binding = await provider.create(expected, phone);
       await this.ledger.bind(scope, binding, 'initiation');
-    } catch {
+    } catch (error) {
       await this.ledger.append(scope, {
         status: 'indeterminate',
         eventId: 'initiation:unknown',
@@ -58,6 +59,11 @@ export class PlatformPaymentService {
       });
       // Even a definite rejection is conservatively non-repeatable here; the
       // existing subscription service owns retirement/recovery of its attempt.
+      if (
+        error instanceof PlatformPaymentError &&
+        error.code === 'PLATFORM_PAYMENT_REFERENCE_IN_USE'
+      )
+        throw error;
       refuse('PROVIDER_OUTCOME_UNKNOWN');
     }
     return this.ledger.get(scope);

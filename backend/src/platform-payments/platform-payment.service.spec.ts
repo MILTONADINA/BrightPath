@@ -3,7 +3,7 @@ import { PlatformPaymentJournalLedger } from './platform-payment-ledger';
 import { StripePlatformPaymentAdapter } from './stripe-platform-payment.adapter';
 import { MpesaPlatformPaymentAdapter } from './mpesa-platform-payment.adapter';
 import { MpesaPlatformCallbackIntake } from './mpesa-platform-callback';
-import { fingerprint } from './platform-payment-helper';
+import { fingerprint, PlatformPaymentError } from './platform-payment-helper';
 import type {
   PlatformPaymentObservation,
   PlatformPaymentQuotePort,
@@ -325,6 +325,19 @@ describe('one platform collection interface', () => {
     transport.fail = false;
     await service.collect(expected, 'stripe');
     expect(stripeInitiation.initiate).toHaveBeenCalledTimes(1);
+  });
+  it('answers a reference bound elsewhere with its code and holds the payment', async () => {
+    const { service, ledger } = fixture();
+    jest
+      .spyOn(ledger, 'bind')
+      .mockRejectedValue(
+        new PlatformPaymentError('PLATFORM_PAYMENT_REFERENCE_IN_USE'),
+      );
+    await expect(service.collect(expected, 'stripe')).rejects.toMatchObject({
+      code: 'PLATFORM_PAYMENT_REFERENCE_IN_USE',
+    });
+    expect(stripeInitiation.initiate).toHaveBeenCalledTimes(1);
+    expect((await ledger.get(expected)).status).toBe('indeterminate');
   });
   it('cannot downgrade captured money when a later query says pending', async () => {
     const { service, transport } = fixture();

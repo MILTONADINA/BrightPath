@@ -40,14 +40,17 @@ function guardRefusal(error: unknown): string | undefined {
     : undefined;
 }
 
-function reusedSettlement(error: unknown): boolean {
+/** 23505 on this index: the provider reference is bound to another payment. */
+const REFERENCE_INDEX = 'platform_payment_provider_reference';
+
+function duplicateOn(error: unknown, index: string): boolean {
   return (
     !!error &&
     typeof error === 'object' &&
     'code' in error &&
     error.code === '23505' &&
     'constraint' in error &&
-    error.constraint === SETTLEMENT_INDEX
+    error.constraint === index
   );
 }
 
@@ -104,7 +107,12 @@ export class PostgresPlatformPaymentJournal implements PlatformPaymentJournalPor
             const write = await insert(entry);
             if (!write.rows.length) conflict = true;
           } catch (error) {
-            if (entry.kind !== 'observed' || !reusedSettlement(error))
+            if (entry.kind === 'bound' && duplicateOn(error, REFERENCE_INDEX))
+              refuse('PLATFORM_PAYMENT_REFERENCE_IN_USE');
+            if (
+              entry.kind !== 'observed' ||
+              !duplicateOn(error, SETTLEMENT_INDEX)
+            )
               throw error;
             await connection.query(
               'ROLLBACK TO SAVEPOINT platform_payment_entry',

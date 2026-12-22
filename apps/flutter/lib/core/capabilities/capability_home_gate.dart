@@ -1,53 +1,27 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../auth/auth_service.dart';
 import '../auth/home_role.dart';
-import '../../features/dashboard/screens/role_home.dart';
-import 'capability_admission.dart';
 import 'capability_destination_rules.dart';
 import 'capability_projection.dart';
-import 'capability_providers.dart';
 
-/// `/home` gate (feature 41 FR-010). The role-selected nurse and security
-/// dashboards ARE the health and security prototypes, so a role label alone
-/// must not render them: unless the projection admits the prototype family,
-/// the user gets a neutral landing instead. Other dashboards are unchanged
-/// here; their gated tiles are blocked by the route gate.
-const _prototypeHomes = <HomeRole, String>{
-  HomeRole.nurse: '/clinic',
-  HomeRole.security: '/security',
-};
-
-/// True when [home] is a prototype dashboard the projection does not admit.
+/// Compatibility decision for dashboard callers. No role-selected dashboard
+/// has an entry-handler operation binding; admitting a destination or prototype
+/// does not admit a dashboard's independent business reads.
 bool homeNeedsNeutralLanding(
   HomeRole home,
   CapabilityProjection projection,
   CapabilityContext context, {
   List<CapabilityRouteRule> rules = nativeCapabilityRules,
 }) {
-  final family = _prototypeHomes[home];
-  if (family == null) return false;
-  return !isRouteAdmitted(family, projection, context, rules: rules);
+  return true;
 }
 
-class CapabilityGatedHome extends ConsumerWidget {
+/// The ungated landing is data-free for every identity. Business journeys are
+/// reached through the operation-filtered shell, never through a role dashboard.
+class CapabilityGatedHome extends StatelessWidget {
   const CapabilityGatedHome({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final home = primaryHomeRole(ref.watch(authProvider).roles);
-    final snapshot = watchCapabilitySnapshot(ref);
-    if (!homeNeedsNeutralLanding(
-      home,
-      snapshot.projection,
-      snapshot.context,
-      rules: ref.watch(nativeCapabilityRulesProvider),
-    )) {
-      return const RoleHome();
-    }
-    return const CapabilityNeutralHome();
-  }
+  Widget build(BuildContext context) => const CapabilityNeutralHome();
 }
 
 /// Neutral landing: text only, no data, no success path.
@@ -55,8 +29,8 @@ class CapabilityNeutralHome extends StatelessWidget {
   const CapabilityNeutralHome({super.key});
 
   static const message =
-      'Nothing for your work is turned on in the app yet. Your school '
-      'decides what is available.';
+      'Choose an available journey from the navigation. Only work admitted '
+      'by your school is shown; if none is listed, it is not available yet.';
 
   @override
   Widget build(BuildContext context) {

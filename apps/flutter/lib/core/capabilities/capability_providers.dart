@@ -21,10 +21,10 @@ final capabilityClockProvider = Provider<int Function()>(
 /// The projection source: the bounded `GET /me/capabilities?surface=native`
 /// fetcher over the authenticated NestJS [ApiClient] (feature-41 FR-009).
 ///
-/// The ids it returns stay unusable while every route rule carries
-/// `operationId: null`, so registering a real read does not admit a single
-/// destination by itself. [MobileApiCapabilityProjectionSource] remains the
-/// documented follow-up for the generated mobile projection.
+/// Only explicit route bindings whose ids this projection admits can open.
+/// Unmapped handlers stay refused; adding a route never creates authority.
+/// [MobileApiCapabilityProjectionSource] remains the documented follow-up for
+/// the generated mobile projection.
 final capabilityProjectionSourceProvider = Provider<CapabilityProjectionSource>(
   (ref) => ApiCapabilityProjectionSource(
     client: ref.watch(apiClientProvider),

@@ -456,6 +456,17 @@ describe('files-storage-gc.helper', () => {
       expect(s.tx.file_records.delete).not.toHaveBeenCalled();
     });
 
+    it('purgeStoredObject removes nothing when the hold check cannot run', async () => {
+      const prisma = asPrisma({
+        $transaction: () => Promise.reject(new Error('lock timeout')),
+      });
+      expect(await purgeOne(prisma)).toBe('failed');
+      expect(remove).not.toHaveBeenCalled();
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('lock timeout'),
+      );
+    });
+
     it('the sweep checks again in the transaction that deletes', async () => {
       // Unheld when scanned, held by the time the row is purged.
       const s = holdPrisma([false, true]);

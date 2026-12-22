@@ -165,6 +165,25 @@ describe('J139 governed provider callback accounts', () => {
     expect((await routes(s))[0].keys[0].keyId).toBe('key-ref-1');
   });
 
+  it('GR-05 a row with an unknown environment or no resolvable key is no candidate', async () => {
+    const s = setup();
+    const row = (environment: string, key_refs: string[]) => ({
+      id: randomUUID(),
+      tenant_id: TENANT_A,
+      organization_id: null,
+      provider_operation: OPERATION,
+      provider_account_ref: environment,
+      environment,
+      key_refs,
+      enabled: true,
+    });
+    s.db.provider_callback_accounts.rows.push(
+      row('staging', ['k']),
+      row('sandbox', []),
+    );
+    expect(await routes(s)).toEqual([]);
+  });
+
   it('GR-05 a published retirement removes the route, legacy row included', async () => {
     const s = setup();
     s.db.provider_callback_accounts.rows.push({

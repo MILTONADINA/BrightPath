@@ -255,3 +255,46 @@ Source of BP-05, BP-08 and BP-09: the order of 2026-12-22 quoted in the job brie
 | C15 | failed write rolls back | FR-006 (crash before commit) |
 | C16 | early payment starts at trial end; replay safe (AC6) | PROPOSED-F93-BP-08 |
 | C17 | trial end unpaid: read-only, no grace | PROPOSED-F93-BP-09 |
+
+## Round 2: results
+
+This section supersedes the round-1 statement above that early payment during a trial is not built.
+
+### Criteria to named tests
+
+Files are under `backend/src/platform-billing/`. SPEC = `billing-period.service.spec.ts`, POL = `billing-period-policy.spec.ts`, ADP = `billing-adapters.spec.ts`, TRIAL = `billing-trial-payment.spec.ts`, ISO = `billing-isolation.repo-contract.test.ts`, DB = `billing-persistence.repo-contract.test.ts`. The per-mutation failing and passing lines are in `platform-billing-periods-r2-report.json`.
+
+| Criterion | Tests |
+|---|---|
+| C01 | POL "counts each %s region at the minimum boundary"; POL "refuses unverifiable counts and overflowing/invalid money instead of rounding" |
+| C02 | SPEC "freezes current enrolment and prices, charges additions/new versions only next period" |
+| C03 | SPEC "refuses Kenya without a published calendar, ..."; POL "keeps UTC month ends, leap dates and exact integer conversion" |
+| C04 | SPEC "refuses cross-tenant/sibling scope, ... legal numbering"; POL "refuses non-practice runtime and every unbound dependency" |
+| C05 | SPEC "refuses cross-tenant/sibling scope, ..."; SPEC "recovers lost renewal and standing responses without repricing or duplicate invoices" |
+| C06 | POL "matches provider evidence to every frozen dimension before reconciliation"; ADP "passes exact frozen wire fields to existing renewal and collection services" |
+| C07 | SPEC "gives fourteen days full access, read-only/export at the boundary, verified payment restores once" |
+| C08 | DB "replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff" |
+| C09 | SPEC "gives fourteen days ..."; SPEC "freezes current enrolment and prices, ..." |
+| C10 | SPEC "gives fourteen days ..." |
+| C11 | ISO "reads nothing of a school under another tenant, school or subscription", "numbers terms from the own subscription only", "refuses every operation that reaches into another tenant or school, writing nothing", "reads a term calendar only for the school country"; SPEC "refuses cross-tenant/sibling scope, ..."; DB (browser table grants); ADP |
+| C12 | SPEC "refuses cross-tenant/sibling scope, ..." |
+| C13 | POL "cannot be constructed in a release runtime"; POL "refuses non-practice runtime and every unbound dependency" |
+| C14 | POL "refuses non-practice runtime and every unbound dependency" |
+| C15 | ADP "commits successful SQL, rolls back failure and always releases its own connection" |
+| C16 | TRIAL "opens the first paid period at the trial end, not at the payment time", "replaying the payment during and after the trial opens no second period", "writes no payment for unverified or mismatched evidence", "refuses early payment outside a trial and keeps the ordinary path due-only"; ISO "stores one early-paid period starting at the trial end and one payment" |
+| C17 | TRIAL "gives a prepared but unpaid period no access past the trial end and no grace", "keeps a school with no period full until the trial end, then read-only" |
+
+### What changed
+
+- `openForTrialPayment(tenantId, schoolId)` freezes the first paid period starting at the trial end. The ordinary `open` path still refuses a period that is not due. The scope port supplies `trialEndsAt`.
+- The count for an early period is recorded with `learners.countedAt`; `cutoff` stays the period start. No migration or schema change in this round.
+- Standing: until the period that follows a trial is paid, access ends at the trial end with no grace.
+- Test defect repaired: the round-1 browser-role refusal passed because `authenticated` lacks USAGE on schema `public` in the replayed chain, so it stayed green with the table grant restored. The runner now reads the table grants directly.
+- Latent round-1 behaviour, repaired only for the trial case: the standing projection treated any period not yet started as full until its end. No ordinary path can freeze such a period.
+
+### Not proven end to end (AC6 is proven at the port boundary and on the chain with a lifecycle stub)
+
+- `SaasRenewalService` refuses unless the subscription is `active` and the term starts at the previous end (`backend/src/common/graph-workflow-account-release-recovery-policy-helper.ts:283-289`). A subscription in a trial status is refused `STATE_NOT_RENEWABLE`.
+- `TenantTrialService.start` writes only `tenant_trials`; it creates no `tenant_subscription` row, and billing refuses without one.
+- `SaasCollectionService.applyTermOutcome` (`backend/src/subscriptions/lifecycle/saas-collection.service.ts`) marks the term `cancelled` on a non-active subscription, and on an active one moves `current_period_start/end` to the future term at once. The subscription guard's behaviour during the trial must be checked when this is wired.
+- A prepared, unpaid early period keeps the count and price of the day it was prepared; students added before the trial end are charged from the next period.

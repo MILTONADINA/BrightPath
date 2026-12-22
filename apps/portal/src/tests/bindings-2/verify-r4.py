@@ -1,4 +1,4 @@
-"""Read-only local J066 source receipt; not a release or whole-suite gate."""
+"""Read-only local J066 source receipt, reconciled in r5; not a release gate."""
 import json
 from pathlib import Path
 import re
@@ -34,15 +34,18 @@ print('J066 SCREEN: explicit unavailable state; no analytics/auth hooks, fabrica
 
 legacy = 'apps/portal/src/tests/components/department-head/DepartmentAnalytics.test.tsx'
 legacy_source = (ROOT / legacy).read_text()
-assert 'MemoryRouter' not in legacy_source
-assert "screen.findByText('55.0%')" in legacy_source
-assert "screen.findByText('No department assigned')" in legacy_source
-print('OUT-OF-LANE: ' + legacy + ' needs router fixture and replacement of fabricated score/no-department success expectations')
+assert '<MemoryRouter><DepartmentAnalytics /></MemoryRouter>' in legacy_source
+assert "screen.queryByText('55.0%')).not.toBeInTheDocument()" in legacy_source
+assert "screen.queryByText('No department assigned')).not.toBeInTheDocument()" in legacy_source
+assert "screen.findByRole('alert')).toHaveTextContent('Not available')" in legacy_source
+assert all('expect(h.' + name + ').not.toHaveBeenCalled()' in legacy_source
+           for name in ['fetchDepartment', 'fetchMeans', 'fetchCoverage', 'fetchCourses'])
+print('J066 LEGACY RECONCILED: router fixture; unavailable/no-department distinction; no fabricated metrics or department reads')
 
 changed = subprocess.check_output(['git', 'diff', '--name-only', 'eb848801f1'], cwd=ROOT, text=True).splitlines()
 assert component in changed
-assert all(path == component or path.startswith('apps/portal/src/tests/bindings-2/')
-           or path.startswith('docs/evidence/portal-bindings-2-r4-') for path in changed), changed
+assert all(path in {component, legacy} or path.startswith('apps/portal/src/tests/bindings-2/')
+           or path.startswith('docs/evidence/portal-bindings-2-') for path in changed), changed
 assert subprocess.check_output(['git', 'branch', '--show-current'], cwd=ROOT, text=True).strip() == 'feature/portal-bindings-2-20261222'
-print('SCOPE: predecessor eb848801f1 preserved; only DepartmentAnalytics product source changed plus in-lane tests/receipts')
+print('SCOPE: predecessors preserved; r4 DepartmentAnalytics source plus r5 legacy reconciliation and in-lane tests/receipts')
 print('LIMITS: no invoice screens/readers/usePDFGeneration edits; no backend operation or release activation; no whole-project typecheck/build claim')

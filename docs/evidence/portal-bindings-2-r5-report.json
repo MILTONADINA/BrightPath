@@ -1,0 +1,82 @@
+{
+  "verdict": "PARTIAL",
+  "base_commit": "6127db2aebb716d795acb46421ab3eac825b3a31",
+  "commits": [],
+  "commit_note": "The one round-5 commit is identified in the final response, avoiding a self-referential hash.",
+  "scope": "Complete the explicitly authorized predecessor follow-up: reconcile the legacy DepartmentAnalytics test and run it together with the predecessor's actual-screen accessibility and keyboard tests. Preserve predecessor product changes; no backend or PDF-owner work.",
+  "jobs": [
+    {
+      "id": "J066",
+      "outcome": "not available",
+      "continuation_complete": true,
+      "change": "apps/portal/src/tests/components/department-head/DepartmentAnalytics.test.tsx adds the required MemoryRouter fixture, keeps both original fixture scenarios, preserves no-request assertions and replaces all fabricated metric/request-success expectations with explicit unavailable/no-read/no-metric assertions.",
+      "tests": [
+        "src/tests/components/department-head/DepartmentAnalytics.test.tsx: 2 cases",
+        "src/tests/bindings-2/department-analytics-unavailable.test.tsx: 3 predecessor cases including axe, cached-state refusal and keyboard navigation"
+      ],
+      "verification": "Read-only verify-r4.py rechecks the absent mean-score operation against backend/openapi.json, backend/operation-catalogue.json and backend/src/hod/hod-analytics.controller.ts:66 (coverage, not mean-scores). The receipt now checks the repaired legacy contract instead of requiring the old defect to remain."
+    }
+  ],
+  "predecessor_jobs": "Other original rows, requirement mappings and owner follow-ups remain in docs/evidence/portal-bindings-2-r2-report.json and docs/evidence/portal-bindings-2-r4-report.json. Historical results are not claimed as new execution. The round-4 legacy-test follow-up is closed by this continuation.",
+  "backend_operations_needed": [
+    {
+      "job": "J066",
+      "operation": "Approved department mean-score producer/cohort projection if later commissioned",
+      "requirement_rows": [],
+      "reason": "Absent from current OpenAPI/catalogue; no backend implementation authorized here. Retain predecessor deferral, not an invented producer."
+    }
+  ],
+  "routes_needed": [],
+  "enabled_screens_needed": [],
+  "rows_not_built": ["Predecessor producer, disclosure, payment-identity and other-builder rows remain deferred; no new implementation or activation claim."],
+  "standing_answers": "A5/A6 retained: no deferred PDF or employment disclosure implementation and no release activation. A1-A4 require no policy, grant or persistence changes for test reconciliation.",
+  "references": [
+    "BLUEPRINT.md:4055-4060: candidate department capabilities are not activation defaults",
+    "docs/architecture/specs/UX_SPEC.md:73,87: unknown is not empty; name the unavailable outcome",
+    "apps/portal/src/components/department-head/DepartmentAnalytics.tsx:5-20: existing explicit unavailable screen with dashboard return"
+  ],
+  "verification": {
+    "install": {
+      "command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "evidence_log_line": "Already up to date"
+    },
+    "screens": {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec vitest run src/tests/components/department-head/DepartmentAnalytics.test.tsx src/tests/bindings-2/department-analytics-unavailable.test.tsx --no-coverage --maxWorkers=3",
+      "evidence_log_line": "      Tests  5 passed (5)",
+      "files": " Test Files  2 passed (2)",
+      "note": "One passing run of both requested files. The tool promoted the 660-second foreground request to a tracked process; its actual completed output and exit 0 were retrieved with process_manage wait. No rerun or synthesized output."
+    },
+    "lint": {
+      "command": "pnpm --filter @brightpath/portal exec eslint src/tests/components/department-head/DepartmentAnalytics.test.tsx --no-warn-ignored --max-warnings=0",
+      "evidence_log_line": "PORTAL ESLINT PASS: reconciled DepartmentAnalytics.test.tsx"
+    },
+    "receipt": {
+      "command": "python3 apps/portal/src/tests/bindings-2/verify-r4.py",
+      "evidence_log_line": "J066 LEGACY RECONCILED: router fixture; unavailable/no-department distinction; no fabricated metrics or department reads"
+    },
+    "mount_scope": {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "evidence_log_line": "PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    "registration": {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "evidence_log_line": "ℹ pass 15",
+      "fail_line": "ℹ fail 0"
+    },
+    "not_run": "No whole-project typecheck, build, full suite, Docker, remote service or preflight. No backend file changed, so backend coverage comparison is not applicable. Predecessor mutation results were read, not rerun or claimed as new proof."
+  },
+  "follow_ups": [
+    {
+      "path": "apps/portal/src/hooks/usePDFGeneration.ts",
+      "need": "Explicitly excluded by this continuation; predecessor invoice unavailable-message/screen follow-up stays with the PDF owner."
+    },
+    {
+      "path": "docs/evidence/portal-bindings-2-r2-report.json",
+      "need": "Retain other-builder and deferred-operation follow-ups, except the DepartmentAnalytics product/test follow-ups closed by rounds 4 and 5."
+    }
+  ],
+  "LESSONS": [
+    "Legacy fixture canonized fabricated metrics and omitted routing | add MemoryRouter and replace every obsolete metric assertion with truthful unavailable/no-read coverage | tests/components/department-head/DepartmentAnalytics.test.tsx:23-28,46-67 at base | same no-department and mock-success fixtures now reject inferred data; predecessor cached-state/axe/keyboard coverage rerun | both files pass all 5 cases",
+    "Read-only receipt asserted the known defect must remain | update verify-r4.py legacy assertions and exact allowed legacy path | tests/bindings-2/verify-r4.py:35-45 at base | receipt requires router, refusal, absent fake score and all four no-read assertions | J066 LEGACY RECONCILED output"
+  ]
+}

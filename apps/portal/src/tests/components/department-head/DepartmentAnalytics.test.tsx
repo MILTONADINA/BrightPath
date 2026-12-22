@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({
   fetchDepartment: vi.fn(),
@@ -22,10 +23,14 @@ import { DepartmentAnalytics } from '@/components/department-head/DepartmentAnal
 
 const wrap = () => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}><DepartmentAnalytics /></QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter><DepartmentAnalytics /></MemoryRouter>
+    </QueryClientProvider>,
+  );
 };
 
-const metric = (label: string) => screen.getAllByText(label)[0].parentElement?.parentElement?.textContent;
+const expectNoMetric = (label: string) => expect(screen.queryByText(label)).not.toBeInTheDocument();
 
 describe('DepartmentAnalytics', () => {
   beforeEach(() => {
@@ -35,15 +40,18 @@ describe('DepartmentAnalytics', () => {
     h.fetchCourses.mockReset();
   });
 
-  it('says "No department assigned" and requests no department data when the HOD has no department', async () => {
+  it('shows unavailable rather than inferring no department, without requesting department data', async () => {
     h.fetchDepartment.mockResolvedValue(null);
     wrap();
-    expect(await screen.findByText('No department assigned')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not available');
+    expect(screen.queryByText('No department assigned')).not.toBeInTheDocument();
+    expect(h.fetchDepartment).not.toHaveBeenCalled();
     expect(h.fetchMeans).not.toHaveBeenCalled();
+    expect(h.fetchCoverage).not.toHaveBeenCalled();
     expect(h.fetchCourses).not.toHaveBeenCalled();
   });
 
-  it('loads scores, coverage and courses for the HOD department and summarises them', async () => {
+  it('does not turn mock success data into fabricated metrics for an unavailable producer', async () => {
     h.fetchDepartment.mockResolvedValue({ id: 'dept-9', name: 'Sciences' });
     h.fetchMeans.mockResolvedValue([
       { subject_code: 'BIO', mean_value: '62.5', term_name: 'Term 1' },
@@ -55,15 +63,20 @@ describe('DepartmentAnalytics', () => {
     ]);
     h.fetchCourses.mockResolvedValue([{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }]);
     wrap();
-    expect(await screen.findByRole('heading', { level: 2, name: 'Sciences Department' })).toBeInTheDocument();
-    expect(await screen.findByText('55.0%')).toBeInTheDocument();
-    expect(metric('Department Mean')).toBe('Department Mean55.0%Good');
-    expect(await screen.findByText('63%')).toBeInTheDocument();
-    expect(metric('Assessment Coverage')).toBe('Assessment Coverage63%Behind Schedule');
-    expect(metric('Courses')).toBe('Courses3In department');
-    expect(metric('Subjects Tracked')).toBe('Subjects Tracked2With performance data');
-    expect(h.fetchMeans).toHaveBeenCalledWith('dept-9');
-    expect(h.fetchCoverage).toHaveBeenCalledWith('dept-9');
-    expect(h.fetchCourses).toHaveBeenCalledWith('dept-9');
+    expect(await screen.findByRole('heading', { name: 'Department Analytics' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sciences Department' })).not.toBeInTheDocument();
+    expect(screen.queryByText('55.0%')).not.toBeInTheDocument();
+    expectNoMetric('Department Mean');
+    expect(screen.queryByText('63%')).not.toBeInTheDocument();
+    expectNoMetric('Assessment Coverage');
+    expectNoMetric('Courses');
+    expectNoMetric('Subjects Tracked');
+    expect(h.fetchMeans).not.toHaveBeenCalled();
+    expect(h.fetchCoverage).not.toHaveBeenCalled();
+    expect(h.fetchCourses).not.toHaveBeenCalled();
+    expect(h.fetchDepartment).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Not available');
+    expect(screen.getByRole('alert')).toHaveTextContent('No scores or coverage have been loaded.');
+    expect(screen.getByRole('alert')).toHaveTextContent('not a measured zero or an empty cohort');
   });
 });

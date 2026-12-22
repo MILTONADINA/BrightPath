@@ -104,6 +104,23 @@
       "20261222125100: report_card_delivery_policy_drafts declares no restore path or forward recovery note"
     ]
   },
+  "ports_left_refusing": [
+    { "port": "SECURITY_CAPABILITY_GRANTS", "owner": "OWNER-GRANT-001", "effect": "drafting entry procedures and retention policies refuses; it must be bound inside SecurityGovernanceModule as well as for SecurityOpsModule, and the wiring spec case that asserts it is unbound changes with it" },
+    { "port": "SECURITY_LIFECYCLE_AUTHORITY", "owner": "the school appointment authority (needs a decision)", "effect": "work-order type publication and safety decisions refuse; a named approver grant states no delegation ceiling and may have no end date, so it was not turned into an appointment" },
+    { "port": "SECURITY_PLATFORM_OPERATORS", "owner": "platform operator authority", "effect": "security profile and redirect allowlist drafts and approvals refuse" },
+    { "port": "OPERATION_EVIDENCE_COLLECTORS", "owner": "shared grant builder and pipeline owner", "effect": "evidence publication and its list refuse" },
+    { "port": "REPORT_CARD_DELIVERY_APPROVERS", "owner": "approver grant family owner", "effect": "delivery policy publication and observations refuse" },
+    { "port": "security.retention_policy publisher (SECURITY_SCHOOL_APPROVERS)", "owner": "approver grant family owner", "effect": "retention policy publication refuses" }
+  ],
+  "decisions_for_the_owner": [
+    "dto-invariants is red because of this wave: DeliveryDecisionBodyDto.school_id and DeliveryPageQueryDto.school_id (record-boundaries/report-cards/dto/report-card-delivery.dto.ts) take the school from the caller. Feature 31 FR-046 says the routes take 'the school from the caller's authorized scope'; the service checks the value against that scope. Either derive it server-side as report-card-issues.controller.ts does, or record a reviewed authority-input declaration. Neither was done here."
+  ],
+  "injection_scope_changes": [
+    "SecurityGovernanceModule and SecurityOpsModule now import ApproverGrantsModule",
+    "Entry-procedure, retention-policy and round-assignment services and controllers are request scoped, through the request-scoped approver adapter"
+  ],
+  "error_code_names": "The dotted names given to the underscore codes (SECURITY.LIFECYCLE.*, SECURITY.ROUND_APPROVER.*, OPERATION_EVIDENCE.*) are working labels; the emitted codes are unchanged and reach the registry through LEGACY_CODE_ALIASES",
+  "after_app_module_imports": "Run src/common again: the three security-operations modules are not in the compiled route graph until they are imported",
   "approver_families_missing_from_the_closed_list": [
     "retention policy publication (port family security.retention_policy)",
     "operation evidence collection (port family operation_evidence_collection)",

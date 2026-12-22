@@ -1,0 +1,1060 @@
+{
+  "source_base": "419ee941f4ab520f2e4b3e6739e6429667da987d",
+  "scope": "Static current-checkout source at 419ee941f4; not an HTTP, database-content, profile-admission or production assertion.",
+  "counts": {
+    "confirmed_missing": 32,
+    "has_handler": 8
+  },
+  "candidates": [
+    {
+      "binding": "GET /api/v1/analytics/risk/scores",
+      "stored_candidates": [
+        {
+          "collection": "missing_from_route_census",
+          "locations": [
+            "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74"
+          ]
+        },
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:74",
+          "line": "const { data } = await backendApi.get<StudentRiskScore[]>('/analytics/risk/scores', {"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/platform/feature-flags",
+      "stored_candidates": [
+        {
+          "collection": "missing_from_route_census",
+          "locations": [
+            "apps/portal/src/lib/featureFlags.ts:136"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/featureFlags.ts:136"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/featureFlags.ts:136",
+          "line": "const { data } = await backendApi.get<Array<{"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/auth/impersonation/logs",
+      "stored_candidates": [
+        {
+          "collection": "missing_from_route_census",
+          "locations": [
+            "apps/portal/src/lib/api/sessions/extended.ts:68"
+          ]
+        },
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/sessions/extended.ts:68"
+          ]
+        }
+      ],
+      "result": "has_handler",
+      "handler_evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/auth/impersonation/logs",
+          "evidence": {
+            "location": "backend/src/auth/auth-impersonation.controller.ts:59",
+            "line": "@Get('impersonation/logs')"
+          },
+          "kind": "direct"
+        }
+      ],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/sessions/extended.ts:68",
+          "line": "const { data } = await backendApi.get<ImpersonationLogPage>("
+        }
+      ],
+      "meaning": "Source declaration only; guards, module registration and runtime availability are separate."
+    },
+    {
+      "binding": "GET /api/v1/auth/impersonation/stats",
+      "stored_candidates": [
+        {
+          "collection": "missing_from_route_census",
+          "locations": [
+            "apps/portal/src/lib/api/sessions/extended.ts:86"
+          ]
+        },
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/sessions/extended.ts:86"
+          ]
+        }
+      ],
+      "result": "has_handler",
+      "handler_evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/auth/impersonation/stats",
+          "evidence": {
+            "location": "backend/src/auth/auth-impersonation.controller.ts:75",
+            "line": "@Get('impersonation/stats')"
+          },
+          "kind": "direct"
+        }
+      ],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/sessions/extended.ts:86",
+          "line": "const { data } = await backendApi.get<ImpersonationStats>('/auth/impersonation/stats', {"
+        }
+      ],
+      "meaning": "Source declaration only; guards, module registration and runtime availability are separate."
+    },
+    {
+      "binding": "POST /api/v1/security/login-attempts",
+      "stored_candidates": [
+        {
+          "collection": "missing_from_route_census",
+          "locations": [
+            "apps/portal/src/lib/api/sessions/mfa-and-devices.ts:166"
+          ]
+        },
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/sessions/mfa-and-devices.ts:166"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/sessions/mfa-and-devices.ts:166"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/sessions/mfa-and-devices.ts:166",
+          "line": "await backendApi.post('/security/login-attempts', attempt);"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/grades/mean-scores",
+      "stored_candidates": [
+        {
+          "collection": "missing_from_route_census",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:157"
+          ]
+        },
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:157"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:157"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/grades/reports.ts:157",
+          "line": "const { data } = await backendApi.get<MeanScore[]>('/grades/mean-scores', {"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "POST /api/v1/grades/mean-scores/compute",
+      "stored_candidates": [
+        {
+          "collection": "missing_from_route_census",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:170"
+          ]
+        },
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:170"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:170"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/grades/reports.ts:170",
+          "line": "const { data } = await backendApi.post<MeanScore[]>('/grades/mean-scores/compute', {"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/grades/list",
+      "stored_candidates": [
+        {
+          "collection": "missing_from_route_census",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:204"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:204"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/grades/reports.ts:204",
+          "line": "const { data } = await backendApi.get<"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/grades/transcripts/requests",
+      "stored_candidates": [
+        {
+          "collection": "missing_from_route_census",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:30"
+          ]
+        },
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:30"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:30"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/grades/reports.ts:30",
+          "line": "const { data } = await backendApi.get<TranscriptRequest[]>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "POST /api/v1/grades/transcripts/requests",
+      "stored_candidates": [
+        {
+          "collection": "missing_from_route_census",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:57"
+          ]
+        },
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:57"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:57"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/grades/reports.ts:57",
+          "line": "const { data } = await backendApi.post<TranscriptRequest>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "POST /api/v1/auth/web-session/support-elevation/start",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/components/platform/ImpersonateUserDialog.tsx:87"
+          ]
+        }
+      ],
+      "result": "has_handler",
+      "handler_evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/auth/web-session/support-elevation/start",
+          "evidence": {
+            "location": "backend/src/auth/browser-support-elevation.controller.ts:46",
+            "line": "@Post('start')"
+          },
+          "kind": "direct"
+        }
+      ],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/components/platform/ImpersonateUserDialog.tsx:87",
+          "line": "const { data } = await backendApi.post<SupportElevationStartResponse>("
+        }
+      ],
+      "meaning": "Source declaration only; guards, module registration and runtime availability are separate.",
+      "registration_caveat": {
+        "location": "backend/src/auth/browser-support-elevation.controller.ts:38",
+        "line": "/** SEC-039 browser-safe variant. Deliberately NOT registered in AuthModule (O-05-2). */"
+      }
+    },
+    {
+      "binding": "POST /api/v1/auth/web-session/support-elevation/stop",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/components/platform/SupportElevationBanner.helpers.ts:61"
+          ]
+        }
+      ],
+      "result": "has_handler",
+      "handler_evidence": [
+        {
+          "method": "POST",
+          "path": "/api/v1/auth/web-session/support-elevation/stop",
+          "evidence": {
+            "location": "backend/src/auth/browser-support-elevation.controller.ts:75",
+            "line": "@Post('stop')"
+          },
+          "kind": "direct"
+        }
+      ],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/components/platform/SupportElevationBanner.helpers.ts:61",
+          "line": "await backendApi.post("
+        }
+      ],
+      "meaning": "Source declaration only; guards, module registration and runtime availability are separate.",
+      "registration_caveat": {
+        "location": "backend/src/auth/browser-support-elevation.controller.ts:38",
+        "line": "/** SEC-039 browser-safe variant. Deliberately NOT registered in AuthModule (O-05-2). */"
+      }
+    },
+    {
+      "binding": "GET /api/v1/platform/performance",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/hooks/usePlatformPerformance.ts:62"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/hooks/usePlatformPerformance.ts:62"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/hooks/usePlatformPerformance.ts:62",
+          "line": "const { data } = await backendApi.get<Partial<PlatformPerformance>>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/tvet/accommodations",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/hooks/useTvet/competencyAttempts.ts:99"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/hooks/useTvet/competencyAttempts.ts:99"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/hooks/useTvet/competencyAttempts.ts:99",
+          "line": "const res = await backendApi.get('/tvet/accommodations', {"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/communication/capabilities",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/comm-safety.ts:127"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/comm-safety.ts:127"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/comm-safety.ts:127",
+          "line": "const { data } = await backendApi.get<{ capabilities?: unknown }>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/integrations/provider/airtel",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:49"
+          ]
+        }
+      ],
+      "result": "has_handler",
+      "handler_evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/integrations/provider/:provider",
+          "evidence": {
+            "location": "backend/src/integrations/integrations-management.controller.ts:65",
+            "line": "@Get('provider/:provider')"
+          },
+          "kind": "direct"
+        }
+      ],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:49",
+          "line": "const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/airtel');"
+        }
+      ],
+      "meaning": "Source declaration only; guards, module registration and runtime availability are separate."
+    },
+    {
+      "binding": "GET /api/v1/integrations/provider/mtn",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:54"
+          ]
+        }
+      ],
+      "result": "has_handler",
+      "handler_evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/integrations/provider/:provider",
+          "evidence": {
+            "location": "backend/src/integrations/integrations-management.controller.ts:65",
+            "line": "@Get('provider/:provider')"
+          },
+          "kind": "direct"
+        }
+      ],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:54",
+          "line": "const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/mtn');"
+        }
+      ],
+      "meaning": "Source declaration only; guards, module registration and runtime availability are separate."
+    },
+    {
+      "binding": "POST /api/v1/communication/notifications/bulk",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:180"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:180"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/communication/integrations-and-workflows.ts:180",
+          "line": "const { data } = await backendApi.post<Array<{ id: string }>>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/integrations/provider/google_classroom",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/integrations.ts:224"
+          ]
+        }
+      ],
+      "result": "has_handler",
+      "handler_evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/integrations/provider/:provider",
+          "evidence": {
+            "location": "backend/src/integrations/integrations-management.controller.ts:65",
+            "line": "@Get('provider/:provider')"
+          },
+          "kind": "direct"
+        }
+      ],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/integrations.ts:224",
+          "line": "const { data } = await backendApi.get<ClassroomIntegration | null>("
+        }
+      ],
+      "meaning": "Source declaration only; guards, module registration and runtime availability are separate."
+    },
+    {
+      "binding": "POST /api/v1/platform/custom-reports",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/platform/directory-and-reports.ts:181"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/platform/directory-and-reports.ts:181"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/platform/directory-and-reports.ts:181",
+          "line": "const { data } = await backendApi.post<ReportDefinition>('/platform/custom-reports', report);"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "POST /api/v1/university/course-registrations",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/tertiary.ts:200"
+          ]
+        },
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/tertiary.ts:200"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/tertiary.ts:200",
+          "line": "const { data } = await backendApi.post<StudentCourseRegistration>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/grades/transcript-readiness/official_transcript",
+      "stored_candidates": [
+        {
+          "collection": "raw_literal_missing_candidates",
+          "locations": [
+            "apps/portal/src/lib/api/transcript-issuance.ts:182"
+          ]
+        }
+      ],
+      "result": "has_handler",
+      "handler_evidence": [
+        {
+          "method": "GET",
+          "path": "/api/v1/grades/transcript-readiness/:operation",
+          "evidence": {
+            "location": "backend/src/grades/transcript-readiness.controller.ts:30",
+            "line": "@Get(':operation')"
+          },
+          "kind": "direct"
+        }
+      ],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/transcript-issuance.ts:182",
+          "line": "const { data } = await backendApi.get<ReadinessAnswer>("
+        }
+      ],
+      "meaning": "Source declaration only; guards, module registration and runtime availability are separate."
+    },
+    {
+      "binding": "GET /api/v1/tvet/competency-rule-versions/:param",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/hooks/useTvet/competencyAttempts.ts:59"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/hooks/useTvet/competencyAttempts.ts:59",
+          "line": "const res = await backendApi.get(`/tvet/competency-rule-versions/${ruleVersionId}`, {"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/tvet/students/:param/units/:param/attempts",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/hooks/useTvet/competencyAttempts.ts:79"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/hooks/useTvet/competencyAttempts.ts:79",
+          "line": "const res = await backendApi.get("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/tvet/students/:param/awards/decisions",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/hooks/useTvet/competencyAwards.ts:60"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/hooks/useTvet/competencyAwards.ts:60",
+          "line": "const res = await backendApi.get(`/tvet/students/${scope.studentId}/awards/decisions`, {"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/analytics/risk/scores/:param",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:85"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/analytics/risk-and-advanced.ts:85",
+          "line": "const { data } = await backendApi.get<StudentRiskScore>(`/analytics/risk/scores/${studentId}`);"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "PATCH /api/v1/grades/transcripts/requests/:param",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/grades/reports.ts:68"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/grades/reports.ts:68",
+          "line": "const { data } = await backendApi.patch<TranscriptRequest>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/hod/department/:param/analytics/mean-scores",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/hod/analytics.ts:111"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/hod/analytics.ts:111",
+          "line": "const { data } = await backendApi.get<DepartmentMeanScore[]>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "POST /api/v1/platform/custom-reports/:param/run",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/platform/directory-and-reports.ts:207"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/platform/directory-and-reports.ts:207",
+          "line": "const { data } = await backendApi.post<CustomReportResult>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/storage/list",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/storage.ts:53"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/storage.ts:53",
+          "line": "const { data } = await backendApi.get<Array<{ name: string; id: string }>>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "PATCH /api/v1/university/course-registrations/:param/grade",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/tertiary.ts:227"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/tertiary.ts:227",
+          "line": "const { data } = await backendApi.patch<StudentCourseRegistration>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/university/transcripts/:param",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/api/tertiary.ts:241"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/api/tertiary.ts:241",
+          "line": "const { data } = await backendApi.get<{"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "POST /api/v1/consents/bulk-check",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/consents/consentService.ts:127"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/consents/consentService.ts:127",
+          "line": "const { data } = await backendApi.post<Array<{ user_id: string; opted_in: boolean }>>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/payments/status/:param",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/payments/PaymentProvider/airtel-money-provider.ts:49",
+            "apps/portal/src/lib/payments/PaymentProvider/mpesa-provider.ts:66",
+            "apps/portal/src/lib/payments/PaymentProvider/mtn-momo-provider.ts:74"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/payments/PaymentProvider/airtel-money-provider.ts:49",
+          "line": "const { data: payment } = await backendApi.get<{"
+        },
+        {
+          "location": "apps/portal/src/lib/payments/PaymentProvider/mpesa-provider.ts:66",
+          "line": "const { data: payment } = await backendApi.get<{"
+        },
+        {
+          "location": "apps/portal/src/lib/payments/PaymentProvider/mtn-momo-provider.ts:74",
+          "line": "const { data: payment } = await backendApi.get<{"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/reports/report-card-data/:param/:param",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/pdf/pdf-generator/academic.ts:25"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:25",
+          "line": "const { data: reportData } = await backendApi.get<{"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/reports/transcript-data/:param",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/pdf/pdf-generator/academic.ts:134"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:134",
+          "line": "const { data: transcriptData } = await backendApi.get<{"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/reports/timetable-data/:param",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/pdf/pdf-generator/academic.ts:196"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/pdf/pdf-generator/academic.ts:196",
+          "line": "const { data: timetableData } = await backendApi.get<{"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/reports/invoice-data/:param",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/pdf/pdf-generator/invoice.ts:13"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/pdf/pdf-generator/invoice.ts:13",
+          "line": "const { data: invoiceData } = await backendApi.get<{"
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "POST /api/v1/students/:param/validate-option-group",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/lib/subjects.ts:178"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/lib/subjects.ts:178",
+          "line": "const { data } = await backendApi.post<{ valid: boolean; errors?: Array<{ field: string; message: string }> }>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    },
+    {
+      "binding": "GET /api/v1/staff/:param/employment-transitions/current",
+      "stored_candidates": [
+        {
+          "collection": "missing_handler_bindings",
+          "locations": [
+            "apps/portal/src/pages/employment/employmentApi.ts:223"
+          ]
+        }
+      ],
+      "result": "confirmed_missing",
+      "handler_evidence": [],
+      "call_evidence": [
+        {
+          "location": "apps/portal/src/pages/employment/employmentApi.ts:223",
+          "line": "const { data } = await backendApi.get<CurrentTransition | null>("
+        }
+      ],
+      "meaning": "No same-method product handler declaration matches after current prefixes/empty controllers/parameter routes and composite factories are inspected. Not a runtime 404 assertion."
+    }
+  ],
+  "routing_context": {
+    "global_prefix": {
+      "location": "backend/src/app-setup.ts:158",
+      "line": "app.setGlobalPrefix('api/v1');"
+    },
+    "runtime_uri_versioning": "No enableVersioning call in production backend source; Swagger setVersion is document metadata, not route versioning.",
+    "unresolved_controller_prefixes": [],
+    "composites": "All exported applyDecorators factories inspected for HTTP verbs; no route-bearing factory was found. LocalePolicySchoolRoutes/Read/Write compose admission/capability/Swagger, not the path or HTTP verb.",
+    "composite_evidence": [
+      {
+        "location": "backend/src/locale-policy/locale-policy-route.decorators.ts:39",
+        "line": "export const LocalePolicySchoolRoutes = () =>"
+      },
+      {
+        "location": "backend/src/locale-policy/locale-policy-route.decorators.ts:57",
+        "line": "applyDecorators("
+      }
+    ],
+    "declaration_count": 3258
+  }
+}

@@ -1,0 +1,1618 @@
+{
+  "source_base": "419ee941f4ab520f2e4b3e6739e6429667da987d",
+  "scope": "Static current-checkout source at 419ee941f4; not an HTTP, database-content, profile-admission or production assertion.",
+  "counts": {
+    "calls_api": 38,
+    "no_call": 9,
+    "unclear": 1
+  },
+  "candidates": [
+    {
+      "operation": "TenantSubscriptionTermsController_activationChoices",
+      "binding": "GET /api/v1/platform/tenants/{tenantId}/activation-offers",
+      "requirement": "BP-SAAS-ACTIVATE-001",
+      "controller": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/api/v1/platform/tenants/${tenantId}/activation-offers",
+          "wrapper": "fetchActivationOffers",
+          "evidence": {
+            "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:247",
+            "line": "const response = await backendApi.get<{ items: CommercialOffer[]; truncated: boolean }>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "fetchActivationOffers",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx",
+            "location": "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:16",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:55",
+            "line": "queryFn: () => (source === 'activation' ? fetchActivationOffers(tenantId) : fetchOfferCatalogue()),"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:247",
+          "line": "const response = await backendApi.get<{ items: CommercialOffer[]; truncated: boolean }>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "TenantSubscriptionTermsController_activate",
+      "binding": "POST /api/v1/platform/tenants/{tenantId}/subscriptions",
+      "requirement": "BP-SAAS-ACTIVATE-001",
+      "controller": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts",
+      "calls": [],
+      "result": "calls_api",
+      "wrapper": "postIntent",
+      "reason": "Dialog supplies the tenant subscription path to the imported postIntent wrapper, which calls backendApi.post(url, ...).",
+      "evidence": [
+        {
+          "location": "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:98",
+          "line": "postIntent<ActivatedTerms>(`/platform/tenants/${tenantId}/subscriptions`, body, intentId),"
+        },
+        {
+          "location": "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:25",
+          "line": "import {"
+        },
+        {
+          "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83",
+          "line": "const response = await backendApi.post<T>("
+        }
+      ]
+    },
+    {
+      "operation": "RoleGrantsController_issue",
+      "binding": "POST /api/v1/access/role-grants",
+      "requirement": "BP-GRANT-ISSUE-001",
+      "controller": "backend/src/auth/role-grants/role-grants.controller.ts",
+      "calls": [],
+      "result": "calls_api",
+      "wrapper": "sendGrantRequest",
+      "reason": "Issue branch selects /access/role-grants; the shared sender posts the selected url.",
+      "evidence": [
+        {
+          "location": "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:131",
+          "line": "return sendGrantRequest(request);"
+        },
+        {
+          "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:34",
+          "line": "const url = request.kind === 'issue' ? '/access/role-grants'"
+        },
+        {
+          "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:36",
+          "line": "const { data } = await backendApi.post<GrantView>(url, request.body, {"
+        }
+      ]
+    },
+    {
+      "operation": "RoleGrantsController_revoke",
+      "binding": "POST /api/v1/access/role-grants/{id}/revocations",
+      "requirement": "BP-GRANT-REVOKE-001",
+      "controller": "backend/src/auth/role-grants/role-grants.controller.ts",
+      "calls": [],
+      "result": "calls_api",
+      "wrapper": "sendGrantRequest",
+      "reason": "Revoke branch selects the encoded grant id /revocations path; the shared sender posts the selected url.",
+      "evidence": [
+        {
+          "location": "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:131",
+          "line": "return sendGrantRequest(request);"
+        },
+        {
+          "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:35",
+          "line": ": `/access/role-grants/${encodeURIComponent(request.id)}/revocations`;"
+        },
+        {
+          "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:36",
+          "line": "const { data } = await backendApi.post<GrantView>(url, request.body, {"
+        }
+      ]
+    },
+    {
+      "operation": "RecoveryCeremonyController_completeSetup",
+      "binding": "POST /api/v1/auth/web-session/setup/complete",
+      "requirement": "BP-INVITATION-ACCEPT-001",
+      "controller": "backend/src/auth/web-ceremonies/recovery-ceremony.controller.ts",
+      "calls": [],
+      "result": "calls_api",
+      "wrapper": "completeInvitationSetup -> bffRequest -> webSessionResponse",
+      "reason": "Setup suffix is resolved by the BFF wrapper, not by an operation-name reference.",
+      "evidence": [
+        {
+          "location": "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:118",
+          "line": "setupOutcome = await completeInvitationSetup("
+        },
+        {
+          "location": "apps/portal/src/lib/web-session/invitation-setup-client.ts:13",
+          "line": "import { bffRequest, newIntentId, type FetchLike } from \"./bff-session-http\";"
+        },
+        {
+          "location": "apps/portal/src/lib/web-session/invitation-setup-client.ts:42",
+          "line": "path: \"/setup/complete\","
+        },
+        {
+          "location": "apps/portal/src/lib/web-session/invitation-setup-client.ts:50",
+          "line": "let result = await bffRequest(fetcher, request);"
+        },
+        {
+          "location": "apps/portal/src/lib/web-session/bff-session-http.ts:53",
+          "line": "path: `/auth/web-session${request.path}`,"
+        }
+      ]
+    },
+    {
+      "operation": "AcademicStructureController_define",
+      "binding": "POST /api/v1/academic/assessments",
+      "requirement": "BP-ASSESSMENT-DEFINE-001",
+      "controller": "backend/src/academic/academic-structure.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic/assessments",
+          "wrapper": "AssessmentDefinitionForm",
+          "evidence": {
+            "location": "apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx:69",
+            "line": "await backendApi.post("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "AssessmentDefinitionForm",
+      "consumers": [],
+      "evidence": [
+        {
+          "location": "apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx:69",
+          "line": "await backendApi.post("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AcademicStructureController_change",
+      "binding": "PUT /api/v1/academic/assessments/{id}",
+      "requirement": "BP-ASSESSMENT-DEFINE-001",
+      "controller": "backend/src/academic/academic-structure.controller.ts",
+      "calls": [
+        {
+          "method": "PUT",
+          "path": "/api/v1/academic/assessments/${definition.definition_id}",
+          "wrapper": "AssessmentDefinitionChangeDialog",
+          "evidence": {
+            "location": "apps/portal/src/pages/academic/AssessmentDefinitionChangeDialog.tsx:80",
+            "line": "const response = await backendApi.put<AssessmentDefinitionVersion & { in_use?: boolean }>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "AssessmentDefinitionChangeDialog",
+      "consumers": [],
+      "evidence": [
+        {
+          "location": "apps/portal/src/pages/academic/AssessmentDefinitionChangeDialog.tsx:80",
+          "line": "const response = await backendApi.put<AssessmentDefinitionVersion & { in_use?: boolean }>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "EnrolmentCreateController_create",
+      "binding": "POST /api/v1/enrolment-memberships",
+      "requirement": "BP-ENROLMENT-CREATE-001",
+      "controller": "backend/src/enrolment-create/enrolment-create.controller.ts",
+      "calls": [],
+      "result": "no_call",
+      "reason": "No membership-creation path or operation call in portal production source; onboarding is a different operation.",
+      "evidence": [
+        {
+          "location": "backend/src/enrolment-create/enrolment-create.controller.ts:40",
+          "line": "@Post()"
+        }
+      ]
+    },
+    {
+      "operation": "EnrolmentPolicyController_draft",
+      "binding": "POST /api/v1/enrolment-prerequisite-policies",
+      "requirement": "BP-ENROLMENT-CREATE-001",
+      "controller": "backend/src/enrolment-create/enrolment-policy.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/enrolment-prerequisite-policies",
+          "wrapper": "saveDraft",
+          "evidence": {
+            "location": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:74",
+            "line": "const response = await backendApi.post('/enrolment-prerequisite-policies', {"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "saveDraft",
+      "consumers": [],
+      "evidence": [
+        {
+          "location": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:74",
+          "line": "const response = await backendApi.post('/enrolment-prerequisite-policies', {"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "EnrolmentPolicyController_publish",
+      "binding": "POST /api/v1/enrolment-prerequisite-policies/{id}/publish",
+      "requirement": "BP-ENROLMENT-CREATE-001",
+      "controller": "backend/src/enrolment-create/enrolment-policy.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/enrolment-prerequisite-policies/${draft.id}/publish",
+          "wrapper": "publishDraft",
+          "evidence": {
+            "location": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:98",
+            "line": "const response = await backendApi.post("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "publishDraft",
+      "consumers": [],
+      "evidence": [
+        {
+          "location": "apps/portal/src/pages/academic/EnrolmentPolicyPanel.tsx:98",
+          "line": "const response = await backendApi.post("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "EnrolmentPrerequisiteController_authorize",
+      "binding": "POST /api/v1/enrolment-prerequisites",
+      "requirement": "BP-ENROLMENT-CREATE-001",
+      "controller": "backend/src/enrolment-create/enrolment-prerequisite.controller.ts",
+      "calls": [],
+      "result": "no_call",
+      "reason": "Policy draft/publish UI exists, but prerequisite authorization is a distinct path with no portal call.",
+      "evidence": [
+        {
+          "location": "backend/src/enrolment-create/enrolment-prerequisite.controller.ts:39",
+          "line": "@Post()"
+        }
+      ]
+    },
+    {
+      "operation": "LearnerOnboardController_onboard",
+      "binding": "POST /api/v1/schools/{organizationId}/learner-onboarding",
+      "requirement": "BP-LEARNER-ONBOARD-001",
+      "controller": "backend/src/learner-onboard/learner-onboard.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/schools/${encodeURIComponent(organizationId)}/learner-onboarding",
+          "wrapper": "onboardLearner",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/learner-onboard.ts:84",
+            "line": "const { data } = await backendApi.post<LearnerOnboardResult>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "onboardLearner",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/students/learner-onboard/useLearnerOnboard.ts",
+            "location": "apps/portal/src/pages/students/learner-onboard/useLearnerOnboard.ts:9",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/students/learner-onboard/useLearnerOnboard.ts:71",
+            "line": "const result = await onboardLearner(organizationId, body);"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/learner-onboard.ts:84",
+          "line": "const { data } = await backendApi.post<LearnerOnboardResult>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AttendanceConfiguredSessionController_open",
+      "binding": "POST /api/v1/attendance/configured-sessions",
+      "requirement": "BP-ATTENDANCE-SESSION-001",
+      "controller": "backend/src/attendance/attendance-configured-session.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/attendance/configured-sessions",
+          "wrapper": "openConfiguredSession",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/attendance-configured.ts:190",
+            "line": "const { data } = await backendApi.post<ConfiguredSession>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "openConfiguredSession",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts",
+            "location": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:13",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:120",
+            "line": "const session = await openConfiguredSession({"
+          }
+        },
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/useConfiguredAttendanceSession.ts",
+            "location": "apps/portal/src/pages/useConfiguredAttendanceSession.ts:3",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/useConfiguredAttendanceSession.ts:48",
+            "line": "openConfiguredSession({ intent_id: crypto.randomUUID(), cohort_id: classId, session_date: date, configured_session_id: configuredSessionId as string }),"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/attendance-configured.ts:190",
+          "line": "const { data } = await backendApi.post<ConfiguredSession>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AttendanceConfiguredSessionController_list",
+      "binding": "GET /api/v1/attendance/configured-sessions",
+      "requirement": "BP-ATTENDANCE-PROJECTION-001",
+      "controller": "backend/src/attendance/attendance-configured-session.controller.ts",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/api/v1/attendance/configured-sessions",
+          "wrapper": "listConfiguredSessions",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/attendance-configured.ts:203",
+            "line": "const { data } = await backendApi.get<CursorPage<ConfiguredSession>>("
+          }
+        }
+      ],
+      "result": "unclear",
+      "wrapper": "listConfiguredSessions",
+      "reason": "API wrapper exists, but a whole-portal symbol search finds only its declaration, no component import/use. Do not equate an unused wrapper with a screen, or create a duplicate wrapper.",
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/attendance-configured.ts:203",
+          "line": "const { data } = await backendApi.get<CursorPage<ConfiguredSession>>("
+        },
+        {
+          "location": "apps/portal/src/lib/api/attendance-configured.ts:204",
+          "line": "'/attendance/configured-sessions',"
+        }
+      ]
+    },
+    {
+      "operation": "AttendanceConfiguredSessionController_get",
+      "binding": "GET /api/v1/attendance/configured-sessions/{id}",
+      "requirement": "BP-ATTENDANCE-PROJECTION-001",
+      "controller": "backend/src/attendance/attendance-configured-session.controller.ts",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/api/v1/attendance/configured-sessions/${encodeURIComponent(sessionId)}",
+          "wrapper": "getConfiguredSession",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/attendance-configured.ts:211",
+            "line": "const { data } = await backendApi.get<ConfiguredSession>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "getConfiguredSession",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts",
+            "location": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:13",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:177",
+            "line": "await load(await getConfiguredSession(session.id), marks);"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/attendance-configured.ts:211",
+          "line": "const { data } = await backendApi.get<ConfiguredSession>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AttendanceConfiguredSessionController_roster",
+      "binding": "GET /api/v1/attendance/configured-sessions/{id}/roster",
+      "requirement": "BP-ATTENDANCE-PROJECTION-001",
+      "controller": "backend/src/attendance/attendance-configured-session.controller.ts",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/api/v1/attendance/configured-sessions/${encodeURIComponent(sessionId)}/roster",
+          "wrapper": "getFullConfiguredRoster",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/attendance-configured.ts:229",
+            "line": "const { data } = await backendApi.get<CursorPage<ConfiguredRosterEntry>>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "getFullConfiguredRoster",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts",
+            "location": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:13",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:99",
+            "line": "const roster = await getFullConfiguredRoster(session.id);"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/attendance-configured.ts:229",
+          "line": "const { data } = await backendApi.get<CursorPage<ConfiguredRosterEntry>>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AttendanceConfiguredCommitController_commit",
+      "binding": "POST /api/v1/attendance/configured-sessions/{id}/commits",
+      "requirement": "BP-ATTENDANCE-COMMIT-001",
+      "controller": "backend/src/attendance/attendance-configured-commit.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/attendance/configured-sessions/${encodeURIComponent(sessionId)}/commits",
+          "wrapper": "commitConfiguredSession",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/attendance-configured.ts:244",
+            "line": "const { data } = await backendApi.post<ConfiguredCommit>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "commitConfiguredSession",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts",
+            "location": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:13",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/attendance/configured/useConfiguredMarking.ts:152",
+            "line": "const result = await commitConfiguredSession(session.id, {"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/attendance-configured.ts:244",
+          "line": "const { data } = await backendApi.post<ConfiguredCommit>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AttendancePolicyController_createDraft",
+      "binding": "POST /api/v1/attendance/policies",
+      "requirement": "BP-ATTENDANCE-POLICY-001",
+      "controller": "backend/src/attendance/attendance-policy.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/attendance/policies",
+          "wrapper": "createPolicyDraft",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/attendance-configured.ts:134",
+            "line": "const { data } = await backendApi.post<AttendancePolicyVersion>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "createPolicyDraft",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx",
+            "location": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:17",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:64",
+            "line": "const draft = await createPolicyDraft(draftIntent.current.intent, configuration);"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/attendance-configured.ts:134",
+          "line": "const { data } = await backendApi.post<AttendancePolicyVersion>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AttendancePolicyController_list",
+      "binding": "GET /api/v1/attendance/policies",
+      "requirement": "BP-ATTENDANCE-POLICY-001",
+      "controller": "backend/src/attendance/attendance-policy.controller.ts",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/api/v1/attendance/policies",
+          "wrapper": "listPolicies",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/attendance-configured.ts:170",
+            "line": "const { data } = await backendApi.get<CursorPage<AttendancePolicyVersion>>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "listPolicies",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx",
+            "location": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:17",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:46",
+            "line": "const [currentVersion, page] = await Promise.all([getCurrentPolicy(), listPolicies({ limit: 20 })]);"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/attendance-configured.ts:170",
+          "line": "const { data } = await backendApi.get<CursorPage<AttendancePolicyVersion>>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AttendancePolicyController_current",
+      "binding": "GET /api/v1/attendance/policies/current",
+      "requirement": "BP-ATTENDANCE-POLICY-001",
+      "controller": "backend/src/attendance/attendance-policy.controller.ts",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/api/v1/attendance/policies/current",
+          "wrapper": "getCurrentPolicy",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/attendance-configured.ts:157",
+            "line": "const { data } = await backendApi.get<AttendancePolicyVersion>('/attendance/policies/current');"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/attendance/policies/current",
+          "wrapper": "fetchCurrentAttendancePolicy",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/attendance-configured.ts:288",
+            "line": "const { data } = await backendApi.get<ConfiguredAttendancePolicy>('/attendance/policies/current');"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "getCurrentPolicy",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx",
+            "location": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:17",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:46",
+            "line": "const [currentVersion, page] = await Promise.all([getCurrentPolicy(), listPolicies({ limit: 20 })]);"
+          }
+        },
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx",
+            "location": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:22",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:68",
+            "line": "Promise.all([getCurrentPolicy(), loadCohorts()])"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/attendance-configured.ts:157",
+          "line": "const { data } = await backendApi.get<AttendancePolicyVersion>('/attendance/policies/current');"
+        },
+        {
+          "location": "apps/portal/src/lib/api/attendance-configured.ts:288",
+          "line": "const { data } = await backendApi.get<ConfiguredAttendancePolicy>('/attendance/policies/current');"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AttendancePolicyController_publish",
+      "binding": "POST /api/v1/attendance/policies/{id}/publish",
+      "requirement": "BP-ATTENDANCE-POLICY-001",
+      "controller": "backend/src/attendance/attendance-policy.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/attendance/policies/${encodeURIComponent(versionId)}/publish",
+          "wrapper": "publishPolicy",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/attendance-configured.ts:146",
+            "line": "const { data } = await backendApi.post<AttendancePolicyVersion>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "publishPolicy",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx",
+            "location": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:17",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/attendance/AttendancePolicyAdmin.tsx:82",
+            "line": "const published = await publishPolicy(versionId, intent);"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/attendance-configured.ts:146",
+          "line": "const { data } = await backendApi.post<AttendancePolicyVersion>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AttendanceCorrectionController_correct",
+      "binding": "POST /api/v1/attendance/commits/{id}/corrections",
+      "requirement": "BP-ATTENDANCE-CORRECT-001",
+      "controller": "backend/src/attendance/attendance-correction.controller.ts",
+      "calls": [],
+      "result": "calls_api",
+      "wrapper": "AttendanceMarkCorrection -> CorrectWithReason -> submitCorrection",
+      "reason": "Aggregate attendance/commits plus current commit id is passed to the shared correction client. Capability/profile gating remains in place; source wiring is not admission.",
+      "evidence": [
+        {
+          "location": "apps/portal/src/pages/attendance/correction/AttendanceMarkCorrection.tsx:58",
+          "line": "<CorrectWithReason"
+        },
+        {
+          "location": "apps/portal/src/pages/attendance/correction/AttendanceMarkCorrection.tsx:12",
+          "line": "import { CorrectWithReason, type CorrectionHttp, type CorrectionSubmitResult } from '@/components/corrections';"
+        },
+        {
+          "location": "apps/portal/src/pages/attendance/correction/attendanceCorrectionPayload.ts:20",
+          "line": "export const ATTENDANCE_CORRECTION_AGGREGATE = 'attendance/commits';"
+        },
+        {
+          "location": "apps/portal/src/components/corrections/correctionClient.ts:38",
+          "line": "return `/${aggregate}/${encodeURIComponent(recordId)}/corrections`;"
+        },
+        {
+          "location": "apps/portal/src/components/corrections/correctionClient.ts:75",
+          "line": "const res = await http.post(path, correctionBody(request), {"
+        }
+      ]
+    },
+    {
+      "operation": "AttendanceCommitReadController_committed",
+      "binding": "GET /api/v1/attendance/configured-sessions/{id}/commit",
+      "requirement": "BP-ATTENDANCE-CORRECT-001",
+      "controller": "backend/src/attendance/attendance-commit-read.controller.ts",
+      "calls": [],
+      "result": "no_call",
+      "reason": "Configured attendance wrapper has session, roster and POST commits calls but no singular GET :id/commit read; committed UI currently consumes local commit state.",
+      "evidence": [
+        {
+          "location": "backend/src/attendance/attendance-commit-read.controller.ts:50",
+          "line": "@Get(':id/commit')"
+        }
+      ]
+    },
+    {
+      "operation": "AcademicYearCreateController_create",
+      "binding": "POST /api/v1/academic/calendar-years",
+      "requirement": "BP-ACADEMIC-CALENDAR-001",
+      "controller": "backend/src/academic-versions/academic-year-create.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic/calendar-years",
+          "wrapper": "useCreateAcademicYear",
+          "evidence": {
+            "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:49",
+            "line": "const { data: result } = await backendApi.post(\"/academic/calendar-years\", payload);"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "useCreateAcademicYear",
+      "consumers": [
+        {
+          "use": {
+            "location": "apps/portal/src/components/academic/AcademicYearsTab.tsx:46",
+            "line": "const createMutation = useCreateAcademicYear();"
+          },
+          "kind": "reviewed callback/hook (barrel imports may intervene)"
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:49",
+          "line": "const { data: result } = await backendApi.post(\"/academic/calendar-years\", payload);"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AcademicCalendarVersionController_createDraft",
+      "binding": "POST /api/v1/academic/calendars",
+      "requirement": "BP-ACADEMIC-CALENDAR-001",
+      "controller": "backend/src/academic-versions/academic-calendar-version.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic/calendars",
+          "wrapper": "draftCalendar",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/academic-versions.ts:93",
+            "line": "const { data } = await backendApi.post('/academic/calendars', body);"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "draftCalendar",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx",
+            "location": "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:24",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:73",
+            "line": "mutationFn: draftCalendar,"
+          }
+        },
+        {
+          "use": {
+            "location": "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:73",
+            "line": "mutationFn: draftCalendar,"
+          },
+          "kind": "reviewed callback/hook (barrel imports may intervene)"
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/academic-versions.ts:93",
+          "line": "const { data } = await backendApi.post('/academic/calendars', body);"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AcademicCalendarVersionController_publish",
+      "binding": "POST /api/v1/academic/calendars/{id}/publish",
+      "requirement": "BP-ACADEMIC-CALENDAR-001",
+      "controller": "backend/src/academic-versions/academic-calendar-version.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic/calendars/${encodeURIComponent(versionId)}/publish",
+          "wrapper": "publishCalendar",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/academic-versions.ts:106",
+            "line": "const { data } = await backendApi.post(`/academic/calendars/${encodeURIComponent(versionId)}/publish`, body);"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "publishCalendar",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx",
+            "location": "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:24",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:86",
+            "line": "const row = await publishCalendar(version.id, {"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/academic-versions.ts:106",
+          "line": "const { data } = await backendApi.post(`/academic/calendars/${encodeURIComponent(versionId)}/publish`, body);"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AcademicCohortVersionController_publish",
+      "binding": "POST /api/v1/academic/cohorts",
+      "requirement": "BP-ACADEMIC-COHORT-001",
+      "controller": "backend/src/academic-versions/academic-cohort-version.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic/cohorts",
+          "wrapper": "publishCohort",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/academic-versions.ts:124",
+            "line": "const { data } = await backendApi.post('/academic/cohorts', body);"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "publishCohort",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx",
+            "location": "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:24",
+            "line": "import { academicFailure, fetchCohorts, newAcademicIntentId, publishCohort } from '@/lib/api/academic-versions';"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:55",
+            "line": "mutationFn: publishCohort,"
+          }
+        },
+        {
+          "use": {
+            "location": "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:55",
+            "line": "mutationFn: publishCohort,"
+          },
+          "kind": "reviewed callback/hook (barrel imports may intervene)"
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/academic-versions.ts:124",
+          "line": "const { data } = await backendApi.post('/academic/cohorts', body);"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AcademicCohortVersionController_supersede",
+      "binding": "POST /api/v1/academic/cohorts/{cohortKey}/supersede",
+      "requirement": "BP-ACADEMIC-COHORT-001",
+      "controller": "backend/src/academic-versions/academic-cohort-version.controller.ts",
+      "calls": [],
+      "result": "no_call",
+      "reason": "CohortVersionsPage imports creation/list functions; academic-versions.ts has no cohort supersede transport or generic suffix builder.",
+      "evidence": [
+        {
+          "location": "backend/src/academic-versions/academic-cohort-version.controller.ts:86",
+          "line": "@Post(':cohortKey/supersede')"
+        }
+      ]
+    },
+    {
+      "operation": "AcademicAssignmentVersionController_publish",
+      "binding": "POST /api/v1/academic/assignments",
+      "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+      "controller": "backend/src/academic-versions/academic-assignment-version.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic/assignments",
+          "wrapper": "publishAssignment",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/academic-versions.ts:143",
+            "line": "const { data } = await backendApi.post('/academic/assignments', body);"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "publishAssignment",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx",
+            "location": "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:25",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:63",
+            "line": "mutationFn: publishAssignment,"
+          }
+        },
+        {
+          "use": {
+            "location": "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:63",
+            "line": "mutationFn: publishAssignment,"
+          },
+          "kind": "reviewed callback/hook (barrel imports may intervene)"
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/academic-versions.ts:143",
+          "line": "const { data } = await backendApi.post('/academic/assignments', body);"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AcademicAssignmentVersionController_supersede",
+      "binding": "POST /api/v1/academic/assignments/{assignmentKey}/supersede",
+      "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+      "controller": "backend/src/academic-versions/academic-assignment-version.controller.ts",
+      "calls": [],
+      "result": "no_call",
+      "reason": "StaffAssignmentsPage imports publish/list functions; academic-versions.ts has no assignment supersede transport or generic suffix builder.",
+      "evidence": [
+        {
+          "location": "backend/src/academic-versions/academic-assignment-version.controller.ts:75",
+          "line": "@Post(':assignmentKey/supersede')"
+        }
+      ]
+    },
+    {
+      "operation": "AcademicAssignmentVersionController_end",
+      "binding": "POST /api/v1/academic/assignments/{assignmentKey}/end",
+      "requirement": "BP-ACADEMIC-ASSIGNMENT-001",
+      "controller": "backend/src/academic-versions/academic-assignment-version.controller.ts",
+      "calls": [],
+      "result": "no_call",
+      "reason": "No assignment end transport or generic suffix builder; publishing effective_to on a new assignment is not the end transition.",
+      "evidence": [
+        {
+          "location": "backend/src/academic-versions/academic-assignment-version.controller.ts:93",
+          "line": "@Post(':assignmentKey/end')"
+        }
+      ]
+    },
+    {
+      "operation": "LocalePolicyLevelStructureController_create",
+      "binding": "POST /api/v1/academic/level-structures",
+      "requirement": "BP-ACADEMIC-LEVEL-001",
+      "controller": "backend/src/locale-policy/locale-policy-level-structure.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic/level-structures",
+          "wrapper": "createLevelStructure",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/locale-policy.ts:133",
+            "line": "const { data } = await backendApi.post('/academic/level-structures', body, intentHeaders(body.intent_id));"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "createLevelStructure",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx",
+            "location": "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx:17",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx:88",
+            "line": "mutationFn: createLevelStructure,"
+          }
+        },
+        {
+          "use": {
+            "location": "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx:88",
+            "line": "mutationFn: createLevelStructure,"
+          },
+          "kind": "reviewed callback/hook (barrel imports may intervene)"
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/locale-policy.ts:133",
+          "line": "const { data } = await backendApi.post('/academic/level-structures', body, intentHeaders(body.intent_id));"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "LocalePolicyLevelStructureController_supersede",
+      "binding": "POST /api/v1/academic/level-structures/{id}/supersede",
+      "requirement": "BP-ACADEMIC-LEVEL-001",
+      "controller": "backend/src/locale-policy/locale-policy-level-structure.controller.ts",
+      "calls": [],
+      "result": "no_call",
+      "reason": "LevelStructuresPage creates the first version; locale-policy.ts has no level supersede call or generic suffix builder.",
+      "evidence": [
+        {
+          "location": "backend/src/locale-policy/locale-policy-level-structure.controller.ts:75",
+          "line": "@Post(':id/supersede')"
+        }
+      ]
+    },
+    {
+      "operation": "LocalePolicyLevelStructureController_inForce",
+      "binding": "GET /api/v1/academic/level-structures/in-force",
+      "requirement": "BP-ACADEMIC-LEVEL-001",
+      "controller": "backend/src/locale-policy/locale-policy-level-structure.controller.ts",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/api/v1/academic/level-structures/in-force",
+          "wrapper": "fetchLevelStructureInForce",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/locale-policy.ts:120",
+            "line": "const { data } = await backendApi.get('/academic/level-structures/in-force', {"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "fetchLevelStructureInForce",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx",
+            "location": "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx:17",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx:82",
+            "line": "queryFn: () => fetchLevelStructureInForce(organizationId as string),"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/locale-policy.ts:120",
+          "line": "const { data } = await backendApi.get('/academic/level-structures/in-force', {"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "LocalePolicySubjectInForceController_inForce",
+      "binding": "GET /api/v1/academic/subject-versions/in-force",
+      "requirement": "BP-ACADEMIC-SUBJECT-001",
+      "controller": "backend/src/locale-policy/locale-policy-subject-in-force.controller.ts",
+      "calls": [
+        {
+          "method": "GET",
+          "path": "/api/v1/academic/subject-versions/in-force",
+          "wrapper": "fetchSubjectsInForce",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/locale-policy.ts:151",
+            "line": "const { data } = await backendApi.get('/academic/subject-versions/in-force', {"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "fetchSubjectsInForce",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx",
+            "location": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:26",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:68",
+            "line": "queryFn: () => fetchSubjectsInForce(organizationId as string),"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/locale-policy.ts:151",
+          "line": "const { data } = await backendApi.get('/academic/subject-versions/in-force', {"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "LocalePolicySubjectController_create",
+      "binding": "POST /api/v1/academic/subject-versions",
+      "requirement": "BP-ACADEMIC-SUBJECT-001",
+      "controller": "backend/src/locale-policy/locale-policy-subject.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic/subject-versions",
+          "wrapper": "createSubject",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/locale-policy.ts:167",
+            "line": "const { data } = await backendApi.post('/academic/subject-versions', body, intentHeaders(body.intent_id));"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "createSubject",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx",
+            "location": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:26",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:118",
+            "line": "mutationFn: createSubject,"
+          }
+        },
+        {
+          "use": {
+            "location": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:118",
+            "line": "mutationFn: createSubject,"
+          },
+          "kind": "reviewed callback/hook (barrel imports may intervene)"
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/locale-policy.ts:167",
+          "line": "const { data } = await backendApi.post('/academic/subject-versions', body, intentHeaders(body.intent_id));"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "LocalePolicySubjectController_supersede",
+      "binding": "POST /api/v1/academic/subject-versions/{id}/supersede",
+      "requirement": "BP-ACADEMIC-SUBJECT-001",
+      "controller": "backend/src/locale-policy/locale-policy-subject.controller.ts",
+      "calls": [],
+      "result": "no_call",
+      "reason": "SubjectVersionsPage creates/archives; neither that page nor locale-policy.ts calls the distinct supersede route.",
+      "evidence": [
+        {
+          "location": "backend/src/locale-policy/locale-policy-subject.controller.ts:72",
+          "line": "@Post(':id/supersede')"
+        }
+      ]
+    },
+    {
+      "operation": "LocalePolicySubjectController_archive",
+      "binding": "POST /api/v1/academic/subject-versions/{id}/archive",
+      "requirement": "BP-ACADEMIC-SUBJECT-001",
+      "controller": "backend/src/locale-policy/locale-policy-subject.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic/subject-versions/${encodeURIComponent(subject.id)}/archive",
+          "wrapper": "archiveSubject",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/locale-policy.ts:176",
+            "line": "const { data } = await backendApi.post("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "archiveSubject",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx",
+            "location": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:26",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:77",
+            "line": "return archiveSubject(organizationId as string, subject, intentId);"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/locale-policy.ts:176",
+          "line": "const { data } = await backendApi.post("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "EnrollmentsMutationsController_withdraw",
+      "binding": "POST /api/v1/enrollments/{id}/withdraw",
+      "requirement": "BP-PROGRESSION-WITHDRAW-001",
+      "controller": "backend/src/enrollments/enrolment-exit.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/enrollments/${encodeURIComponent(enrolmentId)}/withdraw",
+          "wrapper": "withdrawEnrolment",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/enrolment-exit.ts:75",
+            "line": "const { data } = await backendApi.post<EnrolmentExitView>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "withdrawEnrolment",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx",
+            "location": "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:21",
+            "line": "import { getEnrolmentExit, withdrawEnrolment, type EnrolmentExitView } from '@/lib/api/enrolment-exit';"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:136",
+            "line": "const exit = await withdrawEnrolment(enrolmentId, {"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/enrolment-exit.ts:75",
+          "line": "const { data } = await backendApi.post<EnrolmentExitView>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AcademicPublicationGradesController_saveDraft",
+      "binding": "PUT /api/v1/academic-publication/grades/drafts/{assessmentId}/{learnerId}",
+      "requirement": "BP-GRADE-DRAFT-001",
+      "controller": "backend/src/academic-publication/academic-publication-grades.controller.ts",
+      "calls": [
+        {
+          "method": "PUT",
+          "path": "/api/v1/academic-publication/grades/drafts/${encodeURIComponent(input.assessmentId)}/${encodeURIComponent(input.learnerId)}",
+          "wrapper": "saveGradeDraft",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:162",
+            "line": "const { data } = await backendApi.put<GradeVersionView>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "saveGradeDraft",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx",
+            "location": "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx:22",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/components/grades/lifecycle-entry/BulkDraftPanel.tsx:146",
+            "line": "const view = await saveGradeDraft({"
+          }
+        },
+        {
+          "import": {
+            "importer": "apps/portal/src/components/grades/lifecycle-entry/use-grade-draft-cells.ts",
+            "location": "apps/portal/src/components/grades/lifecycle-entry/use-grade-draft-cells.ts:16",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/components/grades/lifecycle-entry/use-grade-draft-cells.ts:126",
+            "line": "const view = await retryOnceWhenThrottled(() => saveGradeDraft({"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:162",
+          "line": "const { data } = await backendApi.put<GradeVersionView>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AcademicPublicationGradesController_submit",
+      "binding": "POST /api/v1/academic-publication/grades/submissions",
+      "requirement": "BP-GRADE-SUBMIT-001",
+      "controller": "backend/src/academic-publication/academic-publication-grades.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic-publication/grades/submissions",
+          "wrapper": "submitGrades",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:179",
+            "line": "const { data } = await backendApi.post<GradeIntentVersions>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "submitGrades",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/components/grades/lifecycle-entry/use-grade-submission.ts",
+            "location": "apps/portal/src/components/grades/lifecycle-entry/use-grade-submission.ts:9",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/components/grades/lifecycle-entry/use-grade-submission.ts:64",
+            "line": "const result = await submitGrades({ intentId, assessmentId, baseVersions });"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/academic-publication/grade-drafts.ts:179",
+          "line": "const { data } = await backendApi.post<GradeIntentVersions>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AcademicPublicationReviewsController_decide",
+      "binding": "POST /api/v1/academic-publication/grades/{versionId}/decision",
+      "requirement": "BP-GRADE-APPROVE-001",
+      "controller": "backend/src/academic-publication/academic-publication-reviews.controller.ts",
+      "calls": [],
+      "result": "calls_api",
+      "wrapper": "decideGradeVersion -> postReview",
+      "reason": "The decision literal enters the action suffix of the shared postReview route builder.",
+      "evidence": [
+        {
+          "location": "apps/portal/src/components/grades/lifecycle-review/ApprovalDecisionForm.tsx:45",
+          "line": "await decideGradeVersion(versionId, {"
+        },
+        {
+          "location": "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:242",
+          "line": "return postReview(versionId, 'decision', {"
+        },
+        {
+          "location": "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:204",
+          "line": "backendApi.post<GradeVersionView>("
+        },
+        {
+          "location": "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:205",
+          "line": "`${BASE}/${encodeURIComponent(versionId)}/${action}`,"
+        }
+      ]
+    },
+    {
+      "operation": "AcademicPublicationPublicationController_publish",
+      "binding": "POST /api/v1/academic-publication/grades/{versionId}/publication",
+      "requirement": "BP-GRADE-PUBLISH-001",
+      "controller": "backend/src/academic-publication/academic-publication-publication.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic-publication/grades/${encodeURIComponent(versionId)}/publication",
+          "wrapper": "publishGradeVersion",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:141",
+            "line": "const { data } = await backendApi.post<GradeVersionView>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "publishGradeVersion",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/components/grades/lifecycle-publication/PublishGradeDialog.tsx",
+            "location": "apps/portal/src/components/grades/lifecycle-publication/PublishGradeDialog.tsx:15",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/components/grades/lifecycle-publication/PublishGradeDialog.tsx:35",
+            "line": "publishGradeVersion(versionId, { intentId, audience: GRADE_PUBLICATION_AUDIENCES[0] }),"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:141",
+          "line": "const { data } = await backendApi.post<GradeVersionView>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AcademicPublicationPublicationController_correct",
+      "binding": "POST /api/v1/academic-publication/grades/{versionId}/corrections",
+      "requirement": "BP-GRADE-CORRECT-001",
+      "controller": "backend/src/academic-publication/academic-publication-publication.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic-publication/grades/${encodeURIComponent(versionId)}/corrections",
+          "wrapper": "correctGradeVersion",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:154",
+            "line": "const { data } = await backendApi.post<GradeVersionView>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "correctGradeVersion",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/components/grades/lifecycle-publication/CorrectGradeDialog.tsx",
+            "location": "apps/portal/src/components/grades/lifecycle-publication/CorrectGradeDialog.tsx:16",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/components/grades/lifecycle-publication/CorrectGradeDialog.tsx:48",
+            "line": "correctGradeVersion(p.versionId, { intentId, value: p.value, reason: p.reason }),"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:154",
+          "line": "const { data } = await backendApi.post<GradeVersionView>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "AcademicPublicationPublicationController_withdraw",
+      "binding": "POST /api/v1/academic-publication/grades/{versionId}/withdrawal",
+      "requirement": "BP-GRADE-WITHDRAW-001",
+      "controller": "backend/src/academic-publication/academic-publication-publication.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/academic-publication/grades/${encodeURIComponent(versionId)}/withdrawal",
+          "wrapper": "withdrawGradeVersion",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:167",
+            "line": "const { data } = await backendApi.post<GradeVersionView>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "withdrawGradeVersion",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/components/grades/lifecycle-publication/WithdrawGradeDialog.tsx",
+            "location": "apps/portal/src/components/grades/lifecycle-publication/WithdrawGradeDialog.tsx:17",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/components/grades/lifecycle-publication/WithdrawGradeDialog.tsx:47",
+            "line": "withdrawGradeVersion(p.versionId, { intentId, reason: p.reason, notice: p.notice }),"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/academic-publication/grade-publication.ts:167",
+          "line": "const { data } = await backendApi.post<GradeVersionView>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "IdentityInvitationsController_issue",
+      "binding": "POST /api/v1/identity/invitations",
+      "requirement": "BP-INVITATION-ISSUE-001",
+      "controller": "backend/src/identity/identity-invitations.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/identity/invitations",
+          "wrapper": "issueIdentityInvitation",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/identity/identity-api.ts:88",
+            "line": "backendApi.post<IdentityInvitationIssued>(\"/identity/invitations\", body, { headers }),"
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "issueIdentityInvitation",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/identity/useInviteStaff.ts",
+            "location": "apps/portal/src/pages/identity/useInviteStaff.ts:8",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/identity/useInviteStaff.ts:51",
+            "line": "const issued = await issueIdentityInvitation({"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/identity/identity-api.ts:88",
+          "line": "backendApi.post<IdentityInvitationIssued>(\"/identity/invitations\", body, { headers }),"
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "IdentityInvitationsController_revoke",
+      "binding": "POST /api/v1/identity/invitations/{id}/revoke",
+      "requirement": "BP-INVITATION-REVOKE-001",
+      "controller": "backend/src/identity/identity-invitations.controller.ts",
+      "calls": [
+        {
+          "method": "POST",
+          "path": "/api/v1/identity/invitations/${encodeURIComponent(invitationId)}/revoke",
+          "wrapper": "revokeIdentityInvitation",
+          "evidence": {
+            "location": "apps/portal/src/lib/api/identity/identity-api.ts:108",
+            "line": "backendApi.post<IdentityInvitationIssued>("
+          }
+        }
+      ],
+      "result": "calls_api",
+      "wrapper": "revokeIdentityInvitation",
+      "consumers": [
+        {
+          "import": {
+            "importer": "apps/portal/src/pages/identity/useInviteStaff.ts",
+            "location": "apps/portal/src/pages/identity/useInviteStaff.ts:8",
+            "line": "import {"
+          },
+          "use": {
+            "location": "apps/portal/src/pages/identity/useInviteStaff.ts:74",
+            "line": "return revokeIdentityInvitation(issued.id, {"
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "location": "apps/portal/src/lib/api/identity/identity-api.ts:108",
+          "line": "backendApi.post<IdentityInvitationIssued>("
+        }
+      ],
+      "reason": "Current component/hook import and invocation or mutation callback resolves to this transport; not a generated-name match. No runtime/admission assertion."
+    },
+    {
+      "operation": "PlatformAdministratorInvitationsController_issue",
+      "binding": "POST /api/v1/platform/tenants/{tenantId}/administrator-invitations",
+      "requirement": "BP-INVITATION-ISSUE-001",
+      "controller": "backend/src/identity/platform-administrator-invitations.controller.ts",
+      "calls": [],
+      "result": "no_call",
+      "reason": "Portal has identity invitation issue/revoke paths, not the platform tenant administrator-invitations path; equivalence is not assumed.",
+      "evidence": [
+        {
+          "location": "backend/src/identity/platform-administrator-invitations.controller.ts:70",
+          "line": "@Post()"
+        }
+      ]
+    }
+  ],
+  "limits": "No browser run or route-admission proof. calls_api means source component/hook wiring, not success under the deployed profile. no_call is a current portal-source finding, not all native clients."
+}

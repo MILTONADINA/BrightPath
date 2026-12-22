@@ -1,6 +1,5 @@
 import { createHmac } from 'node:crypto';
 import type {
-  MpesaPlatformConfirmation,
   MpesaPlatformInitiation,
   PlatformPaymentExpected,
   PlatformPaymentRuntime,
@@ -143,21 +142,6 @@ export function mpesaCallback(code = 0, amount = 7500) {
     }),
   );
 }
-export function confirmation() {
-  return {
-    ...mpesaBinding,
-    merchant: mpesaCustody.shortcode,
-    amountMinor: kenya.amountMinor,
-    currency: kenya.currency,
-    invoiceId: kenya.invoiceId,
-    paymentId: kenya.paymentId,
-    receipt: 'receipt-1',
-  };
-}
-export const mpesaConfirmation: MpesaPlatformConfirmation = {
-  read: jest.fn().mockResolvedValue(confirmation()),
-};
-
 /** Document-shaped transport simulators; they make no network requests. */
 export class StripeSimulator implements PlatformPaymentTransport {
   calls: Parameters<PlatformPaymentTransport['request']>[0][] = [];

@@ -8,7 +8,14 @@ import type {
   PlatformPaymentRuntime,
   PlatformPaymentScope,
 } from './platform-payment-contract';
-import { refuse, validateExpected } from './platform-payment-helper';
+import {
+  fingerprint,
+  refuse,
+  validateExpected,
+} from './platform-payment-helper';
+
+/** Journal event proving the server's own initiation reply named a reference. */
+const REFERENCE_CONFIRMED = 'initiation:reference:';
 
 export type PlatformPaymentJournalEntry = {
   at: string;
@@ -131,7 +138,11 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
     });
   }
 
-  bind(scope: PlatformPaymentScope, binding: PlatformPaymentBinding) {
+  bind(
+    scope: PlatformPaymentScope,
+    binding: PlatformPaymentBinding,
+    source: 'initiation' | 'callback' = 'initiation',
+  ) {
     return this.journal.transact(scope, (events) => {
       const row = this.fold(scope, events);
       if (!events.some((e) => e.kind === 'claimed') || !binding.providerRef)
@@ -142,12 +153,28 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
           row.binding.merchantRequestId !== binding.merchantRequestId
         )
           refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
-        return { entries: [], value: undefined };
+        if (source !== 'initiation' || !row.referenceUnconfirmed)
+          return { entries: [], value: undefined };
+        const digest = fingerprint(binding.providerRef);
+        return {
+          entries: [
+            {
+              ...this.audit('server'),
+              kind: 'observed',
+              observation: {
+                status: 'indeterminate',
+                eventId: `${REFERENCE_CONFIRMED}${digest}`,
+                fingerprint: digest,
+              },
+            },
+          ],
+          value: undefined,
+        };
       }
       return {
         entries: [
           {
-            ...this.audit('server'),
+            ...this.audit(source === 'callback' ? 'provider' : 'server'),
             kind: 'bound',
             binding: {
               providerRef: binding.providerRef,
@@ -168,6 +195,14 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
       const row = this.fold(scope, events);
       if (!row.binding && observation.status !== 'indeterminate')
         refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+      // A held payment is recorded as unclear, never as paid or failed.
+      const held =
+        row.status !== 'paid' &&
+        (row.reconciliationRequired || row.referenceUnconfirmed) &&
+        (observation.status === 'paid' || observation.status === 'failed');
+      const recorded: PlatformPaymentObservation = held
+        ? { ...observation, status: 'indeterminate' }
+        : observation;
       const prior = events.filter(
         (e) =>
           e.kind === 'observed' &&
@@ -179,23 +214,30 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
             e.kind === 'observed' &&
             e.observation.fingerprint !== observation.fingerprint,
         )
-      )
-        return {
-          entries: [
-            {
-              ...this.audit('provider'),
-              kind: 'contradicted',
-              eventId: observation.eventId,
-              fingerprint: observation.fingerprint,
-            },
-          ],
-          value: true,
-        };
+      ) {
+        // An identical replay of a recorded contradiction appends nothing.
+        const known = events.some(
+          (e) =>
+            e.kind === 'contradicted' &&
+            e.eventId === observation.eventId &&
+            e.fingerprint === observation.fingerprint,
+        );
+        const entries: PlatformPaymentJournalEntry[] = known
+          ? []
+          : [
+              {
+                ...this.audit('provider'),
+                kind: 'contradicted',
+                eventId: observation.eventId,
+                fingerprint: observation.fingerprint,
+              },
+            ];
+        return { entries, value: true };
+      }
       if (
         prior.some(
           (e) =>
-            e.kind === 'observed' &&
-            e.observation.status === observation.status,
+            e.kind === 'observed' && e.observation.status === recorded.status,
         )
       )
         return { entries: [], value: false };
@@ -203,12 +245,12 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
         entries: [
           {
             ...this.audit(
-              observation.eventId === 'initiation:unknown'
+              observation.eventId === 'initiation:unknown' || observation.mpesa
                 ? 'server'
                 : 'provider',
             ),
             kind: 'observed',
-            observation: structuredClone(observation),
+            observation: structuredClone(recorded),
           },
         ],
         value: false,
@@ -237,10 +279,23 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
       refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
     for (const event of events.slice(1)) {
       if (event.kind === 'contradicted') row.status = 'quarantined';
-      if (event.kind === 'bound') row.binding = structuredClone(event.binding);
+      if (event.kind === 'bound') {
+        row.binding = structuredClone(event.binding);
+        if (event.actor === 'provider') row.referenceUnconfirmed = true;
+      }
       if (event.kind !== 'observed' || row.status === 'quarantined') continue;
+      if (
+        event.actor === 'server' &&
+        event.observation.eventId.startsWith(REFERENCE_CONFIRMED)
+      )
+        delete row.referenceUnconfirmed;
       const status = event.observation.status;
       if (row.status === 'paid') continue;
+      if (event.observation.mpesa?.reason) row.reconciliationRequired = true;
+      if (row.reconciliationRequired) {
+        row.status = 'indeterminate';
+        continue;
+      }
       if (row.status === 'failed' && status === 'paid')
         row.status = 'quarantined';
       else if (row.status !== 'failed') row.status = status;

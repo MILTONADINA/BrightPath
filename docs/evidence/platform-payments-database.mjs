@@ -96,9 +96,10 @@ try {
   assert.equal((await ledger.get(a)).status,'paid');
   const count = await db.query(`SELECT count(*)::int AS n FROM public.platform_payment_journal WHERE payment_id=$1 AND entry->>'kind'='observed'`,[a.paymentId]);
   assert.equal(count.rows[0].n,2);
-  await assert.rejects(ledger.append(b,{status:'paid',eventId:'evt-1',fingerprint:'body-3'}),/PLATFORM_PAYMENT_REPLAY_CONFLICT/);
-  assert.equal((await ledger.get(a)).status,'quarantined'); assert.equal((await ledger.get(b)).status,'pending');
-  console.log('PASS exact duplicate dedup, paid monotonicity, reference uniqueness and contradiction quarantine without cross-tenant fan-out');
+  await assert.rejects(ledger.append(b,{status:'paid',eventId:'evt-1',fingerprint:'body-3'}),/platform_payment_one_settlement_per_event/);
+  // AC2 (round 6): tenant B can neither settle with nor mark tenant A's event.
+  assert.equal((await ledger.get(a)).status,'paid'); assert.equal((await ledger.get(b)).status,'pending');
+  console.log('PASS exact duplicate dedup, paid monotonicity, reference uniqueness and one settlement per event id across tenants');
   const before = await db.query('SELECT count(*)::int AS n FROM public.platform_payment_journal');
   await assert.rejects(journal.transact(a,()=>{throw new Error('rollback proof');}),/rollback proof/);
   const after = await db.query('SELECT count(*)::int AS n FROM public.platform_payment_journal');

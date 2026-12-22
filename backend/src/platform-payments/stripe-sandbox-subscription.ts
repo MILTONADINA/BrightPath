@@ -97,6 +97,44 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
     };
   }
 
+  /** Same-key retry is bounded by Stripe's documented minimum key retention. */
+  async recover(expected: PlatformPaymentExpected) {
+    if (!this.assertSandbox(this.custody)) refuse('PROVIDER_NOT_CONFIGURED');
+    await this.account();
+    const stored = await this.quotes.load(expected);
+    if (JSON.stringify(stored) !== JSON.stringify(expected))
+      refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+    const bound = await this.journal.transact(expected, (events) => {
+      const original = events[0];
+      const dispatched = events.find((e) => e.kind === 'dispatched');
+      if (
+        original?.kind !== 'reserved' ||
+        original.record.provider !== 'stripe' ||
+        original.record.merchant !== this.custody.merchant ||
+        !events.some((e) => e.kind === 'claimed') ||
+        !dispatched
+      )
+        return refuse('PROVIDER_OUTCOME_UNKNOWN');
+      const age =
+        this.runtime.now().getTime() - new Date(dispatched.at).getTime();
+      if (!Number.isFinite(age) || age < 0 || age >= 86400000)
+        refuse('PROVIDER_OUTCOME_UNKNOWN');
+      const entry = events.find((e) => e.kind === 'bound');
+      return {
+        entries: [],
+        value: entry?.kind === 'bound' ? entry.binding : null,
+      };
+    });
+    if (bound) return bound;
+    const intent = await createStripeSubscriptionIntent(
+      this.terms(stored),
+      stored.paymentId,
+      this.http,
+      true,
+    );
+    return { providerRef: intent.id, merchantRequestId: '' };
+  }
+
   /** Transient recovery projection only: never append client-secret bytes to history. */
   async checkout(scope: PlatformPaymentScope) {
     if (!this.assertSandbox(this.custody)) refuse('PROVIDER_NOT_CONFIGURED');

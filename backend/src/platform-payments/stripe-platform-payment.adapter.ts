@@ -70,6 +70,13 @@ export class StripePlatformPaymentAdapter implements PlatformPaymentProvider {
     };
   }
 
+  async recover(expected: PlatformPaymentExpected) {
+    this.assertConfigured();
+    if (!this.initiation.assertSandbox(this.custody!))
+      return refuse('PROVIDER_NOT_CONFIGURED');
+    return this.initiation.recover ? this.initiation.recover(expected) : null;
+  }
+
   callback(raw: Buffer, signature?: string) {
     this.assertConfigured();
     if (raw.length > 65536 || !signature || signature.length > 8192)

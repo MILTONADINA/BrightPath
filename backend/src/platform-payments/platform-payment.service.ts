@@ -47,7 +47,7 @@ export class PlatformPaymentService {
       return this.ledger.get(scope);
     try {
       const binding = await provider.create(expected, phone);
-      await this.ledger.bind(scope, binding);
+      await this.ledger.bind(scope, binding, 'initiation');
     } catch {
       await this.ledger.append(scope, {
         status: 'indeterminate',
@@ -65,7 +65,12 @@ export class PlatformPaymentService {
     const provider = this.provider(providerId);
     const row = await this.ledger.get(scope);
     this.assertRecord(scope, row, provider);
-    if (!row.binding) return row;
+    if (!row.binding) {
+      const recovered = await provider.recover?.(row.expected);
+      if (!recovered) return row;
+      await this.ledger.bind(scope, recovered, 'initiation');
+      return this.ledger.get(scope);
+    }
     const observation = await provider.reconcile(row.expected, row.binding);
     await this.ledger.append(scope, observation);
     return this.ledger.get(scope);

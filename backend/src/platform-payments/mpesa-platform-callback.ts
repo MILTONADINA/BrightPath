@@ -7,6 +7,7 @@ import type {
 } from './platform-payment-contract';
 import { MpesaPlatformPaymentAdapter } from './mpesa-platform-payment.adapter';
 import { fingerprint, refuse } from './platform-payment-helper';
+import { mpesaCallbackReview } from './mpesa-platform-review';
 
 export type MpesaCallbackDisposition =
   | 'received'
@@ -39,7 +40,7 @@ export interface MpesaPlatformCallbackHandler {
   ): Promise<PlatformPaymentRecord>;
 }
 
-/** Unsigned bytes may recover a reference, never supply amount or receipt. */
+/** Unsigned bytes can trigger a query and hold an attempt, never verify money. */
 export class MpesaPlatformCallbackIntake implements MpesaPlatformCallbackHandler {
   constructor(
     private readonly runtime: PlatformPaymentRuntime,
@@ -102,10 +103,19 @@ export class MpesaPlatformCallbackIntake implements MpesaPlatformCallbackHandler
       return refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
     }
     try {
-      // Query validates the two references, NOT captured amount or money status.
+      // Verify references before repair; settlement uses a fresh authenticated query.
       await this.adapter.verifyReference(binding);
-      await this.ledger.bind(scope, binding);
+      await this.ledger.bind(scope, binding, 'callback');
       const observation = await this.adapter.reconcile(row.expected, binding);
+      const review = mpesaCallbackReview(raw, row.expected, observation);
+      if (Object.keys(review).length) {
+        await this.ledger.append(scope, {
+          status: 'indeterminate',
+          eventId: `mpesa-review:${receipt.bodyDigest}`,
+          fingerprint: receipt.bodyDigest,
+          mpesa: review,
+        });
+      }
       await this.ledger.append(scope, observation);
     } catch (error) {
       await record('reference_unverified');

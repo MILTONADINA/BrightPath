@@ -7,7 +7,6 @@ import { PlatformPaymentService } from './platform-payment.service';
 import { PlatformPaymentHttpTransport } from './platform-payment-transport';
 import { fingerprint } from './platform-payment-helper';
 import {
-  confirmation,
   kenya,
   MemoryJournal,
   MemoryMpesaCallbacks,
@@ -57,11 +56,6 @@ function fixture(loseReply = true) {
       ),
     );
   });
-  const financial = {
-    read: jest.fn(
-      async (): Promise<ReturnType<typeof confirmation> | null> => null,
-    ),
-  };
   const initiation = new MpesaSandboxSubscriptionInitiation(
     runtime,
     mpesaCustody,
@@ -74,7 +68,6 @@ function fixture(loseReply = true) {
     mpesaCustody,
     initiation,
     transport,
-    financial,
   );
   const intake = new MpesaPlatformCallbackIntake(
     runtime,
@@ -93,7 +86,6 @@ function fixture(loseReply = true) {
     journal,
     store,
     ledger,
-    financial,
     adapter,
     intake,
     service,
@@ -250,7 +242,6 @@ describe('M-Pesa durable correlated callback intake and reference recovery', () 
     'records contradictory %s, including late duplicates, without applying or disputing unsigned hints',
     async (field) => {
       const f = fixture(false);
-      f.financial.read.mockResolvedValue(confirmation());
       await f.service.collect(kenya, 'mpesa', '0711111111');
       await f.deliver();
       const binding = { ...mpesaBinding, [field]: 'other-reference' };
@@ -284,13 +275,11 @@ describe('M-Pesa durable correlated callback intake and reference recovery', () 
 
   it('recovers a callback arriving before the initiation response and keeps late/out-of-order callbacks monotonic', async () => {
     const f = fixture(false);
-    f.financial.read.mockResolvedValue(confirmation());
     f.interleave(async () => {
-      expect((await f.deliver()).status).toBe('paid');
+      expect((await f.deliver()).status).toBe('indeterminate');
     });
-    expect((await f.service.collect(kenya, 'mpesa', '0711111111')).status).toBe(
-      'paid',
-    );
+    await f.service.collect(kenya, 'mpesa', '0711111111');
+    expect((await f.service.reconcile(kenya, 'mpesa')).status).toBe('paid');
     f.setReply({
       CheckoutRequestID: 'checkout-1',
       MerchantRequestID: 'merchant-1',
@@ -311,7 +300,6 @@ describe('M-Pesa durable correlated callback intake and reference recovery', () 
       eventId: 'failure-1',
       fingerprint: 'failure-1',
     });
-    f.financial.read.mockResolvedValue(confirmation());
     expect((await f.deliver()).status).toBe('quarantined');
   });
 
@@ -369,8 +357,8 @@ describe('M-Pesa durable correlated callback intake and reference recovery', () 
     const bind = f.ledger.bind.bind(f.ledger);
     jest
       .spyOn(f.ledger, 'bind')
-      .mockImplementationOnce(async (scope, binding) => {
-        await bind(scope, binding);
+      .mockImplementationOnce(async (scope, binding, source) => {
+        await bind(scope, binding, source);
         throw new Error('binding acknowledgement lost');
       });
     await expect(f.deliver()).rejects.toThrow('binding acknowledgement lost');

@@ -2,7 +2,6 @@ import type { MpesaSubscriptionProviderConfig } from '../finance/subscription-mp
 import { normalizeMpesaSubscriptionPhone } from '../finance/subscription-mpesa-provider.helper';
 import { assertMpesaSandboxCustody } from './platform-payment-custody';
 import type {
-  MpesaPlatformConfirmation,
   MpesaPlatformInitiation,
   PlatformPaymentBinding,
   PlatformPaymentExpected,
@@ -34,7 +33,6 @@ export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
     private readonly custody: MpesaPlatformCustody | null,
     private readonly initiation: MpesaPlatformInitiation,
     private readonly transport: PlatformPaymentTransport,
-    private readonly confirmation: MpesaPlatformConfirmation,
   ) {
     this.custody = custody ? Object.freeze({ ...custody }) : null;
     this.merchant = custody?.shortcode ?? '';
@@ -103,34 +101,15 @@ export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
       refuse('PROVIDER_AMOUNT_INVALID');
     const query = await this.verifyReference(binding);
     const digest = fingerprint(JSON.stringify(query));
-    if (query.ResultCode === '0' || query.ResultCode === 0) {
-      const evidence = await this.confirmation.read(binding);
-      if (!evidence)
-        return {
-          status: 'indeterminate' as const,
-          eventId: `query:${digest}`,
-          fingerprint: digest,
-        };
-      if (
-        evidence.providerRef !== binding.providerRef ||
-        evidence.merchantRequestId !== binding.merchantRequestId ||
-        evidence.merchant !== this.merchant ||
-        evidence.amountMinor !== expected.amountMinor ||
-        evidence.currency !== expected.currency ||
-        evidence.invoiceId !== expected.invoiceId ||
-        evidence.paymentId !== expected.paymentId ||
-        !evidence.receipt
-      )
-        return refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
-      return {
-        status: 'paid' as const,
-        eventId: `query:${digest}`,
-        fingerprint: digest,
-      };
-    }
-    // Uncatalogued result codes/outages cannot prove non-collection.
+    // The query has no amount: success verifies the immutable initiation amount.
+    // Only the documented cancellation is terminal; timeout/unknown stay open.
     return {
-      status: 'indeterminate' as const,
+      status:
+        query.ResultCode === '0' || query.ResultCode === 0
+          ? ('paid' as const)
+          : query.ResultCode === '1032' || query.ResultCode === 1032
+            ? ('failed' as const)
+            : ('indeterminate' as const),
       eventId: `query:${digest}`,
       fingerprint: digest,
     };

@@ -42,6 +42,12 @@ export interface PlatformPaymentObservation {
   status: PlatformPaymentStatus;
   eventId: string;
   fingerprint: string;
+  /** Reference/review facts only; never independent payment authority. */
+  mpesa?: {
+    reason?: string;
+    receipt?: string;
+    provenance?: 'provider_reported_unverified';
+  };
 }
 
 export interface PlatformPaymentRecord {
@@ -50,6 +56,9 @@ export interface PlatformPaymentRecord {
   merchant: string;
   binding: PlatformPaymentBinding | null;
   status: PlatformPaymentStatus;
+  reconciliationRequired?: boolean;
+  /** The reference came from a callback, not yet from the initiation reply. */
+  referenceUnconfirmed?: boolean;
 }
 
 export interface PlatformPaymentProvider {
@@ -61,6 +70,10 @@ export interface PlatformPaymentProvider {
     phone?: string,
   ): Promise<PlatformPaymentBinding>;
   callback(raw: Buffer, signature?: string): PlatformPaymentHint;
+  /** Optional provider-guaranteed same-intent recovery, never a fresh intent. */
+  recover?(
+    expected: PlatformPaymentExpected,
+  ): Promise<PlatformPaymentBinding | null>;
   reconcile(
     expected: PlatformPaymentExpected,
     binding: PlatformPaymentBinding,
@@ -92,6 +105,7 @@ export interface PlatformPaymentLedger {
   bind(
     scope: PlatformPaymentScope,
     binding: PlatformPaymentBinding,
+    source: 'initiation' | 'callback',
   ): Promise<void>;
   append(
     scope: PlatformPaymentScope,
@@ -117,6 +131,7 @@ export interface PlatformPaymentRuntime {
 
 // Reuse the existing durable collection/reservation services, not fee gateways.
 export type StripePlatformInitiation = {
+  recover?(expected: PlatformPaymentExpected): Promise<PlatformPaymentBinding>;
   initiate(
     tenantId: string,
     invoiceId: string,
@@ -143,21 +158,3 @@ export type MpesaPlatformInitiation = {
     callbackSecret: string;
   }): boolean;
 };
-
-/**
- * STK query alone has no authenticated captured amount. The integration must
- * supply independent provider-established financial evidence, never callback
- * metadata. null means unresolved, not a successful collection.
- */
-export interface MpesaPlatformConfirmation {
-  read(binding: PlatformPaymentBinding): Promise<{
-    providerRef: string;
-    merchantRequestId: string;
-    merchant: string;
-    amountMinor: string;
-    currency: string;
-    invoiceId: string;
-    paymentId: string;
-    receipt: string;
-  } | null>;
-}

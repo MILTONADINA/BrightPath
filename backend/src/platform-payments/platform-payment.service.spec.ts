@@ -14,7 +14,6 @@ import {
   MemoryJournal,
   MemoryMpesaCallbacks,
   mpesaCallback,
-  mpesaConfirmation,
   mpesaCustody,
   mpesaInitiation,
   MpesaSimulator,
@@ -201,7 +200,7 @@ describe('one platform collection interface', () => {
     );
     expect(journal.events.filter((e) => e.kind === 'observed')).toEqual([]);
   });
-  it('independent M-Pesa confirmation, not unsigned callback amount, determines paid', async () => {
+  it('an unsigned callback amount never determines paid: a mismatch is held', async () => {
     const { journal, ledger, quotes } = fixture();
     jest.mocked(quotes.load).mockResolvedValue(kenya);
     const transport = new MpesaSimulator();
@@ -210,7 +209,6 @@ describe('one platform collection interface', () => {
       mpesaCustody,
       mpesaInitiation,
       transport,
-      mpesaConfirmation,
     );
     const service = new PlatformPaymentService(
       runtime,
@@ -231,7 +229,6 @@ describe('one platform collection interface', () => {
       at: runtime.now().toISOString(),
       callbackDigest: fingerprint('callback-1'),
     });
-    jest.mocked(mpesaConfirmation.read).mockResolvedValue(null);
     await expect(
       service.callback(
         'mpesa',
@@ -240,7 +237,7 @@ describe('one platform collection interface', () => {
         'callback-1',
       ),
     ).resolves.toMatchObject({ status: 'indeterminate' });
-    expect(journal.events.filter((e) => e.kind === 'observed')).toHaveLength(1);
+    expect(journal.events.filter((e) => e.kind === 'observed')).toHaveLength(2);
     await expect(
       service.callback(
         'mpesa',
@@ -249,7 +246,7 @@ describe('one platform collection interface', () => {
         'callback-1',
       ),
     ).resolves.toMatchObject({ status: 'indeterminate' });
-    expect(journal.events.filter((e) => e.kind === 'observed')).toHaveLength(1);
+    expect(journal.events.filter((e) => e.kind === 'observed')).toHaveLength(3);
     expect(
       journal.events.filter((e) => e.kind === 'contradicted'),
     ).toHaveLength(0);

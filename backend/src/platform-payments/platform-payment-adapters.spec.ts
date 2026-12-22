@@ -1,12 +1,10 @@
 import { StripePlatformPaymentAdapter } from './stripe-platform-payment.adapter';
 import { MpesaPlatformPaymentAdapter } from './mpesa-platform-payment.adapter';
 import {
-  confirmation,
   expected,
   kenya,
   mpesaBinding,
   mpesaCallback,
-  mpesaConfirmation,
   mpesaCustody,
   mpesaInitiation,
   MpesaSimulator,
@@ -40,7 +38,6 @@ function mpesa(transport = new MpesaSimulator()) {
     mpesaCustody,
     mpesaInitiation,
     transport,
-    mpesaConfirmation,
   );
 }
 
@@ -48,7 +45,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(stripeInitiation.assertSandbox).mockReturnValue(true);
   jest.mocked(mpesaInitiation.assertSandbox).mockReturnValue(true);
-  jest.mocked(mpesaConfirmation.read).mockResolvedValue(confirmation());
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -307,7 +303,6 @@ describe('Daraja sandbox adapter, hint-only callbacks', () => {
         null,
         mpesaInitiation,
         transport,
-        mpesaConfirmation,
       );
       const run = () =>
         entry === 'create'
@@ -341,7 +336,6 @@ describe('Daraja sandbox adapter, hint-only callbacks', () => {
         custody,
         mpesaInitiation,
         new MpesaSimulator(),
-        mpesaConfirmation,
       ).assertConfigured(),
     ).toThrow('PROVIDER_NOT_CONFIGURED');
   });
@@ -352,7 +346,6 @@ describe('Daraja sandbox adapter, hint-only callbacks', () => {
         mpesaCustody,
         mpesaInitiation,
         new MpesaSimulator(),
-        mpesaConfirmation,
       ).assertConfigured(),
     ).toThrow('PROVIDER_NOT_CONFIGURED');
   });
@@ -398,9 +391,8 @@ describe('Daraja sandbox adapter, hint-only callbacks', () => {
     expect(
       mpesa().callback(mpesaCallback(0, 1), mpesaCustody.callbackSecret),
     ).toMatchObject(mpesaBinding);
-    expect(mpesaConfirmation.read).not.toHaveBeenCalled();
   });
-  it('queries the same checkout under sandbox merchant custody, then checks independent amount evidence', async () => {
+  it('queries the same checkout under sandbox merchant custody, and its success verifies the stored initiation amount', async () => {
     const transport = new MpesaSimulator();
     await expect(
       mpesa(transport).reconcile(kenya, mpesaBinding),
@@ -431,39 +423,18 @@ describe('Daraja sandbox adapter, hint-only callbacks', () => {
       }),
       timeoutMs: 15000,
     });
-    expect(mpesaConfirmation.read).toHaveBeenCalledWith(mpesaBinding);
-  });
-  it('never promotes STK status or callback metadata into captured amount evidence', async () => {
-    jest.mocked(mpesaConfirmation.read).mockResolvedValue(null);
-    await expect(mpesa().reconcile(kenya, mpesaBinding)).resolves.toMatchObject(
-      { status: 'indeterminate' },
-    );
-    const transport = new MpesaSimulator();
-    transport.result = { ...object(transport.result), ResultCode: '1032' };
-    await expect(
-      mpesa(transport).reconcile(kenya, mpesaBinding),
-    ).resolves.toMatchObject({ status: 'indeterminate' });
   });
   it.each([
-    { providerRef: 'other' },
-    { merchantRequestId: 'other' },
-    { merchant: 'other' },
-    { amountMinor: '1' },
-    { currency: 'USD' },
-    { invoiceId: 'other' },
-    { paymentId: 'other' },
-    { receipt: '' },
-  ])(
-    'refuses independently authenticated evidence mismatches',
-    async (patch) => {
-      jest
-        .mocked(mpesaConfirmation.read)
-        .mockResolvedValue({ ...confirmation(), ...patch });
-      await expect(mpesa().reconcile(kenya, mpesaBinding)).rejects.toThrow(
-        'PLATFORM_PAYMENT_EXPECTATION_MISMATCH',
-      );
-    },
-  );
+    ['1032', 'failed'],
+    ['1', 'indeterminate'],
+    ['4999', 'indeterminate'],
+  ])('reads query result %s as %s, never as paid', async (code, status) => {
+    const transport = new MpesaSimulator();
+    transport.result = { ...object(transport.result), ResultCode: code };
+    await expect(
+      mpesa(transport).reconcile(kenya, mpesaBinding),
+    ).resolves.toMatchObject({ status });
+  });
   it.each([
     { CheckoutRequestID: 'other' },
     { MerchantRequestID: 'other' },
@@ -474,7 +445,6 @@ describe('Daraja sandbox adapter, hint-only callbacks', () => {
     await expect(
       mpesa(transport).reconcile(kenya, mpesaBinding),
     ).rejects.toThrow('PLATFORM_PAYMENT_UNVERIFIED');
-    expect(mpesaConfirmation.read).not.toHaveBeenCalled();
   });
   it('accepts numeric success code but not malformed OAuth or missing query fields', async () => {
     const transport = new MpesaSimulator();

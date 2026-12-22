@@ -16,7 +16,6 @@ import {
   stripeCustody,
   mpesaCustody,
   stripeIntent,
-  mpesaConfirmation,
   mpesaCallback,
   signed,
   stripeEvent,
@@ -192,14 +191,13 @@ describe('concrete sandbox initiation bindings using the existing subscription h
         .status,
     ).toBe('paid');
   });
-  it('collects M-Pesa with exact original reservation, correlated callback and server amount, then verifies through the independent confirmation port', async () => {
+  it('collects M-Pesa with exact original reservation, correlated callback and server amount, then verifies through the authenticated status query', async () => {
     const f = setup(kenya);
     const adapter = new MpesaPlatformPaymentAdapter(
       runtime,
       mpesaCustody,
       f.mpesa,
       f.transport,
-      mpesaConfirmation,
     );
     const service = new PlatformPaymentService(
       runtime,

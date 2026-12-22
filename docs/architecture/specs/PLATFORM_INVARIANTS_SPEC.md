@@ -1988,6 +1988,39 @@ is `node scripts/run-pg-effect-fences.mjs --ledger-regression`; its complete
 result check rejects a missing database case or skipped tests. These are
 component proofs, not canonical backend receipts or release approval.
 
+### INV-MONEY-271 — A school payment to the platform MUST count as verified only on the server's own authenticated provider query for its own stored reference
+
+**Applies to:** the platform-payment writers in `backend/src/platform-payments/**` and their journal
+
+**Normative:** A school's payment to the platform MUST count as verified only when
+the server's own authenticated query to the provider, under the merchant that
+initiated it, reports success for the reference in the server's own initiation
+record; the verified amount MUST be the server's own stored initiation amount. A
+callback or a redirect MUST NOT be authority: a callback only triggers the query.
+A reference learned only from a callback MUST be held until the server's own
+initiation reply confirms the same reference. An unclear result (an amount
+mismatch or missing amount, a duplicated callback metadata key, an unknown
+result code, a contradiction between callback and query) is held as
+indeterminate with a reconciliation record, and MUST NOT be shown paid or failed; a
+callback receipt number is reference data, recorded as provider-reported and
+unverified. A replayed callback or a callback with no prior initiation MUST
+create no payment and no journal line. Money already verified is not undone by a later
+unsigned hint. A path without sandbox custody, or in a release runtime, refuses
+with a stable code before any I/O.
+
+**Falsified by:** a callback or redirect alone making a payment paid; a payment
+paid for a reference the server did not receive in its own initiation reply; an
+unclear result shown as paid or failed; a replayed or uncorrelated callback
+adding a journal line.
+
+**Why:** the Daraja callback is unsigned and its status query carries no amount,
+so trusting the delivery would let anyone who holds the callback URL open a
+school.
+
+**Enforced by:** `backend/src/platform-payments/mpesa-platform-settlement.spec.ts`,
+`backend/src/platform-payments/mpesa-platform-callback.spec.ts` and
+`backend/src/platform-payments/platform-payment-adapters.spec.ts`.
+
 ### INV-MONEY-063 — Cancellation and invoice projections MUST include net ledger allocations
 
 **Applies to:** backend invoice cancel/void, invoice detail/list/recent reads,

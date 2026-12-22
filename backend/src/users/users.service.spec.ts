@@ -967,9 +967,19 @@ describe('UsersService', () => {
           raw_user_meta_data: null,
         }),
       };
-      await service.getProfile('u1');
+      const result = await service.getProfile('u1');
+      expect(result).toEqual({
+        id: 'u1',
+        email: 'test@test.com',
+        full_name: '',
+      });
+      expect(mockPrismaService.auth_users.findUnique).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+      });
       expect(mockPrismaService.profiles.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { id: 'u1' },
+          update: {},
           create: expect.objectContaining({ full_name: '' }),
         }),
       );

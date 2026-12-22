@@ -4,18 +4,18 @@
   "base": "6743a871c1",
   "launch": "0ff3060c91",
   "files_done": [
-    "backend/src/communication/communication.service.spec.ts"
+    "backend/src/communication/communication.service.spec.ts",
+    "backend/src/users/users.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/users/users.service.spec.ts",
     "backend/src/academic/grade-levels.service.spec.ts",
     "backend/src/academic/courses.service.spec.ts",
     "backend/src/activities/activities-sports-facade.spec.ts",
     "backend/src/assignments/assignments.service.spec.ts"
   ],
   "folded": 0,
-  "renamed": 1,
-  "deleted_with_reason": 2,
+  "renamed": 3,
+  "deleted_with_reason": 7,
   "deleted_without_reason": 2,
   "restored": {
     "count": 2,
@@ -37,7 +37,9 @@
   },
   "detector_count_after": null,
   "folded_sample": null,
-  "commits": [],
+  "commits": [
+    "530e32a05e test(gate11): communication edge probes disappeared; 29 assertions-backed cases and lint prove restoration"
+  ],
   "tests": [
     {
       "file": "backend/src/communication/communication.service.spec.ts",
@@ -178,6 +180,172 @@
         "CommunicationService deleteAnnouncement should delegate",
         "CommunicationService updateMessage — body provided updateMessage checks sender and tenant ownership, then writes only the provided body"
       ]
+    },
+    {
+      "file": "backend/src/users/users.service.spec.ts",
+      "side": "base",
+      "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/base/backend\" && nice -n 10 node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/users/users.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/1-base.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/1-base-cov\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=users/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Test results written to: ../../1-base.json",
+      "tests_line": "Tests:       41 passed, 41 total",
+      "coverage": {
+        "lines": {
+          "total": 852,
+          "covered": 229,
+          "skipped": 0,
+          "pct": 26.87
+        },
+        "statements": {
+          "total": 930,
+          "covered": 248,
+          "skipped": 0,
+          "pct": 26.66
+        },
+        "functions": {
+          "total": 144,
+          "covered": 48,
+          "skipped": 0,
+          "pct": 33.33
+        },
+        "branches": {
+          "total": 530,
+          "covered": 121,
+          "skipped": 0,
+          "pct": 22.83
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "executed": [
+        "UsersService updates the authenticated credential through Supabase Auth",
+        "UsersService findByEmail should return a profile by email",
+        "UsersService findByEmail should return null when no profile found",
+        "UsersService create should create a user profile scoped to tenant",
+        "UsersService create maps a duplicate id/email (P2002) to 409 Conflict",
+        "UsersService create maps a missing auth-user FK (P2003) to 400 Bad Request",
+        "UsersService create rethrows an unknown error unchanged",
+        "UsersService findAll should return a bounded, newest-first page with completeness metadata",
+        "UsersService findAll PII clamp: directory select drops phone and consents",
+        "UsersService findAll restricts a school-scoped directory to the authorizing organization",
+        "UsersService findOne should return a profile when found",
+        "UsersService findOne should throw NotFoundException when not found",
+        "UsersService findOne makes a sibling-school target indistinguishable from a missing profile",
+        "UsersService update should update a profile after verifying ownership",
+        "UsersService update should throw NotFoundException for non-existent profile",
+        "UsersService update does not write when the target is outside the caller school scope",
+        "UsersService remove rejects an OWNER deprovisioning the final tenant owner before writes",
+        "UsersService remove rejects an ADMIN deprovisioning a same-tenant OWNER before writes",
+        "UsersService remove checks protected roles beyond the first 100 before deprovisioning",
+        "UsersService remove rechecks the role ceiling inside the destructive transaction",
+        "UsersService remove retries a serialization conflict and reruns authorization",
+        "UsersService remove maps persistent role contention to a retryable conflict",
+        "UsersService remove archives, ends every session and bans the identity when no grant remains anywhere",
+        "UsersService remove revokes only this tenant’s sessions and bans nobody while a grant survives elsewhere",
+        "UsersService remove answers with the same bytes whether or not a grant survives elsewhere",
+        "UsersService remove keeps a shared identity with a tenant-less grant and clears only the departed context",
+        "UsersService remove should throw NotFoundException for non-existent profile",
+        "UsersService updateProfile should update profile fields",
+        "UsersService updateProfile should throw NotFoundException when profile not found",
+        "UsersService getProfile should return existing profile",
+        "UsersService getProfile should lazily create profile from auth user when not found",
+        "UsersService getProfile should throw NotFoundException when neither profile nor auth user exists",
+        "UsersService updateProfileConsents should update consents for a profile",
+        "UsersService updateProfileConsents should throw NotFoundException when profile not found",
+        "UsersService markOnboardingComplete should set onboarding_complete to true",
+        "UsersService getProfilesWithRoles should return profiles with merged role data",
+        "UsersService getProfilesWithRoles should return empty roles when user has none",
+        "UsersService updateProfile — field-by-field write omits avatar_url and gender from the write when they are undefined",
+        "UsersService updateProfile — field-by-field write writes avatar_url and gender when they are supplied",
+        "UsersService updateProfile — field-by-field write refuses with NotFound and writes nothing when the profile is absent",
+        "UsersService getProfile — lazy create with null raw_user_meta_data should use empty string for full_name when raw_user_meta_data is null"
+      ]
+    },
+    {
+      "file": "backend/src/users/users.service.spec.ts",
+      "side": "head",
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/backend\" && nice -n 10 node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/users/users.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/1-head.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/1-head-cov\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=users/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Test results written to: ../../../../../.hermes/cache/scratch/g11-c04-NJUEUp/1-head.json",
+      "tests_line": "Tests:       41 passed, 41 total",
+      "coverage": {
+        "lines": {
+          "total": 852,
+          "covered": 229,
+          "skipped": 0,
+          "pct": 26.87
+        },
+        "statements": {
+          "total": 930,
+          "covered": 248,
+          "skipped": 0,
+          "pct": 26.66
+        },
+        "functions": {
+          "total": 144,
+          "covered": 48,
+          "skipped": 0,
+          "pct": 33.33
+        },
+        "branches": {
+          "total": 530,
+          "covered": 121,
+          "skipped": 0,
+          "pct": 22.83
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "executed": [
+        "UsersService updates the authenticated credential through Supabase Auth",
+        "UsersService findByEmail should return a profile by email",
+        "UsersService findByEmail should return null when no profile found",
+        "UsersService create should create a user profile scoped to tenant",
+        "UsersService create maps a duplicate id/email (P2002) to 409 Conflict",
+        "UsersService create maps a missing auth-user FK (P2003) to 400 Bad Request",
+        "UsersService create rethrows an unknown error unchanged",
+        "UsersService findAll should return a bounded, newest-first page with completeness metadata",
+        "UsersService findAll PII clamp: directory select drops phone and consents",
+        "UsersService findAll restricts a school-scoped directory to the authorizing organization",
+        "UsersService findOne should return a profile when found",
+        "UsersService findOne should throw NotFoundException when not found",
+        "UsersService findOne makes a sibling-school target indistinguishable from a missing profile",
+        "UsersService update should update a profile after verifying ownership",
+        "UsersService update should throw NotFoundException for non-existent profile",
+        "UsersService update does not write when the target is outside the caller school scope",
+        "UsersService remove rejects an OWNER deprovisioning the final tenant owner before writes",
+        "UsersService remove rejects an ADMIN deprovisioning a same-tenant OWNER before writes",
+        "UsersService remove checks protected roles beyond the first 100 before deprovisioning",
+        "UsersService remove rechecks the role ceiling inside the destructive transaction",
+        "UsersService remove retries a serialization conflict and reruns authorization",
+        "UsersService remove maps persistent role contention to a retryable conflict",
+        "UsersService remove archives, ends every session and bans the identity when no grant remains anywhere",
+        "UsersService remove revokes only this tenant’s sessions and bans nobody while a grant survives elsewhere",
+        "UsersService remove answers with the same bytes whether or not a grant survives elsewhere",
+        "UsersService remove keeps a shared identity with a tenant-less grant and clears only the departed context",
+        "UsersService remove should throw NotFoundException for non-existent profile",
+        "UsersService updateProfile should update profile fields",
+        "UsersService updateProfile should throw NotFoundException when profile not found",
+        "UsersService getProfile should return existing profile",
+        "UsersService getProfile should lazily create profile from auth user when not found",
+        "UsersService getProfile should throw NotFoundException when neither profile nor auth user exists",
+        "UsersService updateProfileConsents should update consents for a profile",
+        "UsersService updateProfileConsents should throw NotFoundException when profile not found",
+        "UsersService markOnboardingComplete should set onboarding_complete to true",
+        "UsersService getProfilesWithRoles should return profiles with merged role data",
+        "UsersService getProfilesWithRoles should return empty roles when user has none",
+        "UsersService updateProfile — field-by-field write omits avatar_url and gender from the write when they are undefined",
+        "UsersService updateProfile — field-by-field write writes avatar_url and gender when they are supplied",
+        "UsersService updateProfile — field-by-field write refuses with NotFound and writes nothing when the profile is absent",
+        "UsersService getProfile — lazy create with null raw_user_meta_data should use empty string for full_name when raw_user_meta_data is null"
+      ]
     }
   ],
   "checks": [
@@ -194,6 +362,11 @@
     {
       "command": "node --test scripts/script-tests-registered.test.mjs",
       "line": "ℹ pass 15",
+      "exit": 0
+    },
+    {
+      "command": "pnpm --filter backend exec eslint src/users/users.service.spec.ts --max-warnings=0",
+      "line": "G11 ESLINT users PASS",
       "exit": 0
     }
   ],
@@ -884,6 +1057,989 @@
         "launch": 27,
         "after": 29,
         "gone": 5
+      }
+    },
+    {
+      "file": "backend/src/users/users.service.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "UsersService > should be defined",
+          "line": 105,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "updates the authenticated credential through Supabase Auth",
+          "path": "UsersService > updates the authenticated credential through Supabase Auth",
+          "line": 109,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return a profile by email",
+          "path": "UsersService > findByEmail > should return a profile by email",
+          "line": 121,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return null when no profile found",
+          "path": "UsersService > findByEmail > should return null when no profile found",
+          "line": 142,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a user profile scoped to tenant",
+          "path": "UsersService > create > should create a user profile scoped to tenant",
+          "line": 183,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "maps a duplicate id/email (P2002) to 409 Conflict",
+          "path": "UsersService > create > maps a duplicate id/email (P2002) to 409 Conflict",
+          "line": 210,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "maps a missing auth-user FK (P2003) to 400 Bad Request",
+          "path": "UsersService > create > maps a missing auth-user FK (P2003) to 400 Bad Request",
+          "line": 223,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rethrows an unknown error unchanged",
+          "path": "UsersService > create > rethrows an unknown error unchanged",
+          "line": 236,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return a bounded, newest-first page with completeness metadata",
+          "path": "UsersService > findAll > should return a bounded, newest-first page with completeness metadata",
+          "line": 249,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: directory select drops phone and consents",
+          "path": "UsersService > findAll > PII clamp: directory select drops phone and consents",
+          "line": 280,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "restricts a school-scoped directory to the authorizing organization",
+          "path": "UsersService > findAll > restricts a school-scoped directory to the authorizing organization",
+          "line": 289,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return a profile when found",
+          "path": "UsersService > findOne > should return a profile when found",
+          "line": 308,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "UsersService > findOne > should throw NotFoundException when not found",
+          "line": 321,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "makes a sibling-school target indistinguishable from a missing profile",
+          "path": "UsersService > findOne > makes a sibling-school target indistinguishable from a missing profile",
+          "line": 329,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update a profile after verifying ownership",
+          "path": "UsersService > update > should update a profile after verifying ownership",
+          "line": 351,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent profile",
+          "path": "UsersService > update > should throw NotFoundException for non-existent profile",
+          "line": 365,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "does not write when the target is outside the caller school scope",
+          "path": "UsersService > update > does not write when the target is outside the caller school scope",
+          "line": 373,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects an OWNER deprovisioning the final tenant owner before writes",
+          "path": "UsersService > remove > rejects an OWNER deprovisioning the final tenant owner before writes",
+          "line": 391,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN deprovisioning a same-tenant OWNER before writes",
+          "path": "UsersService > remove > rejects an ADMIN deprovisioning a same-tenant OWNER before writes",
+          "line": 408,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "checks protected roles beyond the first 100 before deprovisioning",
+          "path": "UsersService > remove > checks protected roles beyond the first 100 before deprovisioning",
+          "line": 432,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rechecks the role ceiling inside the destructive transaction",
+          "path": "UsersService > remove > rechecks the role ceiling inside the destructive transaction",
+          "line": 462,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "retries a serialization conflict and reruns authorization",
+          "path": "UsersService > remove > retries a serialization conflict and reruns authorization",
+          "line": 494,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "maps persistent role contention to a retryable conflict",
+          "path": "UsersService > remove > maps persistent role contention to a retryable conflict",
+          "line": 534,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "archives, ends every session and bans the identity when no grant remains anywhere",
+          "path": "UsersService > remove > archives, ends every session and bans the identity when no grant remains anywhere",
+          "line": 568,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "revokes only this tenant’s sessions and bans nobody while a grant survives elsewhere",
+          "path": "UsersService > remove > revokes only this tenant’s sessions and bans nobody while a grant survives elsewhere",
+          "line": 607,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "answers with the same bytes whether or not a grant survives elsewhere",
+          "path": "UsersService > remove > answers with the same bytes whether or not a grant survives elsewhere",
+          "line": 653,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "keeps a shared identity with a tenant-less grant and clears only the departed context",
+          "path": "UsersService > remove > keeps a shared identity with a tenant-less grant and clears only the departed context",
+          "line": 675,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent profile",
+          "path": "UsersService > remove > should throw NotFoundException for non-existent profile",
+          "line": 709,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update profile fields",
+          "path": "UsersService > updateProfile > should update profile fields",
+          "line": 722,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when profile not found",
+          "path": "UsersService > updateProfile > should throw NotFoundException when profile not found",
+          "line": 744,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return existing profile",
+          "path": "UsersService > getProfile > should return existing profile",
+          "line": 757,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should lazily create profile from auth user when not found",
+          "path": "UsersService > getProfile > should lazily create profile from auth user when not found",
+          "line": 779,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when neither profile nor auth user exists",
+          "path": "UsersService > getProfile > should throw NotFoundException when neither profile nor auth user exists",
+          "line": 806,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update consents for a profile",
+          "path": "UsersService > updateProfileConsents > should update consents for a profile",
+          "line": 822,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when profile not found",
+          "path": "UsersService > updateProfileConsents > should throw NotFoundException when profile not found",
+          "line": 834,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should set onboarding_complete to true",
+          "path": "UsersService > markOnboardingComplete > should set onboarding_complete to true",
+          "line": 847,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return profiles with merged role data",
+          "path": "UsersService > getProfilesWithRoles > should return profiles with merged role data",
+          "line": 869,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return empty roles when user has none",
+          "path": "UsersService > getProfilesWithRoles > should return empty roles when user has none",
+          "line": 893,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "syncProfile with null raw_user_meta_data (L114 ?? arm)",
+          "path": "UsersService > branch coverage — fallback arms > syncProfile with null raw_user_meta_data (L114 ?? arm)",
+          "line": 910,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "updateProfile with undefined avatar_url and gender (L168,L169 && arms)",
+          "path": "UsersService > branch coverage — fallback arms > updateProfile with undefined avatar_url and gender (L168,L169 && arms)",
+          "line": 916,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should use empty string when raw_user_meta_data has no full_name (L114)",
+          "path": "UsersService > ensureProfile — null full_name in auth metadata > should use empty string when raw_user_meta_data has no full_name (L114)",
+          "line": 929,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should spread avatar_url and gender when provided (L168,L169)",
+          "path": "UsersService > updateProfile — avatar_url and gender defined > should spread avatar_url and gender when provided (L168,L169)",
+          "line": 953,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should handle null raw_user_meta_data on auth user",
+          "path": "UsersService > getUser branch: null raw_user_meta_data > should handle null raw_user_meta_data on auth user",
+          "line": 970,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should use empty string for full_name when meta_data is null",
+          "path": "UsersService > getOrCreateProfile — null raw_user_meta_data > should use empty string for full_name when meta_data is null",
+          "line": 982,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should use empty string for full_name when raw_user_meta_data is null",
+          "path": "UsersService > getProfile — lazy create with null raw_user_meta_data > should use empty string for full_name when raw_user_meta_data is null",
+          "line": 1004,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "initial": [
+        {
+          "title": "updates the authenticated credential through Supabase Auth",
+          "path": "UsersService > updates the authenticated credential through Supabase Auth",
+          "line": 105,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return a profile by email",
+          "path": "UsersService > findByEmail > should return a profile by email",
+          "line": 117,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return null when no profile found",
+          "path": "UsersService > findByEmail > should return null when no profile found",
+          "line": 138,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a user profile scoped to tenant",
+          "path": "UsersService > create > should create a user profile scoped to tenant",
+          "line": 179,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "maps a duplicate id/email (P2002) to 409 Conflict",
+          "path": "UsersService > create > maps a duplicate id/email (P2002) to 409 Conflict",
+          "line": 206,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "maps a missing auth-user FK (P2003) to 400 Bad Request",
+          "path": "UsersService > create > maps a missing auth-user FK (P2003) to 400 Bad Request",
+          "line": 219,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rethrows an unknown error unchanged",
+          "path": "UsersService > create > rethrows an unknown error unchanged",
+          "line": 232,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return a bounded, newest-first page with completeness metadata",
+          "path": "UsersService > findAll > should return a bounded, newest-first page with completeness metadata",
+          "line": 245,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: directory select drops phone and consents",
+          "path": "UsersService > findAll > PII clamp: directory select drops phone and consents",
+          "line": 276,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "restricts a school-scoped directory to the authorizing organization",
+          "path": "UsersService > findAll > restricts a school-scoped directory to the authorizing organization",
+          "line": 285,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return a profile when found",
+          "path": "UsersService > findOne > should return a profile when found",
+          "line": 304,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "UsersService > findOne > should throw NotFoundException when not found",
+          "line": 317,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "makes a sibling-school target indistinguishable from a missing profile",
+          "path": "UsersService > findOne > makes a sibling-school target indistinguishable from a missing profile",
+          "line": 325,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update a profile after verifying ownership",
+          "path": "UsersService > update > should update a profile after verifying ownership",
+          "line": 347,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent profile",
+          "path": "UsersService > update > should throw NotFoundException for non-existent profile",
+          "line": 361,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "does not write when the target is outside the caller school scope",
+          "path": "UsersService > update > does not write when the target is outside the caller school scope",
+          "line": 369,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects an OWNER deprovisioning the final tenant owner before writes",
+          "path": "UsersService > remove > rejects an OWNER deprovisioning the final tenant owner before writes",
+          "line": 387,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN deprovisioning a same-tenant OWNER before writes",
+          "path": "UsersService > remove > rejects an ADMIN deprovisioning a same-tenant OWNER before writes",
+          "line": 404,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "checks protected roles beyond the first 100 before deprovisioning",
+          "path": "UsersService > remove > checks protected roles beyond the first 100 before deprovisioning",
+          "line": 428,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rechecks the role ceiling inside the destructive transaction",
+          "path": "UsersService > remove > rechecks the role ceiling inside the destructive transaction",
+          "line": 458,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "retries a serialization conflict and reruns authorization",
+          "path": "UsersService > remove > retries a serialization conflict and reruns authorization",
+          "line": 490,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "maps persistent role contention to a retryable conflict",
+          "path": "UsersService > remove > maps persistent role contention to a retryable conflict",
+          "line": 530,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "archives, ends every session and bans the identity when no grant remains anywhere",
+          "path": "UsersService > remove > archives, ends every session and bans the identity when no grant remains anywhere",
+          "line": 564,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "revokes only this tenant’s sessions and bans nobody while a grant survives elsewhere",
+          "path": "UsersService > remove > revokes only this tenant’s sessions and bans nobody while a grant survives elsewhere",
+          "line": 603,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "answers with the same bytes whether or not a grant survives elsewhere",
+          "path": "UsersService > remove > answers with the same bytes whether or not a grant survives elsewhere",
+          "line": 649,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "keeps a shared identity with a tenant-less grant and clears only the departed context",
+          "path": "UsersService > remove > keeps a shared identity with a tenant-less grant and clears only the departed context",
+          "line": 671,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent profile",
+          "path": "UsersService > remove > should throw NotFoundException for non-existent profile",
+          "line": 705,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update profile fields",
+          "path": "UsersService > updateProfile > should update profile fields",
+          "line": 718,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when profile not found",
+          "path": "UsersService > updateProfile > should throw NotFoundException when profile not found",
+          "line": 740,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return existing profile",
+          "path": "UsersService > getProfile > should return existing profile",
+          "line": 753,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should lazily create profile from auth user when not found",
+          "path": "UsersService > getProfile > should lazily create profile from auth user when not found",
+          "line": 775,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when neither profile nor auth user exists",
+          "path": "UsersService > getProfile > should throw NotFoundException when neither profile nor auth user exists",
+          "line": 802,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update consents for a profile",
+          "path": "UsersService > updateProfileConsents > should update consents for a profile",
+          "line": 818,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when profile not found",
+          "path": "UsersService > updateProfileConsents > should throw NotFoundException when profile not found",
+          "line": 830,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should set onboarding_complete to true",
+          "path": "UsersService > markOnboardingComplete > should set onboarding_complete to true",
+          "line": 843,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return profiles with merged role data",
+          "path": "UsersService > getProfilesWithRoles > should return profiles with merged role data",
+          "line": 865,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return empty roles when user has none",
+          "path": "UsersService > getProfilesWithRoles > should return empty roles when user has none",
+          "line": 889,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "omits avatar_url and gender from the write when they are undefined",
+          "path": "UsersService > updateProfile — field-by-field write > omits avatar_url and gender from the write when they are undefined",
+          "line": 908,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "writes avatar_url and gender when they are supplied",
+          "path": "UsersService > updateProfile — field-by-field write > writes avatar_url and gender when they are supplied",
+          "line": 922,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "refuses with NotFound and writes nothing when the profile is absent",
+          "path": "UsersService > updateProfile — field-by-field write > refuses with NotFound and writes nothing when the profile is absent",
+          "line": 938,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should use empty string for full_name when raw_user_meta_data is null",
+          "path": "UsersService > getProfile — lazy create with null raw_user_meta_data > should use empty string for full_name when raw_user_meta_data is null",
+          "line": 949,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "updates the authenticated credential through Supabase Auth",
+          "path": "UsersService > updates the authenticated credential through Supabase Auth",
+          "line": 105,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return a profile by email",
+          "path": "UsersService > findByEmail > should return a profile by email",
+          "line": 117,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return null when no profile found",
+          "path": "UsersService > findByEmail > should return null when no profile found",
+          "line": 138,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a user profile scoped to tenant",
+          "path": "UsersService > create > should create a user profile scoped to tenant",
+          "line": 179,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "maps a duplicate id/email (P2002) to 409 Conflict",
+          "path": "UsersService > create > maps a duplicate id/email (P2002) to 409 Conflict",
+          "line": 206,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "maps a missing auth-user FK (P2003) to 400 Bad Request",
+          "path": "UsersService > create > maps a missing auth-user FK (P2003) to 400 Bad Request",
+          "line": 219,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rethrows an unknown error unchanged",
+          "path": "UsersService > create > rethrows an unknown error unchanged",
+          "line": 232,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return a bounded, newest-first page with completeness metadata",
+          "path": "UsersService > findAll > should return a bounded, newest-first page with completeness metadata",
+          "line": 245,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: directory select drops phone and consents",
+          "path": "UsersService > findAll > PII clamp: directory select drops phone and consents",
+          "line": 276,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "restricts a school-scoped directory to the authorizing organization",
+          "path": "UsersService > findAll > restricts a school-scoped directory to the authorizing organization",
+          "line": 285,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return a profile when found",
+          "path": "UsersService > findOne > should return a profile when found",
+          "line": 304,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "UsersService > findOne > should throw NotFoundException when not found",
+          "line": 317,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "makes a sibling-school target indistinguishable from a missing profile",
+          "path": "UsersService > findOne > makes a sibling-school target indistinguishable from a missing profile",
+          "line": 325,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update a profile after verifying ownership",
+          "path": "UsersService > update > should update a profile after verifying ownership",
+          "line": 347,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent profile",
+          "path": "UsersService > update > should throw NotFoundException for non-existent profile",
+          "line": 361,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "does not write when the target is outside the caller school scope",
+          "path": "UsersService > update > does not write when the target is outside the caller school scope",
+          "line": 369,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects an OWNER deprovisioning the final tenant owner before writes",
+          "path": "UsersService > remove > rejects an OWNER deprovisioning the final tenant owner before writes",
+          "line": 387,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN deprovisioning a same-tenant OWNER before writes",
+          "path": "UsersService > remove > rejects an ADMIN deprovisioning a same-tenant OWNER before writes",
+          "line": 404,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "checks protected roles beyond the first 100 before deprovisioning",
+          "path": "UsersService > remove > checks protected roles beyond the first 100 before deprovisioning",
+          "line": 428,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rechecks the role ceiling inside the destructive transaction",
+          "path": "UsersService > remove > rechecks the role ceiling inside the destructive transaction",
+          "line": 458,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "retries a serialization conflict and reruns authorization",
+          "path": "UsersService > remove > retries a serialization conflict and reruns authorization",
+          "line": 490,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "maps persistent role contention to a retryable conflict",
+          "path": "UsersService > remove > maps persistent role contention to a retryable conflict",
+          "line": 530,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "archives, ends every session and bans the identity when no grant remains anywhere",
+          "path": "UsersService > remove > archives, ends every session and bans the identity when no grant remains anywhere",
+          "line": 564,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "revokes only this tenant’s sessions and bans nobody while a grant survives elsewhere",
+          "path": "UsersService > remove > revokes only this tenant’s sessions and bans nobody while a grant survives elsewhere",
+          "line": 603,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "answers with the same bytes whether or not a grant survives elsewhere",
+          "path": "UsersService > remove > answers with the same bytes whether or not a grant survives elsewhere",
+          "line": 649,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "keeps a shared identity with a tenant-less grant and clears only the departed context",
+          "path": "UsersService > remove > keeps a shared identity with a tenant-less grant and clears only the departed context",
+          "line": 671,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent profile",
+          "path": "UsersService > remove > should throw NotFoundException for non-existent profile",
+          "line": 705,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update profile fields",
+          "path": "UsersService > updateProfile > should update profile fields",
+          "line": 718,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when profile not found",
+          "path": "UsersService > updateProfile > should throw NotFoundException when profile not found",
+          "line": 740,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return existing profile",
+          "path": "UsersService > getProfile > should return existing profile",
+          "line": 753,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should lazily create profile from auth user when not found",
+          "path": "UsersService > getProfile > should lazily create profile from auth user when not found",
+          "line": 775,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when neither profile nor auth user exists",
+          "path": "UsersService > getProfile > should throw NotFoundException when neither profile nor auth user exists",
+          "line": 802,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update consents for a profile",
+          "path": "UsersService > updateProfileConsents > should update consents for a profile",
+          "line": 818,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when profile not found",
+          "path": "UsersService > updateProfileConsents > should throw NotFoundException when profile not found",
+          "line": 830,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should set onboarding_complete to true",
+          "path": "UsersService > markOnboardingComplete > should set onboarding_complete to true",
+          "line": 843,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return profiles with merged role data",
+          "path": "UsersService > getProfilesWithRoles > should return profiles with merged role data",
+          "line": 865,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return empty roles when user has none",
+          "path": "UsersService > getProfilesWithRoles > should return empty roles when user has none",
+          "line": 889,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "omits avatar_url and gender from the write when they are undefined",
+          "path": "UsersService > updateProfile — field-by-field write > omits avatar_url and gender from the write when they are undefined",
+          "line": 908,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "writes avatar_url and gender when they are supplied",
+          "path": "UsersService > updateProfile — field-by-field write > writes avatar_url and gender when they are supplied",
+          "line": 922,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "refuses with NotFound and writes nothing when the profile is absent",
+          "path": "UsersService > updateProfile — field-by-field write > refuses with NotFound and writes nothing when the profile is absent",
+          "line": 938,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should use empty string for full_name when raw_user_meta_data is null",
+          "path": "UsersService > getProfile — lazy create with null raw_user_meta_data > should use empty string for full_name when raw_user_meta_data is null",
+          "line": 949,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "dispositions": [
+        {
+          "old_line": 105,
+          "status": "DELETED WITH REASON",
+          "target": "should return existing profile",
+          "reason": "A successful getProfile call with returned-record and exact identity lookup assertions already proves construction.",
+          "old_title": "should be defined",
+          "old_path": "UsersService > should be defined",
+          "surviving_file": "backend/src/users/users.service.spec.ts",
+          "surviving_line": 753,
+          "surviving_path": "UsersService > getProfile > should return existing profile"
+        },
+        {
+          "old_line": 910,
+          "status": "DELETED WITH REASON",
+          "target": "should use empty string for full_name when raw_user_meta_data is null",
+          "reason": "The optional syncProfile alias was absent even in the original production tree and made no call; the supported getProfile null-metadata test already asserts the intended empty-name upsert branch.",
+          "old_title": "syncProfile with null raw_user_meta_data (L114 ?? arm)",
+          "old_path": "UsersService > branch coverage — fallback arms > syncProfile with null raw_user_meta_data (L114 ?? arm)",
+          "surviving_file": "backend/src/users/users.service.spec.ts",
+          "surviving_line": 949,
+          "surviving_path": "UsersService > getProfile — lazy create with null raw_user_meta_data > should use empty string for full_name when raw_user_meta_data is null"
+        },
+        {
+          "old_line": 916,
+          "status": "RENAMED",
+          "target": "omits avatar_url and gender from the write when they are undefined",
+          "reason": "The same updateProfile call with full_name Test now asserts the exact self-scoped write fields and omission of both optional fields.",
+          "old_title": "updateProfile with undefined avatar_url and gender (L168,L169 && arms)",
+          "old_path": "UsersService > branch coverage — fallback arms > updateProfile with undefined avatar_url and gender (L168,L169 && arms)",
+          "surviving_file": "backend/src/users/users.service.spec.ts",
+          "surviving_line": 908,
+          "surviving_path": "UsersService > updateProfile — field-by-field write > omits avatar_url and gender from the write when they are undefined"
+        },
+        {
+          "old_line": 929,
+          "status": "DELETED WITH REASON",
+          "target": "should use empty string for full_name when raw_user_meta_data is null",
+          "reason": "The stale ensureProfile call never existed on this production service and only threw before metadata handling; the surviving getProfile test exercises and asserts the intended null-metadata empty-name upsert.",
+          "old_title": "should use empty string when raw_user_meta_data has no full_name (L114)",
+          "old_path": "UsersService > ensureProfile — null full_name in auth metadata > should use empty string when raw_user_meta_data has no full_name (L114)",
+          "surviving_file": "backend/src/users/users.service.spec.ts",
+          "surviving_line": 949,
+          "surviving_path": "UsersService > getProfile — lazy create with null raw_user_meta_data > should use empty string for full_name when raw_user_meta_data is null"
+        },
+        {
+          "old_line": 953,
+          "status": "RENAMED",
+          "target": "writes avatar_url and gender when they are supplied",
+          "reason": "The same avatar_url and gender updateProfile call now asserts the exact self-scoped field values and timestamp.",
+          "old_title": "should spread avatar_url and gender when provided (L168,L169)",
+          "old_path": "UsersService > updateProfile — avatar_url and gender defined > should spread avatar_url and gender when provided (L168,L169)",
+          "surviving_file": "backend/src/users/users.service.spec.ts",
+          "surviving_line": 922,
+          "surviving_path": "UsersService > updateProfile — field-by-field write > writes avatar_url and gender when they are supplied"
+        },
+        {
+          "old_line": 970,
+          "status": "DELETED WITH REASON",
+          "target": "should return existing profile",
+          "reason": "The stale getUser alias did not exist and its fixture contained an existing profile rather than an auth user; the supported getProfile existing-row test asserts that record return and identity lookup.",
+          "old_title": "should handle null raw_user_meta_data on auth user",
+          "old_path": "UsersService > getUser branch: null raw_user_meta_data > should handle null raw_user_meta_data on auth user",
+          "surviving_file": "backend/src/users/users.service.spec.ts",
+          "surviving_line": 753,
+          "surviving_path": "UsersService > getProfile > should return existing profile"
+        },
+        {
+          "old_line": 982,
+          "status": "DELETED WITH REASON",
+          "target": "should use empty string for full_name when raw_user_meta_data is null",
+          "reason": "The nonexistent getOrCreateProfile alias never reached the metadata fallback; the surviving supported getProfile null-metadata test asserts that fallback upsert and now also its returned profile.",
+          "old_title": "should use empty string for full_name when meta_data is null",
+          "old_path": "UsersService > getOrCreateProfile — null raw_user_meta_data > should use empty string for full_name when meta_data is null",
+          "surviving_file": "backend/src/users/users.service.spec.ts",
+          "surviving_line": 949,
+          "surviving_path": "UsersService > getProfile — lazy create with null raw_user_meta_data > should use empty string for full_name when raw_user_meta_data is null"
+        }
+      ],
+      "counts": {
+        "base": 45,
+        "launch": 41,
+        "after": 41,
+        "gone": 7
       }
     }
   ],

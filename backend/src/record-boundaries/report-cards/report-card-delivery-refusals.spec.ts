@@ -11,6 +11,7 @@ import {
   actor,
   auditRow,
   deliveryStore,
+  issueRow,
   linkRow,
   observation,
   policyInput,
@@ -118,6 +119,25 @@ describe('FR-041 and FR-042 invalid input is refused before a write', () => {
       writeDeliveryObservation(s.db, actor, observation, NOW),
     ).rejects.toThrow('Not found');
     expect(s.deliveries).toHaveLength(0);
+  });
+});
+
+describe('FR-042 only the current published issue takes an observation', () => {
+  it.each([
+    ['a withdrawn issue', [{ ...issueRow, publication_state: 'WITHDRAWN' }]],
+    [
+      'an issue replaced by a newer one',
+      [issueRow, { ...issueRow, id: 'newer', supersedes_id: issueRow.id }],
+    ],
+  ])('%s is refused and nothing is written', async (_label, issues) => {
+    const s = deliveryStore({ issues });
+    await expect(
+      writeDeliveryObservation(s.db, actor, observation, NOW),
+    ).rejects.toMatchObject({
+      response: { code: 'REPORT_CARD.DELIVERY.ISSUE_NOT_CURRENT' },
+    });
+    expect(s.deliveries).toHaveLength(0);
+    expect(s.audits).toHaveLength(0);
   });
 });
 

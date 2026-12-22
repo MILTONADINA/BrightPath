@@ -621,6 +621,21 @@ describe('TeacherService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].name).toBe('Alice Johnson');
       expect(result[0].admission_number).toBe('ADM001');
+      // The roster query keeps its soft-delete and enrolled-status filters and
+      // both scope predicates (INV-TENANCY-001). The refusal test for missing ids
+      // replaced the only other assertion of this filter.
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: {
+            deleted_at: null,
+            class_section_id: 'class-1',
+            tenant_id: 'tenant-1',
+            status: { in: ['active', 'enrolled'] },
+          },
+        }),
+      );
     });
 
     it('should handle missing profile gracefully', async () => {

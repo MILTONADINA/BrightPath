@@ -29,3 +29,16 @@ Last lines:
 
 Not proven here: multi-session PostgreSQL concurrency, the Prisma adapter against a
 server, any HTTP route, hosted state.
+
+## Round 3: the lifecycle connected (PARTIAL)
+
+Full record: `docs/evidence/module-build-alumni-outcomes-r3-report.json`.
+
+The metric, geography and journey readers return only the version in force, the
+module registers the evidence service with bindings that refuse every step, and
+`requestDigest` includes dates.
+
+OUT-OF-LANE: `backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts`
+(4 tests red) and `backend/src/alumni/alumni-stats.service.spec.ts` (1 test red)
+still build the readers the old way. Both are cited as requirement proofs in
+`features/anchors/BPB-ALUMNI-OUTCOMES-INTERNATIONAL.json`.

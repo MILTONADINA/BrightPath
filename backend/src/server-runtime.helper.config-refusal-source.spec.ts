@@ -74,9 +74,8 @@ it('leaves no product consumer of the built-in portal address', () => {
     .filter((path) =>
       readFileSync(path, 'utf8').includes('DEFAULT_PORTAL_BASE'),
     )
-    .map((path) => relative(__dirname, path));
-  // The declaration itself is outside this change; nothing may import it.
-  expect(consumers).toEqual([
-    'communication/email/system-email/resolvers/signup-resume-link.template.ts',
-  ]);
+    .map((path) => relative(__dirname, path))
+    // The unused declaration is outside this change; it may be deleted.
+    .filter((path) => !path.endsWith('signup-resume-link.template.ts'));
+  expect(consumers).toEqual([]);
 });

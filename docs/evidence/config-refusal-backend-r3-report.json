@@ -1,7 +1,7 @@
 {
  "verdict": "PARTIAL",
  "why_partial": [
-  "AC2: with GEMINI_API_KEY present and the provider call failing, insights.service.ts still returns rule-based data as insights; an existing test asserts it and the response has no source field",
+  "AC2: with GEMINI_API_KEY present and the provider call failing, insights.service.ts still returns rule-based data as insights. It conflicts with AC3 through the existing test 'should return fallback insights when callGemini throws and no cache'. In-lane option to approve: refuse with a stable code when there is no cached AI answer.",
   "AC4: three compiled-in portal addresses remain outside the lane",
   "OUT-OF-LANE environment files below do not yet provide the newly mandatory settings"
  ],
@@ -95,7 +95,7 @@
    "criterion": "AC2",
    "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
    "test": "insights.service.config-refusal.spec.ts :: refuses absent Gemini configuration",
-   "red": "'refuses absent Gemini configuration undefined before cache, rate limit or fallback' (4 failed, 4 total)",
+   "red": "refuses absent Gemini configuration undefined: 'Received promise resolved instead of rejected' (4 failed, 4 total)",
    "green": "Tests: 4 passed, 4 total",
    "code": "backend/src/analytics/insights.service.ts"
   },
@@ -103,17 +103,17 @@
    "criterion": "AC3",
    "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
    "test": "payment-provider-query-http.helper.config-refusal.spec.ts :: reads the %s merchant environment of a stored tenant gateway",
-   "red": "'reads the sandbox merchant environment of a stored tenant gateway' failed on the unfinished round's code",
-   "green": "final run of changed specs: 1583 of 1584 passed, the one red inherited",
+   "red": "with 'merchant_environment' removed from declaredEnvironment: 'reads the sandbox merchant environment of a stored tenant gateway' and the two merchant disagreement rows fail, 'Expected substring: \"PROVIDER_NOT_CONFIGURED: environment\" Received message: \"network must not run\"' (4 failed, 8 passed)",
+   "green": "Tests: 12 passed, 12 total (restored, sha256 equal); changed specs 1583 of 1584 passed, the one red inherited",
    "code": "backend/src/finance/payment-provider-query-http.helper.ts"
   },
   {
    "criterion": "AC4",
    "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-   "test": "server-runtime.helper.config-refusal-source.spec.ts :: keeps no built-in stand-in for a deployment setting",
-   "red": "'keeps no built-in stand-in for a deployment setting' - Expected - 1 (1 failed, 1 passed)",
+   "test": "server-runtime.helper.config-refusal-source.spec.ts (both tests)",
+   "red": "with signup-intents.service.ts at e934550aec both tests fail: 'auth/signup-intents.service.ts: DEFAULT_PORTAL_BASE_URL' and 'auth/signup-intents.service.ts'",
    "green": "Tests: 2 passed, 2 total",
-   "code": "backend/src/finance/finance-reminder-delivery.helper.ts (mutated file)"
+   "code": "backend/src/auth/signup-intents.service.ts (mutated file)"
   },
   {
    "criterion": "AC5",
@@ -124,9 +124,9 @@
    "code": "sms-sender-dispatch.helper.ts, email-sender.service.ts"
   }
  ],
- "mutation_proofs": "14 source files reverted to e934550aec one at a time, each red then green after exact restore (sha256 equal)",
+ "mutation_proofs": "14 source files reverted to e934550aec one at a time (rows in mutation_rows), plus the AC2, AC3 and AC4 reruns quoted in spec_map; each restored byte for byte",
  "checks": {
-  "tsc": "npx tsc --noEmit --incremental false -> exit 0",
+  "tsc": "first run without the heap option: exit 134 (out of memory); with NODE_OPTIONS=--max-old-space-size=16384: exit 0",
   "eslint": "eslint on changed backend files --max-warnings=0 -> exit 0",
   "traceability": "557 clauses, 0 UNENFORCED, PASS",
   "env_census": "PASS: production env census (8019 source files, 205 names)",
@@ -143,15 +143,18 @@
    "app-version": "121/121 -> 114/114",
    "financial": "1142/1184 -> 1143/1185",
    "communication": "7293/7466 -> 7309/7482",
-   "auth": "9137/9690 -> 9144/9703 before the passkey spec fix, which restored 6 statements (helper 100%); auth module not rerun whole after it",
+   "auth": "9137/9690 (94.29%) -> 9150/9703 (94.30%), measured after the passkey spec fix",
    "finance": "14723/15021 -> 14745/15043"
-  }
+  },
+  "surface_inputs": "git diff --stat a8ab815ae7 HEAD -- packages backend/openapi.json printed nothing"
  },
  "inherited_reds": [
-  "SEC-046 statement test (ledger-settled-invoice): Expected 200 Received 500, same on a8ab815ae7",
-  "BP-GRANT-REBIND-RATCHET lists finance/finance-students.controller.ts, same on a8ab815ae7",
-  "production-mode-admission-census (2 tests) and v1-effect-fence G2-6 (1 test), same test names fail on a8ab815ae7",
-  "surface-repo-conformance dart digest drift: packages/ and openapi.json unchanged from a8ab815ae7 (not run on base)",
+  "SEC-046 statement test (ledger-settled-invoice): Expected 200 Received 500, on the branch and on a8ab815ae7",
+  "BP-GRANT-REBIND-RATCHET lists finance/finance-students.controller.ts, on the branch and on a8ab815ae7",
+  "production-mode-admission-census: 'Expected - 0 Received + 6' and 'Expected - 1 Received + 18' (POST /api/v1/assets/stores/lots/quarantine-expired), identical on both",
+  "v1-effect-fence G2-6: 'Expected length: 1 Received length: 0', identical on both",
+  "mobile-money-settlement.queries.spec.ts: 'Jest worker ran out of memory and crashed' in the finance coverage run on both; alone with an 8 GB heap it passes 45/45 on both, so finance coverage excludes it on both sides",
+  "surface-repo-conformance dart digest drift: its inputs have an empty diff against a8ab815ae7 (the test was not run on the base extract)",
   "finance-settlement-custody-holder postgres integration needs SEC119_POSTGRES_URL (no Docker in this job)"
  ],
  "not_run": [
@@ -164,7 +167,11 @@
   "preview/Vercel runtimes no longer simulate email or SMS",
   "tenant gateway environment declarations that disagree now refuse; stored merchant_environment is now read",
   "MTN environment accepts only sandbox or production (UNCONFIRMED: the edge initiator sends any non-empty value)",
-  "rewritten old-fallback assertions: unknown/default result -> refusal in payment-cleanup, app-version (controller, integration), supabase-internal-url and auth.module specs"
+  "rewritten old-fallback assertions: unknown/default result -> refusal in payment-cleanup, app-version (controller, integration), supabase-internal-url and auth.module specs",
+  "auth.module builds SUPABASE_CLIENT through SupabaseService, so createClient now receives auth options (autoRefreshToken and persistSession false) with present configuration",
+  "UNCONFIRMED: the X-Target-Environment value 'production' sent for a production tenant MTN gateway",
+  "the three system-email resolver providers refuse after reading the intent row (read as: before provider I/O, as for M-Pesa status)",
+  "some fixtures set TRUST_PROXY_HOPS to 0 where the removed default was 1"
  ],
  "siblings_outside_lane": [
   "backend/src/onboarding/onboarding.service.ts:103 built-in portal address",
@@ -208,6 +215,187 @@
    "tool_cause": "backend/src/release-artifact/FR-003.release-module-graph.repo-contract.test.ts: a rejected provider factory is masked by later lazy loads calling process.exit",
    "class_check": "not added; the exact change would be to resolve the factory failure first in that test",
    "proof": "suite passes 2/2 with the setting, passes on base"
+  }
+ ],
+ "mutation_rows": [
+  {
+   "file": "analytics/insights.service",
+   "red_exit": 1,
+   "red": [
+    "\u25cf refuses absent Gemini configuration undefined before cache, rate limit or fallback",
+    "",
+    "Tests:       4 failed, 4 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       4 passed, 4 total",
+   "restored": true
+  },
+  {
+   "file": "finance/payment-provider-query-http.helper",
+   "red_exit": 1,
+   "red": [
+    "\u25cf refuses incomplete provider configuration without network I/O",
+    "Expected substring: \"PROVIDER_NOT_CONFIGURED: environment\"",
+    "Tests:       11 failed, 1 passed, 12 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       12 passed, 12 total",
+   "restored": true
+  },
+  {
+   "file": "finance/finance-reminder-delivery.helper",
+   "red_exit": 1,
+   "red": [
+    "\u25cf refuses missing sender undefined before reservation or provider handoff",
+    "- Expected  - 2",
+    "Tests:       5 failed, 5 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       5 passed, 5 total",
+   "restored": true
+  },
+  {
+   "file": "financial/financial-mpesa-status.service",
+   "red_exit": 1,
+   "red": [
+    "\u25cf refuses absent, empty and whitespace MPESA_CONSUMER_KEY before provider I/O",
+    "Expected number of calls: 0",
+    "Tests:       5 failed, 5 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       5 passed, 5 total",
+   "restored": true
+  },
+  {
+   "file": "auth/auth.module",
+   "red_exit": 1,
+   "red": [
+    "\u25cf refuses SUPABASE_URL before SDK construction without public aliases",
+    "Expected substring: \"SUPABASE_NOT_CONFIGURED: SUPABASE_URL\"",
+    "Tests:       4 failed, 4 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       4 passed, 4 total",
+   "restored": true
+  },
+  {
+   "file": "auth/provider-internal-transport.helper",
+   "red_exit": 1,
+   "red": [
+    "\u25cf requires explicit SUPABASE_INTERNAL_URL even when public aliases exist",
+    "Expected substring: \"SUPABASE_NOT_CONFIGURED: SUPABASE_INTERNAL_URL\"",
+    "Tests:       2 failed, 1 passed, 3 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       3 passed, 3 total",
+   "restored": true
+  },
+  {
+   "file": "auth/signup-intents.service",
+   "red_exit": 1,
+   "red": [
+    "\u25cf refuses absent FRONTEND_URL undefined before account lookup, stamp or mail",
+    "",
+    "Tests:       3 failed, 3 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       3 passed, 3 total",
+   "restored": true
+  },
+  {
+   "file": "auth/passkey-config.helper",
+   "red_exit": 1,
+   "red": [
+    "\u25cf refuses absent, empty and whitespace WEBAUTHN_RP_ID rather than deriving identity",
+    "Expected substring: \"Passkey authentication is not configured safely\"",
+    "Tests:       4 failed, 1 passed, 5 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       5 passed, 5 total",
+   "restored": true
+  },
+  {
+   "file": "communication/email/system-email/resolvers/signup-resume-link.provider",
+   "red_exit": 1,
+   "red": [
+    "\u25cf refuses absent FRONTEND_URL undefined without an implicit portal",
+    "Expected substring: \"FRONTEND_NOT_CONFIGURED\"",
+    "Tests:       3 failed, 3 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       3 passed, 3 total",
+   "restored": true
+  },
+  {
+   "file": "communication/email/system-email/resolvers/onboarding-verification-code.provider",
+   "red_exit": 1,
+   "red": [
+    "\u25cf refuses absent FRONTEND_URL undefined without an implicit portal",
+    "Expected substring: \"FRONTEND_NOT_CONFIGURED\"",
+    "Tests:       3 failed, 3 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       3 passed, 3 total",
+   "restored": true
+  },
+  {
+   "file": "communication/email/system-email/resolvers/signup-verification-code.provider",
+   "red_exit": 1,
+   "red": [
+    "\u25cf refuses absent FRONTEND_URL undefined without an implicit portal",
+    "Expected substring: \"FRONTEND_NOT_CONFIGURED\"",
+    "Tests:       3 failed, 3 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       3 passed, 3 total",
+   "restored": true
+  },
+  {
+   "file": "communication/sms/sms-provider-adapter",
+   "red_exit": 1,
+   "red": [
+    "\u25cf leaves the sender unavailable with absent, empty or whitespace AFRICASTALKING_API_KEY",
+    "Received: {\"SMS\": {\"send\": [Function mockConstructor]}}",
+    "Tests:       2 failed, 1 passed, 3 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       3 passed, 3 total",
+   "restored": true
+  },
+  {
+   "file": "communication/sms/sms-sender-dispatch.helper",
+   "red_exit": 1,
+   "red": [
+    "\u25cf F-034 explicit SMS sender before provider effects \u203a never simulates delivery in a Vercel runtime without a provider account",
+    "- Expected  - 2",
+    "Tests:       2 failed, 6 passed, 8 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       8 passed, 8 total",
+   "restored": true
+  },
+  {
+   "file": "communication/email/email-sender.service",
+   "red_exit": 1,
+   "red": [
+    "\u25cf F-013 sender identity is explicit before email effects \u203a never simulates an unscoped send in a Vercel runtime",
+    "- Expected  - 2",
+    "Tests:       2 failed, 6 passed, 8 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       8 passed, 8 total",
+   "restored": true
+  },
+  {
+   "file": "AC4 source scan",
+   "red_exit": 1,
+   "red": [
+    "\u25cf keeps no built-in stand-in for a deployment setting",
+    "- Expected  - 1",
+    "Tests:       1 failed, 1 passed, 2 total"
+   ],
+   "green_exit": 0,
+   "green": "Tests:       2 passed, 2 total"
   }
  ]
 }

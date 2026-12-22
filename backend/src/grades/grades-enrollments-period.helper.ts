@@ -71,7 +71,7 @@ export async function termBinding(
   termId: string | undefined,
 ): Promise<{
   semester_id: string | null;
-  academic_period_version_id?: string;
+  academic_period_version_id?: string | null;
 }> {
   if (!termId) return { semester_id: null };
   const semester = await prisma.semesters.findFirst({
@@ -83,16 +83,27 @@ export async function termBinding(
   if (!versionId) return { semester_id: null };
   // The one-active-row-per-course index does not tell period versions apart,
   // and an existing row is never moved to another version.
+  const unfiled = {
+    tenant_id: tenantId,
+    student_id: studentId,
+    course_id: courseId,
+    semester_id: null,
+  };
   const active = await prisma.student_course_enrollments.findFirst({
-    where: {
-      tenant_id: tenantId,
-      student_id: studentId,
-      course_id: courseId,
-      semester_id: null,
-      status: { in: ENROLLED_STATUSES },
-    },
+    where: { ...unfiled, status: { in: ENROLLED_STATUSES } },
     select: { academic_period_version_id: true },
   });
+  // An enrolment that already exists without a binding stays the answer, as
+  // before: filing it under a period would be a reconciliation decision.
+  const existingUnbound = active
+    ? !active.academic_period_version_id
+    : await prisma.student_course_enrollments.findFirst({
+        where: { ...unfiled, academic_period_version_id: null },
+        select: { id: true },
+      });
+  if (existingUnbound) {
+    return { semester_id: null, academic_period_version_id: null };
+  }
   if (active && active.academic_period_version_id !== versionId) {
     throw new ConflictException({
       code: 'ENROLMENT_ALREADY_ACTIVE',

@@ -1,6 +1,10 @@
 import { ExecutionContext, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import {
+  projectResponse,
+  RESPONSE_DTO_KEY,
+} from '../common/validation/response-projection';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import { SubjectCatalogueController } from './subject-catalogue.controller';
@@ -104,6 +108,31 @@ describe('STRUCT-SUBJ-004 routes', () => {
     await expect(
       parse(DraftSubjectCatalogueDto, { ...body, ...over }),
     ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it.each([
+    ['draft', ['tenant_id', 'intent_id']],
+    ['publish', ['tenant_id', 'published_by']],
+    ['list', ['tenant_id', 'intent_id']],
+  ] as const)('returns only declared fields from %s', (route, hidden) => {
+    const dto = Reflect.getMetadata(
+      RESPONSE_DTO_KEY,
+      SubjectCatalogueController.prototype[route],
+    ) as new () => object;
+    const record = {
+      id: 'x',
+      subject_code: 'MATH',
+      tenant_id: 't',
+      intent_id: 'k',
+      published_by: 'p',
+    };
+    const value = route === 'list' ? { data: [record], meta: {} } : record;
+    const wire = projectResponse(dto, value) as Record<string, unknown>;
+    const row = (
+      route === 'list' ? (wire.data as object[])[0] : wire
+    ) as object;
+    expect(row).toMatchObject({ id: 'x', subject_code: 'MATH' });
+    for (const field of hidden) expect(row).not.toHaveProperty(field);
   });
 
   it('caps a page at 100', async () => {

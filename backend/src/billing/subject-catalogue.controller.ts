@@ -13,11 +13,9 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiHeader,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -38,6 +36,12 @@ import {
   SubjectCatalogueSchoolDto,
 } from './dto/subject-catalogue.dto';
 import { SubjectCatalogueService } from './subject-catalogue.service';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  SubjectCatalogueDraftResponseDto,
+  SubjectCataloguePageDto,
+  SubjectCatalogueVersionResponseDto,
+} from './dto/subject-catalogue-response.dto';
 
 type Request = RoleScopedRequest & {
   headers: Record<string, string | string[] | undefined>;
@@ -77,7 +81,7 @@ export class SubjectCatalogueController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Draft a core-subject designation' })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiCreatedResponse({ description: 'The draft' })
+  @ProjectedResponse(SubjectCatalogueDraftResponseDto, { created: true })
   @ApiForbiddenResponse({ description: 'Not scoped to this school' })
   @ApiNotFoundResponse({ description: 'SUBJECT_CATALOGUE_SCHOOL_NOT_FOUND' })
   @ApiConflictResponse({ description: 'SUBJECT_CATALOGUE_KEY_REUSED' })
@@ -97,7 +101,7 @@ export class SubjectCatalogueController {
   @ApiOperation({ summary: 'Publish a draft as the school-named approver' })
   @ApiParam({ name: 'draftId', format: 'uuid' })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiCreatedResponse({ description: 'The published version' })
+  @ProjectedResponse(SubjectCatalogueVersionResponseDto, { created: true })
   @ApiForbiddenResponse({
     description:
       'SUBJECT_CATALOGUE_SELF_PUBLISH_REFUSED or SUBJECT_CATALOGUE_APPROVER_REQUIRED',
@@ -119,7 +123,9 @@ export class SubjectCatalogueController {
   @Get('drafts')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DIRECTOR_OF_STUDIES)
   @ApiOperation({ summary: 'List a school drafts and their publications' })
-  @ApiOkResponse({ description: 'Keyset page, at most 100 rows' })
+  @ProjectedResponse(SubjectCataloguePageDto, {
+    description: 'Keyset page, at most 100 rows',
+  })
   @ApiForbiddenResponse({ description: 'Not scoped to this school' })
   list(@Req() req: Request, @Query() query: ListSubjectCatalogueDto) {
     assertSchool(req, query.organization_id);

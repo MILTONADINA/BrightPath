@@ -192,6 +192,7 @@ describe('STRUCT-TERM-001 the period version in force', () => {
       const { service, enrolments } = setup({ enrolments: [row(over)] });
       await enrol(service, CURRENT);
       expect(enrolments).toHaveLength(2);
+      expect(enrolments[1].academic_period_version_id).toBe(CURRENT);
     },
   );
 
@@ -240,24 +241,46 @@ describe('STRUCT-TERM-002 the binding is permanent', () => {
     expect(enrolments).toHaveLength(1);
   });
 
-  it.each([
-    ['another version', OLD],
-    ['no version', null],
-  ])(
-    'refuses while an active enrolment is bound to %s',
-    async (_label, bound) => {
-      const { service, enrolments, prisma } = setup({
-        enrolments: [row({ academic_period_version_id: bound })],
-      });
-      await expect(enrol(service, CURRENT)).rejects.toMatchObject({
-        status: 409,
-        response: { code: 'ENROLMENT_ALREADY_ACTIVE' },
-      });
-      expect(enrolments).toHaveLength(1);
-      expect(prisma.student_course_enrollments.create).not.toHaveBeenCalled();
-      expect(prisma.student_course_enrollments.update).not.toHaveBeenCalled();
-    },
-  );
+  it('refuses while an active enrolment is bound to another version', async () => {
+    const { service, enrolments, prisma } = setup({
+      enrolments: [row({ academic_period_version_id: OLD })],
+    });
+    await expect(enrol(service, CURRENT)).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'ENROLMENT_ALREADY_ACTIVE' },
+    });
+    expect(enrolments).toHaveLength(1);
+    expect(prisma.student_course_enrollments.create).not.toHaveBeenCalled();
+    expect(prisma.student_course_enrollments.update).not.toHaveBeenCalled();
+  });
+
+  it('keeps the existing unbound enrolment as the answer, writing no binding', async () => {
+    const { service, enrolments, prisma } = setup({
+      enrolments: [row({})],
+    });
+    expect((await enrol(service, CURRENT)).id).toBe('e-old');
+    expect(enrolments).toEqual([
+      expect.objectContaining({ academic_period_version_id: null }),
+    ]);
+    expect(prisma.student_course_enrollments.create).not.toHaveBeenCalled();
+    expect(prisma.student_course_enrollments.update).not.toHaveBeenCalled();
+  });
+
+  it('reactivates a withdrawn unbound enrolment as before, not a second row', async () => {
+    const withdrawn = row({ status: 'withdrawn' });
+    const { service, prisma } = setup({ enrolments: [withdrawn] });
+    prisma.student_course_enrollments.update.mockResolvedValue(
+      row({ status: 'enrolled' }),
+    );
+    await enrol(service, CURRENT);
+    expect(prisma.student_course_enrollments.create).not.toHaveBeenCalled();
+    expect(prisma.student_course_enrollments.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'e-old', tenant_id: T1 },
+        data: { status: 'enrolled', updated_at: expect.any(Date) as Date },
+      }),
+    );
+  });
 
   it('does not move a withdrawn row from its version to a new one', async () => {
     const { service, enrolments, prisma } = setup({

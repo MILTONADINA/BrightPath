@@ -1,0 +1,122 @@
+{
+ "verdict": "PARTIAL",
+ "first_line": "OUT-OF-LANE: backend/src/finance/subscription-mpesa-provider.helper.ts:164 and subscription-stripe-provider.helper.ts:33 take a number-typed amount; 2 of the 7 Semgrep findings (mpesa-sandbox-subscription.ts:117, stripe-sandbox-subscription.ts:183) cannot be cleared in lane without an allow comment or a respelling that only dodges the pattern",
+ "cto_decision_needed": "Pick one: (a) the two finance callees also accept exact text; (b) platform-payment-separation.spec.ts admits the reviewed stripe-currency-amount.helper (covers Stripe only; M-Pesa sends whole shillings and has no helper); (c) authorise a justified: comment at the two bounded sites, as subscription-mpesa-payment.service.ts:115 does",
+ "commits": [
+  "a591c238e8 code, tests, clause, migration, database proof",
+  "the commit that carries this report"
+ ],
+ "built": [
+  {
+   "point": "AC1 (5 of 7 findings)",
+   "tests": "backend/src/platform-payments/platform-payment-minor-units.spec.ts"
+  },
+  {
+   "point": "AC2",
+   "tests": "backend/src/platform-payments/platform-payment-minor-units.spec.ts (41 tests)"
+  },
+  {
+   "point": "AC3",
+   "tests": "docs/evidence/platform-payments-r8-database.mjs"
+  },
+  {
+   "point": "AC4",
+   "tests": "platform-payment-postgres.spec.ts; r8 database proof on the real PGlite driver error"
+  },
+  {
+   "point": "AC5",
+   "tests": "12 suites, 275 tests pass; R4, R6, R7, R8 PGlite proofs PASS on 740 migrations"
+  }
+ ],
+ "not_built": [
+  {
+   "point": "AC1, two outbound conversions",
+   "why": "see first_line; no in-repo converter is importable from this folder (the separation spec admits only ../finance/subscription-* and none of those exports one)"
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "AC1",
+   "clause": "INV-MONEY-002, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "semgrep scan of backend/src/platform-payments; bash scripts/semgrep-invariants-ratchet.sh",
+   "red": "before: 7 Code Findings",
+   "green": "NOT GREEN: scoped scan leaves mpesa-sandbox-subscription.ts:117 and stripe-sandbox-subscription.ts:183; ratchet: semgrep invariants: 4 findings / 4 fingerprints (baseline 0 / 0) FAIL",
+   "code": "platform-payment-helper.ts; stripe-platform-payment.adapter.ts"
+  },
+  {
+   "criterion": "AC2",
+   "clause": "INV-MONEY-271",
+   "test": "backend/src/platform-payments/platform-payment-minor-units.spec.ts :: card path, M-Pesa path, card callback age limit",
+   "red": "mutants: compare as text 2 failed, 39 passed; no safe-integer guard 4 failed; age 300001 ms 2 failed; M-Pesa wire +1 4 failed; card wire +1 5 failed",
+   "green": "41 passed on the untouched code (before the rewrite); 275 passed in the folder after",
+   "code": "platform-payment-helper.ts (isExactUnits, withinFiveMinutes)",
+   "note": "Only USD and KES exist, both two-decimal; the zero-decimal case tested is the whole-shilling Daraja wire integer. No M-Pesa query returns an amount, so the non-integer provider table is on the Stripe intent; the M-Pesa callback amount stays a hint handled by mpesa-platform-review.ts."
+  },
+  {
+   "criterion": "AC3",
+   "clause": "INV-TENANCY-030 and INV-MONEY-271",
+   "test": "docs/evidence/platform-payments-r8-database.mjs :: the two AC3 sections",
+   "red": "without the migration: FAIL R8 AC3 ... anon read platform_payment_callback_receipts | 1 !== 0, and the pg_policies list was []",
+   "green": "PASS R8 AC3 each table has service-role read and append policies and a restrictive client refusal; PASS R8 AC3 a client role reads and writes nothing even after a mistaken grant and permissive policy",
+   "code": "supabase/migrations/20261222223000_platform_payment_rls_policies.sql"
+  },
+  {
+   "criterion": "AC4",
+   "clause": "INV-MONEY-271",
+   "test": "platform-payment-postgres.spec.ts :: AC4 a pool that ...",
+   "red": "mutant 'faithful pool strips code': AC4 a pool that surfaces both fields, 1 failed",
+   "green": "in the folder run: 275 passed; PASS R8 AC4 the real driver error keeps the refusal; a pool that strips code or constraint does not",
+   "code": "platform-payment-pool.spec-helper.ts",
+   "note": "The integration job should run the same check against the real pool binding; none exists in the tree yet."
+  },
+  {
+   "criterion": "AC5",
+   "clause": "INV-MONEY-271",
+   "test": "jest src/platform-payments; R4, R6, R7 database scripts",
+   "red": "not applicable (regression criterion)",
+   "green": "Test Suites: 12 passed, 12 total; Tests: 275 passed, 275 total; PASS R4, R6, R7 database proofs",
+   "code": "unchanged"
+  }
+ ],
+ "checks": {
+  "coverage": "platform-payments statements 100% (692/692), functions 100% (121/121), lines 100% (640/640), branches 98.72% (541/548); base 100% statements (687/687), 98.71% branches",
+  "eslint": "backend src/platform-payments exit 0",
+  "tsc": "tsc -p src/platform-payments/tsconfig.check.json exit 0",
+  "spec_traceability": "557 clauses, 109 gates, exit PASS",
+  "tenancy": "PASS: 114 current / 114 recorded identities",
+  "jest_mount_scope": "PASS 7083 specs",
+  "migration_rls": "PASS: 740 migrations, 0 baselined violations",
+  "grant_before_rls": "PASS",
+  "migration_review": "RED (inherited, files unchanged this round): INDEX_MISSING platform_payment_quotes (tenant_id); RESTORE_PATH_MISSING in 20261222191000 and 20261222203000",
+  "g3_4": "RED (same without the new migration): census.tables 316 != 307 in preflight-g3-4.helper.mjs:357",
+  "semgrep_other": "inherited, files unchanged this round: 2 brightpath-portal-export-owner findings in the BackupRestore specs",
+  "security_inventories": "RED: egress and crypto stale (reported by rounds 6 and 7)",
+  "not_run": "real PostgreSQL regression (needs Docker); canonical backend run; verification-gatekeeper (no closure is claimed)"
+ },
+ "ports": [
+  "unchanged"
+ ],
+ "catalogue_entries_needed": [
+  "none added this round"
+ ],
+ "module_registration_needed": [
+  "unchanged"
+ ],
+ "migrations": [
+  "supabase/migrations/20261222223000_platform_payment_rls_policies.sql"
+ ],
+ "generators_to_rerun": [
+  "restore notes for the platform payment migrations",
+  "migration review declarations",
+  "security inventories (egress, crypto): node scripts/security-inventories.mjs --write",
+  "G3.4 census table pin"
+ ],
+ "follow_ups": [
+  "An additive index on platform_payment_quotes(tenant_id, ...) is needed for migration review; not added, a schema change outside AC3 needs the CTO",
+  "Real PostgreSQL regression for the new migration"
+ ],
+ "lessons": [
+  "brief assumed the Semgrep rule has an accepted conversion for a number-typed provider field; it has none besides justified: | left 2 sites red and reported | .claude/semgrep/brightpath-invariants.yml brightpath-no-ieee-money-conversion names no helper | give the rule one reviewed wire-integer helper with stay-quiet and flagged fixtures in scripts/check-semgrep-money-patterns.mjs (proposed, out of lane) | scoped scan still reports the 2 sites",
+  "database proof could not load the spec-helper (jest is not defined) | moved the faulty-pool double to a jest-free spec-helper | platform-payment.spec-helper.ts calls jest.fn at module level | none added | R8 AC4 PASS after the move"
+ ]
+}

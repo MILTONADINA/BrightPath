@@ -66,6 +66,7 @@ export class ConductWitnessStatementService {
       tenantId,
       principalId,
       conductCase.organizationId,
+      now,
     );
     const decision = decidePartitions(
       grants,

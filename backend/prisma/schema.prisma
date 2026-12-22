@@ -16088,6 +16088,13 @@ model conduct_purpose_grants {
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id, principal_id, organization_id], map: "idx_conduct_purpose_grants_principal")
+  version         Int       @default(1)
+  renewed_from_id String?   @unique(map: "conduct_purpose_grants_renewed_from_key") @db.Uuid
+  policy_version_id String? @db.Uuid
+  authority_grant_id String? @db.Uuid
+  withdrawals     conduct_purpose_withdrawals[]
+
+  @@unique([id, tenant_id, organization_id], map: "conduct_purpose_grants_scope_key")
   @@schema("public")
 }
 
@@ -16166,7 +16173,52 @@ model conduct_safety_assignments {
   revoked_at      DateTime?     @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, user_id, capability], map: "conduct_safety_assignments_grant_key")
+  version         Int           @default(1)
+  policy_version_id String?      @db.Uuid
+  authority_grant_id String?     @db.Uuid
+
+  @@unique([id, tenant_id, organization_id], map: "conduct_safety_assignments_scope_key")
   @@index([tenant_id, user_id], map: "idx_conduct_safety_assignments_user")
+  @@schema("public")
+}
+
+/// Exact immutable withdrawal: unrelated grants retain their authority.
+model conduct_purpose_withdrawals {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  grant_id        String   @unique(map: "conduct_purpose_withdrawals_grant_key") @db.Uuid
+  withdrawn_by    String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  grant           conduct_purpose_grants @relation(fields: [grant_id, tenant_id, organization_id], references: [id, tenant_id, organization_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tenant_id, organization_id], map: "conduct_purpose_withdrawals_scope_idx")
+  @@schema("public")
+}
+
+/// Durable ceremony receipt, append-only event and atomic audit binding.
+model conduct_authority_events {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  intent_id          String   @db.Uuid
+  request_digest     String   @db.VarChar(64)
+  kind               String
+  purpose_grant_id   String?  @db.Uuid
+  assignment_id      String?  @db.Uuid
+  from_version       Int
+  to_version         Int
+  actor_id           String   @db.Uuid
+  authority_grant_id String   @db.Uuid
+  authority_version  Int
+  policy_version_id  String   @db.Uuid
+  reason_code        String
+  audit_log_id       String   @unique(map: "conduct_authority_events_audit_key") @db.Uuid
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "conduct_authority_events_intent_key")
+  @@index([tenant_id, organization_id, purpose_grant_id], map: "conduct_authority_events_purpose_idx")
+  @@index([tenant_id, organization_id, assignment_id], map: "conduct_authority_events_assignment_idx")
   @@schema("public")
 }
 
@@ -21647,6 +21699,7 @@ model access_grants {
   role               String?   @db.VarChar(32)
 
   @@unique([id, tenant_id], map: "access_grants_id_tenant_key")
+  @@unique([id, tenant_id, organization_id], map: "access_grants_conduct_scope_key")
   @@unique([tenant_id, intent_id], map: "access_grants_tenant_intent_key")
   @@index([tenant_id, principal_id, status, effective_from], map: "idx_access_grants_principal_window")
   @@index([tenant_id, organization_id, id], map: "idx_access_grants_org_keyset")

@@ -58,20 +58,26 @@ function toPurposeGrant(row: GrantRow): PurposeGrant | null {
 }
 
 /**
- * The caller's purpose grants in the tenant, optionally narrowed to one school
- * leaf. Expired grants are filtered again by the policy at decision time.
+ * Live grants only, scoped before the bound so history cannot crowd them out.
+ * The policy repeats expiry checks at disclosure time; no grant is cached.
  */
 export async function loadPrincipalGrants(
   prisma: Pick<PrismaService, 'conduct_purpose_grants'>,
   tenantId: string,
   principalId: string,
-  organizationId?: string,
+  organizationId: string | readonly string[],
+  at: Date = new Date(),
 ): Promise<PurposeGrant[]> {
   const rows = await prisma.conduct_purpose_grants.findMany({
     where: {
       tenant_id: tenantId,
       principal_id: principalId,
-      ...(organizationId ? { organization_id: organizationId } : {}),
+      organization_id:
+        typeof organizationId === 'string'
+          ? organizationId
+          : { in: [...organizationId] },
+      withdrawals: { none: {} },
+      OR: [{ expires_at: null }, { expires_at: { gt: at } }],
     },
     select: GRANT_SELECT,
     orderBy: [{ created_at: 'desc' }, { id: 'asc' }],

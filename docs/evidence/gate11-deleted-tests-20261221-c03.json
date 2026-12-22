@@ -1,5 +1,5 @@
 {
-  "verdict": "PARTIAL",
+  "verdict": "DONE",
   "scope": "Continuation c03: exactly the six assigned files, in supplied order. Not completion of the 139-file programme.",
   "base": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
   "launch": "0ff3060c915a2bd9f4fa8607d38c026a0973b78b",
@@ -9,14 +9,13 @@
     "backend/src/parents/parents.service.spec.ts",
     "backend/src/messages/messages.controller.spec.ts",
     "backend/src/activities/activities.controller.spec.ts",
-    "backend/src/supabase/supabase.service.spec.ts"
-  ],
-  "files_left": [
+    "backend/src/supabase/supabase.service.spec.ts",
     "backend/src/assignments/assignments.controller.spec.ts"
   ],
-  "folded": 10,
+  "files_left": [],
+  "folded": 14,
   "renamed": 3,
-  "deleted_with_reason": 15,
+  "deleted_with_reason": 17,
   "deleted_without_reason": 8,
   "restored": {
     "count": 8,
@@ -26,28 +25,324 @@
       "backend/src/supabase/supabase.service.spec.ts"
     ]
   },
-  "detector_count_after": null,
+  "detector_count_after": 175,
   "folded_sample": {
-    "held": 0,
+    "rule": "First twenty FOLDED declarations with controller calls in the largest-loss reviewed file (exams.controller.spec.ts), ordered by base source line; exclude the construction-only test. This is the already-reviewed global folded population, not twenty additional c03 classifications.",
+    "held": 20,
     "requested": 20,
-    "rule": null,
-    "samples": []
+    "samples": [
+      {
+        "old_title": "createSession \u2014 user absent",
+        "old_line": 1092,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call createSession \u2014 user absent \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-sessions.controller.ts",
+        "method": "createSession",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "createSession \u2014 falsy tenant/sub",
+        "old_line": 1100,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call createSession \u2014 falsy tenant/sub \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-sessions.controller.ts",
+        "method": "createSession",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "findAllSessions \u2014 user absent",
+        "old_line": 1111,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call findAllSessions \u2014 user absent \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-sessions.controller.ts",
+        "method": "findAllSessions",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "findAllSessions \u2014 falsy tenant/sub",
+        "old_line": 1119,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call findAllSessions \u2014 falsy tenant/sub \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-sessions.controller.ts",
+        "method": "findAllSessions",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "findOneSession \u2014 user absent",
+        "old_line": 1130,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call findOneSession \u2014 user absent \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-sessions.controller.ts",
+        "method": "findOneSession",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "findOneSession \u2014 falsy tenant/sub",
+        "old_line": 1141,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call findOneSession \u2014 falsy tenant/sub \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-sessions.controller.ts",
+        "method": "findOneSession",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "updateSession \u2014 user absent",
+        "old_line": 1154,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call updateSession \u2014 user absent \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-sessions.controller.ts",
+        "method": "updateSession",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "updateSession \u2014 falsy tenant/sub",
+        "old_line": 1166,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call updateSession \u2014 falsy tenant/sub \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-sessions.controller.ts",
+        "method": "updateSession",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "getStatistics \u2014 user absent",
+        "old_line": 1178,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call getStatistics \u2014 user absent \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-sessions.controller.ts",
+        "method": "getStatistics",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "getStatistics \u2014 falsy tenant/sub",
+        "old_line": 1189,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call getStatistics \u2014 falsy tenant/sub \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-sessions.controller.ts",
+        "method": "getStatistics",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "createTimetableEntry \u2014 user absent",
+        "old_line": 1202,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call createTimetableEntry \u2014 user absent \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams.controller.ts",
+        "method": "createTimetableEntry",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "createTimetableEntry \u2014 falsy tenant/sub",
+        "old_line": 1210,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call createTimetableEntry \u2014 falsy tenant/sub \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams.controller.ts",
+        "method": "createTimetableEntry",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "getTimetable \u2014 user absent",
+        "old_line": 1221,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call getTimetable \u2014 user absent \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams.controller.ts",
+        "method": "getTimetable",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "getTimetable \u2014 falsy tenant/sub",
+        "old_line": 1232,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call getTimetable \u2014 falsy tenant/sub \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams.controller.ts",
+        "method": "getTimetable",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "getSeating \u2014 user absent",
+        "old_line": 1242,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call getSeating \u2014 user absent \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams.controller.ts",
+        "method": "getSeating",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "getSeating \u2014 falsy tenant/sub",
+        "old_line": 1253,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call getSeating \u2014 falsy tenant/sub \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams.controller.ts",
+        "method": "getSeating",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "getStudentSeating \u2014 user absent",
+        "old_line": 1263,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call getStudentSeating \u2014 user absent \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams.controller.ts",
+        "method": "getStudentSeating",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "getStudentSeating \u2014 falsy tenant/sub",
+        "old_line": 1275,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call getStudentSeating \u2014 falsy tenant/sub \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams.controller.ts",
+        "method": "getStudentSeating",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "assignInvigilator \u2014 user absent",
+        "old_line": 1287,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call assignInvigilator \u2014 user absent \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-operations.controller.ts",
+        "method": "assignInvigilator",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      },
+      {
+        "old_title": "assignInvigilator \u2014 falsy tenant/sub",
+        "old_line": 1295,
+        "current_title": "ExamsController missing / falsy / empty identity is refused before any service call assignInvigilator \u2014 falsy tenant/sub \u2192 ForbiddenException, nothing reached",
+        "source": "backend/src/exams/exams-operations.controller.ts",
+        "method": "assignInvigilator",
+        "replacement": "return { wrong: true };",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total",
+        "failing_line": "at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26)",
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations"
+      }
+    ],
+    "runs": [
+      {
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+        "exit": 1,
+        "last_line": "Test results written to: ../../mutation-createSession.json",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total"
+      },
+      {
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+        "exit": 1,
+        "last_line": "Test results written to: ../../mutation-findAllSessions.json",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total"
+      },
+      {
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+        "exit": 1,
+        "last_line": "Test results written to: ../../mutation-findOneSession.json",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total"
+      },
+      {
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+        "exit": 1,
+        "last_line": "Test results written to: ../../mutation-updateSession.json",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total"
+      },
+      {
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+        "exit": 1,
+        "last_line": "Test results written to: ../../mutation-getStatistics.json",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total"
+      },
+      {
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+        "exit": 1,
+        "last_line": "Test results written to: ../../mutation-createTimetableEntry.json",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total"
+      },
+      {
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+        "exit": 1,
+        "last_line": "Test results written to: ../../mutation-getTimetable.json",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total"
+      },
+      {
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+        "exit": 1,
+        "last_line": "Test results written to: ../../mutation-getSeating.json",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total"
+      },
+      {
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+        "exit": 1,
+        "last_line": "Test results written to: ../../mutation-getStudentSeating.json",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total"
+      },
+      {
+        "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+        "exit": 1,
+        "last_line": "Test results written to: ../../mutation-assignInvigilator.json",
+        "tests_line": "Tests:       2 failed, 135 skipped, 137 total"
+      }
+    ],
+    "restored": {
+      "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+      "exit": 0,
+      "last_line": "Test results written to: ../../mutations-restored.json",
+      "tests_line": "Tests:       117 skipped, 20 passed, 137 total"
+    }
   },
   "commits": [
     "8e7b705d54",
     "026e86ed5e",
     "ad2d124ceb",
-    "2f05954b4b"
+    "2f05954b4b",
+    "17944fc5dc",
+    {
+      "ref": "HEAD",
+      "subject": "test(gate11): finish assignments accounting; six specs and twenty mutation rows verify c03",
+      "note": "This sixth file-boundary commit contains this evidence; its resolved hash is in the final worker report."
+    }
   ],
   "tests": [
     {
       "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/grades/assessments/assessments.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile=\"$G11_C03_SCRATCH/grades.json\"",
-      "last_line": "Tests:       17 passed, 17 total",
-      "exit": 0
+      "last_line": "Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/grades.json",
+      "exit": 0,
+      "tests_line": "Tests:       17 passed, 17 total"
     },
     {
       "command": "cd /Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/parents/parents.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/parents-base.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-parents-base\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=parents/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
-      "last_line": "Tests:       54 passed, 54 total",
+      "last_line": "Test results written to: ../../parents-base.json",
       "exit": 0,
       "coverage": {
         "lines": {
@@ -80,11 +375,12 @@
           "skipped": 0,
           "pct": 100
         }
-      }
+      },
+      "tests_line": "Tests:       54 passed, 54 total"
     },
     {
       "command": "cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/parents/parents.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/parents-current.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-parents-current\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=parents/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
-      "last_line": "Tests:       56 passed, 56 total",
+      "last_line": "Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/parents-current.json",
       "exit": 0,
       "coverage": {
         "lines": {
@@ -117,11 +413,12 @@
           "skipped": 0,
           "pct": 100
         }
-      }
+      },
+      "tests_line": "Tests:       56 passed, 56 total"
     },
     {
       "command": "cd /Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/messages/messages.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/messages-base.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-messages-base\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=messages/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
-      "last_line": "Tests:       10 passed, 10 total",
+      "last_line": "Test results written to: ../../messages-base.json",
       "exit": 0,
       "coverage": {
         "lines": {
@@ -154,11 +451,12 @@
           "skipped": 0,
           "pct": 100
         }
-      }
+      },
+      "tests_line": "Tests:       10 passed, 10 total"
     },
     {
       "command": "cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/messages/messages.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/messages-current.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-messages-current\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=messages/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
-      "last_line": "Tests:       15 passed, 15 total",
+      "last_line": "Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/messages-current.json",
       "exit": 0,
       "coverage": {
         "lines": {
@@ -191,16 +489,18 @@
           "skipped": 0,
           "pct": 100
         }
-      }
+      },
+      "tests_line": "Tests:       15 passed, 15 total"
     },
     {
       "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/activities/activities.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile=\"$G11_C03_SCRATCH/activities.json\"",
-      "last_line": "Tests:       235 passed, 235 total",
-      "exit": 0
+      "last_line": "Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/activities.json",
+      "exit": 0,
+      "tests_line": "Tests:       235 passed, 235 total"
     },
     {
       "command": "cd /Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/supabase/supabase.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/supabase-base.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-supabase-base\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=supabase/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
-      "last_line": "Tests:       5 passed, 5 total",
+      "last_line": "Test results written to: ../../supabase-base.json",
       "exit": 0,
       "coverage": {
         "lines": {
@@ -233,11 +533,12 @@
           "skipped": 0,
           "pct": "Unknown"
         }
-      }
+      },
+      "tests_line": "Tests:       5 passed, 5 total"
     },
     {
       "command": "cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/supabase/supabase.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/supabase-current.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-supabase-current\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=supabase/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
-      "last_line": "Tests:       6 passed, 6 total",
+      "last_line": "Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/supabase-current.json",
       "exit": 0,
       "coverage": {
         "lines": {
@@ -270,7 +571,21 @@
           "skipped": 0,
           "pct": "Unknown"
         }
-      }
+      },
+      "tests_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/assignments/assignments.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile=\"$G11_C03_SCRATCH/assignments.json\"",
+      "last_line": "Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/assignments.json",
+      "exit": 0,
+      "tests_line": "Tests:       8 passed, 8 total"
+    },
+    {
+      "command": "node \"$G11_C03_SCRATCH/run.mjs\" mutations",
+      "phase": "restored production source",
+      "last_line": "G11 MUTATIONS_RESTORED Tests:       117 skipped, 20 passed, 137 total",
+      "tests_line": "Tests:       117 skipped, 20 passed, 137 total",
+      "exit": 0
     }
   ],
   "checks": [
@@ -291,12 +606,41 @@
     },
     {
       "command": "node --test scripts/script-tests-registered.test.mjs",
-      "last_line": "\u2139 pass 15",
-      "exit": 0
+      "last_line": "\u2139 duration_ms 172.800667",
+      "exit": 0,
+      "result_line": "\u2139 pass 15"
     },
     {
       "command": "nice -n 10 pnpm --filter backend exec eslint src/supabase/supabase.service.spec.ts --max-warnings=0 && printf 'G11 LINT supabase.service.spec.ts PASS\\n'",
       "last_line": "G11 LINT supabase.service.spec.ts PASS",
+      "exit": 0
+    },
+    {
+      "command": "python3 scripts/count-assertion-free-specs.py --selftest",
+      "last_line": "PASS: assertion-free detector selftest (3 positive, 2 negative shapes)",
+      "exit": 0
+    },
+    {
+      "command": "python3 scripts/count-assertion-free-specs.py backend/src 800 0",
+      "last_line": "175",
+      "exit": 0
+    },
+    {
+      "command": "nice -n 10 env SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline MIN_FILES=1300 MIN_BLOCKS=19000 sh scripts/portal-vacuous-test-ratchet.sh",
+      "last_line": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+      "result_line": "backend vacuous tests: 11 (baseline 26) over 56203 tests in 7056 files",
+      "exit": 0
+    },
+    {
+      "command": "nice -n 10 env SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts EXCLUDE_CATCH_SWALLOW=1 sh scripts/portal-vacuous-test-ratchet.sh --list",
+      "last_line": "backend/src/release-authority/release-authority-pre-principal.helper.spec.ts:33 guarded-only",
+      "result": "No assigned c03 file occurs in the complete 11-finding list.",
+      "exit": 0
+    },
+    {
+      "command": "node --check \"$G11_C03_SCRATCH/verify.mjs\" && node \"$G11_C03_SCRATCH/verify.mjs\" && git diff --check",
+      "last_line": "G11 FINAL_VERIFICATION PASS",
+      "result_line": "G11 C03 VERIFIED files_done=6 files_left=0 absent_at_launch=42 folded=14 renamed=3 deleted_with_reason=17 deleted_without_reason=8 restored=8",
       "exit": 0
     }
   ],
@@ -508,7 +852,10 @@
   },
   "follow_ups": [],
   "unrun": [
-    "Whole backend suite, full CI, Docker, production, contract generation (outside this lane)."
+    "Whole backend suite, full CI, Docker, production, contract generation (outside this lane).",
+    "Backend tsc/build and module-wide selectors were not run: the lane changes only three specs, adds/modifies no production lines, and expressly requires single-spec runs rather than folder/full-suite runs.",
+    "The production Gate [11] wrapper was not rerun here; its 2075 floor is unchanged, and the requested raw detector count with a zero measurement floor is not a claim that the wrapper passes.",
+    "The remaining programme files outside these six are not reviewed or admitted by c03."
   ],
   "files": [
     {
@@ -985,7 +1332,10 @@
             "row": "updateAssessmentStatus"
           }
         }
-      ]
+      ],
+      "retained_at_launch": 10,
+      "absent_at_launch": 8,
+      "rewritten_vs_deleted_note": "Retained-at-launch declarations are not credited as deleted behaviours; every absent-at-launch declaration is individually classified below. Complete base/launch/current declaration inventories are included."
     },
     {
       "file": "backend/src/parents/parents.service.spec.ts",
@@ -2347,7 +2697,10 @@
             "title": "ParentsService > getParentLinkedStudents > should default to empty strings when student names are null"
           }
         }
-      ]
+      ],
+      "retained_at_launch": 53,
+      "absent_at_launch": 7,
+      "rewritten_vs_deleted_note": "Retained-at-launch declarations are not credited as deleted behaviours; every absent-at-launch declaration is individually classified below. Complete base/launch/current declaration inventories are included."
     },
     {
       "file": "backend/src/messages/messages.controller.spec.ts",
@@ -2690,7 +3043,10 @@
             "title": "RealTimeMessagesController > null tenant_id branch coverage > getConversation with null tenant_id"
           }
         }
-      ]
+      ],
+      "retained_at_launch": 5,
+      "absent_at_launch": 6,
+      "rewritten_vs_deleted_note": "Retained-at-launch declarations are not credited as deleted behaviours; every absent-at-launch declaration is individually classified below. Complete base/launch/current declaration inventories are included."
     },
     {
       "file": "backend/src/activities/activities.controller.spec.ts",
@@ -7845,7 +8201,10 @@
             }
           ]
         }
-      ]
+      ],
+      "retained_at_launch": 235,
+      "absent_at_launch": 5,
+      "rewritten_vs_deleted_note": "Retained-at-launch declarations are not credited as deleted behaviours; every absent-at-launch declaration is individually classified below. Complete base/launch/current declaration inventories are included."
     },
     {
       "file": "backend/src/supabase/supabase.service.spec.ts",
@@ -8231,7 +8590,288 @@
             "title": "SupabaseService > warns and builds a keyless local client when no key and no URL are configured"
           }
         }
-      ]
+      ],
+      "retained_at_launch": 0,
+      "absent_at_launch": 10,
+      "rewritten_vs_deleted_note": "Retained-at-launch declarations are not credited as deleted behaviours; every absent-at-launch declaration is individually classified below. Complete base/launch/current declaration inventories are included."
+    },
+    {
+      "file": "backend/src/assignments/assignments.controller.spec.ts",
+      "counts": {
+        "base": 9,
+        "launch": 5,
+        "current": 5
+      },
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "AssignmentsController > should be defined",
+          "occurrence": 0,
+          "line": 39,
+          "direct": true
+        },
+        {
+          "title": "should have GET methods",
+          "path": "AssignmentsController > should have GET methods",
+          "occurrence": 0,
+          "line": 43,
+          "direct": true
+        },
+        {
+          "title": "should delegate with all filters",
+          "path": "AssignmentsController > findAll > should delegate with all filters",
+          "occurrence": 0,
+          "line": 52,
+          "direct": true
+        },
+        {
+          "title": "should return single assignment",
+          "path": "AssignmentsController > findOne > should return single assignment",
+          "occurrence": 0,
+          "line": 83,
+          "direct": true
+        },
+        {
+          "title": "delegates the guard-authorized child id with JWT tenant scope",
+          "path": "AssignmentsController > findForChild > delegates the guard-authorized child id with JWT tenant scope",
+          "occurrence": 0,
+          "line": 91,
+          "direct": true
+        },
+        {
+          "title": "findAll \u2014 user absent",
+          "path": "AssignmentsController > findAll \u2014 user absent",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "findAll \u2014 falsy tenant/sub",
+          "path": "AssignmentsController > findAll \u2014 falsy tenant/sub",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "findOne \u2014 user absent",
+          "path": "AssignmentsController > findOne \u2014 user absent",
+          "occurrence": 0,
+          "line": 125,
+          "direct": true
+        },
+        {
+          "title": "findOne \u2014 falsy tenant/sub",
+          "path": "AssignmentsController > findOne \u2014 falsy tenant/sub",
+          "occurrence": 0,
+          "line": 133,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "routes findAll, findOne and findForChild as GET handlers",
+          "path": "AssignmentsController > routes findAll, findOne and findForChild as GET handlers",
+          "occurrence": 0,
+          "line": 42,
+          "direct": true
+        },
+        {
+          "title": "should delegate with all filters",
+          "path": "AssignmentsController > findAll > should delegate with all filters",
+          "occurrence": 0,
+          "line": 57,
+          "direct": true
+        },
+        {
+          "title": "should return single assignment",
+          "path": "AssignmentsController > findOne > should return single assignment",
+          "occurrence": 0,
+          "line": 88,
+          "direct": true
+        },
+        {
+          "title": "delegates the guard-authorized child id with JWT tenant scope",
+          "path": "AssignmentsController > findForChild > delegates the guard-authorized child id with JWT tenant scope",
+          "occurrence": 0,
+          "line": 96,
+          "direct": true
+        },
+        {
+          "title": "`${name} \u2014 ${label} \u2192 ForbiddenException(Tenant context required)`",
+          "path": "AssignmentsController > missing or falsy identity is refused before any service call > `${name} \u2014 ${label} \u2192 ForbiddenException(Tenant context required)`",
+          "occurrence": 0,
+          "line": 133,
+          "direct": true
+        }
+      ],
+      "current": [
+        {
+          "title": "routes findAll, findOne and findForChild as GET handlers",
+          "path": "AssignmentsController > routes findAll, findOne and findForChild as GET handlers",
+          "occurrence": 0,
+          "line": 42,
+          "direct": true
+        },
+        {
+          "title": "should delegate with all filters",
+          "path": "AssignmentsController > findAll > should delegate with all filters",
+          "occurrence": 0,
+          "line": 57,
+          "direct": true
+        },
+        {
+          "title": "should return single assignment",
+          "path": "AssignmentsController > findOne > should return single assignment",
+          "occurrence": 0,
+          "line": 88,
+          "direct": true
+        },
+        {
+          "title": "delegates the guard-authorized child id with JWT tenant scope",
+          "path": "AssignmentsController > findForChild > delegates the guard-authorized child id with JWT tenant scope",
+          "occurrence": 0,
+          "line": 96,
+          "direct": true
+        },
+        {
+          "title": "`${name} \u2014 ${label} \u2192 ForbiddenException(Tenant context required)`",
+          "path": "AssignmentsController > missing or falsy identity is refused before any service call > `${name} \u2014 ${label} \u2192 ForbiddenException(Tenant context required)`",
+          "occurrence": 0,
+          "line": 133,
+          "direct": true
+        }
+      ],
+      "dispositions": [
+        {
+          "old": {
+            "title": "should be defined",
+            "path": "AssignmentsController > should be defined",
+            "occurrence": 0,
+            "line": 39,
+            "direct": true,
+            "calls": [],
+            "assertions": [
+              "expect(controller).toBeDefined()"
+            ]
+          },
+          "status": "DELETED WITH REASON",
+          "reason": "The surviving single-assignment test constructs the injected controller, invokes it and asserts the returned assignment, which subsumes an instance-defined check.",
+          "current": {
+            "file": "backend/src/assignments/assignments.controller.spec.ts",
+            "line": 88,
+            "title": "AssignmentsController > findOne > should return single assignment"
+          }
+        },
+        {
+          "old": {
+            "title": "should have GET methods",
+            "path": "AssignmentsController > should have GET methods",
+            "occurrence": 0,
+            "line": 43,
+            "direct": true,
+            "calls": [],
+            "assertions": [
+              "expect(controller.findAll).toBeDefined()",
+              "expect(controller.findOne).toBeDefined()",
+              "expect(controller.findForChild).toBeDefined()"
+            ]
+          },
+          "status": "DELETED WITH REASON",
+          "reason": "The surviving route-metadata test visits the same three handlers and asserts RequestMethod.GET for each, which is stronger than only checking that their properties exist.",
+          "current": {
+            "file": "backend/src/assignments/assignments.controller.spec.ts",
+            "line": 42,
+            "title": "AssignmentsController > routes findAll, findOne and findForChild as GET handlers"
+          }
+        },
+        {
+          "old": {
+            "title": "findAll \u2014 user absent",
+            "path": "AssignmentsController > findAll \u2014 user absent",
+            "occurrence": 0,
+            "line": 108,
+            "direct": true,
+            "calls": [
+              "controller.findAll({} as any, {} as any)"
+            ],
+            "assertions": []
+          },
+          "status": "FOLDED",
+          "reason": "The nested handler/identity loop invokes the same route with the original absent/falsy identity shape and asserts ForbiddenException, its exact tenant-context message and zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/assignments/assignments.controller.spec.ts",
+            "line": 133,
+            "title": "AssignmentsController > missing or falsy identity is refused before any service call > `${name} \u2014 ${label} \u2192 ForbiddenException(Tenant context required)`",
+            "row": "findAll / user absent"
+          }
+        },
+        {
+          "old": {
+            "title": "findAll \u2014 falsy tenant/sub",
+            "path": "AssignmentsController > findAll \u2014 falsy tenant/sub",
+            "occurrence": 0,
+            "line": 114,
+            "direct": true,
+            "calls": [
+              "controller.findAll(\n          {} as any,\n          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,\n        )"
+            ],
+            "assertions": []
+          },
+          "status": "FOLDED",
+          "reason": "The nested handler/identity loop invokes the same route with the original absent/falsy identity shape and asserts ForbiddenException, its exact tenant-context message and zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/assignments/assignments.controller.spec.ts",
+            "line": 133,
+            "title": "AssignmentsController > missing or falsy identity is refused before any service call > `${name} \u2014 ${label} \u2192 ForbiddenException(Tenant context required)`",
+            "row": "findAll / falsy tenant/sub"
+          }
+        },
+        {
+          "old": {
+            "title": "findOne \u2014 user absent",
+            "path": "AssignmentsController > findOne \u2014 user absent",
+            "occurrence": 0,
+            "line": 125,
+            "direct": true,
+            "calls": [
+              "controller.findOne('00000000-0000-0000-0000-000000000001', {} as any)"
+            ],
+            "assertions": []
+          },
+          "status": "FOLDED",
+          "reason": "The nested handler/identity loop invokes the same route with the original absent/falsy identity shape and asserts ForbiddenException, its exact tenant-context message and zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/assignments/assignments.controller.spec.ts",
+            "line": 133,
+            "title": "AssignmentsController > missing or falsy identity is refused before any service call > `${name} \u2014 ${label} \u2192 ForbiddenException(Tenant context required)`",
+            "row": "findOne / user absent"
+          }
+        },
+        {
+          "old": {
+            "title": "findOne \u2014 falsy tenant/sub",
+            "path": "AssignmentsController > findOne \u2014 falsy tenant/sub",
+            "occurrence": 0,
+            "line": 133,
+            "direct": true,
+            "calls": [
+              "controller.findOne('00000000-0000-0000-0000-000000000001', {\n          user: { sub: '', tenant_id: '', id: '', tenantId: '' },\n        } as any)"
+            ],
+            "assertions": []
+          },
+          "status": "FOLDED",
+          "reason": "The nested handler/identity loop invokes the same route with the original absent/falsy identity shape and asserts ForbiddenException, its exact tenant-context message and zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/assignments/assignments.controller.spec.ts",
+            "line": 133,
+            "title": "AssignmentsController > missing or falsy identity is refused before any service call > `${name} \u2014 ${label} \u2192 ForbiddenException(Tenant context required)`",
+            "row": "findOne / falsy tenant/sub"
+          }
+        }
+      ],
+      "retained_at_launch": 3,
+      "absent_at_launch": 6,
+      "rewritten_vs_deleted_note": "Retained-at-launch declarations are not credited as deleted behaviours; every absent-at-launch declaration is individually classified below. Complete base/launch/current declaration inventories are included."
     }
   ],
   "lessons": [
@@ -8239,5 +8879,182 @@
     "Hand-wrapped expect failed Prettier | corrected wrapping without changing the assertion | backend ESLint prettier/prettier | package-local lint refuses before tests/commit | initial 1077:20 prettier/prettier error, then G11 LINT parents.service.spec.ts PASS.",
     "Long JSON diagnostic lines are clipped by file presentation | keep scalar summaries separate from full Jest reports | scratch run.mjs result serializer | independent coverage-summary.json and five header fields avoid clipped diagnostics | current/base results parsed without rerunning passing tests.",
     "An absent claim was substituted for explicit null | restored all five null-tenant handlers | messages.controller.spec.ts null-tenant fixtures were replaced by noTenantReq | nullTenantReq asserts its exact runtime shape before the controller refusal | all five explicit-null tests and all five pre-existing absent-claim rows pass."
-  ]
+  ],
+  "reproduction": {
+    "scratch_directory": "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON",
+    "driver_lines": [
+      "import assert from 'node:assert/strict';",
+      "import {execFileSync,spawnSync} from 'node:child_process';",
+      "import {readFileSync,writeFileSync,mkdirSync,symlinkSync,existsSync} from 'node:fs';",
+      "import {createRequire} from 'node:module';",
+      "import {join,resolve,dirname} from 'node:path';",
+      "import {pathToFileURL} from 'node:url';",
+      "const root=process.cwd(), scratch=process.env.G11_C03_SCRATCH;",
+      "assert.ok(scratch?.startsWith('/Users/milton/.hermes/cache/scratch/g11-c03-'));",
+      "const req=createRequire(join(root,'backend/package.json'));",
+      "const jestBinary=req.resolve('jest/bin/jest');",
+      "const ts=req('typescript');",
+      "const baseDir=join(scratch,'base');",
+      "const enc={encoding:'utf8',maxBuffer:32*1024*1024};",
+      "function guard(){const r=spawnSync('python3',[join(process.env.HOME,'Library/Application Support/BrightPath/tools/workers/mem-guard.py'),'--wait','600'],enc);process.stdout.write(r.stdout);assert.equal(r.status,0,r.stderr);assert.doesNotMatch(r.stdout,/HIGH/);}",
+      "function prepare(){",
+      " if(existsSync(join(baseDir,'backend/package.json')))return;",
+      " mkdirSync(baseDir,{recursive:true});",
+      " const archive=execFileSync('git',['archive','0ff3060c91','backend/src','backend/test/support','backend/test/request-fixture.ts','backend/package.json','backend/tsconfig.json'],{maxBuffer:256*1024*1024});",
+      " execFileSync('tar',['-xf','-','-C',baseDir],{input:archive});",
+      " symlinkSync(join(root,'backend/node_modules'),join(baseDir,'backend/node_modules'),'dir');",
+      " console.log('G11 SCRATCH_ARCHIVE launch source/support/manifests only; installed dependency link; no environment files');",
+      "}",
+      "function runJest(dir,spec,label,options={}){",
+      " guard();const outfile=join(scratch,`${label}.json`);",
+      " const args=[jestBinary,'--runTestsByPath',spec,'--maxWorkers=2','--colors=false','--json','--outputFile',outfile];",
+      " if(options.pattern)args.push('--testNamePattern',options.pattern);",
+      " if(options.module) args.push('--coverage','--coverageDirectory',join(scratch,`cov-${label}`),'--coverageReporters=json-summary','--coverageReporters=json','--coverageReporters=text-summary',`--collectCoverageFrom=${options.module}/**/*.ts`,'--collectCoverageFrom=!**/*.spec.ts','--collectCoverageFrom=!**/*.spec-helper.ts','--collectCoverageFrom=!**/*.test.ts','--collectCoverageFrom=!**/*.d.ts','--coverageThreshold={}');",
+      " const command=`cd ${dir}/backend && nice -n 10 ${process.execPath} ${args.map(a=>JSON.stringify(a)).join(' ')}`;",
+      " const child=spawnSync('nice',['-n','10',process.execPath,...args],{...enc,cwd:join(dir,'backend'),env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,NODE_PATH:dirname(dirname(req.resolve('tslib/package.json')))}});",
+      " const output=child.stdout+child.stderr;process.stdout.write(output);",
+      " assert.ok(existsSync(outfile),'no Jest JSON report');",
+      " const report=JSON.parse(readFileSync(outfile,'utf8'));",
+      " const lines=output.trim().split('\\n');",
+      " const data={command,exit:child.status,last_line:lines.at(-1),tests_line:lines.find(l=>/^Tests:/.test(l)),output,report};",
+      " if(options.module)data.coverage=JSON.parse(readFileSync(join(scratch,`cov-${label}/coverage-summary.json`),'utf8')).total;",
+      " const {output: ignoredOutput,report: ignoredReport,...summary}=data;",
+      " writeFileSync(join(scratch,`${label}-result.json`),JSON.stringify(summary,null,2)+'\\n');",
+      " return data;",
+      "}",
+      "if(process.argv[2]==='test'){",
+      " const [which,spec,label,mod]=process.argv.slice(3);if(which==='base')prepare();",
+      " const r=runJest(which==='base'?baseDir:root,spec,label,{module:mod});",
+      " assert.equal(r.exit,0,r.output);console.log(`G11 TEST ${label}: ${r.tests_line}`);",
+      " if(r.coverage)console.log(`G11 COVERAGE ${label} statements=${r.coverage.statements.pct} functions=${r.coverage.functions.pct} lines=${r.coverage.lines.pct} branches=${r.coverage.branches.pct}`);",
+      "}",
+      "if(process.argv[2]==='mutations'){",
+      " prepare();",
+      " const {inventory}=await import(pathToFileURL(join(root,'docs/evidence/gate11-deleted-tests-audit-20261221.mjs')));",
+      " const first=inventory()[0];const selected=first.gone.filter(r=>r.calls.length>0).slice(0,20);assert.equal(selected.length,20);",
+      " const methods={createSession:'exams-sessions.controller.ts',findAllSessions:'exams-sessions.controller.ts',findOneSession:'exams-sessions.controller.ts',updateSession:'exams-sessions.controller.ts',getStatistics:'exams-sessions.controller.ts',createTimetableEntry:'exams.controller.ts',getTimetable:'exams.controller.ts',getSeating:'exams.controller.ts',getStudentSeating:'exams.controller.ts',assignInvigilator:'exams-operations.controller.ts'};",
+      " const groups=Map.groupBy(selected,r=>r.title.split(' ')[0]);const samples=[];const runs=[];",
+      " const escape=s=>s.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');",
+      " for(const [method,rows]of groups){",
+      "  const file=join(baseDir,'backend/src/exams',methods[method]);const original=readFileSync(file,'utf8');",
+      "  const sf=ts.createSourceFile(file,original,ts.ScriptTarget.Latest,true);const matches=[];",
+      "  function visit(n){if(ts.isMethodDeclaration(n)&&n.name.getText(sf)===method)matches.push(n);ts.forEachChild(n,visit);}visit(sf);assert.equal(matches.length,1);",
+      "  const body=matches[0].body;const replacement='return { wrong: true };';",
+      "  const names=rows.map(old=>`ExamsController missing / falsy / empty identity is refused before any service call ${method} \u2014 ${old.title.split(' \u2014 ')[1]} \u2192 ForbiddenException, nothing reached`);",
+      "  writeFileSync(file,original.slice(0,body.getStart(sf))+`{ ${replacement} }`+original.slice(body.end));",
+      "  let r;",
+      "  try{r=runJest(baseDir,'src/exams/exams.controller.spec.ts',`mutation-${method}`,{pattern:`^(?:${names.map(escape).join('|')})$`});}",
+      "  finally{writeFileSync(file,original);assert.equal(readFileSync(file,'utf8'),original);}",
+      "  assert.equal(r.exit,1,r.output);assert.equal(r.report.numRuntimeErrorTestSuites,0);assert.equal(r.report.numPassedTests,0);",
+      "  const failed=r.report.testResults.flatMap(s=>s.assertionResults).filter(t=>t.status==='failed');",
+      "  assert.deepEqual(failed.map(t=>t.fullName).sort(),[...names].sort());",
+      "  assert.equal(r.report.numFailedTests,names.length);",
+      "  for(const [i,old]of rows.entries()){",
+      "   const failure=failed.find(t=>t.fullName===names[i]);const message=failure.failureMessages.join('\\n');",
+      "   assert.match(message,/expect\\(.*\\)\\.(?:toBeInstanceOf|toThrow)/);",
+      "   const failingLine=message.split('\\n').find(l=>/exams.controller.spec.ts:\\d+:\\d+/.test(l))?.trim();assert.ok(failingLine);",
+      "   samples.push({old_title:old.title,old_line:old.line,current_title:names[i],source:`backend/src/exams/${methods[method]}`,method,replacement,tests_line:r.tests_line,failing_line:failingLine,command:r.command});",
+      "   console.log(`G11 FOLDED_ROW ${old.title}: ${failingLine}`);",
+      "  }",
+      "  const {report,output,...run}=r;runs.push({...run,output_lines:output.split('\\n')});console.log(`G11 MUTATION ${method}: ${r.tests_line}`);",
+      " }",
+      " const names=samples.map(s=>s.current_title);",
+      " const restored=runJest(baseDir,'src/exams/exams.controller.spec.ts','mutations-restored',{pattern:`^(?:${names.map(escape).join('|')})$`});",
+      " assert.equal(restored.exit,0,restored.output);assert.equal(restored.report.numPassedTests,20);assert.equal(restored.report.numRuntimeErrorTestSuites,0);",
+      " const evidence={rule:'First twenty FOLDED declarations with controller calls in the largest-loss reviewed file (exams.controller.spec.ts), ordered by base source line; exclude the construction-only test. This is the already-reviewed global folded population, not twenty additional c03 classifications.',held:samples.length,requested:20,samples,runs,restored:{command:restored.command,exit:restored.exit,last_line:restored.last_line,tests_line:restored.tests_line}};",
+      " writeFileSync(join(scratch,'mutations.json'),JSON.stringify(evidence,null,2)+'\\n');",
+      " console.log(`G11 FOLDED_SAMPLE held=${samples.length}/20; expected named matcher failures; original source restored`);",
+      " console.log(`G11 MUTATIONS_RESTORED ${restored.tests_line}`);",
+      "}",
+      "if(process.argv[2]==='mutations-summary'){",
+      " const evidence=JSON.parse(readFileSync(join(scratch,'mutations.json'),'utf8'));",
+      " const command='node \"$G11_C03_SCRATCH/run.mjs\" mutations';",
+      " evidence.samples=evidence.samples.map(sample=>({...sample,command}));",
+      " evidence.runs=evidence.runs.map(({output_lines,...run})=>({...run,command}));",
+      " evidence.restored.command=command;",
+      " writeFileSync(join(scratch,'mutations-summary.json'),JSON.stringify(evidence,null,2)+'\\n');",
+      " console.log(`G11 MUTATION_SUMMARY named_failed_rows=${evidence.samples.length} runs=${evidence.runs.length} restored_exit=${evidence.restored.exit}`);",
+      "}"
+    ],
+    "inventory_driver_lines": [
+      "import { readFileSync, writeFileSync } from 'node:fs';",
+      "import { pathToFileURL } from 'node:url';",
+      "const root = process.cwd();",
+      "const { base, declarations, sourceAt, match } = await import(pathToFileURL(`${root}/docs/evidence/gate11-deleted-tests-audit-20261221.mjs`));",
+      "const files = readFileSync('/Users/milton/Library/Application Support/BrightPath/tools/session-20261127/relaunch-20261206-2135/notes/g11-list-c03.txt', 'utf8').trim().split('\\n');",
+      "const compact = ({body, ...row}) => row;",
+      "const rows = files.map(file => {",
+      "  const before = declarations(file, sourceAt(base, file));",
+      "  const launch = declarations(file, sourceAt('0ff3060c91', file));",
+      "  const current = declarations(file, readFileSync(file, 'utf8'));",
+      "  return {file, counts: {base: before.length, launch: launch.length, current: current.length}, before: before.map(compact), launch: launch.map(compact), current: current.map(compact), gone: before.filter(row => !match(row, launch)).map(compact), retained: before.filter(row => match(row, launch)).map(row => ({oldLine: row.line, oldTitle: row.title, current: compact(match(row, current))}))};",
+      "});",
+      "writeFileSync(`${process.env.G11_C03_SCRATCH}/inventory.json`, JSON.stringify(rows, null, 2)+'\\n');",
+      "for (const row of rows) console.log(`G11 INVENTORY ${row.file} base=${row.counts.base} launch=${row.counts.launch} current=${row.counts.current} gone=${row.gone.length}`);"
+    ],
+    "verification_driver_lines": [
+      "import assert from 'node:assert/strict';",
+      "import {execFileSync} from 'node:child_process';",
+      "import {readFileSync} from 'node:fs';",
+      "import {createRequire} from 'node:module';",
+      "import {join} from 'node:path';",
+      "import {pathToFileURL} from 'node:url';",
+      "const root=process.cwd(),scratch=process.env.G11_C03_SCRATCH;",
+      "const req=createRequire(join(root,'backend/package.json'));const ts=req('typescript');",
+      "const {declarations,sourceAt,match,base}=await import(pathToFileURL(join(root,'docs/evidence/gate11-deleted-tests-audit-20261221.mjs')));",
+      "const r=JSON.parse(readFileSync('docs/evidence/gate11-deleted-tests-20261221-c03.json','utf8'));",
+      "const list=readFileSync('/Users/milton/Library/Application Support/BrightPath/tools/session-20261127/relaunch-20261206-2135/notes/g11-list-c03.txt','utf8').trim().split('\\n');",
+      "assert.equal(r.verdict,'DONE');assert.deepEqual(r.files_done,list);assert.deepEqual(r.files_left,[]);",
+      "const all=[];",
+      "for(const [i,file]of list.entries()){",
+      " const f=r.files[i];assert.equal(f.file,file);",
+      " const before=declarations(file,sourceAt(base,file));const launch=declarations(file,sourceAt('0ff3060c91',file));const now=declarations(file,readFileSync(file,'utf8'));",
+      " const gone=before.filter(old=>!match(old,launch));assert.equal(f.dispositions.length,gone.length);",
+      " assert.deepEqual(f.dispositions.map(d=>d.old.path+'#'+d.old.occurrence),gone.map(d=>d.path+'#'+d.occurrence));",
+      " assert.deepEqual(f.counts,{base:before.length,launch:launch.length,current:now.length});",
+      " for(const d of f.dispositions){",
+      "  assert.ok(d.reason.length>30);assert.equal(d.current.file,file);",
+      "  for(const target of [d.current,...(d.additional_survivors??[])]){",
+      "   assert.ok(now.some(t=>t.path===target.title&&t.line===target.line),`stale citation ${file}:${target.line}`);",
+      "  }",
+      "  if(d.status==='DELETED WITHOUT REASON')assert.equal(d.restored,true);",
+      "  all.push(d);",
+      " }",
+      "}",
+      "for(const [key,state]of [['folded','FOLDED'],['renamed','RENAMED'],['deleted_with_reason','DELETED WITH REASON'],['deleted_without_reason','DELETED WITHOUT REASON']])assert.equal(r[key],all.filter(x=>x.status===state).length);",
+      "assert.equal(r.restored.count,all.filter(x=>x.restored).length);",
+      "const cases=[['grades',17],['parents-current',56],['messages-current',15],['activities',235],['supabase-current',6],['assignments',8]];",
+      "let total=0;for(const [label,count]of cases){const test=JSON.parse(readFileSync(join(scratch,label+'.json'),'utf8'));assert.equal(test.numPassedTests,count);assert.equal(test.numFailedTests,0);assert.equal(test.numRuntimeErrorTestSuites,0);assert.equal(test.numPassedTestSuites,1);total+=count;}",
+      "console.log(`G11 ALL_SIX_SPECS PASS grades=17 parents=56 messages=15 activities=235 supabase=6 assignments=8 total=${total}`);",
+      "for(const module of ['parents','messages','supabase']){",
+      " const a=JSON.parse(readFileSync(join(scratch,`cov-${module}-base/coverage-summary.json`),'utf8')).total;",
+      " const b=JSON.parse(readFileSync(join(scratch,`cov-${module}-current/coverage-summary.json`),'utf8')).total;",
+      " assert.ok(b.statements.pct>=a.statements.pct);assert.deepEqual(r.coverage[module].base,a);assert.deepEqual(r.coverage[module].current,b);",
+      " console.log(`G11 COVERAGE_COMPARE ${module} statements=${a.statements.pct}->${b.statements.pct} PASS`);",
+      "}",
+      "const diff=execFileSync('git',['diff','--name-only','0ff3060c91'],{encoding:'utf8'}).trim().split('\\n');",
+      "const allowed=new Set([...list,'docs/evidence/gate11-deleted-tests-20261221-c03.json','docs/evidence/gate11-deleted-tests-20261221-c03.md']);assert.ok(diff.every(f=>allowed.has(f)));",
+      "const changedSpecs=diff.filter(f=>f.endsWith('.spec.ts'));",
+      "function assertionNodes(file,text){const sf=ts.createSourceFile(file,text,ts.ScriptTarget.Latest,true);const out=[];",
+      " function root(n){return ts.isIdentifier(n)?n.text:(ts.isPropertyAccessExpression(n)||ts.isCallExpression(n))?root(n.expression):'';}",
+      " function visit(n){if(ts.isCallExpression(n)&&root(n.expression)==='expect'&&ts.isPropertyAccessExpression(n.expression)&&/^to[A-Z]/.test(n.expression.name.text))out.push(n.getText(sf).replace(/\\s+/g,''));ts.forEachChild(n,visit);}visit(sf);return out;}",
+      "for(const file of changedSpecs){const old=assertionNodes(file,sourceAt('0ff3060c91',file));const now=assertionNodes(file,readFileSync(file,'utf8'));for(const a of old){const i=now.indexOf(a);assert.ok(i>=0,`removed assertion: ${file} ${a}`);now.splice(i,1);}}",
+      "const additions=execFileSync('git',['diff','--unified=0','0ff3060c91','--',...changedSpecs],{encoding:'utf8'}).split('\\n').filter(l=>l.startsWith('+')&&!l.startsWith('+++')).join('\\n');",
+      "assert.doesNotMatch(additions,/eslint-disable|@ts-(?:ignore|expect-error)|\\bas any\\b|\\bas unknown as\\b|\\b(?:it|test|describe)\\.(?:skip|only)\\b/);",
+      "assert.equal(execFileSync('git',['diff','0ff3060c91','--','scripts/count-assertion-free-specs.py','scripts/assertion-free-spec-ratchet.sh','scripts/portal-vacuous-test-ratchet.sh','backend/.vacuous-test-baseline'],{encoding:'utf8'}),'');",
+      "console.log(`G11 PRESERVATION PASS changed_specs=${changedSpecs.length}; all launch assertions retained; no suppressions or gate edits`);",
+      "const mutation=JSON.parse(readFileSync(join(scratch,'mutations.json'),'utf8'));assert.equal(mutation.held,20);assert.equal(mutation.samples.length,20);assert.equal(mutation.restored.exit,0);",
+      "for(const sample of mutation.samples){assert.match(sample.failing_line,/exams.controller.spec.ts:1237:26/);}",
+      "assert.equal(r.folded_sample.held,20);assert.equal(r.folded_sample.samples.length,20);assert.equal(r.detector_count_after,175);",
+      "console.log(`G11 C03 VERIFIED files_done=${r.files_done.length} files_left=${r.files_left.length} absent_at_launch=${all.length} folded=${r.folded} renamed=${r.renamed} deleted_with_reason=${r.deleted_with_reason} deleted_without_reason=${r.deleted_without_reason} restored=${r.restored.count}`);",
+      "if(process.argv.includes('--committed')){",
+      " const commits=execFileSync('git',['log','--reverse','--format=%h','0ff3060c91..HEAD'],{encoding:'utf8'}).trim().split('\\n');assert.equal(commits.length,6);",
+      " assert.equal(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}),'');",
+      " console.log(`G11 COMMITS ${commits.join(' ')}; worktree clean`);",
+      " console.log(`G11 CHANGED_FILES ${diff.join(' ')}`);",
+      "}",
+      "console.log('G11 FINAL_VERIFICATION PASS');"
+    ],
+    "notes": "These local-only scripts use installed dependencies, archive only backend source/support/manifests, never read environment files, and write only to the named owned scratch directory. Reconstruct each file from its lines under a fresh owned TMPDIR directory before replay; do not rerun an already-passing suite on the shared host without a new verification need."
+  }
 }

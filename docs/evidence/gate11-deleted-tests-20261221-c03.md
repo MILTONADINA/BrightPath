@@ -1,14 +1,14 @@
 # Gate [11] deleted declarations — continuation c03
 
-Status: PARTIAL. Continuation c03: exactly the six assigned files, in supplied order. Not completion of the 139-file programme.
+Status: DONE. Continuation c03: exactly the six assigned files, in supplied order. Not completion of the 139-file programme.
 
 Base: `6743a871c1499c1cf7385fac111bff9083cc9f2e`. Launch: `0ff3060c915a2bd9f4fa8607d38c026a0973b78b`. Branch: `test/gate11-deleted-tests-c03-20261222`.
 
 Four totals classify declarations absent at launch; restored cases stay in DELETED WITHOUT REASON to preserve the before/after audit trail. Construction-only declarations are not behavioural folds. AST declarations count it.each/loop bodies once, not runtime rows. Unchanged retained declarations are listed separately.
 
-Reviewed files: 5; left in c03: 1; FOLDED 10; RENAMED 3; DELETED WITH REASON 15; DELETED WITHOUT REASON 8; restored 8.
+Reviewed files: 6; left in c03: 0; FOLDED 14; RENAMED 3; DELETED WITH REASON 17; DELETED WITHOUT REASON 8; restored 8.
 
-Detector count after: None. Floor, detector, baselines and ratchets remain outside the edit scope.
+Detector count after: 175. Floor, detector, baselines and ratchets remain outside the edit scope.
 
 ## backend/src/grades/assessments/assessments.controller.spec.ts
 
@@ -816,39 +816,86 @@ Declarations: base 10; launch 5; current 6.
 - Base L106 `should warn when no Supabase key is configured` — DELETED WITH REASON. The old body only constructed or checked a service instance while manipulating unused environment state; the surviving no-config initialization test exercises the intended missing-key behaviour and asserts the exact factory call and warning.
   Surviving test: `backend/src/supabase/supabase.service.spec.ts:102` — SupabaseService > warns and builds a keyless local client when no key and no URL are configured.
 
+## backend/src/assignments/assignments.controller.spec.ts
+
+Declarations: base 9; launch 5; current 5.
+
+### Base declarations
+
+- L39: AssignmentsController > should be defined [occurrence 0]
+- L43: AssignmentsController > should have GET methods [occurrence 0]
+- L52: AssignmentsController > findAll > should delegate with all filters [occurrence 0]
+- L83: AssignmentsController > findOne > should return single assignment [occurrence 0]
+- L91: AssignmentsController > findForChild > delegates the guard-authorized child id with JWT tenant scope [occurrence 0]
+- L108: AssignmentsController > findAll — user absent [occurrence 0]
+- L114: AssignmentsController > findAll — falsy tenant/sub [occurrence 0]
+- L125: AssignmentsController > findOne — user absent [occurrence 0]
+- L133: AssignmentsController > findOne — falsy tenant/sub [occurrence 0]
+
+### Current declarations
+
+- L42: AssignmentsController > routes findAll, findOne and findForChild as GET handlers [occurrence 0]
+- L57: AssignmentsController > findAll > should delegate with all filters [occurrence 0]
+- L88: AssignmentsController > findOne > should return single assignment [occurrence 0]
+- L96: AssignmentsController > findForChild > delegates the guard-authorized child id with JWT tenant scope [occurrence 0]
+- L133: AssignmentsController > missing or falsy identity is refused before any service call > `${name} — ${label} → ForbiddenException(Tenant context required)` [occurrence 0]
+
+### Absent-at-launch dispositions
+
+- Base L39 `should be defined` — DELETED WITH REASON. The surviving single-assignment test constructs the injected controller, invokes it and asserts the returned assignment, which subsumes an instance-defined check.
+  Surviving test: `backend/src/assignments/assignments.controller.spec.ts:88` — AssignmentsController > findOne > should return single assignment.
+- Base L43 `should have GET methods` — DELETED WITH REASON. The surviving route-metadata test visits the same three handlers and asserts RequestMethod.GET for each, which is stronger than only checking that their properties exist.
+  Surviving test: `backend/src/assignments/assignments.controller.spec.ts:42` — AssignmentsController > routes findAll, findOne and findForChild as GET handlers.
+- Base L108 `findAll — user absent` — FOLDED. The nested handler/identity loop invokes the same route with the original absent/falsy identity shape and asserts ForbiddenException, its exact tenant-context message and zero calls to every service mock.
+  Surviving test: `backend/src/assignments/assignments.controller.spec.ts:133` — AssignmentsController > missing or falsy identity is refused before any service call > `${name} — ${label} → ForbiddenException(Tenant context required)`. Row: findAll / user absent.
+- Base L114 `findAll — falsy tenant/sub` — FOLDED. The nested handler/identity loop invokes the same route with the original absent/falsy identity shape and asserts ForbiddenException, its exact tenant-context message and zero calls to every service mock.
+  Surviving test: `backend/src/assignments/assignments.controller.spec.ts:133` — AssignmentsController > missing or falsy identity is refused before any service call > `${name} — ${label} → ForbiddenException(Tenant context required)`. Row: findAll / falsy tenant/sub.
+- Base L125 `findOne — user absent` — FOLDED. The nested handler/identity loop invokes the same route with the original absent/falsy identity shape and asserts ForbiddenException, its exact tenant-context message and zero calls to every service mock.
+  Surviving test: `backend/src/assignments/assignments.controller.spec.ts:133` — AssignmentsController > missing or falsy identity is refused before any service call > `${name} — ${label} → ForbiddenException(Tenant context required)`. Row: findOne / user absent.
+- Base L133 `findOne — falsy tenant/sub` — FOLDED. The nested handler/identity loop invokes the same route with the original absent/falsy identity shape and asserts ForbiddenException, its exact tenant-context message and zero calls to every service mock.
+  Surviving test: `backend/src/assignments/assignments.controller.spec.ts:133` — AssignmentsController > missing or falsy identity is refused before any service call > `${name} — ${label} → ForbiddenException(Tenant context required)`. Row: findOne / falsy tenant/sub.
+
 ## Executed verification
 
 Command: `python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/grades/assessments/assessments.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile="$G11_C03_SCRATCH/grades.json"`
 
-    Tests:       17 passed, 17 total
+    Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/grades.json
 
 Command: `cd /Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/parents/parents.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/parents-base.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-parents-base" "--coverageReporters=json-summary" "--coverageReporters=json" "--coverageReporters=text-summary" "--collectCoverageFrom=parents/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"`
 
-    Tests:       54 passed, 54 total
+    Test results written to: ../../parents-base.json
 
 Command: `cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/parents/parents.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/parents-current.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-parents-current" "--coverageReporters=json-summary" "--coverageReporters=json" "--coverageReporters=text-summary" "--collectCoverageFrom=parents/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"`
 
-    Tests:       56 passed, 56 total
+    Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/parents-current.json
 
 Command: `cd /Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/messages/messages.controller.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/messages-base.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-messages-base" "--coverageReporters=json-summary" "--coverageReporters=json" "--coverageReporters=text-summary" "--collectCoverageFrom=messages/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"`
 
-    Tests:       10 passed, 10 total
+    Test results written to: ../../messages-base.json
 
 Command: `cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/messages/messages.controller.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/messages-current.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-messages-current" "--coverageReporters=json-summary" "--coverageReporters=json" "--coverageReporters=text-summary" "--collectCoverageFrom=messages/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"`
 
-    Tests:       15 passed, 15 total
+    Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/messages-current.json
 
 Command: `python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/activities/activities.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile="$G11_C03_SCRATCH/activities.json"`
 
-    Tests:       235 passed, 235 total
+    Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/activities.json
 
 Command: `cd /Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/supabase/supabase.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/supabase-base.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-supabase-base" "--coverageReporters=json-summary" "--coverageReporters=json" "--coverageReporters=text-summary" "--collectCoverageFrom=supabase/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"`
 
-    Tests:       5 passed, 5 total
+    Test results written to: ../../supabase-base.json
 
 Command: `cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/supabase/supabase.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/supabase-current.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-supabase-current" "--coverageReporters=json-summary" "--coverageReporters=json" "--coverageReporters=text-summary" "--collectCoverageFrom=supabase/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"`
 
-    Tests:       6 passed, 6 total
+    Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/supabase-current.json
+
+Command: `python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/assignments/assignments.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile="$G11_C03_SCRATCH/assignments.json"`
+
+    Test results written to: ../../../../../.hermes/cache/scratch/g11-c03-Rz9GON/assignments.json
+
+Command: `node "$G11_C03_SCRATCH/run.mjs" mutations`
+
+    G11 MUTATIONS_RESTORED Tests:       117 skipped, 20 passed, 137 total
 
 Command: `nice -n 10 pnpm --filter backend exec eslint src/parents/parents.service.spec.ts --max-warnings=0 && printf 'G11 LINT parents.service.spec.ts PASS\n'`
 
@@ -864,11 +911,31 @@ Command: `node scripts/check-backend-jest-mount-scope.mjs`
 
 Command: `node --test scripts/script-tests-registered.test.mjs`
 
-    ℹ pass 15
+    ℹ duration_ms 172.800667
 
 Command: `nice -n 10 pnpm --filter backend exec eslint src/supabase/supabase.service.spec.ts --max-warnings=0 && printf 'G11 LINT supabase.service.spec.ts PASS\n'`
 
     G11 LINT supabase.service.spec.ts PASS
+
+Command: `python3 scripts/count-assertion-free-specs.py --selftest`
+
+    PASS: assertion-free detector selftest (3 positive, 2 negative shapes)
+
+Command: `python3 scripts/count-assertion-free-specs.py backend/src 800 0`
+
+    175
+
+Command: `nice -n 10 env SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline MIN_FILES=1300 MIN_BLOCKS=19000 sh scripts/portal-vacuous-test-ratchet.sh`
+
+    PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)
+
+Command: `nice -n 10 env SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts EXCLUDE_CATCH_SWALLOW=1 sh scripts/portal-vacuous-test-ratchet.sh --list`
+
+    backend/src/release-authority/release-authority-pre-principal.helper.spec.ts:33 guarded-only
+
+Command: `node --check "$G11_C03_SCRATCH/verify.mjs" && node "$G11_C03_SCRATCH/verify.mjs" && git diff --check`
+
+    G11 FINAL_VERIFICATION PASS
 
 ## Module coverage (diagnostic single-spec selectors)
 
@@ -882,10 +949,30 @@ supabase: {"base": {"lines": {"total": 19, "covered": 15, "skipped": 0, "pct": 7
 
 ## Fixed-rule folded sample
 
-None
+First twenty FOLDED declarations with controller calls in the largest-loss reviewed file (exams.controller.spec.ts), ordered by base source line; exclude the construction-only test. This is the already-reviewed global folded population, not twenty additional c03 classifications.
 
-Held: 0/20. Failing runs must name the selected tests and real matcher failures; runtime/import errors do not qualify.
+Held: 20/20. Failing runs must name the selected tests and real matcher failures; runtime/import errors do not qualify.
 
+- createSession — user absent (base L1092): backend/src/exams/exams-sessions.controller.ts::createSession changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- createSession — falsy tenant/sub (base L1100): backend/src/exams/exams-sessions.controller.ts::createSession changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- findAllSessions — user absent (base L1111): backend/src/exams/exams-sessions.controller.ts::findAllSessions changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- findAllSessions — falsy tenant/sub (base L1119): backend/src/exams/exams-sessions.controller.ts::findAllSessions changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- findOneSession — user absent (base L1130): backend/src/exams/exams-sessions.controller.ts::findOneSession changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- findOneSession — falsy tenant/sub (base L1141): backend/src/exams/exams-sessions.controller.ts::findOneSession changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- updateSession — user absent (base L1154): backend/src/exams/exams-sessions.controller.ts::updateSession changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- updateSession — falsy tenant/sub (base L1166): backend/src/exams/exams-sessions.controller.ts::updateSession changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- getStatistics — user absent (base L1178): backend/src/exams/exams-sessions.controller.ts::getStatistics changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- getStatistics — falsy tenant/sub (base L1189): backend/src/exams/exams-sessions.controller.ts::getStatistics changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- createTimetableEntry — user absent (base L1202): backend/src/exams/exams.controller.ts::createTimetableEntry changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- createTimetableEntry — falsy tenant/sub (base L1210): backend/src/exams/exams.controller.ts::createTimetableEntry changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- getTimetable — user absent (base L1221): backend/src/exams/exams.controller.ts::getTimetable changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- getTimetable — falsy tenant/sub (base L1232): backend/src/exams/exams.controller.ts::getTimetable changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- getSeating — user absent (base L1242): backend/src/exams/exams.controller.ts::getSeating changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- getSeating — falsy tenant/sub (base L1253): backend/src/exams/exams.controller.ts::getSeating changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- getStudentSeating — user absent (base L1263): backend/src/exams/exams.controller.ts::getStudentSeating changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- getStudentSeating — falsy tenant/sub (base L1275): backend/src/exams/exams.controller.ts::getStudentSeating changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- assignInvigilator — user absent (base L1287): backend/src/exams/exams-operations.controller.ts::assignInvigilator changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
+- assignInvigilator — falsy tenant/sub (base L1295): backend/src/exams/exams-operations.controller.ts::assignInvigilator changed to `return { wrong: true };`; Tests:       2 failed, 135 skipped, 137 total; at Object.<anonymous> (/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend/src/exams/exams.controller.spec.ts:1237:26).
 
 ## Follow-ups
 
@@ -893,6 +980,9 @@ Held: 0/20. Failing runs must name the selected tests and real matcher failures;
 ## Unrun
 
 - Whole backend suite, full CI, Docker, production, contract generation (outside this lane).
+- Backend tsc/build and module-wide selectors were not run: the lane changes only three specs, adds/modifies no production lines, and expressly requires single-spec runs rather than folder/full-suite runs.
+- The production Gate [11] wrapper was not rerun here; its 2075 floor is unchanged, and the requested raw detector count with a zero measurement floor is not a claim that the wrapper passes.
+- The remaining programme files outside these six are not reviewed or admitted by c03.
 
 ## LESSONS
 

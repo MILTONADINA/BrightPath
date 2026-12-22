@@ -900,6 +900,14 @@ release-restricted runtime MUST NOT simulate a delivery or fall back to a
 simulator. When a configured AI provider's call fails, the read MUST refuse with
 a stable code and MUST NOT answer from rules; an earlier answer of that provider
 is served only while its cache is valid, or marked stale with its time.
+An operation that replaces a delivered link (an invitation re-issue) MUST refuse
+before its transaction when the portal address is absent: nothing is revoked and
+the delivered link stays valid. The serverless cross-origin list MUST hold no
+built-in origin, preview project or preview scope: with none configured a
+cross-origin request is admitted nowhere. Every environment that boots the built
+artifact MUST provide each setting the boot refuses without. A screen that shows
+the output of an unconfigured or failed provider MUST show its own unavailable
+state and no figure from an earlier answer.
 
 **Falsified by:** a provider query going to a sandbox host because the environment
 was omitted; a mail sent from a compiled-in address; a preview deployment
@@ -935,7 +943,10 @@ rule-based output.
 `backend/src/finance/payment-provider-query.service.spec.ts`.
 Invitation links:
 `backend/src/onboarding/onboarding.service.spec.ts` and
-`backend/src/onboarding/invitation-reissue-delivery.helper.config-refusal.spec.ts`.
+`backend/src/onboarding/invitation-reissue-delivery.helper.config-refusal.spec.ts`;
+a re-issue refused before its transaction:
+`backend/src/onboarding/feature96-FR-009.invitation-reissue.spec.ts`.
+Cross-origin list: `backend/src/serverless.spec.ts`.
 
 ### INV-TRUTH-026 — Integer measurements MUST remain exact
 

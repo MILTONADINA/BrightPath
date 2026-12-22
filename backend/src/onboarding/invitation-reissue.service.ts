@@ -31,7 +31,10 @@ import {
   writeInvitationReissueAudit,
 } from './invitation-reissue.helper';
 import { reissueResponse } from './invitation-reissue-response.helper';
-import { deliverReissuedInvitation } from './invitation-reissue-delivery.helper';
+import {
+  deliverReissuedInvitation,
+  requirePortalUrl,
+} from './invitation-reissue-delivery.helper';
 import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-setup-link.helper';
 import {
   INVITATION_EXPIRY_MS,
@@ -90,6 +93,8 @@ export class InvitationReissueService {
     }
     await assertReissuable(this.prisma, invitation);
     const source = await loadReissueSource(this.prisma, invitation);
+    // INV-TRUTH-247: refuse before revoking, so the delivered link stays valid.
+    requirePortalUrl(this.configService);
 
     const token = issueInvitationToken();
     const expiresAt = new Date(Date.now() + INVITATION_EXPIRY_MS);

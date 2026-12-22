@@ -1,3 +1,4 @@
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { InvitationReissueService } from './invitation-reissue.service';
 import { InvitationsManagementService } from './invitations-management.service';
 import { existsSync } from 'fs';
@@ -47,6 +48,8 @@ interface Options {
   replay?: Record<string, unknown> | null;
   casWins?: boolean;
   delivered?: boolean;
+  /** FRONTEND_URL; `null` means the deployment does not set it. */
+  portalUrl?: string | null;
 }
 
 function reissuePrisma(opts: Options = {}) {
@@ -95,9 +98,13 @@ function reissuePrisma(opts: Options = {}) {
   const email = {
     sendEmail: jest.fn().mockResolvedValue({ success: opts.delivered ?? true }),
   };
+  const portalUrl =
+    opts.portalUrl === undefined
+      ? 'https://portal.school.test'
+      : (opts.portalUrl ?? undefined);
   const config = {
     get: jest.fn((key: string) =>
-      key === 'FRONTEND_URL' ? 'https://portal.school.test' : undefined,
+      key === 'FRONTEND_URL' ? portalUrl : undefined,
     ),
   };
   const service = new InvitationReissueService(
@@ -334,6 +341,60 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
     expect(JSON.stringify(tx.$queryRaw.mock.calls[0][0])).toContain(
       "status = 'revoked'",
     );
+  });
+
+  it.each([null, '', '   '])(
+    'INV-TRUTH-247: FRONTEND_URL %p refuses before the transaction, so the old link stays valid',
+    async (portalUrl) => {
+      const { service, prisma, tx, email } = reissuePrisma({ portalUrl });
+      await expect(
+        service.reissue(actor, INVITATION, revokeBody),
+      ).rejects.toMatchObject({ message: 'FRONTEND_NOT_CONFIGURED' });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(tx.$queryRaw).not.toHaveBeenCalled();
+      expect(tx.user_invitations_v2.create).not.toHaveBeenCalled();
+      expect(email.sendEmail).not.toHaveBeenCalled();
+    },
+  );
+
+  it('INV-TRUTH-247: the refusal reaches the caller as 503 with the stable code', async () => {
+    const { service } = reissuePrisma({ portalUrl: null });
+    const refusal: unknown = await service
+      .reissue(actor, INVITATION, revokeBody)
+      .catch((error: unknown) => error);
+    const json = jest.fn();
+    const response = {
+      status: jest.fn(() => ({ json })),
+      setHeader: jest.fn(),
+    };
+    const request = { url: '/x', path: '/x', method: 'POST', headers: {} };
+    new HttpExceptionFilter().catch(refusal, {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => request,
+      }),
+    } as never);
+
+    expect(response.status).toHaveBeenCalledWith(503);
+    expect(json.mock.calls[0][0].error.message).toBe('FRONTEND_NOT_CONFIGURED');
+  });
+
+  it('INV-TRUTH-247: a replayed intent sends no link, so it answers without FRONTEND_URL', async () => {
+    const { service, prisma } = reissuePrisma({
+      portalUrl: null,
+      invitation: adminInvitation({ status: 'revoked' }),
+      replay: {
+        invitation_id: INVITATION,
+        actor_id: ACTOR,
+        reason_class: revokeBody.reason_class,
+        organization_id: SCHOOL,
+        reissued_invitation_id: NEW_INVITATION,
+      },
+    });
+    await expect(
+      service.reissue(actor, INVITATION, revokeBody),
+    ).resolves.toMatchObject({ invitation_id: NEW_INVITATION });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('no code path rotates a token on the same row any more', () => {

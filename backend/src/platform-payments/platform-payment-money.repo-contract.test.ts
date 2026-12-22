@@ -30,6 +30,7 @@ const SECTIONS = [
   'a success reported after any release is quarantined',
   'a quote gone stale at dispatch answers QUOTE_STALE and sends nothing',
   'a reference held by another reservation row binds nothing',
+  'P8-72 INV-MONEY-271 a platform collection and a school fee collection write separate ledgers',
 ];
 
 /** Host-only repository contract: money flows on the replayed chain. */

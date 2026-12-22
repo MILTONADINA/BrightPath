@@ -1,6 +1,62 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix, relative } from 'node:path';
 import ts from 'typescript';
+import { boundaryCrossings } from './platform-payment-census.spec-helper';
+
+describe('P8-72 school fee collection and platform payments import census', () => {
+  const root = join(__dirname, '..');
+  const sources = new Map(
+    (readdirSync(root, { recursive: true }) as string[])
+      .filter(
+        (file) =>
+          file.endsWith('.ts') &&
+          !/\.(spec|test|spec-helper|d)\.ts$/.test(file),
+      )
+      .map((file) => [
+        relative(root, join(root, file)).split('\\').join(posix.sep),
+        readFileSync(join(root, file), 'utf8'),
+      ]),
+  );
+
+  it('P8-72 INV-MONEY-271 neither side imports the other side writers', () => {
+    const census = boundaryCrossings(sources);
+    expect(census.feeWriters).toEqual(
+      expect.arrayContaining([
+        'finance/mobile-money-settlement.queries.ts',
+        'finance/manual-payment-create.helper.ts',
+        'financial/financial-mpesa-initiation.helper.ts',
+      ]),
+    );
+    expect(census.platformFiles.length).toBeGreaterThanOrEqual(10);
+    expect(census.crossings).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a platform file importing a fee writer',
+      'platform-payments/planted.ts',
+      "import { x } from '../finance/manual-payment-create.helper';",
+    ],
+    [
+      'a platform file reaching a fee writer through another file',
+      'platform-payments/planted.ts',
+      "import { x } from '../finance/subscription-planted';",
+    ],
+    [
+      'a fee writer importing the platform path',
+      'finance/planted-fee-writer.ts',
+      "import { x } from '../platform-payments/platform-payment-helper';\nprisma.payments.create({});",
+    ],
+  ])('P8-72 INV-MONEY-271 the census refuses %s', (_, file, source) => {
+    const planted = new Map(sources)
+      .set(
+        'finance/subscription-planted.ts',
+        "export * from './manual-payment-create.helper';",
+      )
+      .set(file, source);
+    expect(boundaryCrossings(planted).crossings).not.toEqual([]);
+  });
+});
 
 /** Source boundary only. This does not certify the legacy services' storage. */
 describe('platform adapter versus school-fee domain boundary', () => {

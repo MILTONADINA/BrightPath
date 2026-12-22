@@ -2066,6 +2066,13 @@ dispatch. A success the provider reports after any release MUST be quarantined
 with its record, never applied and never dropped.
 A provider reference already held by another reservation row of the same invoice
 MUST be refused with `PLATFORM_PAYMENT_REFERENCE_HELD` and binds nothing.
+A school's fee collection from parents and what the school pays the platform MUST
+stay separate: a platform collection writes no school fee table and a school fee
+settlement writes no platform payment table, the platform sends under its own
+merchant account, a provider reference used by one side does not collide with
+the other, no file under `backend/src/platform-payments` imports or reaches a
+school fee writer, and no file outside it that writes a school fee table imports
+the platform path.
 A provider reference already bound to another payment MUST be refused with
 `PLATFORM_PAYMENT_REFERENCE_IN_USE`, never a raw database error, and the refused
 collection MUST be held as indeterminate.
@@ -2108,7 +2115,11 @@ school.
 capture, the unconsumed claim and the guarded binding),
 `backend/src/finance/subscription-mpesa-provider.helper.spec.ts`,
 `backend/src/finance/subscription-stripe-provider.helper.spec.ts` (the amount
-text) and `backend/src/platform-payments/platform-payment-rls.repo-contract.test.ts`
+text), `backend/src/platform-payments/platform-payment-money.repo-contract.test.ts`
+(releases, reservation ownership, the finance cleanup, quarantine and the
+separate ledgers, on the replayed chain),
+`backend/src/platform-payments/platform-payment-separation.spec.ts` (the import
+census) and `backend/src/platform-payments/platform-payment-rls.repo-contract.test.ts`
 (row-level security and the tenant index, on the replayed chain) and
 `backend/src/platform-payments/platform-payment-triggers.repo-contract.test.ts`
 (the database behaviour: the tenant and school predicates of the conflict loop,

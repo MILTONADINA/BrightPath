@@ -584,6 +584,127 @@ try {
       assert.equal((await row(scope)).status, 'pending');
     },
   );
+  const {
+    settleFeePaymentInTransaction,
+  } = require('../finance/mobile-money-settlement.queries.ts');
+  /** Content of every public table, to see exactly which ones a flow changed. */
+  const snapshot = async () => {
+    const tables = (
+      await h.db.query(
+        `SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY 1`,
+      )
+    ).rows.map((r) => r.tablename);
+    const state = new Map();
+    for (const name of tables)
+      state.set(
+        name,
+        (
+          await h.db.query(
+            `SELECT md5(COALESCE(string_agg(t::text, '|' ORDER BY t::text), '')) AS h FROM public."${name}" t`,
+          )
+        ).rows[0].h,
+      );
+    return state;
+  };
+  const changedBy = async (flow) => {
+    const before = await snapshot();
+    await flow();
+    const after = await snapshot();
+    return [...after.keys()].filter((t) => after.get(t) !== before.get(t));
+  };
+  /** A parent's pending fee payment of 100.00 on the same school. */
+  const feePayment = async (bill, reference) => {
+    const ids = (
+      await h.db.query(
+        `SELECT gen_random_uuid() AS student, gen_random_uuid() AS year,
+                gen_random_uuid() AS invoice, gen_random_uuid() AS payment,
+                gen_random_uuid() AS clerk`,
+      )
+    ).rows[0];
+    await h.db.query(
+      `INSERT INTO public.users (id,email,first_name,last_name)
+       VALUES ($1,$1::uuid::text || '@example.test','C','D')`,
+      [ids.clerk],
+    );
+    await h.db.query(
+      `INSERT INTO public.students (id,tenant_id,organization_id,admission_number,first_name,last_name)
+       VALUES ($1,$2,$3,$1::uuid::text,'A','B')`,
+      [ids.student, bill.tenantId, bill.schoolId],
+    );
+    await h.db.query(
+      `INSERT INTO public.academic_years (id,tenant_id,name,start_date,end_date,status)
+       VALUES ($1,$2,$1::uuid::text,'2027-01-01','2027-12-31','active')`,
+      [ids.year, bill.tenantId],
+    );
+    await h.db.query(
+      `INSERT INTO public.invoices (id,tenant_id,organization_id,invoice_number,student_id,academic_year_id,issue_date,due_date,created_by,subtotal,total_amount,amount_paid,balance,currency,status)
+       VALUES ($1,$2,$3,$1::uuid::text,$4,$5,'2027-01-01','2027-02-01',$6,100,100,0,100,'KES','pending')`,
+      [ids.invoice, bill.tenantId, bill.schoolId, ids.student, ids.year, ids.clerk],
+    );
+    await h.db.query(
+      `INSERT INTO public.payments (id,tenant_id,receipt_number,student_id,invoice_id,amount,currency,payment_method,payment_reference,payment_date,status)
+       VALUES ($1,$2,$1::uuid::text,$3,$4,100,'KES','mpesa',$5,'2026-12-22','pending')`,
+      [ids.payment, bill.tenantId, ids.student, ids.invoice, reference],
+    );
+    return ids.payment;
+  };
+  const settleFee = (bill, paymentId, reference) =>
+    h.db.transaction((tx) =>
+      settleFeePaymentInTransaction(h.feeClient(tx), {
+        kind: 'fee',
+        provider: 'mpesa',
+        payment_id: paymentId,
+        tenant_id: bill.tenantId,
+        processed_at: '2026-12-22T12:00:00.000Z',
+        provider_amount: '100.00',
+        provider_currency: 'KES',
+        provider_reference: reference,
+      }),
+    );
+  await section(
+    'P8-72 INV-MONEY-271 a platform collection and a school fee collection write separate ledgers',
+    async () => {
+      const bill = await h.invoice('KE');
+      const scope = await h.platform(bill);
+      const transport = h.mpesaStub();
+      const service = h.mpesaService(transport);
+      // The same provider reference on both sides must not collide.
+      transport.stkReply = {
+        status: 200,
+        body: {
+          ResponseCode: '0',
+          ResponseDescription: 'ok',
+          MerchantRequestID: 'm-shared',
+          CheckoutRequestID: 'ck-shared',
+          CustomerMessage: 'Pending',
+        },
+      };
+      const feeId = await feePayment(bill, 'ck-shared');
+      const platformTables = await changedBy(async () => {
+        await service.collect(scope, 'mpesa', PHONE);
+        assert.equal((await service.reconcile(scope, 'mpesa')).status, 'paid');
+      });
+      // The platform's own merchant account, from its injected custody.
+      assert.equal(transport.shortcode, '174379');
+      assert.deepEqual(platformTables, [
+        'platform_payment_journal',
+        'subscription_payments',
+      ]);
+      const feeTables = await changedBy(async () => {
+        assert.equal(await settleFee(bill, feeId, 'ck-shared'), 'settled');
+      });
+      for (const table of ['payments', 'invoices', 'payment_allocations'])
+        assert.ok(feeTables.includes(table), `fee settlement wrote ${table}`);
+      assert.deepEqual(
+        feeTables.filter((t) => /^(platform_payment|subscription)_/.test(t)),
+        [],
+      );
+      assert.deepEqual(
+        platformTables.filter((t) => feeTables.includes(t)),
+        [],
+      );
+    },
+  );
 } finally {
   await h.db.close();
 }

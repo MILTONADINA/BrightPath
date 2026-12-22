@@ -178,6 +178,48 @@ export async function harness() {
       },
     },
   });
+  /**
+   * The fee settlement's own writes are raw SQL and run for real. Its few ORM
+   * reads are answered here: one row by its scalar filters, and a list or sum
+   * only for a table that is really empty, so nothing is invented.
+   */
+  const feeClient = (x) => {
+    const empty = async (table) => {
+      const found = await x.query(`SELECT 1 FROM public."${table}" LIMIT 1`);
+      if (found.rows.length) throw new Error(`unmodelled read of ${table}`);
+    };
+    const model = (table) => ({
+      findFirst: async ({ where }) => {
+        const keys = Object.keys(where).filter(
+          (key) => where[key] === null || typeof where[key] !== 'object',
+        );
+        const clause = keys.map((key, i) =>
+          where[key] === null ? `${key} IS NULL` : `${key}=$${i + 1}`,
+        );
+        const rows = await x.query(
+          `SELECT * FROM public."${table}" WHERE ${clause.join(' AND ') || 'true'} LIMIT 1`,
+          keys.filter((key) => where[key] !== null).map((key) => where[key]),
+        );
+        return rows.rows[0] ?? null;
+      },
+      findMany: async () => (await empty(table), []),
+      groupBy: async () => (await empty(table), []),
+      aggregate: async () => (await empty(table), { _sum: {}, _count: 0 }),
+      create: async ({ data }) => {
+        const keys = Object.keys(data);
+        await x.query(
+          `INSERT INTO public."${table}" (${keys.join(',')}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(',')})`,
+          keys.map((key) => data[key]),
+        );
+        return data;
+      },
+    });
+    const raw = prismaFor(x);
+    return new Proxy(raw, {
+      get: (target, name) =>
+        name === '$queryRaw' || name === 'then' ? target[name] : model(name),
+    });
+  };
   const prisma = {
     ...prismaFor(db),
     $transaction: (body) => db.transaction((tx) => body(prismaFor(tx))),
@@ -290,6 +332,7 @@ export async function harness() {
           return { status: stub.oauthStatus, body: { access_token: 'tok' } };
         if (input.url.endsWith('/processrequest')) {
           stub.stk += 1;
+          stub.shortcode = JSON.parse(input.body).BusinessShortCode;
           if (stub.loseStk) throw new Error('reply lost');
           if (stub.stkReply) return stub.stkReply;
           serial += 1;
@@ -413,6 +456,7 @@ export async function harness() {
     kinds,
     row,
     financeReserve,
+    feeClient,
     intents,
     stripeStub,
     stripeService,

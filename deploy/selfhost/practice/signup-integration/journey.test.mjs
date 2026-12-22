@@ -34,6 +34,7 @@ const { SignupPersonBffService } = load('signup-integration/signup-person-bff.se
 const { SignupPersonBffController } = load('signup-integration/signup-person-bff.controller.ts');
 const { SIGNUP_PERSON_BFF_RUNTIME } = load('signup-integration/signup-person-bff.runtime.ts');
 const { SignupSchoolHandoff } = load('signup-integration/signup-school-handoff.helper.ts');
+const { signupVerifiedOwner } = load('signup-integration/signup-trial-opening.helper.ts');
 const { Test } = require('@nestjs/testing');
 const request = require('supertest');
 
@@ -127,11 +128,7 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
   const activeQuote = await prices.quote('KE', '0');
   const policies = new Map();
   const opening = (connection) => ({
-    verifiedOwner: async (scope) => {
-      const rows = await connection.$queryRaw`SELECT p.id, u.email FROM public.profiles p JOIN auth.users u ON u.id=p.id
-        WHERE p.tenant_id=${scope.tenantId}::uuid AND u.email_confirmed_at IS NOT NULL`;
-      return rows.length === 1 ? { subjectId: rows[0].id, emailIdentity: rows[0].email } : null;
-    },
+    verifiedOwner: signupVerifiedOwner(connection),
     policy: async (scope) => {
       // Explicit test-only commercial approver. No runtime policy is published here.
       const offerId = randomUUID();
@@ -165,15 +162,34 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
     },
   }, { validateProviderAccessToken: async (access) => ({ userId: credentials.get(access), tenant_id: null }) },
   schoolSignupTrial(opening, runtime, clock), runtime, { idleMs: 600_000, absoluteMs: 600_000 });
-  for (const founder of founders) {
-    const normal = await handoff.open(founder.preSchoolHandle, ['Test', 'only', '0001', '!'].join('-'), 'idem-0001', { ...input, name: founder.email });
+  // AC4: both founders open their school at the same time.
+  const handles = await Promise.all(founders.map((founder) => handoff.open(
+    founder.preSchoolHandle, ['Test', 'only', '0001', '!'].join('-'), 'idem-0001', { ...input, name: founder.email })));
+  const normalSessions = new BffSessionStore({ $queryRaw: prisma.tx.$queryRaw }, bffCrypto);
+  for (const [index, normal] of handles.entries()) {
+    const founder = founders[index];
     opened.push(normal.result);
-    const retained = await new BffSessionStore({ $queryRaw: prisma.tx.$queryRaw }, bffCrypto).load(normal.handle);
+    const retained = await normalSessions.load(normal.handle);
     assert.equal(retained.binding.userId, founder.subject_id);
     assert.equal(retained.binding.tenantId, normal.result.tenantId);
     assert.equal(retained.binding.scope, 'tenant');
+    // AC3: neither custody is accepted where the other belongs.
     await assert.rejects(sessions.read(founder.preSchoolHandle), /SIGNUP_CUSTODY_UNAVAILABLE/);
+    await assert.rejects(sessions.read(normal.handle), /SIGNUP_CUSTODY_UNAVAILABLE/);
+    await assert.rejects(normalSessions.load(founder.preSchoolHandle));
   }
+  console.log('SIGNUP_CUSTODY_SEPARATION school_store=refuses_pre_school pre_school_store=refuses_school');
+  for (const [index, result] of opened.entries()) {
+    const other = opened[1 - index];
+    const own = await signupVerifiedOwner(prisma.tx)({ tenantId: result.tenantId, schoolId: result.schoolId });
+    assert.equal(own.subjectId, founders[index].subject_id);
+    assert.equal(await signupVerifiedOwner(prisma.tx)({ tenantId: result.tenantId, schoolId: other.schoolId }), null);
+    assert.equal(await signupVerifiedOwner(prisma.tx)({ tenantId: other.tenantId, schoolId: result.schoolId }), null);
+    const rows = await pg.query(`SELECT count(*)::int AS n FROM access_grants WHERE tenant_id=$1 AND principal_id<>$2`,
+      [result.tenantId, founders[index].subject_id]);
+    assert.equal(rows.rows[0].n, 0);
+  }
+  console.log('SIGNUP_CONCURRENT_ISOLATION schools=2 cross_tenant_owner=refused foreign_grants=0');
   console.log('SIGNUP_BFF_HANDOFF served_persons=2 csrf=bound challenges=server_held old_custody=consumed normal_sessions=2');
   assert.notEqual(opened[0].tenantId, opened[1].tenantId);
   assert.notEqual(opened[0].schoolId, opened[1].schoolId);
@@ -186,6 +202,9 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
   assert.equal(Date.parse(opened[0].trialEndsAt) - Date.parse(opened[0].trialStartsAt), 30 * 86_400_000);
   assert.deepEqual(await school.create(founders[0].subject_id, 'idem-0001', { ...input, name: founders[0].email }), opened[0]);
   await assert.rejects(school.create(founders[0].subject_id, 'idem-0002', input), /SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED/);
+  await assert.rejects(school.create(founders[0].subject_id, 'idem-0003', { ...input, name: founders[0].email }),
+    /SCHOOL_SIGNUP_DUPLICATE_SCHOOL/);
+  console.log('SIGNUP_REFUSALS duplicate_school=own_code second_school=decision_required');
   const sql = { query: async (statement) => (await pg.query(statement.text, statement.values)).rows };
   const trialDatabase = { ...sql, transaction: (work) => pg.transaction((tx) => work({
     query: async (statement) => (await tx.query(statement.text, statement.values)).rows,
@@ -194,6 +213,22 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
   const access = new TrialLifecycleAccess(absent, clock);
   for (const result of opened) assert.equal((await absent.read(result)).access.mode, 'trial');
   await assert.rejects(absent.read({ tenantId: opened[0].tenantId, schoolId: opened[1].schoolId }), /TRIAL_SCOPE_UNAVAILABLE/);
+  // AC6: the write guard and the per-request snapshot agree around the boundary.
+  const endsAt = Date.parse(opened[0].trialEndsAt);
+  const retainedRows = async () => (await pg.query(`SELECT (SELECT count(*)::int FROM schools) AS schools,
+    (SELECT count(*)::int FROM access_grants) AS grants, (SELECT count(*)::int FROM tenant_trials) AS trials`)).rows;
+  const beforeExpiry = await retainedRows();
+  for (const [offset, mode] of [[-1, 'trial'], [0, 'read_only'], [1, 'read_only']]) {
+    at = new Date(endsAt + offset);
+    const request = {};
+    const snapshot = await access.forRequest(request, opened[0]);
+    assert.equal(snapshot.mode, mode);
+    assert.equal(snapshot.mayExport, true);
+    if (mode === 'trial') await access.requireWrite(request, opened[0]);
+    else await assert.rejects(access.requireWrite(request, opened[0]), /School is read-only/);
+  }
+  assert.deepEqual(await retainedRows(), beforeExpiry);
+  console.log('SIGNUP_TRIAL_BOUNDARY minus_1ms=trial end=read_only plus_1ms=read_only guard=snapshot deleted=0');
   at = new Date(opened[0].trialEndsAt);
   assert.equal((await absent.read(opened[0])).access.mode, 'read_only');
   await assert.rejects(access.requireWrite({}, opened[0]), /School is read-only/);

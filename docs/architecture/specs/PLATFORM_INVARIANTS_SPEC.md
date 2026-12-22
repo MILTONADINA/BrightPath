@@ -5650,6 +5650,26 @@ cancel, revoke or restore succeeding after the trial end.
 
 **Enforced by:** `backend/src/export/export-read-only-standing.spec.ts`.
 
+### INV-AUTHZ-559 — Every write that no signed-in user makes MUST carry a decision for a read-only school
+
+**Applies to:** every public non-safe route, every machine-credential route of any method, and every
+non-safe route the standing guard exempts as a session, factor or password ceremony
+
+**Normative:** Each such route MUST appear in exactly one closed list: refused for a read-only school,
+with the test that proves it; unable to change a school's records, with the reason; or an open decision
+that states what it can still change. A provider attendance check-in and a video participation callback
+for a read-only school MUST be refused with `SUBSCRIPTION.INACTIVE` after the provider is authenticated
+and before any write, with tenant taken only from the authenticated provider account. A queued job of
+such a school other than its report export stays blocked for the missing subscription. The open list
+MUST NOT grow without an edit to this requirement's census.
+
+**Falsified by:** a new such route that the census does not name; a listed refusal that writes; a route
+listed as unable to change school records that changes one.
+
+**Why:** The global boundary sees a tenant only on a signed-in request, so these routes pass it.
+
+**Enforced by:** `backend/src/school-standing/read-only-write-census.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

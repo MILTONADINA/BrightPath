@@ -1,4 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  SCHOOL_STANDING,
+  type SchoolStanding,
+} from '../school-standing/school-standing.service';
+import { Inject, Optional, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { featurePhonePresence } from '../common/graph-tertiary-attendance-decisions-policy-helper';
 import { TertiaryFeaturePhoneCheckInDto } from './dto/tertiary-feature-phone.dto';
@@ -25,6 +29,9 @@ export class TertiaryFeaturePhoneService {
     private readonly prisma: PrismaService,
     @Inject(FEATURE_PHONE_PROVIDER_ADAPTERS)
     private readonly adapters: FeaturePhoneProviderAdapter[],
+    @Optional()
+    @Inject(SCHOOL_STANDING)
+    private readonly standing?: SchoolStanding,
   ) {}
 
   async receive(
@@ -70,6 +77,7 @@ export class TertiaryFeaturePhoneService {
       ) {
         throw machineRefused();
       }
+      await this.standing?.requireSystemWrite(verdict.tenantId);
       const scope = {
         tenant_id: verdict.tenantId,
         organization_id: verdict.organizationId,

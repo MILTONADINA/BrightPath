@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import {
   BFF_WEB_SESSION_RUNTIME,
@@ -31,7 +31,9 @@ import {
   SchoolStanding,
 } from '../school-standing/school-standing.service';
 
-/** Routes have a refusing null runtime unless verified practice AND explicit config exist. */
+/** Routes have a refusing null runtime unless verified practice AND explicit config exist.
+ * Global so provider receivers can ask the school standing (INV-AUTHZ-559). */
+@Global()
 @Module({
   imports: [
     AuthModule,

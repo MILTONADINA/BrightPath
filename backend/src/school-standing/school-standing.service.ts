@@ -3,6 +3,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { TrialLifecycleAccess } from '../tenancy-lifecycle/trial-lifecycle-access.helper';
 import { readTrialAccount } from '../tenancy-lifecycle/trial-lifecycle-sql.helper';
 import {
+  requireTrialWrite,
   trialAccessAt,
   type TrialAccess,
 } from '../tenancy-lifecycle/trial-lifecycle-state.helper';
@@ -65,6 +66,14 @@ export class SchoolStanding {
     if (!scope) return null;
     if (scope.tenantId !== tenantId) throw new Error('TRIAL_SCOPE_UNAVAILABLE');
     return this.access.forRequest(request, scope);
+  }
+
+  /** INV-AUTHZ-559: a write no signed-in user makes. The tenant comes from the
+   * authenticated provider account, never from the message. */
+  async requireSystemWrite(tenantId: string): Promise<void> {
+    if (!this.active()) return;
+    const access = await this.snapshot({}, tenantId);
+    if (access) requireTrialWrite(access, this.clock.now());
   }
 
   private async scope(tenantId: string): Promise<TrialScope | null> {

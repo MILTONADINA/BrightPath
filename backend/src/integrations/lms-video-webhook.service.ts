@@ -1,4 +1,8 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  SCHOOL_STANDING,
+  type SchoolStanding,
+} from '../school-standing/school-standing.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -56,6 +60,9 @@ export class LmsVideoWebhookService {
     private readonly accounts: LmsVideoCallbackAccountSource,
     @Inject(LMS_VIDEO_LESSON_ROSTER)
     private readonly roster: LmsVideoLessonRosterSource,
+    @Optional()
+    @Inject(SCHOOL_STANDING)
+    private readonly standing?: SchoolStanding,
   ) {}
 
   async receive(
@@ -90,6 +97,7 @@ export class LmsVideoWebhookService {
     if (refusal) return this.reject(account, refusal);
     const event = parseMinimizedEvent(rawBody as Buffer);
     if (!event) return this.reject(account, 'invalid_payload');
+    await this.standing?.requireSystemWrite(account.tenantId);
 
     let outcome: Applied;
     try {

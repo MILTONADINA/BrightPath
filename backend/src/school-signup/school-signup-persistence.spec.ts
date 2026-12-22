@@ -272,3 +272,25 @@ it.each(['', 'founder-a'])(
     expect(mockDb.access_grants.create).not.toHaveBeenCalled();
   },
 );
+it('reads a repeat submission for this founder or owner email, name and country only', async () => {
+  const { store } = setup();
+  mockDb.$queryRaw.mockResolvedValueOnce([{ duplicate: true }]);
+  await expect(
+    store.transaction((tx) =>
+      tx.ownDuplicate('founder-a', 'a@example.test', 'founders school', 'KE'),
+    ),
+  ).resolves.toBe(true);
+  const [strings, ...values] = mockDb.$queryRaw.mock.calls.at(-1) as [
+    string[],
+    ...string[],
+  ];
+  expect(strings.join('?')).toContain(
+    '(founder_subject = ?::uuid OR verified_email = ?)',
+  );
+  expect(values).toEqual([
+    'founder-a',
+    'a@example.test',
+    'founders school',
+    'KE',
+  ]);
+});

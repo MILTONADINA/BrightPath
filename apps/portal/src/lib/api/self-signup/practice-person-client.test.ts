@@ -31,6 +31,35 @@ describe('practice person BFF wire contract',() => {
     await expect(client.resume()).rejects.toThrow();
     await expect(client.confirm('000001')).rejects.toThrow('Signup custody unavailable');
   });
+  const school={name:'Founders School',country_code:'KE',institution_type:'PRIMARY' as const,topology:'standalone' as const,expected_student_count:80,password:'test-password-1!'};
+  const opened={stage:'open',schoolId:'10000000-0000-4000-8000-000000000020',trialEndsAt:'2027-01-21T12:00:00.000Z'};
+  it('opens the school with the exact fields, intent key and CSRF, then adopts the school CSRF',async () => {
+    const next='b'.repeat(43);
+    const transport=vi.fn<typeof fetch>().mockResolvedValueOnce(response('school_details'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({success:true,data:opened}),{status:200,headers:{'x-bp-csrf':next}}))
+      .mockResolvedValueOnce(response('register'));
+    const client=createPracticePersonClient(transport);
+    await client.resume();
+    expect(await client.openSchool(school,'idem-0001')).toEqual(opened);
+    expect(transport.mock.calls[1][0]).toBe('/api/v1/practice/signup/school');
+    expect(transport.mock.calls[1][1]?.body).toBe(JSON.stringify(school));
+    const sent=new Headers(transport.mock.calls[1][1]?.headers);
+    expect(sent.get('x-bp-csrf')).toBe(csrf);
+    expect(sent.get('idempotency-key')).toBe('idem-0001');
+    expect(sent.has('authorization')).toBe(false);
+  });
+  it('reports only the closed school-opening refusals',async () => {
+    const refused=(status:number,message:string)=>new Response(JSON.stringify({success:false,error:{code:'X',message}}),{status});
+    const transport=vi.fn<typeof fetch>().mockResolvedValueOnce(response('school_details'))
+      .mockResolvedValueOnce(refused(503,'SCHOOL_TRIAL_OFFER_UNAVAILABLE'))
+      .mockResolvedValueOnce(refused(409,'SCHOOL_SIGNUP_DUPLICATE_SCHOOL'))
+      .mockResolvedValueOnce(refused(409,'private server detail'));
+    const client=createPracticePersonClient(transport);
+    await client.resume();
+    await expect(client.openSchool(school,'idem-0001')).rejects.toMatchObject({code:'SCHOOL_TRIAL_OFFER_UNAVAILABLE'});
+    await expect(client.openSchool(school,'idem-0001')).rejects.toMatchObject({code:'SCHOOL_SIGNUP_DUPLICATE_SCHOOL'});
+    await expect(client.openSchool(school,'idem-0001')).rejects.not.toHaveProperty('code');
+  });
   for (const operation of ['resume','bootstrap','register','confirm'] as const) {
     it(`fences delayed ${operation} after custody disposal`,async () => {
       const delayed=deferred();

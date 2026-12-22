@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
-import { createPracticePersonClient } from '@/lib/api/self-signup/practice-person-client';
+import { createPracticePersonClient, type OpenedSchool, type PracticeSchoolInput } from '@/lib/api/self-signup/practice-person-client';
+import { SCHOOL_OPEN_REFUSALS, SchoolOpenRefusedError } from '@/lib/api/self-signup/school-open-refusal';
+import { PracticeSchoolForm } from './PracticeSchoolForm';
 import type { SignupProgress } from '@/lib/api/self-signup/contract';
 
 /** No release screen admission. This entry shows the exact implemented boundary. */
@@ -9,6 +11,8 @@ export default function PracticePersonSignupPage() {
   const [progress, setProgress] = useState<SignupProgress | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [opened, setOpened] = useState<OpenedSchool | null>(null);
   const lifecycle = useRef(0);
   const locked = useRef(false);
   useEffect(() => {
@@ -26,13 +30,26 @@ export default function PracticePersonSignupPage() {
     catch { if (lifecycle.current === generation) setError(true); }
     finally { locked.current = false; if (lifecycle.current === generation) setBusy(false); }
   }
+  async function openSchool(input: PracticeSchoolInput, intent: string) {
+    if (locked.current) return;
+    const generation = lifecycle.current;
+    locked.current = true; setBusy(true); setError(false); setRefusal(null);
+    try { const value = await client.openSchool(input, intent); if (lifecycle.current === generation) setOpened(value); }
+    catch (failure) {
+      if (lifecycle.current !== generation) return;
+      if (failure instanceof SchoolOpenRefusedError) setRefusal(SCHOOL_OPEN_REFUSALS[failure.code]);
+      else setError(true);
+    }
+    finally { locked.current = false; if (lifecycle.current === generation) setBusy(false); }
+  }
   return <Stack component="main" spacing={2} sx={{ maxWidth: 560, mx: 'auto', p: 3 }}>
     <Typography component="h1" variant="h5">Practice signup</Typography>
     {busy && <CircularProgress aria-label="Checking signup progress" />}
     {error && <Alert severity="warning">Signup is unavailable or unfinished. Resume to check the server result. No school access has been inferred.</Alert>}
-    {progress?.stage === 'school_details' ? <Alert severity="info">
-      Your email is confirmed. School opening is not available here until the server has an authorized trial policy binding. No payment details are required.
-    </Alert> : progress && <Box component="form" onSubmit={(event) => {
+    {refusal && <Alert severity="warning">{refusal}</Alert>}
+    {opened ? <Alert severity="success">
+      Your school is open. The free trial ends on {opened.trialEndsAt.slice(0, 10)}.
+    </Alert> : progress?.stage === 'school_details' ? <PracticeSchoolForm busy={busy} onSubmit={(input, intent) => void openSchool(input, intent)} /> : progress && <Box component="form" onSubmit={(event) => {
       event.preventDefault(); if (busy) return;
       const fields = new FormData(event.currentTarget);
       if (progress.stage === 'register') void run(() => client.register({ email: String(fields.get('email') ?? ''), password: String(fields.get('password') ?? '') }));
@@ -46,7 +63,7 @@ export default function PracticePersonSignupPage() {
         <Button type="submit" variant="contained" disabled={busy}>{progress.stage === 'register' ? 'Register' : 'Confirm email'}</Button>
       </Stack>
     </Box>}
-    <Button disabled={busy} onClick={() => void run(client.resume)}>Resume signup</Button>
+    {!opened && <Button disabled={busy} onClick={() => void run(client.resume)}>Resume signup</Button>}
     <Typography variant="body2">Progress stays on the server. Email delivery is captured locally; no external message is sent.</Typography>
   </Stack>;
 }

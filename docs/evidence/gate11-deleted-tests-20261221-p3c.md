@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 8 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 9 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 21; RENAMED 1; DELETED WITH REASON 30; DELETED WITHOUT REASON 15; restored scenarios 15.
+FOLDED 21; RENAMED 2; DELETED WITH REASON 32; DELETED WITHOUT REASON 15; restored scenarios 15.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -168,6 +168,15 @@ Declarations base / launch / after: 125 / 121 / 123; rewritten retained callback
 - Base :3475 EnrollmentsService > bulkEnroll branch: non-Error thrown > should handle non-Error during bulk enrollment (occurrence 0): DELETED WITHOUT REASON → RESTORED. The removed class_enrollments double did not drive the real student_enrollments bulk path. Restored the intended non-Error case at an actual scoped lookup, asserting rejected-value identity and no insert.
   Current backend/src/enrollments/enrollments.service.spec.ts:3460: EnrollmentsService > bulkEnroll — propagates a non-Error target lookup rejection without inserting.
 
+### backend/src/common/guards/subscription.guard.spec.ts
+Declarations base / launch / after: 37 / 34 / 34; rewritten retained callbacks: 0.
+- Base :87 SubscriptionGuard > should be defined (occurrence 0): DELETED WITH REASON. Presence-only guard construction is superseded by the active-subscription test, which invokes canActivate and asserts true.
+  Current backend/src/common/guards/subscription.guard.spec.ts:141: SubscriptionGuard > when tenant has active subscription > should allow access.
+- Base :622 SubscriptionGuard > memory cache eviction > should evict oldest entry when cache exceeds 10000 (occurrence 0): RENAMED. Replaced the misleading three-entry/presence test by a real 10,000-entry overflow. The named test asserts first-key removal, new-key retention and the cache cap.
+  Current backend/src/common/guards/subscription.guard.spec.ts:618: SubscriptionGuard > memory cache eviction > actually evicts the first key when memoryCache exceeds 10_000 entries.
+- Base :740 SubscriptionGuard > evictCache branch: empty cache > should handle empty cache when evicting (occurrence 0): DELETED WITH REASON. clearCache is not a SubscriptionGuard API, so this optional call never executed. The spurious block was removed in aec5e17c33. Real eviction only runs after a set (not on an empty cache) and is asserted by the named overflow test.
+  Current backend/src/common/guards/subscription.guard.spec.ts:618: SubscriptionGuard > memory cache eviction > actually evicts the first key when memoryCache exceeds 10_000 entries.
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
@@ -210,12 +219,14 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/enrollments/enrollments.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-8.json
     Tests:       123 passed, 123 total
 
+    nice -n 10 pnpm --filter backend exec jest src/common/guards/subscription.guard.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-9.json
+    Tests:       34 passed, 34 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/common/guards/subscription.guard.spec.ts
 backend/src/alumni/alumni.service.spec.ts
 backend/src/institution/services/jss.service.spec.ts
 backend/src/alumni/alumni-contributions.controller.spec.ts

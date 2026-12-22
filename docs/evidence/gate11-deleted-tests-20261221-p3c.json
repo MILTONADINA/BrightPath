@@ -10,10 +10,10 @@
     "backend/src/export/export.service.spec.ts",
     "backend/src/users/users.controller.spec.ts",
     "backend/src/activities/activities.service.spec.ts",
-    "backend/src/enrollments/enrollments.service.spec.ts"
+    "backend/src/enrollments/enrollments.service.spec.ts",
+    "backend/src/common/guards/subscription.guard.spec.ts"
   ],
   "files_left": [
-    "backend/src/common/guards/subscription.guard.spec.ts",
     "backend/src/alumni/alumni.service.spec.ts",
     "backend/src/institution/services/jss.service.spec.ts",
     "backend/src/alumni/alumni-contributions.controller.spec.ts",
@@ -27,8 +27,8 @@
     "backend/src/library/library-fines.controller.spec.ts"
   ],
   "folded": 21,
-  "renamed": 1,
-  "deleted_with_reason": 30,
+  "renamed": 2,
+  "deleted_with_reason": 32,
   "deleted_without_reason": 15,
   "restored": {
     "count": 15,
@@ -53,7 +53,8 @@
     "61d0e076cc",
     "f7a9fc63c5",
     "658ed3f0e7",
-    "63fdd513e3"
+    "63fdd513e3",
+    "84958aee1c"
   ],
   "tests": [
     {
@@ -107,6 +108,10 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/enrollments/enrollments.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-8.json",
       "last_line": "Tests:       123 passed, 123 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/common/guards/subscription.guard.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-9.json",
+      "last_line": "Tests:       34 passed, 34 total"
     }
   ],
   "follow_ups": [],
@@ -11444,6 +11449,798 @@
           },
           "reason": "The removed class_enrollments double did not drive the real student_enrollments bulk path. Restored the intended non-Error case at an actual scoped lookup, asserting rejected-value identity and no insert.",
           "restored": true
+        }
+      ]
+    },
+    {
+      "file": "backend/src/common/guards/subscription.guard.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "SubscriptionGuard > should be defined",
+          "occurrence": 0,
+          "line": 87,
+          "direct": true
+        },
+        {
+          "title": "should allow access",
+          "path": "SubscriptionGuard > when @Public() is set > should allow access",
+          "occurrence": 0,
+          "line": 92,
+          "direct": true
+        },
+        {
+          "title": "allows a suspended tenant user to submit the advertised public contact form",
+          "path": "SubscriptionGuard > when @Public() is set > allows a suspended tenant user to submit the advertised public contact form",
+          "occurrence": 0,
+          "line": 102,
+          "direct": true
+        },
+        {
+          "title": "should allow access",
+          "path": "SubscriptionGuard > when @SkipSubscription() is set > should allow access",
+          "occurrence": 0,
+          "line": 124,
+          "direct": true
+        },
+        {
+          "title": "should allow access (non-tenant-scoped endpoint)",
+          "path": "SubscriptionGuard > when no tenant ID is present > should allow access (non-tenant-scoped endpoint)",
+          "occurrence": 0,
+          "line": 136,
+          "direct": true
+        },
+        {
+          "title": "should allow access",
+          "path": "SubscriptionGuard > when tenant has active subscription > should allow access",
+          "occurrence": 0,
+          "line": 145,
+          "direct": true
+        },
+        {
+          "title": "should allow access for \"trial\" status",
+          "path": "SubscriptionGuard > when tenant has trial subscription > should allow access for \"trial\" status",
+          "occurrence": 0,
+          "line": 158,
+          "direct": true
+        },
+        {
+          "title": "should allow access for \"trialing\" status",
+          "path": "SubscriptionGuard > when tenant has trial subscription > should allow access for \"trialing\" status",
+          "occurrence": 0,
+          "line": 169,
+          "direct": true
+        },
+        {
+          "title": "should allow access within the platform grace window (dunning period)",
+          "path": "SubscriptionGuard > when tenant has past_due subscription > should allow access within the platform grace window (dunning period)",
+          "occurrence": 0,
+          "line": 182,
+          "direct": true
+        },
+        {
+          "title": "denies (402) once past_due exceeds the platform hard grace window",
+          "path": "SubscriptionGuard > when tenant has past_due subscription > denies (402) once past_due exceeds the platform hard grace window",
+          "occurrence": 0,
+          "line": 196,
+          "direct": true
+        },
+        {
+          "title": "denies past_due with no current_period_end (missing evidence)",
+          "path": "SubscriptionGuard > when tenant has past_due subscription > denies past_due with no current_period_end (missing evidence)",
+          "occurrence": 0,
+          "line": 207,
+          "direct": true
+        },
+        {
+          "title": "allows access while the paid period is still in the future",
+          "path": "SubscriptionGuard > when tenant has a cancelled subscription > allows access while the paid period is still in the future",
+          "occurrence": 0,
+          "line": 221,
+          "direct": true
+        },
+        {
+          "title": "denies (402) once the paid period has ended",
+          "path": "SubscriptionGuard > when tenant has a cancelled subscription > denies (402) once the paid period has ended",
+          "occurrence": 0,
+          "line": 231,
+          "direct": true
+        },
+        {
+          "title": "denies with the stable SUBSCRIPTION.INACTIVE machine code",
+          "path": "SubscriptionGuard > when tenant has expired subscription > denies with the stable SUBSCRIPTION.INACTIVE machine code",
+          "occurrence": 0,
+          "line": 243,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has expired subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 259,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has suspended subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 279,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has cancelled subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 299,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has no subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "rechecks durable state instead of reusing a positive in-memory grant",
+          "path": "SubscriptionGuard > caching > rechecks durable state instead of reusing a positive in-memory grant",
+          "occurrence": 0,
+          "line": 336,
+          "direct": true
+        },
+        {
+          "title": "rechecks durable state instead of trusting a positive shared-cache grant",
+          "path": "SubscriptionGuard > caching > rechecks durable state instead of trusting a positive shared-cache grant",
+          "occurrence": 0,
+          "line": 360,
+          "direct": true
+        },
+        {
+          "title": "should resolve from request.tenantId",
+          "path": "SubscriptionGuard > tenant ID resolution > should resolve from request.tenantId",
+          "occurrence": 0,
+          "line": 381,
+          "direct": true
+        },
+        {
+          "title": "should resolve from user.tenant_id",
+          "path": "SubscriptionGuard > tenant ID resolution > should resolve from user.tenant_id",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "R15-03: NEVER resolves the tenant from the X-Tenant-ID header",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: NEVER resolves the tenant from the X-Tenant-ID header",
+          "occurrence": 0,
+          "line": 413,
+          "direct": true
+        },
+        {
+          "title": "R15-03: a header-spoofed active tenant does NOT rescue an expired caller",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: a header-spoofed active tenant does NOT rescue an expired caller",
+          "occurrence": 0,
+          "line": 432,
+          "direct": true
+        },
+        {
+          "title": "R15-03: NEVER resolves the tenant from ?tenant_id or the body",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: NEVER resolves the tenant from ?tenant_id or the body",
+          "occurrence": 0,
+          "line": 455,
+          "direct": true
+        },
+        {
+          "title": "R15-03: resolves the tenant from the VERIFIED bearer JWT (global-guard path)",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: resolves the tenant from the VERIFIED bearer JWT (global-guard path)",
+          "occurrence": 0,
+          "line": 471,
+          "direct": true
+        },
+        {
+          "title": "R15-03: an unverifiable bearer is refused (401), never skipped, and the spoofed tenant header is never used",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: an unverifiable bearer is refused (401), never skipped, and the spoofed tenant header is never used",
+          "occurrence": 0,
+          "line": 522,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a verified principal tenant lookup has a transient error",
+          "path": "SubscriptionGuard > tenant ID resolution > fails closed when a verified principal tenant lookup has a transient error",
+          "occurrence": 0,
+          "line": 560,
+          "direct": true
+        },
+        {
+          "title": "still exempts a verified principal whose successful profile lookup has no tenant",
+          "path": "SubscriptionGuard > tenant ID resolution > still exempts a verified principal whose successful profile lookup has no tenant",
+          "occurrence": 0,
+          "line": 591,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache exceeds 10000",
+          "path": "SubscriptionGuard > memory cache eviction > should evict oldest entry when cache exceeds 10000",
+          "occurrence": 0,
+          "line": 622,
+          "direct": true
+        },
+        {
+          "title": "actually evicts the first key when memoryCache exceeds 10_000 entries",
+          "path": "SubscriptionGuard > memory cache eviction > actually evicts the first key when memoryCache exceeds 10_000 entries",
+          "occurrence": 0,
+          "line": 643,
+          "direct": true
+        },
+        {
+          "title": "should delete expired memory cache entry and return null",
+          "path": "SubscriptionGuard > getCached — memory cache expired entry (line 210) > should delete expired memory cache entry and return null",
+          "occurrence": 0,
+          "line": 667,
+          "direct": true
+        },
+        {
+          "title": "should use Redis set when available and return early",
+          "path": "SubscriptionGuard > setCached — Redis available then fallback (lines 222-224) > should use Redis set when available and return early",
+          "occurrence": 0,
+          "line": 702,
+          "direct": true
+        },
+        {
+          "title": "should fall through to memory cache when Redis set throws",
+          "path": "SubscriptionGuard > setCached — Redis available then fallback (lines 222-224) > should fall through to memory cache when Redis set throws",
+          "occurrence": 0,
+          "line": 720,
+          "direct": true
+        },
+        {
+          "title": "should handle empty cache when evicting",
+          "path": "SubscriptionGuard > evictCache branch: empty cache > should handle empty cache when evicting",
+          "occurrence": 0,
+          "line": 740,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache size exceeds limit",
+          "path": "SubscriptionGuard > setCache — eviction when cache exceeds 10000 > should evict oldest entry when cache size exceeds limit",
+          "occurrence": 0,
+          "line": 750,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache exceeds 10000 entries",
+          "path": "SubscriptionGuard > setCache — eviction when cache exceeds limit > should evict oldest entry when cache exceeds 10000 entries",
+          "occurrence": 0,
+          "line": 769,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should allow access",
+          "path": "SubscriptionGuard > when @Public() is set > should allow access",
+          "occurrence": 0,
+          "line": 88,
+          "direct": true
+        },
+        {
+          "title": "allows a suspended tenant user to submit the advertised public contact form",
+          "path": "SubscriptionGuard > when @Public() is set > allows a suspended tenant user to submit the advertised public contact form",
+          "occurrence": 0,
+          "line": 98,
+          "direct": true
+        },
+        {
+          "title": "should allow access",
+          "path": "SubscriptionGuard > when @SkipSubscription() is set > should allow access",
+          "occurrence": 0,
+          "line": 120,
+          "direct": true
+        },
+        {
+          "title": "should allow access (non-tenant-scoped endpoint)",
+          "path": "SubscriptionGuard > when no tenant ID is present > should allow access (non-tenant-scoped endpoint)",
+          "occurrence": 0,
+          "line": 132,
+          "direct": true
+        },
+        {
+          "title": "should allow access",
+          "path": "SubscriptionGuard > when tenant has active subscription > should allow access",
+          "occurrence": 0,
+          "line": 141,
+          "direct": true
+        },
+        {
+          "title": "should allow access for \"trial\" status",
+          "path": "SubscriptionGuard > when tenant has trial subscription > should allow access for \"trial\" status",
+          "occurrence": 0,
+          "line": 154,
+          "direct": true
+        },
+        {
+          "title": "should allow access for \"trialing\" status",
+          "path": "SubscriptionGuard > when tenant has trial subscription > should allow access for \"trialing\" status",
+          "occurrence": 0,
+          "line": 165,
+          "direct": true
+        },
+        {
+          "title": "should allow access within the platform grace window (dunning period)",
+          "path": "SubscriptionGuard > when tenant has past_due subscription > should allow access within the platform grace window (dunning period)",
+          "occurrence": 0,
+          "line": 178,
+          "direct": true
+        },
+        {
+          "title": "denies (402) once past_due exceeds the platform hard grace window",
+          "path": "SubscriptionGuard > when tenant has past_due subscription > denies (402) once past_due exceeds the platform hard grace window",
+          "occurrence": 0,
+          "line": 192,
+          "direct": true
+        },
+        {
+          "title": "denies past_due with no current_period_end (missing evidence)",
+          "path": "SubscriptionGuard > when tenant has past_due subscription > denies past_due with no current_period_end (missing evidence)",
+          "occurrence": 0,
+          "line": 203,
+          "direct": true
+        },
+        {
+          "title": "allows access while the paid period is still in the future",
+          "path": "SubscriptionGuard > when tenant has a cancelled subscription > allows access while the paid period is still in the future",
+          "occurrence": 0,
+          "line": 217,
+          "direct": true
+        },
+        {
+          "title": "denies (402) once the paid period has ended",
+          "path": "SubscriptionGuard > when tenant has a cancelled subscription > denies (402) once the paid period has ended",
+          "occurrence": 0,
+          "line": 227,
+          "direct": true
+        },
+        {
+          "title": "denies with the stable SUBSCRIPTION.INACTIVE machine code",
+          "path": "SubscriptionGuard > when tenant has expired subscription > denies with the stable SUBSCRIPTION.INACTIVE machine code",
+          "occurrence": 0,
+          "line": 239,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has expired subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 255,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has suspended subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 275,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has cancelled subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 295,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has no subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "rechecks durable state instead of reusing a positive in-memory grant",
+          "path": "SubscriptionGuard > caching > rechecks durable state instead of reusing a positive in-memory grant",
+          "occurrence": 0,
+          "line": 332,
+          "direct": true
+        },
+        {
+          "title": "rechecks durable state instead of trusting a positive shared-cache grant",
+          "path": "SubscriptionGuard > caching > rechecks durable state instead of trusting a positive shared-cache grant",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "should resolve from request.tenantId",
+          "path": "SubscriptionGuard > tenant ID resolution > should resolve from request.tenantId",
+          "occurrence": 0,
+          "line": 377,
+          "direct": true
+        },
+        {
+          "title": "should resolve from user.tenant_id",
+          "path": "SubscriptionGuard > tenant ID resolution > should resolve from user.tenant_id",
+          "occurrence": 0,
+          "line": 392,
+          "direct": true
+        },
+        {
+          "title": "R15-03: NEVER resolves the tenant from the X-Tenant-ID header",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: NEVER resolves the tenant from the X-Tenant-ID header",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true
+        },
+        {
+          "title": "R15-03: a header-spoofed active tenant does NOT rescue an expired caller",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: a header-spoofed active tenant does NOT rescue an expired caller",
+          "occurrence": 0,
+          "line": 428,
+          "direct": true
+        },
+        {
+          "title": "R15-03: NEVER resolves the tenant from ?tenant_id or the body",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: NEVER resolves the tenant from ?tenant_id or the body",
+          "occurrence": 0,
+          "line": 451,
+          "direct": true
+        },
+        {
+          "title": "R15-03: resolves the tenant from the VERIFIED bearer JWT (global-guard path)",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: resolves the tenant from the VERIFIED bearer JWT (global-guard path)",
+          "occurrence": 0,
+          "line": 467,
+          "direct": true
+        },
+        {
+          "title": "R15-03: an unverifiable bearer is refused (401), never skipped, and the spoofed tenant header is never used",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: an unverifiable bearer is refused (401), never skipped, and the spoofed tenant header is never used",
+          "occurrence": 0,
+          "line": 518,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a verified principal tenant lookup has a transient error",
+          "path": "SubscriptionGuard > tenant ID resolution > fails closed when a verified principal tenant lookup has a transient error",
+          "occurrence": 0,
+          "line": 556,
+          "direct": true
+        },
+        {
+          "title": "still exempts a verified principal whose successful profile lookup has no tenant",
+          "path": "SubscriptionGuard > tenant ID resolution > still exempts a verified principal whose successful profile lookup has no tenant",
+          "occurrence": 0,
+          "line": 587,
+          "direct": true
+        },
+        {
+          "title": "actually evicts the first key when memoryCache exceeds 10_000 entries",
+          "path": "SubscriptionGuard > memory cache eviction > actually evicts the first key when memoryCache exceeds 10_000 entries",
+          "occurrence": 0,
+          "line": 618,
+          "direct": true
+        },
+        {
+          "title": "should delete expired memory cache entry and return null",
+          "path": "SubscriptionGuard > getCached — memory cache expired entry (line 210) > should delete expired memory cache entry and return null",
+          "occurrence": 0,
+          "line": 642,
+          "direct": true
+        },
+        {
+          "title": "should use Redis set when available and return early",
+          "path": "SubscriptionGuard > setCached — Redis available then fallback (lines 222-224) > should use Redis set when available and return early",
+          "occurrence": 0,
+          "line": 677,
+          "direct": true
+        },
+        {
+          "title": "should fall through to memory cache when Redis set throws",
+          "path": "SubscriptionGuard > setCached — Redis available then fallback (lines 222-224) > should fall through to memory cache when Redis set throws",
+          "occurrence": 0,
+          "line": 695,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache size exceeds limit",
+          "path": "SubscriptionGuard > setCache — eviction when cache exceeds 10000 > should evict oldest entry when cache size exceeds limit",
+          "occurrence": 0,
+          "line": 720,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache exceeds 10000 entries",
+          "path": "SubscriptionGuard > setCache — eviction when cache exceeds limit > should evict oldest entry when cache exceeds 10000 entries",
+          "occurrence": 0,
+          "line": 739,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should allow access",
+          "path": "SubscriptionGuard > when @Public() is set > should allow access",
+          "occurrence": 0,
+          "line": 88,
+          "direct": true
+        },
+        {
+          "title": "allows a suspended tenant user to submit the advertised public contact form",
+          "path": "SubscriptionGuard > when @Public() is set > allows a suspended tenant user to submit the advertised public contact form",
+          "occurrence": 0,
+          "line": 98,
+          "direct": true
+        },
+        {
+          "title": "should allow access",
+          "path": "SubscriptionGuard > when @SkipSubscription() is set > should allow access",
+          "occurrence": 0,
+          "line": 120,
+          "direct": true
+        },
+        {
+          "title": "should allow access (non-tenant-scoped endpoint)",
+          "path": "SubscriptionGuard > when no tenant ID is present > should allow access (non-tenant-scoped endpoint)",
+          "occurrence": 0,
+          "line": 132,
+          "direct": true
+        },
+        {
+          "title": "should allow access",
+          "path": "SubscriptionGuard > when tenant has active subscription > should allow access",
+          "occurrence": 0,
+          "line": 141,
+          "direct": true
+        },
+        {
+          "title": "should allow access for \"trial\" status",
+          "path": "SubscriptionGuard > when tenant has trial subscription > should allow access for \"trial\" status",
+          "occurrence": 0,
+          "line": 154,
+          "direct": true
+        },
+        {
+          "title": "should allow access for \"trialing\" status",
+          "path": "SubscriptionGuard > when tenant has trial subscription > should allow access for \"trialing\" status",
+          "occurrence": 0,
+          "line": 165,
+          "direct": true
+        },
+        {
+          "title": "should allow access within the platform grace window (dunning period)",
+          "path": "SubscriptionGuard > when tenant has past_due subscription > should allow access within the platform grace window (dunning period)",
+          "occurrence": 0,
+          "line": 178,
+          "direct": true
+        },
+        {
+          "title": "denies (402) once past_due exceeds the platform hard grace window",
+          "path": "SubscriptionGuard > when tenant has past_due subscription > denies (402) once past_due exceeds the platform hard grace window",
+          "occurrence": 0,
+          "line": 192,
+          "direct": true
+        },
+        {
+          "title": "denies past_due with no current_period_end (missing evidence)",
+          "path": "SubscriptionGuard > when tenant has past_due subscription > denies past_due with no current_period_end (missing evidence)",
+          "occurrence": 0,
+          "line": 203,
+          "direct": true
+        },
+        {
+          "title": "allows access while the paid period is still in the future",
+          "path": "SubscriptionGuard > when tenant has a cancelled subscription > allows access while the paid period is still in the future",
+          "occurrence": 0,
+          "line": 217,
+          "direct": true
+        },
+        {
+          "title": "denies (402) once the paid period has ended",
+          "path": "SubscriptionGuard > when tenant has a cancelled subscription > denies (402) once the paid period has ended",
+          "occurrence": 0,
+          "line": 227,
+          "direct": true
+        },
+        {
+          "title": "denies with the stable SUBSCRIPTION.INACTIVE machine code",
+          "path": "SubscriptionGuard > when tenant has expired subscription > denies with the stable SUBSCRIPTION.INACTIVE machine code",
+          "occurrence": 0,
+          "line": 239,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has expired subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 255,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has suspended subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 275,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has cancelled subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 295,
+          "direct": true
+        },
+        {
+          "title": "should throw 402 Payment Required",
+          "path": "SubscriptionGuard > when tenant has no subscription > should throw 402 Payment Required",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "rechecks durable state instead of reusing a positive in-memory grant",
+          "path": "SubscriptionGuard > caching > rechecks durable state instead of reusing a positive in-memory grant",
+          "occurrence": 0,
+          "line": 332,
+          "direct": true
+        },
+        {
+          "title": "rechecks durable state instead of trusting a positive shared-cache grant",
+          "path": "SubscriptionGuard > caching > rechecks durable state instead of trusting a positive shared-cache grant",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "should resolve from request.tenantId",
+          "path": "SubscriptionGuard > tenant ID resolution > should resolve from request.tenantId",
+          "occurrence": 0,
+          "line": 377,
+          "direct": true
+        },
+        {
+          "title": "should resolve from user.tenant_id",
+          "path": "SubscriptionGuard > tenant ID resolution > should resolve from user.tenant_id",
+          "occurrence": 0,
+          "line": 392,
+          "direct": true
+        },
+        {
+          "title": "R15-03: NEVER resolves the tenant from the X-Tenant-ID header",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: NEVER resolves the tenant from the X-Tenant-ID header",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true
+        },
+        {
+          "title": "R15-03: a header-spoofed active tenant does NOT rescue an expired caller",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: a header-spoofed active tenant does NOT rescue an expired caller",
+          "occurrence": 0,
+          "line": 428,
+          "direct": true
+        },
+        {
+          "title": "R15-03: NEVER resolves the tenant from ?tenant_id or the body",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: NEVER resolves the tenant from ?tenant_id or the body",
+          "occurrence": 0,
+          "line": 451,
+          "direct": true
+        },
+        {
+          "title": "R15-03: resolves the tenant from the VERIFIED bearer JWT (global-guard path)",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: resolves the tenant from the VERIFIED bearer JWT (global-guard path)",
+          "occurrence": 0,
+          "line": 467,
+          "direct": true
+        },
+        {
+          "title": "R15-03: an unverifiable bearer is refused (401), never skipped, and the spoofed tenant header is never used",
+          "path": "SubscriptionGuard > tenant ID resolution > R15-03: an unverifiable bearer is refused (401), never skipped, and the spoofed tenant header is never used",
+          "occurrence": 0,
+          "line": 518,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a verified principal tenant lookup has a transient error",
+          "path": "SubscriptionGuard > tenant ID resolution > fails closed when a verified principal tenant lookup has a transient error",
+          "occurrence": 0,
+          "line": 556,
+          "direct": true
+        },
+        {
+          "title": "still exempts a verified principal whose successful profile lookup has no tenant",
+          "path": "SubscriptionGuard > tenant ID resolution > still exempts a verified principal whose successful profile lookup has no tenant",
+          "occurrence": 0,
+          "line": 587,
+          "direct": true
+        },
+        {
+          "title": "actually evicts the first key when memoryCache exceeds 10_000 entries",
+          "path": "SubscriptionGuard > memory cache eviction > actually evicts the first key when memoryCache exceeds 10_000 entries",
+          "occurrence": 0,
+          "line": 618,
+          "direct": true
+        },
+        {
+          "title": "should delete expired memory cache entry and return null",
+          "path": "SubscriptionGuard > getCached — memory cache expired entry (line 210) > should delete expired memory cache entry and return null",
+          "occurrence": 0,
+          "line": 642,
+          "direct": true
+        },
+        {
+          "title": "should use Redis set when available and return early",
+          "path": "SubscriptionGuard > setCached — Redis available then fallback (lines 222-224) > should use Redis set when available and return early",
+          "occurrence": 0,
+          "line": 677,
+          "direct": true
+        },
+        {
+          "title": "should fall through to memory cache when Redis set throws",
+          "path": "SubscriptionGuard > setCached — Redis available then fallback (lines 222-224) > should fall through to memory cache when Redis set throws",
+          "occurrence": 0,
+          "line": 695,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache size exceeds limit",
+          "path": "SubscriptionGuard > setCache — eviction when cache exceeds 10000 > should evict oldest entry when cache size exceeds limit",
+          "occurrence": 0,
+          "line": 720,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache exceeds 10000 entries",
+          "path": "SubscriptionGuard > setCache — eviction when cache exceeds limit > should evict oldest entry when cache exceeds 10000 entries",
+          "occurrence": 0,
+          "line": 739,
+          "direct": true
+        }
+      ],
+      "rewritten": 0,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "SubscriptionGuard > should be defined",
+          "occurrence": 0,
+          "line": 87,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/common/guards/subscription.guard.spec.ts",
+            "title": "should allow access",
+            "path": "SubscriptionGuard > when tenant has active subscription > should allow access",
+            "line": 141
+          },
+          "reason": "Presence-only guard construction is superseded by the active-subscription test, which invokes canActivate and asserts true."
+        },
+        {
+          "title": "should evict oldest entry when cache exceeds 10000",
+          "path": "SubscriptionGuard > memory cache eviction > should evict oldest entry when cache exceeds 10000",
+          "occurrence": 0,
+          "line": 622,
+          "direct": true,
+          "classification": "RENAMED",
+          "target": {
+            "file": "backend/src/common/guards/subscription.guard.spec.ts",
+            "title": "actually evicts the first key when memoryCache exceeds 10_000 entries",
+            "path": "SubscriptionGuard > memory cache eviction > actually evicts the first key when memoryCache exceeds 10_000 entries",
+            "line": 618
+          },
+          "reason": "Replaced the misleading three-entry/presence test by a real 10,000-entry overflow. The named test asserts first-key removal, new-key retention and the cache cap."
+        },
+        {
+          "title": "should handle empty cache when evicting",
+          "path": "SubscriptionGuard > evictCache branch: empty cache > should handle empty cache when evicting",
+          "occurrence": 0,
+          "line": 740,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/common/guards/subscription.guard.spec.ts",
+            "title": "actually evicts the first key when memoryCache exceeds 10_000 entries",
+            "path": "SubscriptionGuard > memory cache eviction > actually evicts the first key when memoryCache exceeds 10_000 entries",
+            "line": 618
+          },
+          "reason": "clearCache is not a SubscriptionGuard API, so this optional call never executed. The spurious block was removed in aec5e17c33. Real eviction only runs after a set (not on an empty cache) and is asserted by the named overflow test."
         }
       ]
     }

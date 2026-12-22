@@ -13,6 +13,13 @@ import {
 } from '../auth/self-signup/signup.spec-helper';
 import { createSignupPersonBffRuntime } from './signup-person-bff.runtime';
 import { SignupSchoolHandoff } from './signup-school-handoff.helper';
+import { signupVerifiedOwner } from './signup-trial-opening.helper';
+import { SignupIntegrationModule } from './signup-integration.module';
+import {
+  SIGNUP_PERSON_BFF_RUNTIME,
+  type SignupPersonBffRuntime,
+} from './signup-person-bff.runtime';
+import * as trialAdapter from '../school-signup/school-signup-trial.helper';
 import { SignupStore } from '../auth/self-signup/signup.store';
 import { SignupAdminProvider } from '../auth/self-signup/signup-provider.helper';
 import { registration } from '../auth/self-signup/signup.spec-helper';
@@ -266,5 +273,105 @@ describe('practice installation refuses unless every authority term holds', () =
       createSignupPersonBffRuntime(db, boot, f.runtime.bff, () => env),
     ).toBeNull();
     expect(f.query).not.toHaveBeenCalled();
+  });
+});
+
+describe('refusing module defaults and the school opening composition', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('registers no trial offer authority and builds no runtime while switched off', () => {
+    const providers = Reflect.getMetadata(
+      'providers',
+      SignupIntegrationModule,
+    ) as Array<{
+      provide?: symbol;
+      useValue?: unknown;
+      useFactory?: (...args: unknown[]) => SignupPersonBffRuntime | null;
+    }>;
+    expect(
+      providers.find((p) => p.provide?.toString().includes('TRIAL_OFFERS'))
+        ?.useValue,
+    ).toBeNull();
+    const factory = providers.find(
+      (p) => p.provide === SIGNUP_PERSON_BFF_RUNTIME,
+    )?.useFactory;
+    const query = jest.fn();
+    expect(
+      factory?.(
+        { $queryRaw: query, $transaction: jest.fn() },
+        uninstalledBootSource({}),
+        null,
+        { validateProviderAccessToken: jest.fn() },
+        null,
+      ),
+    ).toBeNull();
+    // The default environment source is the process, where the switch is unset.
+    expect(
+      createSignupPersonBffRuntime(
+        { $queryRaw: query, $transaction: jest.fn() },
+        uninstalledBootSource({}),
+        null,
+      ),
+    ).toBeNull();
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('reads the founder for one tenant and school only, and nothing when ambiguous', async () => {
+    const query = jest
+      .fn()
+      .mockResolvedValueOnce([
+        { subjectId, emailIdentity: 'founder@example.test' },
+      ]);
+    const read = signupVerifiedOwner({ $queryRaw: query });
+    const scope = { tenantId: 'tenant-1', schoolId: 'school-1' };
+    await expect(read(scope)).resolves.toEqual({
+      subjectId,
+      emailIdentity: 'founder@example.test',
+    });
+    const [strings, ...values] = query.mock.calls[0] as [string[], ...string[]];
+    expect(strings.join('?')).toContain('m.tenant_id = ?');
+    expect(strings.join('?')).toContain('s.id = ?');
+    expect(values).toEqual(['tenant-1', 'tenant-1', 'school-1']);
+    query.mockResolvedValue([]);
+    await expect(read(scope)).resolves.toBeNull();
+  });
+
+  it('opens a trial only from the founder read and the bound offer, on the same connection', async () => {
+    const f = bffFixture();
+    const adapter = jest.spyOn(trialAdapter, 'schoolSignupTrial');
+    const policy = jest.fn();
+    const offers = jest.fn().mockReturnValue(policy);
+    const env = {
+      ...practiceEnvironment(),
+      BFF_WEB_SESSION_ENABLED: 'true',
+      BFF_SESSION_ACTIVE_KEY_ID: 'v1',
+      BFF_SESSION_KEYS: 'v1',
+      BFF_IDLE_TIMEOUT_SECONDS: '600',
+      BFF_ABSOLUTE_TIMEOUT_SECONDS: '600',
+      BFF_HANDLE_KEY_V1: Buffer.alloc(32, 1).toString('base64url'),
+      BFF_ENCRYPTION_KEY_V1: Buffer.alloc(32, 2).toString('base64url'),
+      SELF_SIGNUP_HASH_KEY: Buffer.alloc(32, 3).toString('base64url'),
+      SELF_SIGNUP_POLICY_VERSION: 'practice-v1',
+      SUPABASE_URL: 'https://provider.test',
+      SUPABASE_ANON_KEY: 'test-token-1',
+      SUPABASE_SERVICE_ROLE_KEY: 'test-token-1',
+    };
+    createSignupPersonBffRuntime(
+      { $queryRaw: f.query, $transaction: jest.fn() },
+      bootFixture(),
+      f.runtime.bff,
+      () => env,
+      { strategy: { validateProviderAccessToken: jest.fn() }, offers },
+    );
+    const [opening, , clock] = adapter.mock.calls[0];
+    const connection = { $queryRaw: jest.fn().mockResolvedValue([]) };
+    const port = opening(connection);
+    expect(port.policy).toBe(policy);
+    expect(offers).toHaveBeenCalledWith(connection);
+    await expect(
+      port.verifiedOwner({ tenantId: 'tenant-1', schoolId: 'school-1' }),
+    ).resolves.toBeNull();
+    expect(connection.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(clock.now()).toBeInstanceOf(Date);
   });
 });

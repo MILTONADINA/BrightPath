@@ -30,18 +30,6 @@ Verdict: PARTIAL. Code head b4daa1263d; comparison origin/dev 4469c7f68e. Full d
 - [7] [41] docs/evidence/cloud-reports/b80-cloud8-draft-prs-891-20261218.md:8: put the line '> SUPERSEDED (preflight G1.5): historical example, do not copy.' above it (reaches 15 lines).
 - [8] Not a red: scripts/profile-r2-per-id-traceability.mjs:223-230 writes the committed file when run with no flag (against INV-VERIFY-221); require --write.
 
-## Out of lane
-
-- [0] [44] backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:119,174: a static source census, not convertible to behaviour here. CTO decision: add '// INV-VERIFY-024-CLASS: Enumerates every catalogued list read\'s controller import closure for offset paging arithmetic.' and rename moduleSources to collectModuleSourceFiles (the checker requires that name shape). Tried and reverted: the checker then says PASS (backend 2 debt files / 2 sites). Not applied: it adds an exemption and AC4 asks for behaviour.
-- [1] [6] scripts/owner-cells-packet.test.mjs fixture(): later pin rebinds in scripts/sign-owner-receipt.py, ...SUBSET_RECONCILIATION.md and receipts/PROFILE-R2-FIRST_SCHOOL_PORTAL_V1.md stop the reverse apply. With those three at dev bytes the test is 12/12. Normalise them in the fixture as it already does for the three Prettier wraps; do not edit cells.patch (bound by the owner's receipt).
-- [2] [6] scripts/release-artifact-http-census.test.mjs:115,117: reviewed re-pin NON_CATALOGUED 2756 -> 2751, TYPED 151 -> 158 (measured on the built head; review which bindings moved).
-- [3] [8] apps/portal/src/pages/platform/BackupRestore{Confirmation,Transport}.test.tsx: move to apps/portal/src/tests/pages/platform/ (import becomes '@/pages/platform/BackupRestoreConsole'). Tried the move and reverted: the CSV scan test passes.
-- [4] [8] scripts/check-direct-db-calls.mjs:433: `import.meta.url === `file://${process.argv[1]}`` skips main() when TMPDIR is behind the /var symlink. Use pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url, or run the gate with a resolved TMPDIR.
-- [5] [11] scripts/assertion-free-spec-ratchet.sh MIN_BLOCKS=2075: lower with provenance per its own comment (live count 175, selftest PASS; independent grep of empty-catch forms in specs: dev 1569+762, head 48+116). Floor change needs CTO review. Per-file check of empty-catch forms: no backend spec gained one (total 2331 -> 164, counted with a comment-free regex). After the floor change run sh scripts/assertion-free-spec-ratchet.sh --update (baseline 2384 -> 175). Removing about 2200 blocks is also a coverage risk for the pre-flight's backend coverage run.
-- [6] [48] scripts/masterpiece/state.json: replay the revert proofs and re-pin body_sha256 for the listed ledger entries (precedent commit 1b174f6c35).
-- [7] [41] docs/evidence/cloud-reports/b80-cloud8-draft-prs-891-20261218.md:8: put the line '> SUPERSEDED (preflight G1.5): historical example, do not copy.' above it (reaches 15 lines).
-- [8] Not a red: scripts/profile-r2-per-id-traceability.mjs:223-230 writes the committed file when run with no flag (against INV-VERIFY-221); require --write.
-
 ## Generators (regeneration owner)
 
 - 1. python3 docs/product/release-profiles/k14-tools/reconcile.py --write; then rebind the PROFILE-R2 receipt digests and its pin in scripts/sign-owner-receipt.py (governed rebind, not a generator), then re-check the owner-cells fixture

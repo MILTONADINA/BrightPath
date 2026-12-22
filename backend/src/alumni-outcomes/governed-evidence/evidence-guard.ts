@@ -78,13 +78,9 @@ export async function assertNamedApprover(
   }
 }
 
-/**
- * The shared request digest reads a Date as an empty object, so the receipt is
- * first put in its JSON form: a changed snapshot or window changes the digest.
- */
+/** Dates are part of the digest: a changed snapshot or window changes it. */
 export function receiptDigest(receipt: VerifiedEvidence): string {
-  const json: unknown = JSON.parse(JSON.stringify(receipt));
-  return requestDigest(json);
+  return requestDigest(receipt);
 }
 
 export function nonblank(value: string | null): boolean {

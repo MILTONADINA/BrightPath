@@ -113,8 +113,6 @@ export class LmsEvidenceWriter {
       // A global measurement stream also needs its own lock across tenant issuers.
       if (lockScope)
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockScope}, 0))`;
-      const auditScope = `audit_facts:${actor.tenantId}`;
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${auditScope}, 0))`;
       const school = await tx.organizations.findFirst({
         where: {
           tenant_id: actor.tenantId,
@@ -136,6 +134,8 @@ export class LmsEvidenceWriter {
         select: { id: true },
       });
       if (!preparer) evidenceNotFound();
+      // The grant issuer takes school -> audit locks. Revalidate in that order
+      // on this connection, never pool-read approval after taking the audit lock.
       if (
         !(await this.authority.isNamedApprover(
           command.organizationId,
@@ -146,6 +146,8 @@ export class LmsEvidenceWriter {
         ))
       )
         evidenceRefused('LMS_EVIDENCE_APPROVER_REQUIRED');
+      const auditScope = `audit_facts:${actor.tenantId}`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${auditScope}, 0))`;
       const prior = await tx.audit_logs.findFirst({
         where: {
           tenant_id: actor.tenantId,

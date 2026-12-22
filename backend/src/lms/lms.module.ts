@@ -89,9 +89,18 @@ import {
 import { PrismaModule } from '../prisma/prisma.module';
 import { AssignmentsModule } from '../assignments/assignments.module';
 import { FilesStorageService } from '../files/files-storage.service';
+import { LmsGovernanceModule } from './governance/lms-governance.module';
+import { LmsAccessGrantsModule } from './access-grants/lms-access-grants.module';
+import { LmsEvidenceModule } from './evidence/lms-evidence.module';
 
 @Module({
-  imports: [PrismaModule, AssignmentsModule],
+  imports: [
+    PrismaModule,
+    AssignmentsModule,
+    LmsGovernanceModule,
+    LmsAccessGrantsModule,
+    LmsEvidenceModule,
+  ],
   controllers: [
     LmsController,
     LmsMaterialsController,

@@ -150,13 +150,23 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING FR-014 / US-67.6 sequential unlocking (BP
       unlocked: false,
       blocked_by: [B],
     });
+    // Correction appends fresh authoritative proof, never resurrects v1.
+    db.tables.lms_completion_evidence.push({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      course_id: course,
+      module_id: B,
+      learner_id: learner,
+      evidence_version: 3,
+      revoked_at: null,
+    });
     const first = await overrides.override(actorOf(teacher), course, {
       intent_id: uuid(),
       organization_id: SCHOOL,
       kind: 'completion',
       module_id: B,
       learner_id: learner,
-      corrected_version: 1,
+      corrected_version: 3,
       reason: 'revocation was an error',
     });
     const after = await states.state(actorOf(learner), course, {

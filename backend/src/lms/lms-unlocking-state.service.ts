@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LmsUnlockingStateQueryDto } from './dto/lms-discussion-unlocking.dto';
 import {
@@ -91,8 +91,15 @@ export class LmsUnlockingStateService {
     const evidence = await this.prisma.lms_completion_evidence.findMany({
       where: { ...scope, learner_id: actor.actorId },
       select: { module_id: true, evidence_version: true, revoked_at: true },
+      orderBy: [{ evidence_version: 'desc' }, { id: 'asc' }],
       take: MAX_FACTS,
     });
+    if (evidence.length === MAX_FACTS) {
+      new Logger('LmsUnlockingState').warn(
+        'completion_read_refused reason=incomplete',
+      );
+      throw new ConflictException({ code: 'LMS_COMPLETION_READ_INCOMPLETE' });
+    }
     const modules = computeLmsUnlockState(
       units.map((u) => u.id),
       edges,

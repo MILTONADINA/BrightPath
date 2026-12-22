@@ -123,8 +123,14 @@ export function fixture() {
     }),
   };
   const authority: jest.Mocked<LmsEvidenceAuthority> = {
-    isNamedApprover: jest.fn(() => Promise.resolve(true)),
-    isOperationAdmitted: jest.fn(() => Promise.resolve(true)),
+    isNamedApprover: jest.fn<
+      ReturnType<LmsEvidenceAuthority['isNamedApprover']>,
+      Parameters<LmsEvidenceAuthority['isNamedApprover']>
+    >(() => Promise.resolve(true)),
+    isOperationAdmitted: jest.fn<
+      ReturnType<LmsEvidenceAuthority['isOperationAdmitted']>,
+      Parameters<LmsEvidenceAuthority['isOperationAdmitted']>
+    >(() => Promise.resolve(true)),
   };
   return {
     tables,

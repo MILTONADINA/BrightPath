@@ -210,7 +210,18 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
     // No grant source exists, so the viewer is shown no unlocking authority.
     expect(view.viewer_capabilities).toEqual([]);
 
-    // An authorized override corrects the completion version; history kept.
+    // A fresh authoritative correction is selected; revoked rows stay intact.
+    db.tables.lms_completion_evidence.push({
+      id: f67Uuid(),
+      tenant_id: F67_TENANT,
+      organization_id: F67_SCHOOL,
+      course_id: course,
+      module_id: B,
+      learner_id: learnerId,
+      evidence_version: 3,
+      source: 'offline_sync',
+      revoked_at: null,
+    });
     const recorded = await writes.override(
       course,
       {
@@ -219,7 +230,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
         kind: 'completion',
         module_id: B,
         learner_id: learnerId,
-        corrected_version: 1,
+        corrected_version: 3,
         reason: 'Revocation recorded in error',
       },
       req(teacherId),
@@ -240,7 +251,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
       id: recorded.override_id,
       actor_id: teacherId,
       reason: 'Revocation recorded in error',
-      corrected_version: 1,
+      corrected_version: 3,
       kind: 'completion',
     });
     expect(history.next_cursor).toBeNull();

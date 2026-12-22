@@ -12,6 +12,9 @@ export type EvidenceTx = AuditLogWithFactTx &
   Pick<
     Prisma.TransactionClient,
     | 'audit_logs'
+    | 'access_grants'
+    | 'access_grant_revocations'
+    | '$executeRaw'
     | 'organizations'
     | 'profiles'
     | 'course_units'

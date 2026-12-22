@@ -101,6 +101,17 @@ export function computeLmsUnlockState(
     );
   }
   const complete = (moduleId: string): boolean => {
+    // A retained correction cannot resurrect evidence after an authoritative
+    // revocation. A later affirmative source version is required to clear it.
+    if (
+      evidence.some(
+        (f) =>
+          f.module_id === moduleId &&
+          f.evidence_version === latest.get(moduleId) &&
+          f.revoked,
+      )
+    )
+      return false;
     const version = acceptedVersion.get(moduleId) ?? latest.get(moduleId);
     if (version === undefined) return false;
     return evidence.some(

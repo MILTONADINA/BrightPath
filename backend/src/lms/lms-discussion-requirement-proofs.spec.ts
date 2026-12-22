@@ -686,7 +686,14 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING requirement proofs', () => {
     db.tables.course_units[1].order_number = 1;
     db.tables.course_units.reverse();
     expect(await stateOfA()).toEqual(locked);
-    // An override corrects with history retained.
+    // A correction appends authoritative proof before selecting it. Prior
+    // revoked history remains intact; an old override alone cannot clear it.
+    expect(db.count('lms_completion_evidence')).toBe(2);
+    db.tables.lms_completion_evidence.push({
+      ...evidence,
+      evidence_version: 3,
+      revoked_at: null,
+    });
     await new LmsUnlockingOverrideService(db.prisma()).override(
       actorOf(actor),
       course,
@@ -696,12 +703,12 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING requirement proofs', () => {
         kind: 'completion',
         module_id: B,
         learner_id: learner,
-        corrected_version: 1,
+        corrected_version: 3,
         reason: 'revocation was an error',
       },
     );
     expect((await stateOfA())?.unlocked).toBe(true);
     expect(db.count('lms_unlock_overrides')).toBe(1);
-    expect(db.count('lms_completion_evidence')).toBe(2);
+    expect(db.count('lms_completion_evidence')).toBe(3);
   });
 });

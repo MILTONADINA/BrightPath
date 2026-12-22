@@ -8,7 +8,16 @@ import {
 import { REQUEST } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { approverOperation } from './approver-families';
-import { activePerson, nominations } from './approver-grants-read.helper';
+import {
+  activePerson,
+  nominations,
+  type ApproverClient,
+} from './approver-grants-read.helper';
+import { lockSchoolGrants } from '../auth/role-grants/role-grant-rules.helper';
+import type { Prisma } from '@prisma/client';
+
+export type ApproverTransaction = ApproverClient &
+  Pick<Prisma.TransactionClient, '$executeRaw'>;
 
 export interface NamedApproverPort {
   isNamedApprover(
@@ -45,6 +54,7 @@ export class NamedApproverService implements NamedApproverPort {
     family: string,
     personId: string,
     at = new Date(),
+    transaction?: ApproverTransaction,
   ): Promise<ApproverDecision> {
     approverOperation(family);
     const user = this.request.user;
@@ -56,7 +66,10 @@ export class NamedApproverService implements NamedApproverPort {
       !Number.isFinite(at.getTime())
     )
       return 'APPROVER_NOT_NAMED';
-    const school = await this.prisma.organizations.findFirst({
+    if (transaction)
+      await lockSchoolGrants(transaction, tenantId, schoolOrInstitutionId);
+    const client = transaction ?? this.prisma;
+    const school = await client.organizations.findFirst({
       where: {
         id: schoolOrInstitutionId,
         tenant_id: tenantId,
@@ -66,9 +79,9 @@ export class NamedApproverService implements NamedApproverPort {
       },
       select: { id: true },
     });
-    if (!school || !(await activePerson(this.prisma, tenantId, personId)))
+    if (!school || !(await activePerson(client, tenantId, personId)))
       return 'APPROVER_NOT_NAMED';
-    const rows = await nominations(this.prisma, {
+    const rows = await nominations(client, {
       tenantId,
       organizationId: schoolOrInstitutionId,
       family,
@@ -96,12 +109,14 @@ export class NamedApproverService implements NamedApproverPort {
     family: string,
     personId: string,
     at = new Date(),
+    transaction?: ApproverTransaction,
   ) {
     const code = await this.decision(
       schoolOrInstitutionId,
       family,
       personId,
       at,
+      transaction,
     );
     if (code !== 'NAMED_APPROVER') {
       new Logger('NamedApprover').warn(`approval denied: ${code}`);
@@ -111,7 +126,32 @@ export class NamedApproverService implements NamedApproverPort {
           code === 'APPROVER_NOT_NAMED_YET'
             ? 'No approver named yet'
             : 'Named approver required',
+        recovery:
+          code === 'APPROVER_NOT_NAMED_YET'
+            ? { action: 'INVITE_AND_NAME_APPROVER', family }
+            : { action: 'CONTACT_NAMED_APPROVER', family },
       });
     }
+  }
+
+  /** Domain effects revalidate under the issuer/revoker's school lock. */
+  async requireNamedApproverInTransaction(
+    transaction: ApproverTransaction,
+    tenantId: string,
+    schoolOrInstitutionId: string,
+    family: string,
+    personId: string,
+  ) {
+    if (tenantId !== this.request.user?.tenant_id) {
+      new Logger('NamedApprover').warn('approval denied: tenant mismatch');
+      throw new ForbiddenException({ code: 'APPROVER_NOT_NAMED' });
+    }
+    await this.requireNamedApprover(
+      schoolOrInstitutionId,
+      family,
+      personId,
+      new Date(),
+      transaction,
+    );
   }
 }

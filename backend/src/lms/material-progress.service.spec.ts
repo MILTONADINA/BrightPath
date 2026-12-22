@@ -262,13 +262,14 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
 
     // And an authorized override corrects the completion version, with
     // history retained (append-only, superseding chain).
+    db.tables.lms_completion_evidence.push(evidence(3, false));
     const first = await overrides.override(teacher, course, {
       intent_id: f67Uuid(),
       organization_id: F67_SCHOOL,
       kind: 'completion',
       module_id: B,
       learner_id: learnerId,
-      corrected_version: 1,
+      corrected_version: 3,
       reason: 'Revocation recorded in error',
     });
     const opened = await states.state(learner, course, {

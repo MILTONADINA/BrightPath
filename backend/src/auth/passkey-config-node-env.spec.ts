@@ -7,6 +7,9 @@ describe('resolvePasskeyRelyingParty NODE_ENV fail-closed (INV-SEC-057)', () => 
     expect(() =>
       resolvePasskeyRelyingParty({
         FRONTEND_URL: 'http://school.example',
+        WEBAUTHN_RP_ID: 'school.example',
+        WEBAUTHN_RP_NAME: 'Test school',
+        WEBAUTHN_ORIGIN: 'http://school.example',
       } as NodeJS.ProcessEnv),
     ).toThrow();
   });

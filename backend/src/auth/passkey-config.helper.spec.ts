@@ -44,8 +44,14 @@ describe('resolvePasskeyRelyingParty', () => {
       WEBAUTHN_RP_ID: 'brightpath.example',
     },
   ])('fails closed for an unsafe RP contract: %o', (unsafe) => {
+    // Every other setting is complete, so only the named defect can refuse.
     expect(() =>
-      resolvePasskeyRelyingParty({ NODE_ENV: 'production', ...unsafe }),
+      resolvePasskeyRelyingParty({
+        NODE_ENV: 'production',
+        WEBAUTHN_RP_NAME: 'Test school',
+        WEBAUTHN_ORIGIN: 'https://portal.brightpath.example',
+        ...unsafe,
+      }),
     ).toThrow(ServiceUnavailableException);
   });
 
@@ -71,8 +77,17 @@ describe('resolvePasskeyRelyingParty', () => {
   ])(
     'rejects incomplete or non-origin configuration even in development: %o',
     (env) => {
+      const complete = {
+        WEBAUTHN_RP_ID: 'app.brightpath.test',
+        WEBAUTHN_RP_NAME: 'Test school',
+        WEBAUTHN_ORIGIN: 'https://app.brightpath.test',
+      };
       expect(() =>
-        resolvePasskeyRelyingParty({ NODE_ENV: 'test', ...env }),
+        resolvePasskeyRelyingParty({
+          NODE_ENV: 'test',
+          ...('FRONTEND_URL' in env ? complete : {}),
+          ...env,
+        }),
       ).toThrow(ServiceUnavailableException);
     },
   );

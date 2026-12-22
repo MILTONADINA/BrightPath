@@ -17,6 +17,15 @@ const { AlumniFeedbackGrantsService } = require(
     'backend/src/alumni/governed-policies/feedback-grants.service.ts',
   ),
 );
+const { AlumniDirectoryDisclosureService } = require(
+  resolve(
+    root,
+    'backend/src/alumni/governed-policies/directory-disclosure.service.ts',
+  ),
+);
+const { currentDisclosurePolicy } = require(
+  resolve(root, 'backend/src/alumni/alumni-directory-mentorship.helper.ts'),
+);
 const { submitEventFeedback } = require(
   resolve(root, 'backend/src/alumni/alumni-event-feedback.helper.ts'),
 );
@@ -477,6 +486,61 @@ try {
     indeterminate: 0,
     skipped: 0,
   });
+  // J137: publications through the real client, against the one-open-row index.
+  const directory = new AlumniDirectoryDisclosureService(deps);
+  const at = new Date(Date.now() + 60_000);
+  const inDays = (n) => new Date(at.getTime() + n * 86_400_000);
+  const publishDirectory = async (version, minCohort, from) => {
+    const proposal = await directory.propose(actor, {
+      ...evidence,
+      intentId: `dir-draft-${version}`,
+      minCohort,
+      mode: 'DENY',
+      effectiveFrom: from.toISOString(),
+      effectiveUntil: null,
+    });
+    return directory.publish(approver, {
+      ...evidence,
+      intentId: `dir-publish-${version}`,
+      proposalId: proposal.receipt.id,
+      expectedVersion: version,
+    });
+  };
+  const dmScope = { tenantId: id(1), organizationId: id(2), actorId: id(3) };
+  const cohort = async (when, where = dmScope) =>
+    (await currentDisclosurePolicy(prisma, where, when))?.minCohort ?? null;
+  assert.equal(await cohort(inDays(9)), null);
+  await publishDirectory(0, 10, at);
+  await publishDirectory(1, 20, inDays(2));
+  await publishDirectory(2, 30, inDays(4));
+  assert.deepEqual(
+    [
+      await cohort(new Date(at.getTime() - 1)),
+      await cohort(at),
+      await cohort(inDays(3)),
+      await cohort(inDays(4)),
+    ],
+    [null, 10, 20, 30],
+  );
+  for (const other of [
+    { ...dmScope, organizationId: id(12) },
+    { ...dmScope, tenantId: id(21) },
+  ])
+    assert.equal(await cohort(inDays(9), other), null);
+  assert.equal(
+    (await directory.list(approver, { limit: 2 })).data.length,
+    2,
+    'keyset page',
+  );
+  await assert.rejects(
+    db.query(
+      `INSERT INTO public.alumni_governed_policy_receipts
+       (tenant_id, organization_id, stream, version_no, operation, actor_id, subject_id, reason, evidence_ref, provenance, payload, intent_id, intent_digest)
+       VALUES ($1,$2,'directory-self',1,'DIRECTORY_PUBLISH',$3,$3,'r','e','p','{}','self-1','d')`,
+      [id(1), id(2), id(3)],
+    ),
+    /alumni_policy_independent_disclosure_publisher/,
+  );
   for (const sql of [
     "UPDATE public.alumni_governed_policy_receipts SET reason='changed'",
     'DELETE FROM public.alumni_governed_policy_receipts',
@@ -490,7 +554,7 @@ try {
   );
   await db.exec('RESET ROLE');
   console.log(
-    `PASS alumni persistence: ${files.length} migrations replayed; exact baseline; quiet publication/readback through real Prisma; other schools excluded; both consumers; exact feedback grant/response/withdrawal; rollback; immutable history; direct access denied`,
+    `PASS alumni persistence: ${files.length} migrations replayed; exact baseline; quiet publication/readback through real Prisma; other schools excluded; both consumers; exact feedback grant/response/withdrawal; rollback; disclosure-policy publication windows; immutable history; direct access denied`,
   );
 } finally {
   await prisma?.$disconnect();

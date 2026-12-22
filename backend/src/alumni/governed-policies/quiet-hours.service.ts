@@ -9,14 +9,14 @@ import {
   admitted,
   appendReceipt,
   deny,
+  requireIndependentApprover,
   scopeOf,
   unavailable,
 } from './governed-policy-helper';
+import { assertPublishWindow } from './policy-window-helper';
 import {
-  assertPublishWindow,
   publishedView,
   quietValues,
-  requireIndependentApprover,
   validateQuiet,
 } from './quiet-policy-helper';
 
@@ -26,7 +26,7 @@ export class AlumniQuietHoursService {
 
   async propose(actor: PolicyActor, input: PolicyEvidence & QuietValues) {
     await admitted(this.deps, actor, 'alumni.quiet_hours.propose');
-    if (!(await this.deps.ports.canPreparePolicy(actor)))
+    if (!(await this.deps.ports.canPreparePolicy(actor, 'alumni.quiet_hours')))
       await deny(this.deps, actor, 'ALUMNI_POLICY_PREPARER_REQUIRED');
     const payload = validateQuiet({
       timezone: input.timezone,
@@ -62,7 +62,12 @@ export class AlumniQuietHoursService {
         where: { ...scope, id: input.proposalId, operation: 'QUIET_PROPOSE' },
       });
     if (!draft) return deny(this.deps, actor, ErrorCode.RESOURCE_NOT_FOUND);
-    await requireIndependentApprover(this.deps, actor, draft);
+    await requireIndependentApprover(
+      this.deps,
+      actor,
+      draft,
+      'alumni.quiet_hours',
+    );
     const values = validateQuiet(quietValues(draft.payload));
     return appendReceipt(
       this.deps,

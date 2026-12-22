@@ -7,21 +7,31 @@ export interface PolicyActor {
   userId: string;
 }
 
+export type PolicyFamily =
+  'alumni.quiet_hours' | 'alumni.directory_disclosure' | 'alumni.cost_owner';
+
 /** All context is server-resolved. Role labels never implement these ports. */
 export interface AlumniPolicyPorts {
   admitted(actor: PolicyActor, operation: string): Promise<boolean>;
-  canPreparePolicy(actor: PolicyActor): Promise<boolean>;
+  canPreparePolicy(actor: PolicyActor, family: PolicyFamily): Promise<boolean>;
   isNamedApprover(
     schoolOrInstitutionId: string,
-    family: 'alumni.quiet_hours',
+    family: PolicyFamily,
     personId: string,
   ): Promise<boolean>;
+  /** The one school this person holds the family's capability in, or null. */
+  actingOrganizationId(
+    tenantId: string,
+    userId: string,
+    family: PolicyFamily,
+  ): Promise<string | null>;
 }
 
 export const REFUSED_ALUMNI_POLICY_PORTS: AlumniPolicyPorts = {
   admitted: () => Promise.resolve(false),
   canPreparePolicy: () => Promise.resolve(false),
   isNamedApprover: () => Promise.resolve(false),
+  actingOrganizationId: () => Promise.resolve(null),
 };
 
 /** Injection token for the consumers. Unbound means the refusing ports above. */

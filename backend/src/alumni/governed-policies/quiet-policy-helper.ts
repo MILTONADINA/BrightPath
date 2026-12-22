@@ -1,10 +1,7 @@
 import type { Prisma } from '@prisma/client';
-import { deny, unavailable, type Receipt } from './governed-policy-helper';
-import type {
-  PolicyActor,
-  PolicyDeps,
-  QuietValues,
-} from './governed-policy.ports';
+import { unavailable, type Receipt } from './governed-policy-helper';
+import type { QuietValues } from './governed-policy.ports';
+import { policyWindow } from './policy-window-helper';
 
 export function quietValues(value: Prisma.JsonValue): QuietValues {
   if (
@@ -44,60 +41,10 @@ export function validateQuiet(input: QuietValues): QuietValues {
     input.startMinute === input.endMinute
   )
     unavailable('ALUMNI_POLICY_VALUES_INVALID');
-  const from = new Date(input.effectiveFrom);
-  const until =
-    input.effectiveUntil === null ? null : new Date(input.effectiveUntil);
-  if (
-    !Number.isFinite(from.getTime()) ||
-    (until && (!Number.isFinite(until.getTime()) || until <= from))
-  )
-    unavailable('ALUMNI_POLICY_WINDOW_INVALID');
   return {
     ...input,
-    effectiveFrom: from.toISOString(),
-    effectiveUntil: until?.toISOString() ?? null,
+    ...policyWindow(input.effectiveFrom, input.effectiveUntil),
   };
-}
-
-/**
- * Only a school-named approver publishes, never their own draft. Both refusals
- * carry what a screen needs to prompt "invite and name an approver"; a
- * one-person school meets the self-approval one.
- */
-export async function requireIndependentApprover(
-  deps: PolicyDeps,
-  actor: PolicyActor,
-  draft: Pick<Receipt, 'actor_id'>,
-) {
-  const prompt = {
-    prompt: 'INVITE_AND_NAME_APPROVER',
-    family: 'alumni.quiet_hours',
-    organizationId: actor.organizationId,
-  };
-  if (draft.actor_id === actor.userId)
-    await deny(deps, actor, 'ALUMNI_POLICY_SELF_APPROVAL', prompt);
-  if (
-    !(await deps.ports.isNamedApprover(
-      actor.organizationId,
-      'alumni.quiet_hours',
-      actor.userId,
-    ))
-  )
-    await deny(deps, actor, 'ALUMNI_POLICY_NAMED_APPROVER_REQUIRED', prompt);
-}
-
-/** A new version may replace one that has not started yet, never backdate one in force. */
-export function assertPublishWindow(
-  next: QuietValues,
-  previous: Receipt | null,
-  now: Date,
-) {
-  if (new Date(next.effectiveFrom) < now)
-    unavailable('ALUMNI_POLICY_WINDOW_STALE');
-  if (!previous) return;
-  const from = new Date(quietValues(previous.payload).effectiveFrom);
-  if (from <= now && new Date(next.effectiveFrom) <= from)
-    unavailable('ALUMNI_POLICY_WINDOW_STALE');
 }
 
 /** The exact published version a reader or in-flight evaluation is bound to. */

@@ -38,6 +38,9 @@ type Row = Record<string, unknown>;
 /** Like the database, an omitted predicate matches every row. */
 function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([name, value]) => {
+    if (name === 'OR')
+      return (value as Row[]).some((either) => matches(row, either));
+    if (value instanceof Date) return order(row[name]) === order(value);
     if (value && typeof value === 'object' && !Array.isArray(value)) {
       const cond = value as Row;
       if (cond.is) return matches(row[name] as Row, cond.is as Row);
@@ -45,10 +48,29 @@ function matches(row: Row, where: Row): boolean {
         const payload = row[name] as Row;
         return String(payload[String(cond.path[0])]) <= String(cond.lte);
       }
-      if ('lte' in cond)
-        return new Date(String(row[name])) <= new Date(String(cond.lte));
+      if (Array.isArray(cond.in)) return cond.in.includes(row[name]);
+      if (row[name] === null || row[name] === undefined) return false;
+      if ('lte' in cond) return order(row[name]) <= order(cond.lte);
+      if ('gt' in cond) return order(row[name]) > order(cond.gt);
     }
     return row[name] === value;
+  });
+}
+
+function order(value: unknown): number | string {
+  if (value instanceof Date) return value.getTime();
+  return typeof value === 'number' ? value : String(value);
+}
+
+function sorted(rows: Row[], orderBy?: Row | Row[]): Row[] {
+  const keys = orderBy ? [orderBy].flat().flatMap(Object.entries) : [];
+  return [...rows].sort((a, b) => {
+    for (const [name, direction] of keys) {
+      const x = order(a[name]),
+        y = order(b[name]);
+      if (x !== y) return (x < y ? -1 : 1) * (direction === 'desc' ? -1 : 1);
+    }
+    return 0;
   });
 }
 
@@ -73,30 +95,43 @@ export function fixture() {
       alumni: { ...school, student_id: 'student-1', students: school },
     },
   ];
+  type Query = { where: Row; orderBy?: Row | Row[]; take?: number };
   const model = (rows: Row[]) => ({
-    findFirst: jest.fn(({ where, orderBy }: { where: Row; orderBy?: Row }) => {
+    findFirst: jest.fn(({ where, orderBy }: Query) =>
+      Promise.resolve(
+        sorted(
+          rows.filter((r) => matches(r, where)),
+          orderBy,
+        )[0] ?? null,
+      ),
+    ),
+    findMany: jest.fn(({ where, orderBy, take }: Query) =>
+      Promise.resolve(
+        sorted(
+          rows.filter((r) => matches(r, where)),
+          orderBy,
+        ).slice(0, take),
+      ),
+    ),
+    updateMany: jest.fn(({ where, data }: { where: Row; data: Row }) => {
       const found = rows.filter((r) => matches(r, where));
-      if (orderBy?.effective_from)
-        found.sort(
-          (a, b) =>
-            new Date(String(b.effective_from)).getTime() -
-            new Date(String(a.effective_from)).getTime(),
-        );
-      else if (orderBy)
-        found.sort((a, b) => Number(b.version_no) - Number(a.version_no));
-      return Promise.resolve(found[0] ?? null);
+      found.forEach((r) => Object.assign(r, data));
+      return Promise.resolve({ count: found.length });
     }),
     create: jest.fn(({ data }: { data: Row }) => {
       const row = {
         id: `row-${rows.length + 1}`,
         created_at: NOW,
         withdrawn_at: null,
+        revoked_at: null,
         ...data,
       };
       rows.push(row);
       return Promise.resolve(row);
     }),
   });
+  const disclosure: Row[] = [],
+    approvals: Row[] = [];
   const transaction: jest.Mock<
     Promise<unknown>,
     [(tx: object) => Promise<unknown>]
@@ -106,6 +141,8 @@ export function fixture() {
       quiet.length,
       grants.length,
       responses.length,
+      disclosure.length,
+      approvals.length,
     ];
     try {
       return await work(db);
@@ -114,6 +151,8 @@ export function fixture() {
       quiet.splice(before[1]);
       grants.splice(before[2]);
       responses.splice(before[3]);
+      disclosure.splice(before[4]);
+      approvals.splice(before[5]);
       throw error;
     }
   });
@@ -122,6 +161,8 @@ export function fixture() {
     alumni_quiet_hours_policies: model(quiet),
     alumni_event_feedback_grants: model(grants),
     alumni_event_feedback_responses: model(responses),
+    alumni_directory_disclosure_policies: model(disclosure),
+    alumni_cost_owner_approvals: model(approvals),
     alumni_identity_bindings: {
       findFirst: jest.fn(({ where }: { where: Row }) =>
         Promise.resolve(bindings.find((r) => matches(r, where)) ?? null),
@@ -140,6 +181,9 @@ export function fixture() {
     admitted: jest.fn(() => Promise.resolve(true)),
     canPreparePolicy: jest.fn(() => Promise.resolve(true)),
     isNamedApprover: jest.fn(() => Promise.resolve(true)),
+    actingOrganizationId: jest.fn(() =>
+      Promise.resolve<string | null>(ACTOR.organizationId),
+    ),
   };
   const prisma = new PrismaClient({
     adapter: new PrismaPg({
@@ -163,6 +207,8 @@ export function fixture() {
     grants,
     responses,
     bindings,
+    disclosure,
+    approvals,
   };
 }
 
@@ -171,6 +217,7 @@ export const ADMITTED_PORTS = {
   admitted: () => Promise.resolve(true),
   canPreparePolicy: () => Promise.resolve(true),
   isNamedApprover: () => Promise.resolve(true),
+  actingOrganizationId: () => Promise.resolve<string | null>(null),
 };
 
 /** The governed receipt behind each grant row a consumer test seeds. */

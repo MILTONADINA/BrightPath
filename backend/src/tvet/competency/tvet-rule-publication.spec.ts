@@ -193,6 +193,8 @@ describe('J160 immutable competency rule publication', () => {
         f.approvers,
       ),
     ).rejects.toThrow();
+    // Refused by the parser before any statement: nothing is defaulted.
+    expect(f.query).not.toHaveBeenCalled();
   });
   it('does not alias a missing or foreign programme/source to another rule table', async () => {
     const f = producerFixture();

@@ -6,20 +6,21 @@
   "files_done": [
     "backend/src/communication/communication.service.spec.ts",
     "backend/src/users/users.service.spec.ts",
-    "backend/src/academic/grade-levels.service.spec.ts"
+    "backend/src/academic/grade-levels.service.spec.ts",
+    "backend/src/academic/courses.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/academic/courses.service.spec.ts",
     "backend/src/activities/activities-sports-facade.spec.ts",
     "backend/src/assignments/assignments.service.spec.ts"
   ],
   "folded": 0,
   "renamed": 3,
-  "deleted_with_reason": 8,
-  "deleted_without_reason": 4,
+  "deleted_with_reason": 9,
+  "deleted_without_reason": 5,
   "restored": {
-    "count": 4,
+    "count": 5,
     "files": [
+      "backend/src/academic/courses.service.spec.ts",
       "backend/src/academic/grade-levels.service.spec.ts",
       "backend/src/communication/communication.service.spec.ts"
     ],
@@ -43,12 +44,18 @@
         "file": "backend/src/academic/grade-levels.service.spec.ts",
         "title": "findAll — branch edge cases",
         "line": 103
+      },
+      {
+        "file": "backend/src/academic/courses.service.spec.ts",
+        "title": "findAll — branch edge cases",
+        "line": 119
       }
     ]
   },
   "detector_count_after": null,
   "folded_sample": null,
   "commits": [
+    "92f770ea51 test(gate11): grade-level no-argument probes were lost; 22 cases prove typed refusals without downstream effects",
     "76ddecf7e9 test(gate11): stale profile aliases hid intent; 41 cases prove surviving fallback and field-write assertions",
     "530e32a05e test(gate11): communication edge probes disappeared; 29 assertions-backed cases and lint prove restoration"
   ],
@@ -484,6 +491,135 @@
         "GradeLevelsService remove no longer blocks on the RESTRICT children PostgreSQL already refuses",
         "GradeLevelsService remove should throw when not found"
       ]
+    },
+    {
+      "file": "backend/src/academic/courses.service.spec.ts",
+      "side": "base",
+      "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/base/backend\" && nice -n 10 node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/courses.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/3-base.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/3-base-cov\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Test results written to: ../../3-base.json",
+      "tests_line": "Tests:       22 passed, 22 total",
+      "coverage": {
+        "lines": {
+          "total": 3199,
+          "covered": 147,
+          "skipped": 0,
+          "pct": 4.59
+        },
+        "statements": {
+          "total": 3476,
+          "covered": 154,
+          "skipped": 0,
+          "pct": 4.43
+        },
+        "functions": {
+          "total": 554,
+          "covered": 30,
+          "skipped": 0,
+          "pct": 5.41
+        },
+        "branches": {
+          "total": 1813,
+          "covered": 59,
+          "skipped": 0,
+          "pct": 3.25
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "executed": [
+        "CoursesService create should throw if user has no tenant",
+        "CoursesService create should create course without program_id",
+        "CoursesService create should persist theory/practical hours and elective/active flags on create",
+        "CoursesService create should create course with program_id link",
+        "CoursesService create should reject a program_id from another tenant (IDOR)",
+        "CoursesService findAll INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array",
+        "CoursesService findAll should throw if user has no tenant",
+        "CoursesService findAll should return flattened courses with programs",
+        "CoursesService findAll should return null programs when course has no program_courses",
+        "CoursesService findAll should filter by programId when provided",
+        "CoursesService findAll returns an authoritative bounded page and applies search before pagination",
+        "CoursesService findOne should return course with program_courses",
+        "CoursesService findOne should throw NotFoundException when course not found",
+        "CoursesService update should update course with new program_id",
+        "CoursesService update should reject a program_id from another tenant (IDOR)",
+        "CoursesService update should keep the link atomic: a failed link write rolls the update back",
+        "CoursesService update should update course without program_id change",
+        "CoursesService remove should delete course with no dependents after verifying it exists",
+        "CoursesService remove should BLOCK the delete when student enrollments cascade off it (R9-10-sib)",
+        "CoursesService remove should BLOCK the delete when offerings/assignments cascade off it (R9-10-sib)",
+        "CoursesService remove should BLOCK the delete on a child no delegate count could ever see",
+        "CoursesService remove should throw NotFoundException if course does not exist"
+      ]
+    },
+    {
+      "file": "backend/src/academic/courses.service.spec.ts",
+      "side": "head",
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/backend\" && nice -n 10 node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/courses.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/3-head.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/3-head-cov\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Test results written to: ../../../../../.hermes/cache/scratch/g11-c04-NJUEUp/3-head.json",
+      "tests_line": "Tests:       23 passed, 23 total",
+      "coverage": {
+        "lines": {
+          "total": 3199,
+          "covered": 147,
+          "skipped": 0,
+          "pct": 4.59
+        },
+        "statements": {
+          "total": 3476,
+          "covered": 154,
+          "skipped": 0,
+          "pct": 4.43
+        },
+        "functions": {
+          "total": 554,
+          "covered": 30,
+          "skipped": 0,
+          "pct": 5.41
+        },
+        "branches": {
+          "total": 1813,
+          "covered": 59,
+          "skipped": 0,
+          "pct": 3.25
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "executed": [
+        "CoursesService findAll — branch edge cases",
+        "CoursesService create should throw if user has no tenant",
+        "CoursesService create should create course without program_id",
+        "CoursesService create should persist theory/practical hours and elective/active flags on create",
+        "CoursesService create should create course with program_id link",
+        "CoursesService create should reject a program_id from another tenant (IDOR)",
+        "CoursesService findAll INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array",
+        "CoursesService findAll should throw if user has no tenant",
+        "CoursesService findAll should return flattened courses with programs",
+        "CoursesService findAll should return null programs when course has no program_courses",
+        "CoursesService findAll should filter by programId when provided",
+        "CoursesService findAll returns an authoritative bounded page and applies search before pagination",
+        "CoursesService findOne should return course with program_courses",
+        "CoursesService findOne should throw NotFoundException when course not found",
+        "CoursesService update should update course with new program_id",
+        "CoursesService update should reject a program_id from another tenant (IDOR)",
+        "CoursesService update should keep the link atomic: a failed link write rolls the update back",
+        "CoursesService update should update course without program_id change",
+        "CoursesService remove should delete course with no dependents after verifying it exists",
+        "CoursesService remove should BLOCK the delete when student enrollments cascade off it (R9-10-sib)",
+        "CoursesService remove should BLOCK the delete when offerings/assignments cascade off it (R9-10-sib)",
+        "CoursesService remove should BLOCK the delete on a child no delegate count could ever see",
+        "CoursesService remove should throw NotFoundException if course does not exist"
+      ]
     }
   ],
   "checks": [
@@ -510,6 +646,11 @@
     {
       "command": "pnpm --filter backend exec eslint src/academic/grade-levels.service.spec.ts --max-warnings=0",
       "line": "G11 ESLINT grade-levels PASS",
+      "exit": 0
+    },
+    {
+      "command": "pnpm --filter backend exec eslint src/academic/courses.service.spec.ts --max-warnings=0",
+      "line": "G11 ESLINT courses PASS",
       "exit": 0
     }
   ],
@@ -2648,6 +2789,529 @@
         "launch": 18,
         "after": 20,
         "gone": 3
+      }
+    },
+    {
+      "file": "backend/src/academic/courses.service.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "CoursesService > should be defined",
+          "line": 118,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw if user has no tenant",
+          "path": "CoursesService > create > should throw if user has no tenant",
+          "line": 123,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create course without program_id",
+          "path": "CoursesService > create > should create course without program_id",
+          "line": 134,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should persist theory/practical hours and elective/active flags on create",
+          "path": "CoursesService > create > should persist theory/practical hours and elective/active flags on create",
+          "line": 159,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create course with program_id link",
+          "path": "CoursesService > create > should create course with program_id link",
+          "line": 189,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should reject a program_id from another tenant (IDOR)",
+          "path": "CoursesService > create > should reject a program_id from another tenant (IDOR)",
+          "line": 223,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array",
+          "path": "CoursesService > findAll > INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array",
+          "line": 243,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw if user has no tenant",
+          "path": "CoursesService > findAll > should throw if user has no tenant",
+          "line": 265,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return flattened courses with programs",
+          "path": "CoursesService > findAll > should return flattened courses with programs",
+          "line": 271,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return null programs when course has no program_courses",
+          "path": "CoursesService > findAll > should return null programs when course has no program_courses",
+          "line": 288,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should filter by programId when provided",
+          "path": "CoursesService > findAll > should filter by programId when provided",
+          "line": 301,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "returns an authoritative bounded page and applies search before pagination",
+          "path": "CoursesService > findAll > returns an authoritative bounded page and applies search before pagination",
+          "line": 324,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return course with program_courses",
+          "path": "CoursesService > findOne > should return course with program_courses",
+          "line": 360,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when course not found",
+          "path": "CoursesService > findOne > should throw NotFoundException when course not found",
+          "line": 371,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update course with new program_id",
+          "path": "CoursesService > update > should update course with new program_id",
+          "line": 381,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should reject a program_id from another tenant (IDOR)",
+          "path": "CoursesService > update > should reject a program_id from another tenant (IDOR)",
+          "line": 435,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should keep the link atomic: a failed link write rolls the update back",
+          "path": "CoursesService > update > should keep the link atomic: a failed link write rolls the update back",
+          "line": 458,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update course without program_id change",
+          "path": "CoursesService > update > should update course without program_id change",
+          "line": 484,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delete course with no dependents after verifying it exists",
+          "path": "CoursesService > remove > should delete course with no dependents after verifying it exists",
+          "line": 517,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should BLOCK the delete when student enrollments cascade off it (R9-10-sib)",
+          "path": "CoursesService > remove > should BLOCK the delete when student enrollments cascade off it (R9-10-sib)",
+          "line": 529,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should BLOCK the delete when offerings/assignments cascade off it (R9-10-sib)",
+          "path": "CoursesService > remove > should BLOCK the delete when offerings/assignments cascade off it (R9-10-sib)",
+          "line": 545,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should BLOCK the delete on a child no delegate count could ever see",
+          "path": "CoursesService > remove > should BLOCK the delete on a child no delegate count could ever see",
+          "line": 560,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException if course does not exist",
+          "path": "CoursesService > remove > should throw NotFoundException if course does not exist",
+          "line": 574,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "findAll — branch edge cases",
+          "path": "CoursesService > findAll — branch edge cases",
+          "line": 585,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "initial": [
+        {
+          "title": "should throw if user has no tenant",
+          "path": "CoursesService > create > should throw if user has no tenant",
+          "line": 119,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create course without program_id",
+          "path": "CoursesService > create > should create course without program_id",
+          "line": 130,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should persist theory/practical hours and elective/active flags on create",
+          "path": "CoursesService > create > should persist theory/practical hours and elective/active flags on create",
+          "line": 155,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create course with program_id link",
+          "path": "CoursesService > create > should create course with program_id link",
+          "line": 185,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should reject a program_id from another tenant (IDOR)",
+          "path": "CoursesService > create > should reject a program_id from another tenant (IDOR)",
+          "line": 219,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array",
+          "path": "CoursesService > findAll > INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array",
+          "line": 239,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw if user has no tenant",
+          "path": "CoursesService > findAll > should throw if user has no tenant",
+          "line": 261,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return flattened courses with programs",
+          "path": "CoursesService > findAll > should return flattened courses with programs",
+          "line": 267,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return null programs when course has no program_courses",
+          "path": "CoursesService > findAll > should return null programs when course has no program_courses",
+          "line": 284,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should filter by programId when provided",
+          "path": "CoursesService > findAll > should filter by programId when provided",
+          "line": 297,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "returns an authoritative bounded page and applies search before pagination",
+          "path": "CoursesService > findAll > returns an authoritative bounded page and applies search before pagination",
+          "line": 320,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return course with program_courses",
+          "path": "CoursesService > findOne > should return course with program_courses",
+          "line": 356,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when course not found",
+          "path": "CoursesService > findOne > should throw NotFoundException when course not found",
+          "line": 367,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update course with new program_id",
+          "path": "CoursesService > update > should update course with new program_id",
+          "line": 377,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should reject a program_id from another tenant (IDOR)",
+          "path": "CoursesService > update > should reject a program_id from another tenant (IDOR)",
+          "line": 431,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should keep the link atomic: a failed link write rolls the update back",
+          "path": "CoursesService > update > should keep the link atomic: a failed link write rolls the update back",
+          "line": 454,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update course without program_id change",
+          "path": "CoursesService > update > should update course without program_id change",
+          "line": 480,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delete course with no dependents after verifying it exists",
+          "path": "CoursesService > remove > should delete course with no dependents after verifying it exists",
+          "line": 513,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should BLOCK the delete when student enrollments cascade off it (R9-10-sib)",
+          "path": "CoursesService > remove > should BLOCK the delete when student enrollments cascade off it (R9-10-sib)",
+          "line": 525,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should BLOCK the delete when offerings/assignments cascade off it (R9-10-sib)",
+          "path": "CoursesService > remove > should BLOCK the delete when offerings/assignments cascade off it (R9-10-sib)",
+          "line": 541,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should BLOCK the delete on a child no delegate count could ever see",
+          "path": "CoursesService > remove > should BLOCK the delete on a child no delegate count could ever see",
+          "line": 556,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException if course does not exist",
+          "path": "CoursesService > remove > should throw NotFoundException if course does not exist",
+          "line": 570,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "findAll — branch edge cases",
+          "path": "CoursesService > findAll — branch edge cases",
+          "line": 119,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw if user has no tenant",
+          "path": "CoursesService > create > should throw if user has no tenant",
+          "line": 135,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create course without program_id",
+          "path": "CoursesService > create > should create course without program_id",
+          "line": 146,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should persist theory/practical hours and elective/active flags on create",
+          "path": "CoursesService > create > should persist theory/practical hours and elective/active flags on create",
+          "line": 171,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create course with program_id link",
+          "path": "CoursesService > create > should create course with program_id link",
+          "line": 201,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should reject a program_id from another tenant (IDOR)",
+          "path": "CoursesService > create > should reject a program_id from another tenant (IDOR)",
+          "line": 235,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array",
+          "path": "CoursesService > findAll > INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array",
+          "line": 255,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw if user has no tenant",
+          "path": "CoursesService > findAll > should throw if user has no tenant",
+          "line": 277,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return flattened courses with programs",
+          "path": "CoursesService > findAll > should return flattened courses with programs",
+          "line": 283,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return null programs when course has no program_courses",
+          "path": "CoursesService > findAll > should return null programs when course has no program_courses",
+          "line": 300,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should filter by programId when provided",
+          "path": "CoursesService > findAll > should filter by programId when provided",
+          "line": 313,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "returns an authoritative bounded page and applies search before pagination",
+          "path": "CoursesService > findAll > returns an authoritative bounded page and applies search before pagination",
+          "line": 336,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return course with program_courses",
+          "path": "CoursesService > findOne > should return course with program_courses",
+          "line": 372,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when course not found",
+          "path": "CoursesService > findOne > should throw NotFoundException when course not found",
+          "line": 383,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update course with new program_id",
+          "path": "CoursesService > update > should update course with new program_id",
+          "line": 393,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should reject a program_id from another tenant (IDOR)",
+          "path": "CoursesService > update > should reject a program_id from another tenant (IDOR)",
+          "line": 447,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should keep the link atomic: a failed link write rolls the update back",
+          "path": "CoursesService > update > should keep the link atomic: a failed link write rolls the update back",
+          "line": 470,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update course without program_id change",
+          "path": "CoursesService > update > should update course without program_id change",
+          "line": 496,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delete course with no dependents after verifying it exists",
+          "path": "CoursesService > remove > should delete course with no dependents after verifying it exists",
+          "line": 529,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should BLOCK the delete when student enrollments cascade off it (R9-10-sib)",
+          "path": "CoursesService > remove > should BLOCK the delete when student enrollments cascade off it (R9-10-sib)",
+          "line": 541,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should BLOCK the delete when offerings/assignments cascade off it (R9-10-sib)",
+          "path": "CoursesService > remove > should BLOCK the delete when offerings/assignments cascade off it (R9-10-sib)",
+          "line": 557,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should BLOCK the delete on a child no delegate count could ever see",
+          "path": "CoursesService > remove > should BLOCK the delete on a child no delegate count could ever see",
+          "line": 572,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException if course does not exist",
+          "path": "CoursesService > remove > should throw NotFoundException if course does not exist",
+          "line": 586,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "dispositions": [
+        {
+          "old_line": 118,
+          "status": "DELETED WITH REASON",
+          "target": "should create course without program_id",
+          "reason": "The successful create call asserts a returned course id and a tenant-connected create payload, also proving construction.",
+          "old_title": "should be defined",
+          "old_path": "CoursesService > should be defined",
+          "surviving_file": "backend/src/academic/courses.service.spec.ts",
+          "surviving_line": 146,
+          "surviving_path": "CoursesService > create > should create course without program_id"
+        },
+        {
+          "old_line": 585,
+          "status": "DELETED WITHOUT REASON",
+          "target": "findAll — branch edge cases",
+          "restored": true,
+          "reason": "No retained test invoked findAll without its actor argument; restored the exact zero-argument call with typed refusal, exact profile lookup, and no role/course queries.",
+          "old_title": "findAll — branch edge cases",
+          "old_path": "CoursesService > findAll — branch edge cases",
+          "surviving_file": "backend/src/academic/courses.service.spec.ts",
+          "surviving_line": 119,
+          "surviving_path": "CoursesService > findAll — branch edge cases"
+        }
+      ],
+      "counts": {
+        "base": 24,
+        "launch": 22,
+        "after": 23,
+        "gone": 2
       }
     }
   ],

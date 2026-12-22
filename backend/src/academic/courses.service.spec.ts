@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { CoursesService } from './courses.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -113,6 +114,21 @@ describe('CoursesService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('findAll — branch edge cases', async () => {
+    mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+    await expect(Reflect.apply(service.findAll, service, [])).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+      where: { id: undefined },
+      select: { tenant_id: true },
+    });
+    expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.courses.findMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.courses.count).not.toHaveBeenCalled();
   });
 
   describe('create', () => {

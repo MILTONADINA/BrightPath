@@ -287,6 +287,64 @@ describe('DataExportService', () => {
       ]);
     });
 
+    it.each([
+      {
+        label: 'empty name',
+        columns: [{ header: 'Name', dataKey: 'name' }],
+        data: [{ name: '' }],
+        body: [['']],
+      },
+      {
+        label: 'null and undefined values',
+        columns: [
+          { header: 'Name', dataKey: 'name' },
+          { header: 'Value', dataKey: 'value' },
+        ],
+        data: [
+          { name: 'Test', value: null },
+          { name: '', value: undefined },
+        ],
+        body: [
+          ['Test', ''],
+          ['', ''],
+        ],
+      },
+      {
+        label: 'missing name',
+        columns: [{ header: 'Name', dataKey: 'name' }],
+        data: [{ id: '1' }],
+        body: [['']],
+      },
+      {
+        label: 'missing age',
+        columns: [
+          { header: 'Name', dataKey: 'name' },
+          { header: 'Age', dataKey: 'age' },
+        ],
+        data: [{ name: 'John' }],
+        body: [['John', '']],
+      },
+      {
+        label: 'missing email',
+        columns: [
+          { header: 'Name', dataKey: 'name' },
+          { header: 'Email', dataKey: 'email' },
+        ],
+        data: [{ name: 'John' }],
+        body: [['John', '']],
+      },
+    ])('renders $label as exact PDF table cells', ({ columns, data, body }) => {
+      const table = AutoTable.autoTable as jest.MockedFunction<
+        typeof AutoTable.autoTable
+      >;
+
+      const buffer = service.exportToPDF(data, columns, 'Restored cells');
+
+      expect(buffer).toBeInstanceOf(Buffer);
+      expect(table).toHaveBeenCalledTimes(1);
+      expect(table.mock.calls[0][1].body).toEqual(body);
+    });
+
     it('should support landscape orientation', () => {
       const buffer = service.exportToPDF(
         [{ a: 1 }],

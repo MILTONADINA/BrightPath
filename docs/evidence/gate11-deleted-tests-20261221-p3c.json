@@ -6,10 +6,10 @@
     "backend/src/alumni/alumni.controller.spec.ts",
     "backend/src/owner/owner.controller.spec.ts",
     "backend/src/analytics/advanced-analytics.service.spec.ts",
-    "backend/src/students/students.service.spec.ts"
+    "backend/src/students/students.service.spec.ts",
+    "backend/src/export/export.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/export/export.service.spec.ts",
     "backend/src/users/users.controller.spec.ts",
     "backend/src/activities/activities.service.spec.ts",
     "backend/src/enrollments/enrollments.service.spec.ts",
@@ -28,13 +28,14 @@
   ],
   "folded": 17,
   "renamed": 1,
-  "deleted_with_reason": 21,
-  "deleted_without_reason": 3,
+  "deleted_with_reason": 22,
+  "deleted_without_reason": 8,
   "restored": {
-    "count": 3,
+    "count": 8,
     "files": [
       "backend/src/analytics/advanced-analytics.service.spec.ts",
-      "backend/src/students/students.service.spec.ts"
+      "backend/src/students/students.service.spec.ts",
+      "backend/src/export/export.service.spec.ts"
     ]
   },
   "detector_count_after": null,
@@ -46,7 +47,8 @@
   "commits": [
     "e19f0bf570",
     "3304f68187",
-    "76026b863b"
+    "76026b863b",
+    "61d0e076cc"
   ],
   "tests": [
     {
@@ -72,6 +74,14 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/students/students.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-4.json",
       "last_line": "Tests:       79 passed, 79 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/export/export.service.spec.ts --max-warnings=0",
+      "last_line": "G11 ESLINT export.service.spec.ts PASS"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/export/export.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-5.json",
+      "last_line": "Tests:       38 passed, 38 total"
     }
   ],
   "follow_ups": [],
@@ -5236,6 +5246,865 @@
             "line": 2344
           },
           "reason": "Automatic reuse by contact is forbidden by the existing guardian-link contract. The replacement asserts DomainException with the exact collision message instead of blessing silent identity linking."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/export/export.service.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "DataExportService > should be defined",
+          "occurrence": 0,
+          "line": 82,
+          "direct": true
+        },
+        {
+          "title": "should export data to CSV format",
+          "path": "DataExportService > exportToCSV > should export data to CSV format",
+          "occurrence": 0,
+          "line": 87,
+          "direct": true
+        },
+        {
+          "title": "should escape values containing commas",
+          "path": "DataExportService > exportToCSV > should escape values containing commas",
+          "occurrence": 0,
+          "line": 100,
+          "direct": true
+        },
+        {
+          "title": "should escape values containing double quotes",
+          "path": "DataExportService > exportToCSV > should escape values containing double quotes",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true
+        },
+        {
+          "title": "should handle null and undefined values",
+          "path": "DataExportService > exportToCSV > should handle null and undefined values",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "should handle boolean values",
+          "path": "DataExportService > exportToCSV > should handle boolean values",
+          "occurrence": 0,
+          "line": 123,
+          "direct": true
+        },
+        {
+          "title": "should return empty string for non-primitive types",
+          "path": "DataExportService > exportToCSV > should return empty string for non-primitive types",
+          "occurrence": 0,
+          "line": 130,
+          "direct": true
+        },
+        {
+          "title": "should handle values with newlines",
+          "path": "DataExportService > exportToCSV > should handle values with newlines",
+          "occurrence": 0,
+          "line": 138,
+          "direct": true
+        },
+        {
+          "title": "neutralizes a leading formula char in a CSV cell",
+          "path": "DataExportService > exportToCSV > neutralizes a leading formula char in a CSV cell",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "neutralizes +, -, @ leading chars in CSV cells",
+          "path": "DataExportService > exportToCSV > neutralizes +, -, @ leading chars in CSV cells",
+          "occurrence": 0,
+          "line": 157,
+          "direct": true
+        },
+        {
+          "title": "quotes CR/LF cells so a formula cannot escape into a new CSV record",
+          "path": "DataExportService > exportToCSV > quotes CR/LF cells so a formula cannot escape into a new CSV record",
+          "occurrence": 0,
+          "line": 165,
+          "direct": true
+        },
+        {
+          "title": "should return a valid Buffer",
+          "path": "DataExportService > exportToExcel > should return a valid Buffer",
+          "occurrence": 0,
+          "line": 185,
+          "direct": true
+        },
+        {
+          "title": "should use default sheet name \"Data\" when not provided",
+          "path": "DataExportService > exportToExcel > should use default sheet name \"Data\" when not provided",
+          "occurrence": 0,
+          "line": 201,
+          "direct": true
+        },
+        {
+          "title": "should handle empty data array",
+          "path": "DataExportService > exportToExcel > should handle empty data array",
+          "occurrence": 0,
+          "line": 210,
+          "direct": true
+        },
+        {
+          "title": "neutralizes a leading formula char in an Excel cell",
+          "path": "DataExportService > exportToExcel > neutralizes a leading formula char in an Excel cell",
+          "occurrence": 0,
+          "line": 222,
+          "direct": true
+        },
+        {
+          "title": "should return a valid Buffer",
+          "path": "DataExportService > exportToPDF > should return a valid Buffer",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "uses the production autoTable API without test-only plugin setup",
+          "path": "DataExportService > exportToPDF > uses the production autoTable API without test-only plugin setup",
+          "occurrence": 0,
+          "line": 261,
+          "direct": true
+        },
+        {
+          "title": "preserves legitimate numeric zero values in PDF table cells",
+          "path": "DataExportService > exportToPDF > preserves legitimate numeric zero values in PDF table cells",
+          "occurrence": 0,
+          "line": 275,
+          "direct": true
+        },
+        {
+          "title": "should support landscape orientation",
+          "path": "DataExportService > exportToPDF > should support landscape orientation",
+          "occurrence": 0,
+          "line": 294,
+          "direct": true
+        },
+        {
+          "title": "should support letter page size",
+          "path": "DataExportService > exportToPDF > should support letter page size",
+          "occurrence": 0,
+          "line": 305,
+          "direct": true
+        },
+        {
+          "title": "should handle empty data",
+          "path": "DataExportService > exportToPDF > should handle empty data",
+          "occurrence": 0,
+          "line": 316,
+          "direct": true
+        },
+        {
+          "title": "should export students as CSV",
+          "path": "DataExportService > exportStudents > should export students as CSV",
+          "occurrence": 0,
+          "line": 343,
+          "direct": true
+        },
+        {
+          "title": "should export students as Excel",
+          "path": "DataExportService > exportStudents > should export students as Excel",
+          "occurrence": 0,
+          "line": 352,
+          "direct": true
+        },
+        {
+          "title": "should export students as PDF",
+          "path": "DataExportService > exportStudents > should export students as PDF",
+          "occurrence": 0,
+          "line": 360,
+          "direct": true
+        },
+        {
+          "title": "rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "path": "DataExportService > exportStudents > rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "occurrence": 0,
+          "line": 368,
+          "direct": true
+        },
+        {
+          "title": "should export grades as CSV",
+          "path": "DataExportService > exportGrades > should export grades as CSV",
+          "occurrence": 0,
+          "line": 390,
+          "direct": true
+        },
+        {
+          "title": "should export grades as Excel",
+          "path": "DataExportService > exportGrades > should export grades as Excel",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "should export grades as PDF with student name and term",
+          "path": "DataExportService > exportGrades > should export grades as PDF with student name and term",
+          "occurrence": 0,
+          "line": 406,
+          "direct": true
+        },
+        {
+          "title": "should export grades as PDF without options",
+          "path": "DataExportService > exportGrades > should export grades as PDF without options",
+          "occurrence": 0,
+          "line": 416,
+          "direct": true
+        },
+        {
+          "title": "should handle empty grades array",
+          "path": "DataExportService > exportGrades > should handle empty grades array",
+          "occurrence": 0,
+          "line": 423,
+          "direct": true
+        },
+        {
+          "title": "rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "path": "DataExportService > exportGrades > rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "occurrence": 0,
+          "line": 431,
+          "direct": true
+        },
+        {
+          "title": "exportPdf with missing data key (L89 || arm)",
+          "path": "DataExportService > branch coverage — fallback arms > exportPdf with missing data key (L89 || arm)",
+          "occurrence": 0,
+          "line": 440,
+          "direct": true
+        },
+        {
+          "title": "should use empty string when row value is falsy (L89)",
+          "path": "DataExportService > exportPdf — empty cell value > should use empty string when row value is falsy (L89)",
+          "occurrence": 0,
+          "line": 455,
+          "direct": true
+        },
+        {
+          "title": "should default to empty string when row data key is missing",
+          "path": "DataExportService > generatePdf branch: missing data key > should default to empty string when row data key is missing",
+          "occurrence": 0,
+          "line": 475,
+          "direct": true
+        },
+        {
+          "title": "should use empty string when row value is missing",
+          "path": "DataExportService > exportToPdf — missing dataKey fallback > should use empty string when row value is missing",
+          "occurrence": 0,
+          "line": 488,
+          "direct": true
+        },
+        {
+          "title": "should use empty string for missing dataKey values",
+          "path": "DataExportService > generatePdf — missing data keys default to empty string > should use empty string for missing dataKey values",
+          "occurrence": 0,
+          "line": 505,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence",
+          "path": "ExportService issuance authenticity > BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence",
+          "occurrence": 0,
+          "line": 557,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction",
+          "path": "ExportService exact bytes > BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction",
+          "occurrence": 0,
+          "line": 643,
+          "direct": true
+        },
+        {
+          "title": "keeps only allowlisted student and grade columns",
+          "path": "DataExportService allowlists > keeps only allowlisted student and grade columns",
+          "occurrence": 0,
+          "line": 744,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should export data to CSV format",
+          "path": "DataExportService > exportToCSV > should export data to CSV format",
+          "occurrence": 0,
+          "line": 83,
+          "direct": true
+        },
+        {
+          "title": "should escape values containing commas",
+          "path": "DataExportService > exportToCSV > should escape values containing commas",
+          "occurrence": 0,
+          "line": 96,
+          "direct": true
+        },
+        {
+          "title": "should escape values containing double quotes",
+          "path": "DataExportService > exportToCSV > should escape values containing double quotes",
+          "occurrence": 0,
+          "line": 103,
+          "direct": true
+        },
+        {
+          "title": "should handle null and undefined values",
+          "path": "DataExportService > exportToCSV > should handle null and undefined values",
+          "occurrence": 0,
+          "line": 110,
+          "direct": true
+        },
+        {
+          "title": "should handle boolean values",
+          "path": "DataExportService > exportToCSV > should handle boolean values",
+          "occurrence": 0,
+          "line": 119,
+          "direct": true
+        },
+        {
+          "title": "should return empty string for non-primitive types",
+          "path": "DataExportService > exportToCSV > should return empty string for non-primitive types",
+          "occurrence": 0,
+          "line": 126,
+          "direct": true
+        },
+        {
+          "title": "should handle values with newlines",
+          "path": "DataExportService > exportToCSV > should handle values with newlines",
+          "occurrence": 0,
+          "line": 134,
+          "direct": true
+        },
+        {
+          "title": "neutralizes a leading formula char in a CSV cell",
+          "path": "DataExportService > exportToCSV > neutralizes a leading formula char in a CSV cell",
+          "occurrence": 0,
+          "line": 142,
+          "direct": true
+        },
+        {
+          "title": "neutralizes +, -, @ leading chars in CSV cells",
+          "path": "DataExportService > exportToCSV > neutralizes +, -, @ leading chars in CSV cells",
+          "occurrence": 0,
+          "line": 153,
+          "direct": true
+        },
+        {
+          "title": "quotes CR/LF cells so a formula cannot escape into a new CSV record",
+          "path": "DataExportService > exportToCSV > quotes CR/LF cells so a formula cannot escape into a new CSV record",
+          "occurrence": 0,
+          "line": 161,
+          "direct": true
+        },
+        {
+          "title": "should return a valid Buffer",
+          "path": "DataExportService > exportToExcel > should return a valid Buffer",
+          "occurrence": 0,
+          "line": 181,
+          "direct": true
+        },
+        {
+          "title": "should use default sheet name \"Data\" when not provided",
+          "path": "DataExportService > exportToExcel > should use default sheet name \"Data\" when not provided",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "should handle empty data array",
+          "path": "DataExportService > exportToExcel > should handle empty data array",
+          "occurrence": 0,
+          "line": 206,
+          "direct": true
+        },
+        {
+          "title": "neutralizes a leading formula char in an Excel cell",
+          "path": "DataExportService > exportToExcel > neutralizes a leading formula char in an Excel cell",
+          "occurrence": 0,
+          "line": 218,
+          "direct": true
+        },
+        {
+          "title": "should return a valid Buffer",
+          "path": "DataExportService > exportToPDF > should return a valid Buffer",
+          "occurrence": 0,
+          "line": 244,
+          "direct": true
+        },
+        {
+          "title": "uses the production autoTable API without test-only plugin setup",
+          "path": "DataExportService > exportToPDF > uses the production autoTable API without test-only plugin setup",
+          "occurrence": 0,
+          "line": 257,
+          "direct": true
+        },
+        {
+          "title": "preserves legitimate numeric zero values in PDF table cells",
+          "path": "DataExportService > exportToPDF > preserves legitimate numeric zero values in PDF table cells",
+          "occurrence": 0,
+          "line": 271,
+          "direct": true
+        },
+        {
+          "title": "should support landscape orientation",
+          "path": "DataExportService > exportToPDF > should support landscape orientation",
+          "occurrence": 0,
+          "line": 290,
+          "direct": true
+        },
+        {
+          "title": "should support letter page size",
+          "path": "DataExportService > exportToPDF > should support letter page size",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "should handle empty data",
+          "path": "DataExportService > exportToPDF > should handle empty data",
+          "occurrence": 0,
+          "line": 312,
+          "direct": true
+        },
+        {
+          "title": "should export students as CSV",
+          "path": "DataExportService > exportStudents > should export students as CSV",
+          "occurrence": 0,
+          "line": 339,
+          "direct": true
+        },
+        {
+          "title": "should export students as Excel",
+          "path": "DataExportService > exportStudents > should export students as Excel",
+          "occurrence": 0,
+          "line": 348,
+          "direct": true
+        },
+        {
+          "title": "should export students as PDF",
+          "path": "DataExportService > exportStudents > should export students as PDF",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "path": "DataExportService > exportStudents > rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "occurrence": 0,
+          "line": 364,
+          "direct": true
+        },
+        {
+          "title": "should export grades as CSV",
+          "path": "DataExportService > exportGrades > should export grades as CSV",
+          "occurrence": 0,
+          "line": 386,
+          "direct": true
+        },
+        {
+          "title": "should export grades as Excel",
+          "path": "DataExportService > exportGrades > should export grades as Excel",
+          "occurrence": 0,
+          "line": 394,
+          "direct": true
+        },
+        {
+          "title": "should export grades as PDF with student name and term",
+          "path": "DataExportService > exportGrades > should export grades as PDF with student name and term",
+          "occurrence": 0,
+          "line": 402,
+          "direct": true
+        },
+        {
+          "title": "should export grades as PDF without options",
+          "path": "DataExportService > exportGrades > should export grades as PDF without options",
+          "occurrence": 0,
+          "line": 412,
+          "direct": true
+        },
+        {
+          "title": "should handle empty grades array",
+          "path": "DataExportService > exportGrades > should handle empty grades array",
+          "occurrence": 0,
+          "line": 419,
+          "direct": true
+        },
+        {
+          "title": "rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "path": "DataExportService > exportGrades > rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "occurrence": 0,
+          "line": 427,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence",
+          "path": "ExportService issuance authenticity > BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence",
+          "occurrence": 0,
+          "line": 469,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction",
+          "path": "ExportService exact bytes > BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction",
+          "occurrence": 0,
+          "line": 555,
+          "direct": true
+        },
+        {
+          "title": "keeps only allowlisted student and grade columns",
+          "path": "DataExportService allowlists > keeps only allowlisted student and grade columns",
+          "occurrence": 0,
+          "line": 656,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should export data to CSV format",
+          "path": "DataExportService > exportToCSV > should export data to CSV format",
+          "occurrence": 0,
+          "line": 83,
+          "direct": true
+        },
+        {
+          "title": "should escape values containing commas",
+          "path": "DataExportService > exportToCSV > should escape values containing commas",
+          "occurrence": 0,
+          "line": 96,
+          "direct": true
+        },
+        {
+          "title": "should escape values containing double quotes",
+          "path": "DataExportService > exportToCSV > should escape values containing double quotes",
+          "occurrence": 0,
+          "line": 103,
+          "direct": true
+        },
+        {
+          "title": "should handle null and undefined values",
+          "path": "DataExportService > exportToCSV > should handle null and undefined values",
+          "occurrence": 0,
+          "line": 110,
+          "direct": true
+        },
+        {
+          "title": "should handle boolean values",
+          "path": "DataExportService > exportToCSV > should handle boolean values",
+          "occurrence": 0,
+          "line": 119,
+          "direct": true
+        },
+        {
+          "title": "should return empty string for non-primitive types",
+          "path": "DataExportService > exportToCSV > should return empty string for non-primitive types",
+          "occurrence": 0,
+          "line": 126,
+          "direct": true
+        },
+        {
+          "title": "should handle values with newlines",
+          "path": "DataExportService > exportToCSV > should handle values with newlines",
+          "occurrence": 0,
+          "line": 134,
+          "direct": true
+        },
+        {
+          "title": "neutralizes a leading formula char in a CSV cell",
+          "path": "DataExportService > exportToCSV > neutralizes a leading formula char in a CSV cell",
+          "occurrence": 0,
+          "line": 142,
+          "direct": true
+        },
+        {
+          "title": "neutralizes +, -, @ leading chars in CSV cells",
+          "path": "DataExportService > exportToCSV > neutralizes +, -, @ leading chars in CSV cells",
+          "occurrence": 0,
+          "line": 153,
+          "direct": true
+        },
+        {
+          "title": "quotes CR/LF cells so a formula cannot escape into a new CSV record",
+          "path": "DataExportService > exportToCSV > quotes CR/LF cells so a formula cannot escape into a new CSV record",
+          "occurrence": 0,
+          "line": 161,
+          "direct": true
+        },
+        {
+          "title": "should return a valid Buffer",
+          "path": "DataExportService > exportToExcel > should return a valid Buffer",
+          "occurrence": 0,
+          "line": 181,
+          "direct": true
+        },
+        {
+          "title": "should use default sheet name \"Data\" when not provided",
+          "path": "DataExportService > exportToExcel > should use default sheet name \"Data\" when not provided",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "should handle empty data array",
+          "path": "DataExportService > exportToExcel > should handle empty data array",
+          "occurrence": 0,
+          "line": 206,
+          "direct": true
+        },
+        {
+          "title": "neutralizes a leading formula char in an Excel cell",
+          "path": "DataExportService > exportToExcel > neutralizes a leading formula char in an Excel cell",
+          "occurrence": 0,
+          "line": 218,
+          "direct": true
+        },
+        {
+          "title": "should return a valid Buffer",
+          "path": "DataExportService > exportToPDF > should return a valid Buffer",
+          "occurrence": 0,
+          "line": 244,
+          "direct": true
+        },
+        {
+          "title": "uses the production autoTable API without test-only plugin setup",
+          "path": "DataExportService > exportToPDF > uses the production autoTable API without test-only plugin setup",
+          "occurrence": 0,
+          "line": 257,
+          "direct": true
+        },
+        {
+          "title": "preserves legitimate numeric zero values in PDF table cells",
+          "path": "DataExportService > exportToPDF > preserves legitimate numeric zero values in PDF table cells",
+          "occurrence": 0,
+          "line": 271,
+          "direct": true
+        },
+        {
+          "title": "renders $label as exact PDF table cells",
+          "path": "DataExportService > exportToPDF > renders $label as exact PDF table cells",
+          "occurrence": 0,
+          "line": 290,
+          "direct": false
+        },
+        {
+          "title": "should support landscape orientation",
+          "path": "DataExportService > exportToPDF > should support landscape orientation",
+          "occurrence": 0,
+          "line": 348,
+          "direct": true
+        },
+        {
+          "title": "should support letter page size",
+          "path": "DataExportService > exportToPDF > should support letter page size",
+          "occurrence": 0,
+          "line": 359,
+          "direct": true
+        },
+        {
+          "title": "should handle empty data",
+          "path": "DataExportService > exportToPDF > should handle empty data",
+          "occurrence": 0,
+          "line": 370,
+          "direct": true
+        },
+        {
+          "title": "should export students as CSV",
+          "path": "DataExportService > exportStudents > should export students as CSV",
+          "occurrence": 0,
+          "line": 397,
+          "direct": true
+        },
+        {
+          "title": "should export students as Excel",
+          "path": "DataExportService > exportStudents > should export students as Excel",
+          "occurrence": 0,
+          "line": 406,
+          "direct": true
+        },
+        {
+          "title": "should export students as PDF",
+          "path": "DataExportService > exportStudents > should export students as PDF",
+          "occurrence": 0,
+          "line": 414,
+          "direct": true
+        },
+        {
+          "title": "rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "path": "DataExportService > exportStudents > rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "occurrence": 0,
+          "line": 422,
+          "direct": true
+        },
+        {
+          "title": "should export grades as CSV",
+          "path": "DataExportService > exportGrades > should export grades as CSV",
+          "occurrence": 0,
+          "line": 444,
+          "direct": true
+        },
+        {
+          "title": "should export grades as Excel",
+          "path": "DataExportService > exportGrades > should export grades as Excel",
+          "occurrence": 0,
+          "line": 452,
+          "direct": true
+        },
+        {
+          "title": "should export grades as PDF with student name and term",
+          "path": "DataExportService > exportGrades > should export grades as PDF with student name and term",
+          "occurrence": 0,
+          "line": 460,
+          "direct": true
+        },
+        {
+          "title": "should export grades as PDF without options",
+          "path": "DataExportService > exportGrades > should export grades as PDF without options",
+          "occurrence": 0,
+          "line": 470,
+          "direct": true
+        },
+        {
+          "title": "should handle empty grades array",
+          "path": "DataExportService > exportGrades > should handle empty grades array",
+          "occurrence": 0,
+          "line": 477,
+          "direct": true
+        },
+        {
+          "title": "rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "path": "DataExportService > exportGrades > rejects an unsupported format with a 400 instead of returning undefined (R26-01)",
+          "occurrence": 0,
+          "line": 485,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence",
+          "path": "ExportService issuance authenticity > BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence",
+          "occurrence": 0,
+          "line": 527,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction",
+          "path": "ExportService exact bytes > BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction",
+          "occurrence": 0,
+          "line": 613,
+          "direct": true
+        },
+        {
+          "title": "keeps only allowlisted student and grade columns",
+          "path": "DataExportService allowlists > keeps only allowlisted student and grade columns",
+          "occurrence": 0,
+          "line": 714,
+          "direct": true
+        }
+      ],
+      "rewritten": 0,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "DataExportService > should be defined",
+          "occurrence": 0,
+          "line": 82,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/export/export.service.spec.ts",
+            "title": "should export data to CSV format",
+            "path": "DataExportService > exportToCSV > should export data to CSV format",
+            "line": 83
+          },
+          "reason": "Construction-only presence check is superseded by an actual export and exact CSV header/cell assertions."
+        },
+        {
+          "title": "exportPdf with missing data key (L89 || arm)",
+          "path": "DataExportService > branch coverage — fallback arms > exportPdf with missing data key (L89 || arm)",
+          "occurrence": 0,
+          "line": 440,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/export/export.service.spec.ts",
+            "title": "renders $label as exact PDF table cells",
+            "path": "DataExportService > exportToPDF > renders $label as exact PDF table cells",
+            "line": 290,
+            "row": "empty name",
+            "runtime_title": "DataExportService exportToPDF renders empty name as exact PDF table cells"
+          },
+          "reason": "The old exportPdf/generatePdf calls used nonexistent names or malformed signatures and swallowed the error. No retained test asserted these exact blank-cell projections. Restored the intended data/column scenario through the real exportToPDF API and assert the complete autoTable body.",
+          "restored": true
+        },
+        {
+          "title": "should use empty string when row value is falsy (L89)",
+          "path": "DataExportService > exportPdf — empty cell value > should use empty string when row value is falsy (L89)",
+          "occurrence": 0,
+          "line": 455,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/export/export.service.spec.ts",
+            "title": "renders $label as exact PDF table cells",
+            "path": "DataExportService > exportToPDF > renders $label as exact PDF table cells",
+            "line": 290,
+            "row": "null and undefined values",
+            "runtime_title": "DataExportService exportToPDF renders null and undefined values as exact PDF table cells"
+          },
+          "reason": "The old exportPdf/generatePdf calls used nonexistent names or malformed signatures and swallowed the error. No retained test asserted these exact blank-cell projections. Restored the intended data/column scenario through the real exportToPDF API and assert the complete autoTable body.",
+          "restored": true
+        },
+        {
+          "title": "should default to empty string when row data key is missing",
+          "path": "DataExportService > generatePdf branch: missing data key > should default to empty string when row data key is missing",
+          "occurrence": 0,
+          "line": 475,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/export/export.service.spec.ts",
+            "title": "renders $label as exact PDF table cells",
+            "path": "DataExportService > exportToPDF > renders $label as exact PDF table cells",
+            "line": 290,
+            "row": "missing name",
+            "runtime_title": "DataExportService exportToPDF renders missing name as exact PDF table cells"
+          },
+          "reason": "The old exportPdf/generatePdf calls used nonexistent names or malformed signatures and swallowed the error. No retained test asserted these exact blank-cell projections. Restored the intended data/column scenario through the real exportToPDF API and assert the complete autoTable body.",
+          "restored": true
+        },
+        {
+          "title": "should use empty string when row value is missing",
+          "path": "DataExportService > exportToPdf — missing dataKey fallback > should use empty string when row value is missing",
+          "occurrence": 0,
+          "line": 488,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/export/export.service.spec.ts",
+            "title": "renders $label as exact PDF table cells",
+            "path": "DataExportService > exportToPDF > renders $label as exact PDF table cells",
+            "line": 290,
+            "row": "missing age",
+            "runtime_title": "DataExportService exportToPDF renders missing age as exact PDF table cells"
+          },
+          "reason": "The old exportPdf/generatePdf calls used nonexistent names or malformed signatures and swallowed the error. No retained test asserted these exact blank-cell projections. Restored the intended data/column scenario through the real exportToPDF API and assert the complete autoTable body.",
+          "restored": true
+        },
+        {
+          "title": "should use empty string for missing dataKey values",
+          "path": "DataExportService > generatePdf — missing data keys default to empty string > should use empty string for missing dataKey values",
+          "occurrence": 0,
+          "line": 505,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/export/export.service.spec.ts",
+            "title": "renders $label as exact PDF table cells",
+            "path": "DataExportService > exportToPDF > renders $label as exact PDF table cells",
+            "line": 290,
+            "row": "missing email",
+            "runtime_title": "DataExportService exportToPDF renders missing email as exact PDF table cells"
+          },
+          "reason": "The old exportPdf/generatePdf calls used nonexistent names or malformed signatures and swallowed the error. No retained test asserted these exact blank-cell projections. Restored the intended data/column scenario through the real exportToPDF API and assert the complete autoTable body.",
+          "restored": true
         }
       ]
     }

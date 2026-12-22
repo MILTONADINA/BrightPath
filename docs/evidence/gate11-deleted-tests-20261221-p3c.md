@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 4 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 5 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 17; RENAMED 1; DELETED WITH REASON 21; DELETED WITHOUT REASON 3; restored scenarios 3.
+FOLDED 17; RENAMED 1; DELETED WITH REASON 22; DELETED WITHOUT REASON 8; restored scenarios 8.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -106,6 +106,21 @@ Declarations base / launch / after: 80 / 72 / 74; rewritten retained callbacks: 
 - Base :2459 StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: guardian found (L134 arm=1) > should skip guardian creation when existing guardian found (occurrence 0): DELETED WITH REASON. Automatic reuse by contact is forbidden by the existing guardian-link contract. The replacement asserts DomainException with the exact collision message instead of blessing silent identity linking.
   Current backend/src/students/students.service.spec.ts:2344: StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: guardian found (L134 arm=1) > refuses to silently reuse an existing guardian matched by phone or email (the caller must select guardian_id).
 
+### backend/src/export/export.service.spec.ts
+Declarations base / launch / after: 39 / 33 / 34; rewritten retained callbacks: 0.
+- Base :82 DataExportService > should be defined (occurrence 0): DELETED WITH REASON. Construction-only presence check is superseded by an actual export and exact CSV header/cell assertions.
+  Current backend/src/export/export.service.spec.ts:83: DataExportService > exportToCSV > should export data to CSV format.
+- Base :440 DataExportService > branch coverage — fallback arms > exportPdf with missing data key (L89 || arm) (occurrence 0): DELETED WITHOUT REASON → RESTORED. The old exportPdf/generatePdf calls used nonexistent names or malformed signatures and swallowed the error. No retained test asserted these exact blank-cell projections. Restored the intended data/column scenario through the real exportToPDF API and assert the complete autoTable body.
+  Current backend/src/export/export.service.spec.ts:290: DataExportService exportToPDF renders empty name as exact PDF table cells.
+- Base :455 DataExportService > exportPdf — empty cell value > should use empty string when row value is falsy (L89) (occurrence 0): DELETED WITHOUT REASON → RESTORED. The old exportPdf/generatePdf calls used nonexistent names or malformed signatures and swallowed the error. No retained test asserted these exact blank-cell projections. Restored the intended data/column scenario through the real exportToPDF API and assert the complete autoTable body.
+  Current backend/src/export/export.service.spec.ts:290: DataExportService exportToPDF renders null and undefined values as exact PDF table cells.
+- Base :475 DataExportService > generatePdf branch: missing data key > should default to empty string when row data key is missing (occurrence 0): DELETED WITHOUT REASON → RESTORED. The old exportPdf/generatePdf calls used nonexistent names or malformed signatures and swallowed the error. No retained test asserted these exact blank-cell projections. Restored the intended data/column scenario through the real exportToPDF API and assert the complete autoTable body.
+  Current backend/src/export/export.service.spec.ts:290: DataExportService exportToPDF renders missing name as exact PDF table cells.
+- Base :488 DataExportService > exportToPdf — missing dataKey fallback > should use empty string when row value is missing (occurrence 0): DELETED WITHOUT REASON → RESTORED. The old exportPdf/generatePdf calls used nonexistent names or malformed signatures and swallowed the error. No retained test asserted these exact blank-cell projections. Restored the intended data/column scenario through the real exportToPDF API and assert the complete autoTable body.
+  Current backend/src/export/export.service.spec.ts:290: DataExportService exportToPDF renders missing age as exact PDF table cells.
+- Base :505 DataExportService > generatePdf — missing data keys default to empty string > should use empty string for missing dataKey values (occurrence 0): DELETED WITHOUT REASON → RESTORED. The old exportPdf/generatePdf calls used nonexistent names or malformed signatures and swallowed the error. No retained test asserted these exact blank-cell projections. Restored the intended data/column scenario through the real exportToPDF API and assert the complete autoTable body.
+  Current backend/src/export/export.service.spec.ts:290: DataExportService exportToPDF renders missing email as exact PDF table cells.
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
@@ -127,12 +142,17 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/students/students.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-4.json
     Tests:       79 passed, 79 total
 
+    nice -n 10 pnpm --filter backend exec eslint src/export/export.service.spec.ts --max-warnings=0
+    G11 ESLINT export.service.spec.ts PASS
+
+    nice -n 10 pnpm --filter backend exec jest src/export/export.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-5.json
+    Tests:       38 passed, 38 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/export/export.service.spec.ts
 backend/src/users/users.controller.spec.ts
 backend/src/activities/activities.service.spec.ts
 backend/src/enrollments/enrollments.service.spec.ts

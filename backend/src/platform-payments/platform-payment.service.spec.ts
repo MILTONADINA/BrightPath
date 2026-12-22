@@ -265,6 +265,32 @@ describe('one platform collection interface', () => {
       service.callback('stripe', raw, signed(raw)),
     ).resolves.toMatchObject({ status: 'paid' });
   });
+  it('holds a part capture of 9999 on 10000 with a reconciliation record, for good', async () => {
+    const { service, transport, journal } = fixture();
+    await service.collect(expected, 'stripe');
+    transport.intent = { ...stripeIntent(), amount_received: 9999 };
+    const raw = stripeEvent();
+    await expect(
+      service.callback('stripe', raw, signed(raw)),
+    ).resolves.toMatchObject({
+      status: 'indeterminate',
+      reconciliationRequired: true,
+    });
+    const recorded = journal.events.filter((e) => e.kind === 'observed');
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]).toMatchObject({
+      observation: { status: 'indeterminate', mismatch: 'amount_mismatch' },
+    });
+    await service.callback('stripe', raw, signed(raw));
+    expect(journal.events.filter((e) => e.kind === 'observed')).toHaveLength(1);
+    transport.intent = stripeIntent();
+    await expect(service.reconcile(expected, 'stripe')).resolves.toMatchObject({
+      status: 'indeterminate',
+    });
+    expect(journal.events.at(-1)).toMatchObject({
+      observation: { status: 'indeterminate', reportedStatus: 'paid' },
+    });
+  });
   it('cannot downgrade captured money when a later query says pending', async () => {
     const { service, transport } = fixture();
     await service.collect(expected, 'stripe');

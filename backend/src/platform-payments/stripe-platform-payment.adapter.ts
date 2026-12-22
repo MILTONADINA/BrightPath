@@ -144,27 +144,38 @@ export class StripePlatformPaymentAdapter implements PlatformPaymentProvider {
     if (
       intent.id !== binding.providerRef ||
       intent.livemode !== false ||
-      !isExactUnits(intent.amount, expected.amountMinor) ||
-      intent.currency !== expected.currency.toLowerCase() ||
       metadata.tenant_id !== expected.tenantId ||
       metadata.invoice_id !== expected.invoiceId ||
       metadata.subscription_payment_id !== expected.paymentId
     )
       return refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
-    const status = this.status(intent, expected);
     const digest = fingerprint(JSON.stringify(intent));
-    return { status, eventId: `query:${digest}`, fingerprint: digest };
+    const identity = { eventId: `query:${digest}`, fingerprint: digest };
+    // Our intent with other money is recorded for reconciliation, never paid.
+    const mismatch = this.mismatch(intent, expected);
+    if (mismatch)
+      return { status: 'indeterminate' as const, mismatch, ...identity };
+    return { status: this.status(intent), ...identity };
   }
 
-  private status(
+  /** A part capture only shows on the received amount of a succeeded intent. */
+  private mismatch(
     intent: Record<string, unknown>,
     expected: PlatformPaymentExpected,
   ) {
-    if (intent.status === 'succeeded') {
-      if (!isExactUnits(intent.amount_received, expected.amountMinor))
-        return refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
-      return 'paid' as const;
-    }
+    if (intent.currency !== expected.currency.toLowerCase())
+      return 'currency_mismatch' as const;
+    if (
+      !isExactUnits(intent.amount, expected.amountMinor) ||
+      (intent.status === 'succeeded' &&
+        !isExactUnits(intent.amount_received, expected.amountMinor))
+    )
+      return 'amount_mismatch' as const;
+    return undefined;
+  }
+
+  private status(intent: Record<string, unknown>) {
+    if (intent.status === 'succeeded') return 'paid' as const;
     if (intent.status === 'canceled') return 'failed' as const;
     if (
       [

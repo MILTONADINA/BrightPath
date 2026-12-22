@@ -303,6 +303,31 @@ try {
       await insert(k, observed(paid('query:k')), 'mpesa', '174379');
     },
   );
+  await section('a mismatch record persists and refuses paid', async () => {
+    const a = await seed();
+    await open(a, 'ref-mismatch');
+    await assert.rejects(
+      insert(a, observed({ ...paid('evt-shape'), mismatch: 'amount_mismatch' })),
+      /platform_payment_mismatch_shape/,
+    );
+    await asService(() =>
+      ledger.append(a, {
+        status: 'indeterminate',
+        eventId: 'query:mismatch',
+        fingerprint: 'm',
+        mismatch: 'amount_mismatch',
+      }),
+    );
+    await assert.rejects(
+      insert(a, observed(paid('evt-after'))),
+      /PLATFORM_PAYMENT_RECONCILIATION_REQUIRED/,
+    );
+    const row = await ledger.get(a);
+    assert.deepEqual(
+      [row.status, row.reconciliationRequired],
+      ['indeterminate', true],
+    );
+  });
   await section(
     'a reservation prompted elsewhere is not quoted or loaded',
     async () => {

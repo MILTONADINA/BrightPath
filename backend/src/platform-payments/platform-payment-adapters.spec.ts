@@ -201,9 +201,6 @@ describe('Stripe sandbox adapter, raw signature and authoritative reads', () => 
   it.each([
     { id: 'pi_other' },
     { livemode: true },
-    { amount: 9999 },
-    { amount_received: 9999 },
-    { currency: 'kes' },
     { metadata: { ...stripeIntent().metadata, tenant_id: 'other' } },
     { metadata: { ...stripeIntent().metadata, invoice_id: 'other' } },
     {
@@ -221,6 +218,21 @@ describe('Stripe sandbox adapter, raw signature and authoritative reads', () => 
         merchantRequestId: '',
       }),
     ).rejects.toThrow('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+  });
+  it.each([
+    [{ amount: 9999 }, 'amount_mismatch'],
+    [{ amount_received: 9999 }, 'amount_mismatch'],
+    [{ amount: 9999, status: 'processing' }, 'amount_mismatch'],
+    [{ currency: 'kes' }, 'currency_mismatch'],
+  ])('holds %j as unclear, never paid', async (patch, mismatch) => {
+    const transport = new StripeSimulator();
+    transport.intent = { ...stripeIntent(), ...patch };
+    await expect(
+      stripe(transport).reconcile(expected, {
+        providerRef: 'pi_test1',
+        merchantRequestId: '',
+      }),
+    ).resolves.toMatchObject({ status: 'indeterminate', mismatch });
   });
   it.each([
     'processing',

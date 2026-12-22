@@ -122,6 +122,8 @@ function reconcile(amountMinor: string, patch: Record<string, unknown>) {
   ).reconcile({ ...expected, amountMinor }, binding);
 }
 
+const held = { status: 'indeterminate', mismatch: 'amount_mismatch' };
+
 describe('card path: USD cents on the Stripe wire', () => {
   it.each(cardAmounts)('sends %s as amount=%i', async (amountMinor, wire) => {
     const { run, bodies } = await cardCreate(amountMinor);
@@ -145,21 +147,21 @@ describe('card path: USD cents on the Stripe wire', () => {
       ).resolves.toMatchObject({ status: 'paid' });
       await expect(
         reconcile(amountMinor, { amount: value + 1, amount_received: value }),
-      ).rejects.toThrow('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+      ).resolves.toMatchObject(held);
       await expect(
         reconcile(amountMinor, { amount: value, amount_received: value - 1 }),
-      ).rejects.toThrow('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+      ).resolves.toMatchObject(held);
     },
   );
-  it.each(notExact)('refuses %s as the intent amount', async (_, value) => {
-    await expect(reconcile('10000', { amount: value })).rejects.toThrow(
-      'PLATFORM_PAYMENT_EXPECTATION_MISMATCH',
-    );
+  it.each(notExact)('holds %s as the intent amount', async (_, value) => {
+    await expect(
+      reconcile('10000', { amount: value }),
+    ).resolves.toMatchObject(held);
   });
-  it.each(notExact)('refuses %s as the received amount', async (_, value) => {
+  it.each(notExact)('holds %s as the received amount', async (_, value) => {
     await expect(
       reconcile('10000', { amount_received: value }),
-    ).rejects.toThrow('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+    ).resolves.toMatchObject(held);
   });
 });
 

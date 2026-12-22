@@ -244,7 +244,8 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
           (e) =>
             e.kind === 'observed' &&
             e.observation.status === recorded.status &&
-            e.observation.reportedStatus === recorded.reportedStatus,
+            e.observation.reportedStatus === recorded.reportedStatus &&
+            e.observation.mismatch === recorded.mismatch,
         )
       )
         return { entries: [], value: false };
@@ -298,7 +299,8 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
         delete row.referenceUnconfirmed;
       const status = event.observation.status;
       if (row.status === 'paid') continue;
-      if (event.observation.mpesa?.reason) row.reconciliationRequired = true;
+      if (event.observation.mpesa?.reason || event.observation.mismatch)
+        row.reconciliationRequired = true;
       if (row.reconciliationRequired) {
         row.status = 'indeterminate';
         continue;

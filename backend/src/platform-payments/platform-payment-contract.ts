@@ -44,6 +44,8 @@ export interface PlatformPaymentObservation {
   fingerprint: string;
   /** The provider's outcome while the payment was held; never authority. */
   reportedStatus?: 'paid' | 'failed';
+  /** The provider's report differs from the quote: a reconciliation record. */
+  mismatch?: 'amount_mismatch' | 'currency_mismatch';
   /** Reference/review facts only; never independent payment authority. */
   mpesa?: {
     reason?: string;

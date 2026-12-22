@@ -2801,6 +2801,8 @@ node scripts/vendor-backend-jest-inputs.mjs --check
   src/university/university-policy-proposer.spec.ts \
   src/university/university-out-of-ledger-ending.spec.ts \
   src/university/university-governance-readers.spec.ts \
+  src/university/university-published-policy-readers.spec.ts \
+  src/university/university-research-policy-readers.spec.ts \
   src/university/panels/research-governance.service.spec.ts \
   src/university/panels/research-governance-availability.service.spec.ts \
   src/university/examination-policies/examination-policies.spec.ts \

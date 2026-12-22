@@ -1,0 +1,90 @@
+/**
+ * Feature 30 FR-043: the platform-operator roster. It reuses the owner-receipt
+ * verification (closed envelope, domain-separated payload, an unrevoked
+ * OWNER_APPROVER key of the installed boot policy) under its own schema, so a
+ * signature over any other release document never counts as a roster.
+ */
+import {
+  parseEnvelope,
+  quorumFindings,
+} from '../../release-authority/manifest-admission.helper';
+import type { OperatorRoster } from './authority-source.ports';
+import type { AuthorityRefusal } from './authority-source.rules.helper';
+
+export const OPERATOR_ROSTER_SCHEMA = 'brightpath.platform-operator-roster.v1';
+const BODY_KEYS = ['schema', 'issued_at', 'expires_at', 'entries'] as const;
+const ENTRY_KEYS = [
+  'capabilities',
+  'effective_from',
+  'expires_at',
+  'person_id',
+  'revoked',
+].join();
+
+interface RosterEntry {
+  person_id: string;
+  capabilities: readonly unknown[];
+  effective_from: unknown;
+  expires_at: unknown;
+  revoked: boolean;
+}
+
+function isEntry(value: unknown): value is RosterEntry {
+  if (typeof value !== 'object' || value === null) return false;
+  if (Object.keys(value).sort().join() !== ENTRY_KEYS) return false;
+  const e = value as Record<string, unknown>;
+  return (
+    typeof e.person_id === 'string' &&
+    Array.isArray(e.capabilities) &&
+    typeof e.revoked === 'boolean'
+  );
+}
+
+/** An unreadable instant parses to NaN and so is never current. */
+function current(now: Date, from: unknown, to: unknown): boolean {
+  return (
+    Date.parse(String(from)) <= now.getTime() &&
+    now.getTime() < Date.parse(String(to))
+  );
+}
+
+/** The signed entries of a roster that verifies now, or null. */
+function verifiedEntries(
+  roster: OperatorRoster,
+  now: Date,
+): RosterEntry[] | null {
+  const env = parseEnvelope(roster.record, BODY_KEYS, OPERATOR_ROSTER_SCHEMA);
+  if (!env.ok) return null;
+  const { findings } = quorumFindings(
+    'APPROVE_WIDENING',
+    OPERATOR_ROSTER_SCHEMA,
+    env.body,
+    env.signatures,
+    roster.anchors,
+  );
+  if (findings.length > 0) return null;
+  const { issued_at, expires_at, entries } = env.body;
+  if (!current(now, issued_at, expires_at)) return null;
+  if (!Array.isArray(entries) || !entries.every(isEntry)) return null;
+  return entries;
+}
+
+/** Null when a verified roster names the person for exactly this capability. */
+export function operatorRosterRefusal(
+  roster: OperatorRoster | null,
+  personId: string,
+  capability: string,
+  now: Date,
+): AuthorityRefusal | null {
+  const entries = roster ? verifiedEntries(roster, now) : null;
+  if (!entries) return 'OPERATOR_ROSTER_UNVERIFIED';
+  const named = entries.filter(
+    (e) => e.person_id === personId && e.capabilities.includes(capability),
+  );
+  if (named.length === 0) return 'NOT_ON_ROSTER';
+  // One revoked entry ends the capability for that person in this roster.
+  if (named.some((e) => e.revoked)) return 'ROSTER_ENTRY_REVOKED';
+  return named.some((e) => current(now, e.effective_from, e.expires_at))
+    ? null
+    : 'ROSTER_ENTRY_NOT_CURRENT';
+}

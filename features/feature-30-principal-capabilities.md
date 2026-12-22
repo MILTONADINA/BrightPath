@@ -128,6 +128,37 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 - A custom role composes a grant forbidding a safeguarded purpose with an allowing grant: the explicit denial wins.
 - The MFA/step-up condition is removed from a protected operation by misconfiguration: the operation denies (missing metadata fails closed).
 
+## Authority Sources Outside the First-School Grant List
+
+The first-school grant list (OWNER-GRANT-001 option A, `backend/src/auth/role-grants/first-school-role.catalogue.ts`) stays closed and unchanged. The capabilities below are asserted by routes and services but no first-school role contains them. They resolve through a separate source. Building the source enables, admits and activates nothing.
+
+- **FR-040 (closed map)**: The backend MUST keep one closed map naming, for each capability in the table below, its holder class and scope. A capability in neither this map nor the first-school list resolves to no authority. Role names, rank and administrator standing grant none of them.
+
+| Capability | Holder class | Scope |
+| --- | --- | --- |
+| `research.ethics.approve`, `research.supervisor.assign`, `research.result.issue`, `research.examiner.appoint`, `research.grant.issue` | SCHOOL_NAMED (one nomination family per capability) | SCHOOL |
+| `school.rename`, `school.create`, `school.archive`, `school.move`, `staff.school.transfer`, `tenant.cancel`, `tenant.slug.claim`, `tenant.domain.claim`, `tenant.lifecycle.read`, `tenant.delete` | TENANT_OWNER | TENANT |
+| `profile.claims.read` | PLATFORM_OPERATOR | TENANT (the caller's own verified tenant) |
+| `profile.claims.check`, `profile.budget.record`, `profile.locale.admit`, `ops.signal_inventory.approve`, `release.manifest.admit`, `release.manifest.transition`, `release.manifest.read`, `release.cohort.read`, `saas.suspend`, `saas.trial.start`, `saas.catalog.manage`, `saas.catalog.approve` | PLATFORM_OPERATOR | PLATFORM |
+
+- **FR-041 (school-named holder)**: A SCHOOL_NAMED capability passes only on a nomination of that person, for that family, in that tenant and leaf school, made by a different person of that same school, whose window has started and not ended and which is not revoked. Self-naming, an expired or future window, revocation, a sibling school and another tenant are each refused.
+- **FR-042 (tenant owner)**: A TENANT_OWNER capability passes only for the person recorded as the owner of that tenant at sign-up (record not ended) who also holds a second-factor step-up for that tenant and capability that is in its window and at most 15 minutes old. An administrator, a platform operator and the owner of another tenant are refused.
+- **FR-043 (platform operator)**: A PLATFORM_OPERATOR capability passes only for a live profile named for that exact capability by an entry of an operator roster record that verifies against the release boot-policy trust anchors (an unrevoked `OWNER_APPROVER` key, schema `brightpath.platform-operator-roster.v1`). No roster, no anchors, a bad signature, an altered or expired record and a revoked, expired or future entry are each refused. A platform-operator role grant alone confers none of them.
+- **FR-044 (no self-approval)**: Where the source is told who drafted the item, an approving capability MUST be refused to that drafter.
+- **FR-045 (target binding)**: A source MUST refuse where the enforcement point does not supply the target tenant (or school) and the server cannot derive it from a route that binds it to the caller's verified tenant. It MUST NOT substitute the caller's own tenant for a tenant named in the request path.
+- **FR-046 (refusing ports)**: Nominations, owner records, step-ups and the roster are read through ports whose default answers nothing. A port that fails refuses. Public refusal codes stay those of the consumer: `LIFECYCLE.OPERATION.NOT_GRANTED`, `PROFILE.CAPABILITY.NOT_GRANTED`, `RESEARCH.AUTHORITY.MISSING`.
+- **FR-047 (release and denial record)**: A source never admits an operation to a release runtime: the release-admission guard refuses these routes until the catalogue admits them. A source refusal is logged with the capability and a closed reason only, never with a person, tenant, school or payload.
+- **FR-048 (delete)**: `tenant.delete` gets authority only. Its effect stays refused (`RELEASE.OPERATION.DISABLED`); unpaid tenants are read-only with export.
+
+### Acceptance criteria (FR-040 to FR-048)
+
+- **AS-AC1**: Each mapped capability has one holder class and scope; an unmapped capability is refused; the first-school list is byte-for-byte unchanged.
+- **AS-AC2**: A live nomination by another person of the school admits; each FR-041 refusal fails its test when its check is removed.
+- **AS-AC3**: The recorded owner with a fresh step-up is admitted; no step-up, a stale one, an administrator, an operator and another tenant's owner are refused.
+- **AS-AC4**: A verified roster entry admits; each FR-043 refusal and the drafter's own approval are refused.
+- **AS-AC5**: Per capability: the granted holder is admitted, an ungranted caller and a revoked holder are refused with the consumer's code, and a repeated check writes nothing.
+- **AS-AC6**: In a release runtime every route that asserts one of these capabilities is refused; a source denial is logged without identifiers.
+
 ## Success Criteria
 
 - **SC-001**: For each of 6 grant-issue adverse cases and the valid case, 0 active grants appear for any refused case and exactly 1 for the valid case.

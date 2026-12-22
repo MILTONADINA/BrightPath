@@ -1,0 +1,40 @@
+/**
+ * Feature 30 FR-040: the closed map from a capability that no first-school role
+ * contains to the class of holder and the scope it may be held at. A capability
+ * absent here has no authority from this source. An entry is not a grant and
+ * admits nothing to a release.
+ */
+import type { CohortProfileCapability } from './cohort-profiles.capabilities';
+import type { ResearchCapabilityId } from './research-supervision.capabilities';
+import type { TenancyLifecycleCapability } from './tenancy-lifecycle.capabilities';
+
+export type AuthorityHolderClass =
+  'SCHOOL_NAMED' | 'TENANT_OWNER' | 'PLATFORM_OPERATOR';
+export type AuthorityScope = 'SCHOOL' | 'TENANT' | 'PLATFORM';
+
+export type SourcedCapability =
+  CohortProfileCapability | ResearchCapabilityId | TenancyLifecycleCapability;
+
+export interface AuthoritySourceEntry {
+  holder: AuthorityHolderClass;
+  scope: AuthorityScope;
+  /**
+   * TENANT_OWNER only (FR-045): every route asserting the capability binds its
+   * target tenant to the caller's verified tenant.
+   */
+  routeBindsCallerTenant?: true;
+  /** An approving act, refused to the drafter of the item (FR-044). */
+  approves?: true;
+}
+
+export const AUTHORITY_SOURCES: Readonly<
+  Partial<Record<SourcedCapability, AuthoritySourceEntry>>
+> = Object.freeze({});
+
+export function authoritySourceOf(
+  capability: string,
+): AuthoritySourceEntry | null {
+  return Object.prototype.hasOwnProperty.call(AUTHORITY_SOURCES, capability)
+    ? (AUTHORITY_SOURCES[capability as SourcedCapability] ?? null)
+    : null;
+}

@@ -41,7 +41,7 @@ const M = [
   ['C7', 'window starts in the future', G, 'input.effectiveFrom < now ||', '', LIFE, 'A1 rejects missing channels'],
   ['C8', 'expected base version and later window', P, '(latest?.version_no ?? 0) !== input.baseVersion ||\n    (latest && input.effectiveFrom <= latest.effective_from)', 'input.baseVersion < 0', LIFE, 'A4 replays the exact policy intent'],
   ['C8', 'later window than the previous version', P, '||\n    (latest && input.effectiveFrom <= latest.effective_from)', '', LIFE, 'A4 replays the exact policy intent'],
-  ['C9', 'no effective version refuses', P, 'if (!row || (row.effective_to && row.effective_to <= now)) {', 'if (now === undefined) {', LIFE, 'A1 has no implicit policy'],
+  ['C9', 'no effective version refuses', P, "if (!row || (row.effective_to && row.effective_to <= now)) {\n    deliveryRefusal(\n      'REPORT_CARD.DELIVERY.POLICY_NOT_AVAILABLE',\n      'Not available until the institution publishes an effective delivery policy.',\n    );\n  }\n  return row;", 'return row!;', LIFE, 'A1 has no implicit policy'],
   ['C9', 'expired version never applies', P, '|| (row.effective_to && row.effective_to <= now)', '', LIFE, 'A1 has no implicit policy'],
   ['C10', 'current published issue only', W, "issue.publication_state !== 'PUBLISHED' ||", '', REF, 'a withdrawn issue'],
   ['C10', 'superseded issue refused', W, 'where: { ...scope, supersedes_id: issue.id },', "where: { ...scope, supersedes_id: '' },", REF, 'replaced by a newer one'],

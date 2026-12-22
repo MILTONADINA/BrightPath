@@ -5,6 +5,7 @@
     "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts is RED because of the 22 new routes: compiled bindings 3241 -> 3263, denied 3070 -> 3092, emergency-disable refused 3236 -> 3258 (pins belong to the catalogue owner)",
     "backend/operation-catalogue.json is STALE (generate-operation-catalogue.mjs --check); openapi.json, TypeScript projection and Dart SDKs need regeneration",
     "docs/security/inventories/crypto-inventory.json was regenerated and committed outside the brief's lane under the job-rules inventory pre-answer (egress inventory unchanged)",
+    "docs/evidence/module-build-university-exam-policies-persistence.mjs is now stale (fails at line 69: it expects a draft to call the approver, and lets a publisher withdraw their own publication). Replace it with docs/evidence/university-wiring-r2-exam-probe.mjs",
     "The school-effective proposer rule has no clause of its own; PLATFORM_INVARIANTS_SPEC.md and features/ are outside this lane"
   ],
   "why_partial": "AC1-AC8 are built and tested; AC9 is built and tested in code but the database refuses it until the proposed migration is applied. Catalogue pins and generated contracts are left to their owners, most readers named in the part evidence files are not wired, and there is no list route or screen.",
@@ -84,7 +85,7 @@
       "criterion": "AC9",
       "clause": "standing answer A3 (append-only, superseding records); CLAUDE.md rule 10; no matching requirement id",
       "test": "backend/src/university/university-out-of-ledger-ending.spec.ts",
-      "red": "Tests: 7 failed, 7 total (BadRequestException RESEARCH_GOVERNANCE_INPUT_INVALID)",
+      "red": "Tests: 7 failed, 7 total (BadRequestException RESEARCH_GOVERNANCE_INPUT_INVALID). Mutants, each 'end: ...' first: tenant predicate removed 2 failed, 6 passed; school predicate removed 2 failed, 6 passed; already-recorded check removed 3 failed, 5 passed",
       "green": "included in Test Suites: 289 passed, 289 total; Tests: 2724 passed, 2724 total",
       "code": "panels/research-governance-command.ts, panels/research-governance-write.helper.ts outOfLedgerResource, dto resource_id",
       "database_probe": "PGlite, committed ledger migration: before 'revoke without supersedes_id: refused ... research_governance_decisions_check2'; with the proposed SQL 'accepted', second ending 'refused: duplicate key', ledger update 'refused: RESEARCH_GOVERNANCE_APPEND_ONLY'. This probe stubs the referenced tables; it is not a whole-chain replay.",
@@ -138,7 +139,7 @@
     "head": "statements 98.97, branches 87.53, functions 99.84, lines 99.26 (final run, after AC9)",
     "base_3879f87089": "statements 98.94, branches 87.81, functions 99.83, lines 99.24",
     "selector_difference": "The base run also included src/release-catalogue and G5.5, so the two selectors differ; extra suites can only raise the base figures. Branches are lower at head by 0.28.",
-    "uncovered_changed_lines": "the one found earlier (dto/university-governance.dto.ts, a swagger type arrow) is covered by a later test; the per-line script was not rerun after AC9"
+    "uncovered_changed_lines": "none (per-line script on the final run: 67 changed files checked, nothing listed)"
   },
   "tests": {
     "jest src/university src/approver-grants + projection (final)": "Test Suites: 289 passed, 289 total; Tests: 2724 passed, 2724 total",
@@ -153,7 +154,10 @@
     "check-tenancy-invariants.mjs": "114 current / 114 recorded identities",
     "security-inventories.mjs --check": "security inventories: current",
     "check-backend-jest-mount-scope.mjs": "PASS: 7084 backend jest specs read only inside backend/ (INV-VERIFY-097)",
-    "generate-operation-catalogue.mjs --check": "STALE: backend/operation-catalogue.json does not match source"
+    "generate-operation-catalogue.mjs --check": "STALE: backend/operation-catalogue.json does not match source",
+    "node docs/evidence/module-build-university-panels-persistence.mjs": "PASS: RLS enabled and authenticated business-data access refused (all 5 PASS lines)",
+    "node docs/evidence/university-wiring-r2-exam-probe.mjs": "PASS: explicit non-capstone classification persists without fabricating a capstone rule (all PASS lines)",
+    "bash -n scripts/ci-local-gates.sh": "exit 0"
   },
   "inherited_red": [
     "release-catalogue-list-paging.census.spec.ts (attendance NO_MODE): same failure on base 3879f87089",
@@ -180,6 +184,7 @@
   ],
   "LESSONS": [
     "another job overwrote my helper in the shared $TMPDIR | moved to the session scratch folder | rules point scratch files at the shared $TMPDIR | rules change needed: per-job folder | mutate.py changed size between two calls",
-    "prettier with a module glob rewrote 45 clean specs | committed content written back | committed specs are not all prettier-formatted | pass changed files only | git status showed only my files afterwards"
+    "prettier with a module glob rewrote 45 clean specs | committed content written back | committed specs are not all prettier-formatted | pass changed files only | git status showed only my files afterwards",
+    "a reader change would have revoked owner-recorded grants, and the narrowed rule left them unendable | readers honour endings only; decide() ends an out-of-ledger row | writers were looked for only in application code (research-capability.helper.ts:8-9) | university-governance-readers.spec.ts and university-out-of-ledger-ending.spec.ts | 3 and 7 failing before, all pass after"
   ]
 }

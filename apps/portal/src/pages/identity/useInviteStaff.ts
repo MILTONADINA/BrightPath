@@ -116,17 +116,18 @@ export function useInviteStaff() {
         : current,
     );
 
-  const submit = (values: InviteStaffValues) => {
+  const submitConfirmed = (values: InviteStaffValues) => {
     const key = inputsKey(values);
     if (lastInputs.current !== null && lastInputs.current !== key) issueIntent.rotate();
     lastInputs.current = key;
-    issue.mutate(values);
+    return issue.mutateAsync(values).then(() => true, () => false);
   };
 
   return {
     result,
     submitting: issue.isPending || revoke.isPending || reissue.isPending,
-    submit,
+    submit: (values: InviteStaffValues) => { void submitConfirmed(values); },
+    submitConfirmed,
     dismissLink,
     revoke: (issued: IdentityInvitationIssued) => revoke.mutate(invitationReference(issued)),
     reissue: (issued: IdentityInvitationIssued) => reissue.mutate(invitationReference(issued)),

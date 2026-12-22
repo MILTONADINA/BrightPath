@@ -6,6 +6,7 @@
  * Online-only (FR-006).
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import { visuallyHidden } from '@mui/utils';
@@ -118,7 +119,6 @@ export default function SubjectVersionsPage() {
     mutationFn: createSubject,
     onSuccess: (row) => {
       setCreateIntent(newLocalePolicyIntentId());
-      setForm((prev) => ({ ...prev, code: '', name: '', effectiveFrom: '' }));
       setMessage(`Subject ${row.code} created as version ${row.version_no}.`);
       void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
       void queryClient.invalidateQueries({ queryKey: ['locale-subjects-in-force', organizationId] });
@@ -135,6 +135,7 @@ export default function SubjectVersionsPage() {
       );
     },
   });
+  const markSaved = useUnsavedDraft(form, create.isPending || createUnconfirmed);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
@@ -153,7 +154,7 @@ export default function SubjectVersionsPage() {
       curriculum_version: form.curriculum.trim(),
       schema_variant_id: form.variantId,
       effective_from: form.effectiveFrom,
-    });
+    }, { onSuccess: () => markSaved(form) });
   };
 
   const rows = subjects.data?.data ?? [];

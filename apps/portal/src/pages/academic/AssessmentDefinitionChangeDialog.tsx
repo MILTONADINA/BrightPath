@@ -4,6 +4,8 @@
  * fields (subject, cohort, period, component) are fixed; changing them is a new definition.
  */
 import { useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -64,6 +66,9 @@ export default function AssessmentDefinitionChangeDialog({
   const [conflict, setConflict] = useState<StaleConflict | null>(null);
   const [intentId, setIntentId] = useState(newIntentId);
   const online = useOnlineStatus();
+  const markSaved = useUnsavedDraft(values, saving);
+  const leave = useGuardedLeave();
+  const close = () => { if (!saving) void leave(async () => onClose()); };
   const n = definition.version;
 
   const review = () => {
@@ -92,6 +97,7 @@ export default function AssessmentDefinitionChangeDialog({
         { headers: { 'Idempotency-Key': intentId } }
       );
       const saved = response.data;
+      markSaved(values);
       onSaved(
         saved.in_use
           ? `Saved as version ${saved.version}. Existing grades keep version ${n}.`
@@ -113,12 +119,12 @@ export default function AssessmentDefinitionChangeDialog({
   const startAgain = () => {
     setConflict(null);
     setIntentId(newIntentId());
-    onReload();
+    void leave(async () => onReload());
   };
 
   return (
     <>
-      <Dialog open onClose={onClose} aria-labelledby="change-assessment-title" fullWidth maxWidth="sm">
+      <Dialog open onClose={close} aria-labelledby="change-assessment-title" fullWidth maxWidth="sm">
         <DialogTitle id="change-assessment-title">
           Change {definition.component_key} (version {n})
         </DialogTitle>
@@ -157,7 +163,7 @@ export default function AssessmentDefinitionChangeDialog({
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={confirming ? () => setConfirming(false) : onClose}>
+          <Button onClick={confirming ? () => setConfirming(false) : close}>
             {confirming ? 'Back' : 'Cancel'}
           </Button>
           {confirming ? (

@@ -5,6 +5,7 @@
  * After withdrawal the grade has one current state: WITHDRAWN.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -48,6 +49,9 @@ export function WithdrawGradeDialog({ open, version, onClose, onWithdrawn, onSta
     [],
   );
   const action = useIntentAction(run);
+  useUnsavedInputGuard(open && !action.result && (reason !== '' || notice !== '' || action.pending || action.locked), JSON.stringify([reason, notice]));
+  const guardedLeave = useGuardedLeave();
+  const close = () => { void guardedLeave(async () => onClose()); };
   const { reset } = action;
 
   useEffect(() => {
@@ -81,7 +85,7 @@ export function WithdrawGradeDialog({ open, version, onClose, onWithdrawn, onSta
   const withdrawn = action.result;
 
   return (
-    <Dialog open={open} onClose={action.pending ? undefined : onClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={action.pending ? undefined : close} maxWidth="sm" fullWidth>
       <DialogTitle>Withdraw published grade</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
@@ -132,7 +136,7 @@ export function WithdrawGradeDialog({ open, version, onClose, onWithdrawn, onSta
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} disabled={action.pending}>
+        <Button onClick={close} disabled={action.pending}>
           Close
         </Button>
         <Button

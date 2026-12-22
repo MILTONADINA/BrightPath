@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { backendApi } from '@/lib/api/backend-api-client';
 
@@ -48,6 +49,7 @@ export function EnrolmentPolicyPanel({
   const [published, setPublished] = useState<PolicyView | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const markSaved = useUnsavedDraft(kindsText, busy);
   const draftIntent = useRef<{ key: string; intent: string } | null>(null);
   const publishIntent = useRef<{ key: string; intent: string } | null>(null);
 
@@ -77,6 +79,7 @@ export function EnrolmentPolicyPanel({
         intent_id: intent,
       });
       setDraft(response.data as PolicyView);
+      markSaved(kindsText);
       setMessage('Draft saved. Publish it when the kinds are final.');
     } catch (error) {
       setMessage(refusalMessage(error));

@@ -5,6 +5,7 @@
  * policy has an appeal stage — the staff Appeals tab (FR-009..FR-012).
  */
 import { useCallback, useState } from 'react';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import { useQueryClient } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -39,6 +40,7 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
   const [learnerInput, setLearnerInput] = useState('');
   const [learnerId, setLearnerId] = useState<string | null>(null);
   const [appealTarget, setAppealTarget] = useState<GradeVersionView | null>(null);
+  const leave = useGuardedLeave();
 
   const invalidatePublished = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: publishedGradesKey(assessmentId) });
@@ -61,7 +63,7 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
     <Box data-testid="grade-lifecycle-workspace">
       <Tabs
         value={activeTab}
-        onChange={(_, v: TabKey) => setTab(v)}
+        onChange={(_, v: TabKey) => { void leave(async () => setTab(v)); }}
         aria-label="Grade publication lifecycle"
         sx={{ mb: 2 }}
       >
@@ -92,7 +94,7 @@ export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, lear
             <Button
               variant="outlined"
               disabled={!lookupValid}
-              onClick={() => setLearnerId(learnerInput.trim())}
+              onClick={() => { void leave(async () => setLearnerId(learnerInput.trim())); }}
             >
               Show history
             </Button>

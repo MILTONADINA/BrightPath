@@ -4,6 +4,7 @@
  * and earlier corrections are never edited (FR-010, FR-019).
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -56,6 +57,7 @@ function DecisionForm(props: {
 }) {
   const [decision, setDecision] = useState<'' | CorrectionDecision>('');
   const [note, setNote] = useState('');
+  useUnsavedDraft({ decision, note }, props.pending);
   const [error, setError] = useState<string | undefined>();
   const submit = (event: FormEvent) => {
     event.preventDefault();

@@ -8,6 +8,7 @@
  * applied. Nothing is reversed until a different approver applies it.
  */
 import { useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -36,6 +37,7 @@ export function ReversalRequestForm({
   const [fields, setFields] = useState<Fields>(() => emptyReversalFields(initialSettlementId));
   const [error, setError] = useState<string | null>(null);
   const action = useCollectionAction((intentId) => requestReversal(intentId, toReversalInput(fields)));
+  const markSaved = useUnsavedDraft(fields, action.phase === 'running' || action.failure?.kind === 'indeterminate');
 
   const set = (key: keyof Fields) => (value: string) => {
     // Changed input is a different request: drop any kept intent.
@@ -46,7 +48,7 @@ export function ReversalRequestForm({
   /** Runs the request; the parent hears about it only from the server's 2xx. Retry uses the same path. */
   const persist = async () => {
     const record = await action.execute();
-    if (record) onRequested(record);
+    if (record) { markSaved(fields); onRequested(record); }
   };
 
   const submit = async (event: FormEvent) => {

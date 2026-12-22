@@ -7,6 +7,8 @@
  * answer (active, or pending_evidence until collection is conclusive) counts.
  */
 import { useEffect, useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -60,17 +62,22 @@ export default function SubscriptionActivationDialog({
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const draft = { offer, evidence, confirmation };
+  const markSaved = useUnsavedDraft(draft, saving);
+  const leave = useGuardedLeave();
+  const close = () => { if (!saving) void leave(async () => onClose()); };
   // LB-06-F08: activation needs a fresh PLATFORM_TENANT_LIFECYCLE step-up.
   const { runWithStepUp } = useStepUp();
 
   useEffect(() => {
     if (!open) return;
     setOffer(null);
+    markSaved({ offer: null, evidence: '', confirmation: '' });
     setEvidence('');
     setConfirmation('');
     setError(null);
     setIntentId(newIntentId());
-  }, [open]);
+  }, [open, markSaved]);
 
   const charged = isCharged(offer);
   const literal = offer ? `${offer.offer_key} v${offer.version}` : '';
@@ -97,6 +104,7 @@ export default function SubscriptionActivationDialog({
       const terms = await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () =>
         postIntent<ActivatedTerms>(`/platform/tenants/${tenantId}/subscriptions`, body, intentId),
       );
+      markSaved(draft);
       onDone(terms);
     } catch (err) {
       // Input and intent are preserved so a retry replays the same request.
@@ -109,7 +117,7 @@ export default function SubscriptionActivationDialog({
   return (
     <Dialog
       open={open}
-      onClose={saving ? undefined : onClose}
+      onClose={close}
       aria-labelledby="subscription-activation-title"
       fullWidth
       maxWidth="sm"
@@ -164,7 +172,7 @@ export default function SubscriptionActivationDialog({
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button onClick={close} disabled={saving}>Cancel</Button>
           <Button
             type="submit"
             variant="contained"

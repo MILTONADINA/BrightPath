@@ -132,7 +132,8 @@ export default function CorrectionsPage() {
         loading={loadingSource}
         online={online}
         onLoad={(id) => {
-          void guardedLeave(() => loadSource(id));
+          if (source || record) void guardedLeave(() => loadSource(id));
+          else void loadSource(id);
         }}
       />
       {source && !record ? (

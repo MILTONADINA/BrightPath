@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 6 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 7 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 21; RENAMED 1; DELETED WITH REASON 24; DELETED WITHOUT REASON 13; restored scenarios 13.
+FOLDED 21; RENAMED 1; DELETED WITH REASON 28; DELETED WITHOUT REASON 13; restored scenarios 13.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -146,6 +146,17 @@ Declarations base / launch / after: 41 / 36 / 38; rewritten retained callbacks: 
 - Base :669 UsersController > updateAccessibility branch: null high_contrast (L305 arm=1) > should default high_contrast to false when null (occurrence 0): DELETED WITHOUT REASON → RESTORED. The existing all-true flag test did not cover null. Restored null DTO forwarding and assert the exact persistence arguments and persisted false result; the controller itself does not default it.
   Current backend/src/users/users.controller.spec.ts:702: UsersController > updateAccessibility — null high_contrast is forwarded unchanged and returns the persisted value.
 
+### backend/src/activities/activities.service.spec.ts
+Declarations base / launch / after: 78 / 74 / 74; rewritten retained callbacks: 0.
+- Base :162 ActivitiesService > should be defined (occurrence 0): DELETED WITH REASON. The deleted check only asserted service presence; the named real list test asserts returned activities and scoped predicates.
+  Current backend/src/activities/activities.service.spec.ts:163: ActivitiesService > findAllActivities > should return all activities for a tenant.
+- Base :2030 ActivitiesService > branch coverage — fallback arms > findAll without fromDate filter (L234 if arm1) (occurrence 0): DELETED WITH REASON. findAll is not an ActivitiesService method at base or launch, so the optional call never ran. Removal is 9a97d75ea4, not a production-method retirement. The real unfiltered session API is exercised by the named test.
+  Current backend/src/activities/activities.service.spec.ts:1008: ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should return sessions for tenant with no filters.
+- Base :2039 ActivitiesService > branch coverage — fallback arms > leaderboard with null totalPoints (L387 ?? arms) (occurrence 0): DELETED WITH REASON. getLeaderboard is absent from ActivitiesService at base and launch; the optional call never executed. Removal is 9a97d75ea4, not a method retirement. Named statistics assertions cover the real dashboard API, not this nonexistent leaderboard.
+  Current backend/src/activities/activities.service.spec.ts:213: ActivitiesService > getActivitiesStats > should return activities statistics.
+- Base :2053 ActivitiesService > getSessions — fromDate filter [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should apply fromDate filter when provided (L234) (occurrence 0): DELETED WITH REASON. The same findSessions fromDate-only behavior is asserted with the exact session_date.gte filter in the named retained test; only placeholder tenant/date values differ.
+  Current backend/src/activities/activities.service.spec.ts:1171: ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by fromDate only.
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
@@ -179,12 +190,14 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/users/users.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-6.json
     Tests:       52 passed, 52 total
 
+    nice -n 10 pnpm --filter backend exec jest src/activities/activities.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-7.json
+    Tests:       74 passed, 74 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/activities/activities.service.spec.ts
 backend/src/enrollments/enrollments.service.spec.ts
 backend/src/common/guards/subscription.guard.spec.ts
 backend/src/alumni/alumni.service.spec.ts

@@ -8,10 +8,10 @@
     "backend/src/analytics/advanced-analytics.service.spec.ts",
     "backend/src/students/students.service.spec.ts",
     "backend/src/export/export.service.spec.ts",
-    "backend/src/users/users.controller.spec.ts"
+    "backend/src/users/users.controller.spec.ts",
+    "backend/src/activities/activities.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/activities/activities.service.spec.ts",
     "backend/src/enrollments/enrollments.service.spec.ts",
     "backend/src/common/guards/subscription.guard.spec.ts",
     "backend/src/alumni/alumni.service.spec.ts",
@@ -28,7 +28,7 @@
   ],
   "folded": 21,
   "renamed": 1,
-  "deleted_with_reason": 24,
+  "deleted_with_reason": 28,
   "deleted_without_reason": 13,
   "restored": {
     "count": 13,
@@ -50,7 +50,8 @@
     "3304f68187",
     "76026b863b",
     "61d0e076cc",
-    "f7a9fc63c5"
+    "f7a9fc63c5",
+    "658ed3f0e7"
   ],
   "tests": [
     {
@@ -92,6 +93,10 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/users/users.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-6.json",
       "last_line": "Tests:       52 passed, 52 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/activities/activities.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-7.json",
+      "last_line": "Tests:       74 passed, 74 total"
     }
   ],
   "follow_ups": [],
@@ -7118,6 +7123,1660 @@
           },
           "reason": "The existing all-true flag test did not cover null. Restored null DTO forwarding and assert the exact persistence arguments and persisted false result; the controller itself does not default it.",
           "restored": true
+        }
+      ]
+    },
+    {
+      "file": "backend/src/activities/activities.service.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "ActivitiesService > should be defined",
+          "occurrence": 0,
+          "line": 162,
+          "direct": true
+        },
+        {
+          "title": "should return all activities for a tenant",
+          "path": "ActivitiesService > findAllActivities > should return all activities for a tenant",
+          "occurrence": 0,
+          "line": 167,
+          "direct": true
+        },
+        {
+          "title": "scopes the activity register to route-authorizing schools",
+          "path": "ActivitiesService > findAllActivities > scopes the activity register to route-authorizing schools",
+          "occurrence": 0,
+          "line": 192,
+          "direct": true
+        },
+        {
+          "title": "should return activities statistics",
+          "path": "ActivitiesService > getActivitiesStats > should return activities statistics",
+          "occurrence": 0,
+          "line": 217,
+          "direct": true
+        },
+        {
+          "title": "scopes every dashboard aggregate to route-authorizing schools",
+          "path": "ActivitiesService > getActivitiesStats > scopes every dashboard aggregate to route-authorizing schools",
+          "occurrence": 0,
+          "line": 237,
+          "direct": true
+        },
+        {
+          "title": "derives organization_id + maps the fields then creates",
+          "path": "ActivitiesService > createActivity > derives organization_id + maps the fields then creates",
+          "occurrence": 0,
+          "line": 275,
+          "direct": true
+        },
+        {
+          "title": "404s when the tenant has no organization",
+          "path": "ActivitiesService > createActivity > 404s when the tenant has no organization",
+          "occurrence": 0,
+          "line": 302,
+          "direct": true
+        },
+        {
+          "title": "404s when the coordinator is not in the tenant",
+          "path": "ActivitiesService > createActivity > 404s when the coordinator is not in the tenant",
+          "occurrence": 0,
+          "line": 317,
+          "direct": true
+        },
+        {
+          "title": "uses only a route-authorizing role row to stamp the school",
+          "path": "ActivitiesService > createActivity > uses only a route-authorizing role row to stamp the school",
+          "occurrence": 0,
+          "line": 333,
+          "direct": true
+        },
+        {
+          "title": "ActivitiesCoreService.findAllActivities uses default page/limit when omitted",
+          "path": "ActivitiesService > findAllActivities — filters > ActivitiesCoreService.findAllActivities uses default page/limit when omitted",
+          "occurrence": 0,
+          "line": 377,
+          "direct": true
+        },
+        {
+          "title": "should apply category filter",
+          "path": "ActivitiesService > findAllActivities — filters > should apply category filter",
+          "occurrence": 0,
+          "line": 394,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter",
+          "path": "ActivitiesService > findAllActivities — filters > should apply status filter",
+          "occurrence": 0,
+          "line": 412,
+          "direct": true
+        },
+        {
+          "title": "should apply search filter with OR condition",
+          "path": "ActivitiesService > findAllActivities — filters > should apply search filter with OR condition",
+          "occurrence": 0,
+          "line": 430,
+          "direct": true
+        },
+        {
+          "title": "should paginate correctly",
+          "path": "ActivitiesService > findAllActivities — filters > should paginate correctly",
+          "occurrence": 0,
+          "line": 452,
+          "direct": true
+        },
+        {
+          "title": "should report hasMore when more pages exist",
+          "path": "ActivitiesService > findAllActivities — filters > should report hasMore when more pages exist",
+          "occurrence": 0,
+          "line": 460,
+          "direct": true
+        },
+        {
+          "title": "should report hasMore false on last page",
+          "path": "ActivitiesService > findAllActivities — filters > should report hasMore false on last page",
+          "occurrence": 0,
+          "line": 477,
+          "direct": true
+        },
+        {
+          "title": "should return the activity when found",
+          "path": "ActivitiesService > findActivityById > should return the activity when found",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "clamps participant students to identity fields (no PII include)",
+          "path": "ActivitiesService > findActivityById > clamps participant students to identity fields (no PII include)",
+          "occurrence": 0,
+          "line": 515,
+          "direct": true
+        },
+        {
+          "title": "INV-CONTRACT-008 projects only activity-session scalars present in the applied schema",
+          "path": "ActivitiesService > findActivityById > INV-CONTRACT-008 projects only activity-session scalars present in the applied schema",
+          "occurrence": 0,
+          "line": 540,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "ActivitiesService > findActivityById > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 568,
+          "direct": true
+        },
+        {
+          "title": "should update an activity after verifying existence",
+          "path": "ActivitiesService > updateActivity > should update an activity after verifying existence",
+          "occurrence": 0,
+          "line": 583,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent activity",
+          "path": "ActivitiesService > updateActivity > should throw NotFoundException for non-existent activity",
+          "occurrence": 0,
+          "line": 613,
+          "direct": true
+        },
+        {
+          "title": "404s and never updates when coordinator_id is foreign",
+          "path": "ActivitiesService > updateActivity > 404s and never updates when coordinator_id is foreign",
+          "occurrence": 0,
+          "line": 628,
+          "direct": true
+        },
+        {
+          "title": "validates an in-tenant coordinator_id then updates",
+          "path": "ActivitiesService > updateActivity > validates an in-tenant coordinator_id then updates",
+          "occurrence": 0,
+          "line": 650,
+          "direct": true
+        },
+        {
+          "title": "skips the coordinator FK guard when coordinator_id is omitted",
+          "path": "ActivitiesService > updateActivity > skips the coordinator FK guard when coordinator_id is omitted",
+          "occurrence": 0,
+          "line": 670,
+          "direct": true
+        },
+        {
+          "title": "should delete an activity after verifying existence",
+          "path": "ActivitiesService > deleteActivity > should delete an activity after verifying existence",
+          "occurrence": 0,
+          "line": 692,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent activity",
+          "path": "ActivitiesService > deleteActivity > should throw NotFoundException for non-existent activity",
+          "occurrence": 0,
+          "line": 710,
+          "direct": true
+        },
+        {
+          "title": "should create and return a session after validating the activity belongs to the tenant",
+          "path": "ActivitiesService > createSession > should create and return a session after validating the activity belongs to the tenant",
+          "occurrence": 0,
+          "line": 725,
+          "direct": true
+        },
+        {
+          "title": "maps the portal wire fields to real columns (no raw DTO spread)",
+          "path": "ActivitiesService > createSession > maps the portal wire fields to real columns (no raw DTO spread)",
+          "occurrence": 0,
+          "line": 752,
+          "direct": true
+        },
+        {
+          "title": "omits session_time and duration when no times are supplied",
+          "path": "ActivitiesService > createSession > omits session_time and duration when no times are supplied",
+          "occurrence": 0,
+          "line": 803,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when the activity belongs to another tenant",
+          "path": "ActivitiesService > createSession > should 404 (and not write) when the activity belongs to another tenant",
+          "occurrence": 0,
+          "line": 832,
+          "direct": true
+        },
+        {
+          "title": "should return participation records with no filters",
+          "path": "ActivitiesService > findParticipation > should return participation records with no filters",
+          "occurrence": 0,
+          "line": 857,
+          "direct": true
+        },
+        {
+          "title": "clamps the participation students to identity fields (no PII include)",
+          "path": "ActivitiesService > findParticipation > clamps the participation students to identity fields (no PII include)",
+          "occurrence": 0,
+          "line": 883,
+          "direct": true
+        },
+        {
+          "title": "should apply activityId filter",
+          "path": "ActivitiesService > findParticipation > should apply activityId filter",
+          "occurrence": 0,
+          "line": 902,
+          "direct": true
+        },
+        {
+          "title": "should apply studentId filter",
+          "path": "ActivitiesService > findParticipation > should apply studentId filter",
+          "occurrence": 0,
+          "line": 920,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter",
+          "path": "ActivitiesService > findParticipation > should apply status filter",
+          "occurrence": 0,
+          "line": 938,
+          "direct": true
+        },
+        {
+          "title": "searches before stable numbered pagination and reports a complete total",
+          "path": "ActivitiesService > findParticipation > searches before stable numbered pagination and reports a complete total",
+          "occurrence": 0,
+          "line": 956,
+          "direct": true
+        },
+        {
+          "title": "should return sessions for tenant with no filters",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should return sessions for tenant with no filters",
+          "occurrence": 0,
+          "line": 1012,
+          "direct": true
+        },
+        {
+          "title": "should filter by activityId",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by activityId",
+          "occurrence": 0,
+          "line": 1072,
+          "direct": true
+        },
+        {
+          "title": "returns authoritative page metadata and keeps session 101 reachable",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > returns authoritative page metadata and keeps session 101 reachable",
+          "occurrence": 0,
+          "line": 1084,
+          "direct": true
+        },
+        {
+          "title": "should filter upcoming sessions",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter upcoming sessions",
+          "occurrence": 0,
+          "line": 1142,
+          "direct": true
+        },
+        {
+          "title": "should filter by date range",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by date range",
+          "occurrence": 0,
+          "line": 1156,
+          "direct": true
+        },
+        {
+          "title": "should filter by fromDate only",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by fromDate only",
+          "occurrence": 0,
+          "line": 1175,
+          "direct": true
+        },
+        {
+          "title": "should update session after verifying existence",
+          "path": "ActivitiesService > updateSession > should update session after verifying existence",
+          "occurrence": 0,
+          "line": 1195,
+          "direct": true
+        },
+        {
+          "title": "maps the patched wire fields to real columns (only what was sent)",
+          "path": "ActivitiesService > updateSession > maps the patched wire fields to real columns (only what was sent)",
+          "occurrence": 0,
+          "line": 1212,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for missing session",
+          "path": "ActivitiesService > updateSession > should throw NotFoundException for missing session",
+          "occurrence": 0,
+          "line": 1251,
+          "direct": true
+        },
+        {
+          "title": "should cancel session without overwriting its outcome",
+          "path": "ActivitiesService > cancelSession > should cancel session without overwriting its outcome",
+          "occurrence": 0,
+          "line": 1266,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when session not found",
+          "path": "ActivitiesService > cancelSession > should throw NotFoundException when session not found",
+          "occurrence": 0,
+          "line": 1291,
+          "direct": true
+        },
+        {
+          "title": "should record every attendance row and update the separate summary [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]",
+          "path": "ActivitiesService > recordSessionAttendance > should record every attendance row and update the separate summary [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]",
+          "occurrence": 0,
+          "line": 1306,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when session not found",
+          "path": "ActivitiesService > recordSessionAttendance > should throw NotFoundException when session not found",
+          "occurrence": 0,
+          "line": 1383,
+          "direct": true
+        },
+        {
+          "title": "writes joined_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "path": "ActivitiesService > enrollStudent > writes joined_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "occurrence": 0,
+          "line": 1414,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant studentId before any write (R8-08)",
+          "path": "ActivitiesService > enrollStudent > rejects a cross-tenant studentId before any write (R8-08)",
+          "occurrence": 0,
+          "line": 1448,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant activityId before any write (R8-08)",
+          "path": "ActivitiesService > enrollStudent > rejects a cross-tenant activityId before any write (R8-08)",
+          "occurrence": 0,
+          "line": 1473,
+          "direct": true
+        },
+        {
+          "title": "should throw if student is already actively enrolled",
+          "path": "ActivitiesService > enrollStudent > should throw if student is already actively enrolled",
+          "occurrence": 0,
+          "line": 1498,
+          "direct": true
+        },
+        {
+          "title": "tenant-scopes the duplicate-enrollment guard (R8-08)",
+          "path": "ActivitiesService > enrollStudent > tenant-scopes the duplicate-enrollment guard (R8-08)",
+          "occurrence": 0,
+          "line": 1519,
+          "direct": true
+        },
+        {
+          "title": "reactivates a previously-withdrawn participation instead of 500ing on the unique key",
+          "path": "ActivitiesService > enrollStudent > reactivates a previously-withdrawn participation instead of 500ing on the unique key",
+          "occurrence": 0,
+          "line": 1550,
+          "direct": true
+        },
+        {
+          "title": "should throw if no current academic year and none provided",
+          "path": "ActivitiesService > enrollStudent > should throw if no current academic year and none provided",
+          "occurrence": 0,
+          "line": 1595,
+          "direct": true
+        },
+        {
+          "title": "should enroll student with auto-resolved academic year",
+          "path": "ActivitiesService > enrollStudent > should enroll student with auto-resolved academic year",
+          "occurrence": 0,
+          "line": 1611,
+          "direct": true
+        },
+        {
+          "title": "should use provided academicYearId",
+          "path": "ActivitiesService > enrollStudent > should use provided academicYearId",
+          "occurrence": 0,
+          "line": 1643,
+          "direct": true
+        },
+        {
+          "title": "should use provided role",
+          "path": "ActivitiesService > enrollStudent > should use provided role",
+          "occurrence": 0,
+          "line": 1666,
+          "direct": true
+        },
+        {
+          "title": "rejects enrollment when the activity is at capacity",
+          "path": "ActivitiesService > enrollStudent > rejects enrollment when the activity is at capacity",
+          "occurrence": 0,
+          "line": 1692,
+          "direct": true
+        },
+        {
+          "title": "allows enrollment when below capacity (recount inside the tx)",
+          "path": "ActivitiesService > enrollStudent > allows enrollment when below capacity (recount inside the tx)",
+          "occurrence": 0,
+          "line": 1726,
+          "direct": true
+        },
+        {
+          "title": "should unenroll student by setting inactive",
+          "path": "ActivitiesService > unenrollStudent > should unenroll student by setting inactive",
+          "occurrence": 0,
+          "line": 1768,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when record not found",
+          "path": "ActivitiesService > unenrollStudent > should throw NotFoundException when record not found",
+          "occurrence": 0,
+          "line": 1802,
+          "direct": true
+        },
+        {
+          "title": "should update participation record",
+          "path": "ActivitiesService > updateParticipation > should update participation record",
+          "occurrence": 0,
+          "line": 1817,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "ActivitiesService > updateParticipation > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 1851,
+          "direct": true
+        },
+        {
+          "title": "rejects an at-capacity revive (inactive→active) with no write",
+          "path": "ActivitiesService > updateParticipation > rejects an at-capacity revive (inactive→active) with no write",
+          "occurrence": 0,
+          "line": 1863,
+          "direct": true
+        },
+        {
+          "title": "revives an inactive participation when below capacity",
+          "path": "ActivitiesService > updateParticipation > revives an inactive participation when below capacity",
+          "occurrence": 0,
+          "line": 1906,
+          "direct": true
+        },
+        {
+          "title": "skips the capacity recount when reviving an already-active record",
+          "path": "ActivitiesService > updateParticipation > skips the capacity recount when reviving an already-active record",
+          "occurrence": 0,
+          "line": 1949,
+          "direct": true
+        },
+        {
+          "title": "should return activities and house for student",
+          "path": "ActivitiesService > getStudentActivities > should return activities and house for student",
+          "occurrence": 0,
+          "line": 1986,
+          "direct": true
+        },
+        {
+          "title": "should return null house when no assignment",
+          "path": "ActivitiesService > getStudentActivities > should return null house when no assignment",
+          "occurrence": 0,
+          "line": 2010,
+          "direct": true
+        },
+        {
+          "title": "findAll without fromDate filter (L234 if arm1)",
+          "path": "ActivitiesService > branch coverage — fallback arms > findAll without fromDate filter (L234 if arm1)",
+          "occurrence": 0,
+          "line": 2030,
+          "direct": true
+        },
+        {
+          "title": "leaderboard with null totalPoints (L387 ?? arms)",
+          "path": "ActivitiesService > branch coverage — fallback arms > leaderboard with null totalPoints (L387 ?? arms)",
+          "occurrence": 0,
+          "line": 2039,
+          "direct": true
+        },
+        {
+          "title": "should apply fromDate filter when provided (L234)",
+          "path": "ActivitiesService > getSessions — fromDate filter [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should apply fromDate filter when provided (L234)",
+          "occurrence": 0,
+          "line": 2053,
+          "direct": true
+        },
+        {
+          "title": "should set only toDate on session_date when fromDate is undefined",
+          "path": "ActivitiesService > findSessions branch: toDate only, no fromDate [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should set only toDate on session_date when fromDate is undefined",
+          "occurrence": 0,
+          "line": 2068,
+          "direct": true
+        },
+        {
+          "title": "blocks (409) when participation or session records reference it",
+          "path": "ActivitiesService > deleteActivity (R72 cascade guard) > blocks (409) when participation or session records reference it",
+          "occurrence": 0,
+          "line": 2083,
+          "direct": true
+        },
+        {
+          "title": "deletes when there are no dependents",
+          "path": "ActivitiesService > deleteActivity (R72 cascade guard) > deletes when there are no dependents",
+          "occurrence": 0,
+          "line": 2105,
+          "direct": true
+        },
+        {
+          "title": "BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation",
+          "path": "BPA-ACTIVITIES D3 > BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation",
+          "occurrence": 0,
+          "line": 2179,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should return all activities for a tenant",
+          "path": "ActivitiesService > findAllActivities > should return all activities for a tenant",
+          "occurrence": 0,
+          "line": 163,
+          "direct": true
+        },
+        {
+          "title": "scopes the activity register to route-authorizing schools",
+          "path": "ActivitiesService > findAllActivities > scopes the activity register to route-authorizing schools",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "should return activities statistics",
+          "path": "ActivitiesService > getActivitiesStats > should return activities statistics",
+          "occurrence": 0,
+          "line": 213,
+          "direct": true
+        },
+        {
+          "title": "scopes every dashboard aggregate to route-authorizing schools",
+          "path": "ActivitiesService > getActivitiesStats > scopes every dashboard aggregate to route-authorizing schools",
+          "occurrence": 0,
+          "line": 233,
+          "direct": true
+        },
+        {
+          "title": "derives organization_id + maps the fields then creates",
+          "path": "ActivitiesService > createActivity > derives organization_id + maps the fields then creates",
+          "occurrence": 0,
+          "line": 271,
+          "direct": true
+        },
+        {
+          "title": "404s when the tenant has no organization",
+          "path": "ActivitiesService > createActivity > 404s when the tenant has no organization",
+          "occurrence": 0,
+          "line": 298,
+          "direct": true
+        },
+        {
+          "title": "404s when the coordinator is not in the tenant",
+          "path": "ActivitiesService > createActivity > 404s when the coordinator is not in the tenant",
+          "occurrence": 0,
+          "line": 313,
+          "direct": true
+        },
+        {
+          "title": "uses only a route-authorizing role row to stamp the school",
+          "path": "ActivitiesService > createActivity > uses only a route-authorizing role row to stamp the school",
+          "occurrence": 0,
+          "line": 329,
+          "direct": true
+        },
+        {
+          "title": "ActivitiesCoreService.findAllActivities uses default page/limit when omitted",
+          "path": "ActivitiesService > findAllActivities — filters > ActivitiesCoreService.findAllActivities uses default page/limit when omitted",
+          "occurrence": 0,
+          "line": 373,
+          "direct": true
+        },
+        {
+          "title": "should apply category filter",
+          "path": "ActivitiesService > findAllActivities — filters > should apply category filter",
+          "occurrence": 0,
+          "line": 390,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter",
+          "path": "ActivitiesService > findAllActivities — filters > should apply status filter",
+          "occurrence": 0,
+          "line": 408,
+          "direct": true
+        },
+        {
+          "title": "should apply search filter with OR condition",
+          "path": "ActivitiesService > findAllActivities — filters > should apply search filter with OR condition",
+          "occurrence": 0,
+          "line": 426,
+          "direct": true
+        },
+        {
+          "title": "should paginate correctly",
+          "path": "ActivitiesService > findAllActivities — filters > should paginate correctly",
+          "occurrence": 0,
+          "line": 448,
+          "direct": true
+        },
+        {
+          "title": "should report hasMore when more pages exist",
+          "path": "ActivitiesService > findAllActivities — filters > should report hasMore when more pages exist",
+          "occurrence": 0,
+          "line": 456,
+          "direct": true
+        },
+        {
+          "title": "should report hasMore false on last page",
+          "path": "ActivitiesService > findAllActivities — filters > should report hasMore false on last page",
+          "occurrence": 0,
+          "line": 473,
+          "direct": true
+        },
+        {
+          "title": "should return the activity when found",
+          "path": "ActivitiesService > findActivityById > should return the activity when found",
+          "occurrence": 0,
+          "line": 495,
+          "direct": true
+        },
+        {
+          "title": "clamps participant students to identity fields (no PII include)",
+          "path": "ActivitiesService > findActivityById > clamps participant students to identity fields (no PII include)",
+          "occurrence": 0,
+          "line": 511,
+          "direct": true
+        },
+        {
+          "title": "INV-CONTRACT-008 projects only activity-session scalars present in the applied schema",
+          "path": "ActivitiesService > findActivityById > INV-CONTRACT-008 projects only activity-session scalars present in the applied schema",
+          "occurrence": 0,
+          "line": 536,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "ActivitiesService > findActivityById > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 564,
+          "direct": true
+        },
+        {
+          "title": "should update an activity after verifying existence",
+          "path": "ActivitiesService > updateActivity > should update an activity after verifying existence",
+          "occurrence": 0,
+          "line": 579,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent activity",
+          "path": "ActivitiesService > updateActivity > should throw NotFoundException for non-existent activity",
+          "occurrence": 0,
+          "line": 609,
+          "direct": true
+        },
+        {
+          "title": "404s and never updates when coordinator_id is foreign",
+          "path": "ActivitiesService > updateActivity > 404s and never updates when coordinator_id is foreign",
+          "occurrence": 0,
+          "line": 624,
+          "direct": true
+        },
+        {
+          "title": "validates an in-tenant coordinator_id then updates",
+          "path": "ActivitiesService > updateActivity > validates an in-tenant coordinator_id then updates",
+          "occurrence": 0,
+          "line": 646,
+          "direct": true
+        },
+        {
+          "title": "skips the coordinator FK guard when coordinator_id is omitted",
+          "path": "ActivitiesService > updateActivity > skips the coordinator FK guard when coordinator_id is omitted",
+          "occurrence": 0,
+          "line": 666,
+          "direct": true
+        },
+        {
+          "title": "should delete an activity after verifying existence",
+          "path": "ActivitiesService > deleteActivity > should delete an activity after verifying existence",
+          "occurrence": 0,
+          "line": 688,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent activity",
+          "path": "ActivitiesService > deleteActivity > should throw NotFoundException for non-existent activity",
+          "occurrence": 0,
+          "line": 706,
+          "direct": true
+        },
+        {
+          "title": "should create and return a session after validating the activity belongs to the tenant",
+          "path": "ActivitiesService > createSession > should create and return a session after validating the activity belongs to the tenant",
+          "occurrence": 0,
+          "line": 721,
+          "direct": true
+        },
+        {
+          "title": "maps the portal wire fields to real columns (no raw DTO spread)",
+          "path": "ActivitiesService > createSession > maps the portal wire fields to real columns (no raw DTO spread)",
+          "occurrence": 0,
+          "line": 748,
+          "direct": true
+        },
+        {
+          "title": "omits session_time and duration when no times are supplied",
+          "path": "ActivitiesService > createSession > omits session_time and duration when no times are supplied",
+          "occurrence": 0,
+          "line": 799,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when the activity belongs to another tenant",
+          "path": "ActivitiesService > createSession > should 404 (and not write) when the activity belongs to another tenant",
+          "occurrence": 0,
+          "line": 828,
+          "direct": true
+        },
+        {
+          "title": "should return participation records with no filters",
+          "path": "ActivitiesService > findParticipation > should return participation records with no filters",
+          "occurrence": 0,
+          "line": 853,
+          "direct": true
+        },
+        {
+          "title": "clamps the participation students to identity fields (no PII include)",
+          "path": "ActivitiesService > findParticipation > clamps the participation students to identity fields (no PII include)",
+          "occurrence": 0,
+          "line": 879,
+          "direct": true
+        },
+        {
+          "title": "should apply activityId filter",
+          "path": "ActivitiesService > findParticipation > should apply activityId filter",
+          "occurrence": 0,
+          "line": 898,
+          "direct": true
+        },
+        {
+          "title": "should apply studentId filter",
+          "path": "ActivitiesService > findParticipation > should apply studentId filter",
+          "occurrence": 0,
+          "line": 916,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter",
+          "path": "ActivitiesService > findParticipation > should apply status filter",
+          "occurrence": 0,
+          "line": 934,
+          "direct": true
+        },
+        {
+          "title": "searches before stable numbered pagination and reports a complete total",
+          "path": "ActivitiesService > findParticipation > searches before stable numbered pagination and reports a complete total",
+          "occurrence": 0,
+          "line": 952,
+          "direct": true
+        },
+        {
+          "title": "should return sessions for tenant with no filters",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should return sessions for tenant with no filters",
+          "occurrence": 0,
+          "line": 1008,
+          "direct": true
+        },
+        {
+          "title": "should filter by activityId",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by activityId",
+          "occurrence": 0,
+          "line": 1068,
+          "direct": true
+        },
+        {
+          "title": "returns authoritative page metadata and keeps session 101 reachable",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > returns authoritative page metadata and keeps session 101 reachable",
+          "occurrence": 0,
+          "line": 1080,
+          "direct": true
+        },
+        {
+          "title": "should filter upcoming sessions",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter upcoming sessions",
+          "occurrence": 0,
+          "line": 1138,
+          "direct": true
+        },
+        {
+          "title": "should filter by date range",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by date range",
+          "occurrence": 0,
+          "line": 1152,
+          "direct": true
+        },
+        {
+          "title": "should filter by fromDate only",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by fromDate only",
+          "occurrence": 0,
+          "line": 1171,
+          "direct": true
+        },
+        {
+          "title": "should update session after verifying existence",
+          "path": "ActivitiesService > updateSession > should update session after verifying existence",
+          "occurrence": 0,
+          "line": 1191,
+          "direct": true
+        },
+        {
+          "title": "maps the patched wire fields to real columns (only what was sent)",
+          "path": "ActivitiesService > updateSession > maps the patched wire fields to real columns (only what was sent)",
+          "occurrence": 0,
+          "line": 1208,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for missing session",
+          "path": "ActivitiesService > updateSession > should throw NotFoundException for missing session",
+          "occurrence": 0,
+          "line": 1247,
+          "direct": true
+        },
+        {
+          "title": "should cancel session without overwriting its outcome",
+          "path": "ActivitiesService > cancelSession > should cancel session without overwriting its outcome",
+          "occurrence": 0,
+          "line": 1262,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when session not found",
+          "path": "ActivitiesService > cancelSession > should throw NotFoundException when session not found",
+          "occurrence": 0,
+          "line": 1287,
+          "direct": true
+        },
+        {
+          "title": "should record every attendance row and update the separate summary [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]",
+          "path": "ActivitiesService > recordSessionAttendance > should record every attendance row and update the separate summary [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]",
+          "occurrence": 0,
+          "line": 1302,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when session not found",
+          "path": "ActivitiesService > recordSessionAttendance > should throw NotFoundException when session not found",
+          "occurrence": 0,
+          "line": 1379,
+          "direct": true
+        },
+        {
+          "title": "writes joined_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "path": "ActivitiesService > enrollStudent > writes joined_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "occurrence": 0,
+          "line": 1410,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant studentId before any write (R8-08)",
+          "path": "ActivitiesService > enrollStudent > rejects a cross-tenant studentId before any write (R8-08)",
+          "occurrence": 0,
+          "line": 1444,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant activityId before any write (R8-08)",
+          "path": "ActivitiesService > enrollStudent > rejects a cross-tenant activityId before any write (R8-08)",
+          "occurrence": 0,
+          "line": 1469,
+          "direct": true
+        },
+        {
+          "title": "should throw if student is already actively enrolled",
+          "path": "ActivitiesService > enrollStudent > should throw if student is already actively enrolled",
+          "occurrence": 0,
+          "line": 1494,
+          "direct": true
+        },
+        {
+          "title": "tenant-scopes the duplicate-enrollment guard (R8-08)",
+          "path": "ActivitiesService > enrollStudent > tenant-scopes the duplicate-enrollment guard (R8-08)",
+          "occurrence": 0,
+          "line": 1515,
+          "direct": true
+        },
+        {
+          "title": "reactivates a previously-withdrawn participation instead of 500ing on the unique key",
+          "path": "ActivitiesService > enrollStudent > reactivates a previously-withdrawn participation instead of 500ing on the unique key",
+          "occurrence": 0,
+          "line": 1546,
+          "direct": true
+        },
+        {
+          "title": "should throw if no current academic year and none provided",
+          "path": "ActivitiesService > enrollStudent > should throw if no current academic year and none provided",
+          "occurrence": 0,
+          "line": 1591,
+          "direct": true
+        },
+        {
+          "title": "should enroll student with auto-resolved academic year",
+          "path": "ActivitiesService > enrollStudent > should enroll student with auto-resolved academic year",
+          "occurrence": 0,
+          "line": 1607,
+          "direct": true
+        },
+        {
+          "title": "should use provided academicYearId",
+          "path": "ActivitiesService > enrollStudent > should use provided academicYearId",
+          "occurrence": 0,
+          "line": 1639,
+          "direct": true
+        },
+        {
+          "title": "should use provided role",
+          "path": "ActivitiesService > enrollStudent > should use provided role",
+          "occurrence": 0,
+          "line": 1662,
+          "direct": true
+        },
+        {
+          "title": "rejects enrollment when the activity is at capacity",
+          "path": "ActivitiesService > enrollStudent > rejects enrollment when the activity is at capacity",
+          "occurrence": 0,
+          "line": 1688,
+          "direct": true
+        },
+        {
+          "title": "allows enrollment when below capacity (recount inside the tx)",
+          "path": "ActivitiesService > enrollStudent > allows enrollment when below capacity (recount inside the tx)",
+          "occurrence": 0,
+          "line": 1722,
+          "direct": true
+        },
+        {
+          "title": "should unenroll student by setting inactive",
+          "path": "ActivitiesService > unenrollStudent > should unenroll student by setting inactive",
+          "occurrence": 0,
+          "line": 1764,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when record not found",
+          "path": "ActivitiesService > unenrollStudent > should throw NotFoundException when record not found",
+          "occurrence": 0,
+          "line": 1798,
+          "direct": true
+        },
+        {
+          "title": "should update participation record",
+          "path": "ActivitiesService > updateParticipation > should update participation record",
+          "occurrence": 0,
+          "line": 1813,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "ActivitiesService > updateParticipation > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 1847,
+          "direct": true
+        },
+        {
+          "title": "rejects an at-capacity revive (inactive→active) with no write",
+          "path": "ActivitiesService > updateParticipation > rejects an at-capacity revive (inactive→active) with no write",
+          "occurrence": 0,
+          "line": 1859,
+          "direct": true
+        },
+        {
+          "title": "revives an inactive participation when below capacity",
+          "path": "ActivitiesService > updateParticipation > revives an inactive participation when below capacity",
+          "occurrence": 0,
+          "line": 1902,
+          "direct": true
+        },
+        {
+          "title": "skips the capacity recount when reviving an already-active record",
+          "path": "ActivitiesService > updateParticipation > skips the capacity recount when reviving an already-active record",
+          "occurrence": 0,
+          "line": 1945,
+          "direct": true
+        },
+        {
+          "title": "should return activities and house for student",
+          "path": "ActivitiesService > getStudentActivities > should return activities and house for student",
+          "occurrence": 0,
+          "line": 1982,
+          "direct": true
+        },
+        {
+          "title": "should return null house when no assignment",
+          "path": "ActivitiesService > getStudentActivities > should return null house when no assignment",
+          "occurrence": 0,
+          "line": 2006,
+          "direct": true
+        },
+        {
+          "title": "should set only toDate on session_date when fromDate is undefined",
+          "path": "ActivitiesService > findSessions branch: toDate only, no fromDate [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should set only toDate on session_date when fromDate is undefined",
+          "occurrence": 0,
+          "line": 2026,
+          "direct": true
+        },
+        {
+          "title": "blocks (409) when participation or session records reference it",
+          "path": "ActivitiesService > deleteActivity (R72 cascade guard) > blocks (409) when participation or session records reference it",
+          "occurrence": 0,
+          "line": 2041,
+          "direct": true
+        },
+        {
+          "title": "deletes when there are no dependents",
+          "path": "ActivitiesService > deleteActivity (R72 cascade guard) > deletes when there are no dependents",
+          "occurrence": 0,
+          "line": 2063,
+          "direct": true
+        },
+        {
+          "title": "BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation",
+          "path": "BPA-ACTIVITIES D3 > BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation",
+          "occurrence": 0,
+          "line": 2137,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should return all activities for a tenant",
+          "path": "ActivitiesService > findAllActivities > should return all activities for a tenant",
+          "occurrence": 0,
+          "line": 163,
+          "direct": true
+        },
+        {
+          "title": "scopes the activity register to route-authorizing schools",
+          "path": "ActivitiesService > findAllActivities > scopes the activity register to route-authorizing schools",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "should return activities statistics",
+          "path": "ActivitiesService > getActivitiesStats > should return activities statistics",
+          "occurrence": 0,
+          "line": 213,
+          "direct": true
+        },
+        {
+          "title": "scopes every dashboard aggregate to route-authorizing schools",
+          "path": "ActivitiesService > getActivitiesStats > scopes every dashboard aggregate to route-authorizing schools",
+          "occurrence": 0,
+          "line": 233,
+          "direct": true
+        },
+        {
+          "title": "derives organization_id + maps the fields then creates",
+          "path": "ActivitiesService > createActivity > derives organization_id + maps the fields then creates",
+          "occurrence": 0,
+          "line": 271,
+          "direct": true
+        },
+        {
+          "title": "404s when the tenant has no organization",
+          "path": "ActivitiesService > createActivity > 404s when the tenant has no organization",
+          "occurrence": 0,
+          "line": 298,
+          "direct": true
+        },
+        {
+          "title": "404s when the coordinator is not in the tenant",
+          "path": "ActivitiesService > createActivity > 404s when the coordinator is not in the tenant",
+          "occurrence": 0,
+          "line": 313,
+          "direct": true
+        },
+        {
+          "title": "uses only a route-authorizing role row to stamp the school",
+          "path": "ActivitiesService > createActivity > uses only a route-authorizing role row to stamp the school",
+          "occurrence": 0,
+          "line": 329,
+          "direct": true
+        },
+        {
+          "title": "ActivitiesCoreService.findAllActivities uses default page/limit when omitted",
+          "path": "ActivitiesService > findAllActivities — filters > ActivitiesCoreService.findAllActivities uses default page/limit when omitted",
+          "occurrence": 0,
+          "line": 373,
+          "direct": true
+        },
+        {
+          "title": "should apply category filter",
+          "path": "ActivitiesService > findAllActivities — filters > should apply category filter",
+          "occurrence": 0,
+          "line": 390,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter",
+          "path": "ActivitiesService > findAllActivities — filters > should apply status filter",
+          "occurrence": 0,
+          "line": 408,
+          "direct": true
+        },
+        {
+          "title": "should apply search filter with OR condition",
+          "path": "ActivitiesService > findAllActivities — filters > should apply search filter with OR condition",
+          "occurrence": 0,
+          "line": 426,
+          "direct": true
+        },
+        {
+          "title": "should paginate correctly",
+          "path": "ActivitiesService > findAllActivities — filters > should paginate correctly",
+          "occurrence": 0,
+          "line": 448,
+          "direct": true
+        },
+        {
+          "title": "should report hasMore when more pages exist",
+          "path": "ActivitiesService > findAllActivities — filters > should report hasMore when more pages exist",
+          "occurrence": 0,
+          "line": 456,
+          "direct": true
+        },
+        {
+          "title": "should report hasMore false on last page",
+          "path": "ActivitiesService > findAllActivities — filters > should report hasMore false on last page",
+          "occurrence": 0,
+          "line": 473,
+          "direct": true
+        },
+        {
+          "title": "should return the activity when found",
+          "path": "ActivitiesService > findActivityById > should return the activity when found",
+          "occurrence": 0,
+          "line": 495,
+          "direct": true
+        },
+        {
+          "title": "clamps participant students to identity fields (no PII include)",
+          "path": "ActivitiesService > findActivityById > clamps participant students to identity fields (no PII include)",
+          "occurrence": 0,
+          "line": 511,
+          "direct": true
+        },
+        {
+          "title": "INV-CONTRACT-008 projects only activity-session scalars present in the applied schema",
+          "path": "ActivitiesService > findActivityById > INV-CONTRACT-008 projects only activity-session scalars present in the applied schema",
+          "occurrence": 0,
+          "line": 536,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "ActivitiesService > findActivityById > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 564,
+          "direct": true
+        },
+        {
+          "title": "should update an activity after verifying existence",
+          "path": "ActivitiesService > updateActivity > should update an activity after verifying existence",
+          "occurrence": 0,
+          "line": 579,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent activity",
+          "path": "ActivitiesService > updateActivity > should throw NotFoundException for non-existent activity",
+          "occurrence": 0,
+          "line": 609,
+          "direct": true
+        },
+        {
+          "title": "404s and never updates when coordinator_id is foreign",
+          "path": "ActivitiesService > updateActivity > 404s and never updates when coordinator_id is foreign",
+          "occurrence": 0,
+          "line": 624,
+          "direct": true
+        },
+        {
+          "title": "validates an in-tenant coordinator_id then updates",
+          "path": "ActivitiesService > updateActivity > validates an in-tenant coordinator_id then updates",
+          "occurrence": 0,
+          "line": 646,
+          "direct": true
+        },
+        {
+          "title": "skips the coordinator FK guard when coordinator_id is omitted",
+          "path": "ActivitiesService > updateActivity > skips the coordinator FK guard when coordinator_id is omitted",
+          "occurrence": 0,
+          "line": 666,
+          "direct": true
+        },
+        {
+          "title": "should delete an activity after verifying existence",
+          "path": "ActivitiesService > deleteActivity > should delete an activity after verifying existence",
+          "occurrence": 0,
+          "line": 688,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent activity",
+          "path": "ActivitiesService > deleteActivity > should throw NotFoundException for non-existent activity",
+          "occurrence": 0,
+          "line": 706,
+          "direct": true
+        },
+        {
+          "title": "should create and return a session after validating the activity belongs to the tenant",
+          "path": "ActivitiesService > createSession > should create and return a session after validating the activity belongs to the tenant",
+          "occurrence": 0,
+          "line": 721,
+          "direct": true
+        },
+        {
+          "title": "maps the portal wire fields to real columns (no raw DTO spread)",
+          "path": "ActivitiesService > createSession > maps the portal wire fields to real columns (no raw DTO spread)",
+          "occurrence": 0,
+          "line": 748,
+          "direct": true
+        },
+        {
+          "title": "omits session_time and duration when no times are supplied",
+          "path": "ActivitiesService > createSession > omits session_time and duration when no times are supplied",
+          "occurrence": 0,
+          "line": 799,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when the activity belongs to another tenant",
+          "path": "ActivitiesService > createSession > should 404 (and not write) when the activity belongs to another tenant",
+          "occurrence": 0,
+          "line": 828,
+          "direct": true
+        },
+        {
+          "title": "should return participation records with no filters",
+          "path": "ActivitiesService > findParticipation > should return participation records with no filters",
+          "occurrence": 0,
+          "line": 853,
+          "direct": true
+        },
+        {
+          "title": "clamps the participation students to identity fields (no PII include)",
+          "path": "ActivitiesService > findParticipation > clamps the participation students to identity fields (no PII include)",
+          "occurrence": 0,
+          "line": 879,
+          "direct": true
+        },
+        {
+          "title": "should apply activityId filter",
+          "path": "ActivitiesService > findParticipation > should apply activityId filter",
+          "occurrence": 0,
+          "line": 898,
+          "direct": true
+        },
+        {
+          "title": "should apply studentId filter",
+          "path": "ActivitiesService > findParticipation > should apply studentId filter",
+          "occurrence": 0,
+          "line": 916,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter",
+          "path": "ActivitiesService > findParticipation > should apply status filter",
+          "occurrence": 0,
+          "line": 934,
+          "direct": true
+        },
+        {
+          "title": "searches before stable numbered pagination and reports a complete total",
+          "path": "ActivitiesService > findParticipation > searches before stable numbered pagination and reports a complete total",
+          "occurrence": 0,
+          "line": 952,
+          "direct": true
+        },
+        {
+          "title": "should return sessions for tenant with no filters",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should return sessions for tenant with no filters",
+          "occurrence": 0,
+          "line": 1008,
+          "direct": true
+        },
+        {
+          "title": "should filter by activityId",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by activityId",
+          "occurrence": 0,
+          "line": 1068,
+          "direct": true
+        },
+        {
+          "title": "returns authoritative page metadata and keeps session 101 reachable",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > returns authoritative page metadata and keeps session 101 reachable",
+          "occurrence": 0,
+          "line": 1080,
+          "direct": true
+        },
+        {
+          "title": "should filter upcoming sessions",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter upcoming sessions",
+          "occurrence": 0,
+          "line": 1138,
+          "direct": true
+        },
+        {
+          "title": "should filter by date range",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by date range",
+          "occurrence": 0,
+          "line": 1152,
+          "direct": true
+        },
+        {
+          "title": "should filter by fromDate only",
+          "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by fromDate only",
+          "occurrence": 0,
+          "line": 1171,
+          "direct": true
+        },
+        {
+          "title": "should update session after verifying existence",
+          "path": "ActivitiesService > updateSession > should update session after verifying existence",
+          "occurrence": 0,
+          "line": 1191,
+          "direct": true
+        },
+        {
+          "title": "maps the patched wire fields to real columns (only what was sent)",
+          "path": "ActivitiesService > updateSession > maps the patched wire fields to real columns (only what was sent)",
+          "occurrence": 0,
+          "line": 1208,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for missing session",
+          "path": "ActivitiesService > updateSession > should throw NotFoundException for missing session",
+          "occurrence": 0,
+          "line": 1247,
+          "direct": true
+        },
+        {
+          "title": "should cancel session without overwriting its outcome",
+          "path": "ActivitiesService > cancelSession > should cancel session without overwriting its outcome",
+          "occurrence": 0,
+          "line": 1262,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when session not found",
+          "path": "ActivitiesService > cancelSession > should throw NotFoundException when session not found",
+          "occurrence": 0,
+          "line": 1287,
+          "direct": true
+        },
+        {
+          "title": "should record every attendance row and update the separate summary [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]",
+          "path": "ActivitiesService > recordSessionAttendance > should record every attendance row and update the separate summary [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]",
+          "occurrence": 0,
+          "line": 1302,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when session not found",
+          "path": "ActivitiesService > recordSessionAttendance > should throw NotFoundException when session not found",
+          "occurrence": 0,
+          "line": 1379,
+          "direct": true
+        },
+        {
+          "title": "writes joined_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "path": "ActivitiesService > enrollStudent > writes joined_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "occurrence": 0,
+          "line": 1410,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant studentId before any write (R8-08)",
+          "path": "ActivitiesService > enrollStudent > rejects a cross-tenant studentId before any write (R8-08)",
+          "occurrence": 0,
+          "line": 1444,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant activityId before any write (R8-08)",
+          "path": "ActivitiesService > enrollStudent > rejects a cross-tenant activityId before any write (R8-08)",
+          "occurrence": 0,
+          "line": 1469,
+          "direct": true
+        },
+        {
+          "title": "should throw if student is already actively enrolled",
+          "path": "ActivitiesService > enrollStudent > should throw if student is already actively enrolled",
+          "occurrence": 0,
+          "line": 1494,
+          "direct": true
+        },
+        {
+          "title": "tenant-scopes the duplicate-enrollment guard (R8-08)",
+          "path": "ActivitiesService > enrollStudent > tenant-scopes the duplicate-enrollment guard (R8-08)",
+          "occurrence": 0,
+          "line": 1515,
+          "direct": true
+        },
+        {
+          "title": "reactivates a previously-withdrawn participation instead of 500ing on the unique key",
+          "path": "ActivitiesService > enrollStudent > reactivates a previously-withdrawn participation instead of 500ing on the unique key",
+          "occurrence": 0,
+          "line": 1546,
+          "direct": true
+        },
+        {
+          "title": "should throw if no current academic year and none provided",
+          "path": "ActivitiesService > enrollStudent > should throw if no current academic year and none provided",
+          "occurrence": 0,
+          "line": 1591,
+          "direct": true
+        },
+        {
+          "title": "should enroll student with auto-resolved academic year",
+          "path": "ActivitiesService > enrollStudent > should enroll student with auto-resolved academic year",
+          "occurrence": 0,
+          "line": 1607,
+          "direct": true
+        },
+        {
+          "title": "should use provided academicYearId",
+          "path": "ActivitiesService > enrollStudent > should use provided academicYearId",
+          "occurrence": 0,
+          "line": 1639,
+          "direct": true
+        },
+        {
+          "title": "should use provided role",
+          "path": "ActivitiesService > enrollStudent > should use provided role",
+          "occurrence": 0,
+          "line": 1662,
+          "direct": true
+        },
+        {
+          "title": "rejects enrollment when the activity is at capacity",
+          "path": "ActivitiesService > enrollStudent > rejects enrollment when the activity is at capacity",
+          "occurrence": 0,
+          "line": 1688,
+          "direct": true
+        },
+        {
+          "title": "allows enrollment when below capacity (recount inside the tx)",
+          "path": "ActivitiesService > enrollStudent > allows enrollment when below capacity (recount inside the tx)",
+          "occurrence": 0,
+          "line": 1722,
+          "direct": true
+        },
+        {
+          "title": "should unenroll student by setting inactive",
+          "path": "ActivitiesService > unenrollStudent > should unenroll student by setting inactive",
+          "occurrence": 0,
+          "line": 1764,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when record not found",
+          "path": "ActivitiesService > unenrollStudent > should throw NotFoundException when record not found",
+          "occurrence": 0,
+          "line": 1798,
+          "direct": true
+        },
+        {
+          "title": "should update participation record",
+          "path": "ActivitiesService > updateParticipation > should update participation record",
+          "occurrence": 0,
+          "line": 1813,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "ActivitiesService > updateParticipation > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 1847,
+          "direct": true
+        },
+        {
+          "title": "rejects an at-capacity revive (inactive→active) with no write",
+          "path": "ActivitiesService > updateParticipation > rejects an at-capacity revive (inactive→active) with no write",
+          "occurrence": 0,
+          "line": 1859,
+          "direct": true
+        },
+        {
+          "title": "revives an inactive participation when below capacity",
+          "path": "ActivitiesService > updateParticipation > revives an inactive participation when below capacity",
+          "occurrence": 0,
+          "line": 1902,
+          "direct": true
+        },
+        {
+          "title": "skips the capacity recount when reviving an already-active record",
+          "path": "ActivitiesService > updateParticipation > skips the capacity recount when reviving an already-active record",
+          "occurrence": 0,
+          "line": 1945,
+          "direct": true
+        },
+        {
+          "title": "should return activities and house for student",
+          "path": "ActivitiesService > getStudentActivities > should return activities and house for student",
+          "occurrence": 0,
+          "line": 1982,
+          "direct": true
+        },
+        {
+          "title": "should return null house when no assignment",
+          "path": "ActivitiesService > getStudentActivities > should return null house when no assignment",
+          "occurrence": 0,
+          "line": 2006,
+          "direct": true
+        },
+        {
+          "title": "should set only toDate on session_date when fromDate is undefined",
+          "path": "ActivitiesService > findSessions branch: toDate only, no fromDate [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should set only toDate on session_date when fromDate is undefined",
+          "occurrence": 0,
+          "line": 2026,
+          "direct": true
+        },
+        {
+          "title": "blocks (409) when participation or session records reference it",
+          "path": "ActivitiesService > deleteActivity (R72 cascade guard) > blocks (409) when participation or session records reference it",
+          "occurrence": 0,
+          "line": 2041,
+          "direct": true
+        },
+        {
+          "title": "deletes when there are no dependents",
+          "path": "ActivitiesService > deleteActivity (R72 cascade guard) > deletes when there are no dependents",
+          "occurrence": 0,
+          "line": 2063,
+          "direct": true
+        },
+        {
+          "title": "BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation",
+          "path": "BPA-ACTIVITIES D3 > BP-ACTIVITY-PARTICIPATION-RECORD-AC-001: Participation record: missing consent/custody/eligibility refuses participation",
+          "occurrence": 0,
+          "line": 2137,
+          "direct": true
+        }
+      ],
+      "rewritten": 0,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "ActivitiesService > should be defined",
+          "occurrence": 0,
+          "line": 162,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/activities/activities.service.spec.ts",
+            "title": "should return all activities for a tenant",
+            "path": "ActivitiesService > findAllActivities > should return all activities for a tenant",
+            "line": 163
+          },
+          "reason": "The deleted check only asserted service presence; the named real list test asserts returned activities and scoped predicates."
+        },
+        {
+          "title": "findAll without fromDate filter (L234 if arm1)",
+          "path": "ActivitiesService > branch coverage — fallback arms > findAll without fromDate filter (L234 if arm1)",
+          "occurrence": 0,
+          "line": 2030,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/activities/activities.service.spec.ts",
+            "title": "should return sessions for tenant with no filters",
+            "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should return sessions for tenant with no filters",
+            "line": 1008
+          },
+          "reason": "findAll is not an ActivitiesService method at base or launch, so the optional call never ran. Removal is 9a97d75ea4, not a production-method retirement. The real unfiltered session API is exercised by the named test."
+        },
+        {
+          "title": "leaderboard with null totalPoints (L387 ?? arms)",
+          "path": "ActivitiesService > branch coverage — fallback arms > leaderboard with null totalPoints (L387 ?? arms)",
+          "occurrence": 0,
+          "line": 2039,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/activities/activities.service.spec.ts",
+            "title": "should return activities statistics",
+            "path": "ActivitiesService > getActivitiesStats > should return activities statistics",
+            "line": 213
+          },
+          "reason": "getLeaderboard is absent from ActivitiesService at base and launch; the optional call never executed. Removal is 9a97d75ea4, not a method retirement. Named statistics assertions cover the real dashboard API, not this nonexistent leaderboard."
+        },
+        {
+          "title": "should apply fromDate filter when provided (L234)",
+          "path": "ActivitiesService > getSessions — fromDate filter [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should apply fromDate filter when provided (L234)",
+          "occurrence": 0,
+          "line": 2053,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/activities/activities.service.spec.ts",
+            "title": "should filter by fromDate only",
+            "path": "ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by fromDate only",
+            "line": 1171
+          },
+          "reason": "The same findSessions fromDate-only behavior is asserted with the exact session_date.gte filter in the named retained test; only placeholder tenant/date values differ."
         }
       ]
     }

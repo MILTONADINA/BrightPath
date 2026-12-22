@@ -190,6 +190,18 @@ describe('ReconciliationService', () => {
     });
   });
 
+  describe('restored malformed credit-note invocation', () => {
+    it('rejects an omitted amount before starting a transaction', async () => {
+      const transaction = jest.fn();
+      Object.assign(mockPrismaService, { $transaction: transaction });
+
+      await expect(
+        Reflect.apply(service.applyCreditNote, service, []),
+      ).rejects.toThrow('[DecimalError] Invalid argument: undefined');
+      expect(transaction).not.toHaveBeenCalled();
+    });
+  });
+
   describe('matchPaymentToInvoice', () => {
     it('resolves tenant, reads the payment amount, and applies it', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
@@ -267,6 +279,26 @@ describe('ReconciliationService', () => {
     });
     afterEach(() => jest.restoreAllMocks());
   };
+
+  describe('restored auto-match non-Error failure', () => {
+    withApprovedAllocationPolicy();
+
+    it('reports a raw reconciliation rejection without exposing its value', async () => {
+      mockPrismaService.payments.count.mockResolvedValue(1);
+      mockPrismaService.payments.findMany.mockResolvedValue([{ id: 'p1' }]);
+      const reconcile = jest
+        .spyOn(engine, 'reconcilePayment')
+        .mockRejectedValueOnce('string error');
+
+      await expect(service.autoMatchAll('tn1')).resolves.toEqual({
+        matched: 0,
+        unmatched: 1,
+        errors: ['Payment p1: could not be reconciled'],
+      });
+      expect(reconcile).toHaveBeenCalledWith('p1', 'tn1', undefined);
+      expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
+    });
+  });
 
   describe('autoMatchAll (autoMatchPayments)', () => {
     withApprovedAllocationPolicy();

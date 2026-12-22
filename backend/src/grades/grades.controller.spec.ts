@@ -483,6 +483,10 @@ describe('GradesController', () => {
   const gradeId = '00000000-0000-0000-0000-000000000001';
   const tenantlessGradeCallers: Array<[string, RoleScopedRequest]> = [
     [
+      'empty user object',
+      { user: {}, userRoles: ['teacher'] } as RoleScopedRequest,
+    ],
+    [
       'falsy tenant/sub',
       {
         user: { sub: '', userId: '', tenant_id: '' },

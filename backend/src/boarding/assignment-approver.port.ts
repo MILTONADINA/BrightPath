@@ -15,6 +15,9 @@ export class RefusingAssignmentApprover implements AssignmentApproverPort {
   }
 }
 
+/** Nest binding of the port; the default binding refuses. */
+export const ASSIGNMENT_APPROVER = Symbol('ASSIGNMENT_APPROVER');
+
 /** Proven no-effect refusal; the canonical filter preserves these safe hints. */
 export class AssignmentNamedApproverRequired extends ForbiddenException {
   readonly provenNoEffect = true;

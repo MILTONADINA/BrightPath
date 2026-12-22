@@ -80,7 +80,7 @@ export class SchoolArchiveController {
     @Req() req: RoleScopedRequest,
   ): Promise<TenancyLifecycleSchoolArchiveResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'school.archive');
+    await this.authority.assert(actor, 'school.archive', req);
     return this.archives.archive(
       requireTenantId(req.user?.tenant_id),
       id,

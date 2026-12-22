@@ -14,7 +14,6 @@ import {
   HOLDER,
   OPERATOR_PERSON,
 } from './authority-source.world.spec-helper';
-import { lifecycleElevationPurpose } from '../../tenancy-lifecycle/session-elevation-step-up.adapter';
 import { UniversityResearchCapabilityService } from '../../university/university-research-capability.service';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 
@@ -60,7 +59,8 @@ const LIFECYCLE: Row[] = [
   ['staff.school.transfer', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
   ['tenant.slug.claim', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
   ['tenant.domain.claim', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
-  // Their routes name the tenant in the path and do not bind it (FR-045).
+  // Their routes pass the path tenant after binding it (FR-050); a port asked
+  // without it still refuses.
   ['tenant.cancel', 'TENANT_OWNER', 'TENANT', 'NO_TARGET_TENANT'],
   ['tenant.lifecycle.read', 'TENANT_OWNER', 'TENANT', 'NO_TARGET_TENANT'],
   ['tenant.delete', 'TENANT_OWNER', 'TENANT', 'NO_TARGET_TENANT'],
@@ -318,28 +318,6 @@ describe('FR-045 / FR-046 a missing input or a dead profile refuses', () => {
  * unblocks one of these fails here, and the row is then moved.
  */
 describe('AS-AC5 current route blockers', () => {
-  it.each([
-    'school.create',
-    'school.archive',
-    'saas.suspend',
-    'saas.trial.start',
-    'saas.catalog.manage',
-    'saas.catalog.approve',
-  ] as const)(
-    '%s: granted, but authority.assert has no step-up for it',
-    async (capability) => {
-      const world = authorityWorld();
-      world.grant(capability);
-      const person = capability.startsWith('school.')
-        ? HOLDER
-        : OPERATOR_PERSON;
-      expect(lifecycleElevationPurpose(capability)).toBeNull();
-      await expect(
-        world.tenancy.assert(person, capability),
-      ).rejects.toMatchObject({ code: 'LIFECYCLE.STEP_UP.REQUIRED' });
-    },
-  );
-
   it.each(RESEARCH.map((row) => row[0]))(
     '%s: the research service does not ask this source yet',
     async (capability) => {

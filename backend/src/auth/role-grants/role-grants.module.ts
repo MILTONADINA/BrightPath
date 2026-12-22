@@ -11,7 +11,6 @@ import {
   NoOperatorRosterMark,
   NoSchoolNominations,
   NoTenantOwnerRecords,
-  NoTenantOwnerStepUp,
   OPERATOR_ROSTER_MARK,
   OPERATOR_ROSTER_SOURCE,
   SCHOOL_NOMINATION_SOURCE,
@@ -19,6 +18,7 @@ import {
   TENANT_OWNER_STEP_UP_SOURCE,
 } from './authority-source.ports';
 import { AuthoritySourceResolver } from './authority-source.resolver';
+import { SessionElevationTenantOwnerStepUp } from './session-elevation-owner-step-up';
 
 /** OWNER-GRANT-001 Option A role grants on the FEATURE-30 grant store. */
 @Module({
@@ -31,7 +31,12 @@ import { AuthoritySourceResolver } from './authority-source.resolver';
     // Feature 30 FR-046: each port refuses until its record owner binds it.
     { provide: SCHOOL_NOMINATION_SOURCE, useClass: NoSchoolNominations },
     { provide: TENANT_OWNER_RECORD_SOURCE, useClass: NoTenantOwnerRecords },
-    { provide: TENANT_OWNER_STEP_UP_SOURCE, useClass: NoTenantOwnerStepUp },
+    // FR-049: admits only an elevation of the acting session; no owner record,
+    // no authority.
+    {
+      provide: TENANT_OWNER_STEP_UP_SOURCE,
+      useClass: SessionElevationTenantOwnerStepUp,
+    },
     { provide: OPERATOR_ROSTER_SOURCE, useClass: NoOperatorRoster },
     { provide: OPERATOR_ROSTER_MARK, useClass: NoOperatorRosterMark },
     AuthoritySourceResolver,

@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import type { Request } from 'express';
 import {
   authoritySourceOf,
   type AuthoritySourceEntry,
@@ -38,6 +39,8 @@ export interface AuthorityQuestion {
   schoolId?: string;
   /** Who drafted the item being approved, where the caller knows it. */
   drafterId?: string;
+  /** The acting HTTP request; without it no owner step-up is found. */
+  request?: Request;
   now?: Date;
   tx?: RoleGrantClient;
 }
@@ -87,17 +90,24 @@ export class AuthoritySourceResolver {
   }
 
   /**
-   * The path of a grant port that carries only the person. The tenant is the
-   * caller's own, and only for a capability whose routes bind the target to it
-   * (FR-045). No school is known, so a school-named capability is refused.
+   * The path of the grant ports. The tenant is the one the route verified and
+   * bound (FR-050); else the caller's own, and only for a capability whose
+   * routes bind the target to it (FR-045). No school is known, so a
+   * school-named capability is refused.
    */
-  async holdsForCaller(personId: string, capability: string): Promise<boolean> {
+  async holdsForCaller(
+    personId: string,
+    capability: string,
+    acting: { request?: Request; tenantId?: string } = {},
+  ): Promise<boolean> {
     const entry = authoritySourceOf(capability);
-    let tenantId: string | undefined;
-    if (entry?.routeBindsCallerTenant) {
+    let tenantId = acting.tenantId;
+    if (!tenantId && entry?.routeBindsCallerTenant) {
       tenantId = await this.callerTenant(personId);
     }
-    return (await this.decide({ capability, personId, tenantId })).granted;
+    const { request } = acting;
+    return (await this.decide({ capability, personId, tenantId, request }))
+      .granted;
   }
 
   /** The signature of the research capability check, bound by its service. */
@@ -160,6 +170,7 @@ export class AuthoritySourceResolver {
         tenantId,
         capability,
         tx,
+        { request: q.request, now },
       );
       return ownerRefusal(record, stepUp, {
         tenantId,

@@ -3,7 +3,8 @@ import { DeletionPlanController } from './deletion-plan.controller';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const PLAN = '22222222-2222-4222-8222-222222222222';
-const req = (sub: string | undefined = 'op-1') => ({ user: { sub } }) as never;
+const req = (sub: string | undefined = 'op-1') =>
+  ({ user: { sub, tenant_id: TENANT } }) as never;
 
 function setup() {
   const authority = {
@@ -27,7 +28,12 @@ describe('DeletionPlanController', () => {
     const { ctl, authority, plans } = setup();
     const dto = { intent_id: 'i' } as never;
     await expect(ctl.create(TENANT, dto, req())).resolves.toEqual({ id: PLAN });
-    expect(authority.assert).toHaveBeenCalledWith('op-1', 'tenant.delete');
+    expect(authority.assert).toHaveBeenCalledWith(
+      'op-1',
+      'tenant.delete',
+      req(),
+      TENANT,
+    );
     expect(plans.createDryRun).toHaveBeenCalledWith(TENANT, 'op-1', dto);
   });
 
@@ -40,6 +46,8 @@ describe('DeletionPlanController', () => {
     expect(authority.assertGranted).toHaveBeenCalledWith(
       'op-1',
       'tenant.lifecycle.read',
+      req(),
+      TENANT,
     );
     expect(authority.assert).not.toHaveBeenCalled();
     expect(plans.read).toHaveBeenCalledWith(TENANT, PLAN);
@@ -52,7 +60,12 @@ describe('DeletionPlanController', () => {
       id: PLAN,
       executed: true,
     });
-    expect(authority.assert).toHaveBeenCalledWith('op-1', 'tenant.delete');
+    expect(authority.assert).toHaveBeenCalledWith(
+      'op-1',
+      'tenant.delete',
+      req(),
+      TENANT,
+    );
     expect(plans.execute).toHaveBeenCalledWith(TENANT, PLAN, 'op-1', dto);
   });
 

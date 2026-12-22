@@ -70,7 +70,7 @@ export class SchoolCreateController {
     @Req() req: RoleScopedRequest,
   ): Promise<TenancyLifecycleSchoolCreateResponseDto> {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assert(actor, 'school.create');
+    await this.authority.assert(actor, 'school.create', req);
     return this.creates.create(
       requireTenantId(req.user?.tenant_id),
       actor,

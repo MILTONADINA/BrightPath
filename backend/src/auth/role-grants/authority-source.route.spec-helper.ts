@@ -1,0 +1,204 @@
+/* eslint-disable @typescript-eslint/require-await -- in-memory async stand-ins for stores */
+/**
+ * The real route chain over in-memory stores: controller, lifecycle authority,
+ * grant adapter, source resolver, both step-up adapters and
+ * PurposeElevationVerifier. The service behind each controller is a spy.
+ */
+import { PurposeElevationVerifier } from '../web-credentials/purpose-elevation.helper';
+import { SessionElevationStore } from '../web-credentials/session-elevation.store';
+import type { ElevationPurpose } from '../web-credentials/session-elevation.policy';
+import { DeletionPlanController } from '../../platform/tenant-lifecycle/deletion-plan.controller';
+import { CommercialOfferController } from '../../tenancy-lifecycle/commercial-offer.controller';
+import { EntitlementSuspensionController } from '../../tenancy-lifecycle/entitlement-suspension.controller';
+import { LifecycleTimelineController } from '../../tenancy-lifecycle/lifecycle-timeline.controller';
+import { SchoolArchiveController } from '../../tenancy-lifecycle/school-archive.controller';
+import { SchoolCreateController } from '../../tenancy-lifecycle/school-create.controller';
+import { SessionElevationTenancyLifecycleStepUp } from '../../tenancy-lifecycle/session-elevation-step-up.adapter';
+import { TenancyLifecycleAuthority } from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import { TenantCancellationController } from '../../tenancy-lifecycle/tenant-cancellation.controller';
+import { TenantSubscriptionTermsController } from '../../tenancy-lifecycle/tenant-subscription-terms.controller';
+import { AuthoritySourceResolver } from './authority-source.resolver';
+import {
+  NOW,
+  memoryRosterMark,
+  ownerRecord,
+  rosterFixture,
+} from './authority-source.spec-helper';
+import { RoleGrantTenancyLifecycleGrants } from './role-grant-module-adapters';
+import { RoleGrantResolver } from './role-grant.resolver';
+import { SessionElevationTenantOwnerStepUp } from './session-elevation-owner-step-up';
+
+export const OWNER = '22222222-2222-4222-8222-222222222222';
+export const OPERATOR = '33333333-3333-4333-8333-333333333333';
+export const TENANT = '11111111-1111-4111-8111-111111111111';
+export const OTHER_TENANT = '99999999-9999-4999-8999-999999999999';
+const ID = '44444444-4444-4444-8444-444444444444';
+
+function elevationTable() {
+  const rows: Array<Record<string, unknown>> = [];
+  const matches = (
+    row: Record<string, unknown>,
+    where: Record<string, unknown>,
+  ) => Object.entries(where).every(([k, v]) => row[k] === v);
+  const session_elevations = {
+    updateMany: async (q: {
+      where: Record<string, unknown>;
+      data: Record<string, unknown>;
+    }) => {
+      const hit = rows.filter((row) => matches(row, q.where));
+      hit.forEach((row) => Object.assign(row, q.data));
+      return { count: hit.length };
+    },
+    create: async (q: { data: Record<string, unknown> }) => {
+      rows.push({ revoked_at: null, ...q.data });
+      return q.data;
+    },
+    findFirst: async (q: { where: Record<string, unknown> }) =>
+      [...rows].reverse().find((row) => matches(row, q.where)) ?? null,
+  };
+  const tx = { session_elevations };
+  return {
+    ...tx,
+    $transaction: async (cb: (t: typeof tx) => unknown) => cb(tx),
+  };
+}
+
+type Where = { id: string; tenant_id?: null | { not: null } };
+
+export function elevationWorld(
+  holder: 'owner' | 'operator',
+  capability: string,
+  options: { rostered?: boolean; ownerPersonId?: string } = {},
+) {
+  const person = holder === 'owner' ? OWNER : OPERATOR;
+  const sessionTenant = holder === 'owner' ? TENANT : null;
+  const profiles = [
+    { id: OWNER, tenant_id: TENANT, status: 'active', archived_at: null },
+    { id: OPERATOR, tenant_id: null, status: 'active', archived_at: null },
+  ];
+  const findFirst = async ({ where }: { where: Where }) =>
+    profiles.find(
+      (p) =>
+        p.id === where.id &&
+        (where.tenant_id === undefined ||
+          (where.tenant_id === null) === (p.tenant_id === null)),
+    ) ?? null;
+  const empty = { findMany: async () => [] };
+  const prisma = {
+    profiles: { findFirst },
+    access_grants: empty,
+    access_grant_revocations: empty,
+    platform_grant_revocations: empty,
+  };
+  const store = new SessionElevationStore(elevationTable() as never);
+  const runtime = {
+    context: {
+      policy: { sessionHandle: () => 'handle' },
+      store: {
+        load: async () => ({
+          binding: {
+            userId: person,
+            tenantId: sessionTenant,
+            sessionId: 's-acting',
+            generation: 1,
+          },
+        }),
+      },
+      crypto: { digestHandle: () => 'digest' },
+    },
+    purposeElevation: new PurposeElevationVerifier({
+      bindings: {
+        active: async () => [{ providerFactorId: 'f1', factorVersion: 1 }],
+      } as never,
+      elevations: store,
+      platformOperator: async (userId: string) => userId === OPERATOR,
+    }),
+  };
+  const roster = rosterFixture({
+    personId: options.rostered === false ? 'someone-else' : OPERATOR,
+    capabilities: [capability],
+  });
+  const resolver = new AuthoritySourceResolver(
+    prisma as never,
+    { nominationsFor: async () => [] },
+    {
+      ownerOf: async (tenantId: string) =>
+        ownerRecord({
+          tenantId,
+          ownerPersonId: options.ownerPersonId ?? OWNER,
+        }),
+    },
+    new SessionElevationTenantOwnerStepUp(runtime as never),
+    { current: async () => roster.current() },
+    memoryRosterMark(),
+  );
+  const authority = new TenancyLifecycleAuthority(
+    new RoleGrantTenancyLifecycleGrants(
+      new RoleGrantResolver(prisma as never),
+      resolver,
+    ),
+    new SessionElevationTenancyLifecycleStepUp(runtime as never),
+  );
+
+  const spy = jest.fn(async (..._args: unknown[]) => ({ ok: true }));
+  const service = {
+    create: spy,
+    archive: spy,
+    cancel: spy,
+    createDryRun: spy,
+    execute: spy,
+    read: spy,
+    page: spy,
+    suspend: spy,
+    lift: spy,
+    start: spy,
+    createDraft: spy,
+    approve: spy,
+  } as never;
+  const controllers = {
+    schoolCreate: new SchoolCreateController(authority, service),
+    schoolArchive: new SchoolArchiveController(authority, service),
+    cancellation: new TenantCancellationController(authority, service),
+    deletionPlan: new DeletionPlanController(authority, service),
+    timeline: new LifecycleTimelineController(authority, service),
+    suspension: new EntitlementSuspensionController(authority, service),
+    terms: new TenantSubscriptionTermsController(
+      authority,
+      service,
+      service,
+      {} as never,
+      { invalidateTenantCache: jest.fn() } as never,
+    ),
+    offers: new CommercialOfferController(authority, service),
+  };
+
+  return {
+    person,
+    tenant: TENANT,
+    id: ID,
+    dto: { intent_id: ID } as never,
+    authority,
+    controllers,
+    effects: () => spy.mock.calls.length,
+    request: () =>
+      ({
+        __bff: true,
+        user: { sub: person, userId: person, tenant_id: sessionTenant },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+        headers: {},
+      }) as never,
+    elevate: (purpose: ElevationPurpose) =>
+      store.grant(
+        {
+          tenantId: sessionTenant,
+          userId: person,
+          sessionId: 's-acting',
+          sessionGeneration: 1,
+        },
+        purpose,
+        { id: 'f1', version: 1 },
+        'PASSWORD_TOTP',
+        NOW.getTime() - 60_000,
+      ),
+  };
+}

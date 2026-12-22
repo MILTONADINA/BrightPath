@@ -4,6 +4,7 @@
  * decide. Every shipped default answers nothing, so nothing is granted until
  * the module that owns a record binds its port.
  */
+import type { Request } from 'express';
 import type { BootPolicy } from '../../release-authority/release-authority.types';
 import type { RoleGrantClient } from './role-grant.resolver';
 
@@ -62,6 +63,12 @@ export interface TenantOwnerStepUp {
   expiresAt: Date;
 }
 
+/** The request being decided and the instant it is decided at. */
+export interface ActingSession {
+  request?: Request;
+  now: Date;
+}
+
 export interface TenantOwnerStepUpSource {
   /** MUST answer only for the acting session of this request, else null. */
   latestStepUp(
@@ -69,6 +76,7 @@ export interface TenantOwnerStepUpSource {
     tenantId: string,
     capability: string,
     tx: RoleGrantClient,
+    acting?: ActingSession,
   ): Promise<TenantOwnerStepUp | null>;
 }
 

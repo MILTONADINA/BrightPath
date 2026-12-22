@@ -6,9 +6,11 @@ import { roleGrantDigest } from '../auth/role-grants/role-grant-rules.helper';
 import { writeLearnerMembershipAudit } from './learner-membership-audit.helper';
 import { intentReusedWithDifferentRequest } from './learner-membership-errors.helper';
 import { policySnapshot } from './progression-policy-view.helper';
+import { policyVersionRecord } from './progression-policy-record.helper';
 import {
   POLICY_APPROVE,
   validatePolicyDraft,
+  validatePolicyRecord,
   type ProgressionPolicyActor,
   type ProgressionPolicyApproval,
   type ProgressionPolicyDraft,
@@ -63,14 +65,22 @@ export class ProgressionPolicyVersionsService {
           'progression.policy.drafted',
           'ProgressionPolicyVersion',
           row.id,
-          { version: row.version, intent_id: input.intent_id },
+          {
+            version: row.version,
+            intent_id: input.intent_id,
+            ...policyVersionRecord(input, row),
+          },
         );
-        return policySnapshot(row);
+        return policySnapshot(row, input);
       },
     );
   }
 
-  approve(actor: ProgressionPolicyActor, input: ProgressionPolicyApproval) {
+  async approve(
+    actor: ProgressionPolicyActor,
+    input: ProgressionPolicyApproval,
+  ) {
+    validatePolicyRecord(input);
     return this.effect(
       actor,
       'approve',
@@ -88,9 +98,10 @@ export class ProgressionPolicyVersionsService {
             version: row.version,
             base_version_id: input.base_version_id,
             intent_id: input.intent_id,
+            ...policyVersionRecord(input, row),
           },
         );
-        return policySnapshot(row);
+        return policySnapshot(row, input);
       },
     );
   }
@@ -129,7 +140,7 @@ export class ProgressionPolicyVersionsService {
         take: limit + 1,
       });
       return {
-        data: rows.slice(0, limit).map(policySnapshot),
+        data: rows.slice(0, limit).map((row) => policySnapshot(row)),
         has_more: rows.length > limit,
       };
     });

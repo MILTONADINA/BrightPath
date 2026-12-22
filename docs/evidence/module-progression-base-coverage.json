@@ -1,5 +1,6 @@
 {
   "mode": "base",
+  "baseRef": "e88fb14150",
   "selector": "learner-membership/**/*.(spec.ts|repo-contract.test.ts), single file per process",
   "files": [
     "FR-001.learner-membership-scope.spec.ts",
@@ -38,6 +39,7 @@
     "progression-batches.controller.delegation.spec.ts",
     "progression-correction.service.cov.spec.ts",
     "progression-decisions.controller.delegation.spec.ts",
+    "progression-policy-publication.spec.ts",
     "proof/BP-AUDIT-WRITE-001.FR-004.proof.spec.ts",
     "proof/BP-BLUEPRINT-0211-001.FR-013.proof.spec.ts",
     "proof/BP-CAND-0209.FR-011.proof.spec.ts",
@@ -64,28 +66,28 @@
   ],
   "summary": {
     "lines": {
-      "total": 1338,
-      "covered": 1333,
+      "total": 1473,
+      "covered": 1468,
       "skipped": 0,
-      "pct": 99.62
+      "pct": 99.66
     },
     "statements": {
-      "total": 1505,
-      "covered": 1496,
+      "total": 1652,
+      "covered": 1643,
       "skipped": 0,
-      "pct": 99.4
+      "pct": 99.45
     },
     "functions": {
-      "total": 297,
-      "covered": 295,
+      "total": 317,
+      "covered": 315,
       "skipped": 0,
-      "pct": 99.32
+      "pct": 99.36
     },
     "branches": {
-      "total": 712,
-      "covered": 589,
+      "total": 833,
+      "covered": 708,
       "skipped": 0,
-      "pct": 82.72
+      "pct": 84.99
     },
     "branchesTrue": {
       "total": 0,
@@ -94,5 +96,5 @@
       "pct": "Unknown"
     }
   },
-  "artifact": "/Users/milton/.hermes/cache/scratch/j165-coverage-H2KQ8n/coverage-final.json"
+  "artifact": "/Users/milton/.hermes/cache/scratch/j165-coverage-8IkJUW/coverage-final.json"
 }

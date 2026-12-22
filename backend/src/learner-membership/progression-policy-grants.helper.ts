@@ -12,9 +12,12 @@ import {
 import {
   POLICY_APPROVE,
   POLICY_NAME_APPROVER,
+  validatePolicyRecord,
+  type ProgressionPolicyRecord,
   type ProgressionPolicyActor,
 } from './progression-policy-contract';
 import { writeLearnerMembershipAudit } from './learner-membership-audit.helper';
+import { policyRecordFacts } from './progression-policy-record.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -70,7 +73,7 @@ export async function requirePolicyGrant(
             role: null,
             operations: { equals: [POLICY_NAME_APPROVER] },
           },
-          select: { id: true },
+          select: { id: true, granted_by: true },
         });
         const issued = await tx.access_grant_events.findFirst({
           where: {
@@ -82,7 +85,8 @@ export async function requirePolicyGrant(
           },
           select: { id: true },
         });
-        if (!issuer || !issued) continue;
+        if (!issuer || issuer.granted_by === row.granted_by || !issued)
+          continue;
       }
       return row.id;
     }
@@ -99,13 +103,14 @@ export async function requirePolicyGrant(
 export async function issuePolicyApprover(
   tx: Tx,
   actor: ProgressionPolicyActor,
-  input: {
+  input: ProgressionPolicyRecord & {
     principal_id: string;
     intent_id: string;
     effective_from: Date;
     effective_to: Date;
   },
 ) {
+  const record = validatePolicyRecord(input);
   const parentId = await requirePolicyGrant(tx, actor, POLICY_NAME_APPROVER);
   if (actor.actorId === input.principal_id) throw capabilityNotGranted();
   if (input.effective_to <= input.effective_from) throw capabilityNotGranted();
@@ -118,6 +123,9 @@ export async function issuePolicyApprover(
     principal_id: input.principal_id,
     effective_from: input.effective_from.toISOString(),
     effective_to: input.effective_to.toISOString(),
+    reason_ref: input.reason_ref,
+    evidence_ref: input.evidence_ref,
+    provenance_ref: input.provenance_ref,
   });
   const replay = await tx.access_grants.findFirst({
     where: { ...where, intent_id: input.intent_id },
@@ -171,6 +179,7 @@ export async function issuePolicyApprover(
       actor_id: actor.actorId,
       intent_id: input.intent_id,
       request_digest: digest,
+      reason: record,
     },
   });
   await writeLearnerMembershipAudit(
@@ -179,7 +188,15 @@ export async function issuePolicyApprover(
     'progression.policy.approver.issued',
     'AccessGrant',
     grant.id,
-    { principal_id: input.principal_id },
+    {
+      principal_id: input.principal_id,
+      intent_id: input.intent_id,
+      ...policyRecordFacts(
+        input,
+        input.effective_from.toISOString(),
+        input.effective_to.toISOString(),
+      ),
+    },
   );
   return grant.id;
 }

@@ -1,5 +1,6 @@
 {
   "mode": "current",
+  "baseRef": "e88fb14150",
   "selector": "learner-membership/**/*.(spec.ts|repo-contract.test.ts), single file per process",
   "files": [
     "FR-001.learner-membership-scope.spec.ts",
@@ -65,28 +66,28 @@
   ],
   "summary": {
     "lines": {
-      "total": 1473,
-      "covered": 1468,
+      "total": 1491,
+      "covered": 1486,
       "skipped": 0,
       "pct": 99.66
     },
     "statements": {
-      "total": 1652,
-      "covered": 1643,
+      "total": 1669,
+      "covered": 1660,
       "skipped": 0,
-      "pct": 99.45
+      "pct": 99.46
     },
     "functions": {
-      "total": 317,
-      "covered": 315,
+      "total": 322,
+      "covered": 320,
       "skipped": 0,
-      "pct": 99.36
+      "pct": 99.37
     },
     "branches": {
-      "total": 833,
-      "covered": 708,
+      "total": 845,
+      "covered": 720,
       "skipped": 0,
-      "pct": 84.99
+      "pct": 85.2
     },
     "branchesTrue": {
       "total": 0,
@@ -95,5 +96,5 @@
       "pct": "Unknown"
     }
   },
-  "artifact": "/Users/milton/.hermes/cache/scratch/j165-coverage-arkJxL/coverage-final.json"
+  "artifact": "/Users/milton/.hermes/cache/scratch/j165-coverage-Z4NdrX/coverage-final.json"
 }

@@ -12,6 +12,12 @@ import { buildLearnerMembershipWorld } from './testing/learner-membership-world'
 import { loadPolicyInForce } from './learner-membership-transition.helper';
 import { approveProgressionPolicy } from './progression-policy-publication.helper';
 
+const record = {
+  reason_ref: 'school/decision-reason-1',
+  evidence_ref: 'school/recorded-evidence-1',
+  provenance_ref: 'school/evidence-source-1',
+};
+
 async function fixture() {
   const world = buildLearnerMembershipWorld();
   world.prisma.tables.progression_policy_versions = [];
@@ -55,6 +61,7 @@ async function fixture() {
   const db = module.get(PrismaService);
   const name = () =>
     service.nameApprover(issuer, {
+      ...record,
       principal_id: actor.actorId,
       intent_id: randomUUID(),
       effective_from: new Date('2020-01-01'),
@@ -63,6 +70,7 @@ async function fixture() {
   const draftInput = (
     over: Partial<ProgressionPolicyDraft> = {},
   ): ProgressionPolicyDraft => ({
+    ...record,
     intent_id: randomUUID(),
     effective_from: '2026-01-01',
     effective_to: null,
@@ -92,6 +100,7 @@ describe('J165 governed progression policy publisher', () => {
     await f.name();
     const v1 = await f.draft();
     const approval = {
+      ...record,
       intent_id: randomUUID(),
       draft_id: v1,
       base_version_id: null,
@@ -105,6 +114,7 @@ describe('J165 governed progression policy publisher', () => {
     );
     const v2 = await f.draft({ effective_from: '2027-06-01' });
     await f.service.approve(f.actor, {
+      ...record,
       intent_id: randomUUID(),
       draft_id: v2,
       base_version_id: v1,
@@ -193,6 +203,7 @@ describe('J165 governed progression policy publisher', () => {
   it('school naming path refuses self-grant and unnamed issuers and replays one grant', async () => {
     const f = await fixture();
     const input = {
+      ...record,
       principal_id: f.actor.actorId,
       intent_id: randomUUID(),
       effective_from: new Date('2020-01-01'),
@@ -226,6 +237,7 @@ describe('J165 governed progression policy publisher', () => {
     await f.name();
     const first = await f.draft();
     await f.service.approve(f.actor, {
+      ...record,
       intent_id: randomUUID(),
       draft_id: first,
       base_version_id: null,
@@ -233,6 +245,7 @@ describe('J165 governed progression policy publisher', () => {
     const next = await f.draft({ effective_from: '2027-01-01' });
     await expect(
       f.service.approve(f.actor, {
+        ...record,
         intent_id: randomUUID(),
         draft_id: next,
         base_version_id: null,
@@ -270,6 +283,7 @@ describe('J165 governed progression policy publisher', () => {
     });
     await expect(
       f.service.approve(f.actor, {
+        ...record,
         intent_id: randomUUID(),
         draft_id: draft,
         base_version_id: null,
@@ -286,6 +300,7 @@ describe('J165 governed progression policy publisher', () => {
     await f.name();
     const v1 = await f.draft();
     await f.service.approve(f.actor, {
+      ...record,
       intent_id: randomUUID(),
       draft_id: v1,
       base_version_id: null,
@@ -301,6 +316,7 @@ describe('J165 governed progression policy publisher', () => {
     );
     const v2 = await f.draft({ effective_from: '2027-01-01' });
     await f.service.approve(f.actor, {
+      ...record,
       intent_id: randomUUID(),
       draft_id: v2,
       base_version_id: v1,
@@ -347,6 +363,7 @@ describe('J165 governed progression policy publisher', () => {
     await f.name();
     const policyId = await f.draft();
     await f.service.approve(f.actor, {
+      ...record,
       intent_id: randomUUID(),
       draft_id: policyId,
       base_version_id: null,
@@ -414,6 +431,7 @@ describe('J165 governed progression policy publisher', () => {
     await f.name();
     await expect(
       f.service.approve(f.actor, {
+        ...record,
         intent_id: randomUUID(),
         draft_id: randomUUID(),
         base_version_id: null,
@@ -421,12 +439,14 @@ describe('J165 governed progression policy publisher', () => {
     ).rejects.toMatchObject({ code: ErrorCode.PROGRESSION_RESOURCE_NOT_FOUND });
     const first = await f.draft();
     await f.service.approve(f.actor, {
+      ...record,
       intent_id: randomUUID(),
       draft_id: first,
       base_version_id: null,
     });
     await expect(
       f.service.approve(f.actor, {
+        ...record,
         intent_id: randomUUID(),
         draft_id: first,
         base_version_id: null,
@@ -435,6 +455,7 @@ describe('J165 governed progression policy publisher', () => {
     const earlier = await f.draft({ effective_from: '2025-01-01' });
     await expect(
       f.service.approve(f.actor, {
+        ...record,
         intent_id: randomUUID(),
         draft_id: earlier,
         base_version_id: first,
@@ -473,6 +494,7 @@ describe('J165 governed progression policy publisher', () => {
     }).compile();
     await expect(
       approveProgressionPolicy(txModule.get(PrismaService), f.actor, {
+        ...record,
         intent_id: randomUUID(),
         draft_id: 'draft-1',
         base_version_id: null,
@@ -496,6 +518,7 @@ describe('J165 governed progression policy publisher', () => {
     });
     f.world.prisma.rows('access_grants')[0].operations = [POLICY_NAME_APPROVER];
     const input = {
+      ...record,
       principal_id: f.actor.actorId,
       intent_id: randomUUID(),
       effective_from: new Date('2020-01-01'),
@@ -527,6 +550,157 @@ describe('J165 governed progression policy publisher', () => {
     ).rejects.toMatchObject({
       code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
     });
+  });
+
+  it('records school reason/evidence provenance and exact windows atomically for naming, drafting and approval', async () => {
+    const f = await fixture();
+    const grantId = await f.name();
+    const id = await f.draft({ effective_to: '2027-01-01' });
+    const input = {
+      ...record,
+      intent_id: randomUUID(),
+      draft_id: id,
+      base_version_id: null,
+    };
+    await f.service.approve(f.actor, input);
+    for (const action of [
+      'progression.policy.drafted',
+      'progression.policy.approved',
+    ]) {
+      expect(f.world.audits(action)[0]).toMatchObject({
+        user_id: f.actor.actorId,
+        resource_id: id,
+        changes: {
+          ...record,
+          effective_from: '2026-01-01',
+          effective_to: '2027-01-01',
+        },
+      });
+    }
+    expect(
+      f.world.audits('progression.policy.approver.issued')[0],
+    ).toMatchObject({
+      user_id: f.issuer.actorId,
+      resource_id: grantId,
+      changes: {
+        ...record,
+        principal_id: f.actor.actorId,
+        effective_from: '2020-01-01T00:00:00.000Z',
+        effective_to: '2040-01-01T00:00:00.000Z',
+      },
+    });
+    expect(f.world.prisma.rows('access_grant_events')[0]).toMatchObject({
+      reason: JSON.stringify(record),
+    });
+    expect(f.world.prisma.rows('progression_policy_intents')).toEqual(
+      expect.arrayContaining(
+        ['draft', 'approve'].map((operation) =>
+          expect.objectContaining({
+            operation,
+            actor_id: f.actor.actorId,
+            result: expect.objectContaining({
+              record: {
+                ...record,
+                effective_from: '2026-01-01',
+                effective_to: '2027-01-01',
+              },
+            }),
+          }),
+        ),
+      ),
+    );
+    expect(await f.service.approve(f.actor, input)).toMatchObject({
+      record: {
+        ...record,
+        effective_from: '2026-01-01',
+        effective_to: '2027-01-01',
+      },
+    });
+    await expect(
+      f.service.approve(f.actor, {
+        ...input,
+        provenance_ref: 'school/other-source',
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    });
+    const naming = {
+      ...record,
+      principal_id: f.actor.actorId,
+      intent_id: randomUUID(),
+      effective_from: new Date('2020-01-01'),
+      effective_to: new Date('2040-01-01'),
+    };
+    await f.service.nameApprover(f.issuer, naming);
+    await expect(
+      f.service.nameApprover(f.issuer, {
+        ...naming,
+        evidence_ref: 'school/other-evidence',
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    });
+    expect(f.world.audits('progression.policy.approved')).toHaveLength(1);
+  });
+
+  it('record check: refuses absent or invalid school references on every authoring path without effects', async () => {
+    const f = await fixture();
+    await f.name();
+    for (const invalid of ['', ' ', 'x'.repeat(201)]) {
+      await expect(f.draft({ evidence_ref: invalid })).rejects.toThrow(
+        'School decision record references',
+      );
+      await expect(
+        f.service.approve(f.actor, {
+          ...record,
+          provenance_ref: invalid,
+          intent_id: randomUUID(),
+          draft_id: randomUUID(),
+          base_version_id: null,
+        }),
+      ).rejects.toThrow('School decision record references');
+      await expect(
+        f.service.nameApprover(f.issuer, {
+          ...record,
+          reason_ref: invalid,
+          principal_id: f.actor.actorId,
+          intent_id: randomUUID(),
+          effective_from: new Date('2020-01-01'),
+          effective_to: new Date('2040-01-01'),
+        }),
+      ).rejects.toThrow('School decision record references');
+    }
+    await expect(
+      f.draft({
+        reason_ref: 'r'.repeat(200),
+        evidence_ref: 'e'.repeat(200),
+        provenance_ref: 'p'.repeat(200),
+      }),
+    ).rejects.toThrow('School decision record references');
+    // References are retained as supplied, never promoted to verification claims.
+    expect(f.world.prisma.rows('progression_policy_versions')).toHaveLength(0);
+    expect(f.world.prisma.rows('access_grants')).toHaveLength(2);
+    expect(f.world.prisma.rows('progression_policy_intents')).toHaveLength(0);
+  });
+
+  it('issuer provenance check: refuses approval authority descended from a self-appointed school namer', async () => {
+    const f = await fixture();
+    await f.name();
+    f.world.prisma.rows('access_grants')[0].granted_by = f.issuer.actorId;
+    await expect(f.draft()).rejects.toMatchObject({
+      code: ErrorCode.PROGRESSION_CAPABILITY_NOT_GRANTED,
+    });
+    expect(f.world.prisma.rows('progression_policy_versions')).toHaveLength(0);
+  });
+
+  it('rolls back naming record, grant and event when the audit write fails', async () => {
+    const f = await fixture();
+    f.world.prisma.beforeCreate = (table) => {
+      if (table === 'audit_logs') throw new Error('audit unavailable');
+    };
+    await expect(f.name()).rejects.toThrow('audit unavailable');
+    expect(f.world.prisma.rows('access_grants')).toHaveLength(1);
+    expect(f.world.prisma.rows('access_grant_events')).toHaveLength(0);
   });
 
   it('rolls back version, audit and intent together on audit failure', async () => {

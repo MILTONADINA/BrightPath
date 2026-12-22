@@ -7,7 +7,36 @@ export interface ProgressionPolicyActor {
   actorId: string;
 }
 
-export interface ProgressionPolicyDraft {
+/** Opaque school records, never personal payloads or outside verification claims. */
+export interface ProgressionPolicyRecord {
+  reason_ref: string;
+  evidence_ref: string;
+  provenance_ref: string;
+}
+
+export function validatePolicyRecord(input: ProgressionPolicyRecord): string {
+  const record = {
+    reason_ref: input.reason_ref,
+    evidence_ref: input.evidence_ref,
+    provenance_ref: input.provenance_ref,
+  };
+  if (
+    !Object.values(record).every(
+      (value) =>
+        typeof value === 'string' &&
+        value.trim().length > 0 &&
+        value.length <= 200,
+    ) ||
+    JSON.stringify(record).length > 500
+  ) {
+    throw new BadRequestException(
+      'School decision record references are required.',
+    );
+  }
+  return JSON.stringify(record);
+}
+
+export interface ProgressionPolicyDraft extends ProgressionPolicyRecord {
   intent_id: string;
   effective_from: string;
   effective_to: string | null;
@@ -17,7 +46,7 @@ export interface ProgressionPolicyDraft {
   appeal_ref: string;
 }
 
-export interface ProgressionPolicyApproval {
+export interface ProgressionPolicyApproval extends ProgressionPolicyRecord {
   intent_id: string;
   draft_id: string;
   base_version_id: string | null;
@@ -27,6 +56,7 @@ export const POLICY_APPROVE = 'progression.policy.approve';
 export const POLICY_NAME_APPROVER = 'progression.policy.approver.issue';
 
 export function validatePolicyDraft(input: ProgressionPolicyDraft): void {
+  validatePolicyRecord(input);
   const date = (value: string) =>
     /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     !Number.isNaN(Date.parse(value)) &&

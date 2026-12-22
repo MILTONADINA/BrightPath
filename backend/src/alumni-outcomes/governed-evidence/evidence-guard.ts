@@ -8,6 +8,7 @@ import { requestDigest } from '../alumni-outcomes-intent.helper';
 import { recordAlumniOutcomesSignal } from '../alumni-outcomes-scope.helper';
 import type { AlumniOutcomesContext } from '../alumni-outcomes-scope.helper';
 import type {
+  ApproverFamily,
   EvidenceFamily,
   NamedEvidenceApprover,
   SourceMember,
@@ -56,7 +57,7 @@ export class EvidenceApprovalRefusal extends ForbiddenException {
   constructor(
     code: string,
     ctx: AlumniOutcomesContext,
-    family: EvidenceFamily,
+    family: ApproverFamily,
   ) {
     super({
       code,
@@ -75,7 +76,7 @@ export class EvidenceApprovalRefusal extends ForbiddenException {
 export async function assertNamedApprover(
   approvers: NamedEvidenceApprover,
   ctx: AlumniOutcomesContext,
-  family: EvidenceFamily,
+  family: ApproverFamily,
   personId: string,
 ): Promise<void> {
   if (

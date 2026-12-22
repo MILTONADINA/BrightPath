@@ -23776,6 +23776,8 @@ model alumni_evidence_submissions {
   reason                   String   @db.VarChar(500)
   submitted_by             String   @db.Uuid
   created_at               DateTime @default(now()) @db.Timestamptz(6)
+  /// WIRE_PREREQUISITE drafts only: the values a person entered (FR-018).
+  payload                  Json?
 
   @@id([tenant_id, organization_id, id], map: "alumni_evidence_submissions_pkey")
   @@unique([tenant_id, organization_id, id, submitted_by], map: "alumni_evidence_submissions_author_key")

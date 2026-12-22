@@ -68,19 +68,32 @@ describe('AlumniWiresService edges', () => {
 
   it('rethrows a non-unique error, a race with no row, and a missing reconcile', async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
-    const prisma = {
-      alumni_wire_attempts: { findFirst },
-      alumni_wire_prerequisites: {
+    const tx = {
+      alumni_evidence_publications: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
+      alumni_wire_prerequisites: { findFirst: jest.fn() },
+      alumni_wire_attempts: { create: jest.fn().mockResolvedValue(row('X')) },
+      audit_logs: { create: jest.fn() },
+    };
+    /** The transaction body runs, then the write is refused. */
+    const failingWith =
+      (error: Error) => async (fn: (db: typeof tx) => unknown) => {
+        await fn(tx);
+        throw error;
+      };
+    const prisma = {
+      alumni_wire_attempts: { findFirst },
       $transaction: jest
         .fn()
-        .mockRejectedValueOnce(new Error('db down'))
-        .mockRejectedValueOnce(
-          new Prisma.PrismaClientKnownRequestError('dup', {
-            code: 'P2002',
-            clientVersion: 'test',
-          }),
+        .mockImplementationOnce(failingWith(new Error('db down')))
+        .mockImplementationOnce(
+          failingWith(
+            new Prisma.PrismaClientKnownRequestError('dup', {
+              code: 'P2002',
+              clientVersion: 'test',
+            }),
+          ),
         ),
     };
     const service = new AlumniWiresService(prisma as never);
@@ -95,14 +108,18 @@ describe('AlumniWiresService edges', () => {
     await expect(service.initiate(ctx, dto)).rejects.toBeInstanceOf(
       Prisma.PrismaClientKnownRequestError,
     );
-    expect(prisma.alumni_wire_prerequisites.findFirst).toHaveBeenCalledWith({
-      where: expect.objectContaining({
+    // FR-018: only the latest publication of this school, country and currency
+    // is asked for; with none, no prerequisite row is read at all.
+    expect(tx.alumni_evidence_publications.findFirst).toHaveBeenCalledWith({
+      where: {
         tenant_id: 'tenant-1',
         organization_id: 'school-1',
-        country_code: 'KE',
-      }),
-      orderBy: { verified_at: 'desc' },
+        family: 'WIRE_PREREQUISITE',
+        subject_key: 'KE:KES',
+      },
+      orderBy: { version: 'desc' },
     });
+    expect(tx.alumni_wire_prerequisites.findFirst).not.toHaveBeenCalled();
     await expect(service.reconcile(ctx, 'missing')).rejects.toBeInstanceOf(
       DomainException,
     );

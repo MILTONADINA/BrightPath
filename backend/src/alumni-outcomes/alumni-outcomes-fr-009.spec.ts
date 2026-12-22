@@ -96,12 +96,13 @@ describe('FR-009 wire denial and reconciliation', () => {
         })),
       },
       audit_logs: { create: jest.fn() },
+      // FR-018: nothing published for this country and currency.
+      alumni_evidence_publications: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
     };
     const prisma = {
       alumni_wire_attempts: { findFirst: jest.fn().mockResolvedValue(null) },
-      alumni_wire_prerequisites: {
-        findFirst: jest.fn().mockResolvedValue(null),
-      },
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     const service = new AlumniWiresService(prisma as never);

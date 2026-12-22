@@ -104,7 +104,7 @@ async function codeOf(run: () => unknown): Promise<string | undefined> {
 
 /** One published evidence version of the caller's school. */
 function version(
-  family: 'METRIC_VALUES' | 'GEOGRAPHY' | 'JOURNEY',
+  family: 'METRIC_VALUES' | 'GEOGRAPHY' | 'JOURNEY' | 'WIRE_PREREQUISITE',
   subjectKey: string,
   submissionId: string,
   projection: unknown = {},
@@ -254,11 +254,17 @@ function wireWorld(prerequisite: unknown, prior: unknown = null) {
   const prisma = prismaDouble(
     {
       alumni_wire_attempts: { findFirst: jest.fn().mockResolvedValue(prior) },
+    },
+    {
+      // FR-018: the wire reads only what the version in force names.
+      alumni_evidence_publications: publications(
+        prerequisite
+          ? [version('WIRE_PREREQUISITE', 'GB:GBP', 'prerequisite-1')]
+          : [],
+      ),
       alumni_wire_prerequisites: {
         findFirst: jest.fn().mockResolvedValue(prerequisite),
       },
-    },
-    {
       alumni_wire_attempts: {
         create: jest.fn().mockImplementation(({ data }) => ({
           id: 'w-1',
@@ -696,7 +702,11 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
     ];
     for (const [reason, prerequisite, body] of variants) {
       const { prisma, service } = wireWorld(prerequisite);
-      expect(await deniedReasons(service, body)).toContain(reason);
+      const reasons = await deniedReasons(service, body);
+      expect(reasons).toContain(reason);
+      // The published version was read: with it complete, only disablement is left.
+      if (reason === 'WIRE_SETTLEMENT_DISABLED')
+        expect(reasons).toEqual(['WIRE_SETTLEMENT_DISABLED']);
       // One DENIED attempt, recorded with its audit in the same transaction.
       expect(prisma.tx.alumni_wire_attempts.create).toHaveBeenCalledTimes(1);
       expect(

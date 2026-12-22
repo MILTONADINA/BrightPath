@@ -5,6 +5,8 @@ import type { AlumniOutcomeField } from '../alumni-outcome-grants.port';
 
 export type EvidenceFamily = 'METRIC_VALUES' | 'GEOGRAPHY' | 'JOURNEY';
 export type CoarseLevel = 'COUNTRY' | 'REGION';
+/** Every family a school names approvers for and a release admits. */
+export type ApproverFamily = EvidenceFamily | 'WIRE_PREREQUISITE';
 
 /** Supplied only by an authenticated, scope-bound receipt reader, never a DTO. */
 export interface EvidencePolicy {
@@ -105,7 +107,7 @@ export interface EvidenceReceiptReader {
 export interface NamedEvidenceApprover {
   isNamedApprover(
     schoolOrInstitutionId: string,
-    family: EvidenceFamily,
+    family: ApproverFamily,
     personId: string,
   ): Promise<boolean>;
 }
@@ -113,7 +115,7 @@ export interface NamedEvidenceApprover {
 export interface EvidenceReleaseAdmission {
   isAdmitted(
     ctx: AlumniOutcomesContext,
-    family: EvidenceFamily,
+    family: ApproverFamily,
   ): Promise<boolean>;
 }
 

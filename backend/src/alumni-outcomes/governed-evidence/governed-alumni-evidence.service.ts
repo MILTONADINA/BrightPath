@@ -1,5 +1,5 @@
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { serializableStep } from './evidence-history';
 import type { AlumniOutcomesContext } from '../alumni-outcomes-scope.helper';
 import {
   EvidenceFamily,
@@ -41,7 +41,7 @@ export class GovernedAlumniEvidenceService {
     receiptId: string,
   ) {
     await this.admit(ctx, family);
-    return this.serializable((tx) =>
+    return serializableStep(this.prisma, (tx) =>
       submitEvidence(tx, ctx, family, receiptId, this.bindings()),
     );
   }
@@ -52,7 +52,7 @@ export class GovernedAlumniEvidenceService {
     submissionId: string,
   ) {
     await this.admit(ctx, family);
-    return this.serializable((tx) =>
+    return serializableStep(this.prisma, (tx) =>
       publishEvidence(tx, ctx, family, submissionId, this.bindings()),
     );
   }
@@ -104,27 +104,6 @@ export class GovernedAlumniEvidenceService {
   ): Promise<void> {
     if (!(await this.admission.isAdmitted(ctx, family))) {
       unavailable('ALUMNI.EVIDENCE.RELEASE_DISABLED');
-    }
-  }
-
-  private async serializable<T>(
-    step: (tx: Prisma.TransactionClient) => Promise<T>,
-  ): Promise<T> {
-    try {
-      return await this.prisma.$transaction(step, {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-      });
-    } catch (error) {
-      // No blind retry of an unknown outcome; the caller reconciles this ID.
-      if (
-        error &&
-        typeof error === 'object' &&
-        'code' in error &&
-        (error.code === 'P2034' || error.code === 'P2002')
-      ) {
-        unavailable('ALUMNI.EVIDENCE.RETRY_SAME_RECEIPT');
-      }
-      throw error;
     }
   }
 }

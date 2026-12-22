@@ -8,6 +8,7 @@ import {
   factories,
   families,
   geography,
+  Harness,
   metricId,
   now,
   receiptId,
@@ -15,6 +16,8 @@ import {
   reviewer,
   subjects,
 } from './evidence-fixtures.spec';
+import { AlumniWirePrerequisitesService } from '../alumni-wire-prerequisites.service';
+import { wirePrerequisiteInForce } from './wire-prerequisite-steps';
 
 jest.setTimeout(300_000);
 
@@ -121,11 +124,159 @@ function typed(row: Row): Row {
   return Object.fromEntries(
     Object.entries(row).map(([key, value]) => [
       key,
-      typeof value === 'string' && /(_at|^as_of)$/.test(key)
+      typeof value === 'string' && /(_at|^as_of|^valid_until)$/.test(key)
         ? new Date(value)
         : value,
     ]),
   );
+}
+
+it('J180 FR-018 wire prerequisite drafts, publications and guards hold on the committed migration chain', async () => {
+  const db = new WholeChain();
+  try {
+    expect((await db.ready).failures).toEqual([]);
+    await seedSchool(db);
+    const h = await build();
+    for (const name of [
+      'alumni_wire_prerequisites',
+      'alumni_evidence_submissions',
+      'alumni_evidence_publications',
+      'audit_logs',
+    ] as const) {
+      h.tx[name].findFirst.mockImplementation((query) =>
+        db.findFirst(name, query),
+      );
+      h.tx[name].create.mockImplementation(async ({ data }) => {
+        const row = await db.insert(name, data);
+        return { ...row, id: String(row.id) };
+      });
+    }
+    transact(h, db);
+    const service = new AlumniWirePrerequisitesService(
+      h.prisma as never,
+      h.approvers,
+      h.admission,
+    );
+    const draft = {
+      intent_id: receiptId,
+      country_code: 'GB',
+      currency: 'GBP',
+      account_ownership_ref: 'ACC-1',
+      compliance_ref: 'compliance-case',
+      fees_fx_ref: 'fees-schedule',
+      callback_reconciliation_ref: 'callback-contract',
+      refund_recovery_ref: 'refund-runbook',
+      verified_at: '2026-01-05T00:00:00.000Z',
+      valid_until: '2099-01-01T00:00:00.000Z',
+      policy_version_ref: 'wire-policy-version',
+      reason: 'first account',
+    };
+    const read = () =>
+      wirePrerequisiteInForce(h.prisma as never, ctx, 'GB', 'GBP');
+    await service.draft(ctx, draft);
+    await expect(service.draft(ctx, draft)).resolves.toMatchObject({
+      replayed: true,
+    });
+    await expect(read()).resolves.toBeNull();
+    await expect(service.publish(reviewer, receiptId)).resolves.toMatchObject({
+      version: 1,
+    });
+    await service.draft(ctx, {
+      ...draft,
+      intent_id: correctionId,
+      account_ownership_ref: 'ACC-2',
+      supersedes_id: receiptId,
+    });
+    await expect(
+      service.publish(reviewer, correctionId),
+    ).resolves.toMatchObject({ version: 2 });
+    await expect(read()).resolves.toMatchObject({
+      account_ownership_ref: 'ACC-2',
+      valid_until: new Date(draft.valid_until),
+    });
+
+    for (const table of [
+      'alumni_wire_prerequisites',
+      'alumni_evidence_submissions',
+      'alumni_evidence_publications',
+    ]) {
+      for (const sql of [
+        `UPDATE public.${table} SET tenant_id=tenant_id`,
+        `DELETE FROM public.${table}`,
+        `TRUNCATE public.${table} CASCADE`,
+      ])
+        await expect(db.run(sql)).rejects.toThrow(/append_only/);
+      expect(
+        await db.run(
+          `SELECT c.relrowsecurity AS rls, has_table_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE,DELETE') AS anon, has_table_privilege('authenticated', c.oid, 'SELECT,INSERT,UPDATE,DELETE') AS authenticated FROM pg_class c WHERE c.oid=$1::regclass`,
+          [`public.${table}`],
+        ),
+      ).toEqual([{ rls: true, anon: false, authenticated: false }]);
+    }
+    // Only this family carries entered values, and it cannot be without them.
+    for (const [family, payload] of [
+      ['WIRE_PREREQUISITE', null],
+      ['JOURNEY', '{}'],
+    ])
+      await expect(
+        db.run(
+          `INSERT INTO public.alumni_evidence_submissions (id, tenant_id, organization_id, family, subject_key, receipt_digest, policy_version_ref, snapshot_at, expires_at, reason, submitted_by, payload) VALUES (gen_random_uuid(), $1, $2, $3, 'k', 'd', 'p', now(), now(), 'r', $4, $5)`,
+          [ctx.tenantId, ctx.organizationId, family, ctx.actorId, payload],
+        ),
+      ).rejects.toThrow(/alumni_evidence_submissions_payload_check/);
+    process.stdout.write(
+      'WIRE_PREREQUISITE_PERSISTENCE_OK versions=2 append_only=enforced rls=enabled client_privileges=none\n',
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+/** One synthetic tenant, school and two people. */
+async function seedSchool(db: WholeChain): Promise<void> {
+  await db.insert('tenants', {
+    id: ctx.tenantId,
+    name: 'Synthetic institution',
+    type: 'school',
+    slug: 'alumni-evidence-test',
+    country_code: 'KE',
+  });
+  await db.run('BEGIN');
+  await db.insert('organizations', {
+    id: ctx.organizationId,
+    tenant_id: ctx.tenantId,
+    name: 'Synthetic school',
+    type: 'school',
+  });
+  await db.insert('schools', {
+    id: ctx.organizationId,
+    tenant_id: ctx.tenantId,
+    organization_id: ctx.organizationId,
+    name: 'Synthetic school',
+  });
+  await db.run('COMMIT');
+  for (const [index, person] of [ctx, reviewer].entries())
+    await db.insert('users', {
+      id: person.actorId,
+      tenant_id: ctx.tenantId,
+      email: `evidence${index}@example.invalid`,
+      first_name: 'Test',
+      last_name: 'Actor',
+    });
+}
+
+function transact(h: Harness, db: WholeChain): void {
+  h.prisma.$transaction.mockImplementation(async (fn) => {
+    await db.run('BEGIN ISOLATION LEVEL SERIALIZABLE');
+    try {
+      const result = await fn(h.tx);
+      await db.run('COMMIT');
+      return result;
+    } catch (error) {
+      await db.run('ROLLBACK');
+      throw error;
+    }
+  });
 }
 
 it('J177/J178/J179 lifecycle persists, versions and refuses on the committed migration chain', async () => {
@@ -137,35 +288,7 @@ it('J177/J178/J179 lifecycle persists, versions and refuses on the committed mig
     process.stdout.write(
       `WHOLE_CHAIN_REPLAY_OK files=${replay.files} failures=${replay.failures.length}\n`,
     );
-    await db.insert('tenants', {
-      id: ctx.tenantId,
-      name: 'Synthetic institution',
-      type: 'school',
-      slug: 'alumni-evidence-test',
-      country_code: 'KE',
-    });
-    await db.run('BEGIN');
-    await db.insert('organizations', {
-      id: ctx.organizationId,
-      tenant_id: ctx.tenantId,
-      name: 'Synthetic school',
-      type: 'school',
-    });
-    await db.insert('schools', {
-      id: ctx.organizationId,
-      tenant_id: ctx.tenantId,
-      organization_id: ctx.organizationId,
-      name: 'Synthetic school',
-    });
-    await db.run('COMMIT');
-    for (const [index, person] of [ctx, reviewer].entries())
-      await db.insert('users', {
-        id: person.actorId,
-        tenant_id: ctx.tenantId,
-        email: `evidence${index}@example.invalid`,
-        first_name: 'Test',
-        last_name: 'Actor',
-      });
+    await seedSchool(db);
     const h = await build();
     const def = h.definition;
     await db.insert('alumni_metric_definitions', {
@@ -213,17 +336,7 @@ it('J177/J178/J179 lifecycle persists, versions and refuses on the committed mig
         return { count: data.length };
       },
     );
-    h.prisma.$transaction.mockImplementation(async (fn) => {
-      await db.run('BEGIN ISOLATION LEVEL SERIALIZABLE');
-      try {
-        const result = await fn(h.tx);
-        await db.run('COMMIT');
-        return result;
-      } catch (error) {
-        await db.run('ROLLBACK');
-        throw error;
-      }
-    });
+    transact(h, db);
 
     for (const [index, family] of families.entries()) {
       const receipt = factories[family]();

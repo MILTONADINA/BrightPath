@@ -231,6 +231,8 @@ export async function build(receipt: VerifiedEvidence | null = metric()) {
     alumni_evidence_submissions: table([]),
     alumni_evidence_publications: table([]),
     audit_logs: table([]),
+    alumni_wire_prerequisites: table([]),
+    alumni_wire_attempts: table([]),
   };
   const prisma = {
     ...tx,

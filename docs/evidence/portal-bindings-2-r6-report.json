@@ -1,0 +1,960 @@
+{
+ "verdict": "PARTIAL",
+ "verdict_reason": "AC1-AC5 are delivered for what the branch holds. PARTIAL because of the DepartmentAnalytics coverage defect below, which is reported and not repaired, and the rows earlier rounds left open.",
+ "base_commit": "872a63c698",
+ "commits": [
+  "d6be78a358 test(portal): three discriminating consent refusal tests",
+  "the commit that adds this file (cannot name itself)"
+ ],
+ "behaviours": [
+  {
+   "id": "B1",
+   "job": "J074",
+   "behaviour": "Consent bulk check calls the generated batch-check operation through the same-origin cookie/CSRF client, with no tenant, caller or bearer input",
+   "code": "apps/portal/src/lib/consents/consentService.ts",
+   "clauses": [
+    {
+     "id": "FR-011 (BP-CLIENT-CONTRACT-SYMMETRY-001)",
+     "file": "features/feature-35-surface-contracts.md"
+    },
+    {
+     "id": "FR-009 (BP-BLUEPRINT-0008-001)",
+     "file": "features/feature-35-surface-contracts.md"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "B1.AC1",
+     "text": "The request goes to POST /consents/batch-check, not the old bulk-check route",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport sends the exact batch-check contract without tenant, caller or bearer inputs"
+     ]
+    },
+    {
+     "id": "B1.AC2",
+     "text": "The body is exactly userIds and type: no client-selected scope",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport sends the exact batch-check contract without tenant, caller or bearer inputs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B2",
+   "job": "J074",
+   "behaviour": "A refused, failed, incomplete or malformed consent answer is an error, never an invented opt-out or opt-in; an empty selection is answered locally",
+   "code": "apps/portal/src/lib/consents/consentService.ts",
+   "clauses": [
+    {
+     "id": "INV-TRUTH-001",
+     "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "B2.AC1",
+     "text": "An empty selection sends no request",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport answers an empty selection locally, not an invalid empty backend query"
+     ]
+    },
+    {
+     "id": "B2.AC2",
+     "text": "403 (not authorised) and 503 stay errors",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport preserves 403 refusal or outage instead of manufacturing opt-outs"
+     ]
+    },
+    {
+     "id": "B2.AC3",
+     "text": "An incomplete answer is refused",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport rejects incomplete or malformed consent answers []"
+     ]
+    },
+    {
+     "id": "B2.AC4",
+     "text": "A record for a user outside the request is refused",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport refuses a record for a user outside the request even when the answer count matches"
+     ]
+    },
+    {
+     "id": "B2.AC5",
+     "text": "A non-boolean opt-in is refused",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport refuses a non-boolean opt-in inside an otherwise complete answer"
+     ]
+    },
+    {
+     "id": "B2.AC6",
+     "text": "Conflicting answers for one user are refused",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport refuses conflicting answers for one repeated requested ID"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B3",
+   "job": "J063",
+   "behaviour": "Communication capabilities grant nothing and call no missing route",
+   "code": "apps/portal/src/lib/api/comm-safety.ts",
+   "clauses": [
+    {
+     "id": "FR-024",
+     "file": "features/feature-09-communication-moderation.md"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "B3.AC1",
+     "text": "Any school, or none, receives an empty grant set without a request",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J063 already refuses domain grants without a speculative capability request"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B4",
+   "job": "J066",
+   "behaviour": "The mean-score client call refuses instead of returning an empty cohort",
+   "code": "apps/portal/src/lib/api/hod/analytics.ts",
+   "clauses": [
+    {
+     "id": "INV-TRUTH-001",
+     "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "B4.AC1",
+     "text": "The call rejects and sends nothing",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J066 refuses a deferred mean-score producer instead of inventing an empty cohort"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B5",
+   "job": "J070",
+   "behaviour": "Generic bucket listing is refused without sending a bucket or path",
+   "code": "apps/portal/src/lib/api/storage.ts",
+   "clauses": [
+    {
+     "id": "FR-009 (BP-BLUEPRINT-0008-001)",
+     "file": "features/feature-35-surface-contracts.md"
+    },
+    {
+     "id": "FR-003",
+     "file": "features/feature-54-api-file-issuance.md"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "B5.AC1",
+     "text": "The call rejects and sends nothing",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J070 refuses generic bucket discovery without sending bucket or path"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B6",
+   "job": "J080",
+   "behaviour": "The browser produces no invoice PDF and reads no invoice data",
+   "code": "apps/portal/src/lib/pdf/pdf-generator/invoice.ts",
+   "clauses": [
+    {
+     "id": "FR-008 (BP-BLUEPRINT-0405-001)",
+     "file": "features/feature-54-api-file-issuance.md"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "B6.AC1",
+     "text": "The call rejects with no read and no bytes",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J080 refuses the unapproved invoice PDF and never requests data or returns bytes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B7",
+   "job": "J082",
+   "behaviour": "The current employment transition reads as Not available, never as no exit recorded, and is not editable",
+   "code": "apps/portal/src/pages/employment/employmentApi.ts",
+   "clauses": [
+    {
+     "id": "INV-TRUTH-001",
+     "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+    },
+    {
+     "id": "INV-TRUTH-015",
+     "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "B7.AC1",
+     "text": "The client call rejects and sends nothing",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J082 refuses current employment reads, not a false no-transition answer"
+     ]
+    },
+    {
+     "id": "B7.AC2",
+     "text": "The real field settles to Not available and is axe-clean",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/employment-unavailable.test.tsx :: J082 actual staff transition field unavailable state settles loading to Not available, never a false clear employment history, with axe",
+      "apps/portal/src/tests/bindings-2/employment-unavailable.test.tsx :: J082 actual staff transition field unavailable state settles loading to Not available, never a false clear employment history, with axe"
+     ]
+    },
+    {
+     "id": "B7.AC3",
+     "text": "The field adds no editable control to the keyboard order",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/employment-unavailable.test.tsx :: J082 actual staff transition field unavailable state keeps the unavailable status readable and non-editable in the keyboard order"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B8",
+   "job": "J076",
+   "behaviour": "Payment status is refused as unknown for all three providers and through the manager; it never becomes failed and never invites a second charge",
+   "code": "apps/portal/src/lib/payments/PaymentProvider/",
+   "clauses": [
+    {
+     "id": "FR-003 (BP-GLOBAL-AC-004)",
+     "file": "features/feature-19-finance-collection.md"
+    },
+    {
+     "id": "FR-013 (BP-GLOBAL-AC-005)",
+     "file": "features/feature-19-finance-collection.md"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "B8.AC1",
+     "text": "Airtel Money refuses with PAYMENT_STATUS_NOT_AVAILABLE and no request",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J076 airtel_money leaves status unknown with no guessed lookup or failed payment"
+     ]
+    },
+    {
+     "id": "B8.AC2",
+     "text": "M-Pesa does the same",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J076 mpesa leaves status unknown with no guessed lookup or failed payment"
+     ]
+    },
+    {
+     "id": "B8.AC3",
+     "text": "MTN MoMo does the same",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J076 mtn_momo leaves status unknown with no guessed lookup or failed payment"
+     ]
+    },
+    {
+     "id": "B8.AC4",
+     "text": "The manager does not turn the refusal into failed",
+     "tests": [
+      "apps/portal/src/tests/lib/payments/PaymentProvider-coverage.test.ts :: Payment Providers - Additional Coverage PaymentManager - additional branches getStatus propagates the registered provider refusal rather than claiming success"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B9",
+   "job": "J066",
+   "behaviour": "The routed mean-score screen shows an explicit unavailable state: no metric, no input, no dead Recompute, keyboard return, axe-clean",
+   "code": "apps/portal/src/pages/hod/MeanScoresDashboard.tsx",
+   "clauses": [
+    {
+     "id": "INV-TRUTH-001",
+     "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+    },
+    {
+     "id": "INV-TRUTH-003",
+     "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+    },
+    {
+     "id": "FR-008 (BP-BLUEPRINT-0006-001)",
+     "file": "features/feature-35-surface-contracts.md"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "B9.AC1",
+     "text": "Unavailable is announced instead of a figure",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/hod-unavailable.test.tsx :: actual routed HOD mean-score unavailable screen has an axe-clean explicit refusal without fabricated metrics or resource inputs"
+     ]
+    },
+    {
+     "id": "B9.AC2",
+     "text": "The keyboard reaches and activates the dashboard link",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/hod-unavailable.test.tsx :: actual routed HOD mean-score unavailable screen allows keyboard escape to the existing department dashboard without recompute"
+     ]
+    },
+    {
+     "id": "B9.AC3",
+     "text": "No Recompute control remains",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/hod-unavailable.test.tsx :: actual routed HOD mean-score unavailable screen allows keyboard escape to the existing department dashboard without recompute"
+     ]
+    },
+    {
+     "id": "B9.AC4",
+     "text": "No resource input remains",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/hod-unavailable.test.tsx :: actual routed HOD mean-score unavailable screen has an axe-clean explicit refusal without fabricated metrics or resource inputs"
+     ]
+    },
+    {
+     "id": "B9.AC5",
+     "text": "The screen is axe-clean",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/hod-unavailable.test.tsx :: actual routed HOD mean-score unavailable screen has an axe-clean explicit refusal without fabricated metrics or resource inputs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B10",
+   "job": "J066",
+   "behaviour": "DepartmentAnalytics shows an explicit unavailable state: no zeroes or severity, no cached other-department data, keyboard return, axe-clean",
+   "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx",
+   "clauses": [
+    {
+     "id": "INV-TRUTH-001",
+     "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+    },
+    {
+     "id": "INV-TRUTH-015",
+     "file": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+    },
+    {
+     "id": "FR-008 (BP-BLUEPRINT-0006-001)",
+     "file": "features/feature-35-surface-contracts.md"
+    }
+   ],
+   "criteria": [
+    {
+     "id": "B10.AC1",
+     "text": "No fabricated percentage is shown",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: actual DepartmentAnalytics unavailable screen shows an immediate axe-clean unavailable state without zeroes, severity or requests"
+     ]
+    },
+    {
+     "id": "B10.AC2",
+     "text": "Unavailable is not reported as no department",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: actual DepartmentAnalytics unavailable screen shows an immediate axe-clean unavailable state without zeroes, severity or requests"
+     ]
+    },
+    {
+     "id": "B10.AC3",
+     "text": "A cached department of another school or term is not shown",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: actual DepartmentAnalytics unavailable screen ignores stale cached department and scores instead of exposing another school or term"
+     ]
+    },
+    {
+     "id": "B10.AC4",
+     "text": "The keyboard reaches the dashboard link",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: actual DepartmentAnalytics unavailable screen lets the keyboard reach and activate the existing dashboard link without a dead retry"
+     ]
+    },
+    {
+     "id": "B10.AC5",
+     "text": "The screen is axe-clean",
+     "tests": [
+      "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: actual DepartmentAnalytics unavailable screen shows an immediate axe-clean unavailable state without zeroes, severity or requests"
+     ]
+    }
+   ]
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "AC1",
+   "clause": "Round 6 brief AC1",
+   "test": "one-off checker, clause resolution (not committed)",
+   "red": "B1: clause missing INV-TRUTH-999 (planted)",
+   "green": "PASS: 10 behaviours, 29 criteria, every clause and test resolves",
+   "code": "docs/evidence/portal-bindings-2-r6-report.json"
+  },
+  {
+   "criterion": "AC2",
+   "clause": "Round 6 brief AC2",
+   "test": "one-off checker against `vitest list` (not committed)",
+   "red": "B2.AC1: test not collected ... (renamed) (planted)",
+   "green": "PASS: 10 behaviours, 29 criteria, every clause and test resolves",
+   "code": "docs/evidence/portal-bindings-2-r6-report.json"
+  },
+  {
+   "criterion": "AC3",
+   "clause": "Round 6 brief AC3",
+   "test": "spec_map entries below, mutations M01-M30",
+   "red": "30 of 30 mutations failed their mapped test",
+   "green": "30 of 30 passed after restoring from HEAD (git diff --quiet on each)",
+   "code": "docs/evidence/portal-bindings-2-r6-report.json"
+  },
+  {
+   "criterion": "AC4",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport preserves 403 refusal or outage instead of manufacturing opt-outs",
+   "red": "Tests 2 failed | 0 passed: Error: promise resolved \"Map{ \u2026(2) }\" instead of rejecting",
+   "green": "Tests 2 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/consents/consentService.ts"
+  },
+  {
+   "criterion": "AC5",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport refuses a record for a user outside the request even when the answer count matches",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"Map{ \u2026(2) }\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/consents/consentService.ts"
+  },
+  {
+   "criterion": "AC5",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-015 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); FR-008 (BP-BLUEPRINT-0006-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: actual DepartmentAnalytics unavailable screen ignores stale cached department and scores instead of exposing another school or term",
+   "red": "Tests 1 failed | 0 passed: Error: expect(element).not.toBeInTheDocument()",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"
+  },
+  {
+   "criterion": "B1.AC1",
+   "clause": "FR-011 (BP-CLIENT-CONTRACT-SYMMETRY-001) (features/feature-35-surface-contracts.md); FR-009 (BP-BLUEPRINT-0008-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport sends the exact batch-check contract without tenant, caller or bearer inputs",
+   "mutation": "M01",
+   "red": "Tests 1 failed | 0 passed: AssertionError: expected '/consents/bulk-check' to be '/consents/batch-check' // Object.is equality",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/consents/consentService.ts"
+  },
+  {
+   "criterion": "B1.AC2",
+   "clause": "FR-011 (BP-CLIENT-CONTRACT-SYMMETRY-001) (features/feature-35-surface-contracts.md); FR-009 (BP-BLUEPRINT-0008-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport sends the exact batch-check contract without tenant, caller or bearer inputs",
+   "mutation": "M02",
+   "red": "Tests 1 failed | 0 passed: AssertionError: expected { userIds: [ \u2026(2) ], \u2026(2) } to deeply equal { userIds: [ \u2026(2) ], type: 'email' }",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/consents/consentService.ts"
+  },
+  {
+   "criterion": "B2.AC1",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport answers an empty selection locally, not an invalid empty backend query",
+   "mutation": "M03",
+   "red": "Tests 1 failed | 0 passed: Error: Consent status is not available.",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/consents/consentService.ts"
+  },
+  {
+   "criterion": "B2.AC2",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport preserves 403 refusal or outage instead of manufacturing opt-outs",
+   "mutation": "M04",
+   "red": "Tests 2 failed | 0 passed: Error: promise resolved \"Map{ \u2026(2) }\" instead of rejecting",
+   "green": "Tests 2 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/consents/consentService.ts"
+  },
+  {
+   "criterion": "B2.AC3",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport rejects incomplete or malformed consent answers []",
+   "mutation": "M05",
+   "red": "Tests 2 failed | 7 passed: Error: promise resolved \"Map{ \u2026(2) }\" instead of rejecting",
+   "green": "Tests 9 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/consents/consentService.ts"
+  },
+  {
+   "criterion": "B2.AC4",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport refuses a record for a user outside the request even when the answer count matches",
+   "mutation": "M06",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"Map{ \u2026(2) }\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/consents/consentService.ts"
+  },
+  {
+   "criterion": "B2.AC5",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport refuses a non-boolean opt-in inside an otherwise complete answer",
+   "mutation": "M07",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"Map{ \u2026(2) }\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/consents/consentService.ts"
+  },
+  {
+   "criterion": "B2.AC6",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/consent-transport.test.ts :: J074 generated consent operation through cookie/CSRF transport refuses conflicting answers for one repeated requested ID",
+   "mutation": "M08",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"Map{ \u2026(1) }\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/consents/consentService.ts"
+  },
+  {
+   "criterion": "B3.AC1",
+   "clause": "FR-024 (features/feature-09-communication-moderation.md)",
+   "test": "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J063 already refuses domain grants without a speculative capability request",
+   "mutation": "M09",
+   "red": "Tests 1 failed | 0 passed: AssertionError: expected \"vi.fn()\" to not be called at all, but actually been called 2 times",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/api/comm-safety.ts"
+  },
+  {
+   "criterion": "B4.AC1",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J066 refuses a deferred mean-score producer instead of inventing an empty cohort",
+   "mutation": "M10",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"[]\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/api/hod/analytics.ts"
+  },
+  {
+   "criterion": "B5.AC1",
+   "clause": "FR-009 (BP-BLUEPRINT-0008-001) (features/feature-35-surface-contracts.md); FR-003 (features/feature-54-api-file-issuance.md)",
+   "test": "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J070 refuses generic bucket discovery without sending bucket or path",
+   "mutation": "M11",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"[]\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/api/storage.ts"
+  },
+  {
+   "criterion": "B6.AC1",
+   "clause": "FR-008 (BP-BLUEPRINT-0405-001) (features/feature-54-api-file-issuance.md)",
+   "test": "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J080 refuses the unapproved invoice PDF and never requests data or returns bytes",
+   "mutation": "M12",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"Blob{ \u2026(1) }\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/pdf/pdf-generator/invoice.ts"
+  },
+  {
+   "criterion": "B7.AC1",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-015 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J082 refuses current employment reads, not a false no-transition answer",
+   "mutation": "M13",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"null\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/pages/employment/employmentApi.ts"
+  },
+  {
+   "criterion": "B7.AC2",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-015 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/employment-unavailable.test.tsx :: J082 actual staff transition field unavailable state settles loading to Not available, never a false clear employment history, with axe",
+   "mutation": "M14",
+   "red": "Tests 1 failed | 0 passed: Error: Unable to find an element with the text: Current transition: Not available. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make ",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/pages/employment/employmentApi.ts"
+  },
+  {
+   "criterion": "B7.AC2",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-015 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/employment-unavailable.test.tsx :: J082 actual staff transition field unavailable state settles loading to Not available, never a false clear employment history, with axe",
+   "mutation": "M30",
+   "red": "Tests 1 failed | 0 passed: AssertionError: expected [ { id: 'image-alt', \u2026(6) } ] to deeply equal []",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/pages/employment/components/CurrentTransitionField.tsx"
+  },
+  {
+   "criterion": "B7.AC3",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-015 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+   "test": "apps/portal/src/tests/bindings-2/employment-unavailable.test.tsx :: J082 actual staff transition field unavailable state keeps the unavailable status readable and non-editable in the keyboard order",
+   "mutation": "M15",
+   "red": "Tests 1 failed | 0 passed: Error: expect(element).toHaveFocus()",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/pages/employment/components/CurrentTransitionField.tsx"
+  },
+  {
+   "criterion": "B8.AC1",
+   "clause": "FR-003 (BP-GLOBAL-AC-004) (features/feature-19-finance-collection.md); FR-013 (BP-GLOBAL-AC-005) (features/feature-19-finance-collection.md)",
+   "test": "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J076 airtel_money leaves status unknown with no guessed lookup or failed payment",
+   "mutation": "M16",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"{ status: 'failed', \u2026(1) }\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/payments/PaymentProvider/airtel-money-provider.ts"
+  },
+  {
+   "criterion": "B8.AC2",
+   "clause": "FR-003 (BP-GLOBAL-AC-004) (features/feature-19-finance-collection.md); FR-013 (BP-GLOBAL-AC-005) (features/feature-19-finance-collection.md)",
+   "test": "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J076 mpesa leaves status unknown with no guessed lookup or failed payment",
+   "mutation": "M17",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"{ status: 'failed', \u2026(1) }\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/payments/PaymentProvider/mpesa-provider.ts"
+  },
+  {
+   "criterion": "B8.AC3",
+   "clause": "FR-003 (BP-GLOBAL-AC-004) (features/feature-19-finance-collection.md); FR-013 (BP-GLOBAL-AC-005) (features/feature-19-finance-collection.md)",
+   "test": "apps/portal/src/tests/bindings-2/unavailable-bindings.test.ts :: bindings-2 truthful unavailable contracts J076 mtn_momo leaves status unknown with no guessed lookup or failed payment",
+   "mutation": "M18",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"{ status: 'failed', \u2026(1) }\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/payments/PaymentProvider/mtn-momo-provider.ts"
+  },
+  {
+   "criterion": "B8.AC4",
+   "clause": "FR-003 (BP-GLOBAL-AC-004) (features/feature-19-finance-collection.md); FR-013 (BP-GLOBAL-AC-005) (features/feature-19-finance-collection.md)",
+   "test": "apps/portal/src/tests/lib/payments/PaymentProvider-coverage.test.ts :: Payment Providers - Additional Coverage PaymentManager - additional branches getStatus propagates the registered provider refusal rather than claiming success",
+   "mutation": "M19",
+   "red": "Tests 1 failed | 0 passed: Error: promise resolved \"{ status: 'failed', \u2026(1) }\" instead of rejecting",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/lib/payments/PaymentProvider/payment-manager.ts"
+  },
+  {
+   "criterion": "B9.AC1",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-003 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); FR-008 (BP-BLUEPRINT-0006-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/hod-unavailable.test.tsx :: actual routed HOD mean-score unavailable screen has an axe-clean explicit refusal without fabricated metrics or resource inputs",
+   "mutation": "M20",
+   "red": "Tests 1 failed | 0 passed: Error: expect(element).toHaveTextContent()",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/pages/hod/MeanScoresDashboard.tsx"
+  },
+  {
+   "criterion": "B9.AC2",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-003 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); FR-008 (BP-BLUEPRINT-0006-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/hod-unavailable.test.tsx :: actual routed HOD mean-score unavailable screen allows keyboard escape to the existing department dashboard without recompute",
+   "mutation": "M21",
+   "red": "Tests 1 failed | 0 passed: Error: Unable to find role=\"heading\" and name \"Department dashboard\"",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/pages/hod/MeanScoresDashboard.tsx"
+  },
+  {
+   "criterion": "B9.AC3",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-003 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); FR-008 (BP-BLUEPRINT-0006-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/hod-unavailable.test.tsx :: actual routed HOD mean-score unavailable screen allows keyboard escape to the existing department dashboard without recompute",
+   "mutation": "M22",
+   "red": "Tests 1 failed | 0 passed: Error: expect(element).toHaveFocus()",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/pages/hod/MeanScoresDashboard.tsx"
+  },
+  {
+   "criterion": "B9.AC4",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-003 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); FR-008 (BP-BLUEPRINT-0006-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/hod-unavailable.test.tsx :: actual routed HOD mean-score unavailable screen has an axe-clean explicit refusal without fabricated metrics or resource inputs",
+   "mutation": "M23",
+   "red": "Tests 1 failed | 0 passed: Error: expect(element).not.toBeInTheDocument()",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/pages/hod/MeanScoresDashboard.tsx"
+  },
+  {
+   "criterion": "B9.AC5",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-003 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); FR-008 (BP-BLUEPRINT-0006-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/hod-unavailable.test.tsx :: actual routed HOD mean-score unavailable screen has an axe-clean explicit refusal without fabricated metrics or resource inputs",
+   "mutation": "M28",
+   "red": "Tests 1 failed | 0 passed: AssertionError: expected [ { id: 'image-alt', \u2026(6) } ] to deeply equal []",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/pages/hod/MeanScoresDashboard.tsx"
+  },
+  {
+   "criterion": "B10.AC1",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-015 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); FR-008 (BP-BLUEPRINT-0006-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: actual DepartmentAnalytics unavailable screen shows an immediate axe-clean unavailable state without zeroes, severity or requests",
+   "mutation": "M24",
+   "red": "Tests 1 failed | 0 passed: Error: expect(element).not.toBeInTheDocument()",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"
+  },
+  {
+   "criterion": "B10.AC2",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-015 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); FR-008 (BP-BLUEPRINT-0006-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: actual DepartmentAnalytics unavailable screen shows an immediate axe-clean unavailable state without zeroes, severity or requests",
+   "mutation": "M25",
+   "red": "Tests 1 failed | 0 passed: Error: expect(element).toHaveTextContent()",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"
+  },
+  {
+   "criterion": "B10.AC3",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-015 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); FR-008 (BP-BLUEPRINT-0006-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: actual DepartmentAnalytics unavailable screen ignores stale cached department and scores instead of exposing another school or term",
+   "mutation": "M26",
+   "red": "Tests 1 failed | 0 passed: Error: expect(element).not.toBeInTheDocument()",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"
+  },
+  {
+   "criterion": "B10.AC4",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-015 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); FR-008 (BP-BLUEPRINT-0006-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: actual DepartmentAnalytics unavailable screen lets the keyboard reach and activate the existing dashboard link without a dead retry",
+   "mutation": "M27",
+   "red": "Tests 1 failed | 0 passed: Error: expect(element).toHaveAttribute(\"href\", \"/hod/dashboard\") // element.getAttribute(\"href\") === \"/hod/dashboard\"",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"
+  },
+  {
+   "criterion": "B10.AC5",
+   "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); INV-TRUTH-015 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); FR-008 (BP-BLUEPRINT-0006-001) (features/feature-35-surface-contracts.md)",
+   "test": "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: actual DepartmentAnalytics unavailable screen shows an immediate axe-clean unavailable state without zeroes, severity or requests",
+   "mutation": "M29",
+   "red": "Tests 1 failed | 0 passed: AssertionError: expected [ { id: 'image-alt', \u2026(6) } ] to deeply equal []",
+   "green": "Tests 1 passed, 0 failed (exit 0)",
+   "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"
+  }
+ ],
+ "clauses_written": [],
+ "owner_or_counsel_only": [
+  "Invoice and transcript disclosure, preview and artifact custody (A5; J080, J078)",
+  "Current employment transition read: reader and field contract (A5; J082)",
+  "Competency rule and accommodation reads (A5; J057, J059)"
+ ],
+ "refusal_kinds": {
+  "not_authorised": "consent 403 stays an error (B2.AC2)",
+  "no_approver_named": "none built by this branch",
+  "not_configured": "none built by this branch",
+  "release_runtime": "none built by this branch; no catalogue change",
+  "unavailable": "B4-B10, each with a mutation proof"
+ },
+ "isolation": {
+  "stores_built": "none: no backend, migration or store change on this branch, so no write path exists to test",
+  "client_query_families": "consent batch check: sends no tenant or school (B1.AC2) and refuses a record for a user outside the request (B2.AC4). Department screen: does not show a cached other-department result (B10.AC3). Capabilities: empty for any school (B3.AC1).",
+  "not_proven_here": "Server-side school scoping of batch-check is existing code (backend/src/consents/consent-batch-scope.helper.ts:49-56), not built or rerun here."
+ },
+ "tests_added": [
+  "consent-transport.test.ts :: refuses a record for a user outside the request even when the answer count matches",
+  "consent-transport.test.ts :: refuses a non-boolean opt-in inside an otherwise complete answer",
+  "consent-transport.test.ts :: refuses conflicting answers for one repeated requested ID"
+ ],
+ "defects_found": [
+  {
+   "id": "D1",
+   "severity": "medium",
+   "where": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx (6127db2aeb)",
+   "what": "The screen says assessment coverage is not available, but GET /hod/department/:id/analytics/coverage exists (backend/src/hod/hod-analytics.controller.ts:66-79, hod-analytics.service.ts:89-159) and the client fetchDepartmentAssessmentCoverage still calls it. Round 4 removed the working coverage charts, courses count and department name together with the fabricated mean. Only the mean-score producer is absent.",
+   "status": "not repaired: found by reading, outside this round (no rebuild; component not in this lane). The tests mapped to B10 assert that no coverage read happens and must change with the repair.",
+   "exact_change": "Restore the department read, coverage and courses sections with loading, empty, error and refusal states; keep Not available for mean score only; replace the no-coverage-read assertions."
+  },
+  {
+   "id": "D2",
+   "severity": "low",
+   "where": "apps/portal/src/lib/payments/PaymentProvider/payment-manager.ts:43-51",
+   "what": "Pre-existing sibling: an unregistered provider answers status failed, not unknown. No product caller of PaymentManager was found outside the library.",
+   "status": "not repaired: outside lane"
+  },
+  {
+   "id": "D3",
+   "severity": "low",
+   "where": "apps/portal/src/tests/bindings-2/consent-transport.test.ts",
+   "what": "The requested-user, boolean and conflict checks could each be removed with no earlier in-lane case built to isolate them (the size check also refused those fixtures).",
+   "status": "repaired in d6be78a358"
+  }
+ ],
+ "jobs": [
+  {
+   "id": "J057",
+   "outcome": "not available",
+   "tests": [],
+   "owner": "other portal-bindings builder"
+  },
+  {
+   "id": "J059",
+   "outcome": "not available",
+   "tests": [],
+   "owner": "other portal-bindings builder"
+  },
+  {
+   "id": "J061",
+   "outcome": "not available",
+   "tests": [],
+   "owner": "other portal-bindings builder"
+  },
+  {
+   "id": "J063",
+   "outcome": "audit wrong",
+   "tests": [
+    "unavailable-bindings.test.ts: J063"
+   ],
+   "owner": "this lane"
+  },
+  {
+   "id": "J066",
+   "outcome": "not available",
+   "tests": [
+    "unavailable-bindings.test.ts: J066",
+    "src/tests/lib/api/hod.test.ts (17 cases)",
+    "src/tests/pages/hod/MeanScoresDashboard.test.tsx (5 replacement cases)",
+    "src/tests/bindings-2/hod-unavailable.test.tsx (2 real-screen axe/keyboard cases)"
+   ],
+   "owner": "this lane"
+  },
+  {
+   "id": "J068",
+   "outcome": "not available",
+   "tests": [],
+   "owner": "other portal-bindings builder"
+  },
+  {
+   "id": "J070",
+   "outcome": "not available",
+   "tests": [
+    "unavailable-bindings.test.ts: J070",
+    "src/tests/lib/api/storage.test.ts (5 cases)"
+   ],
+   "owner": "this lane"
+  },
+  {
+   "id": "J072",
+   "outcome": "not available",
+   "tests": [],
+   "owner": "other portal-bindings builder"
+  },
+  {
+   "id": "J074",
+   "outcome": "fixed call",
+   "tests": [
+    "consent-transport.test.ts (14 tests)",
+    "src/tests/lib/consents/consentService.test.ts (17 cases through real shared cookie/CSRF transport adapter)"
+   ],
+   "owner": "this lane"
+  },
+  {
+   "id": "J076",
+   "outcome": "not available",
+   "tests": [
+    "unavailable-bindings.test.ts: three J076 provider cases",
+    "src/tests/lib/payments/PaymentProvider.test.ts (9 cases)",
+    "src/tests/lib/payments/PaymentProvider-coverage.test.ts (43 cases, including manager refusal propagation)"
+   ],
+   "owner": "this lane"
+  },
+  {
+   "id": "J078",
+   "outcome": "not available",
+   "tests": [],
+   "owner": "other portal-bindings builder"
+  },
+  {
+   "id": "J080",
+   "outcome": "not available",
+   "tests": [
+    "unavailable-bindings.test.ts: J080",
+    "src/tests/lib/pdf/pdf-generator.test.ts (29 cases; three invoice scenarios replaced with refusal/no-read/no-render assertions)"
+   ],
+   "owner": "this lane"
+  },
+  {
+   "id": "J082",
+   "outcome": "not available",
+   "tests": [
+    "unavailable-bindings.test.ts: J082",
+    "employment-unavailable.test.tsx: actual field loading to Not available, axe and keyboard"
+   ],
+   "owner": "this lane"
+  }
+ ],
+ "backend_operations_needed": [
+  {
+   "jobs": [
+    "J057",
+    "J059"
+   ],
+   "operation": "Minimal rule/accommodation reads only after approved reader/field contracts",
+   "requirement_rows": [],
+   "constraints": "A5; features/feature-91-tvet-competency.md; no new backend implementation authorized here"
+  },
+  {
+   "jobs": [
+    "J063"
+   ],
+   "operation": "School-scoped domain communication capability projection, not allowed-recipient inference",
+   "requirement_rows": [],
+   "constraints": "features/feature-09-communication-moderation.md FR-024; exact grant semantics require review"
+  },
+  {
+   "jobs": [
+    "J066"
+   ],
+   "operation": "Approved department mean-score producer/cohort projection if later commissioned",
+   "requirement_rows": [],
+   "constraints": "Decision-page Q1 deferral; no zero/empty substitute"
+  },
+  {
+   "jobs": [
+    "J082"
+   ],
+   "operation": "Minimum employment-current read with effective/restored semantics and explicit case relationship",
+   "requirement_rows": [],
+   "constraints": "A5; features/feature-16-employment-protected-decisions.md FR-020"
+  },
+  {
+   "jobs": [
+    "J080",
+    "J078"
+   ],
+   "operation": "Owner-approved artifact retrieval/disclosure contract, not generic reports/*-data endpoints",
+   "requirement_rows": [],
+   "constraints": "A5; decision-page Q5; invoice and transcript scope must be decided separately"
+  }
+ ],
+ "routes_needed": [],
+ "enabled_screens_needed": [],
+ "follow_ups": [
+  {
+   "path": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx",
+   "need": "Repair D1"
+  },
+  {
+   "path": "apps/portal/src/hooks/usePDFGeneration.ts",
+   "need": "Still shows generic Generation Failed for the invoice refusal; belongs to the PDF owner (excluded)"
+  },
+  {
+   "path": "apps/portal/src/lib/payments/PaymentProvider/payment-manager.ts",
+   "need": "D2"
+  },
+  {
+   "path": "other portal-bindings builder files",
+   "need": "J057, J059, J061, J068, J072, J078 remain as recorded in the round-2 report"
+  }
+ ],
+ "standing_answers": {
+  "applied": [
+   "A5",
+   "A6"
+  ],
+  "note": "No policy, approver, persistence or catalogue change in this round."
+ },
+ "verification": {
+  "bindings_2": "pnpm exec vitest run src/tests/bindings-2 --no-coverage --maxWorkers=1 -> Tests  32 passed (32) (run before commit d6be78a358, same content)",
+  "single_files": {
+   "hod.test.ts": "17 passed",
+   "storage.test.ts": "5 passed",
+   "consentService.test.ts": "17 passed",
+   "PaymentProvider.test.ts": "9 passed",
+   "PaymentProvider-coverage.test.ts": "43 passed",
+   "pdf-generator.test.ts": "29 passed",
+   "MeanScoresDashboard.test.tsx": "5 passed",
+   "DepartmentAnalytics.test.tsx": "2 passed",
+   "comm-safety-capabilities.test.ts": "1 passed"
+  },
+  "lint": "pnpm exec eslint consent-transport.test.ts --max-warnings=0 -> ESLINT PASS",
+  "not_run": "No typecheck, build, whole suite, Playwright or Docker. No backend file changed."
+ },
+ "LESSONS": [
+  {
+   "anomaly": "Three consent refusal checks had no test that isolates them",
+   "instance_fix": "three discriminating cases (d6be78a358)",
+   "tool_cause": "invalid-answer fixtures were also short, so the size check masked the others",
+   "class_check": "each invalid fixture is complete in every respect but the one checked; mutate each check",
+   "proof": "M06, M07, M08 red with the check removed, green restored"
+  },
+  {
+   "anomaly": "Unavailable screen also retired a working coverage read and tests locked it in",
+   "instance_fix": "none; reported as D1",
+   "tool_cause": "brief row named the mean-score call only; nothing compares an unavailable claim with the catalogued operations of the same screen",
+   "class_check": "proposed, not built: before a screen says unavailable, grep each removed client call against backend/openapi.json",
+   "proof": "not proven: proposal only"
+  }
+ ]
+}

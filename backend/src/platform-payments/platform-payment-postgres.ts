@@ -28,6 +28,15 @@ export interface PlatformPaymentPool extends PlatformPaymentSql {
 /** 23505 on this index: a settled event id belongs to another scope's payment. */
 const SETTLEMENT_INDEX = 'platform_payment_one_settlement_per_event';
 
+/** A guard trigger's own refusal reaches the caller as a stable code. */
+const GUARD_REFUSALS = ['PLATFORM_PAYMENT_ALREADY_PROMPTED'];
+
+function guardRefusal(error: unknown): string | undefined {
+  return error instanceof Error
+    ? GUARD_REFUSALS.find((code) => error.message === code)
+    : undefined;
+}
+
 function reusedSettlement(error: unknown): boolean {
   return (
     !!error &&
@@ -122,6 +131,8 @@ export class PostgresPlatformPaymentJournal implements PlatformPaymentJournalPor
       return result.value;
     } catch (error) {
       if (!committed) await connection.query('ROLLBACK');
+      const code = guardRefusal(error);
+      if (code) refuse(code);
       throw error;
     } finally {
       connection.release();

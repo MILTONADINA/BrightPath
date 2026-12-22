@@ -15,6 +15,8 @@ const SECTIONS = [
   'one event id settles one payment only',
   'the database refuses paid over a review reason',
   'the database refuses paid on an unconfirmed callback reference',
+  'a reservation prompted elsewhere is not quoted or loaded',
+  'a dispatched or paid reservation gets no second prompt or intent',
 ];
 
 /** Host-only repository contract: trigger behaviour on the replayed chain. */

@@ -19,11 +19,13 @@ class SqlSimulator implements PlatformPaymentPool {
   events: PlatformPaymentJournalEntry[] = [];
   omitWrite = false;
   failWrite = false;
+  failWith?: Error;
   located: Record<string, unknown>[] = [];
   release = jest.fn();
   query(sql: string, values?: unknown[]) {
     this.calls.push({ sql, values });
     if (sql.startsWith('INSERT INTO public.platform_payment_journal')) {
+      if (this.failWith) return Promise.reject(this.failWith);
       if (this.failWrite) return Promise.reject(new Error('write refused'));
       if (this.omitWrite) return Promise.resolve({ rows: [] });
       this.events.push(JSON.parse(String(values?.[6])));
@@ -253,7 +255,45 @@ describe('immutable PostgreSQL quote projection', () => {
     country: expected.country,
     currency: expected.currency,
     amount_minor: expected.amountMinor,
+    prompted_elsewhere: false,
   };
+  it('refuses a reservation prompted elsewhere, or a row that cannot say', async () => {
+    const sql = new SqlSimulator(),
+      quotes = new PostgresPlatformPaymentQuotes(sql);
+    for (const prompted_elsewhere of [true, undefined]) {
+      sql.located = [{ ...row, prompted_elsewhere }];
+      await expect(quotes.load(expected)).rejects.toThrow(
+        'PLATFORM_PAYMENT_ALREADY_PROMPTED',
+      );
+    }
+    expect(sql.calls[0].sql).toContain('AS prompted_elsewhere');
+    expect(sql.calls[0].sql).toContain(
+      'j.tenant_id=q.tenant_id AND j.school_id=q.school_id AND j.payment_id=q.payment_id',
+    );
+  });
+  it('returns a guard refusal as its stable code', async () => {
+    const sql = new SqlSimulator();
+    sql.failWith = new Error('PLATFORM_PAYMENT_ALREADY_PROMPTED');
+    await expect(
+      new PostgresPlatformPaymentJournal(sql).transact(expected, () => ({
+        entries: [
+          {
+            kind: 'reserved',
+            actor: 'server',
+            at: runtime.now().toISOString(),
+            record: {
+              expected,
+              provider: 'stripe',
+              merchant: stripeCustody.merchant,
+              binding: null,
+              status: 'pending',
+            },
+          },
+        ],
+        value: 1,
+      })),
+    ).rejects.toMatchObject({ code: 'PLATFORM_PAYMENT_ALREADY_PROMPTED' });
+  });
   it('publishes once and reads back exact values, with all three scope predicates', async () => {
     const sql = new SqlSimulator();
     sql.located = [row];

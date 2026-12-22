@@ -43,7 +43,17 @@ export class PostgresPlatformPaymentQuotes implements PlatformPaymentQuotePort {
 
   async load(scope: PlatformPaymentScope): Promise<PlatformPaymentExpected> {
     const result = await this.sql.query(
-      `SELECT q.* FROM public.platform_payment_quotes q
+      // A reference is the platform's own when nothing was prompted yet, when it
+      // is the dispatch marker, or when this payment's journal bound it.
+      `SELECT q.*, NOT COALESCE(
+         p.payment_reference IS NULL
+         OR p.payment_reference ~ '^(stripe-|mpesa-)?reservation:'
+         OR p.payment_reference = 'platform-dispatched:' || q.payment_id::text
+         OR EXISTS (SELECT 1 FROM public.platform_payment_journal j
+           WHERE j.tenant_id=q.tenant_id AND j.school_id=q.school_id AND j.payment_id=q.payment_id
+             AND j.entry->>'kind'='bound' AND j.entry->'binding'->>'providerRef'=p.payment_reference),
+         false) AS prompted_elsewhere
+       FROM public.platform_payment_quotes q
        JOIN public.schools s ON s.id=q.school_id AND s.tenant_id=q.tenant_id
        JOIN public.subscription_payments p ON p.id=q.payment_id AND p.tenant_id=q.tenant_id AND p.invoice_id=q.invoice_id
        JOIN public.subscription_invoices i ON i.id=q.invoice_id AND i.tenant_id=q.tenant_id
@@ -54,6 +64,8 @@ export class PostgresPlatformPaymentQuotes implements PlatformPaymentQuotePort {
     );
     if (result.rows.length !== 1) return refuse('PLATFORM_PAYMENT_NOT_FOUND');
     const row = result.rows[0];
+    if (row.prompted_elsewhere !== false)
+      return refuse('PLATFORM_PAYMENT_ALREADY_PROMPTED');
     if (row.currency !== 'USD' && row.currency !== 'KES')
       return refuse('PLATFORM_PAYMENT_INVALID_QUOTE');
     const expected: PlatformPaymentExpected = {

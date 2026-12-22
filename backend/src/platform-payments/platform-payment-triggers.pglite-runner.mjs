@@ -13,6 +13,9 @@ const require = createRequire(import.meta.url);
 const { PostgresPlatformPaymentJournal } = require('./platform-payment-postgres.ts');
 const { PostgresPlatformPaymentQuotes } = require('./platform-payment-quotes.ts');
 const { PlatformPaymentJournalLedger } = require('./platform-payment-ledger.ts');
+const {
+  reserveSubscriptionCollectionInTransaction,
+} = require('../finance/subscription-collection-reservation.helper.ts');
 
 const { db, files, failures } = await replayChain(
   fileURLToPath(new URL('../../../supabase/migrations', import.meta.url)),
@@ -137,6 +140,49 @@ const observed = (observation) => ({
 });
 const paid = (eventId) => ({ status: 'paid', eventId, fingerprint: eventId });
 
+/** Runs the platform writers under the shipped service-role grants. */
+await db.exec('GRANT USAGE ON SCHEMA public TO service_role');
+const asService = async (body) => {
+  await db.exec('SET ROLE service_role');
+  try {
+    return await body();
+  } finally {
+    await db.exec('RESET ROLE');
+  }
+};
+/** The dispatch entry the sandbox initiation journals just before it sends. */
+const dispatch = (scope) =>
+  journal.transact(scope, () => ({
+    entries: [
+      { kind: 'dispatched', actor: 'server', at: runtime.now().toISOString() },
+    ],
+    value: undefined,
+  }));
+/** The existing school-finance reservation helper, on the same database. */
+const financeReserve = (scope, provider) =>
+  db.transaction((tx) =>
+    reserveSubscriptionCollectionInTransaction(
+      {
+        $queryRaw: async (query) =>
+          (await tx.query(query.text, query.values)).rows,
+      },
+      { tenant_id: scope.tenantId, invoice_id: scope.invoiceId },
+      provider,
+    ),
+  );
+const handoff = (scope, reference) =>
+  db.query(
+    `UPDATE public.subscription_payments SET payment_reference=$3 WHERE tenant_id=$1 AND id=$2`,
+    [scope.tenantId, scope.paymentId, reference],
+  );
+const referenceOf = async (scope) =>
+  (
+    await db.query(
+      `SELECT payment_reference FROM public.subscription_payments WHERE tenant_id=$1 AND id=$2`,
+      [scope.tenantId, scope.paymentId],
+    )
+  ).rows[0].payment_reference;
+
 const report = { migrations: files.length, failures, sections: {} };
 const section = async (name, body) => {
   try {
@@ -255,6 +301,76 @@ try {
       );
       await ledger.bind(k, ref);
       await insert(k, observed(paid('query:k')), 'mpesa', '174379');
+    },
+  );
+  await section(
+    'a reservation prompted elsewhere is not quoted or loaded',
+    async () => {
+      const owner = await tenant();
+      const prompted = await reservation(
+        owner.tenantId,
+        owner.schoolId,
+        'GH',
+        () => 'pi_finance_path',
+      );
+      await assert.rejects(
+        quotes.publish(prompted),
+        /PLATFORM_PAYMENT_ALREADY_PROMPTED/,
+      );
+      // Quoted while unprompted, then handed to a provider by the finance path.
+      const later = await seed();
+      await ledger.reserve(later, 'stripe', 'acct_test1');
+      await handoff(later, 'pi_handed_off_later');
+      await assert.rejects(
+        quotes.load(later),
+        /PLATFORM_PAYMENT_ALREADY_PROMPTED/,
+      );
+      await assert.rejects(
+        ledger.claim(later),
+        /PLATFORM_PAYMENT_ALREADY_PROMPTED/,
+      );
+      assert.deepEqual(
+        (await rows(later)).map((e) => e.kind),
+        ['reserved'],
+      );
+    },
+  );
+  await section(
+    'a dispatched or paid reservation gets no second prompt or intent',
+    async () => {
+      for (const country of ['GH', 'KE']) {
+        const provider = country === 'KE' ? 'mpesa' : 'stripe';
+        const merchant = country === 'KE' ? '174379' : 'acct_test1';
+        const scope = await seed(country);
+        const again = () => financeReserve(scope, provider);
+        await asService(async () => {
+          await ledger.reserve(scope, provider, merchant);
+          await ledger.claim(scope);
+          await dispatch(scope);
+        });
+        const sent = await again();
+        assert.ok(
+          ['recover', 'in_progress'].includes(sent.outcome),
+          `after dispatch the finance path answered ${sent.outcome}`,
+        );
+        // A lost reply is still recoverable: the marker is the platform's own.
+        assert.equal((await quotes.load(scope)).paymentId, scope.paymentId);
+        const ref = `ref-${scope.paymentId}`;
+        await asService(async () => {
+          await ledger.bind(scope, {
+            providerRef: ref,
+            merchantRequestId: '',
+          });
+          await ledger.append(scope, paid(`evt-${scope.paymentId}`));
+        });
+        const settled = await again();
+        assert.ok(
+          ['recover', 'in_progress'].includes(settled.outcome),
+          `after paid the finance path answered ${settled.outcome}`,
+        );
+        assert.equal(await referenceOf(scope), ref);
+        assert.equal((await quotes.load(scope)).paymentId, scope.paymentId);
+      }
     },
   );
 } finally {

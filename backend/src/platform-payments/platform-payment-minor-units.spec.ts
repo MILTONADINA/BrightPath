@@ -154,9 +154,9 @@ describe('card path: USD cents on the Stripe wire', () => {
     },
   );
   it.each(notExact)('holds %s as the intent amount', async (_, value) => {
-    await expect(
-      reconcile('10000', { amount: value }),
-    ).resolves.toMatchObject(held);
+    await expect(reconcile('10000', { amount: value })).resolves.toMatchObject(
+      held,
+    );
   });
   it.each(notExact)('holds %s as the received amount', async (_, value) => {
     await expect(

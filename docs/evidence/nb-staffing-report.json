@@ -1,0 +1,133 @@
+{
+  "verdict": "DONE inside the lanes; unreachable until the modules are registered and the routes catalogued; four message readers outside the lanes do not see governed assignments",
+  "out_of_lane": [
+    "backend/src/app module: register DepartmentMembershipModule, SubjectAssignmentModule, MilestoneDefinitionModule",
+    "backend/operation-catalogue.json: regenerate (STALE by exactly the 9 new routes)",
+    "release catalogue: 9 entries",
+    "messages/conversation-recipient-directory.helper.ts:180,280,386 and record-boundaries/messages/message-class-audience.helper.ts:88 read staff_subject_assignments only, not governed records",
+    "supabase/migrations/20260817021000_w008_hod_authority_and_scoping.sql:23 (SQL function) reads the legacy tables only"
+  ],
+  "items": {
+    "J096": "FULLY CODED (not NO-WORK: no production writer exists)",
+    "J107": "FULLY CODED in the lanes (not NO-WORK); the message audience readers outside the lanes are listed in out_of_lane",
+    "J087": "FULLY CODED (not NO-WORK); no retention, deletion or purge built"
+  },
+  "scope": "All three are school data: tenant_id and school-leaf organization_id, both required.",
+  "standing_answers_applied": ["A2", "A3", "A4", "A5", "A6"],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "SR-AC1, features/feature-62-institution-model.md",
+      "test": "none (documentary): docs/evidence/nb-staffing-trace.md",
+      "red": "no trace file existed; an evidence criterion has no executable test",
+      "green": "trace.js: 159 lines written from git grep at base 6224309197",
+      "code": "docs/evidence/nb-staffing-trace.md"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "SR-001, SR-002, SR-003",
+      "test": "departments/school-records/department-membership.scenario.spec-helper.ts :: SR-AC2 refuses the drafter, the member and an unnamed person as publisher (also subject-assignment and milestone scenarios)",
+      "red": "Cannot find module './department-membership.service' (before code); mutant SELF_PUBLISH removed: 2 failed, 'Received promise resolved instead of rejected'; mutant APPROVER_NOT_NAMED removed: same",
+      "green": "Tests: 1794 passed (departments, hod, institution); Tests: 31 passed, 31 total (migrated database)",
+      "code": "backend/src/departments/school-records/school-record.lifecycle.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "SR-004, SR-005",
+      "test": "department-membership.scenario :: SR-AC3 behaves as before while nothing is in force, drafts included; SR-AC2 SR-AC3 publishes a version every reader then uses, ignoring newer drafts and future versions",
+      "red": "publication filter removed: 3 failed, 'Expected - Array []'; effective_from filter removed: 2 failed on the future-version test",
+      "green": "Tests: 1794 passed; Tests: 31 passed, 31 total",
+      "code": "backend/src/departments/school-records/school-record-in-force.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "SR-007",
+      "test": "SR-AC4 another school or tenant reads and writes nothing; SR-AC4 every query carries its tenant and school predicates (census with counts, one per family)",
+      "red": "school predicate removed from the staff check: 2 failed, 'resolved instead of rejected'; mutation run: 63 killed, 2 survived (lifecycle.ts:199 is insert data, not a filter; hod-staff-courses.helper.ts:59 is pinned by the existing hod-department-staff.service.spec.ts, outside the runner's selection)",
+      "green": "Tests: 1794 passed",
+      "code": "backend/src/departments/school-records"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "SR-007",
+      "test": "*.routes.spec.ts :: SR-AC5 refuses malformed input; is refused in a release runtime on every route; answers only the declared fields; scenario :: SR-AC5 applies a replayed draft and publication once; pages at most 100",
+      "red": "intent digest check removed: 2 failed 'resolved instead of rejected'; @Max(100) removed: 'Received promise resolved instead of rejected ... limit: 101'",
+      "green": "Tests: 1794 passed",
+      "code": "backend/src/departments/school-records/school-record.dto.ts; the three controllers"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "SR-001",
+      "test": "department-membership.repo-contract.test.ts :: SR-AC6 the migration replays...; SR-AC2 the database refuses UPDATE, DELETE and TRUNCATE",
+      "red": "ENABLE ROW LEVEL SECURITY removed: 1 failed on SR-AC6; append-only trigger dropped: Expected substring \"SCHOOL_RECORD.APPEND_ONLY\" Received string: \"\"",
+      "green": "Tests: 31 passed, 31 total; preflight g3_4 319 pass 0 fail; whole_chain_prisma_parity 3 pass",
+      "code": "supabase/migrations/20261223001500_nb_staffing_school_records.sql"
+    },
+    {
+      "criterion": "AC7 (coordinator finding 2: letter case)",
+      "clause": "SR-008",
+      "test": "milestone-definition scenario :: SR-AC7 the upper-case form of a governed id is refused like the lower-case form; department-membership scenario :: SR-AC7 upper-case ids name the same series, and still block the delete",
+      "red": "migrated database, before the fix: upper-case id 'Received promise resolved instead of rejected' (progress row written for a school A learner against a school B definition); record_key Received 'ABCDEF00-...'",
+      "green": "Tests: 31 passed, 31 total; Tests: 1794 passed",
+      "code": "school-record.types.ts canonicalIds; milestone-definition.readers.ts; CHECK school_record_versions_key_case_check"
+    },
+    {
+      "criterion": "AC8 (coordinator finding 1: claiming an existing row)",
+      "clause": "SR-008",
+      "test": "milestone-definition scenario :: SR-AC8 an intent id equal to an existing row id cannot take that row; SR-AC8 the server derives a new key and the first publication never adopts a row",
+      "red": "before the fix (unit and migrated database): 'resolved instead of rejected', record_key equal to the existing row id; 'Expected: not <intent id>'",
+      "green": "Tests: 31 passed, 31 total; Tests: 1794 passed",
+      "code": "milestone-definition.service.ts (newDefinitionKey, existingRow, onFirstPublication)"
+    }
+  ],
+  "commits": ["86dcc182e0", "dcaa3f7227", "7921786897", "958efd6efd", "this report"],
+  "migrations": ["supabase/migrations/20261223001500_nb_staffing_school_records.sql"],
+  "ports": [
+    {"port": "SCHOOL_RECORD_APPROVERS.isNamedApprover(schoolId, family, personId)", "default": "DenyAllSchoolRecordApprovers", "bind": "bld-approver-grants-1222; families staff_department, staff_subject_assignment, developmental_milestone"},
+    {"port": "DEPARTMENT_CAPABILITY_GRANTS (department.manage) via DepartmentCapabilityDrafters", "default": "unbound, refuses", "bind": "the Feature 30 grant source"},
+    {"port": "SUBJECT_ASSIGNMENT_DRAFTERS", "default": "DenyAllSchoolRecordDrafters", "bind": "whoever defines the capability"},
+    {"port": "MILESTONE_DEFINITION_DRAFTERS", "default": "DenyAllSchoolRecordDrafters", "bind": "whoever defines the capability"}
+  ],
+  "picks_for_the_owner": [
+    "Audit J096/J107 question: the producer is now the versioned draft and named-approver publish lifecycle.",
+    "Reconciliation: what happens to existing staff_departments and staff_subject_assignments rows and their history? No production writer was found, so rows can only come from restores, demo or hand loads. They are read as before, and a new version for the same key is refused (EXISTING_ROW_UNRECONCILED).",
+    "Reconciliation: two older identities also exist and were left alone. /staff/assignments writes subject_assignments (staff/staff-assignments.service.ts:72), not staff_subject_assignments; HOD readers take department of record from staff.department. Ending a governed membership does not clear staff.department, so delegate eligibility through that column stays.",
+    "Grade marking authority has no non-test read of either table, so publishing an assignment changes no marking right today.",
+    "Child data (J087): no retention period, deletion or purge is built for milestone definitions or child progress; for the owner and counsel.",
+    "Department drafting uses department.manage; no capability exists for subject assignments or milestone definitions, so their drafting ports refuse.",
+    "A governed definition is visible only to staff whose role rows cover its school; existing definitions stay tenant-wide as before."
+  ],
+  "invariant_clause_proposed": "An id that is compared or stored as text is lower-cased first, and a client never chooses the id of a row another producer may own; a first publication fails on an existing id instead of adopting it.",
+  "catalogue_entries_needed": [
+    "POST /api/v1/staffing/department-memberships/versions",
+    "POST /api/v1/staffing/department-memberships/versions/:versionId/publication",
+    "GET /api/v1/staffing/department-memberships/versions",
+    "POST /api/v1/staffing/subject-assignments/versions",
+    "POST /api/v1/staffing/subject-assignments/versions/:versionId/publication",
+    "GET /api/v1/staffing/subject-assignments/versions",
+    "POST /api/v1/institution/pre-primary/milestone-definitions/versions",
+    "POST /api/v1/institution/pre-primary/milestone-definitions/versions/:versionId/publication",
+    "GET /api/v1/institution/pre-primary/milestone-definitions/versions"
+  ],
+  "module_registration_needed": ["DepartmentMembershipModule", "SubjectAssignmentModule", "MilestoneDefinitionModule"],
+  "error_codes_needed": ["SCHOOL_RECORD.DRAFT_NOT_ALLOWED", "SCHOOL_RECORD.READ_NOT_ALLOWED", "SCHOOL_RECORD.NOT_SCHOOL_STAFF", "SCHOOL_RECORD.APPROVER_NOT_NAMED", "SCHOOL_RECORD.SELF_PUBLISH", "SCHOOL_RECORD.SELF_ASSIGNMENT", "SCHOOL_RECORD.NOT_FOUND", "SCHOOL_RECORD.INTENT_REUSED", "SCHOOL_RECORD.EXISTING_ROW_UNRECONCILED", "SCHOOL_RECORD.ALREADY_PUBLISHED", "SCHOOL_RECORD.STALE_VERSION", "SCHOOL_RECORD.VERSION_CONFLICT"],
+  "pins_to_move": [
+    {"pin": "operation catalogue count", "before": 3326, "after": 3335},
+    {"pin": "G3.4 census.operations.length", "before": 176, "after": "185 when the 9 catalogue entries are added"},
+    {"pin": "response projection", "measured": "ceiling 3151 held (the 9 routes are projected); floor may rise by 9"}
+  ],
+  "checks": {
+    "modules_with_coverage": "1794 passed, 0 failed; all 550 changed statements and their functions covered; departments+hod+institution statements 3439/3477 (98.91%); base figure not measured",
+    "repo_contract_full": "Test Suites: 92 passed, 92 total; Tests: 547 passed, 547 total (before the last test-only and route-decorator edits; the three school record suites rerun after: 31 passed)",
+    "censuses": "release-catalogue and three census specs: 458 of 459 passed; the one red (projection ceiling) was fixed and rerun green",
+    "gates": "tsc --noEmit: exit 0; tenancy 114/114 identities; persistence 554/554; migration RLS lint PASS; migration review PASS; jest mount scope PASS; release-catalogue unmapped_new=0; security inventories current; semgrep 0; unbounded 0",
+    "red_not_mine": "check-role-rank-gates.mjs fails; none of the files it names is in this branch's diff (base run not performed)",
+    "red_left_for_owner_of_file": "generate-operation-catalogue --check: STALE (9 routes)"
+  },
+  "not_done": [
+    "run-r124-finance-postgres-regression.sh: needs Docker, which the brief forbids",
+    "No swagger export or client generation: the new modules are not registered",
+    "No portal or app screen (outside the lanes)",
+    "In-force readers load every published version of a family for the tenant; no paging on the reader side"
+  ]
+}

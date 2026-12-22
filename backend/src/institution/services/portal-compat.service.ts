@@ -12,6 +12,7 @@ import {
   PortalMilestoneProgressDto,
   PortalReadingAssessmentDto,
 } from '../dto/portal-compat.dto';
+import { assertMilestoneRecordable } from './milestone-definitions/milestone-definition.readers';
 
 /**
  * Portal-Compat Service
@@ -122,14 +123,13 @@ export class PortalCompatService {
   ) {
     const { tenantId, staffId } = await this.ctx(userId);
     await this.assertStudentInTenant(studentId, tenantId);
-    // Cross-tenant FK guard: milestoneId is attacker-controlled and Prisma
-    // bypasses RLS, so confirm the milestone is the caller's before the write
-    // (else the progress read's include leaks a foreign milestone). 404 on miss.
-    const milestone = await this.prisma.developmental_milestones.findFirst({
-      where: { id: dto.milestoneId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!milestone) throw new NotFoundException('Milestone not found');
+    // Caller's tenant (FK guard) and, when governed, a version in force: 404.
+    await assertMilestoneRecordable(
+      this.prisma,
+      tenantId,
+      dto.milestoneId,
+      studentId,
+    );
     // observed_date is @db.Date — a full `new Date()` instant truncates to the
     // UTC calendar date, off-by-one near tenant-local midnight. Store the
     // tenant-local calendar date instead.

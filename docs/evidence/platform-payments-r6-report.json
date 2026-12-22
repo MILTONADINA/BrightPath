@@ -1,9 +1,10 @@
 {
- "verdict": "DONE",
+ "verdict": "PARTIAL",
  "first_line": "OUT-OF-LANE: docs/security/inventories/{egress,crypto}-inventory.json and scripts/lib/outbound-site-census.mjs: the inventory check is stale and was not regenerated",
  "commits": [
-  "4dc380f02b (code, tests, clause, migrations)",
-  "this report and the evidence note: the following commit"
+  "4dc380f02b code, tests, clause, migrations",
+  "edab4fd647 report and evidence note",
+  "the commit that carries this verdict correction"
  ],
  "built": [
   {
@@ -149,5 +150,7 @@
   "Owner job: RLS policies or review declarations and restore notes for the three platform payment tables, then run the Postgres regression",
   "Decide the operator ceremony that resolves held payments",
   "Check every field under fields_unconfirmed against the provider sandboxes at deployment wiring"
- ]
+ ],
+ "verdict_reason": "AC1 to AC8 are built and proven; two checks are red (security inventories, migration review), the real PostgreSQL regression was not run, and held payments have no resolution path.",
+ "ac4_note": "An unknown code in a callback writes a reconciliation reason that stays. An unknown or pending code in the status query is recorded as an indeterminate observation only, so a later successful query can settle it."
 }

@@ -15,10 +15,10 @@
     "backend/src/alumni/alumni.service.spec.ts",
     "backend/src/institution/services/jss.service.spec.ts",
     "backend/src/alumni/alumni-contributions.controller.spec.ts",
-    "backend/src/boarding/boarding-mess.controller.spec.ts"
+    "backend/src/boarding/boarding-mess.controller.spec.ts",
+    "backend/src/communication/communication.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/communication/communication.controller.spec.ts",
     "backend/src/financial/financial.controller.spec.ts",
     "backend/src/logs/logs.controller.spec.ts",
     "backend/src/parents/parents.controller.spec.ts",
@@ -28,7 +28,7 @@
   ],
   "folded": 17,
   "renamed": 7,
-  "deleted_with_reason": 43,
+  "deleted_with_reason": 44,
   "deleted_without_reason": 15,
   "restored": {
     "count": 15,
@@ -58,7 +58,8 @@
     "89aff6835d",
     "8bb82c4da9",
     "8581b3ba91",
-    "ed6f4280d3"
+    "ed6f4280d3",
+    "2e24311903"
   ],
   "tests": [
     {
@@ -132,6 +133,10 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/boarding/boarding-mess.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-13.json",
       "last_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/communication/communication.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-14.json",
+      "last_line": "Tests:       41 passed, 41 total"
     }
   ],
   "follow_ups": [],
@@ -16815,6 +16820,901 @@
             "line": 61
           },
           "reason": "Construction-only check is superseded by a real bill create with exact stamped tenant, bill fields and school scope arguments."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/communication/communication.controller.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "CommunicationController > should be defined",
+          "occurrence": 0,
+          "line": 105,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id, userId, query, and pagination defaults",
+          "path": "CommunicationController > getMessages > should call service with tenant_id, userId, query, and pagination defaults",
+          "occurrence": 0,
+          "line": 111,
+          "direct": true
+        },
+        {
+          "title": "should use provided pagination values from the merged query DTO",
+          "path": "CommunicationController > getMessages > should use provided pagination values from the merged query DTO",
+          "occurrence": 0,
+          "line": 126,
+          "direct": true
+        },
+        {
+          "title": "should fall back to userId when sub is missing",
+          "path": "CommunicationController > getMessages > should fall back to userId when sub is missing",
+          "occurrence": 0,
+          "line": 136,
+          "direct": true
+        },
+        {
+          "title": "maps the single recipient_id into recipients[] so the message is actually delivered (R36-04)",
+          "path": "CommunicationController > sendMessage > maps the single recipient_id into recipients[] so the message is actually delivered (R36-04)",
+          "occurrence": 0,
+          "line": 150,
+          "direct": true
+        },
+        {
+          "title": "forwards the complete recipient set as one atomic service call",
+          "path": "CommunicationController > sendMessage > forwards the complete recipient set as one atomic service call",
+          "occurrence": 0,
+          "line": 172,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, tenant_id, and userId",
+          "path": "CommunicationController > getMessage > should call service with id, tenant_id, and userId",
+          "occurrence": 0,
+          "line": 186,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, dto, tenant_id, and userId",
+          "path": "CommunicationController > updateMessage > should call service with id, dto, tenant_id, and userId",
+          "occurrence": 0,
+          "line": 199,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, tenant_id, and userId",
+          "path": "CommunicationController > deleteMessage > should call service with id, tenant_id, and userId",
+          "occurrence": 0,
+          "line": 212,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant, userId, roles, merged query DTO, and pagination defaults",
+          "path": "CommunicationController > getAnnouncements > should call service with tenant, userId, roles, merged query DTO, and pagination defaults",
+          "occurrence": 0,
+          "line": 224,
+          "direct": true
+        },
+        {
+          "title": "should read page/limit from the single merged query DTO",
+          "path": "CommunicationController > getAnnouncements > should read page/limit from the single merged query DTO",
+          "occurrence": 0,
+          "line": 243,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and created_by merged into dto",
+          "path": "CommunicationController > createAnnouncement > should call service with tenant_id and created_by merged into dto",
+          "occurrence": 0,
+          "line": 264,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id",
+          "path": "CommunicationController > getAnnouncement > should call service with id and tenant_id",
+          "occurrence": 0,
+          "line": 279,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, dto, and tenant_id",
+          "path": "CommunicationController > updateAnnouncement > should call service with id, dto, and tenant_id",
+          "occurrence": 0,
+          "line": 298,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id",
+          "path": "CommunicationController > deleteAnnouncement > should call service with id and tenant_id",
+          "occurrence": 0,
+          "line": 311,
+          "direct": true
+        },
+        {
+          "title": "should call service with userId and tenant_id",
+          "path": "CommunicationController > getNotifications > should call service with userId and tenant_id",
+          "occurrence": 0,
+          "line": 323,
+          "direct": true
+        },
+        {
+          "title": "should call service with ids array, userId, and tenant_id",
+          "path": "CommunicationController > markNotificationsRead > should call service with ids array, userId, and tenant_id",
+          "occurrence": 0,
+          "line": 335,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id, sender_id, and broadcast fields",
+          "path": "CommunicationController > sendBroadcast > should call service with tenant_id, sender_id, and broadcast fields",
+          "occurrence": 0,
+          "line": 346,
+          "direct": true
+        },
+        {
+          "title": "should handle broadcast without filter_ids",
+          "path": "CommunicationController > sendBroadcast > should handle broadcast without filter_ids",
+          "occurrence": 0,
+          "line": 362,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and the scoped actor",
+          "path": "CommunicationController > getBroadcasts > should call service with tenant_id and the scoped actor",
+          "occurrence": 0,
+          "line": 376,
+          "direct": true
+        },
+        {
+          "title": "delegates to principal service with tenant_id and returns buckets",
+          "path": "CommunicationController > recipientCounts > delegates to principal service with tenant_id and returns buckets",
+          "occurrence": 0,
+          "line": 388,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service when user absent",
+          "path": "CommunicationController > recipientCounts > refuses with 403 and never calls the service when user absent",
+          "occurrence": 0,
+          "line": 403,
+          "direct": true
+        },
+        {
+          "title": "should use sub first, then userId for message operations",
+          "path": "CommunicationController > userId fallback > should use sub first, then userId for message operations",
+          "occurrence": 0,
+          "line": 415,
+          "direct": true
+        },
+        {
+          "title": "should fall back to userId when sub is missing for notifications",
+          "path": "CommunicationController > userId fallback > should fall back to userId when sub is missing for notifications",
+          "occurrence": 0,
+          "line": 427,
+          "direct": true
+        },
+        {
+          "title": "refuses with 401 and never calls the service when both sub and userId are missing",
+          "path": "CommunicationController > userId fallback > refuses with 401 and never calls the service when both sub and userId are missing",
+          "occurrence": 0,
+          "line": 438,
+          "direct": true
+        },
+        {
+          "title": "updateMessage refuses with 403 and never calls the service for missing tenant_id",
+          "path": "CommunicationController > userId fallback > updateMessage refuses with 403 and never calls the service for missing tenant_id",
+          "occurrence": 0,
+          "line": 448,
+          "direct": true
+        },
+        {
+          "title": "updateMessage falls back to userId when sub is missing",
+          "path": "CommunicationController > userId fallback > updateMessage falls back to userId when sub is missing",
+          "occurrence": 0,
+          "line": 461,
+          "direct": true
+        },
+        {
+          "title": "deleteMessage refuses with 403 and never calls the service when tenant_id is missing",
+          "path": "CommunicationController > userId fallback > deleteMessage refuses with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 474,
+          "direct": true
+        },
+        {
+          "title": "should propagate errors from sendMessage",
+          "path": "CommunicationController > error propagation > should propagate errors from sendMessage",
+          "occurrence": 0,
+          "line": 485,
+          "direct": true
+        },
+        {
+          "title": "should propagate errors from createAnnouncement",
+          "path": "CommunicationController > error propagation > should propagate errors from createAnnouncement",
+          "occurrence": 0,
+          "line": 494,
+          "direct": true
+        },
+        {
+          "title": "should propagate errors from sendBroadcast",
+          "path": "CommunicationController > error propagation > should propagate errors from sendBroadcast",
+          "occurrence": 0,
+          "line": 503,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: getMessages with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 520,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: getAnnouncements with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 533,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: getNotifications with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 546,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: sendBroadcast with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 555,
+          "direct": true
+        },
+        {
+          "title": "getMessages — user absent",
+          "path": "CommunicationController > getMessages — user absent",
+          "occurrence": 0,
+          "line": 571,
+          "direct": true
+        },
+        {
+          "title": "sendMessage — user absent",
+          "path": "CommunicationController > sendMessage — user absent",
+          "occurrence": 0,
+          "line": 579,
+          "direct": true
+        },
+        {
+          "title": "getMessage — user absent",
+          "path": "CommunicationController > getMessage — user absent",
+          "occurrence": 0,
+          "line": 585,
+          "direct": true
+        },
+        {
+          "title": "getAnnouncements — user absent",
+          "path": "CommunicationController > getAnnouncements — user absent",
+          "occurrence": 0,
+          "line": 596,
+          "direct": true
+        },
+        {
+          "title": "getNotifications — user absent",
+          "path": "CommunicationController > getNotifications — user absent",
+          "occurrence": 0,
+          "line": 604,
+          "direct": true
+        },
+        {
+          "title": "sendBroadcast — user absent",
+          "path": "CommunicationController > sendBroadcast — user absent",
+          "occurrence": 0,
+          "line": 610,
+          "direct": true
+        },
+        {
+          "title": "getBroadcasts — user absent",
+          "path": "CommunicationController > getBroadcasts — user absent",
+          "occurrence": 0,
+          "line": 618,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should call service with tenant_id, userId, query, and pagination defaults",
+          "path": "CommunicationController > getMessages > should call service with tenant_id, userId, query, and pagination defaults",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true
+        },
+        {
+          "title": "should use provided pagination values from the merged query DTO",
+          "path": "CommunicationController > getMessages > should use provided pagination values from the merged query DTO",
+          "occurrence": 0,
+          "line": 122,
+          "direct": true
+        },
+        {
+          "title": "should fall back to userId when sub is missing",
+          "path": "CommunicationController > getMessages > should fall back to userId when sub is missing",
+          "occurrence": 0,
+          "line": 132,
+          "direct": true
+        },
+        {
+          "title": "maps the single recipient_id into recipients[] so the message is actually delivered (R36-04)",
+          "path": "CommunicationController > sendMessage > maps the single recipient_id into recipients[] so the message is actually delivered (R36-04)",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "forwards the complete recipient set as one atomic service call",
+          "path": "CommunicationController > sendMessage > forwards the complete recipient set as one atomic service call",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, tenant_id, and userId",
+          "path": "CommunicationController > getMessage > should call service with id, tenant_id, and userId",
+          "occurrence": 0,
+          "line": 182,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, dto, tenant_id, and userId",
+          "path": "CommunicationController > updateMessage > should call service with id, dto, tenant_id, and userId",
+          "occurrence": 0,
+          "line": 195,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, tenant_id, and userId",
+          "path": "CommunicationController > deleteMessage > should call service with id, tenant_id, and userId",
+          "occurrence": 0,
+          "line": 208,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant, userId, roles, merged query DTO, and pagination defaults",
+          "path": "CommunicationController > getAnnouncements > should call service with tenant, userId, roles, merged query DTO, and pagination defaults",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        },
+        {
+          "title": "should read page/limit from the single merged query DTO",
+          "path": "CommunicationController > getAnnouncements > should read page/limit from the single merged query DTO",
+          "occurrence": 0,
+          "line": 239,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and created_by merged into dto",
+          "path": "CommunicationController > createAnnouncement > should call service with tenant_id and created_by merged into dto",
+          "occurrence": 0,
+          "line": 260,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id",
+          "path": "CommunicationController > getAnnouncement > should call service with id and tenant_id",
+          "occurrence": 0,
+          "line": 275,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, dto, and tenant_id",
+          "path": "CommunicationController > updateAnnouncement > should call service with id, dto, and tenant_id",
+          "occurrence": 0,
+          "line": 294,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id",
+          "path": "CommunicationController > deleteAnnouncement > should call service with id and tenant_id",
+          "occurrence": 0,
+          "line": 307,
+          "direct": true
+        },
+        {
+          "title": "should call service with userId and tenant_id",
+          "path": "CommunicationController > getNotifications > should call service with userId and tenant_id",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "should call service with ids array, userId, and tenant_id",
+          "path": "CommunicationController > markNotificationsRead > should call service with ids array, userId, and tenant_id",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id, sender_id, and broadcast fields",
+          "path": "CommunicationController > sendBroadcast > should call service with tenant_id, sender_id, and broadcast fields",
+          "occurrence": 0,
+          "line": 342,
+          "direct": true
+        },
+        {
+          "title": "should handle broadcast without filter_ids",
+          "path": "CommunicationController > sendBroadcast > should handle broadcast without filter_ids",
+          "occurrence": 0,
+          "line": 358,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and the scoped actor",
+          "path": "CommunicationController > getBroadcasts > should call service with tenant_id and the scoped actor",
+          "occurrence": 0,
+          "line": 372,
+          "direct": true
+        },
+        {
+          "title": "delegates to principal service with tenant_id and returns buckets",
+          "path": "CommunicationController > recipientCounts > delegates to principal service with tenant_id and returns buckets",
+          "occurrence": 0,
+          "line": 384,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service when user absent",
+          "path": "CommunicationController > recipientCounts > refuses with 403 and never calls the service when user absent",
+          "occurrence": 0,
+          "line": 399,
+          "direct": true
+        },
+        {
+          "title": "should use sub first, then userId for message operations",
+          "path": "CommunicationController > userId fallback > should use sub first, then userId for message operations",
+          "occurrence": 0,
+          "line": 411,
+          "direct": true
+        },
+        {
+          "title": "should fall back to userId when sub is missing for notifications",
+          "path": "CommunicationController > userId fallback > should fall back to userId when sub is missing for notifications",
+          "occurrence": 0,
+          "line": 423,
+          "direct": true
+        },
+        {
+          "title": "refuses with 401 and never calls the service when both sub and userId are missing",
+          "path": "CommunicationController > userId fallback > refuses with 401 and never calls the service when both sub and userId are missing",
+          "occurrence": 0,
+          "line": 434,
+          "direct": true
+        },
+        {
+          "title": "updateMessage refuses with 403 and never calls the service for missing tenant_id",
+          "path": "CommunicationController > userId fallback > updateMessage refuses with 403 and never calls the service for missing tenant_id",
+          "occurrence": 0,
+          "line": 444,
+          "direct": true
+        },
+        {
+          "title": "updateMessage falls back to userId when sub is missing",
+          "path": "CommunicationController > userId fallback > updateMessage falls back to userId when sub is missing",
+          "occurrence": 0,
+          "line": 457,
+          "direct": true
+        },
+        {
+          "title": "deleteMessage refuses with 403 and never calls the service when tenant_id is missing",
+          "path": "CommunicationController > userId fallback > deleteMessage refuses with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 470,
+          "direct": true
+        },
+        {
+          "title": "should propagate errors from sendMessage",
+          "path": "CommunicationController > error propagation > should propagate errors from sendMessage",
+          "occurrence": 0,
+          "line": 481,
+          "direct": true
+        },
+        {
+          "title": "should propagate errors from createAnnouncement",
+          "path": "CommunicationController > error propagation > should propagate errors from createAnnouncement",
+          "occurrence": 0,
+          "line": 490,
+          "direct": true
+        },
+        {
+          "title": "should propagate errors from sendBroadcast",
+          "path": "CommunicationController > error propagation > should propagate errors from sendBroadcast",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: getMessages with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 516,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: getAnnouncements with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 529,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: getNotifications with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 542,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: sendBroadcast with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 551,
+          "direct": true
+        },
+        {
+          "title": "getMessages — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > getMessages — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 567,
+          "direct": true
+        },
+        {
+          "title": "sendMessage — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > sendMessage — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 579,
+          "direct": true
+        },
+        {
+          "title": "getMessage — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > getMessage — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 586,
+          "direct": true
+        },
+        {
+          "title": "getAnnouncements — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > getAnnouncements — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 598,
+          "direct": true
+        },
+        {
+          "title": "getNotifications — user absent — refused with UnauthorizedException before any service call",
+          "path": "CommunicationController > getNotifications — user absent — refused with UnauthorizedException before any service call",
+          "occurrence": 0,
+          "line": 610,
+          "direct": true
+        },
+        {
+          "title": "sendBroadcast — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > sendBroadcast — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 622,
+          "direct": true
+        },
+        {
+          "title": "getBroadcasts — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > getBroadcasts — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 634,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should call service with tenant_id, userId, query, and pagination defaults",
+          "path": "CommunicationController > getMessages > should call service with tenant_id, userId, query, and pagination defaults",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true
+        },
+        {
+          "title": "should use provided pagination values from the merged query DTO",
+          "path": "CommunicationController > getMessages > should use provided pagination values from the merged query DTO",
+          "occurrence": 0,
+          "line": 122,
+          "direct": true
+        },
+        {
+          "title": "should fall back to userId when sub is missing",
+          "path": "CommunicationController > getMessages > should fall back to userId when sub is missing",
+          "occurrence": 0,
+          "line": 132,
+          "direct": true
+        },
+        {
+          "title": "maps the single recipient_id into recipients[] so the message is actually delivered (R36-04)",
+          "path": "CommunicationController > sendMessage > maps the single recipient_id into recipients[] so the message is actually delivered (R36-04)",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "forwards the complete recipient set as one atomic service call",
+          "path": "CommunicationController > sendMessage > forwards the complete recipient set as one atomic service call",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, tenant_id, and userId",
+          "path": "CommunicationController > getMessage > should call service with id, tenant_id, and userId",
+          "occurrence": 0,
+          "line": 182,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, dto, tenant_id, and userId",
+          "path": "CommunicationController > updateMessage > should call service with id, dto, tenant_id, and userId",
+          "occurrence": 0,
+          "line": 195,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, tenant_id, and userId",
+          "path": "CommunicationController > deleteMessage > should call service with id, tenant_id, and userId",
+          "occurrence": 0,
+          "line": 208,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant, userId, roles, merged query DTO, and pagination defaults",
+          "path": "CommunicationController > getAnnouncements > should call service with tenant, userId, roles, merged query DTO, and pagination defaults",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        },
+        {
+          "title": "should read page/limit from the single merged query DTO",
+          "path": "CommunicationController > getAnnouncements > should read page/limit from the single merged query DTO",
+          "occurrence": 0,
+          "line": 239,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and created_by merged into dto",
+          "path": "CommunicationController > createAnnouncement > should call service with tenant_id and created_by merged into dto",
+          "occurrence": 0,
+          "line": 260,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id",
+          "path": "CommunicationController > getAnnouncement > should call service with id and tenant_id",
+          "occurrence": 0,
+          "line": 275,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, dto, and tenant_id",
+          "path": "CommunicationController > updateAnnouncement > should call service with id, dto, and tenant_id",
+          "occurrence": 0,
+          "line": 294,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id",
+          "path": "CommunicationController > deleteAnnouncement > should call service with id and tenant_id",
+          "occurrence": 0,
+          "line": 307,
+          "direct": true
+        },
+        {
+          "title": "should call service with userId and tenant_id",
+          "path": "CommunicationController > getNotifications > should call service with userId and tenant_id",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "should call service with ids array, userId, and tenant_id",
+          "path": "CommunicationController > markNotificationsRead > should call service with ids array, userId, and tenant_id",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id, sender_id, and broadcast fields",
+          "path": "CommunicationController > sendBroadcast > should call service with tenant_id, sender_id, and broadcast fields",
+          "occurrence": 0,
+          "line": 342,
+          "direct": true
+        },
+        {
+          "title": "should handle broadcast without filter_ids",
+          "path": "CommunicationController > sendBroadcast > should handle broadcast without filter_ids",
+          "occurrence": 0,
+          "line": 358,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and the scoped actor",
+          "path": "CommunicationController > getBroadcasts > should call service with tenant_id and the scoped actor",
+          "occurrence": 0,
+          "line": 372,
+          "direct": true
+        },
+        {
+          "title": "delegates to principal service with tenant_id and returns buckets",
+          "path": "CommunicationController > recipientCounts > delegates to principal service with tenant_id and returns buckets",
+          "occurrence": 0,
+          "line": 384,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service when user absent",
+          "path": "CommunicationController > recipientCounts > refuses with 403 and never calls the service when user absent",
+          "occurrence": 0,
+          "line": 399,
+          "direct": true
+        },
+        {
+          "title": "should use sub first, then userId for message operations",
+          "path": "CommunicationController > userId fallback > should use sub first, then userId for message operations",
+          "occurrence": 0,
+          "line": 411,
+          "direct": true
+        },
+        {
+          "title": "should fall back to userId when sub is missing for notifications",
+          "path": "CommunicationController > userId fallback > should fall back to userId when sub is missing for notifications",
+          "occurrence": 0,
+          "line": 423,
+          "direct": true
+        },
+        {
+          "title": "refuses with 401 and never calls the service when both sub and userId are missing",
+          "path": "CommunicationController > userId fallback > refuses with 401 and never calls the service when both sub and userId are missing",
+          "occurrence": 0,
+          "line": 434,
+          "direct": true
+        },
+        {
+          "title": "updateMessage refuses with 403 and never calls the service for missing tenant_id",
+          "path": "CommunicationController > userId fallback > updateMessage refuses with 403 and never calls the service for missing tenant_id",
+          "occurrence": 0,
+          "line": 444,
+          "direct": true
+        },
+        {
+          "title": "updateMessage falls back to userId when sub is missing",
+          "path": "CommunicationController > userId fallback > updateMessage falls back to userId when sub is missing",
+          "occurrence": 0,
+          "line": 457,
+          "direct": true
+        },
+        {
+          "title": "deleteMessage refuses with 403 and never calls the service when tenant_id is missing",
+          "path": "CommunicationController > userId fallback > deleteMessage refuses with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 470,
+          "direct": true
+        },
+        {
+          "title": "should propagate errors from sendMessage",
+          "path": "CommunicationController > error propagation > should propagate errors from sendMessage",
+          "occurrence": 0,
+          "line": 481,
+          "direct": true
+        },
+        {
+          "title": "should propagate errors from createAnnouncement",
+          "path": "CommunicationController > error propagation > should propagate errors from createAnnouncement",
+          "occurrence": 0,
+          "line": 490,
+          "direct": true
+        },
+        {
+          "title": "should propagate errors from sendBroadcast",
+          "path": "CommunicationController > error propagation > should propagate errors from sendBroadcast",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: getMessages with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 516,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: getAnnouncements with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 529,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: getNotifications with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 542,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 and never calls the service",
+          "path": "CommunicationController > branch: sendBroadcast with no tenant_id > refuses with 403 and never calls the service",
+          "occurrence": 0,
+          "line": 551,
+          "direct": true
+        },
+        {
+          "title": "getMessages — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > getMessages — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 567,
+          "direct": true
+        },
+        {
+          "title": "sendMessage — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > sendMessage — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 579,
+          "direct": true
+        },
+        {
+          "title": "getMessage — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > getMessage — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 586,
+          "direct": true
+        },
+        {
+          "title": "getAnnouncements — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > getAnnouncements — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 598,
+          "direct": true
+        },
+        {
+          "title": "getNotifications — user absent — refused with UnauthorizedException before any service call",
+          "path": "CommunicationController > getNotifications — user absent — refused with UnauthorizedException before any service call",
+          "occurrence": 0,
+          "line": 610,
+          "direct": true
+        },
+        {
+          "title": "sendBroadcast — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > sendBroadcast — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 622,
+          "direct": true
+        },
+        {
+          "title": "getBroadcasts — user absent — refused with ForbiddenException before any service call",
+          "path": "CommunicationController > getBroadcasts — user absent — refused with ForbiddenException before any service call",
+          "occurrence": 0,
+          "line": 634,
+          "direct": true
+        }
+      ],
+      "rewritten": 7,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "CommunicationController > should be defined",
+          "occurrence": 0,
+          "line": 105,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/communication/communication.controller.spec.ts",
+            "title": "should call service with tenant_id, userId, query, and pagination defaults",
+            "path": "CommunicationController > getMessages > should call service with tenant_id, userId, query, and pagination defaults",
+            "line": 107
+          },
+          "reason": "The deleted construction check is superseded by a real message read asserting exact tenant, actor, query and returned envelope."
         }
       ]
     }

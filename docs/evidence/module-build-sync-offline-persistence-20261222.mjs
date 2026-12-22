@@ -121,8 +121,11 @@ try {
   await assert.rejects(db.query(`INSERT INTO report_card_delivery_policy_versions
     (tenant_id,organization_id,version_no,intent_id,intent_digest,channels,recipient_relationships,effective_from,prepared_by,published_by,reason,evidence,provenance)
     VALUES ($1,$2,2,gen_random_uuid(),repeat('a',64),ARRAY['email'],ARRAY['guardian'],now(),$3,$3,'r','e','p')`,[T,O,A]),/independent_ck/);
+  // Without schema USAGE (absent on the replay substrate) every table is refused for the
+  // wrong reason: grant it, then require the refusal to name the table.
+  await db.exec('GRANT USAGE ON SCHEMA public TO authenticated');
   await db.exec('SET ROLE authenticated');
-  await assert.rejects(db.query('SELECT * FROM public.report_card_delivery_policy_versions'),/permission denied/);
+  await assert.rejects(db.query('SELECT * FROM public.report_card_delivery_policy_versions'),/permission denied for table/);
   await db.exec('RESET ROLE');
   console.log('PGLITE_GUARDS_PASS: immutable policy and delivery history, self-approval CHECK and direct-client denial');
 } finally { await db.close(); }

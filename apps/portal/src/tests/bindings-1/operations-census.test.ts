@@ -32,6 +32,13 @@ const published = new Set(
   )
 );
 
+/** Literal segments the portal writes where the published path takes a parameter. */
+const PARAMETERISED: Record<string, string> = {
+  'GET /api/v1/integrations/provider/airtel': 'GET /api/v1/integrations/provider/{}',
+  'GET /api/v1/integrations/provider/mtn': 'GET /api/v1/integrations/provider/{}',
+};
+const resolves = (key: string) => published.has(PARAMETERISED[key] ?? key);
+
 /** The written path with each interpolation as one segment; a trailing query builder is dropped. */
 function writtenPath(node: ts.Expression): string | null {
   if (ts.isStringLiteralLike(node)) return node.text.split('?')[0];
@@ -76,8 +83,7 @@ describe('PB-15 no call to a path the backend does not publish', () => {
       .filter((call) => VERBS.has(call.verb))
       .filter(
         (call) =>
-          call.path === null ||
-          !published.has(`${call.verb.toUpperCase()} /api/v1${shape(call.path)}`)
+          call.path === null || !resolves(`${call.verb.toUpperCase()} /api/v1${shape(call.path)}`)
       )
       .map((call) => `${call.where} ${call.verb.toUpperCase()} ${call.path}`);
     expect(unresolved).toEqual([]);

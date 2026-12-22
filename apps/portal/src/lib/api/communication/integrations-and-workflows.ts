@@ -45,12 +45,15 @@ export async function checkWhatsappConfigured(): Promise<boolean> {
   return data.is_configured;
 }
 
+/** GET /integrations/provider/{provider} answers null when the provider is not configured. */
 export async function checkAirtelConfigured(): Promise<boolean> {
-  throw new Error('Airtel configuration status is not available. No published operation reads it.');
+  const { data } = await backendApi.get<{ is_active: boolean | null } | null>('/integrations/provider/airtel');
+  return data?.is_active === true;
 }
 
 export async function checkMtnConfigured(): Promise<boolean> {
-  throw new Error('MTN configuration status is not available. No published operation reads it.');
+  const { data } = await backendApi.get<{ is_active: boolean | null } | null>('/integrations/provider/mtn');
+  return data?.is_active === true;
 }
 
 // ============================================================================

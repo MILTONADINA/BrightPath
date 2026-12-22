@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: api }));
+vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: api }));
 vi.mock('@/hooks/useFeatureFlag', () => ({ useFeatureFlag: vi.fn() }));
 
 import {
@@ -22,10 +23,6 @@ import {
   fetchRiskDashboardStats,
   fetchStudentRiskScores,
 } from '@/lib/api/analytics/risk-and-advanced';
-import {
-  checkAirtelConfigured,
-  checkMtnConfigured,
-} from '@/lib/api/communication/integrations-and-workflows';
 import { runCustomReport } from '@/lib/api/platform/directory-and-reports';
 import { updateCourseGrade } from '@/lib/api/tertiary';
 import { generateTranscript } from '@/lib/pdf/pdf-generator/academic';
@@ -76,12 +73,10 @@ describe('reads and writes with no published operation refuse without transport'
       () => fetchStudentRiskScores({ classId: 'class-1' }),
     ],
     ['PB-04 risk totals are not zeros', () => fetchRiskDashboardStats()],
-    ['PB-14 Airtel configuration is unknown', () => checkAirtelConfigured()],
-    ['PB-14 MTN configuration is unknown', () => checkMtnConfigured()],
     ['PB-06 custom report run returns no result set', () => runCustomReport('report-1', {})],
     [
       'PB-08 course grade write is refused',
-      () => updateCourseGrade('registration-1', { marks: 1 }),
+      () => updateCourseGrade('registration-1', { marks: 1, grade: 'A', grade_points: 4 }),
     ],
     ['PB-09 transcript PDF is not built in the browser', () => generateTranscript('learner-1')],
   ])('%s: rejects as not available and sends nothing', async (_name, operation) => {

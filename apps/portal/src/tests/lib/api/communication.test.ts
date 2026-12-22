@@ -588,28 +588,26 @@ describe('Communication API', () => {
   });
 
   describe('checkAirtelConfigured', () => {
-    it('reports the unpublished status as unknown, never as configured', async () => {
+    it('should return configured status', async () => {
       mockGet.mockResolvedValue({ data: { is_active: true } });
-      await expect(checkAirtelConfigured()).rejects.toThrow('Airtel configuration status is not available');
-      expect(mockGet).not.toHaveBeenCalled();
+      expect(await checkAirtelConfigured()).toBe(true);
     });
 
-    it('rejects, never answering "not configured", during an outage', async () => {
+    it('propagates status errors', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      await expect(checkAirtelConfigured()).rejects.toThrow('not available');
+      await expect(checkAirtelConfigured()).rejects.toThrow('fail');
     });
   });
 
   describe('checkMtnConfigured', () => {
-    it('reports the unpublished status as unknown, never as configured', async () => {
+    it('should return configured status', async () => {
       mockGet.mockResolvedValue({ data: { is_active: true } });
-      await expect(checkMtnConfigured()).rejects.toThrow('MTN configuration status is not available');
-      expect(mockGet).not.toHaveBeenCalled();
+      expect(await checkMtnConfigured()).toBe(true);
     });
 
-    it('rejects, never answering "not configured", during an outage', async () => {
+    it('propagates status errors', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      await expect(checkMtnConfigured()).rejects.toThrow('not available');
+      await expect(checkMtnConfigured()).rejects.toThrow('fail');
     });
   });
 

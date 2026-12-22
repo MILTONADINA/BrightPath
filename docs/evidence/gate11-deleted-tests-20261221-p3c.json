@@ -1,0 +1,881 @@
+{
+  "verdict": "PARTIAL",
+  "base": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
+  "launch": "e0d561a051",
+  "files_done": [
+    "backend/src/alumni/alumni.controller.spec.ts"
+  ],
+  "files_left": [
+    "backend/src/owner/owner.controller.spec.ts",
+    "backend/src/analytics/advanced-analytics.service.spec.ts",
+    "backend/src/students/students.service.spec.ts",
+    "backend/src/export/export.service.spec.ts",
+    "backend/src/users/users.controller.spec.ts",
+    "backend/src/activities/activities.service.spec.ts",
+    "backend/src/enrollments/enrollments.service.spec.ts",
+    "backend/src/common/guards/subscription.guard.spec.ts",
+    "backend/src/alumni/alumni.service.spec.ts",
+    "backend/src/institution/services/jss.service.spec.ts",
+    "backend/src/alumni/alumni-contributions.controller.spec.ts",
+    "backend/src/boarding/boarding-mess.controller.spec.ts",
+    "backend/src/communication/communication.controller.spec.ts",
+    "backend/src/financial/financial.controller.spec.ts",
+    "backend/src/logs/logs.controller.spec.ts",
+    "backend/src/parents/parents.controller.spec.ts",
+    "backend/src/settings/settings.service.spec.ts",
+    "backend/src/transport/transport-routes.controller.spec.ts",
+    "backend/src/library/library-fines.controller.spec.ts"
+  ],
+  "folded": 7,
+  "renamed": 0,
+  "deleted_with_reason": 6,
+  "deleted_without_reason": 0,
+  "restored": {
+    "count": 0,
+    "files": []
+  },
+  "detector_count_after": null,
+  "folded_sample": {
+    "rule": "First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.",
+    "held": 0,
+    "samples": []
+  },
+  "commits": [],
+  "tests": [
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/alumni/alumni.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-1.json",
+      "last_line": "Tests:       38 passed, 38 total"
+    }
+  ],
+  "follow_ups": [],
+  "unrun": [
+    "Whole-backend suite, Docker, production build, whole-module coverage comparison: no non-test source changes; bounded single-spec runs only."
+  ],
+  "files": [
+    {
+      "file": "backend/src/alumni/alumni.controller.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "AlumniController > should be defined",
+          "occurrence": 0,
+          "line": 103,
+          "direct": true
+        },
+        {
+          "title": "should have GET methods",
+          "path": "AlumniController > should have GET methods",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true
+        },
+        {
+          "title": "should have POST methods",
+          "path": "AlumniController > should have POST methods",
+          "occurrence": 0,
+          "line": 113,
+          "direct": true
+        },
+        {
+          "title": "should have PATCH methods",
+          "path": "AlumniController > should have PATCH methods",
+          "occurrence": 0,
+          "line": 119,
+          "direct": true
+        },
+        {
+          "title": "should have DELETE methods",
+          "path": "AlumniController > should have DELETE methods",
+          "occurrence": 0,
+          "line": 123,
+          "direct": true
+        },
+        {
+          "title": "FR-002 answers RELEASE.OPERATION.DISABLED and never reaches the service",
+          "path": "AlumniController > createAlumni > FR-002 answers RELEASE.OPERATION.DISABLED and never reaches the service",
+          "occurrence": 0,
+          "line": 141,
+          "direct": true
+        },
+        {
+          "title": "should list alumni with no filters",
+          "path": "AlumniController > findAllAlumni > should list alumni with no filters",
+          "occurrence": 0,
+          "line": 158,
+          "direct": true
+        },
+        {
+          "title": "passes validated keyset controls to the service",
+          "path": "AlumniController > findAllAlumni > passes validated keyset controls to the service",
+          "occurrence": 0,
+          "line": 173,
+          "direct": true
+        },
+        {
+          "title": "should return alumni by ID",
+          "path": "AlumniController > findAlumni > should return alumni by ID",
+          "occurrence": 0,
+          "line": 192,
+          "direct": true
+        },
+        {
+          "title": "should update alumni and return result",
+          "path": "AlumniController > updateAlumni > should update alumni and return result",
+          "occurrence": 0,
+          "line": 205,
+          "direct": true
+        },
+        {
+          "title": "should delete alumni",
+          "path": "AlumniController > deleteAlumni > should delete alumni",
+          "occurrence": 0,
+          "line": 218,
+          "direct": true
+        },
+        {
+          "title": "FR-002 answers RELEASE.OPERATION.DISABLED and converts nobody",
+          "path": "AlumniController > convertToAlumni > FR-002 answers RELEASE.OPERATION.DISABLED and converts nobody",
+          "occurrence": 0,
+          "line": 228,
+          "direct": true
+        },
+        {
+          "title": "feature-44 FR-004 / US-44.2: legacy addContribution refuses with 422 contribution_family_invalid and writes nothing",
+          "path": "AlumniController > addContribution > feature-44 FR-004 / US-44.2: legacy addContribution refuses with 422 contribution_family_invalid and writes nothing",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant is missing",
+          "path": "AlumniController > addContribution > should throw BadRequestException when tenant is missing",
+          "occurrence": 0,
+          "line": 265,
+          "direct": true
+        },
+        {
+          "title": "should list contributions with filters",
+          "path": "AlumniController > findContributions > should list contributions with filters",
+          "occurrence": 0,
+          "line": 282,
+          "direct": true
+        },
+        {
+          "title": "should handle no date filters",
+          "path": "AlumniController > findContributions > should handle no date filters",
+          "occurrence": 0,
+          "line": 298,
+          "direct": true
+        },
+        {
+          "title": "should return alumni statistics",
+          "path": "AlumniController > getStats > should return alumni statistics",
+          "occurrence": 0,
+          "line": 312,
+          "direct": true
+        },
+        {
+          "title": "findAllAlumni refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniController > findAllAlumni refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 327,
+          "direct": true
+        },
+        {
+          "title": "addContribution with no tenant_id should throw",
+          "path": "AlumniController > addContribution with no tenant_id should throw",
+          "occurrence": 0,
+          "line": 336,
+          "direct": true
+        },
+        {
+          "title": "getStats with no tenant_id",
+          "path": "AlumniController > getStats with no tenant_id",
+          "occurrence": 0,
+          "line": 344,
+          "direct": true
+        },
+        {
+          "title": "findAllAlumni with undefined req.user",
+          "path": "AlumniController > findAllAlumni with undefined req.user",
+          "occurrence": 0,
+          "line": 353,
+          "direct": true
+        },
+        {
+          "title": "findContributions with date filters",
+          "path": "AlumniController > findContributions with date filters",
+          "occurrence": 0,
+          "line": 362,
+          "direct": true
+        },
+        {
+          "title": "findAllAlumni forwards a validated graduationYear",
+          "path": "AlumniController > findAllAlumni forwards a validated graduationYear",
+          "occurrence": 0,
+          "line": 375,
+          "direct": true
+        },
+        {
+          "title": "findAllAlumni null",
+          "path": "AlumniController > findAllAlumni null",
+          "occurrence": 0,
+          "line": 384,
+          "direct": true
+        },
+        {
+          "title": "findAlumni null",
+          "path": "AlumniController > findAlumni null",
+          "occurrence": 0,
+          "line": 389,
+          "direct": true
+        },
+        {
+          "title": "updateAlumni null",
+          "path": "AlumniController > updateAlumni null",
+          "occurrence": 0,
+          "line": 394,
+          "direct": true
+        },
+        {
+          "title": "deleteAlumni null",
+          "path": "AlumniController > deleteAlumni null",
+          "occurrence": 0,
+          "line": 399,
+          "direct": true
+        },
+        {
+          "title": "convertToAlumni null",
+          "path": "AlumniController > convertToAlumni null",
+          "occurrence": 0,
+          "line": 404,
+          "direct": true
+        },
+        {
+          "title": "addContribution null",
+          "path": "AlumniController > addContribution null",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true
+        },
+        {
+          "title": "findContributions null",
+          "path": "AlumniController > findContributions null",
+          "occurrence": 0,
+          "line": 414,
+          "direct": true
+        },
+        {
+          "title": "getStats null",
+          "path": "AlumniController > getStats null",
+          "occurrence": 0,
+          "line": 419,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0728-AC-001 a suppressed geography projection cannot create chapter membership or claim chapter implementation",
+          "path": "BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey > BP-BLUEPRINT-0728-AC-001 a suppressed geography projection cannot create chapter membership or claim chapter implementation",
+          "occurrence": 0,
+          "line": 427,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0685-AC-001 an institution objective alone publishes no contact or location",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0685-AC-001 an institution objective alone publishes no contact or location",
+          "occurrence": 0,
+          "line": 517,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0687-AC-001 each association keeps its exact award and no single graduation field replaces them",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0687-AC-001 each association keeps its exact award and no single graduation field replaces them",
+          "occurrence": 0,
+          "line": 606,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "path": "graph-alumni-directory-mentorship D3 contract > BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "occurrence": 0,
+          "line": 714,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "routes each alumni handler under its HTTP verb",
+          "path": "AlumniController > routes each alumni handler under its HTTP verb",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "FR-002 answers RELEASE.OPERATION.DISABLED and never reaches the service",
+          "path": "AlumniController > createAlumni > FR-002 answers RELEASE.OPERATION.DISABLED and never reaches the service",
+          "occurrence": 0,
+          "line": 137,
+          "direct": true
+        },
+        {
+          "title": "should list alumni with no filters",
+          "path": "AlumniController > findAllAlumni > should list alumni with no filters",
+          "occurrence": 0,
+          "line": 154,
+          "direct": true
+        },
+        {
+          "title": "passes validated keyset controls to the service",
+          "path": "AlumniController > findAllAlumni > passes validated keyset controls to the service",
+          "occurrence": 0,
+          "line": 169,
+          "direct": true
+        },
+        {
+          "title": "should return alumni by ID",
+          "path": "AlumniController > findAlumni > should return alumni by ID",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "should update alumni and return result",
+          "path": "AlumniController > updateAlumni > should update alumni and return result",
+          "occurrence": 0,
+          "line": 201,
+          "direct": true
+        },
+        {
+          "title": "should delete alumni",
+          "path": "AlumniController > deleteAlumni > should delete alumni",
+          "occurrence": 0,
+          "line": 214,
+          "direct": true
+        },
+        {
+          "title": "FR-002 answers RELEASE.OPERATION.DISABLED and converts nobody",
+          "path": "AlumniController > convertToAlumni > FR-002 answers RELEASE.OPERATION.DISABLED and converts nobody",
+          "occurrence": 0,
+          "line": 224,
+          "direct": true
+        },
+        {
+          "title": "feature-44 FR-004 / US-44.2: legacy addContribution refuses with 422 contribution_family_invalid and writes nothing",
+          "path": "AlumniController > addContribution > feature-44 FR-004 / US-44.2: legacy addContribution refuses with 422 contribution_family_invalid and writes nothing",
+          "occurrence": 0,
+          "line": 244,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant is missing",
+          "path": "AlumniController > addContribution > should throw BadRequestException when tenant is missing",
+          "occurrence": 0,
+          "line": 261,
+          "direct": true
+        },
+        {
+          "title": "should list contributions with filters",
+          "path": "AlumniController > findContributions > should list contributions with filters",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "should handle no date filters",
+          "path": "AlumniController > findContributions > should handle no date filters",
+          "occurrence": 0,
+          "line": 294,
+          "direct": true
+        },
+        {
+          "title": "should return alumni statistics",
+          "path": "AlumniController > getStats > should return alumni statistics",
+          "occurrence": 0,
+          "line": 308,
+          "direct": true
+        },
+        {
+          "title": "findAllAlumni refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniController > findAllAlumni refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 323,
+          "direct": true
+        },
+        {
+          "title": "addContribution with no tenant_id should throw",
+          "path": "AlumniController > addContribution with no tenant_id should throw",
+          "occurrence": 0,
+          "line": 332,
+          "direct": true
+        },
+        {
+          "title": "getStats with no tenant_id",
+          "path": "AlumniController > getStats with no tenant_id",
+          "occurrence": 0,
+          "line": 340,
+          "direct": true
+        },
+        {
+          "title": "findAllAlumni with undefined req.user",
+          "path": "AlumniController > findAllAlumni with undefined req.user",
+          "occurrence": 0,
+          "line": 349,
+          "direct": true
+        },
+        {
+          "title": "findContributions with date filters",
+          "path": "AlumniController > findContributions with date filters",
+          "occurrence": 0,
+          "line": 358,
+          "direct": true
+        },
+        {
+          "title": "findAllAlumni forwards a validated graduationYear",
+          "path": "AlumniController > findAllAlumni forwards a validated graduationYear",
+          "occurrence": 0,
+          "line": 371,
+          "direct": true
+        },
+        {
+          "title": "`${name} — ${label} → ForbiddenException(Tenant context required)`",
+          "path": "AlumniController > missing or falsy identity is refused before any read or write > `${name} — ${label} → ForbiddenException(Tenant context required)`",
+          "occurrence": 0,
+          "line": 424,
+          "direct": true
+        },
+        {
+          "title": "convertToAlumni is a disabled operation, refused before any write",
+          "path": "AlumniController > missing or falsy identity is refused before any read or write > convertToAlumni is a disabled operation, refused before any write",
+          "occurrence": 0,
+          "line": 445,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0728-AC-001 a suppressed geography projection cannot create chapter membership or claim chapter implementation",
+          "path": "BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey > BP-BLUEPRINT-0728-AC-001 a suppressed geography projection cannot create chapter membership or claim chapter implementation",
+          "occurrence": 0,
+          "line": 455,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0685-AC-001 an institution objective alone publishes no contact or location",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0685-AC-001 an institution objective alone publishes no contact or location",
+          "occurrence": 0,
+          "line": 545,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0687-AC-001 each association keeps its exact award and no single graduation field replaces them",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0687-AC-001 each association keeps its exact award and no single graduation field replaces them",
+          "occurrence": 0,
+          "line": 634,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "path": "graph-alumni-directory-mentorship D3 contract > BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "occurrence": 0,
+          "line": 742,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "routes each alumni handler under its HTTP verb",
+          "path": "AlumniController > routes each alumni handler under its HTTP verb",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "FR-002 answers RELEASE.OPERATION.DISABLED and never reaches the service",
+          "path": "AlumniController > createAlumni > FR-002 answers RELEASE.OPERATION.DISABLED and never reaches the service",
+          "occurrence": 0,
+          "line": 137,
+          "direct": true
+        },
+        {
+          "title": "should list alumni with no filters",
+          "path": "AlumniController > findAllAlumni > should list alumni with no filters",
+          "occurrence": 0,
+          "line": 154,
+          "direct": true
+        },
+        {
+          "title": "passes validated keyset controls to the service",
+          "path": "AlumniController > findAllAlumni > passes validated keyset controls to the service",
+          "occurrence": 0,
+          "line": 169,
+          "direct": true
+        },
+        {
+          "title": "should return alumni by ID",
+          "path": "AlumniController > findAlumni > should return alumni by ID",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "should update alumni and return result",
+          "path": "AlumniController > updateAlumni > should update alumni and return result",
+          "occurrence": 0,
+          "line": 201,
+          "direct": true
+        },
+        {
+          "title": "should delete alumni",
+          "path": "AlumniController > deleteAlumni > should delete alumni",
+          "occurrence": 0,
+          "line": 214,
+          "direct": true
+        },
+        {
+          "title": "FR-002 answers RELEASE.OPERATION.DISABLED and converts nobody",
+          "path": "AlumniController > convertToAlumni > FR-002 answers RELEASE.OPERATION.DISABLED and converts nobody",
+          "occurrence": 0,
+          "line": 224,
+          "direct": true
+        },
+        {
+          "title": "feature-44 FR-004 / US-44.2: legacy addContribution refuses with 422 contribution_family_invalid and writes nothing",
+          "path": "AlumniController > addContribution > feature-44 FR-004 / US-44.2: legacy addContribution refuses with 422 contribution_family_invalid and writes nothing",
+          "occurrence": 0,
+          "line": 244,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant is missing",
+          "path": "AlumniController > addContribution > should throw BadRequestException when tenant is missing",
+          "occurrence": 0,
+          "line": 261,
+          "direct": true
+        },
+        {
+          "title": "should list contributions with filters",
+          "path": "AlumniController > findContributions > should list contributions with filters",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "should handle no date filters",
+          "path": "AlumniController > findContributions > should handle no date filters",
+          "occurrence": 0,
+          "line": 294,
+          "direct": true
+        },
+        {
+          "title": "should return alumni statistics",
+          "path": "AlumniController > getStats > should return alumni statistics",
+          "occurrence": 0,
+          "line": 308,
+          "direct": true
+        },
+        {
+          "title": "findAllAlumni refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniController > findAllAlumni refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 323,
+          "direct": true
+        },
+        {
+          "title": "addContribution with no tenant_id should throw",
+          "path": "AlumniController > addContribution with no tenant_id should throw",
+          "occurrence": 0,
+          "line": 332,
+          "direct": true
+        },
+        {
+          "title": "getStats with no tenant_id",
+          "path": "AlumniController > getStats with no tenant_id",
+          "occurrence": 0,
+          "line": 340,
+          "direct": true
+        },
+        {
+          "title": "findAllAlumni with undefined req.user",
+          "path": "AlumniController > findAllAlumni with undefined req.user",
+          "occurrence": 0,
+          "line": 349,
+          "direct": true
+        },
+        {
+          "title": "findContributions with date filters",
+          "path": "AlumniController > findContributions with date filters",
+          "occurrence": 0,
+          "line": 358,
+          "direct": true
+        },
+        {
+          "title": "findAllAlumni forwards a validated graduationYear",
+          "path": "AlumniController > findAllAlumni forwards a validated graduationYear",
+          "occurrence": 0,
+          "line": 371,
+          "direct": true
+        },
+        {
+          "title": "`${name} — ${label} → ForbiddenException(Tenant context required)`",
+          "path": "AlumniController > missing or falsy identity is refused before any read or write > `${name} — ${label} → ForbiddenException(Tenant context required)`",
+          "occurrence": 0,
+          "line": 424,
+          "direct": true
+        },
+        {
+          "title": "convertToAlumni is a disabled operation, refused before any write",
+          "path": "AlumniController > missing or falsy identity is refused before any read or write > convertToAlumni is a disabled operation, refused before any write",
+          "occurrence": 0,
+          "line": 445,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0728-AC-001 a suppressed geography projection cannot create chapter membership or claim chapter implementation",
+          "path": "BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey > BP-BLUEPRINT-0728-AC-001 a suppressed geography projection cannot create chapter membership or claim chapter implementation",
+          "occurrence": 0,
+          "line": 455,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0685-AC-001 an institution objective alone publishes no contact or location",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0685-AC-001 an institution objective alone publishes no contact or location",
+          "occurrence": 0,
+          "line": 545,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0687-AC-001 each association keeps its exact award and no single graduation field replaces them",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0687-AC-001 each association keeps its exact award and no single graduation field replaces them",
+          "occurrence": 0,
+          "line": 634,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "path": "graph-alumni-directory-mentorship D3 contract > BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "occurrence": 0,
+          "line": 742,
+          "direct": true
+        }
+      ],
+      "rewritten": 0,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "AlumniController > should be defined",
+          "occurrence": 0,
+          "line": 103,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "routes each alumni handler under its HTTP verb",
+            "path": "AlumniController > routes each alumni handler under its HTTP verb",
+            "line": 108
+          },
+          "reason": "The removed declaration only checked construction or method presence. The named test asserts the exact HTTP verb on every corresponding real handler."
+        },
+        {
+          "title": "should have GET methods",
+          "path": "AlumniController > should have GET methods",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "routes each alumni handler under its HTTP verb",
+            "path": "AlumniController > routes each alumni handler under its HTTP verb",
+            "line": 108
+          },
+          "reason": "The removed declaration only checked construction or method presence. The named test asserts the exact HTTP verb on every corresponding real handler."
+        },
+        {
+          "title": "should have POST methods",
+          "path": "AlumniController > should have POST methods",
+          "occurrence": 0,
+          "line": 113,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "routes each alumni handler under its HTTP verb",
+            "path": "AlumniController > routes each alumni handler under its HTTP verb",
+            "line": 108
+          },
+          "reason": "The removed declaration only checked construction or method presence. The named test asserts the exact HTTP verb on every corresponding real handler."
+        },
+        {
+          "title": "should have PATCH methods",
+          "path": "AlumniController > should have PATCH methods",
+          "occurrence": 0,
+          "line": 119,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "routes each alumni handler under its HTTP verb",
+            "path": "AlumniController > routes each alumni handler under its HTTP verb",
+            "line": 108
+          },
+          "reason": "The removed declaration only checked construction or method presence. The named test asserts the exact HTTP verb on every corresponding real handler."
+        },
+        {
+          "title": "should have DELETE methods",
+          "path": "AlumniController > should have DELETE methods",
+          "occurrence": 0,
+          "line": 123,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "routes each alumni handler under its HTTP verb",
+            "path": "AlumniController > routes each alumni handler under its HTTP verb",
+            "line": 108
+          },
+          "reason": "The removed declaration only checked construction or method presence. The named test asserts the exact HTTP verb on every corresponding real handler."
+        },
+        {
+          "title": "findAllAlumni null",
+          "path": "AlumniController > findAllAlumni null",
+          "occurrence": 0,
+          "line": 384,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "`${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "path": "AlumniController > missing or falsy identity is refused before any read or write > `${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "line": 424,
+            "runtime_title": "AlumniController missing or falsy identity is refused before any read or write findAllAlumni — user absent → ForbiddenException(Tenant context required)",
+            "row": "findAllAlumni / user absent"
+          },
+          "reason": "The same absent-user handler call is in the explicit handler matrix and asserts ForbiddenException, exact message and no service/index read."
+        },
+        {
+          "title": "findAlumni null",
+          "path": "AlumniController > findAlumni null",
+          "occurrence": 0,
+          "line": 389,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "`${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "path": "AlumniController > missing or falsy identity is refused before any read or write > `${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "line": 424,
+            "runtime_title": "AlumniController missing or falsy identity is refused before any read or write findAlumni — user absent → ForbiddenException(Tenant context required)",
+            "row": "findAlumni / user absent"
+          },
+          "reason": "The same absent-user handler call is in the explicit handler matrix and asserts ForbiddenException, exact message and no service/index read."
+        },
+        {
+          "title": "updateAlumni null",
+          "path": "AlumniController > updateAlumni null",
+          "occurrence": 0,
+          "line": 394,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "`${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "path": "AlumniController > missing or falsy identity is refused before any read or write > `${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "line": 424,
+            "runtime_title": "AlumniController missing or falsy identity is refused before any read or write updateAlumni — user absent → ForbiddenException(Tenant context required)",
+            "row": "updateAlumni / user absent"
+          },
+          "reason": "The same absent-user handler call is in the explicit handler matrix and asserts ForbiddenException, exact message and no service/index read."
+        },
+        {
+          "title": "deleteAlumni null",
+          "path": "AlumniController > deleteAlumni null",
+          "occurrence": 0,
+          "line": 399,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "`${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "path": "AlumniController > missing or falsy identity is refused before any read or write > `${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "line": 424,
+            "runtime_title": "AlumniController missing or falsy identity is refused before any read or write deleteAlumni — user absent → ForbiddenException(Tenant context required)",
+            "row": "deleteAlumni / user absent"
+          },
+          "reason": "The same absent-user handler call is in the explicit handler matrix and asserts ForbiddenException, exact message and no service/index read."
+        },
+        {
+          "title": "convertToAlumni null",
+          "path": "AlumniController > convertToAlumni null",
+          "occurrence": 0,
+          "line": 404,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "convertToAlumni is a disabled operation, refused before any write",
+            "path": "AlumniController > missing or falsy identity is refused before any read or write > convertToAlumni is a disabled operation, refused before any write",
+            "line": 445
+          },
+          "reason": "The removed third request argument is not part of the current disabled two-argument conversion API; the named live test asserts the operation-disabled refusal and no conversion. This job keeps it disabled."
+        },
+        {
+          "title": "addContribution null",
+          "path": "AlumniController > addContribution null",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "`${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "path": "AlumniController > missing or falsy identity is refused before any read or write > `${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "line": 424,
+            "runtime_title": "AlumniController missing or falsy identity is refused before any read or write addContribution — user absent → ForbiddenException(Tenant context required)",
+            "row": "addContribution / user absent"
+          },
+          "reason": "The same absent-user handler call is in the explicit handler matrix and asserts ForbiddenException, exact message and no service/index read."
+        },
+        {
+          "title": "findContributions null",
+          "path": "AlumniController > findContributions null",
+          "occurrence": 0,
+          "line": 414,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "`${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "path": "AlumniController > missing or falsy identity is refused before any read or write > `${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "line": 424,
+            "runtime_title": "AlumniController missing or falsy identity is refused before any read or write findContributions — user absent → ForbiddenException(Tenant context required)",
+            "row": "findContributions / user absent"
+          },
+          "reason": "The same absent-user handler call is in the explicit handler matrix and asserts ForbiddenException, exact message and no service/index read."
+        },
+        {
+          "title": "getStats null",
+          "path": "AlumniController > getStats null",
+          "occurrence": 0,
+          "line": 419,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/alumni/alumni.controller.spec.ts",
+            "title": "`${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "path": "AlumniController > missing or falsy identity is refused before any read or write > `${name} — ${label} → ForbiddenException(Tenant context required)`",
+            "line": 424,
+            "runtime_title": "AlumniController missing or falsy identity is refused before any read or write getStats — user absent → ForbiddenException(Tenant context required)",
+            "row": "getStats / user absent"
+          },
+          "reason": "The same absent-user handler call is in the explicit handler matrix and asserts ForbiddenException, exact message and no service/index read."
+        }
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "anomaly": "Shell TMPDIR differed from declared Hermes scratch root.",
+      "instance_fix": "Removed the newly created empty directory and explicitly exported TMPDIR=/Users/milton/.hermes/cache/scratch before writing any scratch data.",
+      "tool_cause": "Shell inherited TMPDIR, not the runtime description.",
+      "class_check": "Scratch runner refuses paths outside /Users/milton/.hermes/cache/scratch.",
+      "proof": "Explicit scratch path and runner path assertion."
+    }
+  ]
+}

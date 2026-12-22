@@ -40,6 +40,15 @@ export const AUTHORITY_SOURCES: Readonly<
   'research.result.issue': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },
   'research.examiner.appoint': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },
   'research.grant.issue': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },
+  // Read in the caller's own verified tenant.
+  'profile.claims.read': { holder: 'PLATFORM_OPERATOR', scope: 'TENANT' },
+  'profile.claims.check': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  'profile.budget.record': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  'profile.locale.admit': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+  },
 });
 
 export function authoritySourceOf(

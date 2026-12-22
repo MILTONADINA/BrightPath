@@ -30,7 +30,14 @@ const RESEARCH: Row[] = [
   ['research.grant.issue', 'SCHOOL_NAMED', 'SCHOOL', 'ADMITS_ONCE_BOUND'],
 ];
 
-const ROWS: Row[] = [...RESEARCH];
+const PROFILE: Row[] = [
+  ['profile.claims.read', 'PLATFORM_OPERATOR', 'TENANT', 'ADMITS'],
+  ['profile.claims.check', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['profile.budget.record', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['profile.locale.admit', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+];
+
+const ROWS: Row[] = [...RESEARCH, ...PROFILE];
 
 beforeAll(() => {
   jest.useFakeTimers({ now: NOW });

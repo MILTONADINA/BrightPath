@@ -14,10 +14,10 @@
     "backend/src/common/guards/subscription.guard.spec.ts",
     "backend/src/alumni/alumni.service.spec.ts",
     "backend/src/institution/services/jss.service.spec.ts",
-    "backend/src/alumni/alumni-contributions.controller.spec.ts"
+    "backend/src/alumni/alumni-contributions.controller.spec.ts",
+    "backend/src/boarding/boarding-mess.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/boarding/boarding-mess.controller.spec.ts",
     "backend/src/communication/communication.controller.spec.ts",
     "backend/src/financial/financial.controller.spec.ts",
     "backend/src/logs/logs.controller.spec.ts",
@@ -28,7 +28,7 @@
   ],
   "folded": 17,
   "renamed": 7,
-  "deleted_with_reason": 42,
+  "deleted_with_reason": 43,
   "deleted_without_reason": 15,
   "restored": {
     "count": 15,
@@ -57,7 +57,8 @@
     "84958aee1c",
     "89aff6835d",
     "8bb82c4da9",
-    "8581b3ba91"
+    "8581b3ba91",
+    "ed6f4280d3"
   ],
   "tests": [
     {
@@ -127,6 +128,10 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/alumni/alumni-contributions.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-12.json",
       "last_line": "Tests:       25 passed, 25 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/boarding/boarding-mess.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-13.json",
+      "last_line": "Tests:       11 passed, 11 total"
     }
   ],
   "follow_ups": [],
@@ -16545,6 +16550,271 @@
             "line": 363
           },
           "reason": "The same absent-user handler call now asserts ForbiddenException and no relevant service/index read. DTO construction changes no pre-refusal behavior."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/boarding/boarding-mess.controller.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "BoardingMessController > should be defined",
+          "occurrence": 0,
+          "line": 48,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id merged into data",
+          "path": "BoardingMessController > createMessBill > should call service with tenant_id merged into data",
+          "occurrence": 0,
+          "line": 53,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant_id is empty",
+          "path": "BoardingMessController > createMessBill > should throw BadRequestException when tenant_id is empty",
+          "occurrence": 0,
+          "line": 66,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant_id is missing",
+          "path": "BoardingMessController > createMessBill > should throw BadRequestException when tenant_id is missing",
+          "occurrence": 0,
+          "line": 79,
+          "direct": true
+        },
+        {
+          "title": "createMessBill null user",
+          "path": "BoardingMessController > createMessBill > createMessBill null user",
+          "occurrence": 0,
+          "line": 92,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and filters",
+          "path": "BoardingMessController > findMessBills > should call service with tenant_id and filters",
+          "occurrence": 0,
+          "line": 100,
+          "direct": true
+        },
+        {
+          "title": "findMessBills with missing tenant_id",
+          "path": "BoardingMessController > findMessBills > findMessBills with missing tenant_id",
+          "occurrence": 0,
+          "line": 109,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, data, and tenant_id",
+          "path": "BoardingMessController > updateMessBill > should call service with id, data, and tenant_id",
+          "occurrence": 0,
+          "line": 124,
+          "direct": true
+        },
+        {
+          "title": "updateMessBill with missing tenant_id",
+          "path": "BoardingMessController > updateMessBill > updateMessBill with missing tenant_id",
+          "occurrence": 0,
+          "line": 134,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id",
+          "path": "BoardingMessController > getStats > should call service with tenant_id",
+          "occurrence": 0,
+          "line": 149,
+          "direct": true
+        },
+        {
+          "title": "getStats with missing tenant_id",
+          "path": "BoardingMessController > getStats > getStats with missing tenant_id",
+          "occurrence": 0,
+          "line": 160,
+          "direct": true
+        },
+        {
+          "title": "getStats null user",
+          "path": "BoardingMessController > getStats > getStats null user",
+          "occurrence": 0,
+          "line": 173,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should call service with tenant_id merged into data",
+          "path": "BoardingMessController > createMessBill > should call service with tenant_id merged into data",
+          "occurrence": 0,
+          "line": 61,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant_id is empty",
+          "path": "BoardingMessController > createMessBill > should throw BadRequestException when tenant_id is empty",
+          "occurrence": 0,
+          "line": 74,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant_id is missing",
+          "path": "BoardingMessController > createMessBill > should throw BadRequestException when tenant_id is missing",
+          "occurrence": 0,
+          "line": 87,
+          "direct": true
+        },
+        {
+          "title": "createMessBill null user",
+          "path": "BoardingMessController > createMessBill > createMessBill null user",
+          "occurrence": 0,
+          "line": 100,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and filters",
+          "path": "BoardingMessController > findMessBills > should call service with tenant_id and filters",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "findMessBills with missing tenant_id",
+          "path": "BoardingMessController > findMessBills > findMessBills with missing tenant_id",
+          "occurrence": 0,
+          "line": 117,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, data, and tenant_id",
+          "path": "BoardingMessController > updateMessBill > should call service with id, data, and tenant_id",
+          "occurrence": 0,
+          "line": 132,
+          "direct": true
+        },
+        {
+          "title": "updateMessBill with missing tenant_id",
+          "path": "BoardingMessController > updateMessBill > updateMessBill with missing tenant_id",
+          "occurrence": 0,
+          "line": 142,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id",
+          "path": "BoardingMessController > getStats > should call service with tenant_id",
+          "occurrence": 0,
+          "line": 157,
+          "direct": true
+        },
+        {
+          "title": "getStats with missing tenant_id",
+          "path": "BoardingMessController > getStats > getStats with missing tenant_id",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        },
+        {
+          "title": "getStats null user",
+          "path": "BoardingMessController > getStats > getStats null user",
+          "occurrence": 0,
+          "line": 181,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should call service with tenant_id merged into data",
+          "path": "BoardingMessController > createMessBill > should call service with tenant_id merged into data",
+          "occurrence": 0,
+          "line": 61,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant_id is empty",
+          "path": "BoardingMessController > createMessBill > should throw BadRequestException when tenant_id is empty",
+          "occurrence": 0,
+          "line": 74,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant_id is missing",
+          "path": "BoardingMessController > createMessBill > should throw BadRequestException when tenant_id is missing",
+          "occurrence": 0,
+          "line": 87,
+          "direct": true
+        },
+        {
+          "title": "createMessBill null user",
+          "path": "BoardingMessController > createMessBill > createMessBill null user",
+          "occurrence": 0,
+          "line": 100,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and filters",
+          "path": "BoardingMessController > findMessBills > should call service with tenant_id and filters",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "findMessBills with missing tenant_id",
+          "path": "BoardingMessController > findMessBills > findMessBills with missing tenant_id",
+          "occurrence": 0,
+          "line": 117,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, data, and tenant_id",
+          "path": "BoardingMessController > updateMessBill > should call service with id, data, and tenant_id",
+          "occurrence": 0,
+          "line": 132,
+          "direct": true
+        },
+        {
+          "title": "updateMessBill with missing tenant_id",
+          "path": "BoardingMessController > updateMessBill > updateMessBill with missing tenant_id",
+          "occurrence": 0,
+          "line": 142,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id",
+          "path": "BoardingMessController > getStats > should call service with tenant_id",
+          "occurrence": 0,
+          "line": 157,
+          "direct": true
+        },
+        {
+          "title": "getStats with missing tenant_id",
+          "path": "BoardingMessController > getStats > getStats with missing tenant_id",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        },
+        {
+          "title": "getStats null user",
+          "path": "BoardingMessController > getStats > getStats null user",
+          "occurrence": 0,
+          "line": 181,
+          "direct": true
+        }
+      ],
+      "rewritten": 2,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "BoardingMessController > should be defined",
+          "occurrence": 0,
+          "line": 48,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/boarding/boarding-mess.controller.spec.ts",
+            "title": "should call service with tenant_id merged into data",
+            "path": "BoardingMessController > createMessBill > should call service with tenant_id merged into data",
+            "line": 61
+          },
+          "reason": "Construction-only check is superseded by a real bill create with exact stamped tenant, bill fields and school scope arguments."
         }
       ]
     }

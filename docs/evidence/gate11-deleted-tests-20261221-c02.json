@@ -5,10 +5,10 @@
   "files_done": [
     "backend/src/subscriptions/subscription.service.spec.ts",
     "backend/src/owner/owner.service.spec.ts",
-    "backend/src/timetable/timetable.controller.spec.ts"
+    "backend/src/timetable/timetable.controller.spec.ts",
+    "backend/src/analytics/insights.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/analytics/insights.service.spec.ts",
     "backend/src/feature-flags/feature-flags.service.spec.ts",
     "backend/src/university/university.service.spec.ts"
   ],
@@ -4118,6 +4118,1060 @@
           }
         }
       ]
+    },
+    {
+      "file": "backend/src/analytics/insights.service.spec.ts",
+      "counts": {
+        "base": 47,
+        "launch": 39,
+        "after": 40,
+        "unmatched": 8,
+        "retained": 39,
+        "retained_body_changed": 1,
+        "retained_body_unchanged": 38
+      },
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "InsightsService > should be defined",
+          "occurrence": 0,
+          "line": 144,
+          "direct": true
+        },
+        {
+          "title": "should clear cached insights for a tenant",
+          "path": "InsightsService > clearCache > should clear cached insights for a tenant",
+          "occurrence": 0,
+          "line": 149,
+          "direct": true
+        },
+        {
+          "title": "should return cached insights if not expired",
+          "path": "InsightsService > getInsights > should return cached insights if not expired",
+          "occurrence": 0,
+          "line": 163,
+          "direct": true
+        },
+        {
+          "title": "should not use expired cache",
+          "path": "InsightsService > getInsights > should not use expired cache",
+          "occurrence": 0,
+          "line": 183,
+          "direct": true
+        },
+        {
+          "title": "should return stale cache when rate limited",
+          "path": "InsightsService > getInsights > should return stale cache when rate limited",
+          "occurrence": 0,
+          "line": 210,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when rate limited and no cache exists",
+          "path": "InsightsService > getInsights > should return empty array when rate limited and no cache exists",
+          "occurrence": 0,
+          "line": 236,
+          "direct": true
+        },
+        {
+          "title": "should return fallback insights when callGemini throws and no cache",
+          "path": "InsightsService > getInsights > should return fallback insights when callGemini throws and no cache",
+          "occurrence": 0,
+          "line": 247,
+          "direct": true
+        },
+        {
+          "title": "should cache results after successful generation",
+          "path": "InsightsService > getInsights > should cache results after successful generation",
+          "occurrence": 0,
+          "line": 262,
+          "direct": true
+        },
+        {
+          "title": "should compute attendance rate correctly",
+          "path": "InsightsService > gatherTenantData (via private access) > should compute attendance rate correctly",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "should compute average score correctly",
+          "path": "InsightsService > gatherTenantData (via private access) > should compute average score correctly",
+          "occurrence": 0,
+          "line": 289,
+          "direct": true
+        },
+        {
+          "title": "should count failing students (below 50%)",
+          "path": "InsightsService > gatherTenantData (via private access) > should count failing students (below 50%)",
+          "occurrence": 0,
+          "line": 305,
+          "direct": true
+        },
+        {
+          "title": "should compute finance metrics correctly",
+          "path": "InsightsService > gatherTenantData (via private access) > should compute finance metrics correctly",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "reads the currency from the tenant record",
+          "path": "InsightsService > gatherTenantData (via private access) > reads the currency from the tenant record",
+          "occurrence": 0,
+          "line": 339,
+          "direct": true
+        },
+        {
+          "title": "should handle zero attendance records gracefully",
+          "path": "InsightsService > gatherTenantData (via private access) > should handle zero attendance records gracefully",
+          "occurrence": 0,
+          "line": 353,
+          "direct": true
+        },
+        {
+          "title": "aggregates the FULL set with no take cap (locking test)",
+          "path": "InsightsService > gatherTenantData (via private access) > aggregates the FULL set with no take cap (locking test)",
+          "occurrence": 0,
+          "line": 363,
+          "direct": true
+        },
+        {
+          "title": "should flag low attendance with warning when between 70-80%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low attendance with warning when between 70-80%",
+          "occurrence": 0,
+          "line": 413,
+          "direct": true
+        },
+        {
+          "title": "should flag low attendance with critical when below 70%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low attendance with critical when below 70%",
+          "occurrence": 0,
+          "line": 429,
+          "direct": true
+        },
+        {
+          "title": "should flag failing students with warning for up to 10",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag failing students with warning for up to 10",
+          "occurrence": 0,
+          "line": 443,
+          "direct": true
+        },
+        {
+          "title": "should flag failing students with critical for more than 10",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag failing students with critical for more than 10",
+          "occurrence": 0,
+          "line": 459,
+          "direct": true
+        },
+        {
+          "title": "should flag low collection rate with warning when between 60-80%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low collection rate with warning when between 60-80%",
+          "occurrence": 0,
+          "line": 475,
+          "direct": true
+        },
+        {
+          "title": "renders the outstanding balance in the tenant currency",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > renders the outstanding balance in the tenant currency",
+          "occurrence": 0,
+          "line": 494,
+          "direct": true
+        },
+        {
+          "title": "should flag low collection rate with critical when below 60%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low collection rate with critical when below 60%",
+          "occurrence": 0,
+          "line": 511,
+          "direct": true
+        },
+        {
+          "title": "should return positive info insight when all metrics are healthy",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should return positive info insight when all metrics are healthy",
+          "occurrence": 0,
+          "line": 526,
+          "direct": true
+        },
+        {
+          "title": "should return multiple insights when multiple problems exist",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should return multiple insights when multiple problems exist",
+          "occurrence": 0,
+          "line": 542,
+          "direct": true
+        },
+        {
+          "title": "should return cached insights when valid",
+          "path": "InsightsService > getCachedInsights (cache behavior) > should return cached insights when valid",
+          "occurrence": 0,
+          "line": 565,
+          "direct": true
+        },
+        {
+          "title": "should treat expired cache as stale",
+          "path": "InsightsService > getCachedInsights (cache behavior) > should treat expired cache as stale",
+          "occurrence": 0,
+          "line": 584,
+          "direct": true
+        },
+        {
+          "title": "should return a default insight when gatherTenantData also fails",
+          "path": "InsightsService > getFallbackInsights > should return a default insight when gatherTenantData also fails",
+          "occurrence": 0,
+          "line": 599,
+          "direct": true
+        },
+        {
+          "title": "should return data-based fallback when gatherTenantData succeeds",
+          "path": "InsightsService > getFallbackInsights > should return data-based fallback when gatherTenantData succeeds",
+          "occurrence": 0,
+          "line": 611,
+          "direct": true
+        },
+        {
+          "title": "should allow first call for a tenant",
+          "path": "InsightsService > checkRateLimit > should allow first call for a tenant",
+          "occurrence": 0,
+          "line": 631,
+          "direct": true
+        },
+        {
+          "title": "should allow calls within the limit",
+          "path": "InsightsService > checkRateLimit > should allow calls within the limit",
+          "occurrence": 0,
+          "line": 636,
+          "direct": true
+        },
+        {
+          "title": "should deny calls at the limit",
+          "path": "InsightsService > checkRateLimit > should deny calls at the limit",
+          "occurrence": 0,
+          "line": 645,
+          "direct": true
+        },
+        {
+          "title": "should reset counter when window expires",
+          "path": "InsightsService > checkRateLimit > should reset counter when window expires",
+          "occurrence": 0,
+          "line": 654,
+          "direct": true
+        },
+        {
+          "title": "should allow first request",
+          "path": "InsightsService > rate limiting > should allow first request",
+          "occurrence": 0,
+          "line": 665,
+          "direct": true
+        },
+        {
+          "title": "should handle code-fenced JSON",
+          "path": "InsightsService > AI response parsing > should handle code-fenced JSON",
+          "occurrence": 0,
+          "line": 672,
+          "direct": true
+        },
+        {
+          "title": "should parse AI response and return insights",
+          "path": "InsightsService > generateAiInsights — lines 161,164-166 (AI success path) > should parse AI response and return insights",
+          "occurrence": 0,
+          "line": 683,
+          "direct": true
+        },
+        {
+          "title": "callGemini falls back to [] when AI returns JSON without insights key",
+          "path": "InsightsService > generateAiInsights — lines 161,164-166 (AI success path) > callGemini falls back to [] when AI returns JSON without insights key",
+          "occurrence": 0,
+          "line": 720,
+          "direct": true
+        },
+        {
+          "title": "getInsights — branch edge cases",
+          "path": "InsightsService > getInsights — branch edge cases",
+          "occurrence": 0,
+          "line": 755,
+          "direct": true
+        },
+        {
+          "title": "getDashboardInsights with max_marks=0 (L115,L118,L135 || arms)",
+          "path": "InsightsService > branch coverage — fallback arms > getDashboardInsights with max_marks=0 (L115,L118,L135 || arms)",
+          "occurrence": 0,
+          "line": 763,
+          "direct": true
+        },
+        {
+          "title": "parseInsights with empty array (L166 || arm)",
+          "path": "InsightsService > branch coverage — fallback arms > parseInsights with empty array (L166 || arm)",
+          "occurrence": 0,
+          "line": 786,
+          "direct": true
+        },
+        {
+          "title": "getFallbackInsights with non-Error (L220 arm1)",
+          "path": "InsightsService > branch coverage — fallback arms > getFallbackInsights with non-Error (L220 arm1)",
+          "occurrence": 0,
+          "line": 792,
+          "direct": true
+        },
+        {
+          "title": "getAIInsights with null parsed.insights (L166)",
+          "path": "InsightsService > insights fallback branches > getAIInsights with null parsed.insights (L166)",
+          "occurrence": 0,
+          "line": 801,
+          "direct": true
+        },
+        {
+          "title": "getFallbackInsights non-Error throw (L220)",
+          "path": "InsightsService > insights fallback branches > getFallbackInsights non-Error throw (L220)",
+          "occurrence": 0,
+          "line": 806,
+          "direct": true
+        },
+        {
+          "title": "should coalesce null aggregate results to zero",
+          "path": "InsightsService > gatherTenantData — falsy aggregate fallbacks > should coalesce null aggregate results to zero",
+          "occurrence": 0,
+          "line": 819,
+          "direct": true
+        },
+        {
+          "title": "should handle non-Error thrown from gatherTenantData (L220 arm=1)",
+          "path": "InsightsService > getFallbackInsights — non-Error exception > should handle non-Error thrown from gatherTenantData (L220 arm=1)",
+          "occurrence": 0,
+          "line": 848,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when insights key is missing",
+          "path": "InsightsService > getInsights branch: no insights in parsed response > should return empty array when insights key is missing",
+          "occurrence": 0,
+          "line": 862,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when parsed.insights is falsy",
+          "path": "InsightsService > generateAIInsights — null insights in response > should return empty array when parsed.insights is falsy",
+          "occurrence": 0,
+          "line": 871,
+          "direct": true
+        },
+        {
+          "title": "should fall back to empty array when parsed.insights is undefined",
+          "path": "InsightsService > generateInsights — AI returns object without insights key > should fall back to empty array when parsed.insights is undefined",
+          "occurrence": 0,
+          "line": 893,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should clear cached insights for a tenant",
+          "path": "InsightsService > clearCache > should clear cached insights for a tenant",
+          "occurrence": 0,
+          "line": 145,
+          "direct": true
+        },
+        {
+          "title": "should return cached insights if not expired",
+          "path": "InsightsService > getInsights > should return cached insights if not expired",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "should not use expired cache",
+          "path": "InsightsService > getInsights > should not use expired cache",
+          "occurrence": 0,
+          "line": 179,
+          "direct": true
+        },
+        {
+          "title": "should return stale cache when rate limited",
+          "path": "InsightsService > getInsights > should return stale cache when rate limited",
+          "occurrence": 0,
+          "line": 206,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when rate limited and no cache exists",
+          "path": "InsightsService > getInsights > should return empty array when rate limited and no cache exists",
+          "occurrence": 0,
+          "line": 232,
+          "direct": true
+        },
+        {
+          "title": "should return fallback insights when callGemini throws and no cache",
+          "path": "InsightsService > getInsights > should return fallback insights when callGemini throws and no cache",
+          "occurrence": 0,
+          "line": 243,
+          "direct": true
+        },
+        {
+          "title": "should cache results after successful generation",
+          "path": "InsightsService > getInsights > should cache results after successful generation",
+          "occurrence": 0,
+          "line": 258,
+          "direct": true
+        },
+        {
+          "title": "should compute attendance rate correctly",
+          "path": "InsightsService > gatherTenantData (via private access) > should compute attendance rate correctly",
+          "occurrence": 0,
+          "line": 274,
+          "direct": true
+        },
+        {
+          "title": "should compute average score correctly",
+          "path": "InsightsService > gatherTenantData (via private access) > should compute average score correctly",
+          "occurrence": 0,
+          "line": 285,
+          "direct": true
+        },
+        {
+          "title": "should count failing students (below 50%)",
+          "path": "InsightsService > gatherTenantData (via private access) > should count failing students (below 50%)",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "should compute finance metrics correctly",
+          "path": "InsightsService > gatherTenantData (via private access) > should compute finance metrics correctly",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "reads the currency from the tenant record",
+          "path": "InsightsService > gatherTenantData (via private access) > reads the currency from the tenant record",
+          "occurrence": 0,
+          "line": 335,
+          "direct": true
+        },
+        {
+          "title": "should handle zero attendance records gracefully",
+          "path": "InsightsService > gatherTenantData (via private access) > should handle zero attendance records gracefully",
+          "occurrence": 0,
+          "line": 349,
+          "direct": true
+        },
+        {
+          "title": "aggregates the FULL set with no take cap (locking test)",
+          "path": "InsightsService > gatherTenantData (via private access) > aggregates the FULL set with no take cap (locking test)",
+          "occurrence": 0,
+          "line": 359,
+          "direct": true
+        },
+        {
+          "title": "should flag low attendance with warning when between 70-80%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low attendance with warning when between 70-80%",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true
+        },
+        {
+          "title": "should flag low attendance with critical when below 70%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low attendance with critical when below 70%",
+          "occurrence": 0,
+          "line": 425,
+          "direct": true
+        },
+        {
+          "title": "should flag failing students with warning for up to 10",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag failing students with warning for up to 10",
+          "occurrence": 0,
+          "line": 439,
+          "direct": true
+        },
+        {
+          "title": "should flag failing students with critical for more than 10",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag failing students with critical for more than 10",
+          "occurrence": 0,
+          "line": 455,
+          "direct": true
+        },
+        {
+          "title": "should flag low collection rate with warning when between 60-80%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low collection rate with warning when between 60-80%",
+          "occurrence": 0,
+          "line": 471,
+          "direct": true
+        },
+        {
+          "title": "renders the outstanding balance in the tenant currency",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > renders the outstanding balance in the tenant currency",
+          "occurrence": 0,
+          "line": 490,
+          "direct": true
+        },
+        {
+          "title": "should flag low collection rate with critical when below 60%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low collection rate with critical when below 60%",
+          "occurrence": 0,
+          "line": 507,
+          "direct": true
+        },
+        {
+          "title": "should return positive info insight when all metrics are healthy",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should return positive info insight when all metrics are healthy",
+          "occurrence": 0,
+          "line": 522,
+          "direct": true
+        },
+        {
+          "title": "should return multiple insights when multiple problems exist",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should return multiple insights when multiple problems exist",
+          "occurrence": 0,
+          "line": 538,
+          "direct": true
+        },
+        {
+          "title": "should return cached insights when valid",
+          "path": "InsightsService > getCachedInsights (cache behavior) > should return cached insights when valid",
+          "occurrence": 0,
+          "line": 561,
+          "direct": true
+        },
+        {
+          "title": "should treat expired cache as stale",
+          "path": "InsightsService > getCachedInsights (cache behavior) > should treat expired cache as stale",
+          "occurrence": 0,
+          "line": 580,
+          "direct": true
+        },
+        {
+          "title": "should return a default insight when gatherTenantData also fails",
+          "path": "InsightsService > getFallbackInsights > should return a default insight when gatherTenantData also fails",
+          "occurrence": 0,
+          "line": 595,
+          "direct": true
+        },
+        {
+          "title": "should return data-based fallback when gatherTenantData succeeds",
+          "path": "InsightsService > getFallbackInsights > should return data-based fallback when gatherTenantData succeeds",
+          "occurrence": 0,
+          "line": 607,
+          "direct": true
+        },
+        {
+          "title": "should allow first call for a tenant",
+          "path": "InsightsService > checkRateLimit > should allow first call for a tenant",
+          "occurrence": 0,
+          "line": 627,
+          "direct": true
+        },
+        {
+          "title": "should allow calls within the limit",
+          "path": "InsightsService > checkRateLimit > should allow calls within the limit",
+          "occurrence": 0,
+          "line": 632,
+          "direct": true
+        },
+        {
+          "title": "should deny calls at the limit",
+          "path": "InsightsService > checkRateLimit > should deny calls at the limit",
+          "occurrence": 0,
+          "line": 641,
+          "direct": true
+        },
+        {
+          "title": "should reset counter when window expires",
+          "path": "InsightsService > checkRateLimit > should reset counter when window expires",
+          "occurrence": 0,
+          "line": 650,
+          "direct": true
+        },
+        {
+          "title": "should allow first request",
+          "path": "InsightsService > rate limiting > should allow first request",
+          "occurrence": 0,
+          "line": 661,
+          "direct": true
+        },
+        {
+          "title": "should handle code-fenced JSON",
+          "path": "InsightsService > AI response parsing > should handle code-fenced JSON",
+          "occurrence": 0,
+          "line": 668,
+          "direct": true
+        },
+        {
+          "title": "should parse AI response and return insights",
+          "path": "InsightsService > generateAiInsights — lines 161,164-166 (AI success path) > should parse AI response and return insights",
+          "occurrence": 0,
+          "line": 679,
+          "direct": true
+        },
+        {
+          "title": "callGemini falls back to [] when AI returns JSON without insights key",
+          "path": "InsightsService > generateAiInsights — lines 161,164-166 (AI success path) > callGemini falls back to [] when AI returns JSON without insights key",
+          "occurrence": 0,
+          "line": 716,
+          "direct": true
+        },
+        {
+          "title": "getInsights — branch edge cases",
+          "path": "InsightsService > getInsights — branch edge cases",
+          "occurrence": 0,
+          "line": 778,
+          "direct": true
+        },
+        {
+          "title": "should coalesce null aggregate results to zero",
+          "path": "InsightsService > gatherTenantData — falsy aggregate fallbacks > should coalesce null aggregate results to zero",
+          "occurrence": 0,
+          "line": 788,
+          "direct": true
+        },
+        {
+          "title": "should handle non-Error thrown from gatherTenantData (L220 arm=1)",
+          "path": "InsightsService > getFallbackInsights — non-Error exception > should handle non-Error thrown from gatherTenantData (L220 arm=1)",
+          "occurrence": 0,
+          "line": 817,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when parsed.insights is falsy",
+          "path": "InsightsService > generateAIInsights — null insights in response > should return empty array when parsed.insights is falsy",
+          "occurrence": 0,
+          "line": 831,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should clear cached insights for a tenant",
+          "path": "InsightsService > clearCache > should clear cached insights for a tenant",
+          "occurrence": 0,
+          "line": 145,
+          "direct": true
+        },
+        {
+          "title": "should return cached insights if not expired",
+          "path": "InsightsService > getInsights > should return cached insights if not expired",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "should not use expired cache",
+          "path": "InsightsService > getInsights > should not use expired cache",
+          "occurrence": 0,
+          "line": 179,
+          "direct": true
+        },
+        {
+          "title": "should return stale cache when rate limited",
+          "path": "InsightsService > getInsights > should return stale cache when rate limited",
+          "occurrence": 0,
+          "line": 206,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when rate limited and no cache exists",
+          "path": "InsightsService > getInsights > should return empty array when rate limited and no cache exists",
+          "occurrence": 0,
+          "line": 232,
+          "direct": true
+        },
+        {
+          "title": "should return fallback insights when callGemini throws and no cache",
+          "path": "InsightsService > getInsights > should return fallback insights when callGemini throws and no cache",
+          "occurrence": 0,
+          "line": 243,
+          "direct": true
+        },
+        {
+          "title": "should cache results after successful generation",
+          "path": "InsightsService > getInsights > should cache results after successful generation",
+          "occurrence": 0,
+          "line": 258,
+          "direct": true
+        },
+        {
+          "title": "should compute attendance rate correctly",
+          "path": "InsightsService > gatherTenantData (via private access) > should compute attendance rate correctly",
+          "occurrence": 0,
+          "line": 274,
+          "direct": true
+        },
+        {
+          "title": "should compute average score correctly",
+          "path": "InsightsService > gatherTenantData (via private access) > should compute average score correctly",
+          "occurrence": 0,
+          "line": 285,
+          "direct": true
+        },
+        {
+          "title": "should count failing students (below 50%)",
+          "path": "InsightsService > gatherTenantData (via private access) > should count failing students (below 50%)",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "should compute finance metrics correctly",
+          "path": "InsightsService > gatherTenantData (via private access) > should compute finance metrics correctly",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "reads the currency from the tenant record",
+          "path": "InsightsService > gatherTenantData (via private access) > reads the currency from the tenant record",
+          "occurrence": 0,
+          "line": 335,
+          "direct": true
+        },
+        {
+          "title": "should handle zero attendance records gracefully",
+          "path": "InsightsService > gatherTenantData (via private access) > should handle zero attendance records gracefully",
+          "occurrence": 0,
+          "line": 349,
+          "direct": true
+        },
+        {
+          "title": "aggregates the FULL set with no take cap (locking test)",
+          "path": "InsightsService > gatherTenantData (via private access) > aggregates the FULL set with no take cap (locking test)",
+          "occurrence": 0,
+          "line": 359,
+          "direct": true
+        },
+        {
+          "title": "should flag low attendance with warning when between 70-80%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low attendance with warning when between 70-80%",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true
+        },
+        {
+          "title": "should flag low attendance with critical when below 70%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low attendance with critical when below 70%",
+          "occurrence": 0,
+          "line": 425,
+          "direct": true
+        },
+        {
+          "title": "should flag failing students with warning for up to 10",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag failing students with warning for up to 10",
+          "occurrence": 0,
+          "line": 439,
+          "direct": true
+        },
+        {
+          "title": "should flag failing students with critical for more than 10",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag failing students with critical for more than 10",
+          "occurrence": 0,
+          "line": 455,
+          "direct": true
+        },
+        {
+          "title": "should flag low collection rate with warning when between 60-80%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low collection rate with warning when between 60-80%",
+          "occurrence": 0,
+          "line": 471,
+          "direct": true
+        },
+        {
+          "title": "renders the outstanding balance in the tenant currency",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > renders the outstanding balance in the tenant currency",
+          "occurrence": 0,
+          "line": 490,
+          "direct": true
+        },
+        {
+          "title": "should flag low collection rate with critical when below 60%",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should flag low collection rate with critical when below 60%",
+          "occurrence": 0,
+          "line": 507,
+          "direct": true
+        },
+        {
+          "title": "should return positive info insight when all metrics are healthy",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should return positive info insight when all metrics are healthy",
+          "occurrence": 0,
+          "line": 522,
+          "direct": true
+        },
+        {
+          "title": "should return multiple insights when multiple problems exist",
+          "path": "InsightsService > buildFallbackFromData (analysis logic) > should return multiple insights when multiple problems exist",
+          "occurrence": 0,
+          "line": 538,
+          "direct": true
+        },
+        {
+          "title": "should return cached insights when valid",
+          "path": "InsightsService > getCachedInsights (cache behavior) > should return cached insights when valid",
+          "occurrence": 0,
+          "line": 561,
+          "direct": true
+        },
+        {
+          "title": "should treat expired cache as stale",
+          "path": "InsightsService > getCachedInsights (cache behavior) > should treat expired cache as stale",
+          "occurrence": 0,
+          "line": 580,
+          "direct": true
+        },
+        {
+          "title": "should return a default insight when gatherTenantData also fails",
+          "path": "InsightsService > getFallbackInsights > should return a default insight when gatherTenantData also fails",
+          "occurrence": 0,
+          "line": 595,
+          "direct": true
+        },
+        {
+          "title": "should return data-based fallback when gatherTenantData succeeds",
+          "path": "InsightsService > getFallbackInsights > should return data-based fallback when gatherTenantData succeeds",
+          "occurrence": 0,
+          "line": 607,
+          "direct": true
+        },
+        {
+          "title": "should allow first call for a tenant",
+          "path": "InsightsService > checkRateLimit > should allow first call for a tenant",
+          "occurrence": 0,
+          "line": 627,
+          "direct": true
+        },
+        {
+          "title": "should allow calls within the limit",
+          "path": "InsightsService > checkRateLimit > should allow calls within the limit",
+          "occurrence": 0,
+          "line": 632,
+          "direct": true
+        },
+        {
+          "title": "should deny calls at the limit",
+          "path": "InsightsService > checkRateLimit > should deny calls at the limit",
+          "occurrence": 0,
+          "line": 641,
+          "direct": true
+        },
+        {
+          "title": "should reset counter when window expires",
+          "path": "InsightsService > checkRateLimit > should reset counter when window expires",
+          "occurrence": 0,
+          "line": 650,
+          "direct": true
+        },
+        {
+          "title": "should allow first request",
+          "path": "InsightsService > rate limiting > should allow first request",
+          "occurrence": 0,
+          "line": 661,
+          "direct": true
+        },
+        {
+          "title": "should handle code-fenced JSON",
+          "path": "InsightsService > AI response parsing > should handle code-fenced JSON",
+          "occurrence": 0,
+          "line": 668,
+          "direct": true
+        },
+        {
+          "title": "should parse AI response and return insights",
+          "path": "InsightsService > generateAiInsights — lines 161,164-166 (AI success path) > should parse AI response and return insights",
+          "occurrence": 0,
+          "line": 679,
+          "direct": true
+        },
+        {
+          "title": "callGemini falls back to [] when AI returns JSON without insights key",
+          "path": "InsightsService > generateAiInsights — lines 161,164-166 (AI success path) > callGemini falls back to [] when AI returns JSON without insights key",
+          "occurrence": 0,
+          "line": 716,
+          "direct": true
+        },
+        {
+          "title": "getInsights — branch edge cases",
+          "path": "InsightsService > getInsights — branch edge cases",
+          "occurrence": 0,
+          "line": 778,
+          "direct": true
+        },
+        {
+          "title": "should coalesce null aggregate results to zero",
+          "path": "InsightsService > gatherTenantData — falsy aggregate fallbacks > should coalesce null aggregate results to zero",
+          "occurrence": 0,
+          "line": 788,
+          "direct": true
+        },
+        {
+          "title": "should handle non-Error thrown from gatherTenantData (L220 arm=1)",
+          "path": "InsightsService > getFallbackInsights — non-Error exception > should handle non-Error thrown from gatherTenantData (L220 arm=1)",
+          "occurrence": 0,
+          "line": 817,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when insights key is missing",
+          "path": "InsightsService > getInsights branch: no insights in parsed response > should return empty array when insights key is missing",
+          "occurrence": 0,
+          "line": 830,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when parsed.insights is falsy",
+          "path": "InsightsService > generateAIInsights — null insights in response > should return empty array when parsed.insights is falsy",
+          "occurrence": 0,
+          "line": 853,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "old_line": 144,
+          "old_title": "should be defined",
+          "old_path": "InsightsService > should be defined",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The construction-only assertion is subsumed by a real getInsights call asserting the cached payload.",
+          "target": {
+            "file": "backend/src/analytics/insights.service.spec.ts",
+            "title": "should return cached insights if not expired",
+            "path": "InsightsService > getInsights > should return cached insights if not expired",
+            "line": 159,
+            "calls": [
+              "service.getInsights('tenant-1')"
+            ],
+            "assertions": [
+              "expect(result).toEqual(cachedInsights)"
+            ]
+          }
+        },
+        {
+          "old_line": 763,
+          "old_title": "getDashboardInsights with max_marks=0 (L115,L118,L135 || arms)",
+          "old_path": "InsightsService > branch coverage — fallback arms > getDashboardInsights with max_marks=0 (L115,L118,L135 || arms)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The nonexistent getDashboardInsights call cannot exercise grade math; the real gatherTenantData test asserts zero score and money fallbacks using the current aggregate API.",
+          "target": {
+            "file": "backend/src/analytics/insights.service.spec.ts",
+            "title": "should coalesce null aggregate results to zero",
+            "path": "InsightsService > gatherTenantData — falsy aggregate fallbacks > should coalesce null aggregate results to zero",
+            "line": 788,
+            "calls": [],
+            "assertions": [
+              "expect(data).toBeDefined()",
+              "expect(data.avgScore).toBe(0)",
+              "expect(data.totalInvoiced).toBe('0.00')",
+              "expect(data.totalCollected).toBe('0.00')",
+              "expect(data.outstanding).toBe('0.00')",
+              "expect(data.collectionRate).toBe(0)",
+              "expect(data.failingStudents).toBe(3)",
+              "expect(data.overdueCount).toBe(1)"
+            ]
+          }
+        },
+        {
+          "old_line": 786,
+          "old_title": "parseInsights with empty array (L166 || arm)",
+          "old_path": "InsightsService > branch coverage — fallback arms > parseInsights with empty array (L166 || arm)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The optional parseInsights facade method does not exist; the real Gemini parser asserts the same intended missing-insights empty result.",
+          "target": {
+            "file": "backend/src/analytics/insights.service.spec.ts",
+            "title": "callGemini falls back to [] when AI returns JSON without insights key",
+            "path": "InsightsService > generateAiInsights — lines 161,164-166 (AI success path) > callGemini falls back to [] when AI returns JSON without insights key",
+            "line": 716,
+            "calls": [],
+            "assertions": [
+              "expect(result).toEqual([])"
+            ]
+          }
+        },
+        {
+          "old_line": 792,
+          "old_title": "getFallbackInsights with non-Error (L220 arm1)",
+          "old_path": "InsightsService > branch coverage — fallback arms > getFallbackInsights with non-Error (L220 arm1)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The original optional fallback call injected no non-Error; the surviving real fallback call injects a string fault and asserts the unavailable insight.",
+          "target": {
+            "file": "backend/src/analytics/insights.service.spec.ts",
+            "title": "should handle non-Error thrown from gatherTenantData (L220 arm=1)",
+            "path": "InsightsService > getFallbackInsights — non-Error exception > should handle non-Error thrown from gatherTenantData (L220 arm=1)",
+            "line": 817,
+            "calls": [],
+            "assertions": [
+              "expect(result).toBeDefined()",
+              "expect(result[0].title).toBe('Insights unavailable')"
+            ]
+          }
+        },
+        {
+          "old_line": 801,
+          "old_title": "getAIInsights with null parsed.insights (L166)",
+          "old_path": "InsightsService > insights fallback branches > getAIInsights with null parsed.insights (L166)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The nonexistent optional getAIInsights method is replaced by a real callGemini invocation parsing null insights and asserting an empty array.",
+          "target": {
+            "file": "backend/src/analytics/insights.service.spec.ts",
+            "title": "should return empty array when parsed.insights is falsy",
+            "path": "InsightsService > generateAIInsights — null insights in response > should return empty array when parsed.insights is falsy",
+            "line": 853,
+            "calls": [],
+            "assertions": [
+              "expect(result).toEqual([])"
+            ]
+          }
+        },
+        {
+          "old_line": 806,
+          "old_title": "getFallbackInsights non-Error throw (L220)",
+          "old_path": "InsightsService > insights fallback branches > getFallbackInsights non-Error throw (L220)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The surviving fallback test invokes getFallbackInsights with an injected non-Error and asserts its unavailable result, unlike the original unfaulted optional call.",
+          "target": {
+            "file": "backend/src/analytics/insights.service.spec.ts",
+            "title": "should handle non-Error thrown from gatherTenantData (L220 arm=1)",
+            "path": "InsightsService > getFallbackInsights — non-Error exception > should handle non-Error thrown from gatherTenantData (L220 arm=1)",
+            "line": 817,
+            "calls": [],
+            "assertions": [
+              "expect(result).toBeDefined()",
+              "expect(result[0].title).toBe('Insights unavailable')"
+            ]
+          }
+        },
+        {
+          "old_line": 862,
+          "old_title": "should return empty array when insights key is missing",
+          "old_path": "InsightsService > getInsights branch: no insights in parsed response > should return empty array when insights key is missing",
+          "disposition": "DELETED WITHOUT REASON",
+          "reason": "Restored because direct callGemini parsing did not prove the public getInsights path returns and caches the empty array; the SDK is mocked and the exact result and one provider invocation are asserted.",
+          "target": {
+            "file": "backend/src/analytics/insights.service.spec.ts",
+            "title": "should return empty array when insights key is missing",
+            "path": "InsightsService > getInsights branch: no insights in parsed response > should return empty array when insights key is missing",
+            "line": 830,
+            "calls": [
+              "service.getInsights('t1')",
+              "service.getInsights('t1')"
+            ],
+            "assertions": [
+              "expect(service.getInsights('t1')).resolves.toEqual([])",
+              "expect(service.getInsights('t1')).resolves.toEqual([])",
+              "expect(generateContent).toHaveBeenCalledTimes(1)"
+            ]
+          }
+        },
+        {
+          "old_line": 893,
+          "old_title": "should fall back to empty array when parsed.insights is undefined",
+          "old_path": "InsightsService > generateInsights — AI returns object without insights key > should fall back to empty array when parsed.insights is undefined",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The nonexistent generateFromAI method/getModel stub is replaced by the real Gemini parser with missing insights and an exact empty-array assertion.",
+          "target": {
+            "file": "backend/src/analytics/insights.service.spec.ts",
+            "title": "callGemini falls back to [] when AI returns JSON without insights key",
+            "path": "InsightsService > generateAiInsights — lines 161,164-166 (AI success path) > callGemini falls back to [] when AI returns JSON without insights key",
+            "line": 716,
+            "calls": [],
+            "assertions": [
+              "expect(result).toEqual([])"
+            ]
+          }
+        }
+      ]
     }
   ],
   "tests": [
@@ -4333,6 +5387,54 @@
         "TimetableController setActive is refused with 401 when the tenant is present but the actor is not",
         "TimetableController clearTimetable is refused with 401 when the tenant is present but the actor is not"
       ]
+    },
+    {
+      "file": "backend/src/analytics/insights.service.spec.ts",
+      "command": "nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/analytics/insights.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-insights-jest.json",
+      "last_line": "Tests:       40 passed, 40 total",
+      "passed": 40,
+      "executed": [
+        "InsightsService clearCache should clear cached insights for a tenant",
+        "InsightsService getInsights should return cached insights if not expired",
+        "InsightsService getInsights should not use expired cache",
+        "InsightsService getInsights should return stale cache when rate limited",
+        "InsightsService getInsights should return empty array when rate limited and no cache exists",
+        "InsightsService getInsights should return fallback insights when callGemini throws and no cache",
+        "InsightsService getInsights should cache results after successful generation",
+        "InsightsService gatherTenantData (via private access) should compute attendance rate correctly",
+        "InsightsService gatherTenantData (via private access) should compute average score correctly",
+        "InsightsService gatherTenantData (via private access) should count failing students (below 50%)",
+        "InsightsService gatherTenantData (via private access) should compute finance metrics correctly",
+        "InsightsService gatherTenantData (via private access) reads the currency from the tenant record",
+        "InsightsService gatherTenantData (via private access) should handle zero attendance records gracefully",
+        "InsightsService gatherTenantData (via private access) aggregates the FULL set with no take cap (locking test)",
+        "InsightsService buildFallbackFromData (analysis logic) should flag low attendance with warning when between 70-80%",
+        "InsightsService buildFallbackFromData (analysis logic) should flag low attendance with critical when below 70%",
+        "InsightsService buildFallbackFromData (analysis logic) should flag failing students with warning for up to 10",
+        "InsightsService buildFallbackFromData (analysis logic) should flag failing students with critical for more than 10",
+        "InsightsService buildFallbackFromData (analysis logic) should flag low collection rate with warning when between 60-80%",
+        "InsightsService buildFallbackFromData (analysis logic) renders the outstanding balance in the tenant currency",
+        "InsightsService buildFallbackFromData (analysis logic) should flag low collection rate with critical when below 60%",
+        "InsightsService buildFallbackFromData (analysis logic) should return positive info insight when all metrics are healthy",
+        "InsightsService buildFallbackFromData (analysis logic) should return multiple insights when multiple problems exist",
+        "InsightsService getCachedInsights (cache behavior) should return cached insights when valid",
+        "InsightsService getCachedInsights (cache behavior) should treat expired cache as stale",
+        "InsightsService getFallbackInsights should return a default insight when gatherTenantData also fails",
+        "InsightsService getFallbackInsights should return data-based fallback when gatherTenantData succeeds",
+        "InsightsService checkRateLimit should allow first call for a tenant",
+        "InsightsService checkRateLimit should allow calls within the limit",
+        "InsightsService checkRateLimit should deny calls at the limit",
+        "InsightsService checkRateLimit should reset counter when window expires",
+        "InsightsService rate limiting should allow first request",
+        "InsightsService AI response parsing should handle code-fenced JSON",
+        "InsightsService generateAiInsights — lines 161,164-166 (AI success path) should parse AI response and return insights",
+        "InsightsService generateAiInsights — lines 161,164-166 (AI success path) callGemini falls back to [] when AI returns JSON without insights key",
+        "InsightsService getInsights — branch edge cases",
+        "InsightsService gatherTenantData — falsy aggregate fallbacks should coalesce null aggregate results to zero",
+        "InsightsService getFallbackInsights — non-Error exception should handle non-Error thrown from gatherTenantData (L220 arm=1)",
+        "InsightsService getInsights branch: no insights in parsed response should return empty array when insights key is missing",
+        "InsightsService generateAIInsights — null insights in response should return empty array when parsed.insights is falsy"
+      ]
     }
   ],
   "commits": [],
@@ -4349,13 +5451,14 @@
   },
   "folded": 11,
   "renamed": 5,
-  "deleted_with_reason": 15,
-  "deleted_without_reason": 5,
+  "deleted_with_reason": 22,
+  "deleted_without_reason": 6,
   "restored": {
-    "count": 5,
+    "count": 6,
     "files": [
       "backend/src/subscriptions/subscription.service.spec.ts",
-      "backend/src/owner/owner.service.spec.ts"
+      "backend/src/owner/owner.service.spec.ts",
+      "backend/src/analytics/insights.service.spec.ts"
     ],
     "cases": [
       {
@@ -4474,6 +5577,29 @@
           "row_lines": [
             1707,
             1754
+          ]
+        }
+      },
+      {
+        "file": "backend/src/analytics/insights.service.spec.ts",
+        "old_line": 862,
+        "old_title": "should return empty array when insights key is missing",
+        "old_path": "InsightsService > getInsights branch: no insights in parsed response > should return empty array when insights key is missing",
+        "disposition": "DELETED WITHOUT REASON",
+        "reason": "Restored because direct callGemini parsing did not prove the public getInsights path returns and caches the empty array; the SDK is mocked and the exact result and one provider invocation are asserted.",
+        "target": {
+          "file": "backend/src/analytics/insights.service.spec.ts",
+          "title": "should return empty array when insights key is missing",
+          "path": "InsightsService > getInsights branch: no insights in parsed response > should return empty array when insights key is missing",
+          "line": 830,
+          "calls": [
+            "service.getInsights('t1')",
+            "service.getInsights('t1')"
+          ],
+          "assertions": [
+            "expect(service.getInsights('t1')).resolves.toEqual([])",
+            "expect(service.getInsights('t1')).resolves.toEqual([])",
+            "expect(generateContent).toHaveBeenCalledTimes(1)"
           ]
         }
       }

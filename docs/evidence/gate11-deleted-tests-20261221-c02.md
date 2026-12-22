@@ -1,9 +1,9 @@
 # Gate [11] continuation c02
 
-Status: PARTIAL; 3/6 assigned files reviewed.
+Status: PARTIAL; 4/6 assigned files reviewed.
 
 Base: 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch: 0ff3060c91.
-FOLDED 11; RENAMED 5; DELETED WITH REASON 15; DELETED WITHOUT REASON 5; RESTORED 5.
+FOLDED 11; RENAMED 5; DELETED WITH REASON 22; DELETED WITHOUT REASON 6; RESTORED 6.
 
 Categories describe launch losses; restored cases are fixed here. Matching follows the existing AST probe, not behavioral equivalence. JSON inventories every declaration at base, launch and after restoration. Folded invocations preserve the handler and exercised branch, not necessarily irrelevant fixture ids. Optional nonexistent facade calls are not credited as equivalent production calls; their intended behavior is linked to a canonical test. No floor, baseline, ratchet, activation, canonical coverage or release decision is made.
 
@@ -64,6 +64,21 @@ Categories describe launch losses; restored cases are fixed here. Matching follo
 | 446: setActive — falsy tenant/sub | FOLDED | backend/src/timetable/timetable.controller.spec.ts:478; row :453; shape :472 — %s is refused and never reaches the service — identityRoutes setActive row with CLAIMLESS falsy tenant/sub preserves lifecycle.setActive and the UUID and asserts typed refusal before delegation. |
 | 456: clearTimetable — falsy tenant/sub | FOLDED | backend/src/timetable/timetable.controller.spec.ts:478; row :460; shape :472 — %s is refused and never reaches the service — identityRoutes clearTimetable row with CLAIMLESS falsy tenant/sub preserves the UUID and handler call and asserts typed refusal before delegation. |
 
+## backend/src/analytics/insights.service.spec.ts
+
+{"base":47,"launch":39,"after":40,"unmatched":8,"retained":39,"retained_body_changed":1,"retained_body_unchanged":38}
+
+| Original line/title | Disposition | Surviving test / reason |
+| --- | --- | --- |
+| 144: should be defined | DELETED WITH REASON | backend/src/analytics/insights.service.spec.ts:159 — should return cached insights if not expired — The construction-only assertion is subsumed by a real getInsights call asserting the cached payload. |
+| 763: getDashboardInsights with max_marks=0 (L115,L118,L135 // arms) | DELETED WITH REASON | backend/src/analytics/insights.service.spec.ts:788 — should coalesce null aggregate results to zero — The nonexistent getDashboardInsights call cannot exercise grade math; the real gatherTenantData test asserts zero score and money fallbacks using the current aggregate API. |
+| 786: parseInsights with empty array (L166 // arm) | DELETED WITH REASON | backend/src/analytics/insights.service.spec.ts:716 — callGemini falls back to [] when AI returns JSON without insights key — The optional parseInsights facade method does not exist; the real Gemini parser asserts the same intended missing-insights empty result. |
+| 792: getFallbackInsights with non-Error (L220 arm1) | DELETED WITH REASON | backend/src/analytics/insights.service.spec.ts:817 — should handle non-Error thrown from gatherTenantData (L220 arm=1) — The original optional fallback call injected no non-Error; the surviving real fallback call injects a string fault and asserts the unavailable insight. |
+| 801: getAIInsights with null parsed.insights (L166) | DELETED WITH REASON | backend/src/analytics/insights.service.spec.ts:853 — should return empty array when parsed.insights is falsy — The nonexistent optional getAIInsights method is replaced by a real callGemini invocation parsing null insights and asserting an empty array. |
+| 806: getFallbackInsights non-Error throw (L220) | DELETED WITH REASON | backend/src/analytics/insights.service.spec.ts:817 — should handle non-Error thrown from gatherTenantData (L220 arm=1) — The surviving fallback test invokes getFallbackInsights with an injected non-Error and asserts its unavailable result, unlike the original unfaulted optional call. |
+| 862: should return empty array when insights key is missing | DELETED WITHOUT REASON | backend/src/analytics/insights.service.spec.ts:830 — should return empty array when insights key is missing — Restored because direct callGemini parsing did not prove the public getInsights path returns and caches the empty array; the SDK is mocked and the exact result and one provider invocation are asserted. |
+| 893: should fall back to empty array when parsed.insights is undefined | DELETED WITH REASON | backend/src/analytics/insights.service.spec.ts:716 — callGemini falls back to [] when AI returns JSON without insights key — The nonexistent generateFromAI method/getModel stub is replaced by the real Gemini parser with missing insights and an exact empty-array assertion. |
+
 ## Tests
 
 nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/subscriptions/subscription.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-subscriptions-jest.json
@@ -74,6 +89,9 @@ Tests:       89 passed, 89 total
 
 nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/timetable/timetable.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-timetable-jest.json
 Tests:       66 passed, 66 total
+
+nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/analytics/insights.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-insights-jest.json
+Tests:       40 passed, 40 total
 
 
 ## folded_sample
@@ -99,7 +117,6 @@ Tests:       66 passed, 66 total
 ## files_left
 
 [
-  "backend/src/analytics/insights.service.spec.ts",
   "backend/src/feature-flags/feature-flags.service.spec.ts",
   "backend/src/university/university.service.spec.ts"
 ]

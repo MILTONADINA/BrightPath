@@ -92,7 +92,7 @@ export async function scheduleExitIn(
   return transition;
 }
 
-function notSchedulable(): DomainException {
+export function notSchedulable(): DomainException {
   return new DomainException(
     ErrorCode.EMPLOYMENT_EXIT_CONFLICT,
     'An exit is already scheduled or the employment is not active',

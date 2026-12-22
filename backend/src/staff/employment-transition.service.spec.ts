@@ -58,7 +58,13 @@ function build(opts: { policy?: boolean; replay?: unknown } = {}) {
   const prisma: any = {
     $transaction: jest.fn((cb: (t: unknown) => unknown) => cb(tx)),
   };
-  return { service: new EmploymentTransitionService(prisma), tx, prisma };
+  const fence = { fromTransition: jest.fn().mockResolvedValue(null) };
+  return {
+    service: new EmploymentTransitionService(prisma, fence),
+    tx,
+    prisma,
+    fence,
+  };
 }
 
 describe('feature-16 employment transition service', () => {
@@ -104,10 +110,18 @@ describe('feature-16 employment transition service', () => {
         transition_type: 'resignation',
         effective_date: new Date('2026-12-31T00:00:00.000Z'),
       };
-      const { service, tx } = build({ replay: { id: 'fact-1', ...stored } });
+      const { service, tx, fence } = build({
+        replay: { id: 'fact-1', ...stored },
+      });
       const result = await service.record(STAFF, TENANT, SCOPE, dto(), ACTOR);
       expect(result).toMatchObject({ id: 'fact-1' });
       expect(tx.employment_transitions.create).not.toHaveBeenCalled();
+      // FR-008: a replay re-drives the fence by the same intent, so a fence
+      // interrupted after the fact committed resumes on retry.
+      expect(fence.fromTransition).toHaveBeenCalledTimes(1);
+      expect(fence.fromTransition.mock.calls[0][0]).toMatchObject({
+        intentId: INTENT,
+      });
     });
 
     it('refuses reuse of an intent id for a different staff member or exit', async () => {
@@ -124,6 +138,34 @@ describe('feature-16 employment transition service', () => {
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
+    it('FR-008: a recorded exit drives the access fence after the fact commits, with the exact transition inputs', async () => {
+      const { service, tx, fence } = build();
+      await service.record(STAFF, TENANT, SCOPE, dto(), ACTOR);
+      expect(fence.fromTransition).toHaveBeenCalledTimes(1);
+      expect(fence.fromTransition).toHaveBeenCalledWith({
+        tenantId: TENANT,
+        actorUserId: ACTOR,
+        staffId: STAFF,
+        scope: SCOPE,
+        intentId: INTENT,
+        transitionType: 'resignation',
+        effectiveDate: '2026-12-31',
+      });
+      expect(tx.audit_logs.create.mock.invocationCallOrder[0]).toBeLessThan(
+        fence.fromTransition.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('FR-008: a fence refusal propagates instead of reporting the exit as done', async () => {
+      const { service, fence } = build();
+      fence.fromTransition.mockRejectedValueOnce(
+        new Error('EXIT_EMPLOYMENT_REQUIRED'),
+      );
+      await expect(
+        service.record(STAFF, TENANT, SCOPE, dto(), ACTOR),
+      ).rejects.toThrow('EXIT_EMPLOYMENT_REQUIRED');
+    });
+
     it('refuses a resignation without verified intent, before any write', async () => {
       const { service, tx } = build();
       await expect(
@@ -137,6 +179,14 @@ describe('feature-16 employment transition service', () => {
       ).rejects.toBeInstanceOf(UnprocessableEntityException);
       expect(tx.employment_transitions.create).not.toHaveBeenCalled();
       expect(tx.audit_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('FR-008: a refused exit fences nothing', async () => {
+      const { service, fence } = build({ policy: false });
+      await expect(
+        service.record(STAFF, TENANT, SCOPE, dto(), ACTOR),
+      ).rejects.toBeInstanceOf(UnprocessableEntityException);
+      expect(fence.fromTransition).not.toHaveBeenCalled();
     });
   });
 

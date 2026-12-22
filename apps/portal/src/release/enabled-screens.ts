@@ -23,6 +23,7 @@ export const PORTAL_ENABLED_SCREENS = [
   {"route": "/auth/setup", "symbol": "SetupAccount", "file": "apps/portal/src/routes/public.routes.tsx", "requirements": ["BP-IDENTITY-PASSWORD-001", "BP-IDENTITY-RECOVERY-001", "BP-PRINCIPAL-BIND-001", "BP-SESSION-CREATE-001"]},
   {"route": "/auth/mfa", "symbol": "MfaCeremonyPage", "file": "apps/portal/src/routes/public.routes.tsx", "requirements": ["BP-IDENTITY-MFA-001", "BP-SESSION-ELEVATE-001"]},
   {"route": "/identity/invitations", "symbol": "IdentityInvitationsPage", "file": "apps/portal/src/routes/identity.routes.tsx", "requirements": ["BP-INVITATION-ISSUE-001", "BP-INVITATION-REVOKE-001"]},
+  {"route": "/platform-admin/administrator-invitations", "symbol": "AdministratorInvitationPage", "file": "apps/portal/src/routes/identity.routes.tsx", "requirements": ["BP-INVITATION-ISSUE-001"]},
   {"route": "/identity/accept", "symbol": "IdentityAcceptInvitationPage", "file": "apps/portal/src/routes/identity.routes.tsx", "requirements": ["BP-INVITATION-ACCEPT-001"]},
   {"route": "/admin/role-grants", "symbol": "RoleGrantsPage", "file": "apps/portal/src/routes/admin.routes.tsx", "requirements": ["BP-GRANT-ISSUE-001", "BP-GRANT-REVOKE-001", "BP-SESSION-REVOKE-001"]},
   {"route": "/admin/users-roles", "symbol": "UsersRoles", "file": "apps/portal/src/routes/admin.routes.tsx", "requirements": ["BP-GRANT-ISSUE-001", "BP-GRANT-REVOKE-001", "BP-SESSION-REVOKE-001"]},

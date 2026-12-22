@@ -2,10 +2,23 @@ import { describe, expect, it } from 'vitest';
 import type { RouteObject } from 'react-router-dom';
 import { portalRouteInBuild, routesInBuild } from '@/routes/release-profile-routes';
 import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
+import { PORTAL_ENABLED_SCREENS } from './enabled-screens';
 
 const projection = { status: 'ready' as const, admitted: new Set(['BP-REPORT-VIEW-001']), fetchedAtMs: 100 };
 
 describe('INV-SEC-300 enabled screens default closed', () => {
+  it.each([
+    ['/teacher/attendance/configured', 'BP-ATTENDANCE-SESSION-001'],
+    ['/grades/class-entry', 'BP-GRADE-DRAFT-001'],
+    ['/academic/assessment-policies', 'BP-ASSESSMENT-POLICY-001'],
+    ['/platform-admin/administrator-invitations', 'BP-INVITATION-ISSUE-001'],
+  ])('retains the integrated first-school screen %s with its list A requirement', (route, requirement) => {
+    const entry = PORTAL_ENABLED_SCREENS.find((screen) => screen.route === route);
+    expect(entry?.requirements).toContain(requirement);
+    expect(portalRouteInBuild(route, 'production')).toBe(true);
+    expect(portalRouteInBuild(`${route}/unlisted`, 'production')).toBe(false);
+  });
+
   it('refuses unknown screens even with a role, explicit operation or admitted binding', () => {
     expect(portalRouteInBuild('/new-screen', 'production')).toBe(false);
     expect(portalRouteInBuild('/students/new-screen', 'production')).toBe(false);

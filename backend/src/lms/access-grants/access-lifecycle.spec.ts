@@ -127,6 +127,8 @@ function harness() {
   prisma.schools.findFirst = jest
     .fn()
     .mockResolvedValue({ id: 'school-profile-1' });
+  prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+  prisma.profiles.findFirst = jest.fn().mockResolvedValue({ id: 'drafter' });
   prisma.lms_capability_profile.findFirst = jest
     .fn()
     .mockResolvedValue({ id: 'profile-1' });

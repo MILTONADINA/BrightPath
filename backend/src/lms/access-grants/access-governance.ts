@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { lockSchoolGrants } from '../../auth/role-grants/role-grant-rules.helper';
 
 export type AccessFamily = 'lms_guardian_material' | 'lms_accommodation';
 export interface AccessActor {
@@ -54,11 +55,23 @@ export async function assertApprover(
     throw new ForbiddenException({ code: 'LMS.ACCESS.SELF_APPROVAL_DENIED' });
   }
   if (transaction) {
+    // FR-009.b: the school lock is the first statement; every read follows it.
+    await lockSchoolGrants(transaction, actor.tenantId, actor.organizationId);
     const school = await transaction.schools.findFirst({
       where: accessScope(actor),
       select: { id: true },
     });
     if (!school) unavailable('LMS.ACCESS.SCHOOL_NOT_FOUND');
+    const drafter = await transaction.profiles.findFirst({
+      where: {
+        tenant_id: actor.tenantId,
+        id: requestedBy,
+        status: 'active',
+        archived_at: null,
+      },
+      select: { id: true },
+    });
+    if (!drafter) unavailable('LMS.ACCESS.DRAFTER_NOT_FOUND');
   }
   if (
     !(await port.isNamedApprover(

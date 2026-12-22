@@ -48,7 +48,8 @@ export class LmsLifecycleApprovers
       schoolId,
       LMS_APPROVER_FAMILIES[family],
       personId,
-      new Date(),
+      // No time argument: with a transaction the check reads the clock itself.
+      undefined,
       transaction,
     );
     return true;

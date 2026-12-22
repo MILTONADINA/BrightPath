@@ -78,8 +78,7 @@ export class LmsAccessPolicyService {
     const request = canonical({ actor, input });
     return this.prisma.$transaction(
       async (tx) => {
-        if (!(await this.admission.isAdmitted(actor, policyOperation, tx)))
-          unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');
+        // First: it takes the school lock that every later read follows.
         await assertApprover(
           this.approvers,
           actor,
@@ -88,6 +87,8 @@ export class LmsAccessPolicyService {
           input.requestedBy,
           tx,
         );
+        if (!(await this.admission.isAdmitted(actor, policyOperation, tx)))
+          unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');
         const scope = accessScope(actor);
         const replay = await tx.lms_access_policy_versions.findFirst({
           where: { ...scope, intent_id: input.intentId },

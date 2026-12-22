@@ -57,8 +57,7 @@ export class LmsGuardianGrantService {
     const chain = guardianChain(input.target);
     return this.prisma.$transaction(
       async (tx) => {
-        if (!(await this.admission.isAdmitted(actor, guardianOperation, tx)))
-          unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');
+        // First: it takes the school lock that every later read follows.
         await assertApprover(
           this.approvers,
           actor,
@@ -67,6 +66,8 @@ export class LmsGuardianGrantService {
           input.requestedBy,
           tx,
         );
+        if (!(await this.admission.isAdmitted(actor, guardianOperation, tx)))
+          unavailable('LMS.ACCESS.OPERATION_NOT_AVAILABLE');
         const scope = accessScope(actor);
         const prior = await tx.lms_guardian_grant_decisions.findFirst({
           where: { ...scope, intent_id: input.intentId },

@@ -330,6 +330,26 @@ try {
     /permission denied/,
   );
   await db.exec('RESET ROLE');
+  // The schema-level denial above would also hide a table grant, so read the grants.
+  const browserGrants = (
+    await db.query(
+      `SELECT r.role, t.name, p.privilege
+       FROM unnest(ARRAY['anon','authenticated']) AS r(role),
+            unnest($1::text[]) AS t(name),
+            unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE']) AS p(privilege)
+       WHERE has_table_privilege(r.role, 'public.' || t.name, p.privilege)`,
+      [
+        [
+          'billing_term_calendars',
+          'platform_billing_accounts',
+          'platform_billing_periods',
+          'platform_billing_period_events',
+          'platform_billing_standing_revisions',
+        ],
+      ],
+    )
+  ).rows;
+  assert.deepEqual(browserGrants, []);
   const security = (
     await db.query(
       'SELECT relname,relrowsecurity FROM pg_class WHERE relname=ANY($1)',

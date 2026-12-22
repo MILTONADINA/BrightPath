@@ -5,6 +5,8 @@ import 'app_root.dart';
 import 'startup_recovery.dart';
 import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
+import 'core/database/local_store_recovery.dart';
+import 'core/database/local_store_recovery_notice.dart';
 import 'core/monitoring/error_handlers.dart';
 import 'core/monitoring/sentry_service.dart';
 import 'core/offline/sync_queue_drift_store.dart';
@@ -35,8 +37,23 @@ Future<void> main() async {
 
 Future<void> _startApplication() async {
   // ── Open offline database before first frame ────────────────────────────
-  final db = await AppDatabase.open();
+  final opened = await openStartupLocalStore();
+  final db = opened.database;
+  if (opened.recovery.noticePending) {
+    runApp(
+      LocalStoreRecoveryNotice(
+        onAcknowledge: () async {
+          await _startWithDatabase(db);
+          await opened.recovery.acknowledge();
+        },
+      ),
+    );
+    return;
+  }
+  await _startWithDatabase(db);
+}
 
+Future<void> _startWithDatabase(AppDatabase db) async {
   // ── Initialise sync queue before first frame ───────────────────────────
   // The queue must be initialised (loading persisted operations) before the
   // widget tree accesses syncQueueProvider. This ensures Riverpod consumers

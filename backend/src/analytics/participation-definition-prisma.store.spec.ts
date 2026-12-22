@@ -281,6 +281,10 @@ describe('J117 append-only definition persistence', () => {
       ...receipt,
       ...change,
     });
+    // A definition exists, so only the content comparison can refuse.
+    tx.participation_indicator_definitions.findFirst.mockResolvedValue(
+      definition,
+    );
     await expect(
       store.publish(scope, draft, publication),
     ).rejects.toMatchObject({

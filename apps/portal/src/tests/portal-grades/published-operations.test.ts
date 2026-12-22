@@ -40,6 +40,21 @@ function unpublished(file: string, source: string): { calls: number; problems: s
   const report = (node: ts.Node, what: string) =>
     problems.push(`${file}:${tree.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${what}`);
   const visit = (node: ts.Node): void => {
+    // No way round the walker: no renamed transport and no second HTTP client.
+    if (ts.isImportSpecifier(node) && node.propertyName?.getText() === 'backendApi') {
+      report(node, 'backendApi imported under another name');
+    }
+    // `axios.isAxiosError` only reads an error; anything that sends is refused.
+    if (ts.isCallExpression(node) && /^axios(\.(get|post|put|patch|delete|request|create))?$/.test(node.expression.getText())) {
+      report(node, 'axios request made');
+    }
+    if (ts.isImportDeclaration(node) && /\/backendApi['"]$/.test(node.moduleSpecifier.getText()) &&
+      (node.importClause?.name || (node.importClause?.namedBindings && ts.isNamespaceImport(node.importClause.namedBindings)))) {
+      report(node, 'backendApi module imported as a whole');
+    }
+    if (ts.isCallExpression(node) && /(^|\.)fetch$/.test(node.expression.getText())) {
+      report(node, 'fetch called');
+    }
     if (ts.isIdentifier(node) && node.text === 'backendApi' && !ts.isImportSpecifier(node.parent)) {
       const access = node.parent;
       const call = access.parent;
@@ -80,6 +95,10 @@ describe('grades wrappers call only published operations (PG-90-1)', () => {
       "await backendApi.delete('/grades/statistics');",
       'await backendApi.get(somewhere);',
       'const transport = backendApi;',
+      "import { backendApi as other } from '../backendApi';",
+      "import * as everything from '../backendApi';",
+      "axios.get('/api/v1/grades/list'); axios.isAxiosError(error);",
+      "await window.fetch('/api/v1/grades/list');",
     ].join('\n');
     expect(unpublished('planted.ts', planted).problems).toEqual([
       'planted.ts:2 PATCH /grades/transcripts/requests/{}',
@@ -87,6 +106,10 @@ describe('grades wrappers call only published operations (PG-90-1)', () => {
       'planted.ts:4 DELETE /grades/statistics',
       'planted.ts:5 GET with a path this test cannot read',
       'planted.ts:6 backendApi used other than as a direct method call',
+      'planted.ts:7 backendApi imported under another name',
+      'planted.ts:8 backendApi module imported as a whole',
+      'planted.ts:9 axios request made',
+      'planted.ts:10 fetch called',
     ]);
   });
 });

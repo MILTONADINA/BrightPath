@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { CONTROL_PLANE_AUTHORITY } from './locale-policy-authority.ports';
 import { LocalePolicyJurisdictionLifecycleController } from './locale-policy-jurisdiction-lifecycle.controller';
 import { jurisdictionScenarios } from './locale-policy-jurisdiction-lifecycle.scenarios.spec-helper';
@@ -21,7 +22,7 @@ const uniques = {
 describe('J127 jurisdiction profile lifecycle', () => {
   const memory = memoryDb(uniques);
   jurisdictionScenarios(
-    () => memory.db as never,
+    () => asPrisma(memory.db),
     async () => {
       const id = randomUUID();
       memory.rowsOf('tenants').push({ id });

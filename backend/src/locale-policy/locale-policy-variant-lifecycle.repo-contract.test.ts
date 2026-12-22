@@ -1,3 +1,4 @@
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import {
   startLifecycleDatabase,
   type LifecycleDatabase,
@@ -19,7 +20,7 @@ describe('J126 schema variant lifecycle on the migration chain', () => {
     expect(db.files).toBeGreaterThan(600);
   });
 
-  variantScenarios(() => db.prisma as never);
+  variantScenarios(() => asPrisma(db.prisma));
 
   const tables = [
     'institution_schema_variants',

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 
 /** A2: supplied by the shared school-named approver issuer, never a role label. */
 export abstract class ParticipationDefinitionApprover {
@@ -6,6 +7,8 @@ export abstract class ParticipationDefinitionApprover {
     schoolOrInstitutionId: string,
     family: 'participation_indicator_definition',
     personId: string,
+    /** The publishing transaction, so a withdrawal cannot slip past the write. */
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 

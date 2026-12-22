@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { PrismaService } from '../prisma/prisma.service';
 import { variantsForInstitution } from '../settings/locale-policy.helper';
 import type { ControlPlaneAuthorityPort } from './locale-policy-authority.ports';
 import { admittedVariant } from './locale-policy-level-structure.helper';
@@ -20,13 +21,7 @@ const PAST = '2026-01-01T00:00:00.000Z';
 const LATER = '2026-02-01T00:00:00.000Z';
 const FUTURE = '2999-01-01T00:00:00.000Z';
 
-type AuditStore = {
-  control_plane_audit_facts: {
-    findMany(args: { where: { resource_id: string } }): Promise<unknown[]>;
-  };
-};
-
-export function variantScenarios(db: () => never): void {
+export function variantScenarios(db: () => PrismaService): void {
   const service = () =>
     new LocalePolicyVariantLifecycleService(db(), operators);
   const draftDto = (over: Record<string, unknown> = {}) => ({
@@ -174,7 +169,7 @@ export function variantScenarios(db: () => never): void {
     const published = await service().publish(APPROVER, draft.id, approve);
     await service().publish(APPROVER, draft.id, approve);
     const facts = (id: string) =>
-      (db() as AuditStore).control_plane_audit_facts.findMany({
+      db().control_plane_audit_facts.findMany({
         where: { resource_id: id },
       });
     await expect(facts(draft.id)).resolves.toMatchObject([

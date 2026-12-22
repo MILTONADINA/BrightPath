@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { IndicatorScope } from './participation-indicators.service';
 import { assertUsableDefinition } from './participation-indicator.helper';
 import type { KeysetPage } from './analytics-keyset-page.helper';
@@ -81,6 +82,8 @@ export abstract class ParticipationDefinitionLifecycleStore {
     scope: IndicatorScope,
     draft: ParticipationDefinitionDraft,
     publication: ParticipationDefinitionPublication,
+    /** Runs inside the write transaction and throws to publish nothing. */
+    confirmApprover?: (tx: Prisma.TransactionClient) => Promise<void>,
   ): Promise<ParticipationDefinitionPublished>;
 }
 

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { memoryDb } from '../locale-policy/locale-policy-memory-db.spec-helper';
 import { SettingsDataPrivacyService } from './settings-data-privacy.service';
 
@@ -23,9 +24,11 @@ describe('J128 deletion request under a legal hold', () => {
       system_settings: { upsert },
       audit_logs: { create: jest.fn() },
     };
-    const service = new SettingsDataPrivacyService({
-      $transaction: (work: (client: typeof tx) => unknown) => work(tx),
-    } as never);
+    const service = new SettingsDataPrivacyService(
+      asPrisma({
+        $transaction: (work: (client: typeof tx) => unknown) => work(tx),
+      }),
+    );
     return { service, upsert };
   };
 

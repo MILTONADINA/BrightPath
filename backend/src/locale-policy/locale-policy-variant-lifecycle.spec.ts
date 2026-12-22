@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import {
   CONTROL_PLANE_AUTHORITY,
   NoControlPlaneAuthority,
@@ -26,7 +27,7 @@ const uniques = {
 
 describe('J126 schema variant lifecycle', () => {
   const memory = memoryDb(uniques);
-  variantScenarios(() => memory.db as never);
+  variantScenarios(() => asPrisma(memory.db));
 
   it('[AC2] the default authority port refuses everyone', async () => {
     const port = new NoControlPlaneAuthority();

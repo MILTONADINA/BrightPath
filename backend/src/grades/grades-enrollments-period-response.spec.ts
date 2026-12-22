@@ -1,7 +1,7 @@
 import { GradesEnrollmentsController } from './grades-enrollments.controller';
 import { mapEnrollmentRow } from './grades-enrollments-mapping.helper';
 import { GradesEnrollmentsService } from './grades-enrollments.service';
-import type { PrismaService } from '../prisma/prisma.service';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 
 /** STRUCT-TERM-003: the bound academic-period version is in the response. */
 
@@ -38,7 +38,7 @@ function service(stored: Record<string, unknown>) {
       count: jest.fn().mockResolvedValue(1),
     },
   };
-  return new GradesEnrollmentsService(prisma as object as PrismaService);
+  return new GradesEnrollmentsService(asPrisma(prisma));
 }
 
 const listed = async (stored: Record<string, unknown>) => {

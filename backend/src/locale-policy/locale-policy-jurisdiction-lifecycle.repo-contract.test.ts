@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { jurisdictionScenarios } from './locale-policy-jurisdiction-lifecycle.scenarios.spec-helper';
 import {
   startLifecycleDatabase,
@@ -16,7 +17,7 @@ describe('J127 jurisdiction profile lifecycle on the migration chain', () => {
   afterAll(() => db?.stop());
 
   jurisdictionScenarios(
-    () => db.prisma as never,
+    () => asPrisma(db.prisma),
     async () => (await db.seedSchool(randomUUID())).tenantId,
   );
 

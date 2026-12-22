@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { asTx } from '../common/testing/prisma-double.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CONTROL_PLANE_AUTHORITY,
@@ -106,7 +107,7 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
       audit_logs: { create: jest.fn() },
     };
     return liftHold(
-      tx as never,
+      asTx(tx),
       { tenantId: 't', organizationId: 'o', actorId: 'lifter' },
       { isNamedApprover: () => Promise.resolve(true) },
       hold.id,
@@ -135,7 +136,7 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
     };
     memory.rowsOf('jurisdiction_profile_drafts').push(row);
     memory.rowsOf('jurisdiction_profile_publications').push({ ...row });
-    const tx = memory.db as never;
+    const tx = asTx(memory.db);
     await expect(readJurisdictionDraft(tx, id, mine)).resolves.toMatchObject({
       id,
     });
@@ -160,7 +161,7 @@ describe('feature 24 record lifecycles: wiring and lost races', () => {
       },
     };
     await expect(
-      publishVariantDraft(tx as never, 'operator', randomUUID(), 'DEC'),
+      publishVariantDraft(asTx(tx), 'operator', randomUUID(), 'DEC'),
     ).rejects.toMatchObject({ status: 404 });
   });
 });

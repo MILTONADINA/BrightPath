@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 
 /** The family a school names programme approvers for (STRUCT-PROG-002). */
 export const ACADEMIC_PROGRAMME_APPROVER_FAMILY = 'academic_programme';
@@ -12,6 +13,8 @@ export interface AcademicProgrammeApprovers {
     schoolId: string,
     family: string,
     personId: string,
+    /** The publishing transaction, so a withdrawal cannot slip past the write. */
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 

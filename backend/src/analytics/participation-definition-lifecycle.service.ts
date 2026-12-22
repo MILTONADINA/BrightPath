@@ -5,6 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { IndicatorScope } from './participation-indicators.service';
 import {
   ParticipationDefinitionApprover,
@@ -87,24 +88,28 @@ export class ParticipationDefinitionLifecycleService {
         code: 'INDICATOR.DEFINITION.LATER_EVALUATIONS_ONLY',
       });
     }
-    return this.store.publish(scope, draft, {
-      ...evidence,
-      intentId,
-      approvedBy: actorId,
-      approvedAt: now,
-    });
+    return this.store.publish(
+      scope,
+      draft,
+      { ...evidence, intentId, approvedBy: actorId, approvedAt: now },
+      (tx) => this.assertApprover(scope, actorId, tx),
+    );
   }
 
   private async assertApprover(
     scope: IndicatorScope,
     actorId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
+    const asked = [
+      scope.organizationId,
+      'participation_indicator_definition',
+      actorId,
+    ] as const;
     if (
-      !(await this.approvers.isNamedApprover(
-        scope.organizationId,
-        'participation_indicator_definition',
-        actorId,
-      ))
+      !(await (tx
+        ? this.approvers.isNamedApprover(...asked, tx)
+        : this.approvers.isNamedApprover(...asked)))
     ) {
       const named = await this.directory.hasNamedApprover(
         scope.organizationId,

@@ -1,4 +1,4 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 
 export const T1 = '11111111-1111-4111-8111-111111111111';
 export const T2 = '22222222-2222-4222-8222-222222222222';
@@ -107,6 +107,6 @@ export function catalogueDb(seed: Record<string, Row[]> = {}) {
   };
   return {
     data,
-    prisma: client as object as PrismaService,
+    prisma: asPrisma(client),
   };
 }

@@ -16,6 +16,12 @@ import { BillingCurrencyRatesController } from './billing-currency-rates.control
 import { BillingCurrencyRatesService } from './billing-currency-rates.service';
 import { BillingSubjectEnrollmentController } from './billing-subject-enrollment.controller';
 import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.service';
+import { SubjectCatalogueController } from './subject-catalogue.controller';
+import {
+  NoSubjectCatalogueApprovers,
+  SUBJECT_CATALOGUE_APPROVERS,
+} from './subject-catalogue.ports';
+import { SubjectCatalogueService } from './subject-catalogue.service';
 
 /**
  * Billing subsystem: plan-builder catalogs, plan-upgrade requests, usage
@@ -33,6 +39,7 @@ import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.se
     BillingBankTransfersController,
     BillingCurrencyRatesController,
     BillingSubjectEnrollmentController,
+    SubjectCatalogueController,
   ],
   providers: [
     BillingCatalogService,
@@ -43,6 +50,13 @@ import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.se
     BillingBankTransfersService,
     BillingCurrencyRatesService,
     BillingSubjectEnrollmentService,
+    SubjectCatalogueService,
+    // STRUCT-SUBJ-002: `subject_catalogue` is not a school-named approver
+    // family yet, so nobody can publish until the grant owner adds it.
+    {
+      provide: SUBJECT_CATALOGUE_APPROVERS,
+      useClass: NoSubjectCatalogueApprovers,
+    },
   ],
 })
 export class BillingModule {}

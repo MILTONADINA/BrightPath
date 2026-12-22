@@ -4,6 +4,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
@@ -106,12 +107,14 @@ export class ParticipationDefinitionPrismaStore extends ParticipationDefinitionL
     scope: IndicatorScope,
     input: ParticipationDefinitionDraft,
     publication: ParticipationDefinitionPublication,
+    confirmApprover?: (tx: Prisma.TransactionClient) => Promise<void>,
   ) {
     return withNaturalKeyLock(
       this.prisma,
       'participation-definition',
       [scope.tenantId, scope.organizationId],
       async (tx) => {
+        await confirmApprover?.(tx);
         const leaf = definitionLeaf(scope);
         const stored = await tx.participation_definition_drafts.findFirst({
           where: { ...leaf, id: input.id },

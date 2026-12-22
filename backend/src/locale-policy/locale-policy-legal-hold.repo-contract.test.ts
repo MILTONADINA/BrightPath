@@ -1,3 +1,4 @@
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import {
   FIRST,
   legalHoldScenarios,
@@ -22,7 +23,7 @@ describe('J128 legal hold lifecycle on the migration chain', () => {
   afterAll(() => db?.stop());
 
   legalHoldScenarios(
-    () => db.prisma as never,
+    () => asPrisma(db.prisma),
     (tenantId) => db.seedSchool(tenantId),
   );
 

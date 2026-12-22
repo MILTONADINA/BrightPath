@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { PrismaService } from '../prisma/prisma.service';
 import { resolveJurisdiction } from '../settings/locale-policy.helper';
 import { LocalePolicyJurisdictionLifecycleService } from './locale-policy-jurisdiction-lifecycle.service';
 import {
@@ -14,7 +15,7 @@ const LATER = '2026-02-01T00:00:00.000Z';
 const FUTURE = '2999-01-01T00:00:00.000Z';
 
 export function jurisdictionScenarios(
-  db: () => never,
+  db: () => PrismaService,
   seedTenant: () => Promise<string>,
 ): void {
   const service = () =>

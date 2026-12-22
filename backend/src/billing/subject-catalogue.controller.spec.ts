@@ -1,5 +1,9 @@
-import { ExecutionContext, ValidationPipe } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { NoSubjectCatalogueApprovers } from './subject-catalogue.ports';
+import { SubjectCatalogueService } from './subject-catalogue.service';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import {
   projectResponse,
@@ -21,8 +25,16 @@ import {
 
 const TENANT = 'tenant-1';
 const actor = (userId: string) => ({ userId, tenantId: TENANT });
-const svc = { draft: jest.fn(), publish: jest.fn(), list: jest.fn() };
-const controller = new SubjectCatalogueController(svc as never);
+const service = new SubjectCatalogueService(
+  asPrisma({}),
+  new NoSubjectCatalogueApprovers(),
+);
+const svc = {
+  draft: jest.spyOn(service, 'draft').mockImplementation(),
+  publish: jest.spyOn(service, 'publish').mockImplementation(),
+  list: jest.spyOn(service, 'list').mockImplementation(),
+};
+const controller = new SubjectCatalogueController(service);
 const request = (sub: string, key?: string) => ({
   user: { sub, tenant_id: TENANT },
   headers: key === undefined ? {} : { 'idempotency-key': key },
@@ -158,12 +170,19 @@ describe('STRUCT-SUBJ-004 routes', () => {
       process.env = { ...environment, NODE_ENV: 'production' };
       try {
         const guard = new ReleaseAdmissionGuard(new Reflector());
-        expect(() =>
-          guard.canActivate({
-            getHandler: () => SubjectCatalogueController.prototype[route],
-            getClass: () => SubjectCatalogueController,
-          } as ExecutionContext),
-        ).toThrow(expect.objectContaining({ status: 503 }) as unknown as Error);
+        let thrown: unknown;
+        try {
+          guard.canActivate(
+            new ExecutionContextHost(
+              [],
+              SubjectCatalogueController,
+              SubjectCatalogueController.prototype[route],
+            ),
+          );
+        } catch (error) {
+          thrown = error;
+        }
+        expect(thrown).toMatchObject({ status: 503 });
       } finally {
         process.env = environment;
       }

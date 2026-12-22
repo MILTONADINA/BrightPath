@@ -1,4 +1,4 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { GradesEnrollmentsService } from './grades-enrollments.service';
 
 const T1 = '11111111-1111-4111-8111-111111111111';
@@ -120,7 +120,7 @@ function setup(seed: { periods?: Row[]; enrolments?: Row[] } = {}) {
   return {
     prisma,
     enrolments,
-    service: new GradesEnrollmentsService(prisma as object as PrismaService),
+    service: new GradesEnrollmentsService(asPrisma(prisma)),
   };
 }
 

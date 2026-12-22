@@ -21,7 +21,9 @@ import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lif
  * The record lifecycles of feature 24 (audit J126, J127, J128). Not imported by
  * any module yet: the module registration owner adds it together with the
  * release catalogue entries and the regenerated client projections. Every
- * authority port is bound to its refusing default.
+ * authority port is bound to its refusing default: `privacy.legal_hold` is not
+ * a school-named approver family yet, and no grant source exists for the
+ * control-plane families.
  */
 @Module({
   imports: [PrismaModule],

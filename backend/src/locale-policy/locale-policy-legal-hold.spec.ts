@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import {
   NAMED_APPROVER,
   NoNamedApprover,
@@ -26,7 +27,7 @@ const uniques = {
 describe('J128 legal hold lifecycle', () => {
   const memory = memoryDb(uniques);
   legalHoldScenarios(
-    () => memory.db as never,
+    () => asPrisma(memory.db),
     (tenantId = randomUUID()) =>
       Promise.resolve({ tenantId, organizationId: randomUUID() }),
   );

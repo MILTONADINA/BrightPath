@@ -1,3 +1,4 @@
+import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
 import { ParticipationDefinitionLifecycleModule } from './participation-definition-lifecycle.module';
@@ -66,19 +67,22 @@ async function build() {
 }
 
 describe('J117 governed participation definition lifecycle (A1-A4)', () => {
-  it('binds the default refusing approver and real persistence store in its own module', async () => {
+  it('binds the grant adapter and real persistence store in its own module', async () => {
     const module = await Test.createTestingModule({
       imports: [ParticipationDefinitionLifecycleModule],
     })
       .overrideProvider(PrismaService)
       .useValue({})
       .compile();
-    await expect(
-      module
-        .get(ParticipationDefinitionLifecycleService)
-        .draft(scope, 'admin-1', input),
-    ).rejects.toMatchObject({
-      // FR-018: nothing bound means the school has named nobody.
+    // The request carries no tenant or caller, so the grant answers no.
+    const contextId = ContextIdFactory.create();
+    module.registerRequestByContextId({}, contextId);
+    const service = await module.resolve(
+      ParticipationDefinitionLifecycleService,
+      contextId,
+    );
+    await expect(service.draft(scope, 'admin-1', input)).rejects.toMatchObject({
+      // FR-018: no answer means the school has named nobody.
       response: { code: 'INDICATOR.DEFINITION.APPROVER_NOT_NAMED' },
     });
     await module.close();
@@ -165,6 +169,7 @@ describe('J117 governed participation definition lifecycle (A1-A4)', () => {
         approvedBy: 'reviewer-1',
         approvedAt: now,
       },
+      expect.any(Function),
     );
   });
   it.each([

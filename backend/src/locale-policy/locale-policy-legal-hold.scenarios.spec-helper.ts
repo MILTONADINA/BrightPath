@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { asTx } from '../common/testing/prisma-double.spec-helper';
+import type { PrismaService } from '../prisma/prisma.service';
 import type { NamedApproverPort } from './locale-policy-authority.ports';
 import { activeHold, executeItem } from './locale-policy-erasure.helper';
 import { LocalePolicyLegalHoldService } from './locale-policy-legal-hold.service';
@@ -29,7 +31,7 @@ const actor = (school: School, actorId: string) => ({
 });
 
 export function legalHoldScenarios(
-  db: () => never,
+  db: () => PrismaService,
   seedSchool: (tenantId?: string) => Promise<School>,
 ): void {
   const service = () => new LocalePolicyLegalHoldService(db(), approvers);
@@ -169,8 +171,8 @@ export function legalHoldScenarios(
     const hold = await place(school);
     const run = jest.fn().mockResolvedValue({ outcome: 'completed' });
     const written: Record<string, unknown>[] = [];
-    const tx = {
-      privacy_legal_holds: (db() as LocalePolicyHoldStore).privacy_legal_holds,
+    const tx = asTx({
+      privacy_legal_holds: db().privacy_legal_holds,
       privacy_erasure_work_items: {
         updateMany: ({ data }: { data: Record<string, unknown> }) => {
           written.push(data);
@@ -178,8 +180,22 @@ export function legalHoldScenarios(
         },
       },
       audit_logs: {},
-    } as never;
-    const item = { id: randomUUID(), state: 'pending', attempts: 0 } as never;
+    });
+    const item: Parameters<typeof executeItem>[2] = {
+      id: randomUUID(),
+      tenant_id: school.tenantId,
+      organization_id: school.organizationId,
+      case_id: randomUUID(),
+      plan_id: randomUUID(),
+      copy_kind: 'file',
+      copy_ref: 'synthetic-copy',
+      state: 'pending',
+      hold_id: null,
+      exception_ground: null,
+      failure_class: null,
+      attempts: 0,
+      updated_at: new Date(),
+    };
     const scope = { ...school, actorId: STAFF };
     const step = () =>
       executeItem(tx, scope, item, hold.subject_ref, run, async () => {});
@@ -267,5 +283,3 @@ export function legalHoldScenarios(
     expect(holds.data).toHaveLength(1);
   });
 }
-
-type LocalePolicyHoldStore = { privacy_legal_holds: unknown };

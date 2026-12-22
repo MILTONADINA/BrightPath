@@ -1,4 +1,4 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 
 /** In-memory tables for the academic-programme specs (STRUCT-PROG-001..004). */
 
@@ -161,7 +161,7 @@ export function programmeDb(seed: Data = {}) {
     $transaction: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
       work(prisma),
   };
-  return { data, prisma: prisma as object as PrismaService };
+  return { data, prisma: asPrisma(prisma) };
 }
 
 export const draftDto = (over: object = {}) => ({

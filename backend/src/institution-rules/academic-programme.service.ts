@@ -122,17 +122,18 @@ export class AcademicProgrammeService {
     });
     if (!draft) throw programmeRefusals.draftNotFound();
     if (draft.drafted_by === userId) throw programmeRefusals.selfPublish();
-    const named = await this.approvers.isNamedApprover(
-      organization_id,
-      ACADEMIC_PROGRAMME_APPROVER_FAMILY,
-      userId,
-    );
-    if (!named) throw programmeRefusals.approverRequired();
     const scope = { tenantId, organizationId: organization_id };
     return appendProgrammeOnce(() =>
-      this.prisma.$transaction((tx) =>
-        publishProgrammeInTransaction(tx, scope, draft, userId, key),
-      ),
+      this.prisma.$transaction(async (tx) => {
+        const named = await this.approvers.isNamedApprover(
+          organization_id,
+          ACADEMIC_PROGRAMME_APPROVER_FAMILY,
+          userId,
+          tx,
+        );
+        if (!named) throw programmeRefusals.approverRequired();
+        return publishProgrammeInTransaction(tx, scope, draft, userId, key);
+      }),
     );
   }
 }

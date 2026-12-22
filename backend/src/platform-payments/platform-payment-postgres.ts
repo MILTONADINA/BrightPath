@@ -34,9 +34,11 @@ const GUARD_REFUSALS = [
   'PLATFORM_PAYMENT_QUOTE_STALE',
   'PLATFORM_PAYMENT_ATTEMPT_RELEASED',
   'PLATFORM_PAYMENT_RELEASE_REFUSED',
+  'PLATFORM_PAYMENT_NOT_FOUND',
+  'PLATFORM_PAYMENT_NOT_PAYABLE',
 ];
 
-function guardRefusal(error: unknown): string | undefined {
+export function guardRefusal(error: unknown): string | undefined {
   return error instanceof Error
     ? GUARD_REFUSALS.find((code) => error.message === code)
     : undefined;

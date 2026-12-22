@@ -114,22 +114,7 @@ export async function harness() {
   });
   /** A reservation the platform may collect, with its published quote. */
   const platform = async (bill, amountMinor = '10000') => {
-    const paymentId = id();
-    const kenya = bill.country === 'KE';
-    await db.query(
-      `INSERT INTO public.subscription_payments
-       (id,tenant_id,invoice_id,amount,currency,payment_method,payment_reference,status)
-       VALUES ($1,$2,$3,$4::numeric/100,$5,$6,$7,'pending')`,
-      [
-        paymentId,
-        bill.tenantId,
-        bill.invoiceId,
-        amountMinor,
-        bill.currency,
-        kenya ? 'mpesa' : 'card',
-        `${kenya ? 'mpesa' : 'stripe'}-reservation:${paymentId}`,
-      ],
-    );
+    const paymentId = await quotes.reserve(bill);
     const scope = scopeFor(bill, paymentId, amountMinor);
     await quotes.publish(scope);
     return scope;

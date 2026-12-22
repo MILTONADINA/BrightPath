@@ -2,7 +2,11 @@
 // platform-payment-money.repo-contract.test.ts. Prints one JSON report of
 // section name to "ok" or the failure.
 import assert from 'node:assert/strict';
-import { harness } from './platform-payment-money.pglite-harness.mjs';
+import {
+  harness,
+  require,
+  stripeCustody,
+} from './platform-payment-money.pglite-harness.mjs';
 
 const h = await harness();
 const { section, seed, row, kinds, financeReserve } = h;
@@ -264,6 +268,129 @@ try {
       });
       assert.equal((await h.ledger.get(scope)).status, 'quarantined');
     });
+  const {
+    createStripeSubscriptionIntent,
+  } = require('../finance/subscription-stripe-provider.helper.ts');
+  const prompted = (error) =>
+    error.code === 'PLATFORM_PAYMENT_ALREADY_PROMPTED';
+  /** The school-finance path reserves and posts, with its handoff pending. */
+  const financeInFlight = async (bill, provider, transport) => {
+    const made = await h.financeReserve(bill, provider);
+    assert.equal(made.outcome, 'reserved');
+    const scope = h.scopeFor(bill, made.payment_id);
+    if (provider === 'mpesa') return { scope };
+    const intent = await createStripeSubscriptionIntent(
+      {
+        secretKey: stripeCustody.secretKey,
+        livemode: false,
+        amountMinor: '10000',
+        currency: 'USD',
+        tenantId: bill.tenantId,
+        invoiceId: bill.invoiceId,
+        paymentId: made.payment_id,
+      },
+      made.reservation_key,
+      {
+        post: async (url, body, options) => {
+          const reply = await transport.request({
+            method: 'POST',
+            url,
+            body,
+            headers: options.headers,
+          });
+          return { data: reply.body };
+        },
+      },
+    );
+    return { scope, intent };
+  };
+  for (const [name, country] of [
+    ['a school-finance card request in flight is never posted over', 'GH'],
+    ['a school-finance M-Pesa request in flight is never posted over', 'KE'],
+  ])
+    await section(name, async () => {
+      const bill = await h.invoice(country);
+      const kenya = country === 'KE';
+      const provider = kenya ? 'mpesa' : 'stripe';
+      const transport = kenya ? h.mpesaStub() : h.stripeStub();
+      const service = kenya
+        ? h.mpesaService(transport)
+        : h.stripeService(transport).service;
+      const sends = () => (kenya ? transport.stk : transport.posts);
+      const { scope, intent } = await financeInFlight(bill, provider, transport);
+      const before = sends();
+      await h.quotes.publish(scope).catch(() => {});
+      await assert.rejects(service.collect(scope, provider, PHONE), prompted);
+      assert.equal(sends(), before);
+      assert.deepEqual(await kinds(scope), []);
+      await assert.rejects(h.quotes.reserve(bill), prompted);
+      // The finance path still completes its own handoff.
+      const handed = await h.db.query(
+        `UPDATE public.subscription_payments SET payment_reference=$3
+         WHERE tenant_id=$1 AND id=$2 AND status='pending' AND payment_reference ~ '^(stripe|mpesa)-reservation:'`,
+        [bill.tenantId, scope.paymentId, intent?.id ?? 'ck-finance'],
+      );
+      assert.equal(handed.affectedRows, 1);
+      // Once that reservation is retired the platform path can collect.
+      await h.db.query(
+        `UPDATE public.subscription_payments SET status='failed' WHERE tenant_id=$1 AND id=$2`,
+        [bill.tenantId, scope.paymentId],
+      );
+      const next = await h.platform(bill);
+      await service.collect(next, provider, PHONE);
+      assert.ok((await kinds(next)).includes('bound'));
+    });
+  await section(
+    'the finance path never posts a platform reservation',
+    async () => {
+      for (const [country, provider, outcome] of [
+        ['GH', 'stripe', 'recover'],
+        ['KE', 'mpesa', 'in_progress'],
+      ]) {
+        const bill = await h.invoice(country);
+        const scope = await h.platform(bill);
+        const answer = await h.financeReserve(bill, provider);
+        assert.equal(answer.outcome, outcome);
+        assert.match((await row(scope)).payment_reference, /^platform-reservation:/);
+        // The platform's own open reservation is reused, never doubled.
+        assert.equal(await h.quotes.reserve(bill), scope.paymentId);
+      }
+    },
+  );
+  await section(
+    'an unclaimed stale reservation gives way to the amount now due',
+    async () => {
+      const bill = await h.invoice('GH');
+      const stale = await h.platform(bill);
+      await h.completed(stale, 60);
+      const { service } = h.stripeService(h.stripeStub());
+      await assert.rejects(
+        service.collect(stale, 'stripe'),
+        (error) => error.code === 'PLATFORM_PAYMENT_QUOTE_STALE',
+      );
+      const next = await h.platform(bill, '4000');
+      assert.notEqual(next.paymentId, stale.paymentId);
+      assert.equal((await row(stale)).status, 'failed');
+      await service.collect(next, 'stripe');
+      assert.ok((await kinds(next)).includes('bound'));
+      // A claimed reservation is never retired this way.
+      await h.completed(next, 30);
+      assert.equal(await h.quotes.reserve(bill), next.paymentId);
+    },
+  );
+  await section('a reservation is made for one tenant and school', async () => {
+    const bill = await h.invoice('GH');
+    const other = await h.tenant('GH');
+    for (const wrong of [
+      { ...bill, tenantId: other.tenantId },
+      { ...bill, schoolId: other.schoolId },
+    ])
+      await assert.rejects(
+        h.quotes.reserve(wrong),
+        (error) => error.code === 'PLATFORM_PAYMENT_NOT_FOUND',
+      );
+    assert.equal(await pendingRows(bill), 0);
+  });
 } finally {
   await h.db.close();
 }

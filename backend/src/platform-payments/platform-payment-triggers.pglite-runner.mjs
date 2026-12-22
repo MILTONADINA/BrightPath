@@ -53,8 +53,7 @@ const reservation = async (
   tenantId,
   schoolId,
   country = 'GH',
-  reference = (paymentId, kenya) =>
-    `${kenya ? 'mpesa' : 'stripe'}-reservation:${paymentId}`,
+  reference = (paymentId) => `platform-reservation:${paymentId}`,
 ) => {
   const kenya = country === 'KE';
   const scope = {
@@ -323,7 +322,7 @@ try {
         (await rows(a)).map((e) => e.kind),
         ['reserved'],
       );
-      assert.match(await referenceOf(a), /^stripe-reservation:/);
+      assert.match(await referenceOf(a), /^platform-reservation:/);
       // Claimed while current, overtaken before the dispatch: nothing is sent.
       const b = await seed();
       await ledger.reserve(b, 'stripe', 'acct_test1');

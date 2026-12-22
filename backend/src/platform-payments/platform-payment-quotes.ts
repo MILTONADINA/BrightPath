@@ -4,9 +4,12 @@ import type {
   PlatformPaymentScope,
 } from './platform-payment-contract';
 import { refuse, validateExpected } from './platform-payment-helper';
-import type { PlatformPaymentSql } from './platform-payment-postgres';
+import {
+  guardRefusal,
+  type PlatformPaymentSql,
+} from './platform-payment-postgres';
 
-/** Immutable snapshot of an upstream server quote plus the EXISTING SaaS reservation.
+/** Immutable snapshot of an upstream server quote plus the platform's own SaaS reservation.
  * Pricing/enrolment/period calculation stays with the billing lane, not this store.
  */
 export class PostgresPlatformPaymentQuotes implements PlatformPaymentQuotePort {
@@ -41,14 +44,35 @@ export class PostgresPlatformPaymentQuotes implements PlatformPaymentQuotePort {
       refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
   }
 
+  /**
+   * The platform's own pending reservation for an invoice. A reservation the
+   * school-finance path holds is refused: its request may be in flight.
+   */
+  async reserve(bill: {
+    tenantId: string;
+    schoolId: string;
+    invoiceId: string;
+  }): Promise<string> {
+    try {
+      const result = await this.sql.query(
+        'SELECT public.platform_payment_reserve($1::uuid,$2::uuid,$3::uuid) AS id',
+        [bill.tenantId, bill.schoolId, bill.invoiceId],
+      );
+      return String(result.rows[0].id);
+    } catch (error) {
+      const code = guardRefusal(error);
+      if (code) refuse(code);
+      throw error;
+    }
+  }
+
   async load(scope: PlatformPaymentScope): Promise<PlatformPaymentExpected> {
     const result = await this.sql.query(
-      // A reference is the platform's own when nothing was prompted yet, when it
-      // is the dispatch marker, or when this payment's journal bound it.
+      // Only the platform's own reservation, its dispatch marker, or a reference
+      // this payment's journal bound.
       `SELECT q.*, NOT COALESCE(
-         p.payment_reference IS NULL
-         OR p.payment_reference ~ '^(stripe-|mpesa-)?reservation:'
-         OR p.payment_reference = 'platform-dispatched:' || q.payment_id::text
+         p.payment_reference IN ('platform-reservation:' || q.payment_id::text,
+           'platform-dispatched:' || q.payment_id::text)
          OR EXISTS (SELECT 1 FROM public.platform_payment_journal j
            WHERE j.tenant_id=q.tenant_id AND j.school_id=q.school_id AND j.payment_id=q.payment_id
              AND j.entry->>'kind'='bound' AND j.entry->'binding'->>'providerRef'=p.payment_reference),

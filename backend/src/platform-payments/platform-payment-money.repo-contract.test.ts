@@ -19,6 +19,11 @@ const SECTIONS = [
   'a claim left before any send is released by reconcile',
   'a lost card reply older than a day names the operator action',
   'a lost M-Pesa reply older than a day names the operator action',
+  'a school-finance card request in flight is never posted over',
+  'a school-finance M-Pesa request in flight is never posted over',
+  'the finance path never posts a platform reservation',
+  'an unclaimed stale reservation gives way to the amount now due',
+  'a reservation is made for one tenant and school',
 ];
 
 /** Host-only repository contract: money flows on the replayed chain. */

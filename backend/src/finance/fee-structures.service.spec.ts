@@ -591,14 +591,15 @@ describe('FeeStructuresService', () => {
       );
     });
 
-    it('should return null when user has no tenant', async () => {
+    it('should refuse detail when user has no tenant', async () => {
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(null),
       };
 
-      const result = await service.findOne('user-1', 'fs-1');
-
-      expect(result).toBeNull();
+      await expect(service.findOne('user-1', 'fs-1')).rejects.toMatchObject({
+        status: 404,
+        message: 'Fee structure not found',
+      });
     });
   });
 

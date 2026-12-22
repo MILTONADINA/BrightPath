@@ -543,12 +543,13 @@ describe('PaymentsService', () => {
       );
     });
 
-    it('should return null when user has no tenant', async () => {
+    it('should refuse detail when user has no tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
 
-      const result = await service.findOne(userId, 'p1');
-
-      expect(result).toBeNull();
+      await expect(service.findOne(userId, 'p1')).rejects.toMatchObject({
+        status: 404,
+        message: 'Payment not found',
+      });
     });
   });
 

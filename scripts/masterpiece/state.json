@@ -6217,8 +6217,8 @@
       "artifact": "backend/src/users/users-notification-preferences.service.ts:160 [91054e441] Concurrent notification-preference saves read-modify-write consents; one key lost (INV-CONC-001, INV-DATA-006). | pre-fix reproducing evidence: users-convergence.repro.spec.ts:317 fails: 'expect(profile.consents).toMatchObject({' (133: > 317 |); failing Expected/Received lost-key diff | fixed by merged PR #465",
       "regression_test": {
         "path": "backend/src/users/users-notification-preferences.service.spec.ts",
-        "body_sha256": "9c748c78f9ae74bf288055931129cdd0637dd4b9c2dac0b6ba2c9df23f2f2d64",
-        "revert_proof": "PR #465 body revert->fail->restore->pass evidence (Revert \u2192 fail \u2192 restore \u2192 pass on `users-consent-and-scope-convergence.spec.ts`. Base: 4/4 passed. Each revert failed: roles-admin 1, profile 2, notification-preferences 1. Restored: 4/4 passed.). Pinned spec: users/users-notification-preferences.service.spec.ts."
+        "body_sha256": "0b5f34f15ef5d870c66ac831a08bae8f81ce08334aa3c3ab27aeb732eba45263",
+        "revert_proof": "PR #465 body revert->fail->restore->pass evidence (Revert \u2192 fail \u2192 restore \u2192 pass on `users-consent-and-scope-convergence.spec.ts`. Base: 4/4 passed. Each revert failed: roles-admin 1, profile 2, notification-preferences 1. Restored: 4/4 passed.). Pinned spec: users/users-notification-preferences.service.spec.ts. | re-pinned 2026-12-22 (batch 85, 8604bd8c69: tenancy cases added, expect 17 -> 28; the legacy upsert case was rewritten for the tenant-bound write path). Revert proof replayed on beb703c6ec: the atomic mergeProfileConsents call replaced by the pre-8bc8890c7b read-spread-write of profiles.consents -> Tests: 1 failed, 13 passed, 14 total; restored -> Tests: 14 passed, 14 total."
       },
       "owner_decision_id": null
     },

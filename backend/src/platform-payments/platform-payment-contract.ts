@@ -116,23 +116,31 @@ export interface PlatformPaymentRuntime {
 }
 
 // Reuse the existing durable collection/reservation services, not fee gateways.
-export type StripePlatformInitiation = Pick<
-  SubscriptionStripePaymentService,
-  'initiate'
-> & {
+export type StripePlatformInitiation = {
+  initiate(
+    tenantId: string,
+    invoiceId: string,
+    expected?: PlatformPaymentExpected,
+  ): ReturnType<SubscriptionStripePaymentService['initiate']>;
   /** Must bind the real service to this exact immutable sandbox custody. */
   assertSandbox(custody: { merchant: string; secretKey: string }): boolean;
 };
-export type MpesaPlatformInitiation = Pick<
-  SubscriptionMpesaPaymentService,
-  'initiate'
-> & {
+export type MpesaPlatformInitiation = {
+  initiate(
+    tenantId: string,
+    invoiceId: string,
+    phone: string,
+    expected?: PlatformPaymentExpected,
+  ): ReturnType<SubscriptionMpesaPaymentService['initiate']>;
   /** Generic school-fee environment credentials must never satisfy this port. */
   assertSandbox(custody: {
     shortcode: string;
     consumerKey: string;
     consumerSecret: string;
     passkey: string;
+    environment: 'sandbox' | 'production';
+    callbackUrl: string;
+    callbackSecret: string;
   }): boolean;
 };
 

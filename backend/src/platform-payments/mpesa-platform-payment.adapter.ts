@@ -1,5 +1,6 @@
 import type { MpesaSubscriptionProviderConfig } from '../finance/subscription-mpesa-provider.helper';
 import { normalizeMpesaSubscriptionPhone } from '../finance/subscription-mpesa-provider.helper';
+import { assertMpesaSandboxCustody } from './platform-payment-custody';
 import type {
   MpesaPlatformConfirmation,
   MpesaPlatformInitiation,
@@ -35,36 +36,12 @@ export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
     private readonly transport: PlatformPaymentTransport,
     private readonly confirmation: MpesaPlatformConfirmation,
   ) {
+    this.custody = custody ? Object.freeze({ ...custody }) : null;
     this.merchant = custody?.shortcode ?? '';
   }
 
   assertConfigured(): void {
-    if (
-      this.runtime.mode !== 'practice' ||
-      !this.custody ||
-      this.custody.environment !== 'sandbox' ||
-      !this.custody.consumerKey ||
-      !this.custody.consumerSecret ||
-      !this.custody.passkey ||
-      !/^\d{5,10}$/.test(this.merchant) ||
-      this.custody.callbackSecret.length < 32
-    )
-      refuse('PROVIDER_NOT_CONFIGURED');
-    let url: URL;
-    try {
-      url = new URL(this.custody.callbackUrl);
-    } catch {
-      return refuse('PROVIDER_NOT_CONFIGURED');
-    }
-    const presented = url.searchParams.get('s');
-    if (
-      url.protocol !== 'https:' ||
-      url.username ||
-      url.password ||
-      !presented ||
-      !equal(presented, this.custody.callbackSecret)
-    )
-      refuse('PROVIDER_NOT_CONFIGURED');
+    assertMpesaSandboxCustody(this.runtime, this.custody);
   }
 
   async create(expected: PlatformPaymentExpected, phone?: string) {
@@ -85,6 +62,7 @@ export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
       expected.tenantId,
       expected.invoiceId,
       normalized,
+      expected,
     );
     return {
       providerRef: text(started.checkout_request_id),

@@ -112,6 +112,7 @@ describe('Stripe sandbox adapter, raw signature and authoritative reads', () => 
     expect(stripeInitiation.initiate).toHaveBeenCalledWith(
       expected.tenantId,
       expected.invoiceId,
+      expected,
     );
     expect(transport.calls[0]).toEqual({
       method: 'GET',
@@ -363,6 +364,7 @@ describe('Daraja sandbox adapter, hint-only callbacks', () => {
       kenya.tenantId,
       kenya.invoiceId,
       '254711111111',
+      kenya,
     );
   });
   it.each([

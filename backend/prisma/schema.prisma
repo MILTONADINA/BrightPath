@@ -29541,3 +29541,35 @@ model webhook_deliveries_legacy {
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }
+
+/// Tenant SaaS quote snapshots; append-only guards and scoped FKs live in SQL.
+model platform_payment_quotes {
+  payment_id   String   @id @db.Uuid
+  tenant_id    String   @db.Uuid
+  school_id    String   @db.Uuid
+  invoice_id   String   @db.Uuid
+  quote_id     String
+  country      String
+  currency     String
+  amount_minor Decimal  @db.Decimal(64, 0)
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([payment_id, tenant_id, school_id])
+  @@schema("public")
+}
+
+/// Append-only SaaS payment and audit facts; never the school fee ledger.
+model platform_payment_journal {
+  payment_id  String   @db.Uuid
+  tenant_id   String   @db.Uuid
+  school_id   String   @db.Uuid
+  sequence    Int
+  provider    String
+  merchant    String
+  entry       Json
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([payment_id, sequence])
+  @@index([tenant_id, school_id, payment_id], map: "platform_payment_scope")
+  @@schema("public")
+}

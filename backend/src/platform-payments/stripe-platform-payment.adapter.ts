@@ -34,6 +34,7 @@ export class StripePlatformPaymentAdapter implements PlatformPaymentProvider {
     private readonly initiation: StripePlatformInitiation,
     private readonly transport: PlatformPaymentTransport,
   ) {
+    this.custody = custody ? Object.freeze({ ...custody }) : null;
     this.merchant = custody?.merchant ?? '';
   }
 
@@ -61,6 +62,7 @@ export class StripePlatformPaymentAdapter implements PlatformPaymentProvider {
     const started = await this.initiation.initiate(
       expected.tenantId,
       expected.invoiceId,
+      expected,
     );
     return {
       providerRef: text(started.payment_intent_id),

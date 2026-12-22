@@ -16,6 +16,7 @@ export type PlatformPaymentJournalEntry = {
 } & (
   | { kind: 'reserved'; record: PlatformPaymentRecord }
   | { kind: 'claimed' }
+  | { kind: 'dispatched' }
   | { kind: 'bound'; binding: PlatformPaymentBinding }
   | { kind: 'observed'; observation: PlatformPaymentObservation }
   | { kind: 'contradicted'; eventId: string; fingerprint: string }
@@ -28,7 +29,8 @@ export type PlatformPaymentJournalEntry = {
  * The persistent writer must additionally serialize provider/account/event ids
  * across payment scopes and atomically dispute both in-scope intents on a
  * re-pointed event (INV-MONEY-027); per-payment memory tests cannot prove that.
- * No production implementation is supplied until a valid migration block exists.
+ * PostgresPlatformPaymentJournal provides this boundary with a global practice
+ * writer lock and database-triggered cross-intent contradiction fan-out.
  */
 export interface PlatformPaymentJournalPort {
   transact<T>(

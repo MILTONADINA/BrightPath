@@ -1,8 +1,10 @@
-OUT-OF-LANE: supabase/migrations/<new valid owner-assigned timestamp> is needed because reserved prefix 20261222136 fixes minutes at 60..69; backend/src/app.module.ts and the integration owner's HTTP/catalogue/activation bindings remain needed. No release admission is requested by this partial build.
+OUT-OF-LANE: scripts/lib/outbound-site-census.mjs needs review of the two new sandbox HTTP consumers and the existing M-Pesa helper's reduced site count; docs/security/inventories/egress-inventory.json needs canonical regeneration afterwards. backend/src/app.module.ts, HTTP routes/DTOs, catalogue/activation bindings, migration review declarations and restore notes remain integration-owner work. No release admission is requested.
 
 # Platform payment candidates — 2026-12-22
 
-Verdict: PARTIAL. This is a dormant, dependency-injected practice candidate, not a working persisted checkout, a release path, or a production receipt. The containing commit is identified in the final git report rather than self-referenced here.
+Current verdict: PARTIAL. The R3 continuation below supersedes the historical R2 implementation limitations where explicitly proved. This remains a dormant practice candidate, not a release path or production receipt. The containing commit is identified in the final git report rather than self-referenced here.
+
+The following sections through the first integration-handoff JSON preserve the R2 record. Their invalid migration prefix, unavailable persistence and earlier test totals are historical, not the current R3 result.
 
 ## Authority and source trace
 
@@ -181,6 +183,281 @@ This is sampled behavioural mutation evidence, not an exhaustive mutation invent
     "Wire conclusive payment evidence into activation/renewal without lifting tenant restrictions or bypassing release authority",
     "Retire edge money-effect paths after equivalent NestJS transport/persistence proofs: stripe-webhook, create-stripe-payment-intent, initiate-mpesa-payment, mpesa-webhook",
     "Complete exhaustive per-guard mutation inventory and orchestrator-owned canonical/full integration verification"
+  ]
+}
+```
+
+## R3 continuation — current implementation and evidence
+
+Baseline: de3665043c. The assigned replacement timestamp prefix admits
+20261222191000 (2026-12-22 19:10:00). No existing committed migration was edited.
+Only the new migration was replayed/mutated within disposable in-process databases.
+
+### Delivery by numbered point
+
+1. Concrete quote and journal bindings are now implemented.
+
+   PostgresPlatformPaymentQuotes publishes an immutable snapshot of a trusted
+   upstream server quote against the existing SaaS subscription reservation.
+   Database predicates check school/tenant, invoice/payment identity, original
+   reserved amount, country, currency, method and outstanding coverage. Retired
+   reservations and closed invoices cannot authorize dispatch from an old quote.
+   Only new canonical issued invoice states are admitted, not legacy-row mapping. Reads
+   require tenant, school and payment together. This does not invent tariff,
+   academic-period, tax, expiry or approver values: the adjacent billing lane
+   still owns quote acceptance and creation of the original reservation.
+
+   PostgresPlatformPaymentJournal supplies the previously missing durable port.
+   The existing ledger still owns the fold/deduplication semantics. Transactions
+   serialize using one global practice writer lock. A separate durable dispatched
+   fact prevents a lost initiation reply from authorizing another M-Pesa prompt.
+   There is no memory fallback in runtime code.
+
+2. Concrete sandbox custody/initiation/transport bindings are implemented;
+   independent M-Pesa financial confirmation is NOT implemented.
+
+   StripeSandboxSubscriptionInitiation reuses createStripeSubscriptionIntent and
+   recoverStripeSubscriptionIntent, with the existing SaaS reservation identity,
+   exact metadata, a card-only request and injected immutable platform custody.
+   Its checkout read recovers transient provider client-secret/public-key fields;
+   the journal records neither. MpesaSandboxSubscriptionInitiation reuses
+   requestMpesaSubscriptionCollection, including its existing callback reservation
+   correlation and response/error classifier. Both provider helpers retain their
+   legacy defaults; new dependency arguments supply bounded sandbox transport
+   and an explicit fixture clock, not ambient provider credentials.
+
+   PlatformPaymentHttpTransport admits only the Stripe API and Safaricom sandbox
+   HTTPS origins, rejects redirects, caps response bytes, cancels the reader and
+   applies one absolute deadline through body consumption. Frozen custody copies
+   prevent a caller mutating the configured object after construction. M-Pesa's
+   concrete and outer entrypoints share the same sandbox/callback custody check.
+
+   MpesaPlatformConfirmation remains an explicit required integration port.
+   Simulator success uses a TEST-ONLY independent receipt source. No concrete
+   provider-authenticated amount/receipt source was available in this lane;
+   no implementation relabels the unsigned STK metadata or bare STK Query result
+   as captured-money evidence. A null confirmation remains indeterminate.
+   Configuring keys alone must not be presented as completing this row.
+
+3. Separate append-only database storage is now implemented and replay-proven.
+
+   New tables: platform_payment_quotes and platform_payment_journal; matching
+   additive Prisma scalar models. Both have tenant_id, school_id, enabled RLS,
+   revoked anon/authenticated privileges and server-only SELECT/INSERT grants.
+   Foreign keys and insert guards bind the exact quote and reservation. UPDATE,
+   DELETE and TRUNCATE refuse. Audit actor JSON null is independently refused.
+   Provider/account/reference uniqueness, one reservation/claim/dispatch/binding,
+   sequence ordering and committed contradiction markers are database-enforced.
+   Re-pointed events quarantine both known intents within the same admitted
+   tenant/school; another tenant's newly referenced intent is not marked or paid.
+   The original stored event's intent is quarantined before replay refusal.
+
+   This proves the new storage boundary and injected provider custody mechanism,
+   not operational ownership of real provider accounts or complete transitive
+   credential isolation of the legacy fee stack. The exported-symbol test still
+   finds no shared domain symbols with the inspected fee entrypoints.
+
+4. Focused simulators, database handoff and break/restore proofs were executed.
+
+   Added tests: platform-payment-bindings.spec.ts,
+   platform-payment-postgres.spec.ts and platform-payment-transport.spec.ts.
+   Existing assertions were retained, including the exact initiation arguments,
+   which now additionally assert the immutable expected-payment handoff.
+
+   docs/evidence/platform-payments-database.mjs replays the entire migration chain
+   and exercises the actual quote store, SQL journal, ledger, coordinator, Stripe
+   adapter, existing Stripe helper and real HTTP adapter against a fetch stub.
+   It asserts exact wire fields, one create, verified paid readback, restart,
+   rollback, duplicate/reordered evidence, both contradiction scope cases,
+   immutable history, RLS/privilege refusal and absence of checkout secrets in
+   stored journal entries. This is not real PostgreSQL lock contention evidence.
+
+### Official document review — read 2026-12-22
+
+Command: node docs/evidence/platform-payments-documents.mjs.
+
+- https://developer.safaricom.co.ke/apis/MpesaExpressSimulate
+- https://developer.safaricom.co.ke/apis/MpesaExpressQuery
+- https://developer.safaricom.co.ke/apis/TransactionStatus
+
+Each returned HTTP 200 with an unauthenticated client-rendered portal shell.
+The official page's publicly linked client resource contained STK process/query
+request builders, and explicitly distinguished authenticated documentation
+sections. The Transaction Status request builder also referenced an initiator,
+security credential and asynchronous result URLs; it did not supply a public
+authenticated captured-amount pull result. No sign-in, account or payment was
+attempted; authenticated documentation sections were not fetched around that
+boundary. Full request/response/callback conformance remains UNVERIFIED. The
+M-Pesa simulator follows the existing subscription helper's public request and
+response contract, provisionally corroborated by the official request builders;
+it is not certified Daraja callback/receipt conformance.
+
+- https://docs.stripe.com/api/payment_intents/create.md — amount, currency,
+  metadata and explicit payment-method selection.
+- https://docs.stripe.com/api/payment_intents/retrieve.md — authoritative reads
+  and transient client_secret projection.
+- https://docs.stripe.com/webhooks.md — raw-body timestamp/v1 verification and
+  replay handling; the R2 signature implementation was retained.
+
+### Executed checks and exact output lines
+
+Every heavy command was preceded by the assigned mem-guard and used nice -n 10;
+Jest parallelism never exceeded --maxWorkers=3 per invocation. Dependency setup
+was CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline; output:
+"Lockfile is up to date, resolution step is skipped".
+
+Restored focused module command:
+
+    pnpm --filter backend exec jest src/platform-payments --maxWorkers=3 --testRegex='.*\.(spec\.ts|repo-contract\.test\.ts)$' --coverage --coverageDirectory=/Users/milton/.hermes/cache/scratch/platform-payments-r3-restored-coverage --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='platform-payments/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'
+
+    Statements   : 100% ( 504/504 )
+    Branches     : 98.92% ( 369/373 )
+    Functions    : 100% ( 93/93 )
+    Lines        : 100% ( 467/467 )
+    Test Suites: 7 passed, 7 total
+    Tests:       174 passed, 174 total
+    Ran all test suites matching src/platform-payments.
+
+Module comparison used the identical selector on archived de3665043c and this
+tree: src/(finance|platform-payments)/, the same spec/repo-contract regex and
+coverage flags, excluding database-dependent integration specs as in the
+repository unit recipe. The archive contained the real baseline OpenAPI,
+shared projection and migration inputs. Baseline was run with node pointing
+to the installed Jest; current tree used pnpm --filter backend exec jest.
+
+    BASE finance: statements=98.79382% functions=98.88293%
+    CURRENT finance: statements=98.79390% functions=98.88293%
+    BASE platform-payments: statements=100.00000% functions=100.00000%
+    CURRENT platform-payments: statements=100.00000% functions=100.00000%
+    PASS uncovered changed production statements/functions: []
+
+The source-bound comparison/checker command is:
+
+    python3 docs/evidence/platform-payments-r3-verification.py --coverage /Users/milton/.hermes/cache/scratch/platform-payments-r3-current-modules/coverage-final.json --base-coverage /Users/milton/.hermes/cache/scratch/platform-payments-r3-base-modules-corrected/coverage-final.json
+
+The final run additionally supplied --jest-report with the real current Jest
+JSON report and --base-log/--current-log with those two actual stdout logs;
+it checks all platform assertions passed and that both batteries fail only the
+same unchanged inherited HTTP spec. The parser recognizes both of Jest's valid
+src-relative/progress and rootDir-relative/summary path spellings.
+
+The broader module battery is INHERITED RED, not passing:
+base "Tests:       1 failed, 5077 passed, 5078 total";
+current "Tests:       1 failed, 5117 passed, 5118 total".
+Both fail finance/ledger-settled-invoice.SEC-045-046.http.spec.ts:119 with
+"Received: 500" (expected 200). git diff de3665043c --name-only -- that file
+returned nothing. That file was not changed and is not claimed fixed.
+Full logs are in the named scratch coverage paths with .log suffixes.
+
+Other commands/results:
+
+- pnpm exec tsx docs/evidence/platform-payments-database.mjs:
+  "PASS whole-chain PGlite replay: 736 migrations, 0 failures";
+  "PASS platform-payment Prisma scalar parity: 0 mismatches";
+  "PASS platform payment database proofs (PGlite; no real PostgreSQL contention claim)".
+- NODE_OPTIONS=--max-old-space-size=16384 pnpm --filter backend exec tsc --noEmit --incremental false -p src/platform-payments/tsconfig.check.json:
+  wrapper "PASS scoped platform payment TypeScript roots". This is NOT whole-backend type checking.
+- pnpm --filter backend exec eslint 'src/platform-payments/*.ts' src/finance/subscription-stripe-provider.helper.ts src/finance/subscription-mpesa-provider.helper.ts --max-warnings=0:
+  wrapper "PASS scoped platform payment and subscription helper ESLint".
+- DOTENV_CONFIG_PATH=/dev/null DATABASE_URL=postgresql://localhost:1/unused DIRECT_URL=postgresql://localhost:1/unused pnpm --filter backend exec prisma validate:
+  "The schema at prisma/schema.prisma is valid 🚀". No database connection was requested.
+- node scripts/check-tenancy-invariants.mjs --selftest: "selftest OK: 38 probe and ratchet cases hold".
+- node scripts/check-tenancy-invariants.mjs:
+  "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9287 tenant-scoped calls scanned".
+- node scripts/check-backend-jest-mount-scope.mjs:
+  "PASS: 7078 backend jest specs read only inside backend/ (INV-VERIFY-097)".
+- node --test scripts/script-tests-registered.test.mjs: "ℹ pass 15"; final line "ℹ duration_ms 399.609083".
+- git diff --check: wrapper "PASS git diff --check".
+- node scripts/security-inventories.mjs --check: FAIL,
+  "docs/security/inventories/egress-inventory.json is stale: run node scripts/security-inventories.mjs --write".
+  Read-only inventory generation identifies platform-payment-transport.ts and
+  stripe-sandbox-subscription.ts as UNLISTED consumers. The M-Pesa helper's
+  census moves from two direct sites to one injected fetch binding. Reviewing
+  the census and regenerating its inventory are outside the job's strict globs;
+  no allowlist, inventory, baseline or ratchet was edited around the failure.
+
+The mandatory real-Postgres runner was inspected, not executed: it starts Docker
+containers, while this job explicitly forbids Docker. No real-Postgres PASS,
+external migration application, hosted provider call or canonical verification receipt
+is claimed. The integration owner must run bash scripts/run-r124-finance-postgres-regression.sh.
+
+### R3 mutation record
+
+Production guards alone were changed temporarily; tests were never weakened.
+All mutations below returned the expected failing run, then were restored.
+The restored 174-test module battery and final full-chain database proof passed.
+
+| Guard | Focused command selection | Exact failing-run marker |
+| --- | --- | --- |
+| Stripe explicit card-only request | platform-payment-bindings.spec.ts --testNamePattern="collects Stripe cards" | MUTATION stripe-card-only jest_exit=1 (expected 1) |
+| Durable no-reissue dispatch | platform-payment-bindings.spec.ts --testNamePattern="preserves uncertainty after a lost" | MUTATION dispatch-no-reissue jest_exit=1 (expected 1) |
+| HTTP origin allowlist | platform-payment-transport.spec.ts --testNamePattern="refuses unsafe destination" | MUTATION transport-origin jest_exit=1 (expected 1) |
+| Absolute body deadline | platform-payment-transport.spec.ts --testNamePattern="bounds a stalled body" | MUTATION absolute-body-deadline jest_exit=1 (expected 1) |
+| Real quote tenant predicate | pnpm exec tsx docs/evidence/platform-payments-database.mjs | MUTATION persisted-quote-tenant-scope exit=1 (expected 1) |
+| Database history immutability | same database command | MUTATION database-history-immutability exit=1 (expected 1) |
+| Database event contradiction | same database command | MUTATION database-event-contradiction exit=1 (expected 1) |
+| Non-null database audit actor | same database command | MUTATION database-audit-actor exit=1 (expected 1) |
+| Still-payable reservation and invoice | same database command | MUTATION quote-reservation-payability exit=1 (expected 1) |
+
+This is sampled mutation coverage, not an exhaustive mutation inventory of every
+individual condition or a Stryker receipt. The exhaustive row remains open.
+
+### LESSONS — R3
+
+| Anomaly | Instance fix | Tool/source cause | Earliest class check | Proof |
+| --- | --- | --- | --- | --- |
+| Reusing initiation without pinning the exact original reservation could swap payment metadata | Carry expected payment into both initiation ports and re-read it before durable dispatch | Original tenant/invoice-only port shape in platform-payment-contract.ts | Exact-wire metadata plus database quote/reservation guard | Persisted Stripe handoff and binding tests pass; card/no-reissue mutants fail |
+| Concrete and outer M-Pesa custody checks could drift | Extract platform-payment-custody.ts, used at both boundaries | Previously adapter-only validation | Direct concrete-entrypoint missing/unsafe-custody test | Restored focused battery passes |
+| PostgreSQL CHECK treats unknown as acceptable | Require IS TRUE for audit actor and journal kind | New migration journal checks | Direct JSON-null actor insertion | database-audit-actor mutant fails; restored database proof passes |
+| A historical quote could otherwise outlive reservation retirement or invoice cancellation | Recheck pending reservation and canonical issued invoice states on the concrete quote read | platform-payment-quotes.ts load and the quote insert trigger | Retire/cancel the actual synthetic reservation/invoice after publication, then reload | quote-reservation-payability mutant fails; restored database proof passes |
+| Whole-chain school pairing is deferred and rejects separately committed fixture rows | Seed organization/school together in one transaction | assert_organization_school_pair database invariant | Full-chain fixture setup rather than handcrafted tables | Initial "non-group organization must have exactly one school profile"; restored replay/write proof passes |
+| Initial scalar parity probe passed an array to compare instead of its object contract | Supply {models: ...} | scripts/lib/pglite-whole-chain-replay.mjs compare contract | Execute the real database evidence script | Initial "TypeError: expected.models is not iterable"; final parity has zero mismatches |
+| Shell exports did not survive the terminal boundary | Set explicit paths and workdir in every subsequent scratch command | Tool environment persistence differed from its advertised contract | Validate scratch identity before extraction | Initial "tar: Meaningless option: -C ''"; corrected archive input check passed |
+| Initial module regex also selected sibling finance-* modules and omitted their archive inputs | Anchor src/(finance\|platform-payments)/, include real repo-contract inputs, give Jest an explicit heap budget | Broad path regex plus incomplete scratch archive | Identical base/current selector and complete inputs | Corrected runs each have only the same inherited HTTP failure |
+| One read-only inventory probe had an extra closing parenthesis | Correct the probe, retain the failed command as diagnostic only | Inline probe syntax, not application code | Execute before making an inventory claim | Initial "SyntaxError: Unexpected token ')'"; corrected EGRESS_UNLISTED output names both actual consumers |
+| Jest progress and summary use different valid path roots | Recognize the explicit optional src/ prefix when comparing failing spec sets | platform-payments-r3-verification.py log parser | Compare the real base and current logs and still require exactly the same sole inherited failure | Initial AssertionError named both path spellings; corrected checker passed |
+
+### Current integration handoff
+
+```json
+{
+  "verdict": "PARTIAL",
+  "commits": [],
+  "built": [
+    { "point": 1, "tests": "Concrete immutable quote/reservation and PostgreSQL journal bindings; exact-scope and persisted transport handoff proofs" },
+    { "point": 2, "tests": "Concrete sandbox Stripe/card-only and M-Pesa initiation using existing provider helpers, frozen custody, absolute-deadline HTTP transport and transient Stripe checkout recovery; 174 focused tests" },
+    { "point": 3, "tests": "Separate RLS-enabled append-only quote/journal tables; whole-chain PGlite writes, Prisma scalar parity, reference uniqueness, scope-limited contradiction fan-out and source symbol separation" },
+    { "point": 4, "tests": "174 focused tests; all changed statements/functions covered; unchanged-or-increased module coverage; nine sampled break-and-restore proofs" }
+  ],
+  "not_built": [
+    { "point": 2, "why": "No concrete independently provider-authenticated M-Pesa amount/receipt confirmation source. Official public Daraja pages expose an unauthenticated shell and separate authenticated documentation sections; full response/callback conformance remains UNVERIFIED. Bare STK Query or unsigned callback metadata never proves captured money." },
+    { "point": 3, "why": "No real-Postgres contention or mandatory regression-runner receipt: Docker is explicitly forbidden in this job. Operational provider-credential ownership and full legacy fee-stack transitive isolation are not established." },
+    { "point": 4, "why": "No exhaustive per-condition mutation inventory or canonical whole-backend receipt. Broader finance battery retains the independently reproduced base HTTP failure. Egress census/inventory review remains outside the strict lane." }
+  ],
+  "ports": [
+    "PostgresPlatformPaymentQuotes.publish: adjacent billing owner supplies its accepted server quote and already reserved subscription payment; no invented pricing/period/expiry policy",
+    "PlatformPaymentPool: integration injects a server-owned PostgreSQL pool and its reviewed authorization; no ambient credentials or runtime memory fallback",
+    "StripeSandboxSubscriptionInitiation and MpesaSandboxSubscriptionInitiation: concrete custody/transport bindings over the existing SaaS provider helpers and original reservation",
+    "MpesaPlatformConfirmation: independent provider-established amount/currency/reference/receipt source still required; null remains indeterminate"
+  ],
+  "catalogue_entries_needed": [
+    "Exact collect, transient checkout-read, Stripe callback, M-Pesa callback, scoped reconciliation and verified-evidence-read operations; integration owner chooses typed ids and authorities",
+    "New operations remain absent/refused in release; independent callback CONTROL_PLANE authority and server-derived scope must be reviewed"
+  ],
+  "module_registration_needed": [
+    "backend/src/app.module.ts or its integration-owned feature module: register coordinator, both adapters, PostgreSQL quote/journal pool, custody and transport factories, plus the independent M-Pesa confirmation source",
+    "Integration-owned routes/DTOs and raw-body/admission contracts; canonical OpenAPI and TypeScript/Dart/mobile generation afterwards",
+    "Activation/renewal binding consumes only conclusive matching journal evidence, preserves restrictions and invalidates standing caches; no redirect/initiation shortcut"
+  ],
+  "migrations": ["supabase/migrations/20261222191000_platform_payment_journal.sql"],
+  "follow_ups": [
+    "Review the new egress consumers in scripts/lib/outbound-site-census.mjs and canonically regenerate docs/security/inventories/egress-inventory.json without weakening a ratchet",
+    "Complete independent Daraja financial confirmation and official authenticated-document conformance review without treating an unsigned callback as a receipt",
+    "Finish provider-reference recovery after an initiation reply or binding acknowledgement is lost; the current candidate safely remains indeterminate rather than reissuing a charge",
+    "Regenerate migration review/restore declarations, run the mandatory real-Postgres regression and independent contention proofs under the integration owner's authorization",
+    "Close malformed/dropped-reference event contradiction intake before activation, and complete the exhaustive guard-mutation inventory",
+    "Wire module/HTTP/catalogue/activation separately; no release catalogue, signed receipt or generated API source changed in this lane",
+    "Retire stripe-webhook, create-stripe-payment-intent, initiate-mpesa-payment and mpesa-webhook Edge money paths after their NestJS equivalents are fully integrated and independently proved"
   ]
 }
 ```

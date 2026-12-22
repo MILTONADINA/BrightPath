@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsInt,
   IsString,
@@ -67,6 +67,17 @@ export class TertiaryAttendanceCaptureRemarkDto {
   @ApiProperty({ pattern: TERTIARY_ATTENDANCE_INTENT_ID.source })
   @Matches(TERTIARY_ATTENDANCE_INTENT_ID)
   intent_id!: string;
+
+  @ApiPropertyOptional({
+    maxLength: 500,
+    description:
+      'Why the remark is corrected; required when prior_version is not null',
+  })
+  @ValidateIf((o: { prior_version?: unknown }) => o.prior_version !== null)
+  @IsString()
+  @Matches(/\S/, { message: 'correction_reason must not be blank' })
+  @MaxLength(500)
+  correction_reason?: string;
 }
 
 export class TertiaryAttendanceCaptureRemarkViewDto {

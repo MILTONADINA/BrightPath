@@ -27,7 +27,7 @@ function attendanceParts(
     decisions: new PrismaTertiaryAttendanceDecisions(db),
     evidence: new PrismaTertiaryAttendanceEvidence(db),
     history: new PrismaTertiaryAttendanceHistory(db),
-    nfc: new PrismaTertiaryAttendanceNfc(db),
+    nfc: new PrismaTertiaryAttendanceNfc(db, approvers),
     policies: new PrismaTertiaryAttendancePolicies(db, approvers),
     publication: new PrismaTertiaryAttendancePublication(db),
     reads: new PrismaTertiaryAttendanceReads(db),
@@ -223,9 +223,12 @@ export class PrismaTertiaryAttendanceStore
 export class PrismaTertiaryAttendanceEvidenceStore extends TertiaryAttendanceEvidenceStore {
   private readonly parts: ReturnType<typeof attendanceParts>;
 
-  constructor(db: PrismaClient) {
+  constructor(
+    db: PrismaClient,
+    approvers: AttendanceNamedApprovers = new RefusingAttendanceApprovers(),
+  ) {
     super();
-    this.parts = attendanceParts(db, new RefusingAttendanceApprovers());
+    this.parts = attendanceParts(db, approvers);
   }
 
   qrIssueContext(

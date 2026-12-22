@@ -1,5 +1,7 @@
+import { ConflictException } from '@nestjs/common';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { auditTertiary } from '../attendance/tertiary-attendance-decisions.helper';
+import { IDEMPOTENCY_REUSE_CODE } from './tertiary-attendance-batch.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type {
@@ -32,6 +34,7 @@ import {
   isAssignedLecturer,
   lockSession,
   pinnedPolicy,
+  receiptNumber,
   receiptText,
   rosterMembers,
   writeReceipt,
@@ -208,10 +211,11 @@ async function recordRow(
     where: { ...scopeWhere(scope), record_id: recordId },
     orderBy: { version: 'desc' },
   });
-  const remark = await tx.attendance_remarks.findFirst({
+  const remarks = await tx.attendance_remarks.findMany({
     where: { ...scopeWhere(scope), record_id: recordId },
     orderBy: { version: 'desc' },
   });
+  const remark = remarks.at(0);
   const session = await tx.course_sessions.findFirst({
     where: { ...scopeWhere(scope), id: record.session_id },
   });
@@ -249,6 +253,7 @@ async function recordRow(
           authorId: remark.author_id,
         }
       : null,
+    remarkIntentIds: remarks.flatMap((r) => r.intent_id ?? []),
     actorMayCorrect: assigned,
     actorMayWriteRemark: assigned,
   };
@@ -515,6 +520,31 @@ export class PrismaTertiaryAttendanceDecisions
         ))
       )
         notFound();
+      const { intentId, correctionReason } = remark;
+      if (remark.priorVersion !== null && !correctionReason?.trim()) conflict();
+      const op = {
+        operation: 'remark.write',
+        resourceId: recordId,
+        actorId: remark.authorId,
+        intentId,
+        idempotencyKey: intentId,
+        content: {
+          purpose: remark.purpose,
+          audience: remark.audience,
+          text: remark.text,
+          priorVersion: remark.priorVersion,
+          correctionReason,
+        },
+      };
+      const prior = await findReceipt(tx, scope, op);
+      if (prior.status === 'different')
+        throw new ConflictException({
+          code: IDEMPOTENCY_REUSE_CODE,
+          message:
+            'This intent id is already bound to different remark content.',
+        });
+      if (prior.status === 'replay')
+        return { version: receiptNumber(prior.result, 'version') };
       const policy = await pinnedPolicy(
         tx,
         scope,
@@ -535,15 +565,6 @@ export class PrismaTertiaryAttendanceDecisions
         where: { ...scopeWhere(scope), record_id: recordId },
         orderBy: { version: 'desc' },
       });
-      if (
-        head &&
-        head.version === verdict.version &&
-        head.author_id === remark.authorId &&
-        head.text === remark.text &&
-        head.purpose === remark.purpose &&
-        head.audience === remark.audience
-      )
-        return { version: head.version };
       if ((head?.version ?? null) !== remark.priorVersion) conflict();
       const row = await tx.attendance_remarks.create({
         data: {
@@ -555,6 +576,8 @@ export class PrismaTertiaryAttendanceDecisions
           retention_days: verdict.retentionDays,
           author_id: remark.authorId,
           text: remark.text,
+          intent_id: intentId,
+          correction_reason: correctionReason,
         },
       });
       await auditTertiary(
@@ -565,6 +588,7 @@ export class PrismaTertiaryAttendanceDecisions
         row.id,
         { record_id: recordId, version: row.version },
       );
+      await writeReceipt(tx, scope, op, { version: row.version });
       return { version: row.version };
     });
   }

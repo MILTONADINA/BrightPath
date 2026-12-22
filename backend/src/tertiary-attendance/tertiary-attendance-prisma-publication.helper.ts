@@ -17,8 +17,10 @@ import { scopeWhere } from './tertiary-attendance-prisma-batches.helper';
 import { publications } from './tertiary-attendance-prisma-reads.helper';
 import {
   ATTENDANCE_POLICY_FAMILIES,
+  policyUnavailable,
   type AttendancePolicyFamily,
 } from './tertiary-attendance-policy.helper';
+import { assertPublicationSources } from './tertiary-attendance-prisma-publication-sources.helper';
 import {
   attendanceTransaction,
   writeReceipt,
@@ -41,18 +43,22 @@ interface PublishedRow {
   publication_data: Prisma.JsonValue;
 }
 
-/** Pin every family the institution has published and that is effective now. */
-async function pinPolicies(
+interface PolicyPin {
+  family: AttendancePolicyFamily;
+  policyId: string;
+  version: number;
+}
+
+/**
+ * Every family the institution has published and that is effective now. FR-002:
+ * without an in-force attendance policy nothing is published.
+ */
+async function inForcePolicies(
   tx: AttendanceTx,
   scope: TertiaryAttendanceScope,
-  sessionIds: readonly string[],
 ) {
   const now = new Date();
-  const pins: {
-    family: AttendancePolicyFamily;
-    policyId: string;
-    version: number;
-  }[] = [];
+  const pins: PolicyPin[] = [];
   for (const family of ATTENDANCE_POLICY_FAMILIES) {
     const row = await tx.tertiary_policy_versions.findFirst({
       where: {
@@ -74,6 +80,21 @@ async function pinPolicies(
       pins.push({ family, policyId: row.id, version: row.version_no });
   }
   const unit = pins.find((pin) => pin.family === 'attendance_unit');
+  if (!unit)
+    policyUnavailable('Publish the attendance policy before publishing', {
+      action: 'publish_attendance_policy',
+      family: 'attendance_unit',
+      organizationId: scope.organizationId,
+    });
+  return { pins, unit };
+}
+
+async function pinPolicies(
+  tx: AttendanceTx,
+  scope: TertiaryAttendanceScope,
+  sessionIds: readonly string[],
+  { pins, unit }: { pins: readonly PolicyPin[]; unit: PolicyPin },
+) {
   for (const sessionId of sessionIds) {
     for (const pin of pins) {
       await tx.course_session_policy_pins.create({
@@ -86,11 +107,10 @@ async function pinPolicies(
         },
       });
     }
-    if (unit)
-      await tx.course_sessions.updateMany({
-        where: { ...scopeWhere(scope), id: sessionId },
-        data: { policy_version: unit.version },
-      });
+    await tx.course_sessions.updateMany({
+      where: { ...scopeWhere(scope), id: sessionId },
+      data: { policy_version: unit.version },
+    });
   }
 }
 
@@ -168,6 +188,9 @@ export class PrismaTertiaryAttendancePublication implements Pick<
         (live?.version ?? null) !== commit.expectedLiveVersion
       )
         conflict();
+      // Both refusals come before the first write.
+      await assertPublicationSources(tx, scope, batch);
+      const policies = await inForcePolicies(tx, scope);
       const next: PublicationVersion = {
         batchId,
         version: versions.reduce((max, v) => Math.max(max, v.version), 0) + 1,
@@ -218,6 +241,7 @@ export class PrismaTertiaryAttendancePublication implements Pick<
         tx,
         scope,
         sessions.map((s) => s.id),
+        policies,
       );
       await writeReceipt(tx, scope, op, next, commit.payloadDigest);
       await auditTertiary(

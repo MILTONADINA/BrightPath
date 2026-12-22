@@ -152,6 +152,7 @@ export async function revokeNfcCardEvidence(
     idempotencyKey,
     reason: dto.reason,
     revokedBy: actor.actorId,
+    sessionId: dto.session_id ?? null,
     card: revokeCard(card, dto.reason),
   });
   return {

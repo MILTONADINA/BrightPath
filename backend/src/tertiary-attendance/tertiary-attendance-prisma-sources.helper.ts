@@ -18,13 +18,20 @@ export class PrismaTertiaryAttendanceSources implements Pick<
   TertiaryAttendanceStore,
   'offeringFacts' | 'currentTimetableVersion'
 > {
-  constructor(private readonly db: PrismaClient) {}
+  constructor(private readonly db: Pick<PrismaClient, '$queryRaw'>) {}
 
+  /**
+   * `hold` share-locks every mutable source row until the caller's transaction
+   * ends. A successor source pin already waits: its offering foreign key needs
+   * the offering row that the publication holds.
+   */
   async offeringFacts(
     scope: TertiaryAttendanceScope,
     offeringId: string,
     periodId: string,
+    hold = false,
   ): Promise<OfferingFacts | null> {
+    const lock = hold ? Prisma.sql`FOR SHARE OF p, c, ptr, v` : Prisma.empty;
     // Select the exact latest pin BEFORE checking validity; never fall back to an
     // older link when its successor is unavailable. One statement, one snapshot.
     const rows = await this.db.$queryRaw<SourceFacts[]>(Prisma.sql`
@@ -54,6 +61,7 @@ export class PrismaTertiaryAttendanceSources implements Pick<
         AND v.organization_id = s.organization_id AND v.id = ptr.version_id
         AND v.period_id = ptr.period_id AND v.state = 'published'
         AND v.school_timezone = p.timezone AND v.version_no > 0
+      ${lock}
     `);
     const row = rows[0];
     return row

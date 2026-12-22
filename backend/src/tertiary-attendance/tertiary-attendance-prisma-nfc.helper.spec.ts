@@ -46,7 +46,7 @@ function setup(receipt: object | null = null) {
           Promise.resolve(
             query.sql.includes('course_session_roster_entries')
               ? [{ profile_id: 'pa' }]
-              : [{ id: 'row', offering_id: 'offering-1' }],
+              : [{ id: 'row', offering_id: 'offering-1', principal_id: 'pa' }],
           ),
         ),
     );
@@ -176,6 +176,7 @@ describe('card revocation (FR-012)', () => {
     idempotencyKey: 'key-00002',
     reason: 'shared' as const,
     revokedBy: 'actor-1',
+    sessionId: session.id,
     card: { cardUid: 'c', principalId: 'pa', revoked: true, shared: true },
   };
 

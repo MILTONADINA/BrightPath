@@ -32,6 +32,25 @@ export function committedBatch(row: course_session_batches) {
   };
 }
 
+export async function staffAssignmentFacts(
+  db: Pick<PrismaClient, 'tertiary_lecturer_assignments'>,
+  scope: TertiaryAttendanceScope,
+  staffAssignmentId: string,
+) {
+  const row = await db.tertiary_lecturer_assignments.findFirst({
+    where: { ...scopeWhere(scope), id: staffAssignmentId },
+  });
+  return row
+    ? {
+        staffId: row.staff_id,
+        offeringId: row.offering_id,
+        effectiveFromIso: row.started_at.toISOString(),
+        effectiveToIso: row.ended_at?.toISOString() ?? null,
+        active: row.ended_at === null,
+      }
+    : null;
+}
+
 /** Internal persistence only: callers must validate current source versions first. */
 export class PrismaTertiaryAttendanceBatches implements Pick<
   TertiaryAttendanceStore,
@@ -54,22 +73,8 @@ export class PrismaTertiaryAttendanceBatches implements Pick<
     return row ? committedBatch(row) : null;
   }
 
-  async staffAssignment(
-    scope: TertiaryAttendanceScope,
-    staffAssignmentId: string,
-  ) {
-    const row = await this.db.tertiary_lecturer_assignments.findFirst({
-      where: { ...scopeWhere(scope), id: staffAssignmentId },
-    });
-    return row
-      ? {
-          staffId: row.staff_id,
-          offeringId: row.offering_id,
-          effectiveFromIso: row.started_at.toISOString(),
-          effectiveToIso: row.ended_at?.toISOString() ?? null,
-          active: row.ended_at === null,
-        }
-      : null;
+  staffAssignment(scope: TertiaryAttendanceScope, staffAssignmentId: string) {
+    return staffAssignmentFacts(this.db, scope, staffAssignmentId);
   }
 
   async findBatch(scope: TertiaryAttendanceScope, batchId: string) {

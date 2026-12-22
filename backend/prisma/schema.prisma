@@ -29735,20 +29735,23 @@ model attendance_nfc_batches {
 }
 
 model attendance_remarks {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String   @db.Uuid
-  organization_id String   @db.Uuid
-  record_id       String   @db.Uuid
-  version         Int
-  purpose         String
-  audience        String
-  retention_days  Int
-  author_id       String   @db.Uuid
-  text            String
-  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  record_id         String   @db.Uuid
+  version           Int
+  purpose           String
+  audience          String
+  retention_days    Int
+  author_id         String   @db.Uuid
+  text              String
+  intent_id         String?
+  correction_reason String?
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id])
   @@unique([tenant_id, organization_id, record_id, version])
+  @@unique([tenant_id, organization_id, record_id, intent_id], map: "attendance_remarks_intent_key")
   @@schema("public")
 }
 

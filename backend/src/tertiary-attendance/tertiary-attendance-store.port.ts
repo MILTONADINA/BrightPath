@@ -166,6 +166,10 @@ export interface TertiaryAttendanceRemarkWrite {
   readonly authorId: string;
   readonly text: string;
   readonly priorVersion: number | null;
+  /** Durable client intent: a replay of it is applied once (FR-007). */
+  readonly intentId: string;
+  /** Required for a correction; null for the first remark. */
+  readonly correctionReason: string | null;
 }
 
 export abstract class TertiaryAttendanceStore {

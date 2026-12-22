@@ -34,6 +34,32 @@ const receipt = {
 
 function setup(policies: 'effective' | 'lapsed' | 'none' = 'effective') {
   const db = database();
+  // The transaction rechecks current sources: they match the stored draft.
+  jest.mocked(db.$queryRaw).mockImplementation(
+    jest.fn().mockImplementation((query: { sql: string }) =>
+      Promise.resolve(
+        query.sql.includes('course_attendance_source_pins')
+          ? [
+              {
+                starts_at: new Date('2027-01-01T00:00:00Z'),
+                ends_at: new Date('2027-07-01T00:00:00Z'),
+                timezone: version.timezone,
+                calendar_id: version.calendarVersion,
+                version_no: version.timetableVersion,
+              },
+            ]
+          : [{ offering_id: version.offeringId }],
+      ),
+    ),
+  );
+  jest.spyOn(db.tertiary_lecturer_assignments, 'findFirst').mockImplementation(
+    jest.fn().mockResolvedValue({
+      staff_id: version.staffId,
+      offering_id: version.offeringId,
+      started_at: new Date('2027-01-01T00:00:00Z'),
+      ended_at: null,
+    }),
+  );
   const find = jest.fn(async (args: { where: { id?: string } }) =>
     args.where.id ? { ...batch, publication_version: null } : null,
   );
@@ -110,11 +136,14 @@ describe('batch publication (FR-004, FR-008)', () => {
   });
 
   it.each(['lapsed', 'none'] as const)(
-    'pins nothing when the institution policy is %s',
+    'refuses and pins nothing when the institution policy is %s',
     async (policies) => {
       const t = setup(policies);
-      await t.store.commitPublication(scope, batch.id, commit);
+      await expect(
+        t.store.commitPublication(scope, batch.id, commit),
+      ).rejects.toMatchObject({ code: ErrorCode.TERTIARY_POLICY_MISSING });
       expect(t.pins).not.toHaveBeenCalled();
+      expect(t.batches).not.toHaveBeenCalled();
     },
   );
 

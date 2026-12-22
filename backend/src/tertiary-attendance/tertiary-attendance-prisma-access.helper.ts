@@ -213,6 +213,14 @@ export async function writeReceipt(
   });
 }
 
+export function receiptNumber(result: Prisma.JsonValue, name: string): number {
+  if (result && typeof result === 'object' && !Array.isArray(result)) {
+    const value = result[name];
+    if (typeof value === 'number') return value;
+  }
+  return notFound();
+}
+
 /** A stored receipt result field; anything else is a corrupt receipt. */
 export function receiptText(result: Prisma.JsonValue, name: string): string {
   if (result && typeof result === 'object' && !Array.isArray(result)) {

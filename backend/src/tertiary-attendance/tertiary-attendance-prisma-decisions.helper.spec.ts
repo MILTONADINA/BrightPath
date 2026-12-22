@@ -82,6 +82,8 @@ const remark = {
   authorId: 'actor-1',
   text: 'Note',
   priorVersion: null,
+  intentId: 'remark-1',
+  correctionReason: null,
 };
 
 interface State {
@@ -146,6 +148,9 @@ function setup(state: State = {}) {
   jest
     .spyOn(db.attendance_remarks, 'findFirst')
     .mockImplementation(returns(stored));
+  jest
+    .spyOn(db.attendance_remarks, 'findMany')
+    .mockImplementation(returns(stored ? [stored] : []));
   const remarked = jest
     .spyOn(db.attendance_remarks, 'create')
     .mockImplementation(returns({ id: 'm1', version: 1 }));
@@ -415,27 +420,16 @@ describe('remarks (FR-007)', () => {
   const run = (t: ReturnType<typeof setup>, input = remark) =>
     t.store.writeRemark(scope, record.id, input);
 
-  it('stores an approved remark with its retention and replays it', async () => {
+  it('stores an approved remark with its retention, once per intent', async () => {
     const t = setup({ records: [record] });
     await expect(run(t)).resolves.toEqual({ version: 1 });
     expect(t.remarked).toHaveBeenCalledWith({
       data: expect.objectContaining({ retention_days: 30, version: 1 }),
     });
-    const replay = setup({
-      records: [record],
-      remark: {
-        version: 1,
-        author_id: 'actor-1',
-        text: 'Note',
-        purpose: 'welfare',
-        audience: 'lecturer',
-      },
-    });
-    await expect(run(replay)).resolves.toEqual({ version: 1 });
-    expect(replay.remarked).not.toHaveBeenCalled();
-    await expect(run(replay, { ...remark, text: 'Changed' })).rejects.toThrow(
-      'Version conflict',
-    );
+    // Same content under no recorded intent is a stale write, not a replay.
+    const stale = setup({ records: [record], remark: { version: 1 } });
+    await expect(run(stale)).rejects.toThrow('Version conflict');
+    expect(stale.remarked).not.toHaveBeenCalled();
   });
 
   it('refuses unapproved audiences and hidden records', async () => {

@@ -13,13 +13,23 @@ import {
   type NfcBatch,
   type NfcCard,
 } from './tertiary-attendance-nfc.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  AttendanceNamedApprovers,
+  CARD_REVOCATION_APPROVER_FAMILY,
+  RefusingAttendanceApprovers,
+} from './tertiary-attendance-policy.helper';
 import { scopeWhere } from './tertiary-attendance-prisma-batches.helper';
 import {
   attendanceTransaction,
   findReceipt,
+  isAssignedLecturer,
   lockSession,
   receiptText,
+  rosterMembers,
   writeReceipt,
+  type AttendanceTx,
 } from './tertiary-attendance-prisma-access.helper';
 import { PrismaTertiaryAttendanceRoster } from './tertiary-attendance-prisma-roster.helper';
 import {
@@ -28,9 +38,52 @@ import {
   notFound,
 } from './tertiary-attendance-prisma-values.helper';
 
+/**
+ * FR-012: the current lecturer of the named session, for a card whose holder is
+ * on its roster, or a school-named approver. Admission alone never authorises,
+ * and the holder never approves the revocation of their own card.
+ */
+async function assertMayRevoke(
+  tx: AttendanceTx,
+  scope: TertiaryAttendanceScope,
+  approvers: AttendanceNamedApprovers,
+  holderId: string,
+  { sessionId, revokedBy }: NfcCardRevocationWrite,
+): Promise<void> {
+  if (
+    sessionId !== null &&
+    (await isAssignedLecturer(tx, scope, sessionId, revokedBy)) &&
+    (await rosterMembers(tx, scope, sessionId)).some(
+      (m) => m.profile_id === holderId,
+    )
+  )
+    return;
+  if (
+    holderId !== revokedBy &&
+    (await approvers.isNamedApprover(
+      scope.organizationId,
+      CARD_REVOCATION_APPROVER_FAMILY,
+      revokedBy,
+    ))
+  )
+    return;
+  throw new DomainException(
+    ErrorCode.TERTIARY_ATTENDANCE_CAPABILITY_REQUIRED,
+    'Only the lecturer of the session or a named approver may revoke a card',
+    {
+      action: 'invite_and_name_approver',
+      family: CARD_REVOCATION_APPROVER_FAMILY,
+      organizationId: scope.organizationId,
+    },
+  );
+}
+
 /** Reader batches and card revocation. A tap never records presence. */
 export class PrismaTertiaryAttendanceNfc {
-  constructor(private readonly db: PrismaClient) {}
+  constructor(
+    private readonly db: PrismaClient,
+    private readonly approvers: AttendanceNamedApprovers = new RefusingAttendanceApprovers(),
+  ) {}
 
   async appendNfcBatch(
     scope: TertiaryAttendanceScope,
@@ -140,19 +193,29 @@ export class PrismaTertiaryAttendanceNfc {
     write: NfcCardRevocationWrite,
   ): Promise<NfcCard> {
     return attendanceTransaction(this.db, async (tx) => {
-      const cards = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
-        SELECT id FROM public.attendance_nfc_cards
+      const cards = await tx.$queryRaw<
+        { id: string; principal_id: string }[]
+      >(Prisma.sql`
+        SELECT id, principal_id FROM public.attendance_nfc_cards
         WHERE tenant_id = ${scope.tenantId}::uuid
           AND organization_id = ${scope.organizationId}::uuid
           AND id = ${cardId}::uuid FOR UPDATE`);
       if (cards.length !== 1) notFound();
+      // Checked before the receipt, so a replay needs current authority too.
+      await assertMayRevoke(
+        tx,
+        scope,
+        this.approvers,
+        cards[0].principal_id,
+        write,
+      );
       const op = {
         operation: 'nfc.card.revoke',
         resourceId: cardId,
         actorId: write.revokedBy,
         intentId: write.intentId,
         idempotencyKey: write.idempotencyKey,
-        content: { reason: write.reason },
+        content: { reason: write.reason, sessionId: write.sessionId },
       };
       const prior = await findReceipt(tx, scope, op);
       if (prior.status === 'different') conflict();

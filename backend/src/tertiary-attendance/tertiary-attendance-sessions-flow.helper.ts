@@ -160,7 +160,7 @@ export function draftSessionsFromDto(
  * calendar or assignment change after drafting is refused, never trusted).
  */
 export async function assertSessionVersionsValid(
-  store: TertiaryAttendanceStore,
+  store: Pick<TertiaryAttendanceStore, 'offeringFacts' | 'staffAssignment'>,
   scope: TertiaryAttendanceScope,
   offeringId: string,
   periodId: string,

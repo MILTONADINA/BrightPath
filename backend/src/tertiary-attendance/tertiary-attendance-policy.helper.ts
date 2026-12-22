@@ -16,11 +16,16 @@ export const ATTENDANCE_POLICY_FAMILIES = [
 export type AttendancePolicyFamily =
   (typeof ATTENDANCE_POLICY_FAMILIES)[number];
 
+/** An approver family with no policy document: revoking a lost or shared card. */
+export const CARD_REVOCATION_APPROVER_FAMILY = 'attendance_card_revocation';
+export type AttendanceApproverFamily =
+  AttendancePolicyFamily | typeof CARD_REVOCATION_APPROVER_FAMILY;
+
 /** Shared grant builder supplies the real issuer/binding. No role implies a grant. */
 export abstract class AttendanceNamedApprovers {
   abstract isNamedApprover(
     schoolOrInstitutionId: string,
-    family: AttendancePolicyFamily,
+    family: AttendanceApproverFamily,
     personId: string,
   ): Promise<boolean>;
 }

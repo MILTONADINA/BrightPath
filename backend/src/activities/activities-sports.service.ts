@@ -1,26 +1,14 @@
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
-import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { LearnerRecordReader } from '../students/learner-records/learner-record-reader';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { resolveTenantInstant } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class ActivitiesSportsService {
-  constructor(
-    private prisma: PrismaService,
-    /** Bound by importing LearnerRecordsModule (feature 03 FR-016). */
-    @Optional() private readonly records?: LearnerRecordReader,
-  ) {}
-
-  private governed(tenantId: string, scope?: ActorOrganizationScope) {
-    return this.records && scope
-      ? this.records.memberships(tenantId, scope)
-      : Promise.resolve([]);
-  }
+  constructor(private prisma: PrismaService) {}
 
   // ── Sports Teams ──────────────────────────────────────────────────────
-  async getSportsStats(tenantId: string, scope?: ActorOrganizationScope) {
+  async getSportsStats(tenantId: string) {
     const today = new Date();
     const [teams, athletes, upcomingEvents] = await Promise.all([
       this.prisma.sports_teams.count({ where: { tenant_id: tenantId } }),
@@ -32,17 +20,11 @@ export class ActivitiesSportsService {
       }),
     ]);
 
-    const published = await this.governed(tenantId, scope);
-    return {
-      teams,
-      athletes: athletes + published.length,
-      upcomingEvents,
-      recentWins: 0,
-    };
+    return { teams, athletes, upcomingEvents, recentWins: 0 };
   }
 
-  async getSportsTeams(tenantId: string, scope?: ActorOrganizationScope) {
-    const existing = await this.prisma.sports_teams.findMany({
+  async getSportsTeams(tenantId: string) {
+    return this.prisma.sports_teams.findMany({
       where: { tenant_id: tenantId },
       include: {
         sports_team_members: {
@@ -55,17 +37,6 @@ export class ActivitiesSportsService {
       orderBy: { sport: 'asc' },
       take: 100,
     });
-    const published = await this.governed(tenantId, scope);
-    if (published.length === 0) return existing;
-    return existing.map((team) => ({
-      ...team,
-      sports_team_members: [
-        ...team.sports_team_members,
-        ...published
-          .filter((member) => member.team_id === team.id)
-          .map(({ id }) => ({ id, status: 'active' })),
-      ],
-    }));
   }
 
   async createSportsTeam(

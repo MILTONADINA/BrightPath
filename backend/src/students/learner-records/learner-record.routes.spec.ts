@@ -4,6 +4,9 @@ import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { StudentsRecordsController } from '../students-records.controller';
+import { LearnerRecordReader } from './learner-record-reader';
+import { LearnerRecordsModule } from './learner-records.module';
 import { ReleaseAdmissionGuard } from '../../common/guards/release-admission.guard';
 import { HttpExceptionFilter } from '../../common/filters/http-exception.filter';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -18,6 +21,10 @@ import { LearnerRecordPublicationService } from './learner-record-publication.se
 import { newWorld, TestAuthority } from './learner-record-world.spec-helper';
 import { LearnerRecordController } from './learner-record.controller';
 import { LearnerRecordsService } from './learner-records.service';
+import { RolesGuard } from '../../auth/roles.guard';
+import { ParentChildGuard } from '../../common/guards/parent-child.guard';
+import { StudentSchoolScopeGuard } from '../../common/guards/school-scoped-resource.guards';
+import { StudentsService } from '../students.service';
 
 const env = { ...process.env };
 afterEach(() => {
@@ -170,5 +177,73 @@ describe('LR-AC-4 learner record routes', () => {
       .expect((res) => expect([404, 503]).toContain(res.status));
     expect(response.body.error.code).toMatch(/RELEASE/);
     await t.app.close();
+  });
+});
+
+describe('learner record wiring', () => {
+  it('hands the student routes to the reader with the caller tenant', async () => {
+    const reader = {
+      certificates: jest.fn().mockResolvedValue('certificates'),
+      achievements: jest.fn().mockResolvedValue('achievements'),
+    };
+    const moduleRef = await Test.createTestingModule({
+      controllers: [StudentsRecordsController],
+      providers: [
+        { provide: StudentsService, useValue: {} },
+        { provide: LearnerRecordReader, useValue: reader },
+        { provide: PrismaService, useValue: {} },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(StudentSchoolScopeGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    const controller = moduleRef.get(StudentsRecordsController);
+    const request = Object.assign(Object.create(null), {
+      user: { tenant_id: 'tenant-a' },
+    });
+    const page = { limit: 5 };
+    await expect(
+      controller.getCertificates('student-1', request, page),
+    ).resolves.toBe('certificates');
+    await expect(
+      controller.getAchievements('student-1', request, page),
+    ).resolves.toBe('achievements');
+    expect(reader.certificates).toHaveBeenCalledWith(
+      'student-1',
+      'tenant-a',
+      page,
+    );
+    expect(reader.achievements).toHaveBeenCalledWith(
+      'student-1',
+      'tenant-a',
+      page,
+    );
+  });
+
+  it('builds the module with every authority refusing', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [LearnerRecordsModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .compile();
+    const authority = moduleRef.get<LearnerRecordAuthorityPort>(
+      LEARNER_RECORD_AUTHORITY,
+    );
+    await expect(
+      authority.draftingSchoolId('t', 'a', 'student-achievement'),
+    ).resolves.toBeNull();
+    await expect(
+      authority.isNamedApprover('s', 'student-achievement', 'p'),
+    ).resolves.toBe(false);
+    expect(moduleRef.get(LearnerRecordReader)).toBeInstanceOf(
+      LearnerRecordReader,
+    );
   });
 });

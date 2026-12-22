@@ -1,7 +1,18 @@
 import { randomUUID } from 'node:crypto';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { RolesGuard } from '../../auth/roles.guard';
+import { SupabaseGuard } from '../../auth/supabase.guard';
+import { ParentChildGuard } from '../../common/guards/parent-child.guard';
+import { PrismaService } from '../../prisma/prisma.service';
+import { LearnerRecordReader } from './learner-record-reader';
+import { ActivitiesSportsController } from '../../activities/activities-sports.controller';
+import { ActivitiesSportsFacadeService } from '../../activities/activities-sports-facade.service';
 import { ActivitiesSportsService } from '../../activities/activities-sports.service';
+import { ActivitiesService } from '../../activities/activities.service';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
-import type { PrismaService } from '../../prisma/prisma.service';
 import {
   learnerRecordKit,
   type LearnerWorld,
@@ -13,6 +24,10 @@ export function membershipScenarios(
   setup: () => Promise<{ prisma: PrismaService; world: LearnerWorld }>,
 ) {
   const family = 'sports-team-membership';
+  const apps: INestApplication<App>[] = [];
+  afterEach(async () => {
+    await Promise.all(apps.splice(0).map((app) => app.close()));
+  });
   const start = async () => {
     const { prisma, world } = await setup();
     const kit = learnerRecordKit(prisma, world, family);
@@ -38,15 +53,60 @@ export function membershipScenarios(
     });
     const draft = (input: LearnerRecordDraft) =>
       kit.records.draft(world.tenant, kit.drafter, family, input);
-    const sports = new ActivitiesSportsService(prisma, kit.reader);
     const own: ActorOrganizationScope = {
       tenantWide: false,
       organizationIds: [world.school],
     };
+    // The real controller over HTTP, with the real sports service below it.
+    const service = new ActivitiesSportsService(prisma);
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ActivitiesSportsController],
+      providers: [
+        { provide: ActivitiesService, useValue: {} },
+        {
+          provide: ActivitiesSportsFacadeService,
+          useValue: {
+            getSportsStats: (id: string) => service.getSportsStats(id),
+            getSportsTeams: (id: string) => service.getSportsTeams(id),
+          },
+        },
+        { provide: LearnerRecordReader, useValue: kit.reader },
+        { provide: PrismaService, useValue: prisma },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    let organizationScope: ActorOrganizationScope | undefined;
+    const app: INestApplication<App> = moduleRef.createNestApplication({
+      logger: false,
+    });
+    app.use((req: object, _res: unknown, next: () => void) => {
+      Object.assign(req, {
+        organizationScope,
+        user: { sub: kit.drafter, tenant_id: world.tenant },
+      });
+      next();
+    });
+    await app.init();
+    apps.push(app);
+    const get = async <T>(path: string, scope?: ActorOrganizationScope) => {
+      organizationScope = scope;
+      const response = await request(app.getHttpServer()).get(path).expect(200);
+      const body = response.body as T;
+      return body;
+    };
     const athletes = async (scope?: ActorOrganizationScope) =>
-      (await sports.getSportsStats(world.tenant, scope)).athletes;
+      (await get<{ athletes: number }>('/activities/sports/stats', scope))
+        .athletes;
     const members = async (scope?: ActorOrganizationScope) => {
-      const teams = await sports.getSportsTeams(world.tenant, scope);
+      const teams = await get<
+        { id: string; sports_team_members: { id: string; status: string }[] }[]
+      >('/activities/sports/teams', scope);
       const found = teams.find((row) => row.id === team_id);
       return found?.sports_team_members ?? [];
     };

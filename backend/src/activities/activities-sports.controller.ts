@@ -6,7 +6,14 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  Optional,
 } from '@nestjs/common';
+import { requestSchoolScope } from '../common/guards/school-scoped-resource.guards';
+import { LearnerRecordReader } from '../students/learner-records/learner-record-reader';
+import {
+  statsWithMembers,
+  teamsWithMembers,
+} from '../students/learner-records/learner-record-roster.helper';
 import {
   ApiTags,
   ApiOperation,
@@ -42,6 +49,8 @@ export class ActivitiesSportsController {
   constructor(
     private readonly activitiesService: ActivitiesService,
     private readonly sportsFacade: ActivitiesSportsFacadeService,
+    /** Bound by importing LearnerRecordsModule (feature 03 FR-016). */
+    @Optional() private readonly records?: LearnerRecordReader,
   ) {}
   @Get('students/:studentId')
   @Roles(
@@ -82,7 +91,10 @@ export class ActivitiesSportsController {
   @ApiOperation({ summary: 'Get sports statistics' })
   getSportsStats(@Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.sportsFacade.getSportsStats(tenantId, req.organizationScope);
+    const stats = this.sportsFacade.getSportsStats(tenantId);
+    if (!this.records) return stats;
+    const scope = requestSchoolScope(req);
+    return statsWithMembers(stats, this.records.memberships(tenantId, scope));
   }
 
   @Get('sports/teams')
@@ -90,7 +102,10 @@ export class ActivitiesSportsController {
   @ApiOperation({ summary: 'List sports teams' })
   getSportsTeams(@Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.sportsFacade.getSportsTeams(tenantId, req.organizationScope);
+    const teams = this.sportsFacade.getSportsTeams(tenantId);
+    if (!this.records) return teams;
+    const scope = requestSchoolScope(req);
+    return teamsWithMembers(teams, this.records.memberships(tenantId, scope));
   }
 
   @Get('sports/events')

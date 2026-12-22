@@ -96,7 +96,6 @@ describe('a departed nominee leaves the school with nobody named (FR-027)', () =
       code: 'APPROVER_NOT_NAMED_YET',
       message:
         'No approver named yet. Invite a person and name them as an approver.',
-      details: { prompt: 'INVITE_AND_NAME_APPROVER', family: FAMILY },
     },
   };
 

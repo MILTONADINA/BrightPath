@@ -145,13 +145,9 @@ export class NamedApproverService implements NamedApproverPort {
     );
   }
 
-  private refuse(code: string, message: string, details?: object): never {
+  private refuse(code: string, message: string): never {
     new Logger('NamedApprover').warn(`approval denied: ${code}`);
-    throw new ForbiddenException({
-      code,
-      message,
-      ...(details && { details }),
-    });
+    throw new ForbiddenException({ code, message });
   }
 
   async requireNamedApprover(
@@ -166,12 +162,13 @@ export class NamedApproverService implements NamedApproverPort {
       personId,
       tx,
     );
-    if (code === 'APPROVER_NOT_NAMED_YET')
+    // Code and message are what reach a screen: the error filter drops details.
+    if (code !== 'NAMED_APPROVER')
       this.refuse(
         code,
-        'No approver named yet. Invite a person and name them as an approver.',
-        { prompt: 'INVITE_AND_NAME_APPROVER', family },
+        code === 'APPROVER_NOT_NAMED_YET'
+          ? 'No approver named yet. Invite a person and name them as an approver.'
+          : 'Named approver required',
       );
-    if (code !== 'NAMED_APPROVER') this.refuse(code, 'Named approver required');
   }
 }

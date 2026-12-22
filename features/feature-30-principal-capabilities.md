@@ -802,17 +802,18 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | Scenario | Requirement | Executable anchor |
 |---|---|---|
 | FR-019: only a listed approver family exists | FR-019 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::has a closed, unique, additive family vocabulary and refuses wildcard/unknown/prototype values` |
-| FR-020: only the school's own administrator names or withdraws | FR-020 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::only the current exact-school administrator may nominate: %s` |
+| FR-020: only the school's own administrator names or withdraws | FR-020 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::only the current exact-school administrator may nominate: sibling` |
 | FR-021: nobody names or withdraws themselves | FR-021 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::a school with exactly one person cannot bootstrap by self naming` |
-| FR-022: approval ends when the person leaves the school | FR-022 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a named person with %s` |
-| FR-023: a nomination has a finite future window and a reason | FR-023 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a window that %s with its own code` |
+| FR-022: approval ends when the person leaves the school | FR-022 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a named person with no membership` |
+| FR-023: a nomination has a finite future window and a reason | FR-023 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a window that ends at its start with its own code` |
 | FR-024: one live nomination, and a retried intent is stable | FR-024 | `JEST-CASE backend/src/approver-grants/approver-grants.spec.ts::refuses conflicting duties across families and duplicate/scheduled nominations` |
 | FR-025: history is append-only, including exit and erasure | FR-025 | `JEST-CASE backend/src/approver-grants/approver-grants-ending.spec.ts::appends revocation, event and audit for this school, scheduled nominations included, and changes no row` |
 | FR-025: the exit adapter against the real schema | FR-025 | `NODE-CASE docs/evidence/approver-grants-persistence.test.mjs::the exit adapter ends a nomination only through the appending path` |
 | FR-025: the erasure adapter against the real schema | FR-025 | `NODE-CASE docs/evidence/approver-grants-persistence.test.mjs::the erasure adapter ends a nomination only through the appending path` |
 | FR-026: the check decides on the database clock, after the lock | FR-026 | `JEST-CASE backend/src/approver-grants/approver-grants-clock.spec.ts::locks, then reads the clock, then reads the grants, all on the supplied transaction` |
 | FR-026: a revocation commits while the check waits | FR-026 | `NODE-CASE docs/evidence/approver-grants-lock-race.test.mjs::a revocation that commits while the check waits on the lock is seen` |
-| FR-027: nobody usable is named | FR-027 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::asks others to invite and name an approver when the only nominee %s` |
+| FR-027: nobody usable is named | FR-027 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::asks others to invite and name an approver when the only nominee has left the school` |
+| FR-027: the prompt reaches the screen | FR-027 | `JEST-CASE backend/src/approver-grants/approver-grants-wire.spec.ts::sends the not-named-yet code with the invite-and-name prompt through the production error filter` |
 | FR-028: nobody approves their own work | FR-028 | `JEST-CASE backend/src/approver-grants/approver-grants-refusals.spec.ts::refuses a named approver on work they authored, alone or with others` |
 
 ---

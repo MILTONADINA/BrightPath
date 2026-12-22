@@ -130,7 +130,7 @@ async function fixture(db) {
     VALUES ($1,$2,'SCHOOL',$3,'school_administrator',ARRAY['BP-GRANT-ISSUE-001'],$4,'ACTIVE',$5,$6,'fixture-digest',$7)`,
     [tenant, school, admin, new Date(now.getTime() - 60_000), other, randomUUID(), `fixture-${tenant}`]);
   const client = transport(db);
-  const at = new Date(now.getTime() + 500);
+  const at = await soon(db);
   return { tenant, school, admin, person, at, client, service: new ApproverGrantsService(client),
     check: new NamedApproverService(client, { user: { tenant_id: tenant } }),
     actor: { tenantId: tenant, principalId: admin, mfaVerified: true, impersonated: false },
@@ -138,9 +138,14 @@ async function fixture(db) {
       intentId: randomUUID(), effectiveFrom: at, effectiveTo: new Date(now.getTime() + 86_400_000), reason: 'Synthetic school appointment' } };
 }
 const databaseTime = async (db) => (await db.query('SELECT clock_timestamp() AS now')).rows[0].now;
-/** A start the database clock has not passed yet; started() then waits for it. */
-const soon = async (db) => new Date((await databaseTime(db)).getTime() + 500);
-const started = () => sleep(600);
+/** A start the database clock has not passed yet, far enough ahead for a loaded
+ * machine to issue before it; started() waits until the clock has passed it.
+ */
+let latestStart = new Date(0);
+const soon = async (db) => (latestStart = new Date((await databaseTime(db)).getTime() + 4_000));
+const started = async (db) => {
+  while ((await databaseTime(db)) <= latestStart) await sleep(50);
+};
 
 test('whole migration chain applies with no failures, including the reserved nomination migration', async () => {
   const { files, failures } = await replay;
@@ -155,12 +160,12 @@ test('production issue, correction, revoke, replay and refusal persist through t
   await assert.rejects(() => f.service.issue(f.actor, { ...f.body, personId: f.admin }));
   const grant = await f.service.issue(f.actor, f.body);
   assert.equal((await f.service.issue(f.actor, f.body)).id, grant.id);
-  await started();
+  await started(db);
   assert.equal(await f.check.isNamedApprover(f.school, f.body.family, f.person), true);
   assert.equal(await db.transaction((tx) => f.check.isNamedApprover(f.school, f.body.family, f.person, transport(tx, db))), true);
   const corrected = await f.service.issue(f.actor, { ...f.body, effectiveFrom: await soon(db), intentId: randomUUID(), supersedesGrantId: grant.id, reason: 'Corrected effective window' });
   assert.equal(corrected.parent_grant_id, grant.id);
-  await started();
+  await started(db);
   assert.equal(await f.check.isNamedApprover(f.school, f.body.family, f.person), true);
   const revoked = { organizationId: f.school, family: f.body.family, grantId: corrected.id,
     intentId: randomUUID(), reason: 'Synthetic appointment ended' };
@@ -188,7 +193,7 @@ test('every closed family can be persisted; adding vocabulary is not release adm
     const grant = await f.service.issue(f.actor, { ...f.body, family, effectiveFrom: await soon(db), intentId: randomUUID() });
     assert.equal(grant.operations[0], `school.named_approver.${family}`);
   }
-  await started();
+  await started(db);
   for (const family of APPROVER_FAMILIES)
     assert.equal(await f.check.isNamedApprover(f.school, family, f.person), true);
   console.log(`PASS family persistence: ${APPROVER_FAMILIES.length} closed families through the canonical issuer`);
@@ -249,7 +254,7 @@ test('the erasure adapter ends a nomination only through the appending path', as
 
 test('the exit adapter ends a nomination only through the appending path', async () => {
   const { db } = await replay; const f = await nominated(db);
-  await started();
+  await started(db);
   const fence = { id: randomUUID(), tenant_id: f.tenant, organization_id: f.school, principal_id: f.person, created_by: f.admin };
   const exit = async (tx) => fenceGrants(createPrismaGrantStore(transport(tx, db)), fence, await databaseTime(tx));
   await assert.rejects(() => db.transaction(exit), /append-only/);

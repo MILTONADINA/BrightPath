@@ -117,4 +117,6 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/settings/locale-policy/subjects': 'BP-ACADEMIC-SUBJECT-001',
   '/academic/cohort-versions': 'BP-ACADEMIC-COHORT-001',
   '/academic/staff-assignments': 'BP-ACADEMIC-ASSIGNMENT-001',
+  // PlatformAdministratorInvitationsController.issue: POST /platform/tenants/:tenantId/administrator-invitations (PlatformInvitationGate).
+  '/platform-admin/administrator-invitations': 'BP-INVITATION-ISSUE-001',
 });

@@ -1,4 +1,4 @@
-import { createHmac, randomUUID, randomBytes } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { request as httpsRequest } from 'node:https';
@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { publicationDriver } from './publication-driver.mjs';
 import { practiceFromZero } from './from-zero.mjs';
 import { step14Evidence, STEP14_ACCEPTANCE } from './step14-evidence.mjs';
+import { generatePracticePassword } from './custodian-stack.mjs';
 
 const project = 'bp-job-p-c4f1';
 const allowedRun = '/Users/milton/Projects/BrightPath-runtime/work/bp-job-p-c4f1-20261217';
@@ -47,7 +48,7 @@ export function practiceHeaders(origin, cookie, extra = {}) {
  * NOT_REACHED (exit 2) are refusals with their evidence still printed. */
 export function runFirstSchoolSmoke({ origin, caFile, schemaVariantId, provisioned, session, env, spawn = spawnSync, out = console.log }) {
   // The evidence filter drops any line containing a credential, so a short credential would silently
-  // erase legitimate STEP14 lines (onboarding generates 43-character passwords).
+  // erase legitimate STEP14 lines (onboarding generates long random passwords).
   if (!origin || typeof caFile !== 'string' || !caFile || !provisioned?.tenant_id || provisioned?.organization_ids?.length !== 1 ||
       typeof session?.email !== 'string' || typeof session?.password !== 'string' ||
       session.email.length < 6 || session.password.length < 12) throw new Error('FIRST_SCHOOL_SMOKE_INPUTS_REQUIRED');
@@ -167,7 +168,7 @@ process.stdout.write(JSON.stringify(out));});`;
       onboarding: async provisioned => {
         const anonymous = client();
         const email = `administrator-${randomUUID()}@${project}.example`;
-        const password = randomBytes(32).toString('base64url');
+        const password = generatePracticePassword();
         const result = await driver.onboarding({ request: anonymous.request, signIn: (email, password) => login(client(), email, password),
           portalOrigin: origin.origin, tenantId: provisioned.tenant_id, schoolId: provisioned.organization_ids[0],
           email, password, issueIntentId: randomUUID(), setupIntentId: randomUUID(), sameOrigin: {},

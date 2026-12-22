@@ -26,8 +26,8 @@ export async function findInvoiceHttpPage(
     success: true,
     data: page.data,
     meta: {
-      hasMore: page.meta.hasMore,
-      nextCursor: page.meta.nextCursor,
+      has_more: page.meta.hasMore,
+      next_cursor: page.meta.nextCursor,
       prev_cursor: null,
       limit: page.meta.limit,
       timestamp: new Date().toISOString(),

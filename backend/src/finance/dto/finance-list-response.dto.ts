@@ -77,8 +77,8 @@ export class InvoiceListPageItemDto {
 }
 
 export class InvoiceListPageMetaResponseDto {
-  @ApiProperty() hasMore!: boolean;
-  @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
+  @ApiProperty() has_more!: boolean;
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
   @ApiProperty({ type: String, nullable: true }) prev_cursor!: string | null;
   @ApiProperty({ type: 'integer', minimum: 1, maximum: 100 }) limit!: number;
   @ApiProperty({ type: String, format: 'date-time' }) timestamp!: string;

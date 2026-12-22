@@ -85,7 +85,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValue({
       data: {
         data: [],
-        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null, generation },
+        meta: { total: 0, limit: 100, has_more: false, next_cursor: null, generation },
       },
     });
 
@@ -99,7 +99,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValue({
       data: {
         data: [{ id: 'invoice-1' }],
-        meta: { total: 2, limit: 1, hasMore: true, nextCursor: null, generation },
+        meta: { total: 2, limit: 1, has_more: true, next_cursor: null, generation },
       },
     });
 
@@ -112,7 +112,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValue({
       data: {
         data: [],
-        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+        meta: { total: 0, limit: 100, has_more: false, next_cursor: null },
       },
     });
 
@@ -125,7 +125,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValue({
       data: {
         data: { error: 'proxy returned the wrong shape' },
-        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null, generation },
+        meta: { total: 1, limit: 100, has_more: false, next_cursor: null, generation },
       },
     });
 
@@ -138,7 +138,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValue({
       data: {
         data: [{ id: validInvoice.id }],
-        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null, generation },
+        meta: { total: 1, limit: 100, has_more: false, next_cursor: null, generation },
       },
     });
 
@@ -151,7 +151,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValue({
       data: {
         data: [validInvoice],
-        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null, generation },
+        meta: { total: 1, limit: 100, has_more: false, next_cursor: null, generation },
       },
     });
 
@@ -223,7 +223,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValue({
       data: {
         data: [row],
-        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null, generation },
+        meta: { total: 1, limit: 100, has_more: false, next_cursor: null, generation },
       },
     });
 
@@ -236,7 +236,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValue({
       data: {
         data: [validInvoice, { ...validInvoice, id: '77777777-7777-4777-8777-777777777777' }],
-        meta: { total: 2, limit: 1, hasMore: false, nextCursor: null, generation },
+        meta: { total: 2, limit: 1, has_more: false, next_cursor: null, generation },
       },
     });
 
@@ -249,7 +249,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValue({
       data: {
         data: [validInvoice, validInvoice],
-        meta: { total: 2, limit: 100, hasMore: false, nextCursor: null, generation },
+        meta: { total: 2, limit: 100, has_more: false, next_cursor: null, generation },
       },
     });
 
@@ -280,7 +280,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValue({
       data: {
         data: [row],
-        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null, generation },
+        meta: { total: 1, limit: 100, has_more: false, next_cursor: null, generation },
       },
     });
 
@@ -293,7 +293,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValueOnce({
       data: {
         data: [validInvoice],
-        meta: { total: 2, limit: 100, hasMore: false, nextCursor: null, generation },
+        meta: { total: 2, limit: 100, has_more: false, next_cursor: null, generation },
       },
     });
     await expect(fetchInvoicePage()).rejects.toThrow(
@@ -303,7 +303,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValueOnce({
       data: {
         data: [validInvoice],
-        meta: { total: 1, limit: 100, hasMore: false, nextCursor: 'forged', generation },
+        meta: { total: 1, limit: 100, has_more: false, next_cursor: 'forged', generation },
       },
     });
     await expect(fetchInvoicePage()).rejects.toThrow(
@@ -315,7 +315,7 @@ describe('fetchInvoicePage continuation contract', () => {
     get.mockResolvedValue({
       data: {
         data: [{ id: validInvoice.id }],
-        meta: { total: 1, limit: 10, hasMore: false, nextCursor: null, generation },
+        meta: { total: 1, limit: 10, has_more: false, next_cursor: null, generation },
       },
     });
 
@@ -329,13 +329,13 @@ describe('fetchInvoicePage continuation contract', () => {
       .mockResolvedValueOnce({
         data: {
           data: [validInvoice],
-          meta: { total: 2, limit: 100, hasMore: true, nextCursor: 'next-invoice', generation },
+          meta: { total: 2, limit: 100, has_more: true, next_cursor: 'next-invoice', generation },
         },
       })
       .mockResolvedValueOnce({
         data: {
           data: [],
-          meta: { total: 2, limit: 100, hasMore: false, nextCursor: null, generation },
+          meta: { total: 2, limit: 100, has_more: false, next_cursor: null, generation },
         },
       });
 
@@ -351,8 +351,8 @@ describe('fetchInvoicePage continuation contract', () => {
         meta: {
           total: 2,
           limit: 100,
-          hasMore: true,
-          nextCursor: 'another-invoice-page',
+          has_more: true,
+          next_cursor: 'another-invoice-page',
           generation,
         },
       },
@@ -368,7 +368,7 @@ describe('fetchInvoicePage continuation contract', () => {
       .mockResolvedValueOnce({
         data: {
           data: [validInvoice],
-          meta: { total: 2, limit: 100, hasMore: true, nextCursor: 'next-invoice', generation },
+          meta: { total: 2, limit: 100, has_more: true, next_cursor: 'next-invoice', generation },
         },
       })
       .mockResolvedValueOnce({
@@ -378,7 +378,7 @@ describe('fetchInvoicePage continuation contract', () => {
             id: '77777777-7777-4777-8777-777777777777',
             invoiceItems: [],
           }],
-          meta: { total: 2, limit: 100, hasMore: false, nextCursor: null, generation: 'f'.repeat(32) },
+          meta: { total: 2, limit: 100, has_more: false, next_cursor: null, generation: 'f'.repeat(32) },
         },
       });
     await expect(fetchInvoiceRows()).rejects.toThrow(
@@ -389,17 +389,71 @@ describe('fetchInvoicePage continuation contract', () => {
       .mockResolvedValueOnce({
         data: {
           data: [validInvoice],
-          meta: { total: 2, limit: 100, hasMore: true, nextCursor: 'next-invoice', generation },
+          meta: { total: 2, limit: 100, has_more: true, next_cursor: 'next-invoice', generation },
         },
       })
       .mockResolvedValueOnce({
         data: {
           data: [validInvoice],
-          meta: { total: 2, limit: 100, hasMore: false, nextCursor: null, generation },
+          meta: { total: 2, limit: 100, has_more: false, next_cursor: null, generation },
         },
       });
     await expect(fetchInvoiceRows()).rejects.toThrow(
       'Invoice pagination repeated a row identity',
     );
+  });
+
+  it('reads the canonical flat no-total envelope without inventing a count', async () => {
+    get.mockResolvedValue({ data: {
+      success: true,
+      data: [validInvoice],
+      meta: { has_more: false, next_cursor: null, prev_cursor: null, limit: 25,
+        timestamp: '2026-12-22T00:00:00.000Z', generation },
+    } });
+    const page = await fetchInvoicePage({ limit: 25 });
+    expect(page.data[0].id).toBe(validInvoice.id);
+    expect(page.meta).toEqual({ hasMore: false, nextCursor: null, limit: 25, generation });
+    expect(page.meta).not.toHaveProperty('total');
+    expect(get).toHaveBeenCalledWith('/finance/invoices', { params: { limit: 25 } });
+  });
+
+  it('walks three snake_case pages without a total and forwards the exact next_cursor', async () => {
+    const rows = Array.from({ length: 3 }, (_, index) => ({
+      ...validInvoice,
+      id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+      invoiceItems: [],
+    }));
+    for (const [index, row] of rows.entries()) {
+      get.mockResolvedValueOnce({ data: {
+        success: true, data: [row],
+        meta: { has_more: index < 2, next_cursor: index < 2 ? `page-${index + 2}` : null,
+          prev_cursor: null, limit: 100, timestamp: '2026-12-22T00:00:00.000Z', generation },
+      } });
+    }
+    await expect(fetchInvoiceRows({ status: 'pending' })).resolves.toEqual(rows);
+    expect(get).toHaveBeenNthCalledWith(2, '/finance/invoices', {
+      params: { status: 'pending', limit: 100, after: 'page-2' },
+    });
+    expect(get).toHaveBeenNthCalledWith(3, '/finance/invoices', {
+      params: { status: 'pending', limit: 100, after: 'page-3' },
+    });
+  });
+
+  it.each([
+    { hasMore: false, nextCursor: null },
+    { has_more: false, next_cursor: null, hasMore: false },
+    { has_more: false, next_cursor: null, nextCursor: null },
+    { has_more: false },
+    { next_cursor: null },
+    { has_more: 'false', next_cursor: null },
+    { has_more: true, next_cursor: null },
+    { has_more: true, next_cursor: '' },
+    { has_more: true, next_cursor: 'c'.repeat(2049) },
+    { has_more: false, next_cursor: 'unexpected' },
+    { has_more: false, next_cursor: null, total: -1 },
+    { has_more: false, next_cursor: null, limit: 101 },
+  ])('refuses invalid invoice wire metadata %j', async (meta) => {
+    get.mockResolvedValue({ data: { data: [], meta: { limit: 100, generation, ...meta } } });
+    await expect(fetchInvoicePage()).rejects.toThrow('Invoice list omitted authoritative pagination metadata');
   });
 });

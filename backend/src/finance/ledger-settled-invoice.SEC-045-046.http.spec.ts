@@ -159,7 +159,7 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
     );
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual([]);
-    expect(res.body.meta.hasMore).toBe(false);
+    expect(res.body.meta.has_more).toBe(false);
     expect(res.body.meta.total).toBeUndefined();
   });
 
@@ -170,7 +170,7 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(1);
     expect(res.body.data[0].status).toBe('paid');
-    expect(res.body.meta.hasMore).toBe(false);
+    expect(res.body.meta.has_more).toBe(false);
     expect(res.body.meta.total).toBeUndefined();
   });
 
@@ -209,7 +209,7 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(1);
     expect(res.body.data[0].status).toBe('pending');
-    expect(res.body.meta.hasMore).toBe(false);
+    expect(res.body.meta.has_more).toBe(false);
     expect(res.body.meta.total).toBeUndefined();
   });
 

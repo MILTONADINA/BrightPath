@@ -21,15 +21,15 @@ describe('R3-admin-02 invoice list traversal over HTTP', () => {
       expect(Array.isArray(page)).toBe(true);
       expect(page).toHaveLength(expectedSize);
       expect(response.body.meta).toEqual({
-        hasMore: expectedSize === 25,
-        nextCursor: expectedSize === 25 ? expect.any(String) : null,
+        has_more: expectedSize === 25,
+        next_cursor: expectedSize === 25 ? expect.any(String) : null,
         prev_cursor: null,
         limit: 25,
         timestamp: expect.any(String),
         generation: 'a'.repeat(32),
       });
-      expect(response.body.meta).not.toHaveProperty('has_more');
-      expect(response.body.meta).not.toHaveProperty('next_cursor');
+      expect(response.body.meta).not.toHaveProperty('hasMore');
+      expect(response.body.meta).not.toHaveProperty('nextCursor');
       expect(Number.isNaN(Date.parse(response.body.meta.timestamp))).toBe(
         false,
       );
@@ -39,7 +39,7 @@ describe('R3-admin-02 invoice list traversal over HTTP', () => {
         expect(row.amount_paid).toBe('0.00');
         seen.push(row.id);
       }
-      after = response.body.meta.nextCursor;
+      after = response.body.meta.next_cursor;
     }
     expect(seen).toEqual(h.rows.map((row) => row.id));
     expect(new Set(seen).size).toBe(56);
@@ -60,7 +60,7 @@ describe('R3-admin-02 invoice list traversal over HTTP', () => {
     expect(response.status).toBe(200);
     expect(response.body.data).toHaveLength(56);
     expect(response.body.meta.limit).toBe(100);
-    expect(response.body.meta.hasMore).toBe(false);
+    expect(response.body.meta.has_more).toBe(false);
     for (const limit of ['101', '0', '-1', '1.5', 'not-a-number']) {
       const invalid = await request(h.app.getHttpServer())
         .get('/finance/invoices')

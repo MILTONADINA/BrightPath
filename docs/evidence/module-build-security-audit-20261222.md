@@ -20,7 +20,7 @@ find/replace, failing line and passing line. F33 and F55 are
 | Entry procedure and retention refuse | F33 FR-021 | V01, V02 | same |
 | Round assignment issue, revoke, reassign | F33 FR-019 | R01-R22, DB01, DB02, DB05 | `security-ops/security-round-assignment-lifecycle.spec.ts`, audit probe |
 | Revoked authority refused at read and sync | F33 FR-020 | N01-N06 | `security-ops/security-round-assignment-lifecycle.spec.ts` |
-| Database append-only for records and receipts | F33 FR-023 | DB07-DB13, C-FR023 | governed probe |
+| Database append-only for records, receipts and published links | F33 FR-023, F55 FR-015 | DB07-DB16, C-FR023, C-LINK-GUARD | both probes |
 | No certifying your own work | F33 FR-024 | L08, L09, C-FR024 | `security-ops/security-governed-lifecycle.spec.ts` |
 | Routes, DTOs, scoped pages, family gate | F33 FR-025 | L01-L07, C-FR025, C-ROUTE-UNIQUE | `security-ops/security-governed-routes.spec.ts` |
 | Denied audit fact without a target | F33 FR-026 | L10 | same |

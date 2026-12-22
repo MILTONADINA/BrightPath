@@ -12,6 +12,14 @@ import { RoleGrantCohortProfilesGrants } from '../auth/role-grants/role-grant-mo
 import { OpsSignalEmitterService } from './ops-signal-emitter.service';
 import { OpsSignalsController } from './ops-signals.controller';
 import { OpsSignalsService } from './ops-signals.service';
+import {
+  COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+  DenyingCohortProfileLifecycleAuthority,
+} from './cohort-profile-lifecycle.port';
+import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
+import { ProfileCellsController } from './profile-cells.controller';
+import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
+import { CohortMembershipsController } from './cohort-memberships.controller';
 import { ProfileBudgetsService } from './profile-budgets.service';
 import { ProfileClaimsController } from './profile-claims.controller';
 import { ProfileClaimsService } from './profile-claims.service';
@@ -42,9 +50,18 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
     ProfileEvidenceController,
     OpsSignalsController,
     CohortProfileReleaseControlController,
+    ProfileCellsController,
+    CohortMembershipsController,
   ],
   providers: [
     CohortProfilesAccessService,
+    CohortMembershipLifecycleService,
+    ProfileCellLifecycleService,
+    {
+      // FR-010, FR-011: nobody is named until an owner act binds this.
+      provide: COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+      useClass: DenyingCohortProfileLifecycleAuthority,
+    },
     ProfileClaimsService,
     ProfileBudgetsService,
     ProfileLocaleAdmissionService,

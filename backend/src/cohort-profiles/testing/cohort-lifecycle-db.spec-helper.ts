@@ -1,0 +1,39 @@
+/**
+ * TEST support: the real persistence for the feature-08 lifecycles, a whole
+ * migration chain replayed into PGlite behind the real PrismaService. Only
+ * host repo-contract suites may use it (the chain lives above backend/).
+ */
+import { resolve } from 'node:path';
+import {
+  startReleaseAuthorityDb,
+  type ReleaseAuthorityDb,
+} from '../../release-authority/testing/release-authority-pglite.fixtures';
+
+/**
+ * The PGlite socket server desynchronises or drops its one connection after a
+ * statement raises. Call this after every expected database error: it spends
+ * queries until the pool answers two in a row.
+ */
+export async function reconnect(db: ReleaseAuthorityDb): Promise<void> {
+  let healthy = 0;
+  for (let attempt = 0; attempt < 8 && healthy < 2; attempt += 1) {
+    healthy = await db.prisma
+      .$queryRawUnsafe<{ ok: number }[]>('SELECT 1 AS ok')
+      .then((rows) => (rows?.[0]?.ok === 1 ? healthy + 1 : 0))
+      .catch(() => 0);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (healthy < 2) throw new Error('PGlite connection did not recover');
+}
+
+export function startCohortLifecycleDb(): Promise<ReleaseAuthorityDb> {
+  process.env.MIGRATIONS_DIR = resolve(
+    __dirname,
+    '../../../../supabase/migrations',
+  );
+  process.env.PGLITE_REPLAY_MODULE = resolve(
+    __dirname,
+    '../../../../scripts/lib/pglite-whole-chain-replay.mjs',
+  );
+  return startReleaseAuthorityDb('boot-sign-in');
+}

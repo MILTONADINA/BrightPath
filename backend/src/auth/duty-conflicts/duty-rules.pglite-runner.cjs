@@ -11,7 +11,14 @@ const { createPrismaGrantStore } = require('../principal-grant.store');
 // and grant-store read against it. Prisma's tagged-template calls are mapped to
 // PGlite's numbered parameters; the authority is a test double.
 const adapter = (conn) => ({
-  $queryRaw: (parts, ...values) =>
+  $executeRaw: (parts, ...values) =>
+    conn
+      .query(
+        parts.reduce((sql, part, i) => `${sql}$${i}${part}`),
+        values,
+      )
+      .then(() => 0),
+  $queryRaw:(parts, ...values) =>
     conn
       .query(
         parts.reduce((sql, part, i) => `${sql}$${i}${part}`),
@@ -229,6 +236,23 @@ async function main() {
       { kind: 'SCHOOL', tenantId: tenant, organizationId: sibling },
       {},
     );
+    // FR-019: the lock the held-grant read takes, on a real transaction. The
+    // grant rows come from Prisma, which is not part of this replay.
+    const locks = await db.transaction(async (tx) => {
+      await createPrismaGrantStore({
+        ...adapter(tx),
+        access_grants: { findMany: () => Promise.resolve([]) },
+      }).findHeldGrants({
+        tenantId: tenant,
+        principalId: drafter,
+        organizationId: school,
+        at: new Date(),
+      });
+      const held = await tx.query(
+        `SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory'`,
+      );
+      return held.rows[0].n;
+    });
     // Last: if a guard is missing these statements really destroy rows.
     const mutations = {};
     for (const table of tables) {
@@ -258,6 +282,7 @@ async function main() {
         security: security.rows,
         direct,
         foreignScope,
+        locks,
         listed: [page.items.length + rest.items.length, siblingList.items],
       }),
     );

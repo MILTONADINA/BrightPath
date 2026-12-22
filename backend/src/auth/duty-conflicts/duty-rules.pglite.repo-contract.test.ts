@@ -21,6 +21,7 @@ interface Result {
   }[];
   direct: Record<string, string>;
   foreignScope: string;
+  locks: number;
   listed: [number, unknown[]];
 }
 
@@ -45,6 +46,10 @@ describe('J168 duty-rule versions against the migration schema', () => {
     expect(result.superseded).toEqual(['p.a|p.b']);
     expect(result.versions).toEqual([1, 1, 3]);
     expect(result.backdatedClamped).toBe(true);
+  });
+
+  it('J168 r2 AC1 the held-grant read holds one advisory lock on real Postgres', () => {
+    expect(result.locks).toBe(1);
   });
 
   it('J168 AC4 never reads a school rule outside its tenant and school', () => {

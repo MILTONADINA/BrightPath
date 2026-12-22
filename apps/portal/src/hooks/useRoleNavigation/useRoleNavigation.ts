@@ -16,6 +16,7 @@ import { addSupportNavItems, addFallbackNavItem } from "./nav-support";
 import { selectHighestAuthorityRole } from "@/lib/rbac-constants";
 import { currentBuildMode } from "@/routes/release-profile-routes";
 import { navigationEntryInBuild } from "@/routes/release-profile-families";
+import { declaredEntryInRelease, navigationAudience, type NavigationAudience } from "@/components/navigation/capability-projection/teacherEntries";
 
 /**
  * The candidate navigation for a principal, without duplicates. Feature 13
@@ -25,11 +26,13 @@ import { navigationEntryInBuild } from "@/routes/release-profile-families";
 export function buildNavigationItems(
   canAccessRoute: CanAccessRouteFn,
   mode: string = currentBuildMode(),
+  audience: NavigationAudience = 'other',
 ): NavItem[] {
   const items: NavItem[] = [];
   const seenRoutes = new Set<string>(); // Track unique routes to avoid duplicates
   const addItem = (item: NavItem) => {
     if (!navigationEntryInBuild(item.href, mode)) return;
+    if (!declaredEntryInRelease(item.href, { mode, audience })) return;
     if (!seenRoutes.has(item.href)) {
       seenRoutes.add(item.href);
       items.push(item);
@@ -65,7 +68,7 @@ export function useRoleNavigation() {
         .catch(() => {});
     }
 
-    const items = buildNavigationItems(canAccessRoute);
+    const items = buildNavigationItems(canAccessRoute, currentBuildMode(), navigationAudience(roles));
 
     // Final warning if still no items
     if (items.length === 0) {

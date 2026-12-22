@@ -1098,6 +1098,29 @@
       "evidence_command": "nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage src/tests/a11y/first-school-acceptance-round2.a11y.test.tsx --maxWorkers=2"
     }
   ],
+  "report_tool_lessons": [
+    {
+      "anomaly": "Parsing captured large git-show output failed although the file passed JSON syntax validation.",
+      "instance_fix": "Parse the git stream in Python before it crosses the tool capture boundary; emit only the small required projection.",
+      "tool_cause": "Report verification execute_code, line 5: json.loads(r['output']) assumed the captured large output was a lossless JSON stream.",
+      "class_check": "json.load(sys.stdin) on the git-show pipeline refuses malformed source before printing its projected evidence.",
+      "proof": [
+        "json.decoder.JSONDecodeError: Invalid control character at: line 369 column 116 (char 19971)",
+        "PARTIAL"
+      ],
+      "evidence_command": "git show HEAD:docs/evidence/portal-unsaved-a11y-report-20261222-r2.json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d[\"verdict\"]); print(json.dumps(d[\"test_totals\"],sort_keys=True))'"
+    },
+    {
+      "anomaly": "An attempted report patch contained context only and was rejected without modifying a file.",
+      "instance_fix": "Re-read the current region, then provide an actual additive V4A change.",
+      "tool_cause": "Report-edit patch invocation: no added or removed lines were supplied.",
+      "class_check": "Patch validation rejects a context-only edit; the corrected edit must pass JSON syntax checks.",
+      "proof": [
+        "Patch contains no changes (only context lines were provided)"
+      ],
+      "evidence_command": "functions.patch: add report_tool_lessons to docs/evidence/portal-unsaved-a11y-report-20261222-r2.json"
+    }
+  ],
   "invariant_changes": [],
   "open_questions": [],
   "verification": [

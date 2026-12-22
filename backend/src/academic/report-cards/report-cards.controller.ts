@@ -39,7 +39,6 @@ import {
 } from './report-card-class-authz.helper';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { setDownloadHeaders } from '../../common/security-content/download-headers.helper';
-import { SchoolDataExport } from '../../school-standing/school-standing.decorator';
 const REPORT_CARD_STAFF_ROLES = [
   UserRole.TEACHER,
   UserRole.ADMIN,
@@ -62,6 +61,8 @@ export class ReportCardsController {
   ) {}
 
   @Get('student/:studentId')
+  // Each call synchronously renders a PDF (CPU-heavy): cap to 10/min per caller
+  // on top of the global limit. Keyed to the configured 'long' throttler.
   @ReportCardThrottle()
   @ApiOperation({ summary: 'Generate report card for a student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
@@ -105,7 +106,6 @@ export class ReportCardsController {
   }
 
   @Get('class/:classId/bulk')
-  @SchoolDataExport()
   @ReportCardThrottle()
   @UseGuards(FeatureEntitlementGuard)
   @RequireEntitlement('custom_reports')

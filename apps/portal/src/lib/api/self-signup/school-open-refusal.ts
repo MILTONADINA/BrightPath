@@ -14,7 +14,7 @@ export class SchoolOpenRefusedError extends WebSessionError {
   }
 }
 const isCode = (value: unknown): value is SchoolOpenRefusalCode =>
-  typeof value === 'string' && Object.hasOwn(SCHOOL_OPEN_REFUSALS, value);
+  typeof value === 'string' && Object.prototype.hasOwnProperty.call(SCHOOL_OPEN_REFUSALS, value);
 
 export function schoolOpenRefusal(status: number, body: unknown, headers?: Headers): WebSessionError {
   const nested = typeof body === 'object' && body !== null && 'error' in body ? body.error : undefined;

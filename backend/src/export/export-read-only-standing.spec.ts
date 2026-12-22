@@ -36,9 +36,6 @@ import { ApiCohortExportLifecycleController } from './api-cohort-export-lifecycl
 import { ProviderDataExchangeController } from './provider-data-exchange.controller';
 import { CohortExportService } from './cohort-export.service';
 import { cohortExportCapability } from '../common/capabilities/api-cohort-export.capabilities';
-import { gatherGateFacts } from '../queues/job-gate.helper';
-import { QUEUE_NAMES } from '../queues/queue.constants';
-import { ReportCardsController } from '../academic/report-cards/report-cards.controller';
 import { BackupController } from '../backup/backup.controller';
 import { BackupProfileGuard } from '../backup/backup-profile.guard';
 import { GdprController } from '../gdpr/gdpr.controller';
@@ -189,7 +186,6 @@ const CONTROLLERS: Type[] = [
   ApiCohortExportController,
   ApiCohortExportLifecycleController,
   ProviderDataExchangeController,
-  ReportCardsController,
   BackupController,
   GdprController,
   FinanceLedgerReportsController,
@@ -250,7 +246,6 @@ const EXPORT_ROUTES: readonly Route[] = [
   ['get', '/export/students/json'],
   ['get', '/export/staff/json'],
   ['get', '/export/grades/csv'],
-  ['get', `/report-cards/class/${ID}/bulk?termId=${ID}`],
   ['post', '/exports'],
   ['get', '/exports'],
   ['get', `/exports/${ID}`],
@@ -407,42 +402,5 @@ describe('INV-AUTHZ-558 export authority is unchanged for a read-only school', (
       ),
     ).rejects.toMatchObject({ response: { code: 'EXPORT.NOT_FOUND' } });
     expect(created).not.toHaveBeenCalled();
-  });
-});
-
-describe('INV-AUTHZ-558 the queued report export of a read-only school', () => {
-  const open = async (queue: string, when: Date, tenant = scope.tenantId) => {
-    row = account();
-    const facts = await gatherGateFacts(
-      {
-        ...prisma,
-        tenants: { findFirst: () => Promise.resolve({ id: tenant }) },
-      } as never,
-      {
-        id: ID,
-        queue,
-        tenant_id: tenant,
-        organization_id: null,
-        actor_user_id: null,
-      },
-      when,
-    );
-    return facts.entitlementOpen;
-  };
-
-  it('is not blocked for the missing subscription after the trial', async () => {
-    await expect(open(QUEUE_NAMES.REPORT, account().endsAt)).resolves.toBe(
-      true,
-    );
-  });
-
-  it('opens no other queue, no active trial and no other tenant', async () => {
-    const ended = account().endsAt;
-    await expect(open(QUEUE_NAMES.EMAIL, ended)).resolves.toBe(false);
-    await expect(open(QUEUE_NAMES.IMPORT, ended)).resolves.toBe(false);
-    await expect(open(QUEUE_NAMES.REPORT, now)).resolves.toBe(false);
-    await expect(open(QUEUE_NAMES.REPORT, ended, TENANT_B)).resolves.toBe(
-      false,
-    );
   });
 });

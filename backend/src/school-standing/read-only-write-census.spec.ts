@@ -1,6 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { RequestMethod } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { readModuleGraph } from '../release-artifact/release-artifact-graph';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { ALLOW_PASSWORD_CHANGE_KEY } from '../auth/allow-password-change.decorator';
 import { ALLOW_WITHOUT_MFA_KEY } from '../auth/allow-without-mfa.decorator';
@@ -9,11 +11,35 @@ import { machineRouteClass } from '../common/machine-route.helper';
 import { TertiaryFeaturePhoneService } from '../attendance/tertiary-feature-phone.service';
 import { LmsVideoWebhookService } from '../integrations/lms-video-webhook.service';
 import { sandboxCallbackMac } from '../integrations/lms-video-webhook.helper';
+import { decideGate } from '../common/graph-workflow-files-offline-jobs-policy-helper';
+import { gatherGateFacts } from '../queues/job-gate.helper';
+import { QUEUE_NAMES } from '../queues/queue.constants';
 import {
   account,
   scope,
 } from '../tenancy-lifecycle/trial-lifecycle.spec-helper';
 import { SchoolStanding } from './school-standing.service';
+
+// The mounted module graph, as machine-routes.http.spec.ts reads it: a walk of
+// *.controller.ts files misses controllers declared elsewhere. No env files.
+const configForRoot = ConfigModule.forRoot.bind(ConfigModule);
+jest
+  .spyOn(ConfigModule, 'forRoot')
+  .mockImplementation((options) =>
+    configForRoot({ ...options, ignoreEnvFile: true }),
+  );
+Object.assign(process.env, {
+  NODE_ENV: 'test',
+  DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test?connect_timeout=1',
+  FRONTEND_URL: 'http://localhost:8080',
+  SUPABASE_URL: 'https://test.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY: 'census-test-service-role',
+  SUPABASE_JWT_SECRET: 'census-test-user-jwt-secret-32-characters',
+  ENCRYPTION_KEY: 'census-test-encryption-key-32-characters',
+  EVENT_FEED_CURSOR_SECRET: 'census-test-cursor-secret-32-characters',
+});
+const { AppModule } =
+  jest.requireActual<typeof import('../app.module')>('../app.module');
 
 const SRC = join(__dirname, '..');
 
@@ -25,47 +51,58 @@ function controllerFiles(dir: string): string[] {
   });
 }
 
+/** Both sources: the graph holds controllers declared outside *.controller.ts,
+ * the files hold controllers this environment does not mount. */
+function controllers(): object[] {
+  const files = controllerFiles(SRC).flatMap((file) =>
+    Object.values(
+      jest.requireActual<Record<string, unknown>>(
+        `../${relative(SRC, file).replace(/\.ts$/, '')}`,
+      ),
+    ),
+  );
+  return [
+    ...new Set([...readModuleGraph(AppModule).controllers, ...files]),
+  ].filter((value): value is { prototype: object } => {
+    return typeof value === 'function';
+  });
+}
+
 /** Routes the standing guard cannot judge from a signed-in principal. */
 function discover(): { unsigned: string[]; exempt: string[] } {
   const unsigned: string[] = [];
   const exempt: string[] = [];
-  for (const file of controllerFiles(SRC)) {
-    const loaded = jest.requireActual<Record<string, unknown>>(
-      `../${relative(SRC, file).replace(/\.ts$/, '')}`,
-    );
-    for (const exported of Object.values(loaded)) {
-      if (typeof exported !== 'function') continue;
-      const prefix: unknown = Reflect.getMetadata(PATH_METADATA, exported);
-      if (typeof prefix !== 'string') continue;
-      for (const name of Object.getOwnPropertyNames(exported.prototype)) {
-        const handler: unknown = Object.getOwnPropertyDescriptor(
-          exported.prototype,
-          name,
-        )?.value;
-        if (typeof handler !== 'function') continue;
-        const method: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
-        if (typeof method !== 'number') continue;
-        const marked = (key: string) =>
-          Reflect.getMetadata(key, handler) === true ||
-          Reflect.getMetadata(key, exported) === true;
-        const machine = machineRouteClass(exported, handler);
-        const path = [prefix, Reflect.getMetadata(PATH_METADATA, handler)]
-          .map((part) => String(part).replace(/^\/+|\/+$/g, ''))
-          .filter(Boolean)
-          .join('/');
-        const route = `${RequestMethod[method]} /${path}`;
-        const writes = !['GET', 'HEAD', 'OPTIONS'].includes(
-          RequestMethod[method],
-        );
-        if (machine) unsigned.push(route);
-        else if (marked(IS_PUBLIC_KEY)) {
-          if (writes) unsigned.push(route);
-        } else if (
-          writes &&
-          (marked(ALLOW_WITHOUT_MFA_KEY) || marked(ALLOW_PASSWORD_CHANGE_KEY))
-        )
-          exempt.push(route);
-      }
+  for (const exported of controllers() as { prototype: object }[]) {
+    const prefix: unknown = Reflect.getMetadata(PATH_METADATA, exported);
+    if (typeof prefix !== 'string') continue;
+    for (const name of Object.getOwnPropertyNames(exported.prototype)) {
+      const handler: unknown = Object.getOwnPropertyDescriptor(
+        exported.prototype,
+        name,
+      )?.value;
+      if (typeof handler !== 'function') continue;
+      const method: unknown = Reflect.getMetadata(METHOD_METADATA, handler);
+      if (typeof method !== 'number') continue;
+      const marked = (key: string) =>
+        Reflect.getMetadata(key, handler) === true ||
+        Reflect.getMetadata(key, exported) === true;
+      const machine = machineRouteClass(exported, handler);
+      const path = [prefix, Reflect.getMetadata(PATH_METADATA, handler)]
+        .map((part) => String(part).replace(/^\/+|\/+$/g, ''))
+        .filter(Boolean)
+        .join('/');
+      const route = `${RequestMethod[method]} /${path}`;
+      const writes = !['GET', 'HEAD', 'OPTIONS'].includes(
+        RequestMethod[method],
+      );
+      if (machine) unsigned.push(route);
+      else if (marked(IS_PUBLIC_KEY)) {
+        if (writes) unsigned.push(route);
+      } else if (
+        writes &&
+        (marked(ALLOW_WITHOUT_MFA_KEY) || marked(ALLOW_PASSWORD_CHANGE_KEY))
+      )
+        exempt.push(route);
     }
   }
   return { unsigned: unsigned.sort(), exempt: exempt.sort() };
@@ -78,7 +115,7 @@ const REFUSED = [
   // Participation evidence: refused after the signature, before the write.
   'POST /integrations/video/webhooks/:accountRef',
   // A tenant job without a paid subscription is blocked by the job gate
-  // (export-read-only-standing.spec.ts: only the report export opens).
+  // (proved below); a trial school holds no paid subscription.
   'GET /internal/jobs/drain',
 ];
 
@@ -89,18 +126,16 @@ const PRE_TENANT =
 
 /** Cannot change a school's records, with the reason. */
 const NO_SCHOOL_DATA: Readonly<Record<string, string>> = {
-  'GET /internal/cron/audit-integrity': 'reads audit chains and reports',
+  'GET /internal/cron/audit-integrity':
+    'writes verification evidence about the audit chain, no school record',
   'GET /internal/cron/cohort-export-generate':
     'produces the export artefacts a school asked for, which read-only keeps',
   'GET /internal/cron/comm-signals': 'returns aggregate ages only',
   'GET /internal/cron/event-feed-retention':
     'removes expired transport copies; the records they describe stay',
-  'GET /internal/cron/principal-exit-fence': ACCOUNT_CEREMONY,
   'GET /internal/cron/subscription-lifecycle':
     'moves paid subscription states; a read-only trial school holds none',
   'POST /internal/auth-hooks/login-attempt': ACCOUNT_CEREMONY,
-  'POST /internal/files/:id/scan-result':
-    'records the safety verdict of a file already stored; no upload passes read-only',
   'POST /internal/stripe/reconcile-subscription':
     "the school's own platform billing, which is how a school reopens",
   'POST /internal/stripe/reserve-subscription':
@@ -112,7 +147,6 @@ const NO_SCHOOL_DATA: Readonly<Record<string, string>> = {
   'POST /auth/passkeys/authentication/verify': ACCOUNT_CEREMONY,
   'POST /auth/recovery/complete': ACCOUNT_CEREMONY,
   'POST /auth/recovery/request': ACCOUNT_CEREMONY,
-  'POST /auth/setup/complete': ACCOUNT_CEREMONY,
   'POST /auth/self-signup/confirm': PRE_TENANT,
   'POST /auth/self-signup/register': PRE_TENANT,
   'POST /auth/self-signup/resend': PRE_TENANT,
@@ -128,7 +162,6 @@ const NO_SCHOOL_DATA: Readonly<Record<string, string>> = {
   'POST /auth/web-session/recovery/complete': ACCOUNT_CEREMONY,
   'POST /auth/web-session/recovery/start': ACCOUNT_CEREMONY,
   'POST /auth/web-session/refresh': ACCOUNT_CEREMONY,
-  'POST /auth/web-session/setup/complete': ACCOUNT_CEREMONY,
   'POST /contact': 'public intake that is always refused in release 1',
   'POST /public/leads': 'public intake that is always refused in release 1',
   'POST /logs/errors': 'client error telemetry, not a school record',
@@ -144,6 +177,15 @@ const OPEN_DECISION: Readonly<Record<string, string>> = {
   'GET /internal/cron/admissions-notice-relay':
     'sends and marks admission notices',
   'GET /internal/cron/admissions-offer-expiry': 'expires admission offers',
+  'GET /internal/cron/alumni-invitation-expiry': 'expires alumni invitations',
+  'GET /internal/cron/asset-stock-advisories': 'records stock advisories',
+  'GET /internal/cron/principal-exit-fence':
+    'ends the access of staff who left',
+  'POST /internal/files/:id/scan-result':
+    'records the verdict on a stored file',
+  'POST /auth/setup/complete': 'completes an invitation, which joins a person',
+  'POST /auth/web-session/setup/complete':
+    'completes an invitation, which joins a person',
   'GET /internal/cron/comm-evidence-expiry': 'ends evidence holds',
   'GET /internal/cron/comm-outbox': 'delivers and marks queued messages',
   'GET /internal/cron/file-purge': 'deletes files past retention',
@@ -264,6 +306,23 @@ describe('INV-AUTHZ-559 provider writes for a read-only school', () => {
     );
     return { create, run: service.receive('sandbox', {}, body) };
   }
+
+  it('blocks every tenant job of a school with no paid subscription', async () => {
+    const prisma = {
+      tenants: { findFirst: () => Promise.resolve({ id: scope.tenantId }) },
+      tenant_subscription: { findUnique: () => Promise.resolve(null) },
+    };
+    for (const queue of Object.values(QUEUE_NAMES)) {
+      const facts = await gatherGateFacts(prisma as never, {
+        id: 'job',
+        queue,
+        tenant_id: scope.tenantId,
+        organization_id: null,
+        actor_user_id: null,
+      });
+      expect([queue, decideGate(facts).open]).toEqual([queue, false]);
+    }
+  });
 
   it('refuses an attendance check-in and writes nothing', async () => {
     const { run, create } = checkIn(standingAt(ended), scope.tenantId);

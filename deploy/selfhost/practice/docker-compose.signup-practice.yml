@@ -6,6 +6,11 @@
 #
 #   psql "$PRACTICE_DATABASE_URL" -v ON_ERROR_STOP=1 -f practice/signup-safeguard-policy.sql
 #
+# NOT YET BOOTED. It names the sign-up settings only. Still to settle on a real stack: a development boot needs
+# a reachable search service (docker-compose.staging.yml starts one; this file does not), the release overlay's
+# RELEASE_BUILD_ALLOWLIST_JSON still removes every catalogued handler it does not name, and the confirmation
+# code is held in the backend process with no way for an operator to read it.
+#
 # Every value written here is public. Each secret is a required placeholder that the operator supplies from a
 # private env file outside the tree; nothing here holds one.
 

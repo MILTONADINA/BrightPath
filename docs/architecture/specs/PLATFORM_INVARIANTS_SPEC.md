@@ -5648,7 +5648,7 @@ change.
 
 ### INV-AUTHZ-558 — A read-only school MUST NOT be refused its own data export for a plan or subscription reason
 
-**Applies to:** every export route the portal offers a school administrator, and the queued report export
+**Applies to:** the file, JSON, cohort and record export routes the portal offers a school administrator
 
 **Normative:** For a tenant whose self sign-up trial record is read-only, a request on an export route
 MUST NOT be refused with `SUBSCRIPTION.INACTIVE` or `FEATURE_NOT_ENTITLED`. The entitlement exemption
@@ -5658,8 +5658,9 @@ the trial, to a paid school, to a restricted or suspended tenant, or to any unma
 no other check: authentication, roles, export capability, purpose, recipient, lifecycle, release
 admission and every tenant and school predicate apply unchanged, and a refusal by one of those keeps
 its own code. Cancelling and revoking an export, restoring, erasing, paying out and issuing documents
-stay writes and stay refused. A queued report export of such a school MUST NOT be blocked for the
-missing paid subscription; no other queue is affected.
+stay writes and stay refused. The queued bulk report-card delivery is closed for every school
+(OWNER-EXPORT-001, `report-export-policy.helper.ts`); this requirement does not open its route or job
+gate, and opening it MUST settle this exemption there in the same change.
 
 **Falsified by:** a marked export refused with a subscription or entitlement code after the trial end;
 the same exemption reached during the trial, on an unmarked route, or for another tenant's data; a

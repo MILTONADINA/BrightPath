@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createSelfSignupClient, type SignupOperation } from './client';
 import { quoteSchema, standingLifetime, standingSchema } from './contract';
 import { deferred, quoteFixture, standingFixture } from './fixtures.test-helper';
+import { SignupApproverRequiredError, signupRefusal } from './refusal';
 
 const operations: SignupOperation[] = ['resume', 'register', 'confirm', 'createSchool', 'quote', 'standing', 'pay', 'requestExport'];
 const paths = Object.fromEntries(operations.map((operation) => [operation, `/candidate/${operation.toLowerCase()}`]));
@@ -83,6 +84,29 @@ describe('candidate self-signup BFF contract', () => {
   it.each([401, 403, 404, 429, 503])('does not turn HTTP %s into unpaid continuation', async (status) => {
     const transport = vi.fn<typeof fetch>(async () => new Response('{}', { status }));
     await expect(createSelfSignupClient(bindings(transport)).resume()).rejects.toThrow();
+  });
+  it.each([{ code: 'SCHOOL_APPROVER_REQUIRED' }, { error: { code: 'SCHOOL_APPROVER_REQUIRED' } }])(
+    'preserves only the closed approver refusal through the BFF: %j', async (body) => {
+      const transport = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ ...body, message: 'protected details' }), { status: 403 }));
+      const client = createSelfSignupClient(bindings(transport));
+      await expect(client.confirm({ code: '123456' }, 'idem-1')).rejects.toBeInstanceOf(SignupApproverRequiredError);
+      await expect(client.confirm({ code: '123456' }, 'idem-1')).rejects.not.toThrow('protected details');
+    },
+  );
+  it.each([null, {}, { error: null }, { error: 'SCHOOL_APPROVER_REQUIRED' }, { code: 'unreviewed-code' }])(
+    'does not promote an unknown refusal shape to approver authority: %j', (body) => {
+      expect(signupRefusal(403, body)).not.toBeInstanceOf(SignupApproverRequiredError);
+      expect(signupRefusal(503, { code: 'SCHOOL_APPROVER_REQUIRED' })).not.toBeInstanceOf(SignupApproverRequiredError);
+    },
+  );
+  it('fences a delayed approver refusal after custody rotation, not only success replies', async () => {
+    const pending = deferred<Response>();
+    let revision = 'custody-1';
+    const client = createSelfSignupClient(bindings(vi.fn<typeof fetch>(() => pending.promise), () => revision));
+    const result = client.confirm({ code: '123456' }, 'idem-1');
+    revision = 'custody-2';
+    pending.resolve(new Response(JSON.stringify({ code: 'SCHOOL_APPROVER_REQUIRED' }), { status: 403 }));
+    await expect(result).rejects.toThrow('Signup custody changed');
   });
   it('validates exact money, trial windows, active basis and reminders; bounds cache at trial end', () => {
     expect(quoteSchema.safeParse({ ...quoteFixture(), total: 8000 }).success).toBe(false);

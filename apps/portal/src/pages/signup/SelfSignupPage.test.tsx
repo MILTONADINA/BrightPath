@@ -6,9 +6,28 @@ import { createSelfSignupClient } from '@/lib/api/self-signup/client';
 import type { SignupProgress } from '@/lib/api/self-signup/contract';
 import { deferred, fakeSignupPort } from '@/lib/api/self-signup/fixtures.test-helper';
 import { SelfSignupPage } from './SelfSignupPage';
+import { SignupApproverRequiredError } from '@/lib/api/self-signup/refusal';
 
 afterEach(cleanup);
 describe('self-signup journey', () => {
+  it('prompts for another named approver only at the refused step and preserves its intent', async () => {
+    const user = userEvent.setup();
+    const client = fakeSignupPort({ stage: 'confirm_email' });
+    client.confirm = vi.fn(async () => { throw new SignupApproverRequiredError(); });
+    const enter = vi.fn();
+    const { container } = render(<SelfSignupPage client={client} onOpenSchool={enter} />);
+    await user.type(await screen.findByRole('textbox', { name: 'Email confirmation code' }), '123456');
+    await user.click(screen.getByRole('button', { name: 'Confirm email' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invite another person and name them as an approver');
+    expect(screen.getByRole('alert')).toHaveTextContent('You cannot approve your own work');
+    expect(enter).not.toHaveBeenCalled();
+    expect(client.createSchool).not.toHaveBeenCalled();
+    expect(client.pay).not.toHaveBeenCalled();
+    expect((await runAxe(container)).violations).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Confirm email' }));
+    await waitFor(() => expect(client.confirm).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(client.confirm).mock.calls[0][1]).toBe(vi.mocked(client.confirm).mock.calls[1][1]);
+  });
   it('drives the rendered journey through real BFF transport with exact school fields', async () => {
     const user = userEvent.setup();
     let stage = 'register';

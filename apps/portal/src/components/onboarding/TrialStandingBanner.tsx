@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Alert, Button, CircularProgress, Stack, Typography } from '@mui/material';
 import { newIntentId } from '@/lib/api/auth/web-session-helpers';
+import { signupRefusalMessage } from '@/lib/api/self-signup/refusal';
 import { standingLifetime, type SelfSignupPort } from '@/lib/api/self-signup/contract';
 import { useSignupResource } from '@/lib/api/self-signup/use-signup-resource';
 import { CustomPlanPriceSummary } from './CustomPlanPriceSummary';
@@ -30,7 +31,7 @@ function Standing({ client }: { client: SelfSignupPort }) {
       setNotice(result.status === 'verified' ? 'Payment verified by the server. Checking current access.' :
         'Payment is being confirmed. Do not pay again; refresh to check the server result.');
       await resource.refresh();
-    } catch { setNotice('Payment result is unknown. Refresh to check before trying again.'); await resource.refresh(); }
+    } catch (error) { setNotice(signupRefusalMessage(error, 'Payment result is unknown. Refresh to check before trying again.')); await resource.refresh(); }
     finally { lock.current = false; setBusy(false); }
   }
   async function requestExport() {
@@ -38,7 +39,7 @@ function Standing({ client }: { client: SelfSignupPort }) {
     lock.current = true; setBusy(true);
     exportIntent.current ??= newIntentId();
     try { await client.requestExport(exportIntent.current); setNotice('Export requested. The server will prepare your authorized data.'); }
-    catch { setNotice('Export could not be confirmed. Try again with the same request.'); }
+    catch (error) { setNotice(signupRefusalMessage(error, 'Export could not be confirmed. Try again with the same request.')); }
     finally { lock.current = false; setBusy(false); }
   }
   return <Stack component="section" aria-label="School subscription standing" spacing={2}>

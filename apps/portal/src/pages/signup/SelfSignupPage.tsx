@@ -4,6 +4,7 @@ import { SignupStageForm } from '@/components/auth/signup/SignupStageForm';
 import type { SelfSignupPort } from '@/lib/api/self-signup/contract';
 import { useSignupResource } from '@/lib/api/self-signup/use-signup-resource';
 import { newIntentId } from '@/lib/api/auth/web-session-helpers';
+import { SIGNUP_APPROVER_PROMPT, SignupApproverRequiredError } from '@/lib/api/self-signup/refusal';
 
 export interface SelfSignupPageProps { client: SelfSignupPort; onOpenSchool: () => void }
 /** Dormant practice entry. No route or release screen is enabled by this component. */
@@ -18,15 +19,19 @@ function SignupJourney({ client, onOpenSchool }: SelfSignupPageProps) {
   const resource = useSignupResource(client.resume);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [approverRequired, setApproverRequired] = useState(false);
   const lock = useRef(false);
   const intents = useRef(new Map<string, string>());
   async function run(stage: string, action: (intent: string) => Promise<unknown>) {
     if (lock.current) return;
-    lock.current = true; setBusy(true); setError(false);
+    lock.current = true; setBusy(true); setError(false); setApproverRequired(false);
     let intent = intents.current.get(stage);
     if (!intent) { intent = newIntentId(); intents.current.set(stage, intent); }
     try { await action(intent); await resource.refresh(); }
-    catch { setError(true); }
+    catch (failure) {
+      if (failure instanceof SignupApproverRequiredError) setApproverRequired(true);
+      else setError(true);
+    }
     finally { lock.current = false; setBusy(false); }
   }
   const progress = resource.value;
@@ -34,6 +39,9 @@ function SignupJourney({ client, onOpenSchool }: SelfSignupPageProps) {
     {(busy || resource.busy) && <CircularProgress aria-label="Checking signup progress" />}
     {(error || resource.error) && <Alert severity="warning">
       Signup could not be confirmed. It may be unfinished; resume to check safely. No school access has been inferred.
+    </Alert>}
+    {approverRequired && <Alert severity="warning">
+      {SIGNUP_APPROVER_PROMPT}
     </Alert>}
     {progress && ['register', 'confirm_email', 'school_details'].includes(progress.stage) &&
       <SignupStageForm key={progress.stage} progress={progress} busy={busy || resource.busy}

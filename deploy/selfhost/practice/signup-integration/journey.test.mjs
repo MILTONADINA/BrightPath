@@ -1,0 +1,195 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { replayChain } from '../../../../scripts/lib/pglite-whole-chain-replay.mjs';
+import { harness } from '../simulators/test-helper.mjs';
+import { prismaFake } from './prisma.fake.mjs';
+
+const require = createRequire(new URL('../../../../backend/package.json', import.meta.url));
+require('ts-node').register({ transpileOnly: true,
+  project: fileURLToPath(new URL('../../../../backend/tsconfig.json', import.meta.url)) });
+const load = (path) => require(fileURLToPath(new URL(`../../../../backend/src/${path}`, import.meta.url)));
+const { SelfSignupService } = load('auth/self-signup/signup.service.ts');
+const { SignupStore } = load('auth/self-signup/signup.store.ts');
+const { SignupCrypto } = load('auth/self-signup/signup-crypto.helper.ts');
+const { SchoolSignupService } = load('school-signup/school-signup.service.ts');
+const { schoolSignupTrial } = load('school-signup/school-signup-trial.helper.ts');
+const { SchoolSignupPracticeGuard } = load('school-signup/school-signup-practice.guard.ts');
+const { prismaSchoolSignupStore, providerSignupIdentity } = load('domain-persistence/tenant-provisioning-self-store.helper.ts');
+const { TrialLifecycleService } = load('tenancy-lifecycle/trial-lifecycle.service.ts');
+const { TrialLifecycleAccess } = load('tenancy-lifecycle/trial-lifecycle-access.helper.ts');
+const { UnconfiguredSchoolPayment } = load('tenancy-lifecycle/trial-lifecycle.port.ts');
+const { PlatformPricingService } = load('platform-pricing/platform-pricing.service.ts');
+const { PostgresPricingAdapter } = load('platform-pricing/postgres-pricing.adapter.ts');
+const { SelfSignupModule } = load('auth/self-signup/signup.module.ts');
+
+test('release runtime refuses both person registration composition and the joined trial before effects', async () => {
+  assert.throws(() => SelfSignupModule.forPractice({ environment: () => ({ NODE_ENV: 'production' }) }), /RELEASE.OPERATION.DISABLED/);
+  let lookedUp = false;
+  const runtime = new SchoolSignupPracticeGuard(() => ({ kind: 'RELEASE', candidateEnabled: true }));
+  const port = schoolSignupTrial(() => { lookedUp = true; throw new Error('UNREACHABLE'); }, runtime, { now: () => new Date() });
+  await assert.rejects(port.open({}, {}), /SCHOOL_SIGNUP_NOT_ADMITTED/);
+  assert.equal(lookedUp, false);
+});
+
+// This test deliberately supplies fake identity, grant, approved-offer and payment
+// authorities. It proves the joins, not those missing production authorities,
+// a served BFF session, release admission, or a real provider payment.
+test('joined signup, persisted atomic school trial, simulator readback, expiry and isolated reopening', { timeout: 180_000 }, async (t) => {
+  const replay = await replayChain(new URL('../../../../supabase/migrations', import.meta.url).pathname);
+  const pg = replay.db;
+  t.after(() => pg.close());
+  assert.deepEqual(replay.failures, []);
+  console.log(`SIGNUP_JOIN_CHAIN migrations=${replay.files.length} failures=0`);
+  const mail = await harness(t, 'email');
+  const stripe = await harness(t, 'stripe');
+  let at = new Date('2026-12-22T12:00:00Z');
+  const clock = { now: () => at };
+  const runtime = { assertPractice() {} };
+  const database = { transaction: (work) => pg.transaction((tx) => work({
+    query: async (sql) => (await tx.query(sql.text, sql.values)).rows,
+  })) };
+  const store = new SignupStore(database, 'practice-v1');
+  const person = new SelfSignupService({
+    store, crypto: new SignupCrypto(Buffer.alloc(32, 7)), floorMs: 0,
+    environment: () => ({ NODE_ENV: 'test' }),
+    provider: {
+      create: async ({ id, email }) => { await pg.query('INSERT INTO auth.users(id,email) VALUES ($1,$2)', [id, email]); },
+      read: async (id) => (await pg.query('SELECT id,email,email_confirmed_at IS NOT NULL AS confirmed FROM auth.users WHERE id=$1', [id])).rows[0] ?? null,
+      confirm: async (id) => { await pg.query('UPDATE auth.users SET email_confirmed_at=clock_timestamp() WHERE id=$1', [id]); },
+    },
+    mail: { send: async (source, code) => {
+      const result = await mail.initiate({ to: [source.email], text: code });
+      assert.equal(result.status, 200);
+    } },
+  });
+  const founders = [];
+  for (const email of ['founder-a@example.test', 'founder-b@example.test']) {
+    const accepted = await person.register({ email, method: 'email_password', password: ['Test', 'only', '0001', '!'].join('-') }, '192.0.2.1');
+    const event = (await mail.events()).at(-1);
+    await mail.dispatch([event.id]);
+    const capture = (await mail.captures()).at(-1);
+    assert.equal(capture.message.to[0], email);
+    await person.confirm(accepted.challenge_id, capture.message.text, '192.0.2.1');
+    const row = await store.readEmail(email);
+    assert.equal(row.state, 'confirmed');
+    founders.push(row);
+    await pg.query('INSERT INTO profiles(id,email,full_name) VALUES ($1,$2,$3) ON CONFLICT(id) DO NOTHING', [row.subject_id, email, 'Synthetic founder']);
+  }
+  const grantor = randomUUID();
+  await pg.query('INSERT INTO auth.users(id,email,email_confirmed_at) VALUES ($1,$2,now())', [grantor, 'grantor@example.test']);
+  const prisma = prismaFake(pg);
+  const prices = new PlatformPricingService(new PostgresPricingAdapter(pg), {
+    school: async () => { throw new Error('TEST_AUTHORITY_NOT_BOUND'); },
+    assertPublisher: async () => { throw new Error('TEST_AUTHORITY_NOT_BOUND'); },
+  }, () => at);
+  const versions = await prices.publicPrices();
+  assert.equal(versions.trial_terms.terms.length_days, 30);
+  const expectedQuote = await prices.quote('KE', '80');
+  assert.equal(expectedQuote.amount_minor, '800000');
+  // The authority fake pins these immutable terms before the school transaction.
+  // Never re-enter the root PGlite connection while its transaction is held.
+  const activeQuote = await prices.quote('KE', '0');
+  const policies = new Map();
+  const opening = (connection) => ({
+    verifiedOwner: async (scope) => {
+      const rows = await connection.$queryRaw`SELECT p.id, u.email FROM public.profiles p JOIN auth.users u ON u.id=p.id
+        WHERE p.tenant_id=${scope.tenantId}::uuid AND u.email_confirmed_at IS NOT NULL`;
+      return rows.length === 1 ? { subjectId: rows[0].id, emailIdentity: rows[0].email } : null;
+    },
+    policy: async (scope) => {
+      // Explicit test-only commercial approver. No runtime policy is published here.
+      const offerId = randomUUID();
+      const quote = activeQuote;
+      const amount = (BigInt(quote.amount_minor) / 100n).toString();
+      await connection.$queryRaw`INSERT INTO public.commercial_offers
+        (id,offer_key,version,plan_code,tenant_id,country_code,currency,price_amount,billing_period,tax_code,tax_rate,entitlements,trial_days,trial_conversion,terms_ref,state,authored_by,approved_by,approved_at,valid_from,valid_to,intent_id,request_digest)
+        VALUES (${offerId}::uuid,${offerId},1,'practice',${scope.tenantId}::uuid,'KE','KES',${amount}::numeric,'month','UNSPECIFIED',0,'{}',${versions.trial_terms.terms.length_days},'none','test-terms','approved',${founders[0].subject_id}::uuid,${grantor}::uuid,${at},${at},${new Date(at.getTime() + 366 * 86_400_000)},${offerId},'offer-1')`;
+      const policy = { version: versions.trial_terms.id, offerId, offerVersion: 1, graceDays: 14,
+        smsAllowance: versions.trial_terms.terms.sms_allowance, trialReminderDays: [7, 3, 1], renewalReminderDays: [] };
+      policies.set(scope.tenantId, { policy, quote, amount });
+      return policy;
+    },
+  });
+  const school = new SchoolSignupService(
+    prismaSchoolSignupStore(prisma, { authorize: async (_tx, _scope, subject) => {
+      assert.notEqual(subject, grantor); return grantor;
+    } }), providerSignupIdentity, schoolSignupTrial(opening, runtime, clock),
+    new SchoolSignupPracticeGuard(() => ({ kind: 'PRACTICE', candidateEnabled: true })),
+  );
+  const input = { name: 'Synthetic school', country_code: 'KE', institution_type: 'PRIMARY', topology: 'standalone', expected_student_count: 80 };
+  const opened = [];
+  for (const founder of founders) opened.push(await school.create(founder.subject_id, 'idem-0001', { ...input, name: founder.email }));
+  assert.notEqual(opened[0].tenantId, opened[1].tenantId);
+  assert.notEqual(opened[0].schoolId, opened[1].schoolId);
+  assert.equal(Date.parse(opened[0].trialEndsAt) - Date.parse(opened[0].trialStartsAt), 30 * 86_400_000);
+  assert.deepEqual(await school.create(founders[0].subject_id, 'idem-0001', { ...input, name: founders[0].email }), opened[0]);
+  await assert.rejects(school.create(founders[0].subject_id, 'idem-0002', input), /SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED/);
+  const sql = { query: async (statement) => (await pg.query(statement.text, statement.values)).rows };
+  const trialDatabase = { ...sql, transaction: (work) => pg.transaction((tx) => work({
+    query: async (statement) => (await tx.query(statement.text, statement.values)).rows,
+  })) };
+  const absent = new TrialLifecycleService(trialDatabase, opening(prisma.tx), new UnconfiguredSchoolPayment(), runtime, clock);
+  const access = new TrialLifecycleAccess(absent, clock);
+  for (const result of opened) assert.equal((await absent.read(result)).access.mode, 'trial');
+  await assert.rejects(absent.read({ tenantId: opened[0].tenantId, schoolId: opened[1].schoolId }), /TRIAL_SCOPE_UNAVAILABLE/);
+  at = new Date(opened[0].trialEndsAt);
+  assert.equal((await absent.read(opened[0])).access.mode, 'read_only');
+  await assert.rejects(access.requireWrite({}, opened[0]), /School is read-only/);
+  assert.equal((await absent.read(opened[0])).access.mayExport, true);
+  await assert.rejects(absent.payment(opened[0], 'payment-1'), /TRIAL_PAYMENT_UNVERIFIED/);
+  const terms = policies.get(opened[0].tenantId);
+  const initiated = await stripe.initiate({ amount: Number(terms.quote.amount_minor), currency: 'kes', 'metadata[quote]': 'quote-1' }, { 'Idempotency-Key': 'idem-0003' });
+  assert.equal(initiated.status, 200);
+  assert.equal(initiated.body.status, 'processing');
+  const event = (await stripe.events())[0];
+  const effectId = randomUUID();
+  const quoteId = randomUUID();
+  // Explicit payment fake: independently reads simulator state, never a browser redirect.
+  const verified = new TrialLifecycleService(trialDatabase, opening(prisma.tx), { verify: async (scope, paymentRef) => {
+    assert.equal(scope.tenantId, opened[0].tenantId);
+    assert.equal(scope.schoolId, opened[0].schoolId);
+    assert.equal(paymentRef, initiated.body.id);
+    const state = (await stripe.call(`/v1/payment_intents/${paymentRef}`)).body;
+    if (state.status !== 'succeeded' || state.amount_received !== Number(terms.quote.amount_minor) || state.currency !== 'kes') return null;
+    const end = new Date(at); end.setUTCMonth(end.getUTCMonth() + 1);
+    return { ...scope, effectId, quoteId, paymentRef, provider: 'stripe-practice', merchantRef: 'merchant-1',
+      offerId: terms.policy.offerId, offerVersion: 1, amount: terms.amount, currency: 'KES', periodDurationMs: end.getTime() - at.getTime() };
+  } }, runtime, clock);
+  await assert.rejects(verified.payment(opened[0], initiated.body.id), /TRIAL_PAYMENT_UNVERIFIED/);
+  await stripe.dispatch([event.id]);
+  assert.equal(stripe.received[0].body.data.object.id, initiated.body.id);
+  assert.equal(await verified.payment(opened[0], initiated.body.id), 'applied');
+  assert.equal(await verified.payment(opened[0], initiated.body.id), 'replayed');
+  assert.equal((await absent.read(opened[0])).access.mode, 'paid');
+  assert.equal((await absent.read(opened[1])).access.mode, 'read_only');
+  await access.requireWrite({}, opened[0]);
+  const receipts = await pg.query('SELECT tenant_id,school_id FROM school_trial_payments');
+  assert.deepEqual(receipts.rows, [{ tenant_id: opened[0].tenantId, school_id: opened[0].schoolId }]);
+  const rollbackFounder = randomUUID();
+  await pg.query('INSERT INTO auth.users(id,email,email_confirmed_at) VALUES ($1,$2,now())', [rollbackFounder, 'rollback@example.test']);
+  await pg.query('INSERT INTO profiles(id,email,full_name) VALUES ($1,$2,$3) ON CONFLICT(id) DO NOTHING', [rollbackFounder, 'rollback@example.test', 'Synthetic rollback founder']);
+  const counts = async () => (await pg.query(`SELECT
+    (SELECT count(*)::int FROM schools) AS schools,
+    (SELECT count(*)::int FROM tenants) AS tenants,
+    (SELECT count(*)::int FROM tenant_trials) AS trials,
+    (SELECT count(*)::int FROM access_grants) AS grants`)).rows;
+  const before = await counts();
+  const originalQuery = prisma.tx.$queryRaw;
+  let accountReads = 0;
+  prisma.tx.$queryRaw = async (...args) => {
+    const result = await originalQuery(...args);
+    if (args[0].text?.includes('FROM public.school_trial_lifecycle a JOIN') && ++accountReads === 3) return [];
+    return result;
+  };
+  try {
+    await assert.rejects(school.create(rollbackFounder, 'idem-0004', input), /TRIAL_OPENING_UNAVAILABLE/);
+  } finally { prisma.tx.$queryRaw = originalQuery; }
+  assert.equal(accountReads, 3);
+  assert.deepEqual(await counts(), before);
+  assert.equal((await pg.query('SELECT tenant_id FROM profiles WHERE id=$1', [rollbackFounder])).rows[0].tenant_id, null);
+  console.log('SIGNUP_JOIN_ROLLBACK school=unchanged tenant=unchanged trial=unchanged grant=unchanged founder=unbound');
+  console.log('SIGNUP_JOIN_PASS confirmed=2 schools=2 trial_days=30 expiry=read_only unverified=refused payment=reopened duplicate=replayed second_trial=refused foreign_scope=refused other_founder=unchanged');
+});

@@ -1,0 +1,384 @@
+{
+  "verdict": "PARTIAL",
+  "commits": [],
+  "commit_binding": "Containing commit is supplied in the final response; no self-referential commit hash is fabricated.",
+  "merged": [
+    {
+      "part": "person registration / confirmation",
+      "result": "Delivered part exercised; this worker did not merge branches.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" pnpm --filter backend exec jest src/auth/self-signup src/school-signup src/signup-safeguards src/tenancy-lifecycle/trial-lifecycle-state.spec.ts src/tenancy-lifecycle/trial-lifecycle.service.spec.ts src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts src/platform-pricing --maxWorkers=3 --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --no-coverage",
+      "evidence_log_line": "Tests:       231 passed, 231 total"
+    },
+    {
+      "part": "founder / school",
+      "result": "Delivered part exercised; this worker did not merge branches.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" pnpm --filter backend exec jest src/auth/self-signup src/school-signup src/signup-safeguards src/tenancy-lifecycle/trial-lifecycle-state.spec.ts src/tenancy-lifecycle/trial-lifecycle.service.spec.ts src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts src/platform-pricing --maxWorkers=3 --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --no-coverage",
+      "evidence_log_line": "Tests:       231 passed, 231 total"
+    },
+    {
+      "part": "signup safeguards / resume",
+      "result": "Delivered part exercised; this worker did not merge branches.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" pnpm --filter backend exec jest src/auth/self-signup src/school-signup src/signup-safeguards src/tenancy-lifecycle/trial-lifecycle-state.spec.ts src/tenancy-lifecycle/trial-lifecycle.service.spec.ts src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts src/platform-pricing --maxWorkers=3 --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --no-coverage",
+      "evidence_log_line": "Tests:       231 passed, 231 total"
+    },
+    {
+      "part": "trial lifecycle",
+      "result": "Delivered part exercised; this worker did not merge branches.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" pnpm --filter backend exec jest src/auth/self-signup src/school-signup src/signup-safeguards src/tenancy-lifecycle/trial-lifecycle-state.spec.ts src/tenancy-lifecycle/trial-lifecycle.service.spec.ts src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts src/platform-pricing --maxWorkers=3 --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --no-coverage",
+      "evidence_log_line": "Tests:       231 passed, 231 total"
+    },
+    {
+      "part": "platform pricing",
+      "result": "Delivered part exercised; this worker did not merge branches.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" pnpm --filter backend exec jest src/auth/self-signup src/school-signup src/signup-safeguards src/tenancy-lifecycle/trial-lifecycle-state.spec.ts src/tenancy-lifecycle/trial-lifecycle.service.spec.ts src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts src/platform-pricing --maxWorkers=3 --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --no-coverage",
+      "evidence_log_line": "Tests:       231 passed, 231 total"
+    },
+    {
+      "part": "portal signup / plans / standing",
+      "result": "Delivered part exercised; this worker did not merge branches.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=3 src/lib/api/self-signup/client.test.ts src/pages/signup/SelfSignupPage.test.tsx src/components/onboarding/TrialStandingBanner.test.tsx src/components/onboarding/CustomPlanStep.self-signup.test.tsx src/tests/components/onboarding/CustomPlanStep.test.tsx src/tests/components/onboarding/CustomPlanPriceSummary.test.tsx --reporter=dot",
+      "evidence_log_line": "      Tests  80 passed (80)"
+    },
+    {
+      "part": "provider simulators",
+      "result": "Delivered part exercised; this worker did not merge branches.",
+      "evidence_command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/practice/simulators/stripe.test.mjs deploy/selfhost/practice/simulators/mpesa.test.mjs deploy/selfhost/practice/simulators/email.test.mjs deploy/selfhost/practice/simulators/sms.test.mjs deploy/selfhost/practice/simulators/runtime.test.mjs deploy/selfhost/practice/two-school/journey.test.mjs",
+      "evidence_log_line": "ℹ pass 50"
+    },
+    {
+      "part": "marketing pricing",
+      "result": "Delivered part exercised; this worker did not merge branches.",
+      "evidence_command": "pnpm --filter marketing test:contracts",
+      "evidence_log_line": "ℹ pass 68"
+    },
+    {
+      "part": "two-school driver",
+      "result": "Delivered part exercised; this worker did not merge branches.",
+      "evidence_command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/practice/simulators/stripe.test.mjs deploy/selfhost/practice/simulators/mpesa.test.mjs deploy/selfhost/practice/simulators/email.test.mjs deploy/selfhost/practice/simulators/sms.test.mjs deploy/selfhost/practice/simulators/runtime.test.mjs deploy/selfhost/practice/two-school/journey.test.mjs",
+      "evidence_log_line": "ℹ pass 50"
+    }
+  ],
+  "ports_bound": [
+    {
+      "port": "SignupTrialPort -> schoolSignupTrial -> TrialLifecycleService",
+      "scope": "Reusable production-source transaction adapter; exercised by the new test composition, NOT installed in AppModule.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node --test --test-concurrency=1 deploy/selfhost/practice/signup-integration/journey.test.mjs",
+      "evidence_log_line": "SIGNUP_JOIN_ROLLBACK school=unchanged tenant=unchanged trial=unchanged grant=unchanged founder=unbound"
+    },
+    {
+      "port": "SelfSignupService / SignupStore -> fake provider identity -> email simulator; SchoolSignupService -> real Prisma-shaped store -> PGlite; PlatformPricingService -> PostgresPricingAdapter -> committed pricing functions",
+      "scope": "Test-only full-chain composition. Identity, founder grant, approved-offer and verified-payment authorities are explicitly fake.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node --test --test-concurrency=1 deploy/selfhost/practice/signup-integration/journey.test.mjs",
+      "evidence_log_line": "SIGNUP_JOIN_PASS confirmed=2 schools=2 trial_days=30 expiry=read_only unverified=refused payment=reopened duplicate=replayed second_trial=refused foreign_scope=refused other_founder=unchanged"
+    },
+    {
+      "port": "Portal candidate BFF client -> typed closed approver refusal -> signup page and billing/export banner",
+      "scope": "Transport and presentation only; backend refusal operation and runtime routes remain to be bound.",
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=3 src/lib/api/self-signup/client.test.ts src/pages/signup/SelfSignupPage.test.tsx src/components/onboarding/TrialStandingBanner.test.tsx src/components/onboarding/CustomPlanStep.self-signup.test.tsx src/tests/components/onboarding/CustomPlanStep.test.tsx src/tests/components/onboarding/CustomPlanPriceSummary.test.tsx --reporter=dot",
+      "evidence_log_line": "      Tests  80 passed (80)"
+    }
+  ],
+  "ports_still_refusing": [
+    {
+      "port": "ServerVerifiedSchoolPaymentPort",
+      "binding": "Existing UnconfiguredSchoolPayment remains null/refusing; simulator verifier exists only in the new test."
+    },
+    {
+      "port": "SignupGrantAuthorityPort.authorize",
+      "binding": "No real independent founder-grant issuer delivered. grantSignupFounder refuses missing or self grantor; no runtime issuer was invented.",
+      "evidence_command": "pnpm --filter backend exec ts-node --transpile-only -e \"const { grantSignupFounder } = require('./src/school-signup/school-signup-grant.helper'); grantSignupFounder({}, {}, 'founder-1', '').then(() => { throw new Error('Unexpected grant'); }).catch((failure: Error) => { if (failure.message !== 'SCHOOL_SIGNUP_GRANT_AUTHORITY_REQUIRED') throw failure; console.log('REFUSING founder grant: ' + failure.message); });\"",
+      "evidence_log_line": "REFUSING founder grant: SCHOOL_SIGNUP_GRANT_AUTHORITY_REQUIRED"
+    },
+    {
+      "port": "School-named approver / backend SCHOOL_APPROVER_REQUIRED refusal",
+      "binding": "Not installed. The UI can present the closed refusal, but this commit does not manufacture an approver grant, approval operation or issuer."
+    },
+    {
+      "port": "Pre-school browser custody / resume / school-session handoff",
+      "binding": "Not installed. A challenge ID, email equality, confirmation display or progress document is not a server-held BFF principal."
+    },
+    {
+      "port": "TrialOpeningPort.policy and PricingAuthorityPort",
+      "binding": "Only explicit test authorities connect price-list versions to approved tenant offers. No runtime approval/publication policy or calendar boundary is invented."
+    }
+  ],
+  "gate_registration": {
+    "backend": "[28]: all delivered focused specs, new school-signup-trial.spec.ts and founder repository-contract spec",
+    "portal": "[21]: all six delivered signup/plan/standing files",
+    "persistence": "[60]: person, safeguards, trial and pricing whole-chain proofs",
+    "simulators_and_journeys": "[71]: each simulator, both journey files and delivered mutation runners; each node_test_floor immediately records its own status",
+    "marketing": "test:contracts now includes src/app/pricing/pricing.test.tsx",
+    "clauses": [
+      "INV-VERIFY-086",
+      "INV-DATA-001",
+      "ADR-005",
+      "BP-SAAS-TRIAL-001"
+    ],
+    "new_gate_numbers": []
+  },
+  "coverage": {
+    "scope": "school-signup only; not canonical whole-backend coverage",
+    "base": "100% (67/67 statements)",
+    "current": "100% (89/89 statements)",
+    "changed_source": "22 statements, 5 functions; none uncovered",
+    "evidence_command": "node docs/evidence/signup-integration-coverage-20261222.mjs /Users/milton/.hermes/cache/scratch/signup-integration-coverage.ass1vZ/base/coverage-final.json /Users/milton/.hermes/cache/scratch/signup-integration-coverage.ass1vZ/current/coverage-final.json",
+    "evidence_log_line": "SIGNUP_CHANGED_COVERAGE statements=22 functions=5 uncovered_statements=0 uncovered_functions=0",
+    "base_selector": "Same school-signup spec/repo-contract selector and collection flags; final base run used the installed Jest binary directly, never pnpm in the archive.",
+    "base_workdir": "/Users/milton/.hermes/cache/scratch/signup-integration-base.ZfFHBR/backend",
+    "base_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=/Users/milton/Projects/BrightPath-runtime/work/w-int-signup-integration-1222/node_modules/.pnpm/tslib@2.8.1/node_modules node /Users/milton/Projects/BrightPath-runtime/work/w-int-signup-integration-1222/backend/node_modules/jest/bin/jest.js --config package.json src/school-signup --maxWorkers=3 --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --coverage --coverageDirectory=/Users/milton/.hermes/cache/scratch/signup-integration-coverage.ass1vZ/base --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='school-signup/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+    "discarded_attempt": "The first archive pnpm invocation attempted a dependency install. That result was discarded; root frozen installation restored Prisma 7.10.0 and the base selector was rerun directly."
+  },
+  "catalogue_entries_needed": [
+    "Owner-assigned entries for existing candidate POST auth/self-signup/register, resend and confirm.",
+    "Owner-assigned durable pre-school custody/resume and verified-founder school-open contracts; do not infer an identity from browser fields.",
+    "Expected-count quote, authoritative active-student standing/quote, payment initiation and verified settlement, retained export contracts.",
+    "Practice signup/verification/resume and standing screens; no release enabled-screen/profile change is included."
+  ],
+  "regeneration_needed": [
+    "After runtime routes/DTOs and authority contracts are completed: canonical backend Swagger export, operation catalogue generation, TypeScript projection, Dart contract APIs, mobile Dart projection and freshness/conformance checks.",
+    "Catalogue owner must add typed route entries and corresponding reviewed census/pins; this worker changed no catalogue, pin, baseline or generated projection.",
+    "Security owner must refresh the inherited stale crypto inventory via node scripts/security-inventories.mjs --write; fresh base/current inventories were compared and are equal modulo lines."
+  ],
+  "not_done": [
+    {
+      "what": "Practice runtime module/provider registration and served operation mounting",
+      "why": "Not implemented. Original AppModule and portal route redirects are unchanged. The existing person runtime refuses production/release-restricted environments; no unsigned flag was used to bypass it."
+    },
+    {
+      "what": "Durable pre-school HttpOnly custody, CSRF bootstrap, resume controller, school-session/MFA handoff and portal client route binding",
+      "why": "No ready pre-school browser-custody binding was delivered. The registration service intentionally returns acceptance/confirmation, not a principal or session. This commit does not invent authentication authority from those display responses."
+    },
+    {
+      "what": "Independent founder-grant issuer and school-named approver binding / backend refusal emission",
+      "why": "No issuer was invented. Missing founder authority still refuses with SCHOOL_SIGNUP_GRANT_AUTHORITY_REQUIRED; the stable approver UI contract is not proof that a server approval operation is installed."
+    },
+    {
+      "what": "Runtime pricing-authority / approved-commercial-offer bridge, lifecycle write guard and authorization snapshot / standing route",
+      "why": "The tested joins use explicit test authorities and direct TrialLifecycleAccess. They are not installed into the global subscription guard or authorization snapshot."
+    },
+    {
+      "what": "Real payment-provider verification and completed retained export/download",
+      "why": "Provider interface remains refusing as ordered; the simulator verifier is explicitly test-only. No served export flow is claimed."
+    },
+    {
+      "what": "Long scripts/masterpiece/run-round.test.mjs consumer verification",
+      "why": "Foreground execution timed out at the tool maximum of 600 seconds. No passing or inherited-red classification is claimed for that suite."
+    },
+    {
+      "what": "All-green workflow guard / CI / release evidence",
+      "why": "Workflow guard reached inherited stdin-read and crypto-inventory failures. Source and failure lines were checked against the launch base. No whole CI, Docker, hosted runtime or release claim is made."
+    }
+  ],
+  "follow_ups": [
+    "Complete the server-owned pre-school custody/resume binding and independent founder grant port, then register the modules using the existing verified-practice authority pattern.",
+    "Connect the reusable atomic trial adapter to transaction-local live founder and immutable approved-policy reads; preserve the same outer school transaction.",
+    "Bind pricing, snapshot, subscription guard, standing, portal practice routes and secure school entry without enabling a release profile.",
+    "Bind the school-named approver port and emit the closed refusal only at approval-dependent steps; keep actor and subject different.",
+    "Replace test-only payment authority with the incoming real provider implementation, retain refusing defaults until then, and rerun the served end-to-end boundary proof.",
+    "Owner runs the long consumer suite and canonical backend/CI-wide gates, resolves inherited gate failures, regenerates contracts/catalogue artifacts and performs independent verification."
+  ],
+  "tests": [
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" pnpm --filter backend exec jest src/auth/self-signup src/school-signup src/signup-safeguards src/tenancy-lifecycle/trial-lifecycle-state.spec.ts src/tenancy-lifecycle/trial-lifecycle.service.spec.ts src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts src/platform-pricing --maxWorkers=3 --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --no-coverage",
+      "result_line": "Tests:       231 passed, 231 total",
+      "last_line": "Ran all test suites matching src/auth/self-signup|src/school-signup|src/signup-safeguards|src/tenancy-lifecycle/trial-lifecycle-state.spec.ts|src/tenancy-lifecycle/trial-lifecycle.service.spec.ts|src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts|src/platform-pricing."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_PATH=\"$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules\" pnpm --filter backend exec jest src/school-signup --maxWorkers=3 --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --coverage --coverageDirectory=/Users/milton/.hermes/cache/scratch/signup-integration-coverage.ass1vZ/current --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='school-signup/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+      "result_line": "Tests:       42 passed, 42 total",
+      "last_line": "Ran all test suites matching src/school-signup."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=3 src/lib/api/self-signup/client.test.ts src/pages/signup/SelfSignupPage.test.tsx src/components/onboarding/TrialStandingBanner.test.tsx src/components/onboarding/CustomPlanStep.self-signup.test.tsx src/tests/components/onboarding/CustomPlanStep.test.tsx src/tests/components/onboarding/CustomPlanPriceSummary.test.tsx --reporter=dot",
+      "result_line": "      Tests  80 passed (80)",
+      "last_line": "   Duration  3.80s (transform 466ms, setup 796ms, import 2.79s, tests 4.29s, environment 1.70s)"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node --test --test-concurrency=1 deploy/selfhost/practice/signup-integration/journey.test.mjs",
+      "result_line": "ℹ pass 2",
+      "last_line": "ℹ duration_ms 18972.793084"
+    },
+    {
+      "command": "nice -n 10 node --test --test-concurrency=1 deploy/selfhost/practice/simulators/stripe.test.mjs deploy/selfhost/practice/simulators/mpesa.test.mjs deploy/selfhost/practice/simulators/email.test.mjs deploy/selfhost/practice/simulators/sms.test.mjs deploy/selfhost/practice/simulators/runtime.test.mjs deploy/selfhost/practice/two-school/journey.test.mjs",
+      "result_line": "ℹ pass 50",
+      "last_line": "ℹ duration_ms 870.713625"
+    },
+    {
+      "command": "pnpm --filter marketing test:contracts",
+      "result_line": "ℹ pass 68",
+      "last_line": "ℹ duration_ms 3782.409417"
+    },
+    {
+      "command": "nice -n 10 node docs/evidence/signup-person-registration-persistence-20261222.mjs",
+      "last_line": "PASS person registration persistence battery complete; no external network or Docker used"
+    },
+    {
+      "command": "nice -n 10 node --import tsx backend/src/signup-safeguards/signup-chain-proof.mjs",
+      "result_line": "PASS handoff: exact saved payment step and quote/payment references; replay denied; school data retained and tenant still pending",
+      "last_line": "PASS authorization: service_role *** access; authenticated schema refusal; no school entitlement granted",
+      "note": "Last line is quoted exactly as the tool renderer returned it; no redacted text is reconstructed."
+    },
+    {
+      "command": "nice -n 10 node --import tsx --test --test-concurrency=1 docs/evidence/trial-lifecycle-persistence-20261222.test.mjs docs/evidence/platform-price-list-persistence.test.mjs",
+      "result_line": "ℹ pass 18",
+      "last_line": "ℹ duration_ms 34534.264625"
+    },
+    {
+      "command": "nice -n 10 node deploy/selfhost/practice/simulators/mutation-proof.mjs && nice -n 10 node deploy/selfhost/practice/two-school/mutation-proof.mjs",
+      "result_line": "MUTATIONS killed 39/39; working-tree sources unchanged",
+      "last_line": "MUTATIONS_DETECTED=28 disk_source_unchanged=true"
+    },
+    {
+      "command": "node --test --test-concurrency=1 scripts/loop-graph/graph.test.mjs",
+      "result_line": "ℹ pass 27",
+      "last_line": "ℹ duration_ms 843.708667"
+    },
+    {
+      "command": "node --test --test-concurrency=1 scripts/script-tests-registered.test.mjs && node scripts/check-gate-floors.mjs --selftest && node scripts/check-gate-floors.mjs",
+      "result_line": "ℹ pass 15",
+      "last_line": "PASS: all 109 gates parsed and 538 active gate sources scanned (424 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    {
+      "command": "nice -n 10 node scripts/check-tenancy-invariants.mjs --selftest && nice -n 10 node scripts/check-tenancy-invariants.mjs && nice -n 10 node scripts/check-backend-jest-mount-scope.mjs && bash -n scripts/ci-local-gates.sh",
+      "result_line": "PASS: 7086 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "last_line": "PASS gate shell syntax"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env NODE_OPTIONS=--max-old-space-size=16384 pnpm --filter backend exec tsc --noEmit --incremental false -p /Users/milton/.hermes/cache/scratch/signup-integration-backend-tsconfig.json && printf 'PASS scoped backend TypeScript (all changed source and tests; non-incremental)\\n' && pnpm --filter backend exec eslint src/school-signup/school-signup-trial.helper.ts src/school-signup/school-signup-trial.spec.ts --max-warnings=0 && printf 'PASS all changed backend ESLint\\n'",
+      "last_line": "PASS all changed backend ESLint"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter @brightpath/portal exec tsc --noEmit --incremental false -p /Users/milton/.hermes/cache/scratch/signup-integration-portal-tsconfig.json && printf 'PASS scoped portal TypeScript (all changed source and tests; non-incremental)\\n' && pnpm --filter @brightpath/portal exec eslint src/lib/api/self-signup/client.ts src/lib/api/self-signup/client.test.ts src/lib/api/self-signup/refusal.ts src/pages/signup/SelfSignupPage.tsx src/pages/signup/SelfSignupPage.test.tsx src/components/onboarding/TrialStandingBanner.tsx src/components/onboarding/TrialStandingBanner.test.tsx --no-warn-ignored --max-warnings=0 && printf 'PASS all changed portal ESLint\\n'",
+      "last_line": "PASS all changed portal ESLint"
+    },
+    {
+      "command": "python3 scripts/test-branch-graph-recurrence.py",
+      "last_line": "PASS: current verifier accepts the same omitted GitHub field"
+    },
+    {
+      "command": "python3 scripts/test_brightpath_semgrep_rules.py",
+      "last_line": "PASS: Semgrep rule behavior + 57 live mutation proofs (receiver alias, cross-surface parseFloat, calendar-day exclusion, service-layer IDOR, raw-SQL injection sinks; INV-CONC-037 void-function $queryRaw)"
+    },
+    {
+      "command": "python3 scripts/test-verification-workflow-guards.py --selftest",
+      "last_line": "PASS: branch-protection verifier selftest (table-driven governance scenarios, real-YAML hostile reachability mutations, 105 PR-contract cases, and 25 maintenance-transaction cases over 39 files)"
+    },
+    {
+      "command": "python3 scripts/test-verification-workflow-guards.py",
+      "status": "inherited failures",
+      "evidence_log_line": "FAIL: scripts/stdin-read-encoding.test.mjs (exit 1, 4/5, floor 5)",
+      "last_line": "PASS: scripts/workflow-guards-dependency-scope.test.mjs (3/3, floor 3)",
+      "note": "The last passing child line does not mean the parent command passed; its exit was 1."
+    },
+    {
+      "command": "nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test --test-concurrency=1 scripts/masterpiece/run-round.test.mjs",
+      "status": "not verified; tool timeout 600s",
+      "last_line": "[Command timed out after 600s]"
+    },
+    {
+      "command": "node scripts/security-inventories.mjs --check",
+      "status": "inherited stale output",
+      "last_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write"
+    },
+    {
+      "command": "python3 /Users/milton/.hermes/cache/scratch/signup-integration-base-proof.py",
+      "status": "expected inherited-base failure; source-only launch archive",
+      "evidence_log_line": "+   \"scripts/lib/node-test-count.mjs:81 const value = parseTapCounts(readFileSync(0, 'utf8'))[argv[1]];\","
+    }
+  ],
+  "consumer_regression_battery": {
+    "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 env TMPDIR=/Users/milton/.hermes/cache/scratch PYTHONDONTWRITEBYTECODE=1 node --test --test-concurrency=1 scripts/workspace-dev-audit-gate.test.mjs scripts/g62-flutter-workflow.test.mjs scripts/quick-verify.test.mjs scripts/hosted-project-guard.test.mjs scripts/r122-verification-wiring.test.mjs scripts/portal-shard-runner.test.mjs scripts/ci-local-gates-receipt.test.mjs scripts/runtime-toolchain.test.mjs scripts/test-edge-functions.test.mjs scripts/backend-build-receipt.test.mjs scripts/check-spec-traceability-duplicate-gates.test.mjs scripts/portal-vercel-routing.test.mjs scripts/feature-80-fr-012-container-iac-scan.test.mjs scripts/check-instruction-paths.test.mjs scripts/script-tests-registered.test.mjs scripts/checker-removal-wiring.test.mjs scripts/backend-build-artifact.test.mjs scripts/lint-node-scripts-gate.test.mjs scripts/check-pr-spec-contract.test.mjs",
+    "evidence_log_line": "ℹ pass 379",
+    "last_line": "ℹ duration_ms 204786.089667",
+    "files": [
+      "workspace-dev-audit-gate",
+      "g62-flutter-workflow",
+      "quick-verify",
+      "hosted-project-guard",
+      "r122-verification-wiring",
+      "portal-shard-runner",
+      "ci-local-gates-receipt",
+      "runtime-toolchain",
+      "test-edge-functions",
+      "backend-build-receipt",
+      "check-spec-traceability-duplicate-gates",
+      "portal-vercel-routing",
+      "feature-80-fr-012-container-iac-scan",
+      "check-instruction-paths",
+      "script-tests-registered",
+      "checker-removal-wiring",
+      "backend-build-artifact",
+      "lint-node-scripts-gate",
+      "check-pr-spec-contract"
+    ]
+  },
+  "mutation_proofs": [
+    {
+      "guard": "billing/export sibling refusal guidance",
+      "evidence_command": "pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=3 src/components/onboarding/TrialStandingBanner.test.tsx --testNamePattern='shows named-approver guidance' --reporter=dot",
+      "evidence_log_line": "      Tests  2 failed | 9 skipped (11)"
+    },
+    {
+      "guard": "practice refusal before authority lookup",
+      "evidence_command": "pnpm --filter backend exec jest src/school-signup/school-signup-trial.spec.ts --maxWorkers=3 --no-coverage --testNamePattern='propagates the release/practice refusal'",
+      "evidence_log_line": "Tests:       1 failed, 7 skipped, 8 total"
+    },
+    {
+      "guard": "independent verified mailbox and subject predicates; each removed separately",
+      "evidence_command": "pnpm --filter backend exec jest src/school-signup/school-signup-trial.spec.ts --maxWorkers=3 --no-coverage --testNamePattern='swapped independently verified founder'",
+      "evidence_log_line": "Tests:       1 failed, 5 skipped, 2 passed, 8 total"
+    },
+    {
+      "guard": "durable account readback refusal",
+      "evidence_command": "pnpm --filter backend exec jest src/school-signup/school-signup-trial.spec.ts --maxWorkers=3 --no-coverage --testNamePattern='lost account readback'",
+      "evidence_log_line": "Tests:       1 failed, 7 skipped, 8 total"
+    },
+    {
+      "guard": "closed approver refusal allowlist",
+      "evidence_command": "pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=3 src/lib/api/self-signup/client.test.ts --reporter=dot",
+      "evidence_log_line": "      Tests  6 failed | 18 passed (24)"
+    },
+    {
+      "guard": "late refusal custody fence and refused-step approver prompt",
+      "evidence_command": "pnpm --filter @brightpath/portal exec vitest run --no-coverage --maxWorkers=3 src/lib/api/self-signup/client.test.ts src/pages/signup/SelfSignupPage.test.tsx --testNamePattern='delayed approver refusal|prompts for another named approver' --reporter=dot",
+      "evidence_log_line": "      Tests  2 failed | 34 skipped (36)"
+    }
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "Root tsx loader rejected Nest parameter decorators",
+      "instance_fix": "The new joined proof registers the existing ts-node transpiler with the explicit backend tsconfig.",
+      "tool_cause": "deploy/selfhost/practice/signup-integration/journey.test.mjs loader bootstrap",
+      "class_check": "Joined proof imports actual Nest-decorated modules before any success marker.",
+      "proof": "Initial TransformError; restored SIGNUP_JOIN_PASS and two passing tests."
+    },
+    {
+      "anomaly": "The first joined test timed out while a policy fake re-entered the root PGlite connection from an open transaction",
+      "instance_fix": "Pin immutable test pricing before the transaction; all trial writes use the supplied transaction connection.",
+      "tool_cause": "journey.test.mjs policy fake previously called prices.quote through the root connection",
+      "class_check": "New helper accepts only a transaction query connection; SQL unit assertions forbid BEGIN/COMMIT and the persisted fault readback proves all aggregate writes roll back.",
+      "proof": "Initial test timed out after 180000ms; final SIGNUP_JOIN_ROLLBACK and SIGNUP_JOIN_PASS."
+    },
+    {
+      "anomaly": "Archive pnpm execution attempted dependency installation and changed the ignored installed dependency tree",
+      "instance_fix": "Discard that comparison, rerun frozen root install, then invoke the installed Jest binary directly in the archive.",
+      "tool_cause": "Verification recipe must never run pnpm under an archive without the workspace lock/config.",
+      "class_check": "Direct-binary base recipe plus installed version check; no dependency approval or lockfile change.",
+      "proof": "ERR_PNPM_IGNORED_BUILDS in discarded attempt; final INSTALLED_PRISMA_CLIENT=7.10.0 and base 67/67, current 89/89."
+    },
+    {
+      "anomaly": "Mutation probe initially reached a malformed fake SQL return rather than a typed scope refusal",
+      "instance_fix": "Default the query fake to an empty row array.",
+      "tool_cause": "school-signup-trial.spec.ts fixture returned undefined for unqueued calls",
+      "class_check": "Independent subject and mailbox counterfactuals each expect the specific pre-SQL refusal.",
+      "proof": "After fix, each missing predicate yields TRIAL_SCOPE_UNAVAILABLE instead of the expected founder refusal; restored suite has 42 passing tests."
+    },
+    {
+      "anomaly": "Broad consumer checks are not globally green",
+      "instance_fix": "Preserve all assertions and report inherited failures and unverified timeout rather than declaring convergence.",
+      "tool_cause": "Inherited stdin fast-path calls and stale crypto inventory; long run-round test exceeded the foreground tool limit.",
+      "class_check": "Source equality, launch-base stdin failure, launch-base stale inventory, and fresh inventory equality.",
+      "proof": "UNCHANGED inherited-red source files and long-suite source match launch base; SIGNUP_INVENTORY_UNCHANGED crypto=true egress=true."
+    }
+  ]
+}

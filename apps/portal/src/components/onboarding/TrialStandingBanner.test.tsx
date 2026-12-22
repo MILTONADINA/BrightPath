@@ -5,9 +5,20 @@ import { runAxe } from '@/tests/setup/axe-helper';
 import type { SchoolStanding } from '@/lib/api/self-signup/contract';
 import { deferred, fakeSignupPort, standingFixture } from '@/lib/api/self-signup/fixtures.test-helper';
 import { TrialStandingBanner } from './TrialStandingBanner';
+import { SignupApproverRequiredError } from '@/lib/api/self-signup/refusal';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 describe('trial and retained read-only standing', () => {
+  it.each(['pay', 'requestExport'] as const)('shows named-approver guidance for a refused %s, without upgrading access', async (operation) => {
+    const user = userEvent.setup();
+    const client = fakeSignupPort();
+    client[operation] = vi.fn(async () => { throw new SignupApproverRequiredError(); });
+    render(<TrialStandingBanner client={client} />);
+    await user.click(await screen.findByRole('button', { name: operation === 'pay' ? 'Pay early' : 'Export data' }));
+    expect(await screen.findByText(/Invite another person and name them as an approver/)).toHaveTextContent('You cannot approve your own work');
+    expect(screen.queryByText('Paid access confirmed by the server.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Export requested/)).not.toBeInTheDocument();
+  });
   it.each([7, 3, 1] as const)('shows server %s-day reminder, country/active quote, tax unknown and early paid start', async (days) => {
     const client = fakeSignupPort();
     client.standing = vi.fn(async () => standingFixture({ daysLeft: days, reminderDays: days, paidPeriodStartsAt: '2026-12-29T12:00:00Z' }));

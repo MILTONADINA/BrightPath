@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { webSessionRequest } from '@/lib/api/auth/web-session-helpers';
+import { unwrap, webSessionResponse } from '@/lib/api/auth/web-session-helpers';
+import { signupRefusal } from './refusal';
 import {
   paymentSchema, progressSchema, quoteSchema, schoolInputSchema, standingSchema,
   type SelfSignupPort,
@@ -28,12 +29,15 @@ export function createSelfSignupClient(bindings: SignupBffBindings): SelfSignupP
     const csrf = bindings.csrf();
     const method = operation === 'resume' || operation === 'standing' ? 'GET' : 'POST';
     if (method === 'POST' && !csrf) throw new Error('Signup custody is unavailable');
-    const result = await webSessionRequest<unknown>({
+    const result = await webSessionResponse({
       path: bindings.paths[operation], method, body, csrf,
       idempotencyKey: intent, fetchImpl: bindings.fetchImpl,
     });
     if (bindings.custodyRevision() !== revision) throw new Error('Signup custody changed');
-    return schema.parse(result);
+    if (result.status < 200 || result.status >= 300) {
+      throw signupRefusal(result.status, result.body, result.headers);
+    }
+    return schema.parse(unwrap<unknown>(result.body));
   }
   return {
     resume: () => request('resume', progressSchema),

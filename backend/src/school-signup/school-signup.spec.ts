@@ -90,11 +90,37 @@ describe('verified founder transaction', () => {
     expect(result).toEqual(fake.facts[0].result);
     expect(fake.committed).toHaveLength(4);
   });
+  it('refuses the same school submitted again by the same founder or owner email with its own code', async () => {
+    const { fake, service } = setup();
+    await service.create('founder-a', 'idem-0001', schoolInput);
+    fake.policy = {
+      ...fake.policy,
+      maxSchoolsPerPerson: 5,
+      maxSchoolsPerEmail: 5,
+    };
+    await expect(
+      service.create('founder-a', 'idem-0002', {
+        ...schoolInput,
+        name: '  FOUNDERS   School ',
+      }),
+    ).rejects.toThrow('SCHOOL_SIGNUP_DUPLICATE_SCHOOL');
+    fake.emails.set('founder-b', 'a@example.test');
+    await expect(
+      service.create('founder-b', 'idem-0001', schoolInput),
+    ).rejects.toThrow('SCHOOL_SIGNUP_DUPLICATE_SCHOOL');
+    expect(fake.facts).toHaveLength(1);
+    expect(fake.committed.filter((w) => w.startsWith('school:'))).toHaveLength(
+      1,
+    );
+  });
   it('requires recorded decision for a second school and flags same normalized name/country', async () => {
     const { fake, service } = setup();
     await service.create('founder-a', 'idem-0001', schoolInput);
     await expect(
-      service.create('founder-a', 'idem-0002', schoolInput),
+      service.create('founder-a', 'idem-0002', {
+        ...schoolInput,
+        name: 'Another School',
+      }),
     ).rejects.toThrow('SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED');
     fake.decisions.add('founder-a:idem-0002');
     const result = await service.create('founder-a', 'idem-0002', {
@@ -110,7 +136,10 @@ describe('verified founder transaction', () => {
     fake.emails.set('founder-b', 'a@example.test');
     await service.create('founder-a', 'idem-0001', schoolInput);
     await expect(
-      service.create('founder-b', 'idem-0001', schoolInput),
+      service.create('founder-b', 'idem-0001', {
+        ...schoolInput,
+        name: 'Another School',
+      }),
     ).rejects.toThrow('SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED');
   });
   it('two founders interleave with private transaction writes and exact trial handoff', async () => {
@@ -188,8 +217,14 @@ describe('verified founder transaction', () => {
     expect(fake.facts).toHaveLength(1);
     await expect(
       Promise.all([
-        service.create('founder-a', 'idem-0002', schoolInput),
-        service.create('founder-a', 'idem-0003', schoolInput),
+        service.create('founder-a', 'idem-0002', {
+          ...schoolInput,
+          name: 'Second School',
+        }),
+        service.create('founder-a', 'idem-0003', {
+          ...schoolInput,
+          name: 'Third School',
+        }),
       ]),
     ).rejects.toThrow('SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED');
     expect(fake.facts).toHaveLength(1);

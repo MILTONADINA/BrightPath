@@ -108,6 +108,15 @@ export class SignupFake implements SchoolSignupStore<Connection> {
             (f) => f.normalizedName === name && f.country === country,
           ),
         ),
+      ownDuplicate: (subject, email, name, country) =>
+        Promise.resolve(
+          this.facts.some(
+            (f) =>
+              (f.subject === subject || f.email === email) &&
+              f.normalizedName === name &&
+              f.country === country,
+          ),
+        ),
       create: (_input): Promise<SignupScope> => {
         this.step('create');
         const suffix = ++this.sequence;

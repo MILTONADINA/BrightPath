@@ -47,13 +47,15 @@ describe('delivered approver and verified-payment port bridges', () => {
     });
     decision.mockResolvedValue('NAMED_APPROVER');
     await expect(boundary.require(input)).resolves.toBeUndefined();
-    decision.mockClear();
-    await expect(
-      boundary.require({ ...input, actorId: input.subjectId }),
-    ).rejects.toMatchObject({
+    const own = { ...input, actorId: input.subjectId };
+    await expect(boundary.require(own)).rejects.toMatchObject({
       response: { code: 'SCHOOL_SELF_APPROVAL_REFUSED' },
     });
-    expect(decision).not.toHaveBeenCalled();
+    // A one-person school: nobody is named, so the founder gets the prompt.
+    decision.mockResolvedValue('APPROVER_NOT_NAMED_YET');
+    await expect(boundary.require(own)).rejects.toMatchObject({
+      response: { code: 'SCHOOL_APPROVER_REQUIRED' },
+    });
   });
   it('requires fresh conclusive evidence and accepted quote/offer/window before reopening', async () => {
     const get = jest.fn().mockResolvedValue(paid());

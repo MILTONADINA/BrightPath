@@ -46,6 +46,13 @@ export interface SignupTransaction<Tx> {
     idempotencyKey: string,
   ): Promise<string | null>;
   duplicate(normalizedName: string, country: string): Promise<boolean>;
+  /** This founder or owner email already opened the same named school. */
+  ownDuplicate(
+    subject: string,
+    email: string,
+    normalizedName: string,
+    country: string,
+  ): Promise<boolean>;
   create(input: SchoolSignupInput): Promise<SignupScope>;
   bindFounder(scope: SignupScope, subject: string): Promise<void>;
   grantFounder(scope: SignupScope, subject: string): Promise<string>;

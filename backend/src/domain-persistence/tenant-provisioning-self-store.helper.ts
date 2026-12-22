@@ -100,6 +100,14 @@ export function signupTransaction(
         ) AS duplicate`;
       return rows[0].duplicate;
     },
+    async ownDuplicate(subject, email, name, country) {
+      // CONTROL_PLANE founder-scoped read: both identities are server-derived.
+      const rows = await tx.$queryRaw<Array<{ duplicate: boolean }>>`
+        SELECT EXISTS (SELECT 1 FROM public.school_signup_commits
+          WHERE (founder_subject = ${subject}::uuid OR verified_email = ${email})
+            AND normalized_name = ${name} AND country_code = ${country}) AS duplicate`;
+      return rows[0].duplicate;
+    },
     async create(input) {
       const preset = await requireCountryPreset(tx, input.country_code);
       const [{ id: signupId }] = await tx.$queryRaw<

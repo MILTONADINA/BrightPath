@@ -14,8 +14,6 @@ export class SignupApprovalBoundary {
     actorId: string;
     subjectId: string;
   }): Promise<void> {
-    if (input.actorId === input.subjectId)
-      throw new ForbiddenException({ code: 'SCHOOL_SELF_APPROVAL_REFUSED' });
     const decision = await this.approvers.decision(
       input.organizationId,
       input.family,
@@ -27,6 +25,8 @@ export class SignupApprovalBoundary {
         message: 'Invite and name another person as approver for this step.',
       });
     }
+    if (input.actorId === input.subjectId)
+      throw new ForbiddenException({ code: 'SCHOOL_SELF_APPROVAL_REFUSED' });
     if (decision !== 'NAMED_APPROVER')
       throw new ForbiddenException({ code: 'SCHOOL_APPROVER_NOT_GRANTED' });
   }

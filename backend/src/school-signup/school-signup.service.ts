@@ -62,6 +62,18 @@ export class SchoolSignupService<Tx> {
         email,
         idempotencyKey,
       );
+      // A recorded operator decision is the only way past a repeat submission.
+      if (
+        !decisionId &&
+        (await tx.ownDuplicate(
+          sessionSubject,
+          email,
+          normalizedName,
+          input.country_code,
+        ))
+      ) {
+        throw new ConflictException('SCHOOL_SIGNUP_DUPLICATE_SCHOOL');
+      }
       if (
         (counts.person >= policy.maxSchoolsPerPerson ||
           counts.email >= policy.maxSchoolsPerEmail) &&

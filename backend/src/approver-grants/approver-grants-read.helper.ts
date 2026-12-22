@@ -39,7 +39,8 @@ export function schoolGrant(row: DatabaseGrant): SchoolGrant {
   };
 }
 
-/** Explicit tenant AND leaf predicates, including the revocation anti-join.
+/** Explicit tenant AND leaf predicates, including the revocation anti-join:
+ * a committed revocation counts whatever its revoked_at (FR-026).
  * At most 200 candidates; a capped lookup refuses rather than guessing empty.
  * Scheduled nominations count only for duplicate prevention, never permission.
  */
@@ -82,7 +83,6 @@ export async function nominations(
       tenant_id: input.tenantId,
       organization_id: input.organizationId,
       grant_id: { in: rows.map((row) => row.id) },
-      revoked_at: { lte: input.at },
     },
     select: { grant_id: true },
     take: 201,
@@ -106,6 +106,39 @@ export async function schoolMember(
         tenant_id: tenantId,
         organization_id: organizationId,
         user_id: personId,
+      },
+      select: { id: true },
+    })) !== null
+  );
+}
+
+/** Whether any of these nominees could still approve: an active person who is a
+ * member of exactly this school (FR-027). The list is capped by nominations().
+ */
+export async function anyUsableNominee(
+  client: ApproverClient,
+  tenantId: string,
+  organizationId: string,
+  personIds: string[],
+) {
+  if (personIds.length === 0) return false;
+  const active = await client.profiles.findMany({
+    where: {
+      id: { in: personIds },
+      tenant_id: tenantId,
+      archived_at: null,
+      OR: [{ status: null }, { status: 'active' }],
+    },
+    select: { id: true },
+    take: 200,
+  });
+  if (active.length === 0) return false;
+  return (
+    (await client.user_roles.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        user_id: { in: active.map((person) => person.id) },
       },
       select: { id: true },
     })) !== null

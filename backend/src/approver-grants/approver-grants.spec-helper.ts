@@ -6,6 +6,7 @@ import type { NominationInput } from './approver-grants.service';
 import { approverOperation } from './approver-families';
 
 type Row = Record<string, unknown>;
+type Sql = { text: string; values: unknown[] };
 export const TENANT = '10000000-0000-4000-8000-000000000001';
 export const FOREIGN = '10000000-0000-4000-8000-000000000002';
 export const SCHOOL = '20000000-0000-4000-8000-000000000001';
@@ -101,7 +102,14 @@ function table(rows: Row[] = []) {
 }
 
 export function world() {
+  /** What the database clock and isolation level answer; tests move them. */
+  const clock = { now: NOW, isolation: 'read committed' };
   const db = {
+    $queryRaw: jest.fn((_query?: Sql) =>
+      Promise.resolve([
+        { epoch_ms: clock.now.getTime(), isolation: clock.isolation },
+      ]),
+    ),
     access_grants: table(),
     access_grant_revocations: table(),
     access_grant_events: table(),
@@ -131,7 +139,7 @@ export function world() {
         is_active: true,
       })),
     ),
-    $executeRaw: jest.fn(() => Promise.resolve(1)),
+    $executeRaw: jest.fn((_query?: Sql) => Promise.resolve(1)),
     $transaction: jest.fn(
       (fn: (tx: Prisma.TransactionClient) => Promise<unknown>) => run(fn),
     ),
@@ -204,5 +212,5 @@ export function world() {
       effective_to: END,
       ...overrides,
     });
-  return { db, prisma: asPrisma(db), tx: asTx(db), seed, nominated };
+  return { db, clock, prisma: asPrisma(db), tx: asTx(db), seed, nominated };
 }

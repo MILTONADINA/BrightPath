@@ -28,7 +28,7 @@ const service = (w: ReturnType<typeof world>) =>
 const isNamed = (w: ReturnType<typeof world>) =>
   new NamedApproverService(w.prisma, {
     user: { tenant_id: TENANT },
-  }).isNamedApprover(SCHOOL, FAMILY, PERSON, NOW);
+  }).isNamedApprover(SCHOOL, FAMILY, PERSON);
 const revocation = (grantId: unknown) => ({
   organizationId: SCHOOL,
   family: FAMILY,
@@ -66,7 +66,7 @@ describe.each(ELSEWHERE)('rows of %s are neither read nor written', (_, at) => {
     const w = world();
     const body = input();
     w.seed({ ...at, principal_id: PERSON, intent_id: body.intentId });
-    const grant = await service(w).issue(actor(), body, NOW);
+    const grant = await service(w).issue(actor(), body);
     expect(grant.tenant_id).toBe(TENANT);
     expect(grant.organization_id).toBe(SCHOOL);
     expect(w.db.access_grant_events.rows).toHaveLength(1);
@@ -76,7 +76,7 @@ describe.each(ELSEWHERE)('rows of %s are neither read nor written', (_, at) => {
     const w = world();
     const grant = w.nominated(at);
     await expect(
-      service(w).revoke(actor(), revocation(grant.id), NOW),
+      service(w).revoke(actor(), revocation(grant.id)),
     ).rejects.toMatchObject({ response: { code: 'APPROVER_GRANT_NOT_FOUND' } });
     expect(w.db.access_grant_revocations.rows).toHaveLength(0);
     expect(w.db.access_grant_events.rows).toHaveLength(0);
@@ -94,7 +94,7 @@ describe.each(ELSEWHERE)('rows of %s are neither read nor written', (_, at) => {
       revoked_at: NOW,
       ...at,
     });
-    await service(w).revoke(actor(), revocation(grant.id), NOW);
+    await service(w).revoke(actor(), revocation(grant.id));
     expect(w.db.access_grant_revocations.rows).toHaveLength(2);
   });
 
@@ -109,7 +109,7 @@ describe.each(ELSEWHERE)('rows of %s are neither read nor written', (_, at) => {
       revoked_at: NOW,
       ...at,
     });
-    await service(w).revoke(actor(), revocation(grant.id), NOW);
+    await service(w).revoke(actor(), revocation(grant.id));
     expect(w.db.access_grant_revocations.rows).toHaveLength(2);
     expect(await isNamed(w)).toBe(false);
   });
@@ -124,20 +124,16 @@ describe.each(ELSEWHERE)('rows of %s are neither read nor written', (_, at) => {
       operation_b: approverOperation('university.waivers'),
       ...at,
     });
-    await expect(
-      service(w).issue(actor(), input(), NOW),
-    ).resolves.toBeDefined();
+    await expect(service(w).issue(actor(), input())).resolves.toBeDefined();
   });
 
   it('nominee membership lookup', async () => {
     const w = world();
     const member = w.db.user_roles.rows.find((row) => row.user_id === PERSON);
     Object.assign(member ?? {}, at);
-    await expect(service(w).issue(actor(), input(), NOW)).rejects.toMatchObject(
-      {
-        response: { code: 'APPROVER_PERSON_NOT_IN_SCHOOL' },
-      },
-    );
+    await expect(service(w).issue(actor(), input())).rejects.toMatchObject({
+      response: { code: 'APPROVER_PERSON_NOT_IN_SCHOOL' },
+    });
     expect(w.db.access_grant_events.rows).toHaveLength(0);
   });
 });
@@ -148,7 +144,7 @@ describe('another tenant', () => {
     w.nominated();
     w.db.profiles.rows[1].tenant_id = FOREIGN;
     expect(await isNamed(w)).toBe(false);
-    await expect(service(w).issue(actor(), input(), NOW)).rejects.toThrow();
+    await expect(service(w).issue(actor(), input())).rejects.toThrow();
     expect(w.db.access_grant_events.rows).toHaveLength(0);
   });
 
@@ -162,7 +158,7 @@ describe('another tenant', () => {
   it('appends withdrawal history under the authenticated tenant and leaf only', async () => {
     const w = world();
     const grant = w.nominated();
-    await service(w).revoke(actor(), revocation(grant.id), NOW);
+    await service(w).revoke(actor(), revocation(grant.id));
     for (const rows of [
       w.db.access_grant_revocations.rows,
       w.db.access_grant_events.rows,

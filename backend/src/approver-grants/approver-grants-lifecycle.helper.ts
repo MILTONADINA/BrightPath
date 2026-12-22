@@ -8,11 +8,9 @@ import {
   type GrantShape,
 } from '../auth/principal-capabilities.helper';
 import { issueGrantIn } from '../auth/principal-grant-issue.helper';
-import {
-  createPrismaGrantStore,
-  type GrantRecord,
-} from '../auth/principal-grant.store';
+import type { GrantRecord } from '../auth/principal-grant.store';
 import { approverOperation } from './approver-families';
+import { appendNominationEnding } from './approver-grants-ending.helper';
 import { nominations, type SchoolGrant } from './approver-grants-read.helper';
 import {
   assertNominee,
@@ -40,7 +38,7 @@ export interface NominationInput {
 export class ApproverGrantsLifecycle {
   constructor(private readonly prisma: PrismaService) {}
 
-  async issue(actor: PrincipalActor, input: NominationInput, at = new Date()) {
+  async issue(actor: PrincipalActor, input: NominationInput) {
     const operation = approverOperation(input.family);
     requireReason(input.reason);
     if (
@@ -57,12 +55,11 @@ export class ApproverGrantsLifecycle {
       intentId: null,
     });
     return this.prisma.$transaction(async (tx) => {
-      const authority = await nominationAuthority(
+      const { authority, at } = await nominationAuthority(
         tx,
         actor,
         input.organizationId,
         input.family,
-        at,
       );
       await assertNominee(tx, actor, input.organizationId, input.personId);
       const store = nominationStore(tx, {
@@ -140,13 +137,7 @@ export class ApproverGrantsLifecycle {
         digest,
         at,
       );
-      await this.audit(
-        tx,
-        actor,
-        grant,
-        'access.named_approver.issued',
-        input.reason,
-      );
+      await this.auditIssue(tx, actor, grant, input.reason);
       return grant;
     });
   }
@@ -160,7 +151,6 @@ export class ApproverGrantsLifecycle {
       intentId: string;
       reason: string;
     },
-    at = new Date(),
   ) {
     approverOperation(input.family);
     requireReason(input.reason);
@@ -172,12 +162,11 @@ export class ApproverGrantsLifecycle {
       intentId: null,
     });
     return this.prisma.$transaction(async (tx) => {
-      await nominationAuthority(
+      const { at } = await nominationAuthority(
         tx,
         actor,
         input.organizationId,
         input.family,
-        at,
       );
       const grant = await nominationTarget(
         tx,
@@ -231,39 +220,21 @@ export class ApproverGrantsLifecycle {
     });
     if (prior)
       throw new ConflictException({ code: 'APPROVER_ALREADY_REVOKED' });
-    await tx.access_grant_revocations.create({
-      data: {
-        tenant_id: actor.tenantId,
-        organization_id: grant.organization_id,
-        grant_id: grant.id,
-        revoked_by: actor.principalId,
-        revoked_at: at,
-        intent_id: intentId,
-        request_digest: digest,
-        reason,
-      },
-    });
-    await createPrismaGrantStore(tx).appendEvent({
-      tenant_id: actor.tenantId,
-      organization_id: grant.organization_id,
-      grant_id: grant.id,
-      kind: 'REVOKED',
-      from_version: grant.version,
-      to_version: grant.version,
-      effective_at: at,
-      actor_id: actor.principalId,
-      intent_id: intentId,
-      request_digest: digest,
+    await appendNominationEnding(tx, {
+      tenantId: actor.tenantId,
+      actorId: actor.principalId,
+      grant,
+      intentId,
+      digest,
       reason,
+      now: at,
     });
-    await this.audit(tx, actor, grant, 'access.named_approver.revoked', reason);
   }
 
-  private async audit(
+  private async auditIssue(
     tx: Prisma.TransactionClient,
     actor: PrincipalActor,
     grant: GrantRecord,
-    action: string,
     reason: string,
   ) {
     await tx.audit_logs.create({
@@ -271,7 +242,7 @@ export class ApproverGrantsLifecycle {
         tenant_id: actor.tenantId,
         user_id: actor.principalId,
         school_id: grant.organization_id,
-        action,
+        action: 'access.named_approver.issued',
         resource_type: 'access_grant',
         resource_id: grant.id,
         status: 'success',

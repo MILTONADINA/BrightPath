@@ -5,8 +5,11 @@ import { liveSchoolRoleGrants } from '../auth/role-grants/role-grant.resolver';
 import {
   assertGranteeInTenant,
   assertLeafSchool,
-  lockSchoolGrants,
 } from '../auth/role-grants/role-grant-rules.helper';
+import {
+  databaseNow,
+  lockApproverSchool,
+} from './approver-grants-clock.helper';
 import {
   requestDigest,
   type DelegableSet,
@@ -26,9 +29,11 @@ export async function nominationAuthority(
   actor: PrincipalActor,
   organizationId: string,
   family: string,
-  at: Date,
-): Promise<DelegableSet> {
-  await lockSchoolGrants(tx, actor.tenantId, organizationId);
+): Promise<{ authority: DelegableSet; at: Date }> {
+  await lockApproverSchool(tx, actor.tenantId, organizationId);
+  // The time of this decision is read only now, after the lock (FR-026).
+  const at = await databaseNow(tx);
+  if (!at) throw new ConflictException({ code: 'APPROVER_CLOCK_UNAVAILABLE' });
   await assertLeafSchool(tx, actor.tenantId, organizationId);
   const admins = await liveSchoolRoleGrants(tx, {
     tenantId: actor.tenantId,
@@ -48,7 +53,7 @@ export async function nominationAuthority(
   }
   // The current decision authorizes nomination, not approval, by a school's
   // independently issued administrator. Do not add approval to its role catalogue.
-  return {
+  const authority: DelegableSet = {
     canIssue: true,
     scopeKind: 'SCHOOL',
     organizationId,
@@ -66,6 +71,7 @@ export async function nominationAuthority(
       },
     ],
   };
+  return { authority, at };
 }
 
 /** Retains the canonical issuer's self/ceiling/duty/intent rules and grant/event

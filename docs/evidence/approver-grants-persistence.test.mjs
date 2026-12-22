@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import test, { after } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { replayChain } from '../../scripts/lib/pglite-whole-chain-replay.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -15,6 +16,11 @@ require('ts-node').register({ transpileOnly: true, project: join(root, 'backend/
 const { ApproverGrantsService } = require(join(root, 'backend/src/approver-grants/approver-grants.service.ts'));
 const { NamedApproverService } = require(join(root, 'backend/src/approver-grants/named-approver.service.ts'));
 const { APPROVER_FAMILIES } = require(join(root, 'backend/src/approver-grants/approver-families.ts'));
+const source = (path) => require(join(root, 'backend/src', path));
+const { endNominations, isApproverNomination } = source('approver-grants/approver-grants-ending.helper.ts');
+const { endErasedTenantGrants } = source('gdpr/gdpr-canonical-membership.helper.ts');
+const { fenceGrants } = source('auth/principal-exit-fence.helper.ts');
+const { createPrismaGrantStore } = source('auth/principal-grant.store.ts');
 const replay = replayChain(join(root, 'supabase/migrations'));
 after(async () => (await replay).db.close());
 
@@ -70,7 +76,17 @@ function transport(sql, rootDb = sql) {
       },
     };
   }
+  client.access_grants.updateMany = async ({ where, data }) => {
+    const values = [];
+    const sets = Object.entries(data).map(([field, value]) => {
+      if (value?.increment !== undefined) { values.push(value.increment); return `${quote(field)} = ${quote(field)} + $${values.length}`; }
+      values.push(value); return `${quote(field)} = $${values.length}`;
+    });
+    const { rows } = await sql.query(`UPDATE public.access_grants SET ${sets.join(',')} WHERE ${filter(where, values)} RETURNING id`, values);
+    return { count: rows.length };
+  };
   client.$executeRaw = async (query) => { await sql.query(query.text, query.values); return 1; };
+  client.$queryRaw = async (query) => (await sql.query(query.text, query.values)).rows;
   client.$transaction = (fn) => rootDb.transaction((tx) => fn(transport(tx, rootDb)));
   return client;
 }
@@ -108,18 +124,23 @@ async function fixture(db) {
       await fill(db, 'user_roles', { user_id: id, tenant_id: tenant, organization_id: school, role: 'teacher' });
     }
   } finally { await db.exec('SET session_replication_role = origin'); }
-  const at = new Date('2026-12-22T10:00:00.000Z');
+  const now = await databaseTime(db);
   await db.query(`INSERT INTO public.access_grants
     (tenant_id,organization_id,scope_kind,principal_id,role,operations,effective_from,status,granted_by,intent_id,request_digest,grant_key)
-    VALUES ($1,$2,'SCHOOL',$3,'school_administrator',ARRAY['BP-GRANT-ISSUE-001'],$4,'ACTIVE',$5,$6,'fixture-digest','fixture-key')`,
-    [tenant, school, admin, at, other, randomUUID()]);
+    VALUES ($1,$2,'SCHOOL',$3,'school_administrator',ARRAY['BP-GRANT-ISSUE-001'],$4,'ACTIVE',$5,$6,'fixture-digest',$7)`,
+    [tenant, school, admin, new Date(now.getTime() - 60_000), other, randomUUID(), `fixture-${tenant}`]);
   const client = transport(db);
-  return { tenant, school, admin, person, at, service: new ApproverGrantsService(client),
+  const at = new Date(now.getTime() + 500);
+  return { tenant, school, admin, person, at, client, service: new ApproverGrantsService(client),
     check: new NamedApproverService(client, { user: { tenant_id: tenant } }),
     actor: { tenantId: tenant, principalId: admin, mfaVerified: true, impersonated: false },
     body: { organizationId: school, family: 'university.research_panels', personId: person,
-      intentId: randomUUID(), effectiveFrom: at, effectiveTo: new Date('2026-12-23T10:00:00.000Z'), reason: 'Synthetic school appointment' } };
+      intentId: randomUUID(), effectiveFrom: at, effectiveTo: new Date(now.getTime() + 86_400_000), reason: 'Synthetic school appointment' } };
 }
+const databaseTime = async (db) => (await db.query('SELECT clock_timestamp() AS now')).rows[0].now;
+/** A start the database clock has not passed yet; started() then waits for it. */
+const soon = async (db) => new Date((await databaseTime(db)).getTime() + 500);
+const started = () => sleep(600);
 
 test('whole migration chain applies with no failures, including the reserved nomination migration', async () => {
   const { files, failures } = await replay;
@@ -130,18 +151,22 @@ test('whole migration chain applies with no failures, including the reserved nom
 
 test('production issue, correction, revoke, replay and refusal persist through the real schema', async () => {
   const { db } = await replay; const f = await fixture(db);
-  assert.equal(await f.check.decision(f.school, f.body.family, f.person, f.at), 'APPROVER_NOT_NAMED_YET');
-  await assert.rejects(() => f.service.issue(f.actor, { ...f.body, personId: f.admin }, f.at));
-  const grant = await f.service.issue(f.actor, f.body, f.at);
-  assert.equal((await f.service.issue(f.actor, f.body, f.at)).id, grant.id);
-  assert.equal(await f.check.isNamedApprover(f.school, f.body.family, f.person, f.at), true);
-  const corrected = await f.service.issue(f.actor, { ...f.body, intentId: randomUUID(), supersedesGrantId: grant.id, reason: 'Corrected effective window' }, f.at);
+  assert.equal(await f.check.decision(f.school, f.body.family, f.person), 'APPROVER_NOT_NAMED_YET');
+  await assert.rejects(() => f.service.issue(f.actor, { ...f.body, personId: f.admin }));
+  const grant = await f.service.issue(f.actor, f.body);
+  assert.equal((await f.service.issue(f.actor, f.body)).id, grant.id);
+  await started();
+  assert.equal(await f.check.isNamedApprover(f.school, f.body.family, f.person), true);
+  assert.equal(await db.transaction((tx) => f.check.isNamedApprover(f.school, f.body.family, f.person, transport(tx, db))), true);
+  const corrected = await f.service.issue(f.actor, { ...f.body, effectiveFrom: await soon(db), intentId: randomUUID(), supersedesGrantId: grant.id, reason: 'Corrected effective window' });
   assert.equal(corrected.parent_grant_id, grant.id);
+  await started();
+  assert.equal(await f.check.isNamedApprover(f.school, f.body.family, f.person), true);
   const revoked = { organizationId: f.school, family: f.body.family, grantId: corrected.id,
     intentId: randomUUID(), reason: 'Synthetic appointment ended' };
-  await f.service.revoke(f.actor, revoked, f.at);
-  await f.service.revoke(f.actor, revoked, f.at);
-  assert.equal(await f.check.isNamedApprover(f.school, f.body.family, f.person, f.at), false);
+  await f.service.revoke(f.actor, revoked);
+  await f.service.revoke(f.actor, revoked);
+  assert.equal(await f.check.isNamedApprover(f.school, f.body.family, f.person), false);
   const history = await db.query(`SELECT
     (SELECT count(*)::int FROM public.access_grants WHERE tenant_id=$1 AND role IS NULL) grants,
     (SELECT count(*)::int FROM public.access_grant_revocations WHERE tenant_id=$1) revocations,
@@ -160,16 +185,18 @@ test('production issue, correction, revoke, replay and refusal persist through t
 test('every closed family can be persisted; adding vocabulary is not release admission', async () => {
   const { db } = await replay; const f = await fixture(db);
   for (const family of APPROVER_FAMILIES) {
-    const grant = await f.service.issue(f.actor, { ...f.body, family, intentId: randomUUID() }, f.at);
+    const grant = await f.service.issue(f.actor, { ...f.body, family, effectiveFrom: await soon(db), intentId: randomUUID() });
     assert.equal(grant.operations[0], `school.named_approver.${family}`);
-    assert.equal(await f.check.isNamedApprover(f.school, family, f.person, f.at), true);
   }
+  await started();
+  for (const family of APPROVER_FAMILIES)
+    assert.equal(await f.check.isNamedApprover(f.school, family, f.person), true);
   console.log(`PASS family persistence: ${APPROVER_FAMILIES.length} closed families through the canonical issuer`);
 });
 
 test('database rejects missing history, invalid shape, self naming and an unrevoked correction parent', async () => {
   const { db } = await replay; const f = await fixture(db);
-  const first = await f.service.issue(f.actor, f.body, f.at);
+  const first = await f.service.issue(f.actor, f.body);
   const original = (await db.query('SELECT * FROM public.access_grants WHERE id=$1', [first.id])).rows[0];
   const client = transport(db);
   const candidate = (label, changes = {}) => ({ ...original, id: randomUUID(),
@@ -192,4 +219,56 @@ test('database rejects missing history, invalid shape, self naming and an unrevo
     revoked_by: f.admin, revoked_at: f.at, intent_id: randomUUID(), request_digest: 'test-digest-1', reason: 'Ended',
   } }), /reasoned same-scope event/);
   console.log('PASS database refusals: missing/blank history, self naming, invalid shape, unrevoked predecessor');
+});
+
+/** A nomination plus everything needed to show the row never changed. */
+async function nominated(db) {
+  const f = await fixture(db);
+  const grant = await f.service.issue(f.actor, f.body);
+  const row = async () => (await db.query('SELECT * FROM public.access_grants WHERE id=$1', [grant.id])).rows[0];
+  const history = async () => (await db.query(`SELECT r.reason, e.kind, e.actor_id FROM public.access_grant_revocations r
+    JOIN public.access_grant_events e ON e.grant_id = r.grant_id AND e.intent_id = r.intent_id WHERE r.grant_id=$1`, [grant.id])).rows;
+  return { ...f, grant, row, history, before: await row() };
+}
+const ending = (f, over) => ({ tenantId: f.tenant, personId: f.person, actorId: f.admin,
+  intent: () => ({ intentId: randomUUID(), digest: 'digest-ending' }), ...over });
+
+test('the erasure adapter ends a nomination only through the appending path', async () => {
+  const { db } = await replay; const f = await nominated(db);
+  const erase = (tx) => endErasedTenantGrants(transport(tx, db), f.person, f.tenant, new Date(), f.admin);
+  await assert.rejects(() => db.transaction(erase), /append-only/);
+  console.log('PASS erasure adapter as committed today is refused by the guard (append-only)');
+  await db.transaction(async (tx) => {
+    await endNominations(transport(tx, db), ending(f, { reason: 'gdpr_erasure' }));
+    await erase(tx);
+  });
+  assert.deepEqual(await f.row(), f.before);
+  assert.deepEqual(await f.history(), [{ reason: 'gdpr_erasure', kind: 'REVOKED', actor_id: f.admin }]);
+  console.log('PASS erasure: ending API then the real adapter; row unchanged, one appended ending');
+});
+
+test('the exit adapter ends a nomination only through the appending path', async () => {
+  const { db } = await replay; const f = await nominated(db);
+  await started();
+  const fence = { id: randomUUID(), tenant_id: f.tenant, organization_id: f.school, principal_id: f.person, created_by: f.admin };
+  const exit = async (tx) => fenceGrants(createPrismaGrantStore(transport(tx, db)), fence, await databaseTime(tx));
+  await assert.rejects(() => db.transaction(exit), /append-only/);
+  console.log('PASS exit adapter as committed today is refused by the guard (append-only)');
+  // The requested change, applied here around the real adapter: end nominations
+  // first and keep them out of fenceGrants' live set.
+  const changed = async (tx) => {
+    const client = transport(tx, db);
+    await endNominations(client, ending(f, { organizationId: f.school, reason: 'EXIT_FENCE' }));
+    const store = createPrismaGrantStore(client);
+    const filtered = { ...store, findLiveGrantSet: async (query) => {
+      const read = await store.findLiveGrantSet(query);
+      return { ...read, grants: read.grants.filter((grant) => !isApproverNomination(grant.operations)) };
+    } };
+    return fenceGrants(filtered, fence, await databaseTime(tx));
+  };
+  await db.transaction(changed);
+  await db.transaction(changed);
+  assert.deepEqual(await f.row(), f.before);
+  assert.deepEqual(await f.history(), [{ reason: 'EXIT_FENCE', kind: 'REVOKED', actor_id: f.admin }]);
+  console.log('PASS exit: ending API with the filtered live set; row unchanged, resumed run is a no-op');
 });

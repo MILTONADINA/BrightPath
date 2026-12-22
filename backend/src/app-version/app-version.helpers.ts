@@ -12,7 +12,6 @@ export const APP_VERSION_PLATFORMS = [
 export type AppPlatform = (typeof APP_VERSION_PLATFORMS)[number];
 
 export const STRICT_VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-const MOBILE_PLATFORMS: AppPlatform[] = ['android', 'ios'];
 
 /**
  * Helpers extracted from AppVersionController to keep controller under 150 lines.
@@ -32,28 +31,18 @@ export function getVersionConfig(
   const minimumRaw = config.get<string>(`${prefix}_MINIMUM`);
   const currentSetting = currentRaw?.trim();
   const minimumSetting = minimumRaw?.trim();
-  if (currentRaw !== undefined && !currentSetting) {
+  if (!currentSetting) {
     throw new Error(
       `${prefix}_CURRENT must use strict MAJOR.MINOR.PATCH format`,
     );
   }
-  if (minimumRaw !== undefined && !minimumSetting) {
+  if (!minimumSetting) {
     throw new Error(
       `${prefix}_MINIMUM must use strict MAJOR.MINOR.PATCH format`,
     );
   }
-  if (
-    production &&
-    MOBILE_PLATFORMS.includes(platform) &&
-    (!currentSetting || !minimumSetting)
-  ) {
-    throw new Error(
-      `${prefix}_CURRENT and ${prefix}_MINIMUM are required in production`,
-    );
-  }
-
-  const currentVersion = currentSetting || '1.0.0';
-  const minimumVersion = minimumSetting || '1.0.0';
+  const currentVersion = currentSetting;
+  const minimumVersion = minimumSetting;
   assertStrictVersion(currentVersion, `${prefix}_CURRENT`);
   assertStrictVersion(minimumVersion, `${prefix}_MINIMUM`);
   if (compareSemver(minimumVersion, currentVersion) > 0) {
@@ -74,16 +63,7 @@ export function getVersionConfig(
 }
 
 export function defaultStoreUrl(platform: AppPlatform): string {
-  switch (platform) {
-    case 'android':
-      return 'https://play.google.com/store/apps/details?id=school.brightpath.brightpath';
-    case 'ios':
-      return 'https://marketing-plum-sigma.vercel.app/download';
-    case 'windows':
-      return 'https://apps.microsoft.com/store/detail/brightpath/0000';
-    default:
-      return 'https://marketing-plum-sigma.vercel.app/download';
-  }
+  throw new Error(`APP_STORE_URL_${platform.toUpperCase()}_NOT_CONFIGURED`);
 }
 
 /**

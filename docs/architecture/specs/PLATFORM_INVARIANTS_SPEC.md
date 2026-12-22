@@ -880,6 +880,78 @@ server/browser key-pair and public capability projection are proven by
 `backend/src/finance/subscription-stripe-payment.service.spec.ts`, and
 `backend/src/platform/platform-public-settings.service.spec.ts`.
 
+### INV-TRUTH-247 — An absent provider or deployment setting MUST refuse, never stand in
+
+NEW-CLAUSE (config refusal, 2026-12-22).
+
+**Applies to:** backend features that consume a provider account, endpoint, sender,
+portal address, relying-party identity or trusted internal route from deployment
+or tenant settings.
+
+**Normative:** When a setting a feature consumes is absent, empty or only
+whitespace, the feature MUST refuse with a stable code before reserving an
+operation or making any external provider request (a tenant-scoped database read
+that answers without the provider is allowed first), or the process MUST refuse to
+boot where the surface cannot work without the setting. No built-in default value,
+sender address, sandbox endpoint, public build alias or rule-based answer
+presented as the provider's MUST stand in. A sandbox is used only when a setting
+says so explicitly; declarations of the environment that disagree MUST refuse. A
+release-restricted runtime MUST NOT simulate a delivery or fall back to a
+simulator. When a configured AI provider's call fails, the read MUST refuse with
+a stable code and MUST NOT answer from rules; an earlier answer of that provider
+is served only while its cache is valid, or marked stale with its time.
+An operation that replaces a delivered link (an invitation re-issue) MUST refuse
+before its transaction when the portal address is absent: nothing is revoked and
+the delivered link stays valid. The serverless cross-origin list MUST hold no
+built-in origin, preview project or preview scope: with none configured a
+cross-origin request is admitted nowhere. Every environment that boots the built
+artifact MUST provide each setting the boot refuses without. A screen that shows
+the output of an unconfigured or failed provider MUST show its own unavailable
+state and no figure from an earlier answer.
+
+**Falsified by:** a provider query going to a sandbox host because the environment
+was omitted; a mail sent from a compiled-in address; a preview deployment
+reporting a mock SMS as sent; or AI insights built from rules returned because no
+AI account is configured.
+
+**Why:** the deployment wiring list (2026-12-22) found backend paths that turned a
+missing account or address into a plausible request, a default identity or
+rule-based output.
+
+**Enforced by:**
+`backend/src/finance/payment-provider-query-http.helper.config-refusal.spec.ts`,
+`backend/src/finance/finance-reminder-delivery.helper.config-refusal.spec.ts`,
+`backend/src/financial/financial-mpesa-status.service.config-refusal.spec.ts`,
+`backend/src/analytics/insights.service.config-refusal.spec.ts`,
+`backend/src/analytics/insights.service.spec.ts`,
+`backend/src/auth/auth.module.config-refusal.spec.ts`,
+`backend/src/auth/provider-internal-transport.helper.config-refusal.spec.ts`,
+`backend/src/auth/signup-intents.service.config-refusal.spec.ts`,
+`backend/src/auth/passkey-config.helper.config-refusal.spec.ts`,
+`backend/src/communication/email/system-email/resolvers/signup-resume-link.provider.config-refusal.spec.ts`,
+`backend/src/communication/email/system-email/resolvers/onboarding-verification-code.provider.config-refusal.spec.ts`,
+`backend/src/communication/email/system-email/resolvers/signup-verification-code.provider.config-refusal.spec.ts`,
+`backend/src/communication/sms/sms-provider-adapter.config-refusal.spec.ts`,
+`backend/src/communication/sms/sms-sender-dispatch.helper.config-refusal.spec.ts`,
+`backend/src/communication/email/email-sender.service.config-refusal.spec.ts`,
+`backend/src/search/search.service.config-refusal.spec.ts`,
+`backend/src/supabase/supabase.service.config-refusal.spec.ts`,
+`backend/src/server-runtime.helper.config-refusal.spec.ts`,
+`backend/src/app-setup.config-refusal.spec.ts`,
+`backend/src/app-version/app-version.helpers.config-refusal.spec.ts`,
+`backend/src/server-runtime.helper.config-refusal-source.spec.ts` and
+`backend/src/finance/payment-provider-query.service.spec.ts`.
+Invitation links:
+`backend/src/onboarding/onboarding.service.spec.ts` and
+`backend/src/onboarding/invitation-reissue-delivery.helper.config-refusal.spec.ts`;
+a re-issue refused before its transaction:
+`backend/src/onboarding/feature96-FR-009.invitation-reissue.spec.ts`.
+Cross-origin list: `backend/src/serverless.spec.ts`.
+Boot environments of the built artifact:
+`scripts/check-openapi-freshness.test.mjs`.
+Unavailable state of the insights screen:
+`apps/portal/src/tests/components/analytics/InsightsPanel.test.tsx`.
+
 ### INV-TRUTH-026 — Integer measurements MUST remain exact
 
 **Applies to:** backend, portal, flutter, edge

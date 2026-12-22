@@ -32,6 +32,10 @@ tmp="$OUT.tmp"
   echo "BFF_ENCRYPTION_KEY_S1=$(key)"
   echo "BFF_IDLE_TIMEOUT_SECONDS=1800"
   echo "BFF_ABSOLUTE_TIMEOUT_SECONDS=28800"
+  # Attempt windows and provider timeout: no code default; the backend refuses to boot without them.
+  echo "BFF_LOGIN_ATTEMPT_SECONDS=60"
+  echo "BFF_REFRESH_ATTEMPT_SECONDS=30"
+  echo "BFF_PROVIDER_TIMEOUT_MS=10000"
   # ADR-007 §7 subject-reference key (backend/src/auth/bff-subject-reference.helper.ts, BFF_SUBJECT_REFERENCE_ENV):
   # the HMAC key of the opaque per-account reference that sign-in and refresh answer. A new 32-byte secret per
   # generation, never printed, never a session key. Missing or shorter than 32 bytes, the backend refuses every

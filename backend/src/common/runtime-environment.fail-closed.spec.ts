@@ -7,6 +7,9 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { isReleaseRestrictedRuntime } from './guards/release-admission.guard';
 import { isExplicitDevelopmentOrTest } from './runtime-environment';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.MAIL_FROM = 'sender@example.test';
+
 /**
  * INV-SEC-057 reproduction: a deployment that forgets NODE_ENV must behave as
  * production. The boot path is the real one: validateAppEnv, then the

@@ -79,7 +79,7 @@ describe('G2.5 signup token refusals', () => {
         const controller = new SignupIntentsController(
           new SignupIntentsService(
             db.prisma,
-            new ConfigService(),
+            new ConfigService({ FRONTEND_URL: 'https://portal.example.test' }),
             mail,
             Object.create(RedirectAllowlistService.prototype),
           ),

@@ -32,6 +32,7 @@ const cases = [
 ];
 const config = {
   is_enabled: true,
+  environment: 'sandbox',
   collection_url: 'https://provider.example/status',
   api_key: 'deadline-test-bearer',
 };

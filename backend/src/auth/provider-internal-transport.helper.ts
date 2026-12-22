@@ -14,19 +14,23 @@ export function providerInternalTransport(
   env: Record<string, string | undefined>,
   transport: typeof fetch = fetch,
 ): typeof fetch {
-  const target = env.SUPABASE_INTERNAL_URL;
-  const publicOrigin = new URL(env.SUPABASE_URL ?? '');
-  const internal = new URL(target || publicOrigin.origin);
+  const target = env.SUPABASE_INTERNAL_URL?.trim();
+  const publicUrl = env.SUPABASE_URL?.trim();
+  if (!target)
+    throw new Error('SUPABASE_NOT_CONFIGURED: SUPABASE_INTERNAL_URL');
+  if (!publicUrl) throw new Error('SUPABASE_NOT_CONFIGURED: SUPABASE_URL');
+  const publicOrigin = new URL(publicUrl);
+  const internal = new URL(target);
   if (
     publicOrigin.protocol !== 'https:' ||
-    publicOrigin.origin !== env.SUPABASE_URL ||
-    (target && internal.origin !== target) ||
+    publicOrigin.origin !== publicUrl ||
+    internal.origin !== target ||
     internal.username ||
     internal.password ||
     (internal.protocol !== 'https:' && target !== 'http://api-gw:8000')
   )
     throw new Error('Invalid internal provider transport configuration');
-  const privateTransport = !!target && target !== publicOrigin.origin;
+  const privateTransport = target !== publicOrigin.origin;
   const rawKey = env.AUTH_CEREMONY_HASH_KEY;
   const key = Buffer.from(rawKey ?? '', 'base64url');
   if (

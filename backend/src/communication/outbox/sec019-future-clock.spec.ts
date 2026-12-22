@@ -18,6 +18,9 @@ import {
   buildFake,
 } from './comm-outbox-fake.spec-helper';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.AFRICASTALKING_SENDER_ID = 'School';
+
 describe('SEC-019 independent future-clock regression', () => {
   it('runs the historical fixtures and the fixed-expiry sweep in isolated realms', () => {
     const result = spawnSync(

@@ -403,7 +403,7 @@ describe('SearchService', () => {
 
   // ── Missing configuration ──
   describe('missing Meilisearch configuration', () => {
-    it('onModuleInit falls back to the local default host and sends no API key', async () => {
+    it('onModuleInit constructs no client without configuration and use refuses', async () => {
       // Neither key configured: ConfigService answers only the default.
       const unconfigured = (_key: string, defaultValue?: string) =>
         defaultValue;
@@ -419,12 +419,11 @@ describe('SearchService', () => {
         process.env.NODE_ENV = previous;
       }
 
-      expect(mockConfigService.get).toHaveBeenCalledWith(
-        'MEILISEARCH_HOST',
-        'http://localhost:7700',
+      expect(mockConfigService.get).toHaveBeenCalledWith('MEILISEARCH_HOST');
+      expect(() => service.getClient()).toThrow('SEARCH_NOT_CONFIGURED');
+      expect(() => service.getIndex('students')).toThrow(
+        'SEARCH_NOT_CONFIGURED',
       );
-      expect(service.getClient().config.host).toBe('http://localhost:7700');
-      expect(service.getClient().config.apiKey).toBeUndefined();
     });
   });
 });

@@ -14,6 +14,9 @@ import type { EntitlementsService } from '../entitlements/entitlements.service';
 import type { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
 import type { SmsProviderGate } from './sms/sms-provider-decision-gate.helper';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.AFRICASTALKING_SENDER_ID = 'School';
+
 const NOW = new Date('2026-11-10T12:00:00Z');
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SCHOOL = '22222222-2222-4222-8222-222222222222';

@@ -46,6 +46,10 @@ import { CredentialChannels } from './credential-channel.decorator';
 import { CredentialChannelGuard } from './credential-channel.guard';
 import { releaseAuthorityUnavailable } from './release-admission.guard';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.TRUST_PROXY_HOPS = '1';
+process.env.API_PUBLIC_URL = 'https://api.example.test';
+
 const STAGE_ONE = 'test.stage-one-verdict';
 const COOKIE = '__Host-bp_session=opaque-handle';
 

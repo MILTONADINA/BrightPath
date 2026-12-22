@@ -1,0 +1,108 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane_first": [
+    "Existing environments: a self-host .env or staging bff.env made before this branch lacks the new names. A staging backend with BFF on refuses boot until BFF_LOGIN_ATTEMPT_SECONDS, BFF_REFRESH_ATTEMPT_SECONDS and BFF_PROVIDER_TIMEOUT_MS are in deploy/selfhost/staging/bff.env (regenerate, which rotates session keys, or add the three lines).",
+    "scripts/release-artifact-http-census.test.mjs:121 and scripts/release-artifact-http-revocation.test.mjs:~50: their boot placeholder env lacks TRUST_PROXY_HOPS and SUPABASE_INTERNAL_URL (read; not run against a fresh build).",
+    "backend/openapi.json is stale since round 1 (server list); the freshness check now runs and reports it at line 210340.",
+    "backend/src/onboarding/invitation-reissue.service.ts:144: needs a FRONTEND_URL check before the transaction so a re-issue is refused before the old link is revoked."
+  ],
+  "why_partial": [
+    "AC4, re-issue path only: the re-issue is committed before delivery, so without FRONTEND_URL the helper sends nothing, logs FRONTEND_NOT_CONFIGURED and returns delivery_confirmed=false instead of answering the caller with the code."
+  ],
+  "commits": [
+    "78b2ab61ca fix(analytics): refuse AI insights when the provider call fails (INV-TRUTH-247)",
+    "80850e4d75 fix(onboarding): no built-in portal address in invitation or resume links (INV-TRUTH-247)",
+    "dc16aaa447 fix(selfhost): provide every setting the backend refuses without (INV-TRUTH-247)",
+    "9bdb0cee0a fix(openapi): give the export the settings the application requires (INV-TRUTH-247)",
+    "plus the commit that adds this report"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (extended for a failed provider call)",
+      "test": "backend/src/analytics/insights.service.spec.ts :: refuses with GEMINI_UNAVAILABLE when callGemini throws and no cache (and the three tests after it)",
+      "red": "Received promise resolved instead of rejected (4 failed, 39 passed, 43 total)",
+      "green": "Test Suites: 3 passed, 3 total; Tests: 51 passed, 51 total (src/analytics/insights)",
+      "code": "backend/src/analytics/insights.service.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "deploy/selfhost/tests/backend-env-passthrough.test.mjs :: every setting the backend refuses without is passed and documented; .env.example gives the settings the stack boots on a usable practice value. deploy/selfhost/tests/synthetic-seed.test.mjs :: gen-staging-bff-env.sh writes the attempt windows the BFF refuses to boot without",
+      "red": "not passed by docker-compose.yml: TRUST_PROXY_HOPS, WEBAUTHN_RP_ID, ... ; bff.env does not set BFF_LOGIN_ATTEMPT_SECONDS (3 failed of 44)",
+      "green": "tests 72, pass 72, fail 0 (passthrough, synthetic-seed, image-pins, staging-release-root, template fixture, public-secret prefix)",
+      "code": "deploy/selfhost/docker-compose.yml, docker-compose.staging.yml, .env.example, staging/gen-staging-bff-env.sh"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "scripts/check-openapi-freshness.test.mjs :: gives the export every setting the application refuses to boot without",
+      "red": "export lacks TRUST_PROXY_HOPS, SUPABASE_INTERNAL_URL (1 of 5 failed); the real run before: SUPABASE_NOT_CONFIGURED: SUPABASE_INTERNAL_URL",
+      "green": "the same test passes; the real run boots and reaches the comparison: FAIL: backend/openapi.json is stale (expected, regeneration not in lane)",
+      "code": "scripts/check-openapi-freshness.mjs"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/onboarding/onboarding.service.spec.ts :: refuses FRONTEND_URL %p before any write or mail; backend/src/onboarding/invitation-reissue-delivery.helper.config-refusal.spec.ts; backend/src/server-runtime.helper.config-refusal-source.spec.ts",
+      "red": "Tests: 8 failed, 38 passed, 46 total (e.g. 'onboarding/onboarding.service.ts: bright-path-ten')",
+      "green": "Test Suites: 97 passed, 97 total; Tests: 874 passed, 874 total",
+      "code": "onboarding.service.ts, invitation-reissue-delivery.helper.ts, signup-resume-link.template.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "INV-TRUTH-247; a listing criterion, so the evidence is a search and an empty diff, not a test",
+      "test": "git grep TRUST_PROXY_HOPS|SUPABASE_INTERNAL_URL|API_PUBLIC_URL -- .github ; git diff --stat 5b94e51351..HEAD -- .github",
+      "red": "no workflow names TRUST_PROXY_HOPS, SUPABASE_INTERNAL_URL or API_PUBLIC_URL",
+      "green": "the list below; the .github diff is empty",
+      "code": "none"
+    }
+  ],
+  "workflow_owner_settings": [
+    ".github/workflows/backend-deploy.yml, step 'Run integration tests' (env at lines 111-119): TRUST_PROXY_HOPS, SUPABASE_INTERNAL_URL, API_PUBLIC_URL (which integration specs boot the app is unverified)",
+    ".github/workflows/e2e-tests.yml, job env (lines 57-64; its suites boot the full app): TRUST_PROXY_HOPS, SUPABASE_INTERNAL_URL, API_PUBLIC_URL (read, not run)",
+    "Deployed backend environment (hosting project settings, not a workflow file): TRUST_PROXY_HOPS, SUPABASE_INTERNAL_URL, API_PUBLIC_URL, and with BFF on BFF_LOGIN_ATTEMPT_SECONDS, BFF_REFRESH_ATTEMPT_SECONDS, BFF_PROVIDER_TIMEOUT_MS. Set these BEFORE this branch deploys or the backend will not boot. Features refuse until set: FRONTEND_URL, WEBAUTHN_RP_ID, WEBAUTHN_RP_NAME, WEBAUTHN_ORIGIN, MAIL_FROM, APP_VERSION_*, APP_STORE_URL_*, MEILISEARCH_*, GEMINI_API_KEY, payment, SMS provider names"
+  ],
+  "checks": {
+    "tsc": "npx tsc --noEmit --incremental false -p tsconfig.json: exit 0",
+    "eslint": "changed backend .ts files, --max-warnings=0: exit 0",
+    "traceability": "557 clauses, 0 UNENFORCED, PASS",
+    "env_census": "PASS: production env census (8019 source files, 205 names)",
+    "mount_scope": "PASS: 7095 backend jest specs read only inside backend/",
+    "script_registration": "tests 15, pass 15, fail 0",
+    "security_inventories": "current",
+    "template_specs": "6 backend suites that read the self-host templates: 65 passed, 65 total",
+    "changed_line_coverage": "insights.service.ts 100% statements; onboarding.service.ts and invitation-reissue-delivery.helper.ts: changed lines covered (uncovered line 94 and the SCHOOL_NAME branch are unchanged code)"
+  },
+  "inherited_or_unrelated_reds": [
+    "scripts/release-artifact-http-census.test.mjs: 3 failed, 2771 !== 2756, against the backend/dist left in this clone on Dec 17 (stale build, not rebuilt)"
+  ],
+  "not_run": [
+    "canonical backend verification (/verify needs Docker, which the brief forbids): INDETERMINATE",
+    "docker-based self-host tests, regression.sh, practice rehearsal, a real stack boot",
+    "per-module coverage base-versus-branch comparison (whole-module runs); changed-file coverage was read instead",
+    "backend/test e2e and integration suites"
+  ],
+  "behaviour_for_review": [
+    "An expired cached AI answer is never served on a provider failure: the response has no field to mark it stale (needs analytics DTO, controller and portal work).",
+    "Pre-existing and unchanged: at the hourly limit with no failed call, an expired answer is still served unmarked, and with a cleared cache the answer is an empty list. The failed-call memory is per process.",
+    "getFallbackInsights and buildFallbackFromData now have no product caller; they and their tests can be removed.",
+    "Unit tests of getInsights success had passed on the rule-based fallback (doMock never took effect); fixed with resetModules.",
+    "Outside the brief's listed lanes, edited for fixtures or checks only: template login-budget fixture, FR-009 re-issue spec, insights/onboarding specs, new helper spec, check-openapi-freshness.test.mjs.",
+    "deploy/selfhost/tests/backend-env-passthrough.test.mjs now has more tests; its floor in scripts/ci-local-gates.sh:2527 stays 10."
+  ],
+  "siblings_outside_lane": [
+    "backend/src/serverless.ts:38 and :54 built-in deployment origins in the CORS list",
+    "backend/src/finance/finance-gateway-settings.service.ts:96-97 null test_mode becomes sandbox",
+    "backend/src/communication/email/email-sandbox-transport.ts:54 gates on development/test only",
+    "supabase/functions/_shared/source-ip-allowlist.ts:43 callback hop default",
+    "docs/deployment/DEPLOYMENT_GUIDE.md:780 still calls SUPABASE_INTERNAL_URL local-stack-specific",
+    "apps/portal/src/components/analytics/InsightsPanel.tsx shows the 503 codes as a generic load failure"
+  ],
+  "LESSONS": [
+    {"at": "2026-12-22 09:12 CST", "agent": "config refusal r4", "anomaly": "an AI success-path test passed on the rule-based fallback", "instance_fix": "resetModules before doMock", "tool_cause": "backend/src/analytics/insights.service.spec.ts: a hoisted jest.mock stays in force over a later doMock without resetModules, and the fallback made the assertion true", "class_check": "the service no longer has a fallback, so a mock that does not apply now rejects", "proof": "the test failed with GEMINI_UNAVAILABLE before resetModules and passes after"},
+    {"at": "2026-12-22 09:11 CST", "agent": "config refusal r4", "anomaly": "traceability run by absolute path checked the main repository (238 clauses) instead of the checkout (557)", "instance_fix": "reran from the checkout", "tool_cause": "scripts/check-spec-traceability.mjs resolves its root from the working directory", "class_check": "not added (out of lane); resolve the root from the script's own path or print it", "proof": "238 clauses from the main repository cwd, 557 from the checkout"},
+    {"at": "2026-12-22 09:20 CST", "agent": "config refusal r4", "anomaly": "new mandatory settings had no check that templates and the staging generator provide them", "instance_fix": "added the names", "tool_cause": "backend-env-passthrough.test.mjs only scanned *_ENV constants", "class_check": "the test now also derives names from requiredSetting/requiredDuration/requiredEnvironment reads", "proof": "3 failed before the files changed, 72 of 72 after"}
+  ],
+  "lessons_file_note": "The lines above were not appended to agent-lessons.jsonl: this job may change files only in its checkout."
+}

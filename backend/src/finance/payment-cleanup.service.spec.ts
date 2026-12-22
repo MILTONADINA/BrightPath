@@ -624,17 +624,18 @@ describe('PaymentCleanupService', () => {
       expect(mockFetch).toHaveBeenCalledTimes(2);
     });
 
-    it('should return unknown when provider credentials are missing', async () => {
+    it('should refuse when provider credentials are missing', async () => {
       mockConfigService.get.mockReturnValue(null);
 
-      const mpesaResult = await service.queryProviderStatus('mpesa', 'ref-1');
-      expect(mpesaResult.status).toBe('unknown');
-
-      const mtnResult = await service.queryProviderStatus('mtn', 'ref-1');
-      expect(mtnResult.status).toBe('unknown');
-
-      const airtelResult = await service.queryProviderStatus('airtel', 'ref-1');
-      expect(airtelResult.status).toBe('unknown');
+      for (const [method, setting] of [
+        ['mpesa', 'MPESA_CONSUMER_KEY'],
+        ['mtn', 'MTN_API_USER'],
+        ['airtel', 'AIRTEL_CLIENT_ID'],
+      ]) {
+        await expect(
+          service.queryProviderStatus(method, 'ref-1'),
+        ).rejects.toThrow(`PROVIDER_NOT_CONFIGURED: ${setting}`);
+      }
     });
   });
 
@@ -706,11 +707,12 @@ describe('PaymentCleanupService', () => {
       });
     });
 
-    it('should return unknown when credentials missing', async () => {
+    it('should refuse when credentials missing', async () => {
       mockConfigService.get.mockReturnValue(null);
 
-      const result = await service.queryMpesaStatus('checkout-abc');
-      expect(result.status).toBe('unknown');
+      await expect(service.queryMpesaStatus('checkout-abc')).rejects.toThrow(
+        'PROVIDER_NOT_CONFIGURED: MPESA_CONSUMER_KEY',
+      );
     });
   });
 
@@ -821,19 +823,23 @@ describe('PaymentCleanupService', () => {
       });
     });
 
-    it('should return unknown when credentials missing', async () => {
+    it('should refuse when credentials missing', async () => {
       mockConfigService.get.mockReturnValue(null);
 
-      const result = await service.queryAirtelStatus('txn-123');
-      expect(result.status).toBe('unknown');
+      await expect(service.queryAirtelStatus('txn-123')).rejects.toThrow(
+        'PROVIDER_NOT_CONFIGURED: AIRTEL_CLIENT_ID',
+      );
     });
   });
 
   describe('queryMtnStatus', () => {
-    it('should return unknown when subscription key missing', async () => {
-      mockConfigService.get.mockReturnValue(null);
-      const result = await service.queryMtnStatus('ref-123');
-      expect(result.status).toBe('unknown');
+    it('should refuse when subscription key missing', async () => {
+      mockConfigService.get.mockImplementation((key: string) =>
+        key === 'MTN_API_USER' || key === 'MTN_API_KEY' ? 'test-value' : null,
+      );
+      await expect(service.queryMtnStatus('ref-123')).rejects.toThrow(
+        'PROVIDER_NOT_CONFIGURED: MTN_SUBSCRIPTION_KEY',
+      );
     });
 
     it('should return completed for SUCCESSFUL status', async () => {
@@ -906,17 +912,16 @@ describe('PaymentCleanupService', () => {
   describe('queryProviderStatus — mtn method routing', () => {
     it('should route momo methods to MTN', async () => {
       mockConfigService.get.mockReturnValue(null);
-      const result = await service.queryProviderStatus(
-        'mtn_mobile_money',
-        'ref-1',
-      );
-      expect(result.status).toBe('unknown');
+      await expect(
+        service.queryProviderStatus('mtn_mobile_money', 'ref-1'),
+      ).rejects.toThrow('PROVIDER_NOT_CONFIGURED: MTN_API_USER');
     });
 
     it('should route airtel methods correctly', async () => {
       mockConfigService.get.mockReturnValue(null);
-      const result = await service.queryProviderStatus('airtel_money', 'ref-1');
-      expect(result.status).toBe('unknown');
+      await expect(
+        service.queryProviderStatus('airtel_money', 'ref-1'),
+      ).rejects.toThrow('PROVIDER_NOT_CONFIGURED: AIRTEL_CLIENT_ID');
     });
   });
 
@@ -1018,6 +1023,7 @@ describe('PaymentCleanupService', () => {
         if (key === 'MPESA_CONSUMER_SECRET') return 'test-secret';
         if (key === 'MPESA_SHORTCODE') return '174379';
         if (key === 'MPESA_PASSKEY') return 'test-passkey';
+        if (key === 'MPESA_ENVIRONMENT') return 'sandbox';
         return null;
       });
 

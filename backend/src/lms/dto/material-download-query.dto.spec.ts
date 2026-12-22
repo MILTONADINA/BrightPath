@@ -41,7 +41,8 @@ const META: ArgumentMetadata = {
 
 beforeEach(() => {
   process.env = { ...ORIGINAL_ENV, NODE_ENV: 'production' };
-  delete process.env.TRUST_PROXY_HOPS;
+  process.env.TRUST_PROXY_HOPS = '1';
+  process.env.API_PUBLIC_URL = 'https://api.example.test';
   delete process.env.SWAGGER_EXPORT;
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
 });

@@ -1,4 +1,16 @@
 import { ServiceUnavailableException } from '@nestjs/common';
+
+let configurationEnv: NodeJS.ProcessEnv;
+beforeAll(() => {
+  configurationEnv = { ...process.env };
+  Object.assign(process.env, {
+    TRUST_PROXY_HOPS: '0',
+    API_PUBLIC_URL: 'https://api.example.test',
+  });
+});
+afterAll(() => {
+  process.env = configurationEnv;
+});
 import { releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
 import { BffSubjectReference } from './bff-subject-reference.helper';
 import {

@@ -29,6 +29,7 @@ describe('AuthModule factories', () => {
 
   it('builds a client and leaves ceremony runtimes unset when BFF is off', () => {
     process.env.SUPABASE_URL = 'http://127.0.0.1:9';
+    process.env.SUPABASE_INTERNAL_URL = 'http://127.0.0.1:9';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role';
     delete process.env.BFF_WEB_SESSION_ENABLED;
     const providers = Reflect.getMetadata(

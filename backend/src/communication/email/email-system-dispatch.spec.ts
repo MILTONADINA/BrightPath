@@ -8,6 +8,9 @@ import {
   issuanceId,
 } from './system-email/system-email-boundary.spec-helper';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.MAIL_FROM = 'sender@example.test';
+
 const originalEnv = { ...process.env };
 afterEach(() => {
   process.env = { ...originalEnv };

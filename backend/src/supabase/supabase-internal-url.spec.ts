@@ -40,28 +40,24 @@ describe('SupabaseService internal REST origin (SUPABASE_INTERNAL_URL)', () => {
     expect(mockedCreateClient.mock.calls[0][0]).not.toBe(PUBLIC_URL);
   });
 
-  it('uses the public SUPABASE_URL when SUPABASE_INTERNAL_URL is unset', () => {
-    const service = buildService({
-      SUPABASE_URL: PUBLIC_URL,
-      SUPABASE_SERVICE_ROLE_KEY: 'service-key',
-    });
+  it.each([
+    ['unset', undefined],
+    ['empty (compose default)', ''],
+  ])(
+    'refuses an %s SUPABASE_INTERNAL_URL instead of the public URL',
+    (_label, value) => {
+      const service = buildService({
+        SUPABASE_URL: PUBLIC_URL,
+        SUPABASE_INTERNAL_URL: value,
+        SUPABASE_SERVICE_ROLE_KEY: 'service-key',
+      });
 
-    service.onModuleInit();
-
-    expect(mockedCreateClient.mock.calls[0][0]).toBe(PUBLIC_URL);
-  });
-
-  it('treats an empty SUPABASE_INTERNAL_URL (compose default) as unset', () => {
-    const service = buildService({
-      SUPABASE_URL: PUBLIC_URL,
-      SUPABASE_INTERNAL_URL: '',
-      SUPABASE_SERVICE_ROLE_KEY: 'service-key',
-    });
-
-    service.onModuleInit();
-
-    expect(mockedCreateClient.mock.calls[0][0]).toBe(PUBLIC_URL);
-  });
+      expect(() => service.onModuleInit()).toThrow(
+        'SUPABASE_NOT_CONFIGURED: SUPABASE_INTERNAL_URL',
+      );
+      expect(mockedCreateClient).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ['a non-http scheme', 'postgres://db:5432/postgres'],

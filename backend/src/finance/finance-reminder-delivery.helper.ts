@@ -180,15 +180,16 @@ export async function deliverInvoiceReminder(
     // there is no audit fact or effect-time recheck, so nothing is sent.
     return { status: 'failed', message: 'Email delivery is not available' };
   }
+  const sender =
+    process.env.MAIL_FROM?.trim() || process.env.EMAIL_FROM?.trim();
+  if (!sender)
+    return { status: 'failed', message: 'EMAIL_SENDER_NOT_CONFIGURED' };
   const result = await deliverEmailThroughEffectBoundary(
     payload.emailEffect.boundary,
     payload.emailEffect.store,
     payload.emailEffect.context,
     {
-      from:
-        process.env.MAIL_FROM ??
-        process.env.EMAIL_FROM ??
-        'no-reply@brightpath.africa',
+      from: sender,
       to: recipients,
       subject: payload.subject ?? 'Payment reminder',
       text: payload.message ?? 'You have an outstanding fee invoice.',

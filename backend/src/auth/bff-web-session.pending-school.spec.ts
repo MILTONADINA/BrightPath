@@ -17,6 +17,10 @@ describe('pending-school fallback keeps the sign-in response opaque', () => {
     BFF_IDLE_TIMEOUT_SECONDS: '900',
     BFF_ABSOLUTE_TIMEOUT_SECONDS: '3600',
     BFF_PORTAL_ORIGIN: 'https://portal.example.test',
+    BFF_LOGIN_ATTEMPT_SECONDS: '30',
+    BFF_REFRESH_ATTEMPT_SECONDS: '30',
+    BFF_PROVIDER_TIMEOUT_MS: '10000',
+    SUPABASE_INTERNAL_URL: 'https://identity.example.test',
     SUPABASE_URL: 'https://identity.example.test',
     SUPABASE_ANON_KEY: 'test-key-1',
   };

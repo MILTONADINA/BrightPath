@@ -1,4 +1,16 @@
 import { Logger, type INestApplication } from '@nestjs/common';
+
+let configurationEnv: NodeJS.ProcessEnv;
+beforeAll(() => {
+  configurationEnv = { ...process.env };
+  Object.assign(process.env, {
+    TRUST_PROXY_HOPS: '0',
+    API_PUBLIC_URL: 'https://api.example.test',
+  });
+});
+afterAll(() => {
+  process.env = configurationEnv;
+});
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { PassportModule } from '@nestjs/passport';
 import { getStorageToken } from '@nestjs/throttler';

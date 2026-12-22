@@ -153,6 +153,7 @@ describe('INV-SEC-081 tenant collection_url egress is vetted and pinned', () => 
 
     await expect(
       queryMtnWithConfig('mtn-ssrf-ref', {
+        environment: 'sandbox',
         collection_url: 'https://attacker.example/requesttopay',
         api_key: 'tenant-proxy-bearer',
       }),

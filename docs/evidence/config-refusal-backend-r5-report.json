@@ -1,0 +1,118 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": [
+    "AC4: the panel shows its own state, but the shared client (packages/shared/src/api/client.ts:177-178) raises serverError on every status >= 500 and apps/portal/src/lib/api/backend-api-client.ts:121-127 toasts 'Something went wrong. Our team has been notified.', so a generic failure message still appears beside the panel. Both files are outside the lane."
+  ],
+  "out_of_lane_first": [
+    "OUT-OF-LANE: apps/portal/src/lib/api/backend-api-client.ts:121 needs to skip the generic toast for GEMINI_NOT_CONFIGURED, GEMINI_UNAVAILABLE and FRONTEND_NOT_CONFIGURED (see why_partial).",
+    "OUT-OF-LANE: scripts/ci-local-gates.sh:1376 'openapi freshness proof' floor 4, the file now has 6 tests (.github/workflows/code-quality-gates.yml:213 has its own floor 3).",
+    "INHERITED RED (file in lane, pins left unchanged): scripts/release-artifact-http-census.test.mjs, fresh build measures NON_CATALOGUED 2751 (pin 2756) and TYPED 158 (pin 151), 3 of 5 tests fail. The pins were last set by bef5b8c461; the catalogue changed afterwards without that file (ed8da46331, f72f82cb42, 2d5af8ecd9, cbed5b1f11, 86ec3c0dc9, 9eb6b333db), and this branch changes no controller, catalogue entry or unmapped baseline since a8ab815ae7. The base itself was NOT built. With the two numbers set temporarily all 5 passed (on the build before eed7c4e58d); the pins were put back.",
+    "Sibling outside lane: staff/staff-core.service.ts:74, guardians/guardian-import.service.ts:70 and misc/misc-staff-profile-provisioning.helper.ts:73 pass FRONTEND_URL ?? '' as the portal address.",
+    "OUT-OF-LANE: apps/portal/src/components/staff/invitation-actions/useInvitationActions.ts (and pages/identity/useInviteStaff.ts, not read) have no wording for the 503 FRONTEND_NOT_CONFIGURED a re-issue can now return.",
+    "OUT-OF-LANE: docs/deployment/DEPLOYMENT_GUIDE.md:771 lists VERCEL_PREVIEW_SCOPE as provider-populated; with the built-in default removed it has to be set by the deployment owner (no provider documentation read: UNCONFIRMED that the platform ever supplies it).",
+    "backend/openapi.json is still stale (r4); regeneration belongs to its owner. This round changed no route or DTO."
+  ],
+  "commits": [
+    "9053376e7c fix(onboarding): refuse a re-issue before revoking when the portal address is absent",
+    "dd354f0365 fix(cors): no built-in origin, preview project or preview scope",
+    "ba97fb15bd fix(portal): show a refused AI insights read as its own unavailable state",
+    "5944f0bc5e test(release-artifact): boot environments name every setting the boot refuses without",
+    "eed7c4e58d fix(cors): take preview projects from the configured origins, not a new setting",
+    "dbcbcc4fb3 docs(evidence): config refusal round five report (first version)",
+    "plus the follow-up commit: proven-no-effect marker on the portal-address refusal, no retry of an insights refusal, this report"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/onboarding/feature96-FR-009.invitation-reissue.spec.ts :: INV-TRUTH-247: FRONTEND_URL %p refuses before the transaction, so the old link stays valid (null, empty, blank)",
+      "red": "before the code: 'Received promise resolved instead of rejected' (3 failed, 18 passed). With the check moved after the transaction: 'expect(prisma.$transaction).not.toHaveBeenCalled() ... Received number of calls: 1' (3 failed, 18 passed)",
+      "green": "Tests: 23 passed, 23 total; b60-review replay 8, controller delegation 1, helper cov 3, onboarding.service 41, delivery refusal 3, all passed",
+      "also": "the refusal is marked proven-no-effect so the portal's Idempotency-Key is released instead of being held INDETERMINATE; red: 'Expected: true Received: false'. The route carries no declared replay mark, so the filter does not rewrite the 503.",
+      "code": "backend/src/onboarding/invitation-reissue.service.ts, invitation-reissue-delivery.helper.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "scripts/check-openapi-freshness.test.mjs :: every environment that boots the built application names each setting it refuses without (INV-TRUTH-247)",
+      "red": "release-artifact-http-census and -revocation each lack API_PUBLIC_URL, SUPABASE_INTERNAL_URL, TRUST_PROXY_HOPS (pass 5, fail 1); on a fresh build the census boot failed 'SUPABASE_NOT_CONFIGURED: SUPABASE_INTERNAL_URL'",
+      "green": "tests 6, pass 6, fail 0; on the final build release-artifact-http-revocation: tests 5, pass 5; census boots (pass 2, fail 3 on the stale count pins only)",
+      "code": "scripts/release-artifact-http-census.test.mjs, scripts/release-artifact-http-revocation.test.mjs"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/serverless.spec.ts :: serverless handler — INV-TRUTH-247 no built-in origin; backend/src/server-runtime.helper.config-refusal-source.spec.ts",
+      "red": "Tests: 8 failed, 15 passed, 23 total; 'serverless.ts: bright-path-ten', 'serverless.ts: marketing-plum-sigma', 'serverless.ts: miltons-projects'; for the project derivation: 2 failed (preview origin undefined)",
+      "green": "Tests: 25 passed, 25 total (serverless.ts 100% statements and branches); source scan 2 passed",
+      "code": "backend/src/serverless.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "apps/portal/src/tests/components/analytics/InsightsPanel.test.tsx :: shows %s as its own unavailable state, not as a load failure (and the refresh cases); wire shape: backend/src/analytics/insights.service.config-refusal.spec.ts",
+      "red": "Unable to find an element with the text: AI insights are not set up (11 tests, 7 failed)",
+      "green": "Test Files 1 passed; Tests 14 passed (14). Second red for retries (the app query client retries a 503 three times): 'Unable to find role=\"alert\"' (2 failed, 12 passed)",
+      "code": "apps/portal/src/components/analytics/InsightsPanel.tsx, InsightsPanel.unavailable.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "INV-TRUTH-247; a listing criterion, so the evidence is a search and an empty diff",
+      "test": "rg of .github/workflows for the names; git diff --stat 3a6fa6cfb9..HEAD -- .github scripts/ci-local-gates.sh backend/openapi.json",
+      "red": "no workflow names TRUST_PROXY_HOPS, SUPABASE_INTERNAL_URL or API_PUBLIC_URL",
+      "green": "the list below; the diff is empty",
+      "code": "none"
+    }
+  ],
+  "settings_for_workflow_and_deployment_owner": {
+    "workflows": [
+      ".github/workflows/backend-deploy.yml, env of 'Run integration tests' (about lines 111-119): add TRUST_PROXY_HOPS, SUPABASE_INTERNAL_URL, API_PUBLIC_URL (which integration specs boot the app: not verified)",
+      ".github/workflows/e2e-tests.yml, job env (about lines 57-64): add TRUST_PROXY_HOPS, SUPABASE_INTERNAL_URL, API_PUBLIC_URL (read, not run)",
+      ".github/workflows/ci-comprehensive.yml:396-406: its comment lists the boot names of an earlier state; the job starts no backend"
+    ],
+    "deployed_backend_before_this_branch_deploys": {
+      "boot_refuses_without": ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_INTERNAL_URL", "SUPABASE_SERVICE_ROLE_KEY", "ENCRYPTION_KEY", "EVENT_FEED_CURSOR_SECRET", "FRONTEND_URL", "TRUST_PROXY_HOPS"],
+      "needed_only_where_the_api_document_is_built": ["API_PUBLIC_URL (app-setup.ts:218-226 builds it only for the OpenAPI export or a runtime that is not release-restricted; a release-restricted deployed boot does not need it)"],
+      "with_bff_on_also": ["BFF_LOGIN_ATTEMPT_SECONDS", "BFF_REFRESH_ATTEMPT_SECONDS", "BFF_PROVIDER_TIMEOUT_MS", "the other BFF_* settings already required"],
+      "cross_origin_refused_without": ["FRONTEND_URL", "MARKETING_URL (marketing site)", "VERCEL_PREVIEW_SCOPE (preview deployments; projects come from the FRONTEND_URL / MARKETING_URL vercel.app hosts, so a custom-domain origin gives no previews)"]
+    },
+    "features_refuse_until_set": ["WEBAUTHN_RP_ID", "WEBAUTHN_RP_NAME", "WEBAUTHN_ORIGIN", "MAIL_FROM or EMAIL_FROM", "APP_VERSION_<platform>_CURRENT", "APP_VERSION_<platform>_MINIMUM", "APP_STORE_URL_<platform>", "MEILISEARCH_HOST", "MEILISEARCH_API_KEY", "GEMINI_API_KEY", "AFRICASTALKING_API_KEY", "AFRICASTALKING_USERNAME", "AFRICASTALKING_SENDER_ID", "STRIPE_SECRET_KEY", "MPESA_CONSUMER_KEY", "MPESA_CONSUMER_SECRET", "MPESA_ENVIRONMENT", "MPESA_SHORTCODE", "MPESA_PASSKEY", "MTN_API_USER", "MTN_API_KEY", "MTN_COLLECTION_SUBSCRIPTION_KEY", "MTN_ENVIRONMENT", "MTN_TARGET_ENVIRONMENT", "AIRTEL_CLIENT_ID", "AIRTEL_CLIENT_SECRET", "AIRTEL_ENVIRONMENT"]
+  },
+  "test_counts_for_floors": {
+    "scripts/check-openapi-freshness.test.mjs": "6 (gate floor 4, workflow floor 3)",
+    "scripts/release-artifact-http-census.test.mjs": "5 (unchanged)",
+    "scripts/release-artifact-http-revocation.test.mjs": "5 (unchanged)"
+  },
+  "checks": {
+    "tsc": "NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false: exit 0",
+    "build": "pnpm --filter backend run build: exit 0 (artifact and catalogue PASS)",
+    "portal_typecheck": "portal typecheck: 0 errors ... PASS",
+    "eslint": "changed backend and portal files and the three changed scripts, --max-warnings=0: exit 0",
+    "env_census": "PASS: production env census (8019 source files, 205 names)",
+    "security_inventories": "current",
+    "mount_scope": "PASS: 7095 backend jest specs read only inside backend/",
+    "script_registration": "tests 15, pass 15, fail 0",
+    "traceability": "557 clauses, 0 UNENFORCED, PASS",
+    "coverage": "serverless.ts 100%; invitation-reissue.service.ts uncovered lines 58-60 and 187 are unchanged code"
+  },
+  "behaviour_for_review": [
+    "Preview projects are the <project> labels of the configured <project>.vercel.app origins (no new setting name, which would have needed the env template and deployment guide). A custom-domain origin therefore gives no preview origins.",
+    "The message of commit dd354f0365 names VERCEL_PREVIEW_PROJECTS; eed7c4e58d removed it. No such setting exists.",
+    "The identity module's re-issue (identity-invitation-reissue.helper.ts:77-78) already refused before its revoke; unchanged.",
+    "The stable name reaches clients as error.message; error.code is the 503 fallback SERVICE_UNAVAILABLE, which the error registry reports as unregistered (the existing convention for these refusals).",
+    "The insights unavailable state hides cards and count of an earlier answer; a later successful read or refresh brings them back."
+  ],
+  "not_run": [
+    "canonical backend verification (needs Docker, which the brief forbids): INDETERMINATE",
+    "backend/src/onboarding/onboarding-invitation-reissue.postgres.integration.spec.ts (needs a database; it was not read)",
+    "module-wide coverage comparison; changed files were measured instead",
+    "a real check-openapi-freshness.mjs run (r4's result stands: stale document)"
+  ],
+  "LESSONS": [
+    {"at": "2026-12-22 09:50 CST", "agent": "config refusal r5", "anomaly": "a commit message file in the shared scratchpad was overwritten by another job between steps", "instance_fix": "used job-specific file names; commit bodies read back with git log and are correct", "tool_cause": "parallel agents of one session share one scratchpad directory", "class_check": "not added (outside lane): name scratch files after the job key and read git log after committing", "proof": "msg1.txt was reported changed with another branch's text after the commit that used it"},
+    {"at": "2026-12-22 09:55 CST", "agent": "config refusal r5", "anomaly": "a new setting name failed the production env census only after it was committed", "instance_fix": "replaced the name by deriving the projects from the configured origins", "tool_cause": "the brief lists no env census step for builders", "class_check": "scripts/check-production-env-census.mjs already refuses the class; add it to the builder self-check list", "proof": "FAIL: VERCEL_PREVIEW_PROJECTS missing from the template and guide; then PASS 205 names"},
+    {"at": "2026-12-22 09:58 CST", "agent": "config refusal r5", "anomaly": "a test ran while a build moved to the background was still rewriting backend/dist", "instance_fix": "reran both artifact tests after the build finished", "tool_cause": "the tool moves a command longer than its timeout to the background", "class_check": "none added: wait for the completion notice before reading dist", "proof": "rerun after completion: revocation 5 of 5"},
+    {"at": "2026-12-22 09:54 CST", "agent": "config refusal r5", "anomaly": "backend tsc ran out of heap without NODE_OPTIONS", "instance_fix": "reran with 16384 MB", "tool_cause": "backend/tsconfig has no script that sets the heap for a type check", "class_check": "not added (outside lane)", "proof": "SIGABRT, then exit 0"}
+  ],
+  "lessons_file_note": "Not appended to agent-lessons.jsonl: this job may change files only in its checkout."
+}

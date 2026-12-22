@@ -135,14 +135,14 @@ describe('SignupIntentsService', () => {
     },
   );
 
-  it('sendResume falls back to the default portal URL when unset', async () => {
-    config.get.mockReturnValue(undefined);
+  it('sendResume uses the explicitly configured portal URL', async () => {
+    config.get.mockReturnValue('https://portal.example.test');
     prisma.signup_intents.findFirst.mockResolvedValue(makeRow());
 
     await service.sendResume('jane@example.com');
 
     const arg = email.sendEmail.mock.calls[0][0];
-    expect(arg.html).toContain('https://bright-path-ten.vercel.app');
+    expect(arg.html).toContain('https://portal.example.test');
   });
 
   it('sendResume hands the link to the system boundary with the persisted intent id', async () => {

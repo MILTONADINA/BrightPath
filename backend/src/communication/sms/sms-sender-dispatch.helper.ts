@@ -12,6 +12,7 @@ import type { CommunicationProviderAdmissionService } from '../communication-pro
 import { refuseUnadmittedSmsChannel } from './sms-channel-admission.helper';
 import type { DependentProcessingGate } from '../../privacy-rights/dependent-processing-gate.helper';
 import { gateSmsRecipient } from './sms-privacy-gate.helper';
+import { isReleaseRestrictedRuntime } from '../../common/guards/release-admission.guard';
 import type { SendSmsResult } from './sms-sender-types.helper';
 import type { DirectSmsDispatch } from './sms-budget-lock.helper';
 
@@ -43,6 +44,13 @@ export async function dispatchDirectSms(
     { tenantId, organizationId, actorId: dispatchContext?.actorId },
   );
   if (refused) return refused;
+  const from = senderId?.trim() || process.env.AFRICASTALKING_SENDER_ID?.trim();
+  if (!from) {
+    return recipients.map(() => ({
+      success: false,
+      error: 'SMS_SENDER_NOT_CONFIGURED',
+    }));
+  }
   const authorization = await authorizeSmsDispatch(
     deps.prisma,
     tenantId,
@@ -60,7 +68,8 @@ export async function dispatchDirectSms(
   }
   const governed = authorization.governed;
   const results: SendSmsResult[] = [];
-  const devSimAllowed = isExplicitDevelopmentOrTest();
+  // INV-TRUTH-247: a release-restricted runtime never simulates a delivery.
+  const devSimAllowed = !isReleaseRestrictedRuntime(process.env);
 
   for (const recipient of recipients) {
     // FR-008/FR-017 stop boundary, immediately before the provider send.
@@ -85,7 +94,7 @@ export async function dispatchDirectSms(
               tenantId,
               phone: recipient.phone,
               message,
-              from: senderId || process.env.AFRICASTALKING_SENDER_ID,
+              from,
             },
           ),
         );

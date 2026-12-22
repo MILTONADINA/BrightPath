@@ -29,6 +29,10 @@ import {
   withProviderStatusTables,
 } from './comm-provider-status-fake.spec-helper';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.TRUST_PROXY_HOPS = '0';
+process.env.API_PUBLIC_URL = 'https://api.example.test';
+
 jest.mock('./comm-provider-callback-body.helper', () => {
   const actual = jest.requireActual<typeof bodyHelper>(
     './comm-provider-callback-body.helper',

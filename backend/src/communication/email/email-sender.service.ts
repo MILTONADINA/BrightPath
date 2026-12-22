@@ -1,7 +1,7 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailOptions, EmailResult } from './email.service';
-import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
+import { isReleaseRestrictedRuntime } from '../../common/guards/release-admission.guard';
 import { replaceTagsLinear } from '../../common/linear-tag-strip.helper';
 import { ApiReplayEffectBoundaryService } from '../../common/api-replay/api-replay-effect-boundary.service';
 import { SystemEmailBoundaryService } from './system-email/system-email-boundary.service';
@@ -47,9 +47,7 @@ export class EmailSenderService {
     // Direct construction without that provider retains the fail-closed boot guard.
     if (!admission) assertResendTransportAdmitted(process.env);
     this.defaultFrom =
-      process.env.MAIL_FROM ||
-      process.env.EMAIL_FROM ||
-      'BrightPath <noreply@brightpath.app>';
+      process.env.MAIL_FROM?.trim() || process.env.EMAIL_FROM?.trim() || '';
   }
 
   async sendEmail(
@@ -63,7 +61,9 @@ export class EmailSenderService {
     }
     if (effect && 'kind' in effect && effect.kind !== 'tenant')
       return { success: false, error: EMAIL_EFFECT_ERRORS.denied };
-    const message = { ...options, from: options.from || this.defaultFrom };
+    const from = options.from?.trim() || this.defaultFrom;
+    if (!from) return { success: false, error: 'EMAIL_SENDER_NOT_CONFIGURED' };
+    const message = { ...options, from };
     if (effect) {
       if (!this.effects) {
         // Fail closed: without the boundary nothing may be initiated.
@@ -77,7 +77,8 @@ export class EmailSenderService {
       );
     }
     const recipients = Array.isArray(options.to) ? options.to : [options.to];
-    if (isExplicitDevelopmentOrTest()) {
+    // INV-TRUTH-247: a release-restricted runtime never simulates a send.
+    if (!isReleaseRestrictedRuntime(process.env)) {
       const sink = smtpSinkConfig();
       if (sink) {
         // Local staging catcher (Mailpit): a real SMTP delivery to the local

@@ -60,6 +60,9 @@ add('data-attendance', data, ': null; // FR-019', ': 0; // FR-019', honesty, 're
 add('data-average', data, 'gradeStats._avg.percentage || 0)) : null;', 'gradeStats._avg.percentage || 0)) : 0;', honesty, 'reads rates with no records behind them');
 add('data-collection', data, ": null,\n    totalInvoiced", ": 0,\n    totalInvoiced", honesty, 'reads rates with no records behind them');
 
+// The release refusal is the existing global guard; breaking it must be seen.
+add('release-refusal', 'backend/src/common/guards/release-admission.guard.ts', 'if (!isReleaseRestrictedRuntime(process.env)) return true;', 'return true;', routes, 'in a release runtime');
+
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const report = join(tmpdir(), `j117-routes-${process.pid}.json`);
 function jest(spec, name) {

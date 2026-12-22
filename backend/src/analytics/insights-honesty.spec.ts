@@ -138,7 +138,8 @@ describe('Feature 63 FR-019 insight honesty', () => {
     });
     expect(insights.map((insight) => insight.title)).toEqual([
       'Attendance rate is 0%',
-      '3 students scoring below 50%',
+      // What is counted is grade records, not learners.
+      '3 grade records below 50%',
     ]);
     expect(insights[1].description).not.toContain('Average score');
   });

@@ -286,5 +286,14 @@
   "killed": true,
   "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
   "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "release-refusal",
+  "code": "backend/src/common/guards/release-admission.guard.ts",
+  "spec": "backend/src/analytics/participation-definition.controller.spec.ts",
+  "name": "in a release runtime",
+  "killed": true,
+  "red": "4 failed: Error: expect(received).toThrow(expected) Expected constructor: ServiceUnavailableException Received function did not throw",
+  "green": "4 passed, 0 failed (restored)"
  }
 ]

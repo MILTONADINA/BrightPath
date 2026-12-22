@@ -43,6 +43,7 @@ export class InsightsGeminiService {
     const prompt = `You are a school analytics assistant. Analyze this data and provide 3-5 actionable insights for the school principal. Be specific with numbers. Focus on: attendance patterns, academic performance trends, financial collection issues.
 
 Data: ${JSON.stringify(data)}
+failingStudents counts grade records below 50%, not students. A null rate is unmeasured, not zero.
 
 Respond ONLY with valid JSON in this exact format (no markdown, no code fences):
 {"insights":[{"category":"attendance","severity":"info","title":"...","description":"...","affectedCount":0}]}
@@ -90,7 +91,8 @@ Severities: info (normal), warning (needs attention), critical (urgent)`;
       insights.push({
         category: 'academic',
         severity: d.failingStudents > 10 ? 'critical' : 'warning',
-        title: `${d.failingStudents} students scoring below 50%`,
+        // FR-019: the figure counts grade records, not learners.
+        title: `${d.failingStudents} grade records below 50%`,
         description: `${d.avgScore === null ? '' : `Average score across all subjects is ${d.avgScore}%. `}Consider extra support for struggling students.`,
         affectedCount: d.failingStudents,
       });

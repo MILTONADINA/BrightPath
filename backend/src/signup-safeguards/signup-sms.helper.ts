@@ -1,0 +1,47 @@
+import type { SignupDatabase } from './signup-safeguards.ports';
+
+export interface SignupSmsSpend {
+  id: string;
+  claimId: string;
+  count: number;
+  /** Derived from the authorized sender's school scope, never an HTTP body. */
+  tenantId: string;
+  schoolId: string;
+}
+export async function spendSignupSms(
+  database: SignupDatabase,
+  input: SignupSmsSpend,
+): Promise<boolean> {
+  if (!Number.isSafeInteger(input.count) || input.count < 1) {
+    throw new Error('SIGNUP_SMS_COUNT_INVALID');
+  }
+  return database.transaction(async (sql) => {
+    await sql.query('SELECT pg_advisory_xact_lock(22133003)');
+    const replay = await sql.query<{ claim_id: string; amount: number }>(
+      `SELECT claim_id, amount FROM signup_safeguards.sms_spends
+       WHERE id = $1 AND tenant_id = $2 AND school_id = $3`,
+      [input.id, input.tenantId, input.schoolId],
+    );
+    if (replay.rows[0]) {
+      if (
+        replay.rows[0].claim_id !== input.claimId ||
+        replay.rows[0].amount !== input.count
+      )
+        throw new Error('SIGNUP_SMS_REPLAY_CONFLICT');
+      return true;
+    }
+    const { rows } = await sql.query<{ id: string }>(
+      `UPDATE signup_safeguards.trial_claims SET sms_used = sms_used + $2
+       WHERE id = $1 AND sms_used + $2 <= sms_allowance
+       AND tenant_id = $3 AND school_id = $4 RETURNING id`,
+      [input.claimId, input.count, input.tenantId, input.schoolId],
+    );
+    if (!rows[0]) return false;
+    await sql.query(
+      `INSERT INTO signup_safeguards.sms_spends (id, claim_id, amount, tenant_id, school_id)
+       VALUES ($1,$2,$3,$4,$5)`,
+      [input.id, input.claimId, input.count, input.tenantId, input.schoolId],
+    );
+    return true;
+  });
+}

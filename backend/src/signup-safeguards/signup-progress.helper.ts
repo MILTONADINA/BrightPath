@@ -1,0 +1,41 @@
+import type {
+  SignupIdentityPort,
+  SignupRegistration,
+  SignupSql,
+} from './signup-safeguards.ports';
+import { signupNow } from './signup-policy.helper';
+
+export async function liveSignup(
+  sql: SignupSql,
+  id: string,
+  allowComplete = false,
+): Promise<SignupRegistration> {
+  const { rows } = await sql.query<SignupRegistration>(
+    'SELECT * FROM signup_safeguards.registrations WHERE id = $1 FOR UPDATE',
+    [id],
+  );
+  const now = await signupNow(sql);
+  const row = rows[0];
+  if (
+    !row ||
+    row.status !== 'pending' ||
+    (!row.tenant_id && row.expires_at <= now) ||
+    (row.step === 'complete' && !allowComplete)
+  ) {
+    throw new Error('SIGNUP_CONTINUATION_INVALID');
+  }
+  return row;
+}
+export async function signupOwner(
+  identities: SignupIdentityPort,
+  row: SignupRegistration,
+): Promise<string> {
+  const proof = await identities.verifiedOwner(row.id);
+  if (
+    proof.mailboxDigest !== row.mailbox_digest ||
+    (row.subject_id !== null && proof.subjectId !== row.subject_id)
+  ) {
+    throw new Error('SIGNUP_OWNER_PROOF_INVALID');
+  }
+  return proof.subjectId;
+}

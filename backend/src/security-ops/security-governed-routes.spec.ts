@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { PATH_METADATA } from '@nestjs/common/constants';
+import { HttpException } from '@nestjs/common';
+import { auditRefusedAuthority } from '../audit/integrity/denied-authority-fact.helper';
 import { SecurityGovernedController } from './security-governed.controller';
 import { SecurityRoundAssignmentsController } from './security-round-assignments.controller';
 import { FacilitySafetyDecisionsController } from './facility-safety-decisions.controller';
@@ -216,6 +218,29 @@ describe('FR-025 governed lifecycle routes', () => {
     await expect(f.rounds.list({}, request())).rejects.toMatchObject(
       code('SECURITY_ROUND_APPROVER_REQUIRED'),
     );
+  });
+
+  it('refuses the assignment list while no approver source exists', async () => {
+    const f = fixture();
+    await expect(
+      new SecurityRoundAssignmentLifecycleService(f.db as never).list(
+        ACTOR,
+        {},
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'SECURITY_ROUND_APPROVER_NOT_AVAILABLE' },
+    });
+  });
+
+  it('rethrows any other failure without writing a denied fact', async () => {
+    const f = fixture();
+    for (const failure of [new Error('boom'), new HttpException('text', 400)])
+      await expect(
+        auditRefusedAuthority(f.db as never, ACTOR, 'operation', () =>
+          Promise.reject(failure),
+        ),
+      ).rejects.toBe(failure);
+    expect(f.db.rows('audit_facts')).toEqual([]);
   });
 
   it('answers the counsel-blocked publications with the explicit refusal', () => {

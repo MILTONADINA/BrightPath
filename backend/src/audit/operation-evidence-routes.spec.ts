@@ -4,7 +4,10 @@ import { validate } from 'class-validator';
 import { OperationEvidencePublicationsController } from './operation-evidence-publications.controller';
 import { OperationEvidencePublicationService } from './operation-evidence-publication.service';
 import { OperationEvidencePublicationReader } from './operation-evidence-publication-reader.service';
-import { OperationEvidencePublishDto } from './dto/operation-evidence-publication.dto';
+import {
+  OperationEvidencePublicationQueryDto,
+  OperationEvidencePublishDto,
+} from './dto/operation-evidence-publication.dto';
 import { AuditModule } from './audit.module';
 import { artifactDigest } from './api-provider-observability.helper';
 import {
@@ -143,6 +146,18 @@ describe('feature 55 FR-017 operation evidence publication routes', () => {
       code('OPERATION_EVIDENCE_PUBLICATION_NOT_AVAILABLE'),
     );
     expect(f.db.writtenTables()).toEqual([]);
+  });
+
+  it('reads the page limit from the query string as a number', async () => {
+    const query = plainToInstance(OperationEvidencePublicationQueryDto, {
+      limit: '7',
+    });
+    expect(query.limit).toBe(7);
+    expect(
+      await validate(
+        plainToInstance(OperationEvidencePublicationQueryDto, { limit: '101' }),
+      ),
+    ).not.toEqual([]);
   });
 
   it('registers the controller and both services in the audit module', () => {

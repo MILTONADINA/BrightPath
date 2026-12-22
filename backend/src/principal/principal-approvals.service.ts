@@ -1,4 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -7,6 +13,15 @@ import {
 } from './principal-approval-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import {
+  DENY_ALL_WORK_LEAVE_GRANTS,
+  WORK_LEAVE_GRANTS,
+  type WorkLeaveGrantPort,
+} from '../common/capabilities/work-and-leave.capabilities';
+import {
+  pendingGovernedLeaveWhere,
+  requirePrincipalLeaveScope,
+} from './principal-leave-projection.helper';
 
 /** Aggregated pending-approval counts surfaced on the principal dashboard. */
 export interface PendingApprovalsCounts {
@@ -23,7 +38,12 @@ export interface PendingApprovalsCounts {
  */
 @Injectable()
 export class PrincipalApprovalsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(WORK_LEAVE_GRANTS)
+    private readonly leaveGrants: WorkLeaveGrantPort = DENY_ALL_WORK_LEAVE_GRANTS,
+  ) {}
 
   /** Resolves the caller's tenant: prefer the JWT claim, else profiles lookup. */
   async resolveTenantId(tenantId?: string, userId?: string): Promise<string> {
@@ -82,18 +102,8 @@ export class PrincipalApprovalsService {
     organizationIds?: readonly string[] | null,
   ): Promise<{ count: number }> {
     if (!tenantId) return { count: 0 };
-    const count = await this.prisma.staff_leave_requests.count({
-      where: {
-        tenant_id: tenantId,
-        status: 'pending',
-        ...(organizationIds
-          ? {
-              staff: {
-                is: { organization_id: { in: [...organizationIds] } },
-              },
-            }
-          : {}),
-      },
+    const count = await this.prisma.leave_requests.count({
+      where: pendingGovernedLeaveWhere(tenantId, organizationIds),
     });
     return { count };
   }
@@ -102,6 +112,7 @@ export class PrincipalApprovalsService {
   async counts(
     tenantId: string,
     organizationIds?: readonly string[] | null,
+    leaveOrganizationIds = organizationIds,
   ): Promise<PendingApprovalsCounts> {
     if (!tenantId) return { assessments: 0, expenses: 0, leaveRequests: 0 };
     const [assessments, expenses, leaveRequests] = await Promise.all([
@@ -109,7 +120,7 @@ export class PrincipalApprovalsService {
       organizationIds
         ? Promise.resolve({ count: 0 })
         : this.expensesCount(tenantId),
-      this.leaveRequestsCount(tenantId, organizationIds),
+      this.leaveRequestsCount(tenantId, leaveOrganizationIds),
     ]);
     return {
       assessments: assessments.count,
@@ -124,9 +135,25 @@ export class PrincipalApprovalsService {
 
   async countsForUser(userId: string): Promise<PendingApprovalsCounts> {
     const scope = await this.callerScope(userId);
+    const leaveScope = await requirePrincipalLeaveScope(
+      this.prisma,
+      this.leaveGrants,
+      userId,
+    );
+    if (scope.tenantId !== leaveScope.tenantId) {
+      Logger.warn(
+        'Leave dashboard read denied: tenant changed',
+        'PrincipalLeaveProjection',
+      );
+      throw new ForbiddenException({
+        code: 'WORK_LEAVE.CAPABILITY.NOT_GRANTED',
+        message: 'Leave scope changed; refresh before reading the dashboard.',
+      });
+    }
     return this.counts(
       scope.tenantId,
       scope.tenantWide ? null : scope.organizationIds,
+      leaveScope.tenantWide ? null : leaveScope.organizationIds,
     );
   }
 
@@ -139,7 +166,11 @@ export class PrincipalApprovalsService {
   }
 
   async leaveRequestsCountForUser(userId: string): Promise<{ count: number }> {
-    const scope = await this.callerScope(userId);
+    const scope = await requirePrincipalLeaveScope(
+      this.prisma,
+      this.leaveGrants,
+      userId,
+    );
     return this.leaveRequestsCount(
       scope.tenantId,
       scope.tenantWide ? null : scope.organizationIds,

@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SubmitPracticeTestResultDto } from './dto/exam-timetable-slots.dto';
 import { assertStudentInSchoolScope } from '../counseling/counseling.helpers';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { refusePracticeCatalogue } from './practice-catalogue-refusal.helper';
 
 /**
  * PracticeTestResultsService — the learner must belong to the caller's tenant
@@ -40,17 +41,6 @@ export class PracticeTestResultsService {
       scope,
     );
 
-    return this.prisma.practice_test_results.create({
-      data: {
-        tenant_id: tenantId,
-        exam_type: dto.examType,
-        student_id: dto.studentId,
-        module_id: dto.moduleId ?? null,
-        // @db.Decimal(5,2): Prisma accepts a JS number for Decimal columns.
-        score: dto.score,
-        time_spent_minutes: dto.timeSpentMinutes ?? null,
-        submitted_at: new Date(),
-      },
-    });
+    return refusePracticeCatalogue();
   }
 }

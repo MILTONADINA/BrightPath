@@ -1,5 +1,12 @@
 # School-day build disposition — 2026-12-22
 
+Current continuation: see "Round 2 implementation and evidence" below. The
+predecessor handoff retained in the next sections describes commit 4193caf202,
+not the current implementation. Overall disposition remains PARTIAL: client
+work and a shared tenancy-triage citation update are outside this lane.
+
+## Predecessor handoff (historical)
+
 Verdict: PARTIAL. This is a source-trace and authorization-boundary handoff, not a lifecycle implementation or release receipt. No lifecycle, endpoint, DTO, Prisma query, migration, mapping, catalogue entry, port or module registration was added. The six jobs were reviewed in their assigned order. None is claimed built.
 
 ## Decision applied
@@ -127,6 +134,278 @@ These are repository hygiene checks, not proof of the six unimplemented lifecycl
     "Specify read-only governed-source projections independently where they need no legacy-row mapping; do not interpret this report as proving every projection requires a data rewrite.",
     "Catalogue and generate any subsequently approved public operation through the shared owners; keep it refused until admitted.",
     "Run real persistence, behavioral, module coverage and mutation proofs against an actual authorized implementation; this report is not their substitute."
+  ]
+}
+```
+
+## Round 2 implementation and evidence
+
+Base: 4193caf202722f64befa502726c437c9b1361a8e. The continuation prompt explicitly
+defers J086/J095/J096/J107 identity reconciliation, authorizes only J089 refusal
+pending content-scope/supplier/rights decisions, and authorizes J097 governed
+dashboard reads without importing legacy rows. These instructions supersede
+the predecessor's need to ask about those boundaries.
+
+### Ordered disposition
+
+1. J086 — NOT BUILT. Existing section/student registrations and course-section
+   identities would need mapping to governed offering/learner/period/aggregate/
+   reservation identities. Supervisor reconciliation remains required. No
+   second course_enrollments writer, row mapping or migration was introduced.
+2. J089 — backend refusal BUILT; client unavailable-state work OUT OF LANE.
+   practice-tests.service.ts now refuses owner-gated content in development as
+   well as release, without querying kcpe_prep_modules. The sibling result
+   submission retains caller/student/school validation and refuses rather than
+   saving a result for this unavailable offering. Both paths use
+   practice-catalogue-refusal.helper.ts and HTTP 503 with stable code
+   EXAMS.PRACTICE_CATALOGUE.NOT_AVAILABLE and a displayable explanation.
+   No supplier, curriculum, question, difficulty default or rights fact is
+   invented. Existing catalogue/result rows are neither rewritten nor deleted.
+3. J095 — NOT BUILT. Existing sports-team ids and team/student/join/status
+   history require an explicit team/activity and participation identity map,
+   preserving current consent/custody evidence. Supervisor first; no roster
+   writer, migration, import or inferred historic consent was added.
+4. J096 — NOT BUILT. Existing staff_departments UUID/name and joined_at/left_at
+   representations require retained-history reconciliation with the staffing
+   owner. Supervisor first; no join/leave history was moved or rewritten.
+5. J097 — governed backend dashboard projection BUILT. The list and standalone/
+   aggregate counts use leave_requests, not staff_leave_requests. Shared filters
+   require NATIVE provenance, a non-null pinned policy version, REQUESTED or
+   APPEALED state, tenant and explicitly granted school scope. No LEGACY backfill
+   is run or repaired, and no legacy row is imported. Existing policy-bound
+   records are read without reevaluating them against a later policy (A1/A4).
+   Managed responses retain the existing wire shape but project category as
+   leave_type and deliberately redact reason to the empty string; restricted
+   reason/evidence/type-code fields are absent from the database select.
+   Names are looked up under tenant, school, staff id and live-staff predicates;
+   missing staff/profile remains null. The list is deterministically capped at
+   100. Count uses the identical governed predicate rather than counting this
+   capped page. Missing/revoked authority is a 403, never an all-clear queue.
+   A profile-tenant change between aggregate scope resolutions refuses before
+   count queries. Neither read grants nor dashboard visibility approve leave.
+6. J107 — NOT BUILT. Existing staff/subject/class/year assignments would need
+   mapping to published cohort versions, subject codes and effective academic
+   windows. Supervisor first; no parallel assignment writer or guessed dates.
+
+### Existing patterns reused and boundary limits
+
+- BLUEPRINT.md:1885–1909 and feature-43-work-and-leave.md:114–115 govern
+  labour-policy binding and minimum-necessary manager reads. This is not an
+  activation of the employment feature or a new labour-policy value.
+- backend/src/staff/work-leave/work-leave-leave-request.helper.ts:173–224 is the
+  governed scoped read pattern; common/graph-work-and-leave-policy-helper.ts:
+  257–290 excludes protected manager details. The compatibility dashboard
+  retains its existing response schema rather than changing shared DTOs.
+- backend/src/common/capabilities/work-and-leave.capabilities.ts:44–62 is the
+  existing capability port and deny-all binding. A2 is applied via that port,
+  not role labels, administrator rank or self-appointment. Both dashboard
+  services optionally inject WORK_LEAVE_GRANTS and otherwise use the existing
+  DENY_ALL_WORK_LEAVE_GRANTS. No new issuer, approval power or grant family was
+  invented. The shared grant builder must bind the real source into PrincipalModule.
+- backend/src/grades/grades-current-student.helper.ts:4–13 supplies the existing
+  caller-profile tenant resolver; its generic identity lookup is reused instead
+  of creating another unscoped identity-query occurrence.
+- Existing controllers/DTOs and their release metadata were not edited; no new
+  route was registered, no release catalogue was changed, and generated files
+  were not written. No release-readiness or whole-backend receipt is claimed.
+- This round adds no database write or schema change. It removes the practice
+  result success write. Migration-chain write replay and the real-Postgres
+  schema regression are therefore not applicable to this source-only read/
+  refusal change; mocked Prisma transport tests are not real database receipts.
+
+### Behavioral tests and break/restore proof
+
+J089 tests: practice-tests.service.spec.ts, practice-test-results.service.spec.ts,
+practice-catalogue-refusal.transport.spec.ts, and the revised own-school case in
+exams-operations-cross-school.spec.ts. They assert populated/empty/retry refusal,
+caller and student scope, no content read or result write, and the exact HTTP
+503 body through the real controller/service with authentication transport doubles.
+
+J097 tests: principal-approvals-list.service.spec.ts,
+principal-approvals.service.spec.ts, principal-approvals-scoped-counts.spec.ts and
+principal-leave-projection.helper.spec.ts. They assert governed count/list
+predicates, named-reader scope, redaction, empty results, missing profiles/staff,
+default denial, provider outage propagation, tenant-change refusal and exact
+HTTP serialization followed by grant revocation and a refused retry. Transport
+authentication is doubled; no real provider/browser journey is claimed.
+
+Mutation command M1 (both refusal guards removed):
+`nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/exams/practice-tests.service.spec.ts src/principal/principal-leave-projection.helper.spec.ts --maxWorkers=3`
+
+- Practice list was temporarily changed to return []; the leave-grant check was
+  temporarily reduced to the missing-tenant check. Expected failing output:
+  `Tests:       7 failed, 7 passed, 14 total`
+- The practice test reported `Received promise resolved instead of rejected`.
+  The revoked-grant HTTP case reported `expected 403 "Forbidden", got 200 "OK"`.
+- Both guards were restored before the passing module coverage runs below.
+
+Mutation command M2 (tenant-change guard inverted):
+`nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/principal/principal-approvals.service.spec.ts --maxWorkers=3 --testNamePattern='refuses a tenant change'`
+
+- Expected failing output: `Resolved to value: {"assessments": 1, "expenses": 1, "leaveRequests": 1}`.
+- The first mutation attempt lacked count fixtures and failed with TypeError;
+  fixtures were completed so the second mutation demonstrated incorrect
+  success rather than an unrelated mock error. No assertion was removed.
+- The comparison was restored; the final full principal selector below passed.
+
+### Exact commands and measured coverage
+
+Before tests: `CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline`
+reported `Lockfile is up to date, resolution step is skipped` and last line
+`Done in 1m 45.4s`. Each module run and targeted type check was preceded by the
+required memory guard and used nice -n 10; Jest used --maxWorkers=3.
+
+For each MODULE in exams, principal, the identical base/final selector was:
+
+`nice -n 10 pnpm --filter backend exec jest src/MODULE --maxWorkers=3 --testRegex='.*\.(spec\.ts|repo-contract\.test\.ts)$' --coverage --coverageDirectory=OUTPUT --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='MODULE/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'`
+
+Base OUTPUT was `$TMPDIR/cov-school-day-base-MODULE`; final OUTPUT was
+`/Users/milton/.hermes/cache/scratch/cov-school-day-final-MODULE`. No checked-in
+coverage config, exclusion, floor, threshold or ratchet was changed. The empty
+per-command threshold is the module-diagnostic recipe from the prompt, not a
+replacement for the authoritative whole-backend gate.
+
+Exams base:
+`Statements   : 97.06% ( 894/921 )`
+`Branches     : 88.86% ( 383/431 )`
+`Functions    : 100% ( 169/169 )`
+`Lines        : 97.25% ( 814/837 )`
+`Tests:       586 passed, 586 total`
+Last line: `Ran all test suites matching src/exams.`
+
+Exams final:
+`Statements   : 97.07% ( 897/924 )`
+`Branches     : 88.59% ( 373/421 )`
+`Functions    : 100% ( 169/169 )`
+`Lines        : 97.26% ( 818/841 )`
+`Test Suites: 31 passed, 31 total`
+`Tests:       588 passed, 588 total`
+Last line: `Ran all test suites matching src/exams.`
+The initial changed exams run had `Tests:       1 failed, 587 passed, 588 total`:
+the own-school result fixture still expected a save. Its assertion was updated
+to the authorized refusal and an additional no-write assertion; the failed
+module selector was rerun after this fix. The transport spec was rerun after
+its request-fixture formatting refactor: `Tests:       2 passed, 2 total`;
+last line `Ran all test suites within paths "src/exams/practice-catalogue-refusal.transport.spec.ts".`
+
+Principal base:
+`Statements   : 94.13% ( 417/443 )`
+`Branches     : 78.4% ( 276/352 )`
+`Functions    : 98.71% ( 77/78 )`
+`Lines        : 94.84% ( 368/388 )`
+`Tests:       141 passed, 141 total`
+Last line: `Ran all test suites matching src/principal.`
+
+Principal final:
+`Statements   : 94.52% ( 449/475 )`
+`Branches     : 80.05% ( 297/371 )`
+`Functions    : 98.8% ( 83/84 )`
+`Lines        : 95.23% ( 400/420 )`
+`Test Suites: 21 passed, 21 total`
+`Tests:       152 passed, 152 total`
+Last line: `Ran all test suites matching src/principal.`
+
+Coverage-final.json was parsed by the scratch inspection command
+`node /Users/milton/.hermes/cache/scratch/school-day-coverage.cjs`. All six
+changed/new production files reported `uncovered_statement_lines=[]` and
+`uncovered_function_lines=[]` for their entire files, not merely changed lines.
+Module statement coverage increased in both modules; no whole-backend floor
+claim is made. The scratch checker is a local inspection aid, not a new gate.
+
+### Other verification and the remaining red
+
+- Targeted tsc (the touched files and their dependency closure, not a prohibited
+  whole-project check): `NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm --filter backend exec tsc --noEmit --incremental false --project /Users/milton/.hermes/cache/scratch/school-day-tsconfig.json`.
+  Output after successful exit: `PASS: touched-file TypeScript dependency closure (--noEmit --incremental false)`.
+- ESLint was run from the backend package on every changed TypeScript path with
+  --max-warnings=0. Final output: `PASS: changed backend files eslint --max-warnings=0`.
+  First run reported `13 errors and 0 warnings potentially fixable with the --fix option.`
+  in the new exam HTTP test's chained inline generic request types. A named
+  PracticeRequest type and one request binding fixed the cause; lint and that
+  transport test passed afterward. No lint suppression was added.
+- `node scripts/check-tenancy-invariants.mjs --selftest`:
+  `selftest OK: 38 probe and ratchet cases hold`.
+- `node scripts/check-tenancy-invariants.mjs`: FAIL, not inherited and not
+  claimed passing. Exact output:
+  `  triage row TENANCY-001|backend/src/principal/principal-approvals.service.ts|profiles.findUnique|where:id: triage citation does not name the query: backend/src/principal/principal-approvals.service.ts:32 does not hold profiles.findUnique`
+  The imports/injection shifted an existing auth-id lookup. The owner must
+  update scripts/tenancy-blindspot-triage.md and its reviewed TRIAGE_SHA256 pin
+  in scripts/check-tenancy-invariants.mjs, then rerun the gate. Those paths are
+  excluded by the explicit lane. No baseline or triage was edited, and no
+  formatting-only source distortion was used to preserve an obsolete citation.
+- `node scripts/security-inventories.mjs --check`:
+  `security inventories: current`.
+- `node scripts/check-backend-jest-mount-scope.mjs`:
+  `PASS: 7073 backend jest specs read only inside backend/ (INV-VERIFY-097)`.
+- `node --test scripts/script-tests-registered.test.mjs`:
+  `ℹ tests 15`, `ℹ pass 15`, `ℹ fail 0`; last line
+  `ℹ duration_ms 233.432416`.
+- `git diff --check`: exit 0, no output.
+
+### OUT-OF-LANE handoff and LESSONS
+
+Client follow-up: apps/portal/src/components/exams/PracticeTestList.tsx:155–156
+currently renders a generic error, not a specific not-available state. The
+portal owner must handle EXAMS.PRACTICE_CATALOGUE.NOT_AVAILABLE explicitly,
+avoid retrying a terminal scope refusal, and never present empty-success copy.
+Its caller is apps/portal/src/lib/api/exams/reports.ts:270–287. Principal clients
+at apps/portal/src/lib/api/principal.ts, lib/api/principal-portal/{approvals,
+dashboard}.ts and hooks/useApprovals.ts must distinguish refused reads from an
+empty queue and render redaction honestly. Read capability does not permit
+submitting a leave decision. Existing generated operation wrappers are not
+evidence of native feature screen callers; no native screen change is claimed.
+
+LESSONS:
+- Unapproved-content sibling path | refused stale result submission as well as
+  list | practice-test-results.service.ts formerly saved without an admitted
+  content lifecycle | no-write HTTP assertion and preserved student-scope
+  checks | final exams selector and HTTP spec passed.
+- Redaction-at-query boundary | selected category/dates/identity only | legacy
+  dashboard selected protected reason | exact select and exact HTTP body
+  assertions | final principal selector passed; missing grant mutation failed.
+- Tenant-snapshot mismatch | fail closed before aggregate count reads | separate
+  principal and named-reader scope resolutions can observe a tenant change |
+  explicit interleaving fixture | inverted comparison resolved counts; restored
+  final principal selector passed.
+- Prettier generic-chain mismatch | named request type and one typed binding |
+  new transport fixture's inline generic chain | package ESLint plus transport
+  test | 13 formatting errors before; zero-warning lint and two tests after.
+- Source-line citation drift | runtime work finished, pin repair handed off |
+  reviewed tenancy triage uses fixed line citations | unchanged checker refuses
+  obsolete citation | exact failure retained above; shared owner must repair.
+- Long JSON line truncation | parsed local coverage JSON with a scratch Node
+  inspector | file-tool output truncated long JSON lines | parser reports
+  uncovered statement/function lines | initial JSONDecodeError; subsequent
+  programmatic inspection reported empty uncovered arrays for all changed
+  production files. No repository parser or gate was changed.
+
+### Round 2 structured handoff
+
+```json
+{
+  "verdict": "PARTIAL",
+  "jobs_built": [
+    {"id":"J089","scope":"Backend refusal only; client unavailable-state rendering remains outside lane","tests":["practice-tests.service.spec.ts","practice-test-results.service.spec.ts","practice-catalogue-refusal.transport.spec.ts","exams-operations-cross-school.spec.ts"]},
+    {"id":"J097","scope":"Governed native-policy-bound dashboard list/count projection; default-deny grant binding","tests":["principal-approvals-list.service.spec.ts","principal-approvals.service.spec.ts","principal-approvals-scoped-counts.spec.ts","principal-leave-projection.helper.spec.ts"]}
+  ],
+  "rows_not_built": [
+    {"id":"J086","why":"Existing registration/section identity reconciliation goes to supervisor; no mapping or duplicate writer authorized."},
+    {"id":"J089","why":"Content jurisdiction/curriculum/supplier/rights remain owner-held; client specific unavailable state is outside lane."},
+    {"id":"J095","why":"Existing sports-team/activity and roster/participation identity reconciliation goes to supervisor."},
+    {"id":"J096","why":"Existing staffing UUID/name and department join/leave history reconciliation goes to supervisor."},
+    {"id":"J107","why":"Existing subject/class/year to published cohort/effective assignment mapping goes to supervisor."}
+  ],
+  "catalogue_entries_needed": [],
+  "module_registration_needed": [],
+  "migrations": [],
+  "ports": [{"name":"WORK_LEAVE_GRANTS / WorkLeaveGrantPort.scopeFor","family":"employment.leave.read","binding_needed":"Shared named-grant source in PrincipalModule; absence uses DENY_ALL_WORK_LEAVE_GRANTS"}],
+  "follow_ups": [
+    "Portal owner: explicit J089 not-available state and terminal-refusal retry behavior; principal refusal/redaction rendering and transport tests.",
+    "Shared gate owner: update existing principal auth-id query citation in scripts/tenancy-blindspot-triage.md and its reviewed scripts/check-tenancy-invariants.mjs pin; rerun tenancy gate.",
+    "Shared grant builder: bind institution-named employment.leave.read source, without granting approval power or deriving authority from roles.",
+    "Supervisor: decide exact existing-row reconciliation for J086/J095/J096/J107 separately.",
+    "Release owner: review existing practice and principal operations under the intended profile; no new operation, generated projection or catalogue entry is introduced here.",
+    "Canonical runner owner: whole-backend verification and assembled-tree gate evidence remain required; local module tests are not release approval."
   ]
 }
 ```

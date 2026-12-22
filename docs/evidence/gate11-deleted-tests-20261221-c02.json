@@ -6,10 +6,10 @@
     "backend/src/subscriptions/subscription.service.spec.ts",
     "backend/src/owner/owner.service.spec.ts",
     "backend/src/timetable/timetable.controller.spec.ts",
-    "backend/src/analytics/insights.service.spec.ts"
+    "backend/src/analytics/insights.service.spec.ts",
+    "backend/src/feature-flags/feature-flags.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/feature-flags/feature-flags.service.spec.ts",
     "backend/src/university/university.service.spec.ts"
   ],
   "files": [
@@ -5172,6 +5172,1024 @@
           }
         }
       ]
+    },
+    {
+      "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+      "counts": {
+        "base": 44,
+        "launch": 36,
+        "after": 37,
+        "unmatched": 9,
+        "retained": 35,
+        "retained_body_changed": 3,
+        "retained_body_unchanged": 32
+      },
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "FeatureFlagsService > should be defined",
+          "occurrence": 0,
+          "line": 31,
+          "direct": true
+        },
+        {
+          "title": "should return global default when no tenant override exists",
+          "path": "FeatureFlagsService > isEnabled > should return global default when no tenant override exists",
+          "occurrence": 0,
+          "line": 40,
+          "direct": true
+        },
+        {
+          "title": "should return tenant override when one exists",
+          "path": "FeatureFlagsService > isEnabled > should return tenant override when one exists",
+          "occurrence": 0,
+          "line": 52,
+          "direct": true
+        },
+        {
+          "title": "should return false for nonexistent flag without tenant",
+          "path": "FeatureFlagsService > isEnabled > should return false for nonexistent flag without tenant",
+          "occurrence": 0,
+          "line": 60,
+          "direct": true
+        },
+        {
+          "title": "should use cache on second call within TTL",
+          "path": "FeatureFlagsService > isEnabled > should use cache on second call within TTL",
+          "occurrence": 0,
+          "line": 67,
+          "direct": true
+        },
+        {
+          "title": "should return global default when no tenantId is provided",
+          "path": "FeatureFlagsService > isEnabled > should return global default when no tenantId is provided",
+          "occurrence": 0,
+          "line": 79,
+          "direct": true
+        },
+        {
+          "title": "should return all flags without overrides when no tenantId",
+          "path": "FeatureFlagsService > getAllFlags > should return all flags without overrides when no tenantId",
+          "occurrence": 0,
+          "line": 94,
+          "direct": true
+        },
+        {
+          "title": "should apply tenant overrides when tenantId is given",
+          "path": "FeatureFlagsService > getAllFlags > should apply tenant overrides when tenantId is given",
+          "occurrence": 0,
+          "line": 120,
+          "direct": true
+        },
+        {
+          "title": "should create a new flag",
+          "path": "FeatureFlagsService > createFlag > should create a new flag",
+          "occurrence": 0,
+          "line": 147,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException for duplicate key",
+          "path": "FeatureFlagsService > createFlag > should throw ConflictException for duplicate key",
+          "occurrence": 0,
+          "line": 174,
+          "direct": true
+        },
+        {
+          "title": "should update flag default",
+          "path": "FeatureFlagsService > setFlag > should update flag default",
+          "occurrence": 0,
+          "line": 190,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for unknown flag",
+          "path": "FeatureFlagsService > setFlag > should throw NotFoundException for unknown flag",
+          "occurrence": 0,
+          "line": 218,
+          "direct": true
+        },
+        {
+          "title": "should create or update an override",
+          "path": "FeatureFlagsService > setTenantOverride > should create or update an override",
+          "occurrence": 0,
+          "line": 232,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for unknown flag",
+          "path": "FeatureFlagsService > setTenantOverride > should throw NotFoundException for unknown flag",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "should delete an existing override",
+          "path": "FeatureFlagsService > removeOverride > should delete an existing override",
+          "occurrence": 0,
+          "line": 262,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when no override exists",
+          "path": "FeatureFlagsService > removeOverride > should throw NotFoundException when no override exists",
+          "occurrence": 0,
+          "line": 269,
+          "direct": true
+        },
+        {
+          "title": "should invalidate cache after setFlag",
+          "path": "FeatureFlagsService > cache > should invalidate cache after setFlag",
+          "occurrence": 0,
+          "line": 283,
+          "direct": true
+        },
+        {
+          "title": "should clear all cache entries",
+          "path": "FeatureFlagsService > cache > should clear all cache entries",
+          "occurrence": 0,
+          "line": 314,
+          "direct": true
+        },
+        {
+          "title": "should expire cached entries after TTL",
+          "path": "FeatureFlagsService > cache > should expire cached entries after TTL",
+          "occurrence": 0,
+          "line": 320,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache exceeds max size",
+          "path": "FeatureFlagsService > cache > should evict oldest entry when cache exceeds max size",
+          "occurrence": 0,
+          "line": 338,
+          "direct": true
+        },
+        {
+          "title": "should invalidate tenant-specific and global entries on setTenantOverride",
+          "path": "FeatureFlagsService > cache > should invalidate tenant-specific and global entries on setTenantOverride",
+          "occurrence": 0,
+          "line": 360,
+          "direct": true
+        },
+        {
+          "title": "should handle flags with null default_enabled by falling back to is_enabled",
+          "path": "FeatureFlagsService > getAllFlags — edge cases > should handle flags with null default_enabled by falling back to is_enabled",
+          "occurrence": 0,
+          "line": 389,
+          "direct": true
+        },
+        {
+          "title": "should handle tenant with no overrides",
+          "path": "FeatureFlagsService > getAllFlags — edge cases > should handle tenant with no overrides",
+          "occurrence": 0,
+          "line": 406,
+          "direct": true
+        },
+        {
+          "title": "should preserve existing name/description when not provided in dto",
+          "path": "FeatureFlagsService > setFlag — edge cases > should preserve existing name/description when not provided in dto",
+          "occurrence": 0,
+          "line": 431,
+          "direct": true
+        },
+        {
+          "title": "createFlag — branch edge cases",
+          "path": "FeatureFlagsService > createFlag — branch edge cases",
+          "occurrence": 0,
+          "line": 463,
+          "direct": true
+        },
+        {
+          "title": "VALUES — branch edge cases",
+          "path": "FeatureFlagsService > VALUES — branch edge cases",
+          "occurrence": 0,
+          "line": 469,
+          "direct": true
+        },
+        {
+          "title": "evaluate with default_enabled=null falls to is_enabled (L116 ?? arm)",
+          "path": "FeatureFlagsService > branch coverage — fallback arms > evaluate with default_enabled=null falls to is_enabled (L116 ?? arm)",
+          "occurrence": 0,
+          "line": 477,
+          "direct": true
+        },
+        {
+          "title": "update with dto.default_enabled=null and existing.default_enabled=null (L165 ?? arm chain)",
+          "path": "FeatureFlagsService > branch coverage — fallback arms > update with dto.default_enabled=null and existing.default_enabled=null (L165 ?? arm chain)",
+          "occurrence": 0,
+          "line": 491,
+          "direct": true
+        },
+        {
+          "title": "invalidateCache with cache entries (L279,L287 if arm1)",
+          "path": "FeatureFlagsService > branch coverage — fallback arms > invalidateCache with cache entries (L279,L287 if arm1)",
+          "occurrence": 0,
+          "line": 507,
+          "direct": true
+        },
+        {
+          "title": "getAllFlags with null default_enabled (L116)",
+          "path": "FeatureFlagsService > null default_enabled fallback > getAllFlags with null default_enabled (L116)",
+          "occurrence": 0,
+          "line": 516,
+          "direct": true
+        },
+        {
+          "title": "setFlag with null defaults chain (L165)",
+          "path": "FeatureFlagsService > null default_enabled fallback > setFlag with null defaults chain (L165)",
+          "occurrence": 0,
+          "line": 532,
+          "direct": true
+        },
+        {
+          "title": "should use is_enabled when default_enabled is null (L116 arm=1)",
+          "path": "FeatureFlagsService > getAllFlags — null default_enabled falls back to is_enabled > should use is_enabled when default_enabled is null (L116 arm=1)",
+          "occurrence": 0,
+          "line": 552,
+          "direct": true
+        },
+        {
+          "title": "should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2)",
+          "path": "FeatureFlagsService > setFlag — full ?? chain fallback > should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2)",
+          "occurrence": 0,
+          "line": 578,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache is full (L279)",
+          "path": "FeatureFlagsService > cache management — eviction and invalidation > should evict oldest entry when cache is full (L279)",
+          "occurrence": 0,
+          "line": 605,
+          "direct": true
+        },
+        {
+          "title": "should invalidate matching cache keys (L287)",
+          "path": "FeatureFlagsService > cache management — eviction and invalidation > should invalidate matching cache keys (L287)",
+          "occurrence": 0,
+          "line": 615,
+          "direct": true
+        },
+        {
+          "title": "should handle eviction when cache is empty",
+          "path": "FeatureFlagsService > evictOldest branch: empty cache > should handle eviction when cache is empty",
+          "occurrence": 0,
+          "line": 639,
+          "direct": true
+        },
+        {
+          "title": "should evict first entry when cache reaches max size",
+          "path": "FeatureFlagsService > setCache — eviction when cache is full > should evict first entry when cache reaches max size",
+          "occurrence": 0,
+          "line": 647,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache reaches MAX_CACHE_SIZE",
+          "path": "FeatureFlagsService > setCache — cache eviction at max size > should evict oldest entry when cache reaches MAX_CACHE_SIZE",
+          "occurrence": 0,
+          "line": 664,
+          "direct": true
+        },
+        {
+          "title": "getCached delegates to core.getCached",
+          "path": "FeatureFlagsService > facade proxies > getCached delegates to core.getCached",
+          "occurrence": 0,
+          "line": 685,
+          "direct": true
+        },
+        {
+          "title": "getCached returns null for unknown keys",
+          "path": "FeatureFlagsService > facade proxies > getCached returns null for unknown keys",
+          "occurrence": 0,
+          "line": 691,
+          "direct": true
+        },
+        {
+          "title": "invalidateCacheForTenant delegates to core (clears matching tenant entries)",
+          "path": "FeatureFlagsService > facade proxies > invalidateCacheForTenant delegates to core (clears matching tenant entries)",
+          "occurrence": 0,
+          "line": 695,
+          "direct": true
+        },
+        {
+          "title": "cache getter exposes the underlying Map from the core service",
+          "path": "FeatureFlagsService > facade proxies > cache getter exposes the underlying Map from the core service",
+          "occurrence": 0,
+          "line": 704,
+          "direct": true
+        },
+        {
+          "title": "exposes static CACHE_TTL_MS forwarded from core",
+          "path": "FeatureFlagsService > facade proxies > exposes static CACHE_TTL_MS forwarded from core",
+          "occurrence": 0,
+          "line": 708,
+          "direct": true
+        },
+        {
+          "title": "exposes static MAX_CACHE_SIZE forwarded from core",
+          "path": "FeatureFlagsService > facade proxies > exposes static MAX_CACHE_SIZE forwarded from core",
+          "occurrence": 0,
+          "line": 712,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should return global default when no tenant override exists",
+          "path": "FeatureFlagsService > isEnabled > should return global default when no tenant override exists",
+          "occurrence": 0,
+          "line": 36,
+          "direct": true
+        },
+        {
+          "title": "should return tenant override when one exists",
+          "path": "FeatureFlagsService > isEnabled > should return tenant override when one exists",
+          "occurrence": 0,
+          "line": 48,
+          "direct": true
+        },
+        {
+          "title": "should return false for nonexistent flag without tenant",
+          "path": "FeatureFlagsService > isEnabled > should return false for nonexistent flag without tenant",
+          "occurrence": 0,
+          "line": 56,
+          "direct": true
+        },
+        {
+          "title": "should use cache on second call within TTL",
+          "path": "FeatureFlagsService > isEnabled > should use cache on second call within TTL",
+          "occurrence": 0,
+          "line": 63,
+          "direct": true
+        },
+        {
+          "title": "should return global default when no tenantId is provided",
+          "path": "FeatureFlagsService > isEnabled > should return global default when no tenantId is provided",
+          "occurrence": 0,
+          "line": 75,
+          "direct": true
+        },
+        {
+          "title": "should return all flags without overrides when no tenantId",
+          "path": "FeatureFlagsService > getAllFlags > should return all flags without overrides when no tenantId",
+          "occurrence": 0,
+          "line": 90,
+          "direct": true
+        },
+        {
+          "title": "should apply tenant overrides when tenantId is given",
+          "path": "FeatureFlagsService > getAllFlags > should apply tenant overrides when tenantId is given",
+          "occurrence": 0,
+          "line": 116,
+          "direct": true
+        },
+        {
+          "title": "should create a new flag",
+          "path": "FeatureFlagsService > createFlag > should create a new flag",
+          "occurrence": 0,
+          "line": 143,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException for duplicate key",
+          "path": "FeatureFlagsService > createFlag > should throw ConflictException for duplicate key",
+          "occurrence": 0,
+          "line": 170,
+          "direct": true
+        },
+        {
+          "title": "should update flag default",
+          "path": "FeatureFlagsService > setFlag > should update flag default",
+          "occurrence": 0,
+          "line": 186,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for unknown flag",
+          "path": "FeatureFlagsService > setFlag > should throw NotFoundException for unknown flag",
+          "occurrence": 0,
+          "line": 214,
+          "direct": true
+        },
+        {
+          "title": "should create or update an override",
+          "path": "FeatureFlagsService > setTenantOverride > should create or update an override",
+          "occurrence": 0,
+          "line": 228,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for unknown flag",
+          "path": "FeatureFlagsService > setTenantOverride > should throw NotFoundException for unknown flag",
+          "occurrence": 0,
+          "line": 244,
+          "direct": true
+        },
+        {
+          "title": "should delete an existing override",
+          "path": "FeatureFlagsService > removeOverride > should delete an existing override",
+          "occurrence": 0,
+          "line": 258,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when no override exists",
+          "path": "FeatureFlagsService > removeOverride > should throw NotFoundException when no override exists",
+          "occurrence": 0,
+          "line": 265,
+          "direct": true
+        },
+        {
+          "title": "should invalidate cache after setFlag",
+          "path": "FeatureFlagsService > cache > should invalidate cache after setFlag",
+          "occurrence": 0,
+          "line": 279,
+          "direct": true
+        },
+        {
+          "title": "should clear all cache entries",
+          "path": "FeatureFlagsService > cache > should clear all cache entries",
+          "occurrence": 0,
+          "line": 310,
+          "direct": true
+        },
+        {
+          "title": "should expire cached entries after TTL",
+          "path": "FeatureFlagsService > cache > should expire cached entries after TTL",
+          "occurrence": 0,
+          "line": 316,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache exceeds max size",
+          "path": "FeatureFlagsService > cache > should evict oldest entry when cache exceeds max size",
+          "occurrence": 0,
+          "line": 334,
+          "direct": true
+        },
+        {
+          "title": "should invalidate tenant-specific and global entries on setTenantOverride",
+          "path": "FeatureFlagsService > cache > should invalidate tenant-specific and global entries on setTenantOverride",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "should handle flags with null default_enabled by falling back to is_enabled",
+          "path": "FeatureFlagsService > getAllFlags — edge cases > should handle flags with null default_enabled by falling back to is_enabled",
+          "occurrence": 0,
+          "line": 385,
+          "direct": true
+        },
+        {
+          "title": "should handle tenant with no overrides",
+          "path": "FeatureFlagsService > getAllFlags — edge cases > should handle tenant with no overrides",
+          "occurrence": 0,
+          "line": 402,
+          "direct": true
+        },
+        {
+          "title": "should preserve existing name/description when not provided in dto",
+          "path": "FeatureFlagsService > setFlag — edge cases > should preserve existing name/description when not provided in dto",
+          "occurrence": 0,
+          "line": 427,
+          "direct": true
+        },
+        {
+          "title": "should use is_enabled when default_enabled is null (L116 arm=1)",
+          "path": "FeatureFlagsService > getAllFlags — null default_enabled falls back to is_enabled > should use is_enabled when default_enabled is null (L116 arm=1)",
+          "occurrence": 0,
+          "line": 463,
+          "direct": true
+        },
+        {
+          "title": "falls back to a disabled is_enabled when default_enabled is null (opposite polarity)",
+          "path": "FeatureFlagsService > getAllFlags — null default_enabled falls back to is_enabled > falls back to a disabled is_enabled when default_enabled is null (opposite polarity)",
+          "occurrence": 0,
+          "line": 490,
+          "direct": true
+        },
+        {
+          "title": "should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2)",
+          "path": "FeatureFlagsService > setFlag — full ?? chain fallback > should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2)",
+          "occurrence": 0,
+          "line": 521,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache is full (L279)",
+          "path": "FeatureFlagsService > cache management — eviction and invalidation > should evict oldest entry when cache is full (L279)",
+          "occurrence": 0,
+          "line": 556,
+          "direct": true
+        },
+        {
+          "title": "should invalidate matching cache keys (L287)",
+          "path": "FeatureFlagsService > cache management — eviction and invalidation > should invalidate matching cache keys (L287)",
+          "occurrence": 0,
+          "line": 566,
+          "direct": true
+        },
+        {
+          "title": "should handle eviction when cache is empty",
+          "path": "FeatureFlagsService > evictOldest branch: empty cache > should handle eviction when cache is empty",
+          "occurrence": 0,
+          "line": 590,
+          "direct": true
+        },
+        {
+          "title": "should evict first entry when cache reaches max size",
+          "path": "FeatureFlagsService > setCache — eviction when cache is full > should evict first entry when cache reaches max size",
+          "occurrence": 0,
+          "line": 601,
+          "direct": true
+        },
+        {
+          "title": "getCached delegates to core.getCached",
+          "path": "FeatureFlagsService > facade proxies > getCached delegates to core.getCached",
+          "occurrence": 0,
+          "line": 620,
+          "direct": true
+        },
+        {
+          "title": "getCached returns null for unknown keys",
+          "path": "FeatureFlagsService > facade proxies > getCached returns null for unknown keys",
+          "occurrence": 0,
+          "line": 626,
+          "direct": true
+        },
+        {
+          "title": "invalidateCacheForTenant delegates to core (clears matching tenant entries)",
+          "path": "FeatureFlagsService > facade proxies > invalidateCacheForTenant delegates to core (clears matching tenant entries)",
+          "occurrence": 0,
+          "line": 630,
+          "direct": true
+        },
+        {
+          "title": "cache getter exposes the underlying Map from the core service",
+          "path": "FeatureFlagsService > facade proxies > cache getter exposes the underlying Map from the core service",
+          "occurrence": 0,
+          "line": 639,
+          "direct": true
+        },
+        {
+          "title": "exposes static CACHE_TTL_MS forwarded from core",
+          "path": "FeatureFlagsService > facade proxies > exposes static CACHE_TTL_MS forwarded from core",
+          "occurrence": 0,
+          "line": 643,
+          "direct": true
+        },
+        {
+          "title": "exposes static MAX_CACHE_SIZE forwarded from core",
+          "path": "FeatureFlagsService > facade proxies > exposes static MAX_CACHE_SIZE forwarded from core",
+          "occurrence": 0,
+          "line": 647,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should return global default when no tenant override exists",
+          "path": "FeatureFlagsService > isEnabled > should return global default when no tenant override exists",
+          "occurrence": 0,
+          "line": 36,
+          "direct": true
+        },
+        {
+          "title": "should return tenant override when one exists",
+          "path": "FeatureFlagsService > isEnabled > should return tenant override when one exists",
+          "occurrence": 0,
+          "line": 48,
+          "direct": true
+        },
+        {
+          "title": "should return false for nonexistent flag without tenant",
+          "path": "FeatureFlagsService > isEnabled > should return false for nonexistent flag without tenant",
+          "occurrence": 0,
+          "line": 56,
+          "direct": true
+        },
+        {
+          "title": "should use cache on second call within TTL",
+          "path": "FeatureFlagsService > isEnabled > should use cache on second call within TTL",
+          "occurrence": 0,
+          "line": 63,
+          "direct": true
+        },
+        {
+          "title": "should return global default when no tenantId is provided",
+          "path": "FeatureFlagsService > isEnabled > should return global default when no tenantId is provided",
+          "occurrence": 0,
+          "line": 75,
+          "direct": true
+        },
+        {
+          "title": "should return all flags without overrides when no tenantId",
+          "path": "FeatureFlagsService > getAllFlags > should return all flags without overrides when no tenantId",
+          "occurrence": 0,
+          "line": 90,
+          "direct": true
+        },
+        {
+          "title": "should apply tenant overrides when tenantId is given",
+          "path": "FeatureFlagsService > getAllFlags > should apply tenant overrides when tenantId is given",
+          "occurrence": 0,
+          "line": 116,
+          "direct": true
+        },
+        {
+          "title": "should create a new flag",
+          "path": "FeatureFlagsService > createFlag > should create a new flag",
+          "occurrence": 0,
+          "line": 143,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException for duplicate key",
+          "path": "FeatureFlagsService > createFlag > should throw ConflictException for duplicate key",
+          "occurrence": 0,
+          "line": 177,
+          "direct": true
+        },
+        {
+          "title": "should update flag default",
+          "path": "FeatureFlagsService > setFlag > should update flag default",
+          "occurrence": 0,
+          "line": 193,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for unknown flag",
+          "path": "FeatureFlagsService > setFlag > should throw NotFoundException for unknown flag",
+          "occurrence": 0,
+          "line": 221,
+          "direct": true
+        },
+        {
+          "title": "should create or update an override",
+          "path": "FeatureFlagsService > setTenantOverride > should create or update an override",
+          "occurrence": 0,
+          "line": 235,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for unknown flag",
+          "path": "FeatureFlagsService > setTenantOverride > should throw NotFoundException for unknown flag",
+          "occurrence": 0,
+          "line": 251,
+          "direct": true
+        },
+        {
+          "title": "should delete an existing override",
+          "path": "FeatureFlagsService > removeOverride > should delete an existing override",
+          "occurrence": 0,
+          "line": 265,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when no override exists",
+          "path": "FeatureFlagsService > removeOverride > should throw NotFoundException when no override exists",
+          "occurrence": 0,
+          "line": 272,
+          "direct": true
+        },
+        {
+          "title": "should invalidate cache after setFlag",
+          "path": "FeatureFlagsService > cache > should invalidate cache after setFlag",
+          "occurrence": 0,
+          "line": 286,
+          "direct": true
+        },
+        {
+          "title": "should clear all cache entries",
+          "path": "FeatureFlagsService > cache > should clear all cache entries",
+          "occurrence": 0,
+          "line": 317,
+          "direct": true
+        },
+        {
+          "title": "should expire cached entries after TTL",
+          "path": "FeatureFlagsService > cache > should expire cached entries after TTL",
+          "occurrence": 0,
+          "line": 323,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache exceeds max size",
+          "path": "FeatureFlagsService > cache > should evict oldest entry when cache exceeds max size",
+          "occurrence": 0,
+          "line": 341,
+          "direct": true
+        },
+        {
+          "title": "should invalidate tenant-specific and global entries on setTenantOverride",
+          "path": "FeatureFlagsService > cache > should invalidate tenant-specific and global entries on setTenantOverride",
+          "occurrence": 0,
+          "line": 363,
+          "direct": true
+        },
+        {
+          "title": "should handle flags with null default_enabled by falling back to is_enabled",
+          "path": "FeatureFlagsService > getAllFlags — edge cases > should handle flags with null default_enabled by falling back to is_enabled",
+          "occurrence": 0,
+          "line": 392,
+          "direct": true
+        },
+        {
+          "title": "should handle tenant with no overrides",
+          "path": "FeatureFlagsService > getAllFlags — edge cases > should handle tenant with no overrides",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true
+        },
+        {
+          "title": "should preserve existing name/description when not provided in dto",
+          "path": "FeatureFlagsService > setFlag — edge cases > should preserve existing name/description when not provided in dto",
+          "occurrence": 0,
+          "line": 434,
+          "direct": true
+        },
+        {
+          "title": "createFlag — branch edge cases",
+          "path": "FeatureFlagsService > createFlag — branch edge cases",
+          "occurrence": 0,
+          "line": 466,
+          "direct": true
+        },
+        {
+          "title": "should use is_enabled when default_enabled is null (L116 arm=1)",
+          "path": "FeatureFlagsService > getAllFlags — null default_enabled falls back to is_enabled > should use is_enabled when default_enabled is null (L116 arm=1)",
+          "occurrence": 0,
+          "line": 478,
+          "direct": true
+        },
+        {
+          "title": "falls back to a disabled is_enabled when default_enabled is null (opposite polarity)",
+          "path": "FeatureFlagsService > getAllFlags — null default_enabled falls back to is_enabled > falls back to a disabled is_enabled when default_enabled is null (opposite polarity)",
+          "occurrence": 0,
+          "line": 505,
+          "direct": true
+        },
+        {
+          "title": "should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2)",
+          "path": "FeatureFlagsService > setFlag — full ?? chain fallback > should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2)",
+          "occurrence": 0,
+          "line": 536,
+          "direct": true
+        },
+        {
+          "title": "should evict oldest entry when cache is full (L279)",
+          "path": "FeatureFlagsService > cache management — eviction and invalidation > should evict oldest entry when cache is full (L279)",
+          "occurrence": 0,
+          "line": 571,
+          "direct": true
+        },
+        {
+          "title": "should invalidate matching cache keys (L287)",
+          "path": "FeatureFlagsService > cache management — eviction and invalidation > should invalidate matching cache keys (L287)",
+          "occurrence": 0,
+          "line": 581,
+          "direct": true
+        },
+        {
+          "title": "should handle eviction when cache is empty",
+          "path": "FeatureFlagsService > evictOldest branch: empty cache > should handle eviction when cache is empty",
+          "occurrence": 0,
+          "line": 605,
+          "direct": true
+        },
+        {
+          "title": "should evict first entry when cache reaches max size",
+          "path": "FeatureFlagsService > setCache — eviction when cache is full > should evict first entry when cache reaches max size",
+          "occurrence": 0,
+          "line": 616,
+          "direct": true
+        },
+        {
+          "title": "getCached delegates to core.getCached",
+          "path": "FeatureFlagsService > facade proxies > getCached delegates to core.getCached",
+          "occurrence": 0,
+          "line": 635,
+          "direct": true
+        },
+        {
+          "title": "getCached returns null for unknown keys",
+          "path": "FeatureFlagsService > facade proxies > getCached returns null for unknown keys",
+          "occurrence": 0,
+          "line": 641,
+          "direct": true
+        },
+        {
+          "title": "invalidateCacheForTenant delegates to core (clears matching tenant entries)",
+          "path": "FeatureFlagsService > facade proxies > invalidateCacheForTenant delegates to core (clears matching tenant entries)",
+          "occurrence": 0,
+          "line": 645,
+          "direct": true
+        },
+        {
+          "title": "cache getter exposes the underlying Map from the core service",
+          "path": "FeatureFlagsService > facade proxies > cache getter exposes the underlying Map from the core service",
+          "occurrence": 0,
+          "line": 654,
+          "direct": true
+        },
+        {
+          "title": "exposes static CACHE_TTL_MS forwarded from core",
+          "path": "FeatureFlagsService > facade proxies > exposes static CACHE_TTL_MS forwarded from core",
+          "occurrence": 0,
+          "line": 658,
+          "direct": true
+        },
+        {
+          "title": "exposes static MAX_CACHE_SIZE forwarded from core",
+          "path": "FeatureFlagsService > facade proxies > exposes static MAX_CACHE_SIZE forwarded from core",
+          "occurrence": 0,
+          "line": 662,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "old_line": 31,
+          "old_title": "should be defined",
+          "old_path": "FeatureFlagsService > should be defined",
+          "disposition": "DELETED WITH REASON",
+          "reason": "Construction-only checking is subsumed by a successful isEnabled invocation with an exact boolean result.",
+          "target": {
+            "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+            "title": "should return global default when no tenant override exists",
+            "path": "FeatureFlagsService > isEnabled > should return global default when no tenant override exists",
+            "line": 36,
+            "calls": [
+              "service.isEnabled('my-feature', 'tenant-1')"
+            ],
+            "assertions": [
+              "expect(result).toBe(true)"
+            ]
+          }
+        },
+        {
+          "old_line": 463,
+          "old_title": "createFlag — branch edge cases",
+          "old_path": "FeatureFlagsService > createFlag — branch edge cases",
+          "disposition": "DELETED WITHOUT REASON",
+          "reason": "Restored the original no-argument createFlag invocation because valid DTO tests did not cover its TypeError before any database read or write.",
+          "target": {
+            "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+            "title": "createFlag — branch edge cases",
+            "path": "FeatureFlagsService > createFlag — branch edge cases",
+            "line": 466,
+            "calls": [],
+            "assertions": [
+              "expect(\n      Reflect.apply(service.createFlag, service, []),\n    ).rejects.toThrow(TypeError)",
+              "expect(mockPrisma.$queryRaw).not.toHaveBeenCalled()",
+              "expect(mockPrisma.$executeRaw).not.toHaveBeenCalled()"
+            ]
+          }
+        },
+        {
+          "old_line": 469,
+          "old_title": "VALUES — branch edge cases",
+          "old_path": "FeatureFlagsService > VALUES — branch edge cases",
+          "disposition": "DELETED WITH REASON",
+          "reason": "VALUES is an SQL keyword, not a service method; the real createFlag test now asserts the exact bound insert values as well as its result.",
+          "target": {
+            "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+            "title": "should create a new flag",
+            "path": "FeatureFlagsService > createFlag > should create a new flag",
+            "line": 143,
+            "calls": [
+              "service.createFlag({\n        key: 'new-flag',\n        name: 'New Flag',\n      })"
+            ],
+            "assertions": [
+              "expect(result).toBeDefined()",
+              "expect(result?.key).toBe('new-flag')",
+              "expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1)",
+              "expect(mockPrisma.$executeRaw.mock.calls[0].slice(1)).toEqual([\n        'new-flag',\n        'New Flag',\n        null,\n        false,\n        false,\n      ])"
+            ]
+          }
+        },
+        {
+          "old_line": 477,
+          "old_title": "evaluate with default_enabled=null falls to is_enabled (L116 ?? arm)",
+          "old_path": "FeatureFlagsService > branch coverage — fallback arms > evaluate with default_enabled=null falls to is_enabled (L116 ?? arm)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The nonexistent optional evaluate method is replaced by canonical getAllFlags with null default_enabled and an exact enabled projection assertion.",
+          "target": {
+            "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+            "title": "should use is_enabled when default_enabled is null (L116 arm=1)",
+            "path": "FeatureFlagsService > getAllFlags — null default_enabled falls back to is_enabled > should use is_enabled when default_enabled is null (L116 arm=1)",
+            "line": 478,
+            "calls": [
+              "service.getAllFlags('tn1')"
+            ],
+            "assertions": [
+              "expect(result).toEqual([\n        {\n          key: 'feat-1',\n          name: 'Feature 1',\n          description: 'desc',\n          default_enabled: true,\n          enabled: true,\n          has_override: false,\n        },\n      ])",
+              "expect(mockPrisma.$queryRaw.mock.calls[1].slice(1)).toEqual(['tn1'])"
+            ]
+          }
+        },
+        {
+          "old_line": 491,
+          "old_title": "update with dto.default_enabled=null and existing.default_enabled=null (L165 ?? arm chain)",
+          "old_path": "FeatureFlagsService > branch coverage — fallback arms > update with dto.default_enabled=null and existing.default_enabled=null (L165 ?? arm chain)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The nonexistent optional update method is replaced by canonical setFlag, whose absent DTO default and null existing default assert both written enabled values fall back to is_enabled.",
+          "target": {
+            "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+            "title": "should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2)",
+            "path": "FeatureFlagsService > setFlag — full ?? chain fallback > should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2)",
+            "line": 536,
+            "calls": [
+              "service.setFlag('flag-1', {\n        default_enabled: undefined,\n      })"
+            ],
+            "assertions": [
+              "expect(result).toEqual({ key: 'flag-1' })",
+              "expect(mockPrisma.$executeRaw.mock.calls[0].slice(1)).toEqual([\n        'Flag 1',\n        'desc',\n        false,\n        false,\n        'flag-1',\n      ])"
+            ]
+          }
+        },
+        {
+          "old_line": 507,
+          "old_title": "invalidateCache with cache entries (L279,L287 if arm1)",
+          "old_path": "FeatureFlagsService > branch coverage — fallback arms > invalidateCache with cache entries (L279,L287 if arm1)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The nonexistent optional invalidateCache method is replaced by the real tenant/key invalidator with assertions on matching and nonmatching cache entries.",
+          "target": {
+            "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+            "title": "invalidateCacheForTenant delegates to core (clears matching tenant entries)",
+            "path": "FeatureFlagsService > facade proxies > invalidateCacheForTenant delegates to core (clears matching tenant entries)",
+            "line": 645,
+            "calls": [
+              "service.invalidateCacheForTenant('tn1', 'flag-x')"
+            ],
+            "assertions": [
+              "expect(cache.has('tn1:flag-x')).toBe(false)",
+              "expect(cache.has('tn2:flag-x')).toBe(true)"
+            ]
+          }
+        },
+        {
+          "old_line": 516,
+          "old_title": "getAllFlags with null default_enabled (L116)",
+          "old_path": "FeatureFlagsService > null default_enabled fallback > getAllFlags with null default_enabled (L116)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The surviving tenant-scoped getAllFlags test configures the real raw-query interface and asserts null-default fallback and the exact bound tenant.",
+          "target": {
+            "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+            "title": "should use is_enabled when default_enabled is null (L116 arm=1)",
+            "path": "FeatureFlagsService > getAllFlags — null default_enabled falls back to is_enabled > should use is_enabled when default_enabled is null (L116 arm=1)",
+            "line": 478,
+            "calls": [
+              "service.getAllFlags('tn1')"
+            ],
+            "assertions": [
+              "expect(result).toEqual([\n        {\n          key: 'feat-1',\n          name: 'Feature 1',\n          description: 'desc',\n          default_enabled: true,\n          enabled: true,\n          has_override: false,\n        },\n      ])",
+              "expect(mockPrisma.$queryRaw.mock.calls[1].slice(1)).toEqual(['tn1'])"
+            ]
+          }
+        },
+        {
+          "old_line": 532,
+          "old_title": "setFlag with null defaults chain (L165)",
+          "old_path": "FeatureFlagsService > null default_enabled fallback > setFlag with null defaults chain (L165)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The original three-argument setFlag call put a string in the DTO position; the valid two-argument replacement asserts the full null-default write fallback and returned flag.",
+          "target": {
+            "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+            "title": "should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2)",
+            "path": "FeatureFlagsService > setFlag — full ?? chain fallback > should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2)",
+            "line": 536,
+            "calls": [
+              "service.setFlag('flag-1', {\n        default_enabled: undefined,\n      })"
+            ],
+            "assertions": [
+              "expect(result).toEqual({ key: 'flag-1' })",
+              "expect(mockPrisma.$executeRaw.mock.calls[0].slice(1)).toEqual([\n        'Flag 1',\n        'desc',\n        false,\n        false,\n        'flag-1',\n      ])"
+            ]
+          }
+        },
+        {
+          "old_line": 664,
+          "old_title": "should evict oldest entry when cache reaches MAX_CACHE_SIZE",
+          "old_path": "FeatureFlagsService > setCache — cache eviction at max size > should evict oldest entry when cache reaches MAX_CACHE_SIZE",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The surviving max-size setCache test uses the actual capacity and asserts both bounded size and removal of the oldest key, without swallowing exceptions.",
+          "target": {
+            "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+            "title": "should evict first entry when cache reaches max size",
+            "path": "FeatureFlagsService > setCache — eviction when cache is full > should evict first entry when cache reaches max size",
+            "line": 616,
+            "calls": [],
+            "assertions": [
+              "expect(cache).toBeInstanceOf(Map)",
+              "expect(cache.size).toBeLessThanOrEqual(maxSize + 1)",
+              "expect(cache.has('key-0')).toBe(false)"
+            ]
+          }
+        }
+      ]
     }
   ],
   "tests": [
@@ -5435,6 +6453,51 @@
         "InsightsService getInsights branch: no insights in parsed response should return empty array when insights key is missing",
         "InsightsService generateAIInsights — null insights in response should return empty array when parsed.insights is falsy"
       ]
+    },
+    {
+      "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+      "command": "nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/feature-flags/feature-flags.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-feature-flags-jest.json",
+      "last_line": "Tests:       37 passed, 37 total",
+      "passed": 37,
+      "executed": [
+        "FeatureFlagsService isEnabled should return global default when no tenant override exists",
+        "FeatureFlagsService isEnabled should return tenant override when one exists",
+        "FeatureFlagsService isEnabled should return false for nonexistent flag without tenant",
+        "FeatureFlagsService isEnabled should use cache on second call within TTL",
+        "FeatureFlagsService isEnabled should return global default when no tenantId is provided",
+        "FeatureFlagsService getAllFlags should return all flags without overrides when no tenantId",
+        "FeatureFlagsService getAllFlags should apply tenant overrides when tenantId is given",
+        "FeatureFlagsService createFlag should create a new flag",
+        "FeatureFlagsService createFlag should throw ConflictException for duplicate key",
+        "FeatureFlagsService setFlag should update flag default",
+        "FeatureFlagsService setFlag should throw NotFoundException for unknown flag",
+        "FeatureFlagsService setTenantOverride should create or update an override",
+        "FeatureFlagsService setTenantOverride should throw NotFoundException for unknown flag",
+        "FeatureFlagsService removeOverride should delete an existing override",
+        "FeatureFlagsService removeOverride should throw NotFoundException when no override exists",
+        "FeatureFlagsService cache should invalidate cache after setFlag",
+        "FeatureFlagsService cache should clear all cache entries",
+        "FeatureFlagsService cache should expire cached entries after TTL",
+        "FeatureFlagsService cache should evict oldest entry when cache exceeds max size",
+        "FeatureFlagsService cache should invalidate tenant-specific and global entries on setTenantOverride",
+        "FeatureFlagsService getAllFlags — edge cases should handle flags with null default_enabled by falling back to is_enabled",
+        "FeatureFlagsService getAllFlags — edge cases should handle tenant with no overrides",
+        "FeatureFlagsService setFlag — edge cases should preserve existing name/description when not provided in dto",
+        "FeatureFlagsService createFlag — branch edge cases",
+        "FeatureFlagsService getAllFlags — null default_enabled falls back to is_enabled should use is_enabled when default_enabled is null (L116 arm=1)",
+        "FeatureFlagsService getAllFlags — null default_enabled falls back to is_enabled falls back to a disabled is_enabled when default_enabled is null (opposite polarity)",
+        "FeatureFlagsService setFlag — full ?? chain fallback should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2)",
+        "FeatureFlagsService cache management — eviction and invalidation should evict oldest entry when cache is full (L279)",
+        "FeatureFlagsService cache management — eviction and invalidation should invalidate matching cache keys (L287)",
+        "FeatureFlagsService evictOldest branch: empty cache should handle eviction when cache is empty",
+        "FeatureFlagsService setCache — eviction when cache is full should evict first entry when cache reaches max size",
+        "FeatureFlagsService facade proxies getCached delegates to core.getCached",
+        "FeatureFlagsService facade proxies getCached returns null for unknown keys",
+        "FeatureFlagsService facade proxies invalidateCacheForTenant delegates to core (clears matching tenant entries)",
+        "FeatureFlagsService facade proxies cache getter exposes the underlying Map from the core service",
+        "FeatureFlagsService facade proxies exposes static CACHE_TTL_MS forwarded from core",
+        "FeatureFlagsService facade proxies exposes static MAX_CACHE_SIZE forwarded from core"
+      ]
     }
   ],
   "commits": [],
@@ -5451,14 +6514,15 @@
   },
   "folded": 11,
   "renamed": 5,
-  "deleted_with_reason": 22,
-  "deleted_without_reason": 6,
+  "deleted_with_reason": 30,
+  "deleted_without_reason": 7,
   "restored": {
-    "count": 6,
+    "count": 7,
     "files": [
       "backend/src/subscriptions/subscription.service.spec.ts",
       "backend/src/owner/owner.service.spec.ts",
-      "backend/src/analytics/insights.service.spec.ts"
+      "backend/src/analytics/insights.service.spec.ts",
+      "backend/src/feature-flags/feature-flags.service.spec.ts"
     ],
     "cases": [
       {
@@ -5600,6 +6664,26 @@
             "expect(service.getInsights('t1')).resolves.toEqual([])",
             "expect(service.getInsights('t1')).resolves.toEqual([])",
             "expect(generateContent).toHaveBeenCalledTimes(1)"
+          ]
+        }
+      },
+      {
+        "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+        "old_line": 463,
+        "old_title": "createFlag — branch edge cases",
+        "old_path": "FeatureFlagsService > createFlag — branch edge cases",
+        "disposition": "DELETED WITHOUT REASON",
+        "reason": "Restored the original no-argument createFlag invocation because valid DTO tests did not cover its TypeError before any database read or write.",
+        "target": {
+          "file": "backend/src/feature-flags/feature-flags.service.spec.ts",
+          "title": "createFlag — branch edge cases",
+          "path": "FeatureFlagsService > createFlag — branch edge cases",
+          "line": 466,
+          "calls": [],
+          "assertions": [
+            "expect(\n      Reflect.apply(service.createFlag, service, []),\n    ).rejects.toThrow(TypeError)",
+            "expect(mockPrisma.$queryRaw).not.toHaveBeenCalled()",
+            "expect(mockPrisma.$executeRaw).not.toHaveBeenCalled()"
           ]
         }
       }

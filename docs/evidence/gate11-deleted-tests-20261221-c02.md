@@ -1,9 +1,9 @@
 # Gate [11] continuation c02
 
-Status: PARTIAL; 4/6 assigned files reviewed.
+Status: PARTIAL; 5/6 assigned files reviewed.
 
 Base: 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch: 0ff3060c91.
-FOLDED 11; RENAMED 5; DELETED WITH REASON 22; DELETED WITHOUT REASON 6; RESTORED 6.
+FOLDED 11; RENAMED 5; DELETED WITH REASON 30; DELETED WITHOUT REASON 7; RESTORED 7.
 
 Categories describe launch losses; restored cases are fixed here. Matching follows the existing AST probe, not behavioral equivalence. JSON inventories every declaration at base, launch and after restoration. Folded invocations preserve the handler and exercised branch, not necessarily irrelevant fixture ids. Optional nonexistent facade calls are not credited as equivalent production calls; their intended behavior is linked to a canonical test. No floor, baseline, ratchet, activation, canonical coverage or release decision is made.
 
@@ -79,6 +79,22 @@ Categories describe launch losses; restored cases are fixed here. Matching follo
 | 862: should return empty array when insights key is missing | DELETED WITHOUT REASON | backend/src/analytics/insights.service.spec.ts:830 — should return empty array when insights key is missing — Restored because direct callGemini parsing did not prove the public getInsights path returns and caches the empty array; the SDK is mocked and the exact result and one provider invocation are asserted. |
 | 893: should fall back to empty array when parsed.insights is undefined | DELETED WITH REASON | backend/src/analytics/insights.service.spec.ts:716 — callGemini falls back to [] when AI returns JSON without insights key — The nonexistent generateFromAI method/getModel stub is replaced by the real Gemini parser with missing insights and an exact empty-array assertion. |
 
+## backend/src/feature-flags/feature-flags.service.spec.ts
+
+{"base":44,"launch":36,"after":37,"unmatched":9,"retained":35,"retained_body_changed":3,"retained_body_unchanged":32}
+
+| Original line/title | Disposition | Surviving test / reason |
+| --- | --- | --- |
+| 31: should be defined | DELETED WITH REASON | backend/src/feature-flags/feature-flags.service.spec.ts:36 — should return global default when no tenant override exists — Construction-only checking is subsumed by a successful isEnabled invocation with an exact boolean result. |
+| 463: createFlag — branch edge cases | DELETED WITHOUT REASON | backend/src/feature-flags/feature-flags.service.spec.ts:466 — createFlag — branch edge cases — Restored the original no-argument createFlag invocation because valid DTO tests did not cover its TypeError before any database read or write. |
+| 469: VALUES — branch edge cases | DELETED WITH REASON | backend/src/feature-flags/feature-flags.service.spec.ts:143 — should create a new flag — VALUES is an SQL keyword, not a service method; the real createFlag test now asserts the exact bound insert values as well as its result. |
+| 477: evaluate with default_enabled=null falls to is_enabled (L116 ?? arm) | DELETED WITH REASON | backend/src/feature-flags/feature-flags.service.spec.ts:478 — should use is_enabled when default_enabled is null (L116 arm=1) — The nonexistent optional evaluate method is replaced by canonical getAllFlags with null default_enabled and an exact enabled projection assertion. |
+| 491: update with dto.default_enabled=null and existing.default_enabled=null (L165 ?? arm chain) | DELETED WITH REASON | backend/src/feature-flags/feature-flags.service.spec.ts:536 — should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2) — The nonexistent optional update method is replaced by canonical setFlag, whose absent DTO default and null existing default assert both written enabled values fall back to is_enabled. |
+| 507: invalidateCache with cache entries (L279,L287 if arm1) | DELETED WITH REASON | backend/src/feature-flags/feature-flags.service.spec.ts:645 — invalidateCacheForTenant delegates to core (clears matching tenant entries) — The nonexistent optional invalidateCache method is replaced by the real tenant/key invalidator with assertions on matching and nonmatching cache entries. |
+| 516: getAllFlags with null default_enabled (L116) | DELETED WITH REASON | backend/src/feature-flags/feature-flags.service.spec.ts:478 — should use is_enabled when default_enabled is null (L116 arm=1) — The surviving tenant-scoped getAllFlags test configures the real raw-query interface and asserts null-default fallback and the exact bound tenant. |
+| 532: setFlag with null defaults chain (L165) | DELETED WITH REASON | backend/src/feature-flags/feature-flags.service.spec.ts:536 — should fall back through entire chain when dto and existing default_enabled are null (L165 arm=1,2) — The original three-argument setFlag call put a string in the DTO position; the valid two-argument replacement asserts the full null-default write fallback and returned flag. |
+| 664: should evict oldest entry when cache reaches MAX_CACHE_SIZE | DELETED WITH REASON | backend/src/feature-flags/feature-flags.service.spec.ts:616 — should evict first entry when cache reaches max size — The surviving max-size setCache test uses the actual capacity and asserts both bounded size and removal of the oldest key, without swallowing exceptions. |
+
 ## Tests
 
 nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/subscriptions/subscription.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-subscriptions-jest.json
@@ -92,6 +108,9 @@ Tests:       66 passed, 66 total
 
 nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/analytics/insights.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-insights-jest.json
 Tests:       40 passed, 40 total
+
+nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/feature-flags/feature-flags.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-feature-flags-jest.json
+Tests:       37 passed, 37 total
 
 
 ## folded_sample
@@ -117,7 +136,6 @@ Tests:       40 passed, 40 total
 ## files_left
 
 [
-  "backend/src/feature-flags/feature-flags.service.spec.ts",
   "backend/src/university/university.service.spec.ts"
 ]
 

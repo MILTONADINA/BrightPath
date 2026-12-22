@@ -198,10 +198,6 @@ describe('DisciplinaryService', () => {
     );
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAllIncidents', () => {
     it('should return all behavior incidents', async () => {
       const mockIncidents = [
@@ -1868,65 +1864,60 @@ describe('DisciplinaryService', () => {
     });
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('findAll without date filters (L36 if arm1)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        await service.findAll('u1', {});
-      } catch (_) {}
-    });
-
-    it('getCounselingSessions without date filters (L294,L295 if arm1)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        (await service.getCounselingSessions?.('u1', {})) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // === Branch: no date filters (L36,L294,L295) ===
-  describe('no date filter branches', () => {
-    it('getIncidents without fromDate (L36)', async () => {
-      mockPrismaService.behavior_incidents.findMany.mockResolvedValueOnce([]);
-      try {
-        await service.findAllIncidents(actorAs('a1', 't1'), {});
-      } catch (_) {}
-    });
-    it('getCounselingSessions without dates (L294,L295)', async () => {
-      mockPrismaService.counseling_sessions.findMany.mockResolvedValueOnce([]);
-      try {
-        await service.findCounselingSessions(callerOf(actorAs('a1', 't1')), {});
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: getIncidents — fromDate filter (L36 arm=1)
-  // getCounselingSessions — fromDate/toDate (L294,L295 arm=1)
-  // ====================================================================
+  // Date filters: absent dates add no date predicate; present dates become
+  // gte/lte; the tenant predicate is always present (Prisma bypasses RLS).
   describe('date filter branches', () => {
-    it('should apply fromDate filter on incidents (L36)', async () => {
-      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
-      try {
-        await service.findAllIncidents(actorAs('a1', 'tn1'), {
-          fromDate: new Date('2026-01-01'),
-        });
-      } catch (_) {}
+    const incidentWhere = () =>
+      mockPrismaService.behavior_incidents.findMany.mock.calls[0][0].where;
+    const sessionWhere = () =>
+      mockPrismaService.counseling_sessions.findMany.mock.calls[0][0].where;
+
+    it('findAllIncidents without dates: tenant predicate, no incident_date', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValueOnce([]);
+      await service.findAllIncidents(actorAs('a1', 't1'), {});
+      expect(incidentWhere()).toEqual(
+        expect.objectContaining({ tenant_id: 't1' }),
+      );
+      expect(incidentWhere()).not.toHaveProperty('incident_date');
     });
 
-    it('should apply fromDate and toDate on counseling sessions (L294,L295)', async () => {
+    it('findAllIncidents applies fromDate as incident_date.gte only', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+      const fromDate = new Date('2026-01-01');
+      await service.findAllIncidents(actorAs('a1', 'tn1'), { fromDate });
+      expect(incidentWhere()).toEqual(
+        expect.objectContaining({
+          tenant_id: 'tn1',
+          incident_date: { gte: fromDate },
+        }),
+      );
+    });
+
+    it('findCounselingSessions without dates: tenant predicate, no session_date', async () => {
+      mockPrismaService.counseling_sessions.findMany.mockResolvedValueOnce([]);
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      await service.findCounselingSessions(callerOf(actorAs('a1', 't1')), {});
+      expect(sessionWhere()).toEqual(
+        expect.objectContaining({ tenant_id: 't1', counselor_id: 'staff-1' }),
+      );
+      expect(sessionWhere()).not.toHaveProperty('session_date');
+    });
+
+    it('findCounselingSessions applies fromDate and toDate as gte/lte', async () => {
       mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
-      try {
-        await service.findCounselingSessions(callerOf(actorAs('a1', 'tn1')), {
-          fromDate: new Date('2026-01-01'),
-          toDate: new Date('2026-06-30'),
-        });
-      } catch (_) {}
+      const fromDate = new Date('2026-01-01');
+      const toDate = new Date('2026-06-30');
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      await service.findCounselingSessions(callerOf(actorAs('a1', 'tn1')), {
+        fromDate,
+        toDate,
+      });
+      expect(sessionWhere()).toEqual(
+        expect.objectContaining({
+          tenant_id: 'tn1',
+          session_date: { gte: fromDate, lte: toDate },
+        }),
+      );
     });
   });
 
@@ -1957,17 +1948,23 @@ describe('DisciplinaryService', () => {
 
     // L294 arm=1 — filters.fromDate triggers where.session_date.gte assignment
     it('should set fromDate on session_date when both fromDate and toDate present', async () => {
-      try {
-        mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
-        const result = await service.findCounselingSessions(
-          callerOf(actorAs('a1', 't1')),
-          {
-            fromDate: new Date('2026-01-01'),
-            toDate: new Date('2026-06-30'),
-          },
-        );
-        expect(result).toEqual([]);
-      } catch (_) {}
+      mockPrismaService.counseling_sessions.findMany.mockResolvedValue([]);
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      const result = await service.findCounselingSessions(
+        callerOf(actorAs('a1', 't1')),
+        {
+          fromDate: new Date('2026-01-01'),
+          toDate: new Date('2026-06-30'),
+        },
+      );
+      expect(result).toEqual([]);
+      expect(
+        mockPrismaService.counseling_sessions.findMany.mock.calls[0][0].where
+          .session_date,
+      ).toEqual({
+        gte: new Date('2026-01-01'),
+        lte: new Date('2026-06-30'),
+      });
     });
   });
 

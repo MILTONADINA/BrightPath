@@ -289,7 +289,14 @@ describe('ADR-007 exact execution envelope', () => {
         scope: { kind: 'TENANT', tenant_id: 'tenant-2' },
       }),
     );
-    await s.http();
+    // Admitted under the exact-context manifest; the tenant-2 row neither
+    // denies (false overlap) nor is selected.
+    const [exact, unrelated] = s.state.manifests;
+    expect(unrelated.manifest_digest).not.toBe(exact.manifest_digest);
+    expect(await s.http()).toMatchObject({
+      operation_id: ROOT,
+      manifest_digest: exact.manifest_digest,
+    });
   });
   it('overlap in the exact context denies', async () => {
     const s = setup();
@@ -580,13 +587,20 @@ describe('ADR-007 exact execution envelope', () => {
   it('development/test unadmitted requests and marked probes retain their bypass', async () => {
     const s = setup();
     process.env.NODE_ENV = 'test';
-    await s.gate.completeAdmission(context(s.input));
+    await expect(
+      s.gate.completeAdmission(context(s.input)),
+    ).resolves.not.toThrow();
     process.env.NODE_ENV = 'production';
     Reflect.defineMetadata(RELEASE_AUTHORITY_PROBE_KEY, true, handler);
     try {
-      await s.gate.completeAdmission(context(s.input));
+      await expect(
+        s.gate.completeAdmission(context(s.input)),
+      ).resolves.not.toThrow();
     } finally {
       Reflect.deleteMetadata(RELEASE_AUTHORITY_PROBE_KEY, handler);
     }
+    // Contrast: the same unadmitted completion in production without the
+    // probe marker is denied, so the two passes above are the bypass.
+    await denied(s.gate.completeAdmission(context(s.input)));
   });
 });

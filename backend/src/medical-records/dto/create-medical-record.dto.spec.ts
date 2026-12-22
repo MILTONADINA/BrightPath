@@ -7,6 +7,14 @@ import {
   Genotype,
   ImmunizationRecord,
 } from './create-medical-record.dto';
+import type { ValidationError } from 'class-validator';
+
+/** The exact constraint names one property failed (empty when it passed). */
+function constraintKeys(errors: ValidationError[], property: string) {
+  return Object.keys(
+    errors.find((e) => e.property === property)?.constraints ?? {},
+  );
+}
 
 describe('CreateMedicalRecordDto', () => {
   it('should pass with valid data', async () => {
@@ -48,7 +56,7 @@ describe('CreateMedicalRecordDto', () => {
       blood_group: 'Z+',
     });
     const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'blood_group')).toBeDefined();
+    expect(constraintKeys(errors, 'blood_group')).toContain('isEnum');
   });
 
   it('accepts a valid genotype', async () => {
@@ -89,7 +97,7 @@ describe('CreateMedicalRecordDto', () => {
       [field]: 'x'.repeat(2001),
     });
     const errors = await validate(dto);
-    expect(errors.find((e) => e.property === field)).toBeDefined();
+    expect(constraintKeys(errors, field)).toEqual(['maxLength']);
   });
 
   it.each([
@@ -103,7 +111,7 @@ describe('CreateMedicalRecordDto', () => {
       [field]: 'x'.repeat(256),
     });
     const errors = await validate(dto);
-    expect(errors.find((e) => e.property === field)).toBeDefined();
+    expect(constraintKeys(errors, field)).toEqual(['maxLength']);
   });
 
   it('rejects an immunization_status array over the 100-item cap', async () => {
@@ -116,9 +124,9 @@ describe('CreateMedicalRecordDto', () => {
       })),
     });
     const errors = await validate(dto);
-    expect(
-      errors.find((e) => e.property === 'immunization_status'),
-    ).toBeDefined();
+    expect(constraintKeys(errors, 'immunization_status')).toEqual([
+      'arrayMaxSize',
+    ]);
   });
 
   it('accepts bounded free-text + a within-cap immunization array', async () => {
@@ -149,7 +157,7 @@ describe('ImmunizationRecord', () => {
   it('rejects missing vaccine', async () => {
     const dto = plainToInstance(ImmunizationRecord, { date: '2026-01-01' });
     const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'vaccine')).toBeDefined();
+    expect(constraintKeys(errors, 'vaccine')).toContain('isString');
   });
 
   // R7-27: the vaccine + date strings were unbounded @IsString()s.
@@ -159,7 +167,7 @@ describe('ImmunizationRecord', () => {
       date: '2026-01-01',
     });
     const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'vaccine')).toBeDefined();
+    expect(constraintKeys(errors, 'vaccine')).toEqual(['maxLength']);
   });
 
   // R-input-validation: date is now an ISO-8601 date string, not a bounded
@@ -170,7 +178,7 @@ describe('ImmunizationRecord', () => {
       date: 'not-a-date',
     });
     const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'date')).toBeDefined();
+    expect(constraintKeys(errors, 'date')).toContain('isDateString');
   });
 
   it('accepts an ISO-8601 date string', async () => {
@@ -190,7 +198,7 @@ describe('ImmunizationRecord', () => {
       doses: 21,
     });
     const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'doses')).toBeDefined();
+    expect(constraintKeys(errors, 'doses')).toEqual(['max']);
   });
 
   it('rejects a negative doses value', async () => {
@@ -200,7 +208,7 @@ describe('ImmunizationRecord', () => {
       doses: -1,
     });
     const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'doses')).toBeDefined();
+    expect(constraintKeys(errors, 'doses')).toEqual(['min']);
   });
 
   it('rejects a non-integer doses value', async () => {
@@ -210,7 +218,7 @@ describe('ImmunizationRecord', () => {
       doses: 2.5,
     });
     const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'doses')).toBeDefined();
+    expect(constraintKeys(errors, 'doses')).toEqual(['isInt']);
   });
 
   it('accepts a within-range integer doses value', async () => {

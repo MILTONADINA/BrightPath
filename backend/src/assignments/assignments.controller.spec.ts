@@ -2,7 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AssignmentsController } from './assignments.controller';
 import { AssignmentsService } from './assignments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { ForbiddenException, RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA } from '@nestjs/common/constants';
+import { AssignmentListQueryDto } from './dto/assignment-list-query.dto';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('AssignmentsController', () => {
@@ -36,14 +39,16 @@ describe('AssignmentsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
-  it('should have GET methods', () => {
-    expect(controller.findAll).toBeDefined();
-    expect(controller.findOne).toBeDefined();
-    expect(controller.findForChild).toBeDefined();
+  it('routes findAll, findOne and findForChild as GET handlers', () => {
+    for (const handler of [
+      AssignmentsController.prototype.findAll,
+      AssignmentsController.prototype.findOne,
+      AssignmentsController.prototype.findForChild,
+    ]) {
+      expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(
+        RequestMethod.GET,
+      );
+    }
   });
 
   const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
@@ -103,40 +108,44 @@ describe('AssignmentsController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('findAll — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAll({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('findAll — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findOne — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne('00000000-0000-0000-0000-000000000001', {} as any),
-      );
-    } catch (_) {}
-  });
-
-  it('findOne — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  // ========== MISSING / FALSY IDENTITY ==========
+  // Each handler refuses with 403 "Tenant context required" before any
+  // service call when the claim set is absent or falsy.
+  describe('missing or falsy identity is refused before any service call', () => {
+    const ID = '00000000-0000-0000-0000-000000000001';
+    const absent = (): RoleScopedRequest => {
+      const req: RoleScopedRequest = { user: { sub: '' } };
+      Reflect.deleteProperty(req, 'user');
+      return req;
+    };
+    const falsy = (): RoleScopedRequest => ({
+      user: { sub: '', tenant_id: '' },
+    });
+    const handlers: Array<[string, (req: RoleScopedRequest) => unknown]> = [
+      ['findAll', (r) => controller.findAll(new AssignmentListQueryDto(), r)],
+      ['findOne', (r) => controller.findOne(ID, r)],
+    ];
+    for (const [name, call] of handlers) {
+      for (const [label, req] of [
+        ['user absent', absent],
+        ['falsy tenant/sub', falsy],
+      ] as const) {
+        it(`${name} — ${label} → ForbiddenException(Tenant context required)`, async () => {
+          let thrown: unknown;
+          try {
+            await call(req());
+          } catch (e) {
+            thrown = e;
+          }
+          expect(thrown).toBeInstanceOf(ForbiddenException);
+          expect(thrown instanceof Error ? thrown.message : '').toBe(
+            'Tenant context required',
+          );
+          for (const [fn, mock] of Object.entries(mockAssignmentsService)) {
+            expect([fn, mock.mock.calls.length]).toEqual([fn, 0]);
+          }
+        });
+      }
+    }
   });
 });

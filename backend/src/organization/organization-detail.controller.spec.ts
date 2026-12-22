@@ -50,10 +50,6 @@ describe('OrganizationDetailController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ── authz: getSchoolParents must be staff-only (HIGH PII exposure fix) ──
   describe('@Roles metadata', () => {
     it('getSchoolParents is role-gated to ADMIN/PRINCIPAL/TEACHER/HOD (no @SkipRoles)', () => {

@@ -74,10 +74,6 @@ describe('DisciplinaryIncidentsService (direct branch coverage)', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('createAction → in-scope incident check', () => {
     const dto: CreateActionDto = {
       incident_id: 'i-1',

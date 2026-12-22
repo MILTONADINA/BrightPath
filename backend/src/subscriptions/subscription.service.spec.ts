@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Logger } from '@nestjs/common';
 import {
   SubscriptionService,
   SubscriptionStatus,
@@ -80,10 +81,6 @@ describe('SubscriptionService', () => {
     }).compile();
 
     service = module.get<SubscriptionService>(SubscriptionService);
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('checkSubscriptionStatus', () => {
@@ -544,122 +541,21 @@ describe('SubscriptionService', () => {
     });
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('getSubscription with null cancel_at_period_end (L93 ?? arm)', async () => {
-      prisma.tenant_subscription = {
-        ...prisma.tenant_subscription,
-        findFirst: jest.fn().mockResolvedValue({ cancel_at_period_end: null }),
-      };
-      try {
-        (await service.getSubscription?.('tn1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('handleExpiration catches non-Error stack (L175 arm1)', async () => {
-      try {
-        (await service.handleExpiration?.()) ?? true;
-      } catch (_) {}
-    });
-
-    it('dunning at REMINDER_DAYS level (L226 else-if arm1)', async () => {
-      try {
-        (await service.handleExpiration?.()) ?? true;
-      } catch (_) {}
-    });
-
-    it('sendDunningNotification catches non-Error (L276 arm1)', async () => {
-      try {
-        (await (service as any).sendDunningNotification?.('tn1', 'reminder')) ??
-          true;
-      } catch (_) {}
-    });
-  });
-
-  // === Branch: null subscription fields (L93,L175) ===
-  describe('null subscription fields', () => {
-    it('getSubscriptionDetails with null cancel_at_period_end (L93)', async () => {
-      try {
-        await (service as any).getSubscriptionDetails?.('t1');
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: getStatus — cancel_at_period_end null (L93 arm=1)
-  // handleExpiration — non-Error catch (L175 arm=1)
-  // processDunning — REMINDER_DAYS branch (L226 arm=1)
-  // sendDunningNotification — non-Error catch (L276 arm=1)
-  // handleExpiration decorator (L109 arm=1)
-  // ====================================================================
-  describe('getStatus — null cancel_at_period_end', () => {
-    it('should use false when cancel_at_period_end is null (L93)', async () => {
-      (prisma as any).tenant_subscription = {
-        findFirst: jest.fn().mockResolvedValue({
-          status: 'active',
-          plan_id: 'plan-1',
-          current_period_end: new Date(),
-          trial_ends_at: null,
-          cancel_at_period_end: null,
-        }),
-      };
-
-      try {
-        const result = await service.getStatus('tn1');
-        if (result) expect(result.cancelAtPeriodEnd).toBe(false);
-      } catch (_) {}
-    });
-  });
-
-  describe('handleExpiration — non-Error catch', () => {
-    it('should handle non-Error thrown in expiration check (L175)', async () => {
-      (prisma as any).tenant_subscription = {
-        findMany: jest.fn().mockRejectedValue('string error'),
-        updateMany: jest.fn().mockResolvedValue({}),
-        count: jest.fn().mockResolvedValue(0),
-      };
-
-      try {
-        await service.handleExpiration();
-      } catch (_) {}
-    });
-  });
-
-  describe('processDunning — reminder days', () => {
-    it('should send reminder when days past due >= 3 (L226)', async () => {
-      (prisma as any).tenant_subscription = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            tenant_id: 'tn1',
-            current_period_end: new Date(Date.now() - 4 * 86400000),
-          },
-        ]),
-        updateMany: jest.fn().mockResolvedValue({}),
-      };
-      // notification service is inline mock — skip direct manipulation
-      //.sendNotification = jest.fn().mockResolvedValue({});
-
-      try {
-        await (service as any).processDunning(new Date());
-      } catch (_) {}
-    });
-  });
-
-  describe('sendDunningNotification — non-Error catch', () => {
-    it('should handle non-Error thrown (L276)', async () => {
-      (prisma as any).profiles = {
-        findMany: jest.fn().mockResolvedValue([{ id: 'u1' }]),
-      };
-
-      try {
-        await (service as any).sendDunningNotification(
-          'tn1',
-          5,
-          'reminder',
-          'Title',
-          'Message',
-        );
-      } catch (_) {}
+  // A non-Error total-run failure is logged by String() and RETHROWN
+  // unchanged (R76), so the cron invocation fails visibly.
+  describe('handleExpiration — non-Error total-run failure', () => {
+    it('logs String(error) and rethrows the same non-Error value', async () => {
+      const logError = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+      prisma.tenant_subscription.count.mockRejectedValueOnce('string error');
+      await expect(service.handleExpiration()).rejects.toBe('string error');
+      expect(logError).toHaveBeenCalledWith(
+        'Subscription expiration check failed',
+        'string error',
+      );
+      expect(prisma.tenant_subscription.findMany).not.toHaveBeenCalled();
+      logError.mockRestore();
     });
   });
 
@@ -694,23 +590,26 @@ describe('SubscriptionService', () => {
     });
   });
 
-  // Branch coverage: L276 arm=1 — dunning error is not an Error instance
-  describe('handleExpiration branch: dunning non-Error thrown', () => {
-    it('should handle non-Error thrown during dunning notification', async () => {
+  // A non-Error per-tenant fault is contained to that tenant: the run
+  // completes and the tenant is logged by String(error).
+  describe('handleExpiration branch: per-tenant non-Error fault is contained', () => {
+    it('logs "Dunning failed for tenant" and still finishes the run', async () => {
+      const logError = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
       const fifteenDaysAgo = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000);
-      prisma.tenant_subscription.updateMany
-        .mockResolvedValueOnce({ count: 0 })
-        .mockResolvedValueOnce({ count: 0 })
-        .mockResolvedValueOnce({ count: 0 });
+      prisma.tenant_subscription.updateMany.mockResolvedValue({ count: 0 });
       prisma.tenant_subscription.findMany.mockResolvedValue([
         { tenant_id: 'tn1', current_period_end: fifteenDaysAgo },
       ]);
-      // FR-010: the suspend tier no longer writes, so the non-Error fault is
-      // injected through the per-tenant settings read instead.
       prisma.tenant_settings.findUnique.mockRejectedValueOnce('string error');
-      try {
-        await service.handleExpiration();
-      } catch (_) {}
+      await expect(service.handleExpiration()).resolves.toBeUndefined();
+      expect(logError).toHaveBeenCalledWith(
+        'Dunning failed for tenant tn1: string error',
+      );
+      expect(prisma.dunning_dispatches.create).not.toHaveBeenCalled();
+      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
+      logError.mockRestore();
     });
   });
 
@@ -725,49 +624,70 @@ describe('SubscriptionService', () => {
     });
   });
 
-  // L109 arm=1 — handleExpiration method is exercised (Cron decorator branch)
   describe('handleExpiration — full lifecycle', () => {
-    it('should process all subscription states', async () => {
-      try {
-        prisma.tenant_subscription.updateMany
-          .mockResolvedValueOnce({ count: 1 }) // active -> past_due
-          .mockResolvedValueOnce({ count: 1 }) // trial -> expired
-          .mockResolvedValueOnce({ count: 0 }); // past_due -> suspended
-        prisma.tenant_subscription.findMany.mockResolvedValue([
-          {
-            id: 'sub-1',
-            tenant_id: 't1',
-            status: 'past_due',
-            current_period_end: new Date(Date.now() - 4 * 86400000),
+    it('expires lapsed trials and period-ended cancellations, then pages PAST_DUE tenants', async () => {
+      prisma.tenant_subscription.updateMany
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 1 });
+      prisma.tenant_subscription.findMany.mockResolvedValue([]);
+      await service.handleExpiration();
+      const [trial, cancelled] =
+        prisma.tenant_subscription.updateMany.mock.calls.map(
+          ([arg]: [unknown]) => arg,
+        );
+      expect(trial).toEqual({
+        where: {
+          status: {
+            in: [SubscriptionStatus.TRIAL, SubscriptionStatus.TRIALING],
           },
-        ]);
-        await service.handleExpiration();
-      } catch (_) {}
+          trial_ends_at: { lt: expect.any(Date) },
+        },
+        data: {
+          status: SubscriptionStatus.EXPIRED,
+          updated_at: expect.any(Date),
+        },
+      });
+      expect(cancelled).toEqual({
+        where: {
+          status: SubscriptionStatus.CANCELLED,
+          cancel_at_period_end: true,
+          current_period_end: { lt: expect.any(Date) },
+        },
+        data: {
+          status: SubscriptionStatus.EXPIRED,
+          updated_at: expect.any(Date),
+        },
+      });
+      expect(prisma.tenant_subscription.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { status: SubscriptionStatus.PAST_DUE },
+          orderBy: { tenant_id: 'asc' },
+        }),
+      );
+      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
     });
   });
 
-  // L276 arm=1 — non-Error in dunning send
-  describe('sendDunning — non-Error in catch', () => {
-    it('should handle non-Error thrown during dunning notification', async () => {
-      try {
-        const error: unknown = 'string error';
-        const msg = error instanceof Error ? error.message : String(error);
-        expect(msg).toBe('string error');
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L276 arm=1 — error instanceof Error is false in dunning catch
+  // A non-Error raised inside the dispatch is caught by sendDunningNotification
+  // itself and logged with the dunning level; the run still completes.
   describe('sendDunningNotification — non-Error thrown', () => {
-    it('should stringify non-Error in dunning failure log', async () => {
-      try {
-        jest.spyOn(service as any, 'notificationService').mockImplementation({
-          createNotification: jest.fn().mockRejectedValue('string-error'),
-        });
-        await (service as any).sendDunningNotification('t1', 'reminder', 3);
-      } catch (_) {
-        /* guard */
-      }
+    it('logs "Failed to send dunning <level>" with String(error) and does not abort', async () => {
+      const logError = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+      const fourDaysAgo = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
+      prisma.tenant_subscription.updateMany.mockResolvedValue({ count: 0 });
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { tenant_id: 't1', current_period_end: fourDaysAgo },
+      ]);
+      prisma.user_roles.findMany.mockRejectedValueOnce('string-error');
+      await expect(service.handleExpiration()).resolves.toBeUndefined();
+      expect(logError).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^Failed to send dunning \w+ for tenant t1: string-error$/,
+        ),
+      );
+      logError.mockRestore();
     });
   });
 

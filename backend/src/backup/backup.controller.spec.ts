@@ -2,7 +2,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BackupController } from './backup.controller';
 import { BackupService } from './backup.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
+import { RestoreBackupDto } from './dto/restore-backup.dto';
 
 describe('BackupController', () => {
   let controller: BackupController;
@@ -19,10 +21,6 @@ describe('BackupController', () => {
       .compile();
 
     controller = module.get<BackupController>(BackupController);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   describe('endpoint delegation', () => {
@@ -94,55 +92,48 @@ describe('BackupController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getStatus — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getStatus({} as any));
-    } catch (_) {}
-  });
-
-  it('getStatus — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStatus({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('exportData — user absent', async () => {
-    try {
-      await Promise.resolve(controller.exportData({} as any));
-    } catch (_) {}
-  });
-
-  it('exportData — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.exportData({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('restoreData — user absent', async () => {
-    try {
-      await Promise.resolve(controller.restoreData({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('restoreData — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.restoreData(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+  // ========== MISSING / FALSY IDENTITY ==========
+  // With tenant-wide authority present, an absent or falsy tenant claim is
+  // still refused (403) before the backup service is touched (its stub here
+  // has no methods, so any call would surface as a TypeError instead).
+  describe('missing or falsy tenant claim under tenant-wide scope', () => {
+    const scope = { tenantWide: true, organizationIds: [] };
+    const absent = (): RoleScopedRequest => {
+      const req: RoleScopedRequest = {
+        user: { sub: '' },
+        organizationScope: scope,
+      };
+      Reflect.deleteProperty(req, 'user');
+      return req;
+    };
+    const falsy = (): RoleScopedRequest => ({
+      user: { sub: '', tenant_id: '' },
+      organizationScope: scope,
+    });
+    const handlers: Array<[string, (req: RoleScopedRequest) => unknown]> = [
+      ['getStatus', (r) => controller.getStatus(r)],
+      ['exportData', (r) => controller.exportData(r)],
+      ['restoreData', (r) => controller.restoreData(new RestoreBackupDto(), r)],
+    ];
+    for (const [name, call] of handlers) {
+      for (const [label, req] of [
+        ['user absent', absent],
+        ['falsy tenant/sub', falsy],
+      ] as const) {
+        it(`${name} — ${label} → ForbiddenException(Tenant context required)`, async () => {
+          let thrown: unknown;
+          try {
+            await call(req());
+          } catch (e) {
+            thrown = e;
+          }
+          expect(thrown).toBeInstanceOf(ForbiddenException);
+          expect(thrown instanceof Error ? thrown.message : '').toBe(
+            'Tenant context required',
+          );
+        });
+      }
+    }
   });
 });
 

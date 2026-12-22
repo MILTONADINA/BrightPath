@@ -60,10 +60,6 @@ describe('AssignmentSubmissionsController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('Feature 64 legacy cutover routing', () => {
     const proto = AssignmentSubmissionsController.prototype;
 

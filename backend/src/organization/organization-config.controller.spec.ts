@@ -61,10 +61,6 @@ describe('OrganizationConfigController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getSchoolsWithCounts', () => {
     it('delegates to the service with sub and jwt tenant', () => {
       const rows = [

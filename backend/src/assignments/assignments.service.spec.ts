@@ -196,10 +196,6 @@ describe('AssignmentsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('create', () => {
     it('should create an assignment with correct tenant_id', async () => {
       const dto = {
@@ -1541,14 +1537,6 @@ describe('AssignmentsService', () => {
         expect(mockPrismaService.lms_assignments.deleteMany).toHaveBeenCalled();
       });
     });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('findOne — branch edge cases', async () => {
-    try {
-      await service.findOne();
-    } catch (_) {}
   });
 });
 

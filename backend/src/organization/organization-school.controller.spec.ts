@@ -71,10 +71,6 @@ describe('OrganizationSchool', () => {
     controller = module.get(OrganizationSchoolController);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it.each(['updateSchool', 'suspendSchool'] as const)(
     '%s preserves scoped ORG_ADMIN school-settings access',
     (method) => {

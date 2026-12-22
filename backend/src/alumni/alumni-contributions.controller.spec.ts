@@ -5,6 +5,7 @@ import { nextSettlementStep as f49NextSettlementStep } from '../alumni-outcomes/
 import { CTX as F49_CTX } from '../alumni-outcomes/alumni-outcomes.spec-helper';
 import {
   ForbiddenException,
+  RequestMethod,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -12,7 +13,9 @@ import { AlumniContributionsController } from './alumni-contributions.controller
 import { AlumniService } from './alumni.service';
 import { AlumniStatsService } from './alumni-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { METHOD_METADATA } from '@nestjs/common/constants';
+import { CreateContributionDto } from './dto/alumni.dto';
 import { offerContribution } from './alumni-contribution-model.helper';
 import { AlumniContributionReadQueryDto } from './dto/alumni-contribution-read.dto';
 
@@ -62,19 +65,24 @@ describe('AlumniContributionsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
-  it('should expose handlers', () => {
-    expect(controller.addContribution).toBeDefined();
-    expect(controller.findContributions).toBeDefined();
-    expect(controller.getStats).toBeDefined();
+  it('routes addContribution as POST and the two reads as GET', () => {
+    const proto = AlumniContributionsController.prototype;
+    const verb = (handler: object) =>
+      Reflect.getMetadata(METHOD_METADATA, handler);
+    expect(verb(proto.addContribution)).toBe(RequestMethod.POST);
+    expect(verb(proto.findContributions)).toBe(RequestMethod.GET);
+    expect(verb(proto.getStats)).toBe(RequestMethod.GET);
   });
 
   const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
     ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+  /** A request whose claim set is absent entirely (malformed runtime input). */
+  const noUserReq = (): RoleScopedRequest => {
+    const req: RoleScopedRequest = { user: { sub: '' } };
+    Reflect.deleteProperty(req, 'user');
+    return req;
+  };
   const ALUMNUS = '11111111-1111-4111-8111-111111111111';
   /** A caller whose RolesGuard-derived alumni organization scope is present. */
   const scopedReq = (organizationIds: string[] = []) =>
@@ -242,12 +250,17 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    it('addContribution null', async () => {
-      try {
-        await controller.addContribution('id1', {} as any, {} as any);
-      } catch {
-        /* expected */
-      }
+    it('addContribution with no user at all → 403 before any read', () => {
+      expect(() =>
+        controller.addContribution(
+          'id1',
+          new CreateContributionDto(),
+          noUserReq(),
+        ),
+      ).toThrow(ForbiddenException);
+      [mockAlumniService, mockStatsService].forEach((m) =>
+        Object.values(m).forEach((fn) => expect(fn).not.toHaveBeenCalled()),
+      );
     });
   });
 
@@ -312,15 +325,16 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    it('findContributions null', async () => {
-      try {
-        await controller.findContributions(
-          {} as any,
-          { limit: 25 } as AlumniContributionReadQueryDto,
-        );
-      } catch {
-        /* expected */
-      }
+    it('findContributions with no user at all → 403 before any read', async () => {
+      await expect(
+        (async () =>
+          controller.findContributions(noUserReq(), {
+            limit: 25,
+          } as AlumniContributionReadQueryDto))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(
+        mockPrisma.alumni_contribution_families.findMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -346,12 +360,11 @@ describe('AlumniContributionsController', () => {
       );
     });
 
-    it('getStats null', async () => {
-      try {
-        await controller.getStats({} as any);
-      } catch {
-        /* expected */
-      }
+    it('getStats with no user at all → 403 before any read', async () => {
+      await expect(
+        (async () => controller.getStats(noUserReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockAlumniService.getAlumniStats).not.toHaveBeenCalled();
     });
   });
 });

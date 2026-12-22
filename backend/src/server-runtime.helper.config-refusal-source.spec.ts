@@ -31,6 +31,7 @@ const FILES = [
   'onboarding/onboarding.service.ts',
   'search/search.service.ts',
   'server-runtime.helper.ts',
+  'serverless.ts',
   'supabase/supabase.service.ts',
 ];
 
@@ -47,6 +48,7 @@ const STAND_INS = [
   '127.0.0.1:54321',
   'VITE_SUPABASE',
   'DEFAULT_PORTAL_BASE_URL',
+  'miltons-projects',
 ];
 
 const read = (file: string) => readFileSync(join(__dirname, file), 'utf8');

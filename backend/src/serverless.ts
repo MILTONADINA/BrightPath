@@ -31,35 +31,38 @@ import {
 const expressApp = express();
 let bootstrapPromise: Promise<void> | null = null;
 
-const ALLOWED_ORIGINS = [
-  process.env.FRONTEND_URL,
-  process.env.MARKETING_URL,
-  // Production aliases as a safety net so CORS never breaks if env is unset.
-  'https://bright-path-ten.vercel.app',
-  'https://marketing-plum-sigma.vercel.app',
-]
-  .filter((o): o is string => !!o)
-  .map((o) => o.replace(/\/+$/, ''));
+// INV-TRUTH-247: every admitted origin comes from the deployment's settings.
+// With none configured, no cross-origin request is admitted.
+const ALLOWED_ORIGINS = [process.env.FRONTEND_URL, process.env.MARKETING_URL]
+  .map((o) => o?.trim().replace(/\/+$/, ''))
+  .filter((o): o is string => !!o);
 
-// Vercel preview deployments. Preview hostnames are
-// `<project>-<hash-or-git-branch>-<team-scope>.vercel.app`. We anchor on BOTH
-// the exact project slugs AND our team scope, so an attacker cannot register a
-// look-alike project (e.g. bright-path-evil.vercel.app — which the previous
-// `(bright-path|marketing)[a-z0-9-]*` matched) and receive credentialed CORS
-// (CWE-942). An attacker cannot deploy under our team scope. Production aliases
-// are handled by ALLOWED_ORIGINS above.
-const VERCEL_PREVIEW_SCOPE =
-  process.env.VERCEL_PREVIEW_SCOPE ?? 'miltons-projects-42574343';
-const PREVIEW_ORIGIN_RE = new RegExp(
-  `^https://(bright-path-ten|marketing-plum-sigma)-[a-z0-9-]+-${VERCEL_PREVIEW_SCOPE}\\.vercel\\.app$`,
-);
+// Preview deployments are `<project>-<hash-or-git-branch>-<team-scope>.vercel.app`.
+// The pattern exists only when BOTH the exact project slugs and the team scope
+// are configured, so a look-alike project outside that scope never receives
+// credentialed CORS (CWE-942). A value that is not a plain slug is refused
+// before it can reach the regular expression.
+const SLUG = /^[a-z0-9-]+$/;
+
+function previewOriginPattern(): RegExp | undefined {
+  const scope = process.env.VERCEL_PREVIEW_SCOPE?.trim() ?? '';
+  const projects = (process.env.VERCEL_PREVIEW_PROJECTS ?? '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (!SLUG.test(scope) || !projects.length) return undefined;
+  if (!projects.every((p) => SLUG.test(p))) return undefined;
+  return new RegExp(
+    `^https://(${projects.join('|')})-[a-z0-9-]+-${scope}\\.vercel\\.app$`,
+  );
+}
 
 // Feature 51 FR-009: credentialed CORS is bound to BFF_PORTAL_ORIGIN (the exact
 // origin the BFF cookie/CSRF policy uses) while the BFF is enabled; the lists
 // above only ever grant non-credentialed reads then.
 const corsPolicy = new ApiAuthorityCorsPolicy({
   staticOrigins: ALLOWED_ORIGINS,
-  previewPattern: PREVIEW_ORIGIN_RE,
+  previewPattern: previewOriginPattern(),
   // Local development servers — never honored in production (SEC-3): a
   // hostile page on a victim's machine is still a localhost origin, and CORS
   // here is credentialed.

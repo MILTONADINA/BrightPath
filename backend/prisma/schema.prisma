@@ -12448,6 +12448,42 @@ model profile_cells {
   @@schema("public")
 }
 
+// Feature 08 FR-010: append-only drafts and publications of profile cell sets
+// (CONTROL_PLANE). The composite foreign key and the two-person CHECK live in
+// the migration.
+model profile_cell_drafts {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_key    String   @db.VarChar(64)
+  base_version   Int
+  cells          Json
+  reason         String   @db.VarChar(500)
+  intent_id      String   @unique(map: "profile_cell_drafts_intent_key") @db.VarChar(128)
+  request_digest String   @db.Char(64)
+  drafted_by     String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, profile_key, drafted_by], map: "profile_cell_drafts_author_key")
+  @@index([profile_key, created_at(sort: Desc)], map: "idx_profile_cell_drafts_key_created")
+  @@schema("public")
+}
+
+model profile_cell_publications {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  draft_id           String   @unique(map: "profile_cell_publications_draft_key") @db.Uuid
+  profile_key        String   @db.VarChar(64)
+  profile_version    Int
+  supersedes_version Int?
+  effective_from     DateTime @db.Timestamptz(6)
+  drafted_by         String   @db.Uuid
+  approved_by        String   @db.Uuid
+  intent_id          String   @unique(map: "profile_cell_publications_intent_key") @db.VarChar(128)
+  request_digest     String   @db.Char(64)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([profile_key, profile_version], map: "profile_cell_publications_version_key")
+  @@schema("public")
+}
+
 model performance_budgets {
   id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   profile_key           String   @db.VarChar(64)

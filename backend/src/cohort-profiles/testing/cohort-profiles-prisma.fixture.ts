@@ -13,6 +13,8 @@ export function cohortProfilesPrismaDouble() {
     release_manifests: delegate(),
     manifest_transitions: delegate(),
     profile_cells: delegate(),
+    profile_cell_drafts: delegate(),
+    profile_cell_publications: delegate(),
     performance_budgets: delegate(),
     locale_admissions: delegate(),
     signal_inventories: delegate(),

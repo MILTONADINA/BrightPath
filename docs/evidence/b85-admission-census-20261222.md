@@ -1,6 +1,6 @@
 # B85 production-mode admission census, batch 85 operations (2026-12-22)
 
-Verdict: DONE, with one out-of-lane step: the regeneration owner runs `node scripts/vendor-backend-jest-inputs.mjs --write`. Until then test 2 (INV-AUTHZ-341/342) fails in this checkout because it reads the vendored matrix.
+Verdict: DONE, with one out-of-lane step: the regeneration owner runs `node scripts/vendor-backend-jest-inputs.mjs --write`. Until then a plain run in this checkout is red (`Tests: 2 failed, 1 passed, 3 total`): tests 2 and 3 both read the vendored copy. The 3 of 3 pass was observed in a scratch copy after that write.
 
 | Operation | Channel | Principal | Observed | Why this is correct |
 | --- | --- | --- | --- | --- |
@@ -26,6 +26,7 @@ Rows: 328 before, 342 after; 14 added, 0 removed, 0 changed. Catalogue entries: 
 - census fixture defect, fixed: At head 67f816f949 principalFor chose PLATFORM_OPERATOR only for scope_kind CONTROL_PLANE. The three platform operations are PUBLICATION scope, so they were sent a school principal and refused with EXECUTION_IDENTITY_UNRESOLVED on BFF_SESSION. With an operator principal all three are admitted. No product refusal was classified away.
 - pre-existing stale citations, not changed (would edit existing rows): In the census spec, BEARER_CLAUSE cites PLATFORM_INVARIANTS_SPEC.md:9550-9552 as INV-SEC-077 (that line is now gitleaks text; INV-SEC-077 starts at line 10078). SCHEDULED_CLAUSE :17901 (INV-AUTHZ-156 is at 18848) and CONTROL_PLANE_CLAUSE :18264 (INV-AUTHZ-160 is at 19671) are also stale. Fix: cite clause ids without line numbers, then update run.
 - open item owned by the native-roles job, not verified here: docs/evidence/b85-native-roles-20261222.md reports identity.self.roles.read as called by the native app but outside the installed native set; this census confirms BEARER refuses it.
+- observation, unchanged: The older PUBLICATION operator rows (identity.platform_administrator.invitation_issue, platform.tenant.activation_offers_read, platform.tenant.subscription_activate) are admitted with a SCHOOL_LEAF principal in the census. Their adapter (release-authority-execution-registry.helper.ts, platformInvitationDefinition) does not require a tenantless operator and leaves live operator authority to the handler; this census overrides route guards, so it does not prove that check.
 
 No wrong product refusal was found. Gate admission evidence only, with synthetic signed profiles: not activation or release evidence.
 

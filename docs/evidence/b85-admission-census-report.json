@@ -1,9 +1,10 @@
 {
-  "out_of_lane": "backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.{json,md} must be refreshed by the regeneration owner; until then the omission test (test 2) fails in this checkout",
+  "out_of_lane": "backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.{json,md}: the regeneration owner must run `node scripts/vendor-backend-jest-inputs.mjs --write`. Until then the plain run of the census spec in this checkout is red (2 failed, 1 passed): tests 2 and 3 both read the vendored copy.",
   "verdict": "DONE",
   "commits": [
-    "72711c71cf9b6bf3aad01828d22d234ddf0feabb",
-    "(this evidence commit)"
+    "72711c71cf (spec and inventory)",
+    "5fa1338ecf (evidence)",
+    "the commit that corrects this report"
   ],
   "operations": [
     {
@@ -187,6 +188,10 @@
     {
       "kind": "open item owned by the native-roles job, not verified here",
       "detail": "docs/evidence/b85-native-roles-20261222.md reports identity.self.roles.read as called by the native app but outside the installed native set; this census confirms BEARER refuses it."
+    },
+    {
+      "kind": "observation, unchanged",
+      "detail": "The older PUBLICATION operator rows (identity.platform_administrator.invitation_issue, platform.tenant.activation_offers_read, platform.tenant.subscription_activate) are admitted with a SCHOOL_LEAF principal in the census. Their adapter (release-authority-execution-registry.helper.ts, platformInvitationDefinition) does not require a tenantless operator and leaves live operator authority to the handler; this census overrides route guards, so it does not prove that check."
     }
   ],
   "wrong_product_refusals": [],
@@ -220,7 +225,7 @@
       "criterion": "AC3",
       "clause": "INV-AUTHZ-341 and INV-AUTHZ-342, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
       "test": "backend/src/release-authority/production-mode-admission-census.spec.ts :: INV-AUTHZ-341/342 every first-release business operation omitted from the signed profile is refused before its handler",
-      "red": "mutant that does not omit the listed ids: OMISSION_LOOP operations=80 refused_when_omitted=74 leaks=(the six first-release ids, each handler reached)",
+      "red": "profile mutant in the test (listed ids not omitted), not a gate mutant: mutant that does not omit the listed ids: OMISSION_LOOP operations=80 refused_when_omitted=74 leaks=(the six first-release ids, each handler reached)",
       "green": "OMISSION_LOOP operations=80 refused_when_omitted=80 leaks=none (after vendoring, scratch copy)",
       "code": "backend/src/release-authority/production-mode-admission-census.spec.ts"
     },
@@ -237,7 +242,7 @@
       "clause": "INV-AUTHZ-167, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
       "test": "backend/src/release-authority/production-mode-admission-census.spec.ts :: all three tests",
       "red": "Tests:       2 failed, 1 passed, 3 total (head 67f816f949)",
-      "green": "Tests:       3 passed, 3 total (scratch copy of this checkout after vendor --write; not yet true in this checkout)",
+      "green": "Tests:       3 passed, 3 total (scratch copy of this checkout after vendor --write). In this checkout: Tests: 2 failed, 1 passed until the vendored copy is refreshed.",
       "code": "backend/src/release-authority/production-mode-admission-census.spec.ts"
     }
   ],
@@ -245,7 +250,10 @@
     "eslint": "exit 0 on the spec (--max-warnings=0)",
     "tsc": "npx tsc --noEmit --incremental false: exit 0",
     "mount_scope": "PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)",
-    "in_checkout_update_run": "Tests: 1 failed, 2 passed (the failure is test 2 reading the stale vendored copy)"
+    "in_checkout_update_run": "Tests: 1 failed, 2 passed (the failure is test 2 reading the stale vendored copy)",
+    "plain_run_in_checkout_at_5fa1338ecf": "Tests: 2 failed, 1 passed, 3 total (tests 2 and 3, stale vendored copy)",
+    "vendor_check": "stale vendored input: docs/security/inventories/production-mode-admission-census.json; run node scripts/vendor-backend-jest-inputs.mjs --write",
+    "consumer_sweep": "git grep over scripts, deploy, .github: only scripts/vendor-backend-jest-inputs.mjs consumes the inventory"
   },
   "generators_to_rerun": [
     "node scripts/vendor-backend-jest-inputs.mjs --write"

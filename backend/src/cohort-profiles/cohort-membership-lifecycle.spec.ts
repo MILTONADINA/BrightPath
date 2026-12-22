@@ -2,8 +2,8 @@
  * Feature 08 FR-011: refusals, readers, routes and DTOs of the membership
  * lifecycle (persistence is proven by the repo-contract test).
  */
-import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Prisma } from '@prisma/client';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
@@ -429,10 +429,11 @@ describe('FR-011 routes, DTOs and release refusal', () => {
       const env = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';
       try {
-        const context = {
-          getHandler: () => CohortMembershipsController.prototype[handler],
-          getClass: () => CohortMembershipsController,
-        } as unknown as ExecutionContext;
+        const context = new ExecutionContextHost(
+          [],
+          CohortMembershipsController,
+          CohortMembershipsController.prototype[handler],
+        );
         expect(() =>
           new ReleaseAdmissionGuard(new Reflector()).canActivate(context),
         ).toThrow();

@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { Reflector } from '@nestjs/core';
-import type { ExecutionContext } from '@nestjs/common';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { ReleaseAdmissionGuard } from '../../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../../common/guards/release-operation.guard';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
@@ -9,16 +9,11 @@ import { ReleaseEvidenceController } from './release-evidence.controller';
 
 /** Feature 80 FR-026: the real guards against the real handler and catalogue. */
 const handler = ReleaseEvidenceController.prototype.record;
-const context = {
-  getHandler: () => handler,
-  getClass: () => ReleaseEvidenceController,
-  getType: () => 'http',
-  switchToHttp: () => ({
-    getRequest: () => ({
-      route: { path: '/api/v1/security/release-evidence' },
-    }),
-  }),
-} as unknown as ExecutionContext;
+const context = new ExecutionContextHost(
+  [{ route: { path: '/api/v1/security/release-evidence' } }],
+  ReleaseEvidenceController,
+  handler,
+);
 
 const operationGuard = () =>
   new ReleaseOperationGuard(

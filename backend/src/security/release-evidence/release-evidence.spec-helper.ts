@@ -1,5 +1,4 @@
 import { Prisma } from '@prisma/client';
-import type { PrismaService } from '../../prisma/prisma.service';
 import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
 import type { ReleaseEvidenceProducer } from './release-evidence-producer.port';
 import type { RecordReleaseEvidenceDto } from './record-release-evidence.dto';
@@ -42,7 +41,7 @@ export function fakeStore() {
     catalogueDigest: CATALOGUE,
     hideIntentOnce: false,
     failWrite: null as Error | null,
-    prisma: undefined as unknown as PrismaService,
+    prisma: asPrisma({}),
   };
   let clock = 0;
   const matches = (row: Row, where: Record<string, unknown>) =>

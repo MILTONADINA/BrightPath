@@ -2,8 +2,8 @@
  * Feature 08 FR-010: refusals, routes and DTOs of the profile cell lifecycle
  * (persistence is proven by profile-cell-lifecycle.repo-contract.test.ts).
  */
-import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Prisma } from '@prisma/client';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
@@ -459,10 +459,11 @@ describe('FR-010 routes, DTOs and release refusal', () => {
       const env = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';
       try {
-        const context = {
-          getHandler: () => ProfileCellsController.prototype[handler],
-          getClass: () => ProfileCellsController,
-        } as unknown as ExecutionContext;
+        const context = new ExecutionContextHost(
+          [],
+          ProfileCellsController,
+          ProfileCellsController.prototype[handler],
+        );
         expect(() =>
           new ReleaseAdmissionGuard(new Reflector()).canActivate(context),
         ).toThrow();

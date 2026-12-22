@@ -124,14 +124,14 @@ export async function publishMembershipDraft(
     actorId,
   });
   const find = () =>
-    prisma.cohort_membership_versions.findUnique({
-      where: { intent_id: dto.intent_id },
+    prisma.cohort_membership_versions.findFirst({
+      where: { tenant_id: dto.tenant_id, intent_id: dto.intent_id },
       select: MEMBERSHIP_VERSION_SELECT,
     });
   const replay = replayOrConflict(await find(), digest);
   if (replay) return replay;
-  const draft = await prisma.cohort_membership_drafts.findUnique({
-    where: { id: draftId },
+  const draft = await prisma.cohort_membership_drafts.findFirst({
+    where: { id: draftId, tenant_id: dto.tenant_id },
     select: MEMBERSHIP_DRAFT_SELECT,
   });
   if (!draft) throw draftNotFound();

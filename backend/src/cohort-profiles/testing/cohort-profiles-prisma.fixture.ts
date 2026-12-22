@@ -5,6 +5,7 @@ export function cohortProfilesPrismaDouble() {
     findUnique: jest.fn().mockResolvedValue(null),
     findMany: jest.fn().mockResolvedValue([]),
     create: jest.fn(),
+    createMany: jest.fn().mockResolvedValue({ count: 0 }),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     groupBy: jest.fn().mockResolvedValue([]),
   });

@@ -3,6 +3,11 @@
  * chain in PGlite, the real PrismaService, services and readers.
  */
 import { randomUUID } from 'node:crypto';
+import { undeclaredResponseKeys } from '../common/validation/response-projection';
+import {
+  CohortMembershipDraftPageView,
+  CohortMembershipVersionPageView,
+} from './dto/cohort-profiles-membership-response.dto';
 import type { ReleaseAuthorityDb } from '../release-authority/testing/release-authority-pglite.fixtures';
 import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
 import type { CohortProfileLifecycleAuthorityPort } from './cohort-profile-lifecycle.port';
@@ -60,10 +65,14 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
       reason: 'cohort review',
     } as never);
 
-  const publish = (draftId: string, extra: Record<string, unknown> = {}) =>
-    members.publish(APPROVER, draftId, {
+  const publish = (
+    drafted: { id: string; tenant_id: string },
+    extra: Record<string, unknown> = {},
+  ) =>
+    members.publish(APPROVER, drafted.id, {
       intent_id: randomUUID(),
-      receipt_ref: `signed:${draftId}`,
+      tenant_id: drafted.tenant_id,
+      receipt_ref: `signed:${drafted.id}`,
       ...extra,
     } as never);
 
@@ -83,11 +92,11 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
   });
 
   it('publishes, supersedes and reads each tenant only', async () => {
-    const first = await publish((await draft(A, 'coh.one')).id);
+    const first = await publish(await draft(A, 'coh.one'));
     expect(first.version).toBe(1);
     expect(await cohortOf(A)).toBe('coh.one');
     expect(await cohortOf(B)).toBe('coh.b-legacy');
-    const second = await publish((await draft(A, 'coh.one', 'REMOVED')).id);
+    const second = await publish(await draft(A, 'coh.one', 'REMOVED'));
     expect(second.version).toBe(2);
     expect(await cohortOf(A)).toBeNull();
     expect(await cohortOf(B)).toBe('coh.b-legacy');
@@ -98,12 +107,12 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
     expect(await cohortOf(A)).toBe('coh.old');
     await draft(A, 'coh.old', 'REMOVED');
     expect(await cohortOf(A)).toBe('coh.old');
-    await publish((await draft(A, 'coh.old', 'REMOVED')).id, {
+    await publish(await draft(A, 'coh.old', 'REMOVED'), {
       effective_from: '2999-01-01T00:00:00.000Z',
     });
     expect(await cohortOf(A)).toBe('coh.old');
     const d = await draft(A, 'coh.old', 'REMOVED');
-    await publish(d.id);
+    await publish(d);
     expect(await cohortOf(A)).toBeNull();
     // The legacy row itself is untouched.
     expect(
@@ -119,6 +128,7 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
     const by = (actor: string, receipt_ref = `signed:${id}`) =>
       members.publish(actor, id, {
         intent_id: randomUUID(),
+        tenant_id: A,
         receipt_ref,
       });
     await expect(by(DRAFTER)).rejects.toMatchObject({
@@ -140,10 +150,10 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
   it('refuses a stale base, a second publication and an unknown tenant', async () => {
     const older = await draft(A, 'coh.stale');
     const newer = await draft(A, 'coh.stale');
-    await publish(newer.id);
+    await publish(newer);
     const conflict = { code: 'RELEASE.TRANSITION.CONFLICT' };
-    await expect(publish(older.id)).rejects.toMatchObject(conflict);
-    await expect(publish(newer.id)).rejects.toMatchObject(conflict);
+    await expect(publish(older)).rejects.toMatchObject(conflict);
+    await expect(publish(newer)).rejects.toMatchObject(conflict);
     await expect(draft(randomUUID(), 'coh.stale')).rejects.toMatchObject({
       code: 'RESOURCE.NOT_FOUND',
     });
@@ -162,15 +172,28 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
     expect((await members.draft(DRAFTER, dto)).id).toBe(a.id);
     const body = {
       intent_id: randomUUID(),
+      tenant_id: A,
       receipt_ref: `signed:${a.id}`,
     };
     const one = await members.publish(APPROVER, a.id, body);
     expect((await members.publish(APPROVER, a.id, body)).id).toBe(one.id);
   });
 
+  it('writes nothing for a request naming another tenant', async () => {
+    const { id } = await draft(A, 'coh.cross');
+    await expect(publish({ id, tenant_id: B })).rejects.toMatchObject({
+      code: 'RESOURCE.NOT_FOUND',
+    });
+    expect(
+      await db.prisma.cohort_membership_versions.count({
+        where: { tenant_id: { in: [A, B] }, cohort_key: 'coh.cross' },
+      }),
+    ).toBe(0);
+  });
+
   it('lists one tenant only, by keyset', async () => {
-    await publish((await draft(B, 'coh.b-only')).id);
-    await publish((await draft(B, 'coh.b-only', 'REMOVED')).id);
+    await publish(await draft(B, 'coh.b-only'));
+    await publish(await draft(B, 'coh.b-only', 'REMOVED'));
     const one = await members.listVersions(APPROVER, {
       tenant_id: B,
       limit: 1,
@@ -189,10 +212,17 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
     expect(two.next_cursor).toBeNull();
     const drafts = await members.listDrafts(APPROVER, { tenant_id: B });
     expect(drafts.items.map((d) => d.tenant_id)).toEqual([B, B]);
+    // The response projection drops nothing a stored row carries.
+    expect(
+      undeclaredResponseKeys(CohortMembershipDraftPageView, drafts),
+    ).toEqual([]);
+    expect(
+      undeclaredResponseKeys(CohortMembershipVersionPageView, one),
+    ).toEqual([]);
   });
 
   it('numbers and lists the same cohort separately per tenant', async () => {
-    const other = await publish((await draft(B, 'coh.one')).id);
+    const other = await publish(await draft(B, 'coh.one'));
     expect(other.version).toBe(1);
     await legacy(B, 'coh.old');
     const page = await listCohortMembers(db.prisma, { limit: 100 });

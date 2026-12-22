@@ -7,7 +7,10 @@ import {
   MEMBERSHIP_VERSION_SELECT,
   publishMembershipDraft,
 } from './cohort-membership-publish.helper';
-import { replayOrConflict } from './cohort-profiles-intent.helper';
+import {
+  intentConflict,
+  replayOrConflict,
+} from './cohort-profiles-intent.helper';
 import {
   isForeignKeyViolation,
   isUniqueViolation,
@@ -58,8 +61,8 @@ export class CohortMembershipLifecycleService {
         actorId,
       });
       const find = () =>
-        this.prisma.cohort_membership_drafts.findUnique({
-          where: { intent_id: dto.intent_id },
+        this.prisma.cohort_membership_drafts.findFirst({
+          where: { tenant_id: dto.tenant_id, intent_id: dto.intent_id },
           select: MEMBERSHIP_DRAFT_SELECT,
         });
       const replay = replayOrConflict(await find(), digest);
@@ -99,7 +102,8 @@ export class CohortMembershipLifecycleService {
         if (!isUniqueViolation(error)) throw error;
         const winner = replayOrConflict(await find(), digest);
         if (winner) return winner;
-        throw error;
+        // The intent id is taken by another tenant's request.
+        throw intentConflict();
       }
     });
   }

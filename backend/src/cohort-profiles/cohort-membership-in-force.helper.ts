@@ -64,20 +64,23 @@ export interface MembershipRow {
   created_at: Date;
 }
 
-/** True once any publication decides the platform membership list. */
+/**
+ * True once any publication decides the platform membership list. Cross-tenant
+ * by design: this and the list below serve the platform control plane only.
+ */
 export async function hasMembershipInForce(
   prisma: PrismaService,
   now: Date,
 ): Promise<boolean> {
   const any = await whenApplied(
     () =>
-      prisma.cohort_membership_versions.findFirst({
-        where: { effective_from: { lte: now } },
-        select: { id: true },
-      }),
-    null,
+      prisma.$queryRaw<{ one: number }[]>(Prisma.sql`
+        SELECT 1 AS one FROM public.cohort_membership_versions
+        WHERE effective_from <= ${now} LIMIT 1
+      `),
+    [],
   );
-  return !!any;
+  return any.length > 0;
 }
 
 /**

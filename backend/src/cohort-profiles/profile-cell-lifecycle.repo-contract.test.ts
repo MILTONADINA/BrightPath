@@ -3,6 +3,11 @@
  * PGlite, the real PrismaService, the real services and readers.
  */
 import { randomUUID } from 'node:crypto';
+import { undeclaredResponseKeys } from '../common/validation/response-projection';
+import {
+  ProfileCellDraftPageView,
+  ProfileCellPublicationPageView,
+} from './dto/cohort-profiles-cells-response.dto';
 import type { ReleaseAuthorityDb } from '../release-authority/testing/release-authority-pglite.fixtures';
 import type { CohortProfileLifecycleAuthorityPort } from './cohort-profile-lifecycle.port';
 import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
@@ -169,7 +174,7 @@ describe('FR-010 profile cell lifecycle on the migrated database', () => {
     const check = () =>
       reader.checkClaims(APPROVER, {
         profile_key: 'p.force',
-        blocks: [{ text: 'Language en' }],
+        blocks: [{ surface: 'marketing', text: 'Language en' }],
       });
     const refused = { code: 'PROFILE.CLAIM.UNSUPPORTED' };
     await publish((await draft('p.force', 'UNAVAILABLE')).id);
@@ -212,7 +217,7 @@ describe('FR-010 profile cell lifecycle on the migrated database', () => {
     await expect(
       reader.checkClaims(APPROVER, {
         profile_key: 'p.legacy',
-        blocks: [{ text: 'Language en' }],
+        blocks: [{ surface: 'marketing', text: 'Language en' }],
       }),
     ).rejects.toMatchObject({ code: 'PROFILE.CLAIM.UNSUPPORTED' });
   });
@@ -241,6 +246,13 @@ describe('FR-010 profile cell lifecycle on the migrated database', () => {
     expect(two.next_cursor).toBeNull();
     const drafts = await cells.listDrafts(DRAFTER, { profile_key: 'p.page' });
     expect(drafts.items).toHaveLength(2);
+    // The response projection drops nothing a stored row carries.
+    expect(undeclaredResponseKeys(ProfileCellDraftPageView, drafts)).toEqual(
+      [],
+    );
+    expect(undeclaredResponseKeys(ProfileCellPublicationPageView, one)).toEqual(
+      [],
+    );
   });
 
   it.each([

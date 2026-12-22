@@ -1,5 +1,9 @@
 import 'reflect-metadata';
 import { CohortProfilesModule } from './cohort-profiles.module';
+import {
+  COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+  DenyingCohortProfileLifecycleAuthority,
+} from './cohort-profile-lifecycle.port';
 import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
 import { AncestryReleaseProvenance } from './release-ancestry.helper';
 import { RELEASE_OPERATION_ADMITTER } from '../common/decorators/release-operation.decorator';
@@ -38,7 +42,13 @@ describe('CohortProfilesModule', () => {
     );
   });
 
-  it('exports the admission seams and registers four controllers', () => {
+  it('binds the lifecycle authority that refuses everyone', () => {
+    expect(byToken(COHORT_PROFILE_LIFECYCLE_AUTHORITY)).toMatchObject({
+      useClass: DenyingCohortProfileLifecycleAuthority,
+    });
+  });
+
+  it('exports the admission seams and registers six controllers', () => {
     const exports = Reflect.getMetadata(
       'exports',
       CohortProfilesModule,
@@ -47,6 +57,6 @@ describe('CohortProfilesModule', () => {
     expect(exports).toContain(ReleaseOperationAdmissionGuard);
     expect(
       Reflect.getMetadata('controllers', CohortProfilesModule),
-    ).toHaveLength(4);
+    ).toHaveLength(6);
   });
 });

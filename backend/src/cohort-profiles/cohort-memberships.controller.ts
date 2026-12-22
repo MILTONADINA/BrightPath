@@ -12,7 +12,6 @@ import {
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -20,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
 import { CohortProfilesDraftIdParamDto } from './dto/cohort-profiles-cells.dto';
 import {
@@ -57,7 +57,7 @@ export class CohortMembershipsController {
   @ApiOperation({
     summary: 'Draft a cohort membership change (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, type: CohortMembershipDraftView })
+  @ProjectedResponse(CohortMembershipDraftView, { created: true })
   @ApiResponse({ status: 404, description: 'RESOURCE.NOT_FOUND' })
   @ApiResponse({ status: 409, description: 'PROFILE.INTENT.CONFLICT' })
   draft(
@@ -72,7 +72,7 @@ export class CohortMembershipsController {
   @ApiOperation({
     summary: 'Publish a membership change; never by its drafter',
   })
-  @ApiResponse({ status: 201, type: CohortMembershipVersionView })
+  @ProjectedResponse(CohortMembershipVersionView, { created: true })
   @ApiResponse({ status: 404, description: 'RESOURCE.NOT_FOUND' })
   @ApiResponse({
     status: 409,
@@ -92,7 +92,7 @@ export class CohortMembershipsController {
 
   @Get('drafts')
   @ApiOperation({ summary: 'Membership drafts, newest first (max 100)' })
-  @ApiOkResponse({ type: CohortMembershipDraftPageView })
+  @ProjectedResponse(CohortMembershipDraftPageView)
   drafts(
     @Req() req: IdentityRequest,
     @Query() query: CohortProfilesMembershipListQueryDto,
@@ -102,7 +102,7 @@ export class CohortMembershipsController {
 
   @Get('versions')
   @ApiOperation({ summary: 'Membership versions, newest first (max 100)' })
-  @ApiOkResponse({ type: CohortMembershipVersionPageView })
+  @ProjectedResponse(CohortMembershipVersionPageView)
   versions(
     @Req() req: IdentityRequest,
     @Query() query: CohortProfilesMembershipListQueryDto,

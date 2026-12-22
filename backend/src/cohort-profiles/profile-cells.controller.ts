@@ -12,7 +12,6 @@ import {
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -20,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   CohortProfilesCellDraftDto,
   CohortProfilesCellListQueryDto,
@@ -57,7 +57,7 @@ export class ProfileCellsController {
   @ApiOperation({
     summary: 'Draft the next cell set of a profile (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, type: ProfileCellDraftView })
+  @ProjectedResponse(ProfileCellDraftView, { created: true })
   @ApiResponse({ status: 409, description: 'PROFILE.INTENT.CONFLICT' })
   draft(@Req() req: IdentityRequest, @Body() dto: CohortProfilesCellDraftDto) {
     return this.cells.draft(requestGrantPrincipalId(req), dto);
@@ -68,7 +68,7 @@ export class ProfileCellsController {
   @ApiOperation({
     summary: 'Publish a draft as the next version; never by its drafter',
   })
-  @ApiResponse({ status: 201, type: ProfileCellPublicationView })
+  @ProjectedResponse(ProfileCellPublicationView, { created: true })
   @ApiResponse({ status: 404, description: 'RESOURCE.NOT_FOUND' })
   @ApiResponse({
     status: 409,
@@ -88,7 +88,7 @@ export class ProfileCellsController {
 
   @Get('drafts')
   @ApiOperation({ summary: 'Cell drafts, newest first (max 100 per page)' })
-  @ApiOkResponse({ type: ProfileCellDraftPageView })
+  @ProjectedResponse(ProfileCellDraftPageView)
   drafts(
     @Req() req: IdentityRequest,
     @Query() query: CohortProfilesCellListQueryDto,
@@ -100,7 +100,7 @@ export class ProfileCellsController {
   @ApiOperation({
     summary: 'Published cell versions, newest first (max 100 per page)',
   })
-  @ApiOkResponse({ type: ProfileCellPublicationPageView })
+  @ProjectedResponse(ProfileCellPublicationPageView)
   publications(
     @Req() req: IdentityRequest,
     @Query() query: CohortProfilesCellListQueryDto,

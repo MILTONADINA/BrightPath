@@ -34,6 +34,13 @@ export class CohortProfilesMembershipDraftDto extends CohortProfilesIntentDto {
 
 export class CohortProfilesMembershipPublishDto extends CohortProfilesIntentDto {
   @ApiProperty({
+    format: 'uuid',
+    description: 'Tenant of the draft; another tenant finds no draft',
+  })
+  @IsUUID()
+  tenant_id!: string;
+
+  @ApiProperty({
     description: 'Reference of the signed change receipt for this draft',
   })
   @IsString()
@@ -50,10 +57,7 @@ export class CohortProfilesMembershipPublishDto extends CohortProfilesIntentDto 
 }
 
 export class CohortProfilesMembershipListQueryDto extends CohortProfilesControlPageQueryDto {
-  @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  tenant_id?: string;
+  @ApiProperty({ format: 'uuid' }) @IsUUID() tenant_id!: string;
 
   @ApiPropertyOptional()
   @IsOptional()

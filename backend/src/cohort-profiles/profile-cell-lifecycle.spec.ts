@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { DenyingCohortProfileLifecycleAuthority } from './cohort-profile-lifecycle.port';
+import { requestDigest } from './cohort-profiles-schema';
 import {
   CohortProfilesCellDraftDto,
   CohortProfilesCellListQueryDto,
@@ -128,6 +129,191 @@ describe('FR-010 profile cell lifecycle refusals', () => {
     await expect(service.draft(DRAFTER, draftDto)).rejects.toMatchObject({
       code: 'PROFILE.INTENT.CONFLICT',
     });
+  });
+});
+
+describe('FR-010 writes and lists', () => {
+  it('drafts on the latest published base with its audit fact', async () => {
+    const { prisma, service } = harness();
+    prisma.profile_cell_publications.findFirst.mockResolvedValue({
+      profile_version: 4,
+    });
+    prisma.profile_cell_drafts.create.mockResolvedValue({ id: DRAFT });
+    await expect(service.draft(DRAFTER, draftDto)).resolves.toEqual({
+      id: DRAFT,
+    });
+    expect(prisma.profile_cell_drafts.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          base_version: 4,
+          drafted_by: DRAFTER,
+        }) as unknown,
+      }),
+    );
+    expect(prisma.control_plane_audit_facts.create).toHaveBeenCalled();
+  });
+
+  it('publishes above every held version and copies the stored cells', async () => {
+    const { prisma, service } = harness();
+    prisma.profile_cells.findFirst.mockResolvedValue({ profile_version: 2 });
+    prisma.release_manifests.findFirst.mockResolvedValue({
+      profile_version: 6,
+    });
+    prisma.profile_cell_publications.create.mockResolvedValue({ id: 'pub' });
+    await expect(
+      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+    ).resolves.toEqual({ id: 'pub' });
+    expect(prisma.profile_cells.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          profile_key: 'p',
+          profile_version: 7,
+          dimension: 'locale',
+          subject: 'en',
+          label: 'English',
+          status: '',
+          evidence_ref: null,
+          owner: null,
+        },
+      ],
+    });
+  });
+
+  it('writes no cell for a stored value that is not a list', async () => {
+    const { prisma, service } = harness();
+    prisma.profile_cell_drafts.findUnique.mockImplementation(
+      (args: { where: { id?: string } }) =>
+        Promise.resolve(args.where.id ? { ...draftRow, cells: null } : null),
+    );
+    prisma.profile_cell_publications.create.mockResolvedValue({ id: 'pub' });
+    await service.publish(APPROVER, DRAFT, {
+      intent_id: 'i',
+      effective_from: '2999-01-01T00:00:00Z',
+    });
+    expect(prisma.profile_cells.createMany).toHaveBeenCalledWith({ data: [] });
+  });
+
+  it('refuses a stale base and a backdated publication', async () => {
+    const { prisma, service } = harness();
+    await expect(
+      service.publish(APPROVER, DRAFT, {
+        intent_id: 'i',
+        effective_from: '2001-01-01T00:00:00Z',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
+    prisma.profile_cell_publications.findFirst.mockResolvedValue({
+      profile_version: 1,
+    });
+    await expect(
+      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+    ).rejects.toMatchObject({ code: 'RELEASE.TRANSITION.CONFLICT' });
+    expect(prisma.profile_cell_publications.create).not.toHaveBeenCalled();
+  });
+
+  it('pages both lists for a named drafter or approver', async () => {
+    const approverOnly = {
+      ...named,
+      isNamedDrafter: () => Promise.resolve(false),
+    };
+    const { prisma, service } = harness(approverOnly);
+    const rows = [{ id: 'a' }, { id: 'b' }];
+    prisma.profile_cell_drafts.findMany.mockResolvedValue(rows);
+    prisma.profile_cell_publications.findMany.mockResolvedValue(rows);
+    const first = { items: [{ id: 'a' }], next_cursor: 'a' };
+    await expect(service.listDrafts(APPROVER, { limit: 1 })).resolves.toEqual(
+      first,
+    );
+    await expect(
+      service.listPublications(APPROVER, { limit: 1, cursor: DRAFT }),
+    ).resolves.toEqual(first);
+    expect(prisma.profile_cell_publications.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 2, skip: 1, cursor: { id: DRAFT } }),
+    );
+  });
+
+  it('keeps an unpublished key on its pending-free latest version', async () => {
+    const { prisma } = harness();
+    prisma.profile_cell_publications.findMany.mockResolvedValue([
+      { profile_version: 3 },
+    ]);
+    await new ProfileClaimsService(prisma as never).checkClaims('a', {
+      profile_key: 'p',
+      blocks: [],
+    });
+    expect(prisma.profile_cells.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { profile_key: 'p', profile_version: { notIn: [3] } },
+      }),
+    );
+  });
+});
+
+describe('FR-010 replays and the version in force', () => {
+  const stored = (operation: string, body: Record<string, unknown>) => ({
+    id: 'stored',
+    request_digest: requestDigest(operation, body),
+  });
+
+  it('returns the committed row of a replayed draft and publication', async () => {
+    const { prisma, service } = harness();
+    prisma.profile_cell_drafts.findUnique.mockResolvedValue(
+      stored('profile.cells.draft', {
+        ...(draftDto as object),
+        actorId: DRAFTER,
+      }),
+    );
+    prisma.profile_cell_publications.findUnique.mockResolvedValue(
+      stored('profile.cells.publish', { draftId: DRAFT, actorId: APPROVER }),
+    );
+    await expect(service.draft(DRAFTER, draftDto)).resolves.toMatchObject({
+      id: 'stored',
+    });
+    await expect(
+      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+    ).resolves.toMatchObject({ id: 'stored' });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('returns the winner of a lost race', async () => {
+    const { prisma, service } = harness();
+    prisma.$transaction.mockRejectedValue(unique());
+    const draftLookup =
+      prisma.profile_cell_drafts.findUnique.getMockImplementation()!;
+    let lookups = 0;
+    const winner = (operation: string, body: Record<string, unknown>) => () =>
+      Promise.resolve(++lookups % 2 ? null : stored(operation, body));
+    prisma.profile_cell_drafts.findUnique.mockImplementation(
+      winner('profile.cells.draft', {
+        ...(draftDto as object),
+        actorId: DRAFTER,
+      }),
+    );
+    await expect(service.draft(DRAFTER, draftDto)).resolves.toMatchObject({
+      id: 'stored',
+    });
+    prisma.profile_cell_drafts.findUnique.mockImplementation(draftLookup);
+    prisma.profile_cell_publications.findUnique.mockImplementation(
+      winner('profile.cells.publish', { draftId: DRAFT, actorId: APPROVER }),
+    );
+    await expect(
+      service.publish(APPROVER, DRAFT, { intent_id: 'i' }),
+    ).resolves.toMatchObject({ id: 'stored' });
+  });
+
+  it('reads the cells of the publication in force', async () => {
+    const { prisma } = harness();
+    prisma.profile_cell_publications.findFirst.mockResolvedValue({
+      profile_version: 2,
+    });
+    await new ProfileClaimsService(prisma as never).checkClaims('a', {
+      profile_key: 'p',
+      blocks: [],
+    });
+    expect(prisma.profile_cells.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { profile_key: 'p', profile_version: 2 },
+      }),
+    );
   });
 });
 

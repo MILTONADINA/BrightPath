@@ -50,7 +50,8 @@ const draftDto = {
   reason: 'review',
 } as never;
 
-const publishDto = { intent_id: 'i', receipt_ref: 'r' };
+const list = { tenant_id: TENANT };
+const publishDto = { intent_id: 'i', tenant_id: TENANT, receipt_ref: 'r' };
 
 const prismaError = (code: string) =>
   new Prisma.PrismaClientKnownRequestError('db', {
@@ -60,9 +61,12 @@ const prismaError = (code: string) =>
 
 function harness(authority = named) {
   const prisma = cohortProfilesPrismaDouble();
-  prisma.cohort_membership_drafts.findUnique.mockImplementation(
-    (args: { where: { id?: string } }) =>
-      Promise.resolve(args.where.id ? draftRow : null),
+  // Found by id and tenant (the publish path); not by intent id (no replay).
+  prisma.cohort_membership_drafts.findFirst.mockImplementation(
+    (args: { where: { id?: string; tenant_id: string } }) =>
+      Promise.resolve(
+        args.where.id && args.where.tenant_id === TENANT ? draftRow : null,
+      ),
   );
   const service = new CohortMembershipLifecycleService(
     prisma as never,
@@ -83,13 +87,13 @@ describe('FR-011 membership lifecycle refusals', () => {
     await expect(
       service.publish(APPROVER, DRAFT, publishDto),
     ).rejects.toMatchObject(denied);
-    await expect(service.listDrafts(APPROVER, {})).rejects.toMatchObject(
+    await expect(service.listDrafts(APPROVER, list)).rejects.toMatchObject(
       denied,
     );
-    await expect(service.listVersions(APPROVER, {})).rejects.toMatchObject(
+    await expect(service.listVersions(APPROVER, list)).rejects.toMatchObject(
       denied,
     );
-    expect(prisma.cohort_membership_drafts.findUnique).not.toHaveBeenCalled();
+    expect(prisma.cohort_membership_drafts.findFirst).not.toHaveBeenCalled();
     expect(prisma.cohort_membership_drafts.findMany).not.toHaveBeenCalled();
     expect(prisma.cohort_membership_versions.findMany).not.toHaveBeenCalled();
     await expect(
@@ -121,7 +125,7 @@ describe('FR-011 membership lifecycle refusals', () => {
     await expect(service.draft(DRAFTER, draftDto)).rejects.toMatchObject({
       code: 'RESOURCE.NOT_FOUND',
     });
-    prisma.cohort_membership_drafts.findUnique.mockResolvedValue(null);
+    prisma.cohort_membership_drafts.findFirst.mockResolvedValue(null);
     await expect(
       service.publish(APPROVER, DRAFT, publishDto),
     ).rejects.toMatchObject({ code: 'RESOURCE.NOT_FOUND' });
@@ -133,7 +137,10 @@ describe('FR-011 membership lifecycle refusals', () => {
     await expect(
       service.publish(APPROVER, DRAFT, publishDto),
     ).rejects.toMatchObject({ code: 'RELEASE.TRANSITION.CONFLICT' });
-    await expect(service.draft(DRAFTER, draftDto)).rejects.toThrow('db');
+    // Neither found nor writable: the intent belongs to another tenant.
+    await expect(service.draft(DRAFTER, draftDto)).rejects.toMatchObject({
+      code: 'PROFILE.INTENT.CONFLICT',
+    });
     prisma.$transaction.mockRejectedValue(new Error('pool down'));
     await expect(service.draft(DRAFTER, draftDto)).rejects.toThrow('pool down');
     await expect(service.publish(APPROVER, DRAFT, publishDto)).rejects.toThrow(
@@ -151,11 +158,11 @@ describe('FR-011 membership lifecycle refusals', () => {
       prisma.cohort_membership_drafts,
       prisma.cohort_membership_versions,
     ]) {
-      const base = table.findUnique.getMockImplementation()!;
+      const base = table.findFirst.getMockImplementation();
       let lookups = 0;
-      table.findUnique.mockImplementation(
-        (args: { where: { id?: string } }) => {
-          if (args.where.id) return base(args);
+      table.findFirst.mockImplementation(
+        (args: { where: { intent_id?: string } }) => {
+          if (!args.where.intent_id) return base?.(args);
           lookups += 1;
           return Promise.resolve(
             lookups % 2 ? null : { id: 'winner', request_digest: digest },
@@ -178,6 +185,112 @@ describe('FR-011 membership lifecycle refusals', () => {
     await expect(
       service.publish(APPROVER, DRAFT, publishDto),
     ).resolves.toMatchObject({ id: 'winner' });
+  });
+});
+
+/** The latest published version; no replay is found by intent id. */
+function latest(
+  prisma: ReturnType<typeof cohortProfilesPrismaDouble>,
+  version: number,
+) {
+  prisma.cohort_membership_versions.findFirst.mockImplementation(
+    (args: { where: { intent_id?: string } }) =>
+      Promise.resolve(args.where.intent_id ? null : { version }),
+  );
+}
+
+describe('FR-011 writes and lists', () => {
+  it('drafts on the latest version of that tenant and cohort', async () => {
+    const { prisma, service } = harness();
+    latest(prisma, 2);
+    prisma.cohort_membership_drafts.create.mockResolvedValue({ id: DRAFT });
+    await expect(service.draft(DRAFTER, draftDto)).resolves.toEqual({
+      id: DRAFT,
+    });
+    expect(prisma.cohort_membership_versions.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: TENANT, cohort_key: 'c' },
+      }),
+    );
+    expect(prisma.cohort_membership_drafts.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ base_version: 2 }) as unknown,
+      }),
+    );
+  });
+
+  it('publishes the next version and refuses a stale base', async () => {
+    const { prisma, service } = harness();
+    prisma.cohort_membership_versions.create.mockResolvedValue({
+      id: 'v',
+      version: 1,
+    });
+    await expect(
+      service.publish(APPROVER, DRAFT, publishDto),
+    ).resolves.toMatchObject({ id: 'v' });
+    expect(prisma.cohort_membership_versions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          tenant_id: TENANT,
+          version: 1,
+          approved_by: APPROVER,
+          receipt_ref: 'r',
+        }) as unknown,
+      }),
+    );
+    expect(prisma.control_plane_audit_facts.create).toHaveBeenCalled();
+    latest(prisma, 1);
+    await expect(
+      service.publish(APPROVER, DRAFT, publishDto),
+    ).rejects.toMatchObject({ code: 'RELEASE.TRANSITION.CONFLICT' });
+  });
+
+  it('pages both lists with the asked tenant predicate', async () => {
+    const { prisma, service } = harness();
+    prisma.cohort_membership_drafts.findMany.mockResolvedValue([{ id: 'a' }]);
+    prisma.cohort_membership_versions.findMany.mockResolvedValue([{ id: 'a' }]);
+    const page = { items: [{ id: 'a' }], next_cursor: null };
+    const query = { tenant_id: TENANT };
+    await expect(service.listDrafts(APPROVER, query)).resolves.toEqual(page);
+    await expect(service.listVersions(APPROVER, query)).resolves.toEqual(page);
+    for (const table of [
+      prisma.cohort_membership_drafts,
+      prisma.cohort_membership_versions,
+    ]) {
+      expect(table.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: TENANT, cohort_key: undefined },
+        }),
+      );
+    }
+  });
+});
+
+describe('FR-011 replays', () => {
+  it('returns the committed row of a replayed draft and publication', async () => {
+    const { prisma, service } = harness();
+    prisma.cohort_membership_drafts.findFirst.mockResolvedValue({
+      id: 'd',
+      request_digest: requestDigest('cohort.membership.draft', {
+        ...(draftDto as object),
+        actorId: DRAFTER,
+      }),
+    });
+    prisma.cohort_membership_versions.findFirst.mockResolvedValue({
+      id: 'v',
+      request_digest: requestDigest('cohort.membership.publish', {
+        ...publishDto,
+        draftId: DRAFT,
+        actorId: APPROVER,
+      }),
+    });
+    await expect(service.draft(DRAFTER, draftDto)).resolves.toMatchObject({
+      id: 'd',
+    });
+    await expect(
+      service.publish(APPROVER, DRAFT, publishDto),
+    ).resolves.toMatchObject({ id: 'v' });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
 
@@ -218,7 +331,7 @@ describe('FR-011 readers', () => {
     const prisma = cohortProfilesPrismaDouble();
     const missing = prismaError('P2021');
     prisma.cohort_membership_versions.findMany.mockRejectedValue(missing);
-    prisma.cohort_membership_versions.findFirst.mockRejectedValue(missing);
+    prisma.$queryRaw.mockRejectedValue(missing);
     prisma.cohort_members.findFirst.mockResolvedValue({ cohort_key: 'legacy' });
     expect(await findActiveCohortKey(prisma as never, TENANT)).toBe('legacy');
     await listCohortMembers(prisma as never, {});
@@ -227,8 +340,9 @@ describe('FR-011 readers', () => {
 
   it('pages the merged list once a version is in force', async () => {
     const prisma = cohortProfilesPrismaDouble();
-    prisma.cohort_membership_versions.findFirst.mockResolvedValue({ id: 'v' });
-    prisma.$queryRaw.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ one: 1 }])
+      .mockResolvedValueOnce([{ id: 'a' }, { id: 'b' }]);
     await expect(
       listCohortMembers(prisma as never, { limit: 1, cursor: DRAFT }),
     ).resolves.toEqual({ items: [{ id: 'a' }], next_cursor: 'a' });
@@ -270,7 +384,18 @@ describe('FR-011 routes, DTOs and release refusal', () => {
     ).rejects.toThrow();
   });
 
+  it('finds no draft of another tenant', async () => {
+    const { prisma, service } = harness();
+    await expect(
+      service.publish(APPROVER, DRAFT, { ...publishDto, tenant_id: DRAFT }),
+    ).rejects.toMatchObject({ code: 'RESOURCE.NOT_FOUND' });
+    expect(prisma.cohort_membership_versions.create).not.toHaveBeenCalled();
+  });
+
   it('refuses a publication without a receipt and a page above 100', async () => {
+    await expect(
+      parse(CohortProfilesMembershipListQueryDto, {}, 'query'),
+    ).rejects.toThrow();
     await expect(
       parse(CohortProfilesMembershipPublishDto, { intent_id: 'i' }),
     ).rejects.toThrow();
@@ -290,12 +415,12 @@ describe('FR-011 routes, DTOs and release refusal', () => {
     const req = { user: { sub: APPROVER } };
     await controller.draft(req, draftDto);
     await controller.publish(req, { draftId: DRAFT }, publishDto);
-    await controller.drafts(req, { limit: 5 });
-    await controller.versions(req, {});
+    await controller.drafts(req, list);
+    await controller.versions(req, list);
     expect(service.draft).toHaveBeenCalledWith(APPROVER, draftDto);
     expect(service.publish).toHaveBeenCalledWith(APPROVER, DRAFT, publishDto);
-    expect(service.listDrafts).toHaveBeenCalledWith(APPROVER, { limit: 5 });
-    expect(service.listVersions).toHaveBeenCalledWith(APPROVER, {});
+    expect(service.listDrafts).toHaveBeenCalledWith(APPROVER, list);
+    expect(service.listVersions).toHaveBeenCalledWith(APPROVER, list);
   });
 
   it.each(['draft', 'publish', 'drafts', 'versions'] as const)(

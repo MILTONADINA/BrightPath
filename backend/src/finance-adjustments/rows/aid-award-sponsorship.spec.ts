@@ -113,7 +113,7 @@ describe('FR-016 a sponsor reads only the credits linked to its own sponsorship'
     for (const page of everything) {
       expect(awardsOf(page)).not.toContain(AWARD_TWO.unlinked);
       expect(Object.keys(page).sort()).toEqual(
-        ['completeness', 'items', 'next_cursor'].sort(),
+        ['completeness', 'items', 'next_cursor', 'pagination'].sort(),
       );
       expect(JSON.stringify(page)).not.toContain('7.00');
     }
@@ -152,6 +152,7 @@ describe('FR-016 a sponsor reads only the credits linked to its own sponsorship'
     for (const who of [SPONSOR, SPONSOR_B, OTHER_SPONSOR]) {
       expect(await world.service.list(sponsor(who), query())).toEqual({
         items: [],
+        pagination: 'LIVE_KEYSET',
         next_cursor: null,
         completeness: 'COMPLETE',
       });

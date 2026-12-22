@@ -490,7 +490,7 @@ class AssetJourneysApi {
   /// Parameters:
   /// * [organizationId] - School-leaf organization id
   /// * [limit]
-  /// * [page]
+  /// * [cursor] - Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -504,7 +504,7 @@ class AssetJourneysApi {
       assetJourneyAlertsControllerList({
     required String organizationId,
     num? limit = 25,
-    num? page = 1,
+    String? cursor,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -537,8 +537,9 @@ class AssetJourneysApi {
       if (limit != null)
         r'limit':
             encodeQueryParameter(_serializers, limit, const FullType(num)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
     };
 
     final _response = await _dio.request<Object>(

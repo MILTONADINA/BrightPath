@@ -87,6 +87,7 @@ export class AidSponsorCreditsService {
     );
     return {
       items: rows.map(projectSponsorCredit),
+      pagination: 'LIVE_KEYSET',
       next_cursor: page.length > limit ? rows[rows.length - 1].id : null,
       completeness: 'COMPLETE',
     };

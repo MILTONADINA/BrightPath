@@ -13,6 +13,7 @@ part 'tenancy_lifecycle_activation_offers_dto.g.dart';
 /// TenancyLifecycleActivationOffersDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): one bounded whole-set read of a versioned catalogue
 /// * [items]
 /// * [truncated] - True when more approved versions exist than one read returns
 @BuiltValue()
@@ -20,6 +21,11 @@ abstract class TenancyLifecycleActivationOffersDto
     implements
         Built<TenancyLifecycleActivationOffersDto,
             TenancyLifecycleActivationOffersDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): one bounded whole-set read of a versioned catalogue
+  @BuiltValueField(wireName: r'pagination')
+  TenancyLifecycleActivationOffersDtoPaginationEnum get pagination;
+  // enum paginationEnum {  STATIC_BOUNDED,  };
+
   @BuiltValueField(wireName: r'items')
   BuiltList<TenancyLifecycleActivationOfferDto> get items;
 
@@ -57,6 +63,12 @@ class _$TenancyLifecycleActivationOffersDtoSerializer
     TenancyLifecycleActivationOffersDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(TenancyLifecycleActivationOffersDtoPaginationEnum),
+    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -93,6 +105,14 @@ class _$TenancyLifecycleActivationOffersDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                TenancyLifecycleActivationOffersDtoPaginationEnum),
+          ) as TenancyLifecycleActivationOffersDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
@@ -135,4 +155,25 @@ class _$TenancyLifecycleActivationOffersDtoSerializer
     );
     return result.build();
   }
+}
+
+class TenancyLifecycleActivationOffersDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): one bounded whole-set read of a versioned catalogue
+  @BuiltValueEnumConst(wireName: r'STATIC_BOUNDED')
+  static const TenancyLifecycleActivationOffersDtoPaginationEnum
+      STATIC_BOUNDED =
+      _$tenancyLifecycleActivationOffersDtoPaginationEnum_STATIC_BOUNDED;
+
+  static Serializer<TenancyLifecycleActivationOffersDtoPaginationEnum>
+      get serializer =>
+          _$tenancyLifecycleActivationOffersDtoPaginationEnumSerializer;
+
+  const TenancyLifecycleActivationOffersDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<TenancyLifecycleActivationOffersDtoPaginationEnum>
+      get values => _$tenancyLifecycleActivationOffersDtoPaginationEnumValues;
+  static TenancyLifecycleActivationOffersDtoPaginationEnum valueOf(
+          String name) =>
+      _$tenancyLifecycleActivationOffersDtoPaginationEnumValueOf(name);
 }

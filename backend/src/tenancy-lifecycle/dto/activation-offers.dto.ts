@@ -96,6 +96,12 @@ export class TenancyLifecycleActivationOfferDto {
 }
 
 export class TenancyLifecycleActivationOffersDto {
+  @ApiProperty({
+    enum: ['STATIC_BOUNDED'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): one bounded whole-set read of a versioned catalogue',
+  })
+  pagination!: 'STATIC_BOUNDED';
   @ApiProperty({ type: [TenancyLifecycleActivationOfferDto] })
   items!: TenancyLifecycleActivationOfferDto[];
 

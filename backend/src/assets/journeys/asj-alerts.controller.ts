@@ -44,7 +44,7 @@ export class AssetJourneyAlertsController {
       req.user.sub,
       query.organizationId,
       req.user.tenant_id,
-      query.page,
+      query.cursor,
       query.limit,
     );
   }

@@ -14,14 +14,25 @@ part 'asset_journey_alerts_page_dto.g.dart';
 /// AssetJourneyAlertsPageDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [data]
+/// * [nextCursor] - Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
 /// * [meta]
 @BuiltValue()
 abstract class AssetJourneyAlertsPageDto
     implements
         Built<AssetJourneyAlertsPageDto, AssetJourneyAlertsPageDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  AssetJourneyAlertsPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<AssetJourneyAlertRowDto> get data;
+
+  /// Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
+  @BuiltValueField(wireName: r'next_cursor')
+  String? get nextCursor;
 
   @BuiltValueField(wireName: r'meta')
   AssetJourneyAlertsMetaDto get meta;
@@ -56,12 +67,24 @@ class _$AssetJourneyAlertsPageDtoSerializer
     AssetJourneyAlertsPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(AssetJourneyAlertsPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
       specifiedType:
           const FullType(BuiltList, [FullType(AssetJourneyAlertRowDto)]),
     );
+    yield r'next_cursor';
+    yield object.nextCursor == null
+        ? null
+        : serializers.serialize(
+            object.nextCursor,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'meta';
     yield serializers.serialize(
       object.meta,
@@ -92,6 +115,14 @@ class _$AssetJourneyAlertsPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(AssetJourneyAlertsPageDtoPaginationEnum),
+          ) as AssetJourneyAlertsPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -99,6 +130,14 @@ class _$AssetJourneyAlertsPageDtoSerializer
                 const FullType(BuiltList, [FullType(AssetJourneyAlertRowDto)]),
           ) as BuiltList<AssetJourneyAlertRowDto>;
           result.data.replace(valueDes);
+          break;
+        case r'next_cursor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.nextCursor = valueDes;
           break;
         case r'meta':
           final valueDes = serializers.deserialize(
@@ -134,4 +173,21 @@ class _$AssetJourneyAlertsPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class AssetJourneyAlertsPageDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const AssetJourneyAlertsPageDtoPaginationEnum LIVE_KEYSET =
+      _$assetJourneyAlertsPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<AssetJourneyAlertsPageDtoPaginationEnum> get serializer =>
+      _$assetJourneyAlertsPageDtoPaginationEnumSerializer;
+
+  const AssetJourneyAlertsPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<AssetJourneyAlertsPageDtoPaginationEnum> get values =>
+      _$assetJourneyAlertsPageDtoPaginationEnumValues;
+  static AssetJourneyAlertsPageDtoPaginationEnum valueOf(String name) =>
+      _$assetJourneyAlertsPageDtoPaginationEnumValueOf(name);
 }

@@ -20,6 +20,7 @@ export type ActivationOfferChoice = Omit<
 
 export interface ActivationOfferChoices {
   items: ActivationOfferChoice[];
+  pagination: 'STATIC_BOUNDED';
   /** True when more approved versions exist than one read returns. */
   truncated: boolean;
 }
@@ -83,6 +84,10 @@ export class ActivationOffersService {
           }).ok && activationEntitlementEnd(o, now).ok,
       )
       .map(choice);
-    return { items, truncated: rows.length > take };
+    return {
+      items,
+      pagination: 'STATIC_BOUNDED' as const,
+      truncated: rows.length > take,
+    };
   }
 }

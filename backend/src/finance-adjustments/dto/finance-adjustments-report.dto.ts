@@ -97,6 +97,12 @@ export class FinanceAdjustmentsReportRowDto {
 }
 
 export class FinanceAdjustmentsReportResponseDto {
+  @ApiProperty({
+    enum: ['SNAPSHOT'],
+    description:
+      'Paging mode (API_DESIGN_SPEC §1): every page reads the cohort fixed by as_of',
+  })
+  pagination!: 'SNAPSHOT';
   @ApiProperty() as_of!: string;
   @ApiProperty() source_version!: string;
   @ApiProperty() cohort_digest!: string;

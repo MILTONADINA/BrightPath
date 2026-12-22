@@ -224,7 +224,11 @@ describe('BP-SAAS-ACTIVATE-001 activation offer choices (INV-AUTHZ-046)', () => 
     const { svc } = service([]);
     await expect(
       svc.listForActivation(TENANT_A, undefined, NOW),
-    ).resolves.toEqual({ items: [], truncated: false });
+    ).resolves.toEqual({
+      items: [],
+      pagination: 'STATIC_BOUNDED',
+      truncated: false,
+    });
   });
 
   it('BP-SAAS-ACTIVATE-001 INV-AUTHZ-046: the list is bounded at 100 and reports truncation instead of silently dropping rows', async () => {

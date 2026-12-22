@@ -13,18 +13,31 @@ part 'security_lockouts_page_dto.g.dart';
 /// SecurityLockoutsPageDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [data]
-/// * [page]
+/// * [page] - Always 1: pages are reached through next_cursor
+/// * [nextCursor] - Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
 /// * [limit]
 /// * [hasMore]
 @BuiltValue()
 abstract class SecurityLockoutsPageDto
     implements Built<SecurityLockoutsPageDto, SecurityLockoutsPageDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  SecurityLockoutsPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<SecurityLockoutEventDto> get data;
 
+  /// Always 1: pages are reached through next_cursor
+  @Deprecated('page has been deprecated')
   @BuiltValueField(wireName: r'page')
   num get page;
+
+  /// Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page
+  @BuiltValueField(wireName: r'next_cursor')
+  String? get nextCursor;
 
   @BuiltValueField(wireName: r'limit')
   num get limit;
@@ -62,6 +75,11 @@ class _$SecurityLockoutsPageDtoSerializer
     SecurityLockoutsPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(SecurityLockoutsPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -73,6 +91,13 @@ class _$SecurityLockoutsPageDtoSerializer
       object.page,
       specifiedType: const FullType(num),
     );
+    yield r'next_cursor';
+    yield object.nextCursor == null
+        ? null
+        : serializers.serialize(
+            object.nextCursor,
+            specifiedType: const FullType.nullable(String),
+          );
     yield r'limit';
     yield serializers.serialize(
       object.limit,
@@ -108,6 +133,14 @@ class _$SecurityLockoutsPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(SecurityLockoutsPageDtoPaginationEnum),
+          ) as SecurityLockoutsPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -122,6 +155,14 @@ class _$SecurityLockoutsPageDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.page = valueDes;
+          break;
+        case r'next_cursor':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
+          result.nextCursor = valueDes;
           break;
         case r'limit':
           final valueDes = serializers.deserialize(
@@ -164,4 +205,21 @@ class _$SecurityLockoutsPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class SecurityLockoutsPageDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const SecurityLockoutsPageDtoPaginationEnum LIVE_KEYSET =
+      _$securityLockoutsPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<SecurityLockoutsPageDtoPaginationEnum> get serializer =>
+      _$securityLockoutsPageDtoPaginationEnumSerializer;
+
+  const SecurityLockoutsPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<SecurityLockoutsPageDtoPaginationEnum> get values =>
+      _$securityLockoutsPageDtoPaginationEnumValues;
+  static SecurityLockoutsPageDtoPaginationEnum valueOf(String name) =>
+      _$securityLockoutsPageDtoPaginationEnumValueOf(name);
 }

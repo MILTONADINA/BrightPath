@@ -24977,14 +24977,13 @@
         "operationId": "SecurityLockoutsController_list",
         "parameters": [
           {
-            "name": "page",
+            "name": "cursor",
             "required": false,
             "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
             "schema": {
-              "minimum": 1,
-              "maximum": 1000,
-              "default": 1,
-              "type": "number"
+              "maxLength": 220,
+              "type": "string"
             }
           },
           {
@@ -126087,14 +126086,13 @@
             }
           },
           {
-            "name": "page",
+            "name": "cursor",
             "required": false,
             "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
             "schema": {
-              "minimum": 1,
-              "maximum": 1000,
-              "default": 1,
-              "type": "number"
+              "maxLength": 220,
+              "type": "string"
             }
           }
         ],
@@ -211889,6 +211887,13 @@
       "ReleaseControlReceiptPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -211902,6 +211907,7 @@
           }
         },
         "required": [
+          "pagination",
           "items"
         ]
       },
@@ -216841,6 +216847,13 @@
       "TenancyLifecycleActivationOffersDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "STATIC_BOUNDED"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): one bounded whole-set read of a versioned catalogue"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -216853,6 +216866,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "truncated"
         ]
@@ -229026,6 +229040,13 @@
       "SecurityLockoutsPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -229033,7 +229054,14 @@
             }
           },
           "page": {
-            "type": "number"
+            "type": "number",
+            "deprecated": true,
+            "description": "Always 1: pages are reached through next_cursor"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
           },
           "limit": {
             "type": "number"
@@ -229043,8 +229071,10 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "page",
+          "next_cursor",
           "limit",
           "has_more"
         ]
@@ -239099,6 +239129,13 @@
       "FinanceAdjustmentsCorrectionListResponseDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -239121,6 +239158,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor",
           "completeness"
@@ -239334,6 +239372,13 @@
       "FinanceAdjustmentsReportResponseDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "SNAPSHOT"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): every page reads the cohort fixed by as_of"
+          },
           "as_of": {
             "type": "string"
           },
@@ -239379,6 +239424,7 @@
           }
         },
         "required": [
+          "pagination",
           "as_of",
           "source_version",
           "cohort_digest",
@@ -240488,6 +240534,13 @@
       "FinanceAdjustmentsSponsorCreditPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -240508,6 +240561,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor",
           "completeness"
@@ -240901,6 +240955,13 @@
       "FinanceLedgerAdjustmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -240917,6 +240978,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "next_cursor",
           "complete"
@@ -300546,7 +300608,9 @@
         "type": "object",
         "properties": {
           "page": {
-            "type": "integer"
+            "type": "integer",
+            "deprecated": true,
+            "description": "Always 1: pages are reached through next_cursor"
           },
           "limit": {
             "type": "integer"
@@ -300573,18 +300637,32 @@
       "AssetJourneyAlertsPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssetJourneyAlertRowDto"
             }
           },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
+          },
           "meta": {
             "$ref": "#/components/schemas/AssetJourneyAlertsMetaDto"
           }
         },
         "required": [
+          "pagination",
           "data",
+          "next_cursor",
           "meta"
         ]
       },
@@ -322187,6 +322265,13 @@
       "TimetableVersionCurrentViewDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "version": {
             "$ref": "#/components/schemas/TimetableVersionCurrentVersionDto"
           },
@@ -322210,6 +322295,7 @@
           }
         },
         "required": [
+          "pagination",
           "version",
           "freshness",
           "resync",
@@ -322830,6 +322916,13 @@
       "TimetableDeliveryPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -322841,6 +322934,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -323102,6 +323196,13 @@
       "TimetableVersionListPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -323113,6 +323214,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -323201,6 +323303,13 @@
       "TimetableVersionExceptionListPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -323212,6 +323321,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -325692,6 +325802,13 @@
       "LocalePolicySubjectInForcePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -325708,6 +325825,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta",
           "on_date"
@@ -331777,6 +331895,13 @@
       "LearnerBatchOptionsDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "academic_years": {
             "maxItems": 100,
             "type": "array",
@@ -331801,6 +331926,7 @@
           }
         },
         "required": [
+          "pagination",
           "academic_years",
           "class_sections",
           "academic_years_truncated",
@@ -331901,6 +332027,13 @@
       "Feature96LearnerBatchItemPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ],
+            "description": "Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -331912,6 +332045,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]

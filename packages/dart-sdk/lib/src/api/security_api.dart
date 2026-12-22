@@ -1993,7 +1993,7 @@ class SecurityApi {
   ///
   ///
   /// Parameters:
-  /// * [page]
+  /// * [cursor] - Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope
   /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -2006,7 +2006,7 @@ class SecurityApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SecurityLockoutsControllerList200Response>>
       securityLockoutsControllerList({
-    num? page = 1,
+    String? cursor,
     num? limit = 20,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2035,8 +2035,9 @@ class SecurityApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
         r'limit':
             encodeQueryParameter(_serializers, limit, const FullType(num)),

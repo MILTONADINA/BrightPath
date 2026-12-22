@@ -14,6 +14,7 @@ part 'finance_adjustments_report_response_dto.g.dart';
 /// FinanceAdjustmentsReportResponseDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): every page reads the cohort fixed by as_of
 /// * [asOf]
 /// * [sourceVersion]
 /// * [cohortDigest]
@@ -28,6 +29,11 @@ abstract class FinanceAdjustmentsReportResponseDto
     implements
         Built<FinanceAdjustmentsReportResponseDto,
             FinanceAdjustmentsReportResponseDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): every page reads the cohort fixed by as_of
+  @BuiltValueField(wireName: r'pagination')
+  FinanceAdjustmentsReportResponseDtoPaginationEnum get pagination;
+  // enum paginationEnum {  SNAPSHOT,  };
+
   @BuiltValueField(wireName: r'as_of')
   String get asOf;
 
@@ -88,6 +94,12 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
     FinanceAdjustmentsReportResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(FinanceAdjustmentsReportResponseDtoPaginationEnum),
+    );
     yield r'as_of';
     yield serializers.serialize(
       object.asOf,
@@ -163,6 +175,14 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                FinanceAdjustmentsReportResponseDtoPaginationEnum),
+          ) as FinanceAdjustmentsReportResponseDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'as_of':
           final valueDes = serializers.deserialize(
             value,
@@ -257,6 +277,26 @@ class _$FinanceAdjustmentsReportResponseDtoSerializer
     );
     return result.build();
   }
+}
+
+class FinanceAdjustmentsReportResponseDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): every page reads the cohort fixed by as_of
+  @BuiltValueEnumConst(wireName: r'SNAPSHOT')
+  static const FinanceAdjustmentsReportResponseDtoPaginationEnum SNAPSHOT =
+      _$financeAdjustmentsReportResponseDtoPaginationEnum_SNAPSHOT;
+
+  static Serializer<FinanceAdjustmentsReportResponseDtoPaginationEnum>
+      get serializer =>
+          _$financeAdjustmentsReportResponseDtoPaginationEnumSerializer;
+
+  const FinanceAdjustmentsReportResponseDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<FinanceAdjustmentsReportResponseDtoPaginationEnum>
+      get values => _$financeAdjustmentsReportResponseDtoPaginationEnumValues;
+  static FinanceAdjustmentsReportResponseDtoPaginationEnum valueOf(
+          String name) =>
+      _$financeAdjustmentsReportResponseDtoPaginationEnumValueOf(name);
 }
 
 class FinanceAdjustmentsReportResponseDtoCompletenessEnum extends EnumClass {

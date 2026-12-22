@@ -76,6 +76,7 @@ export class FinanceReportsService {
         return {
           ...projection,
           rows,
+          pagination: 'SNAPSHOT' as const,
           next_cursor:
             page.length > limit ? rows[rows.length - 1].settlement_id : null,
           completeness: 'COMPLETE' as const,

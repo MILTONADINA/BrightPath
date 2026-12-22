@@ -1,14 +1,13 @@
-import {
-  ForbiddenException,
-  Inject,
-  Injectable,
-  Logger,
-  Scope,
-} from '@nestjs/common';
+import { Inject, Injectable, Scope } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { approverOperation } from './approver-families';
-import { activePerson, nominations } from './approver-grants-read.helper';
+import {
+  schoolNamedApprover,
+  namedApproverRefused,
+  type ApproverDecision,
+} from './named-approver-check.helper';
+export type { ApproverDecision } from './named-approver-check.helper';
 
 export interface NamedApproverPort {
   isNamedApprover(
@@ -26,8 +25,6 @@ export interface NamedApproverRequest {
   };
 }
 export const NAMED_APPROVER = Symbol('NAMED_APPROVER');
-export type ApproverDecision =
-  'NAMED_APPROVER' | 'APPROVER_NOT_NAMED_YET' | 'APPROVER_NOT_NAMED';
 
 /** Bind another module's port with useExisting: NamedApproverService.
  * Tenant is derived from the authenticated request, NEVER from the four port arguments.
@@ -45,38 +42,27 @@ export class NamedApproverService implements NamedApproverPort {
     family: string,
     personId: string,
     at = new Date(),
+    tx?: Prisma.TransactionClient,
+    expectedTenantId?: string,
   ): Promise<ApproverDecision> {
-    approverOperation(family);
     const user = this.request.user;
     const tenantId = user?.tenant_id;
     if (
       !tenantId ||
+      (expectedTenantId !== undefined && expectedTenantId !== tenantId) ||
       user.actorSub ||
       user.impersonationSessionId ||
       !Number.isFinite(at.getTime())
     )
       return 'APPROVER_NOT_NAMED';
-    const school = await this.prisma.organizations.findFirst({
-      where: {
-        id: schoolOrInstitutionId,
-        tenant_id: tenantId,
-        type: 'school',
-        is_active: true,
-        archived_at: null,
-      },
-      select: { id: true },
-    });
-    if (!school || !(await activePerson(this.prisma, tenantId, personId)))
-      return 'APPROVER_NOT_NAMED';
-    const rows = await nominations(this.prisma, {
+    const { code } = await schoolNamedApprover(tx ?? this.prisma, {
       tenantId,
       organizationId: schoolOrInstitutionId,
       family,
+      personId,
       at,
     });
-    if (rows.some((row) => row.principal_id === personId))
-      return 'NAMED_APPROVER';
-    return rows.length === 0 ? 'APPROVER_NOT_NAMED_YET' : 'APPROVER_NOT_NAMED';
+    return code;
   }
 
   async isNamedApprover(
@@ -96,22 +82,17 @@ export class NamedApproverService implements NamedApproverPort {
     family: string,
     personId: string,
     at = new Date(),
+    tx?: Prisma.TransactionClient,
+    expectedTenantId?: string,
   ) {
     const code = await this.decision(
       schoolOrInstitutionId,
       family,
       personId,
       at,
+      tx,
+      expectedTenantId,
     );
-    if (code !== 'NAMED_APPROVER') {
-      new Logger('NamedApprover').warn(`approval denied: ${code}`);
-      throw new ForbiddenException({
-        code,
-        message:
-          code === 'APPROVER_NOT_NAMED_YET'
-            ? 'No approver named yet'
-            : 'Named approver required',
-      });
-    }
+    if (code !== 'NAMED_APPROVER') namedApproverRefused(code, family);
   }
 }

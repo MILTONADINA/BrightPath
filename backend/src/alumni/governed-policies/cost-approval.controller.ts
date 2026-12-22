@@ -14,10 +14,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -28,6 +26,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import {
   ALUMNI_POLICY_PORTS,
   type AlumniPolicyPorts,
@@ -85,7 +84,7 @@ export class AlumniCostApprovalController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Request a cost-owner approval' })
-  @ApiCreatedResponse({ type: PolicyWriteResultDto })
+  @ProjectedResponse(PolicyWriteResultDto, { created: true })
   async request(
     @Req() req: PolicyRequest,
     @Body() body: CostApprovalRequestDto,
@@ -96,7 +95,7 @@ export class AlumniCostApprovalController {
   @Post('revocations')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Supersede the current approval with a revocation' })
-  @ApiOkResponse({ type: PolicyWriteResultDto })
+  @ProjectedResponse(PolicyWriteResultDto)
   async revoke(
     @Req() req: PolicyRequest,
     @Body() body: CostApprovalRevokeDto,
@@ -107,7 +106,7 @@ export class AlumniCostApprovalController {
   @Post(':id/approve')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Approve a request as a named approver' })
-  @ApiOkResponse({ type: PolicyWriteResultDto })
+  @ProjectedResponse(PolicyWriteResultDto)
   async approve(
     @Req() req: PolicyRequest,
     @Param('id', ParseUUIDPipe) requestId: string,
@@ -119,7 +118,7 @@ export class AlumniCostApprovalController {
 
   @Get()
   @ApiOperation({ summary: 'Requests and decisions (keyset, <=100)' })
-  @ApiOkResponse({ type: PolicyReceiptPageDto })
+  @ProjectedResponse(PolicyReceiptPageDto)
   async list(
     @Req() req: PolicyRequest,
     @Query() query: PolicyListQueryDto,

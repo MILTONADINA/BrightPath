@@ -14,10 +14,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -28,6 +26,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import {
   ALUMNI_POLICY_PORTS,
   type AlumniPolicyPorts,
@@ -82,7 +81,7 @@ export class AlumniDirectoryDisclosurePolicyController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Draft a disclosure-policy version' })
-  @ApiCreatedResponse({ type: PolicyWriteResultDto })
+  @ProjectedResponse(PolicyWriteResultDto, { created: true })
   async propose(
     @Req() req: PolicyRequest,
     @Body() body: DisclosureDraftDto,
@@ -93,7 +92,7 @@ export class AlumniDirectoryDisclosurePolicyController {
   @Post(':id/publish')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Publish a draft as a named approver' })
-  @ApiOkResponse({ type: PolicyWriteResultDto })
+  @ProjectedResponse(PolicyWriteResultDto)
   async publish(
     @Req() req: PolicyRequest,
     @Param('id', ParseUUIDPipe) proposalId: string,
@@ -107,7 +106,7 @@ export class AlumniDirectoryDisclosurePolicyController {
 
   @Get()
   @ApiOperation({ summary: 'Drafts and publications (keyset, <=100)' })
-  @ApiOkResponse({ type: PolicyReceiptPageDto })
+  @ProjectedResponse(PolicyReceiptPageDto)
   async list(
     @Req() req: PolicyRequest,
     @Query() query: PolicyListQueryDto,

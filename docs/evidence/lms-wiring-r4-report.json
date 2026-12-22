@@ -1,0 +1,26 @@
+{
+  "verdict": "IN PROGRESS",
+  "approved_text": {
+    "source": "git show a8ab815ae7:features/feature-67-lms-discussion-unlocking.md",
+    "FR-014": "- **FR-014** (BP-BLUEPRINT-0662-001; control prerequisite; BP-BLUEPRINT-0662-AC-001): Sequential unlocking MUST be separately enabled and use a versioned acyclic prerequisite graph with authoritative completion evidence. A cycle, a stale offline completion proof or a known revocation MUST NOT unlock content; changing layout order MUST NOT bypass those checks or create a migration instruction; an erroneous prerequisite or completion version MUST be correctable through the authorized accessible override path with history retained.",
+    "BP-BLUEPRINT-0662-AC-001": [
+      "Scenario: Create a prerequisite cycle or stale completion proof and reorder modules (BP-BLUEPRINT-0662-AC-001; BP-BLUEPRINT-0662-001)",
+      "Given module A requires B and module B requires A, and a learner has a cached completion proof for A that is stale or revoked",
+      "When the teacher saves the graph, reorders the modules in the layout, and the learner opens A",
+      "Then the cycle is rejected at save with the offending edge named, and neither layout order nor cached completion grants access",
+      "And a known revocation or stale offline completion does not unlock",
+      "And an authorized override corrects an erroneous prerequisite or completion version through an accessible path and the history is retained"
+    ],
+    "anchor_assertion": "backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts BP-BLUEPRINT-0662-AC-001: with version 1 complete and version 2 revoked, B stays locked with no override, and B is unlocked when version 1 is the accepted (corrected) version.",
+    "what_they_say": {
+      "override": "FR-014: an erroneous prerequisite or completion version MUST be correctable through the authorized accessible override path with history retained. Scenario: an authorized override corrects such a version and the history is retained. Neither text names the capability holder, the time of authority or an ordering.",
+      "revocation": "Both: a known revocation does not unlock. Neither text says whether a later override may correct an erroneous revocation; the anchor assertion (and the base service specs lms-discussion-fr-014-unlocking.spec.ts and lms-discussion-requirement-proofs.spec.ts, which override to version 1 after version 2 was revoked and expect unlocked) requires that it can.",
+      "stale_completion_evidence": "Both: a stale offline completion proof does not unlock, and layout order does not bypass that. No client proof is accepted by any route."
+    },
+    "disagreement": "None found: the revocation sentence stops the revocation-bearing version from counting, and the correction sentence lets an authorized override correct an erroneous version. No approved sentence forbids what the anchor assertion requires. The owner should know this reading."
+  },
+  "anchor_test": {
+    "diff_against_base": "git diff a8ab815ae7 -- backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts printed nothing",
+    "passes": "Tests: 16 passed, 16 total"
+  }
+}

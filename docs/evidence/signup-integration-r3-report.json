@@ -162,6 +162,14 @@
   {
    "command": "python3 scripts/test_brightpath_semgrep_rules.py; scripts/masterpiece/test_convergence_decision.py",
    "result": "PASS; OK (23 tests)"
+  },
+  {
+   "command": "node --test --test-concurrency=1 scripts/masterpiece/run-round.test.mjs",
+   "result": "pass 54, fail 0"
+  },
+  {
+   "command": "PYTHONPATH=$PWD python3 scripts/masterpiece/test_loop_learning.py",
+   "result": "Ran 27 tests; OK (without PYTHONPATH: 4 errors, No module named 'scripts')"
   }
  ],
  "coverage": {
@@ -223,6 +231,10 @@
   {
    "what": "signup-safeguards (budgets, resume and continuation, reaper, second-trial decision) in a module",
    "why": "still registered nowhere; not reached this round"
+  },
+  {
+   "what": "scripts/masterpiece/test_control_plane.py",
+   "why": "did not finish within 1500 s (exit 124), after an earlier attempt cut at 400 s; no result claimed. It names ci-local-gates.sh, which this branch changes by four test file lines."
   }
  ],
  "changes_to_existing_assertions": [
@@ -252,6 +264,7 @@
   "refusal codes were sent as messages, so the wire code was the status fallback | send {code,message} and key the portal on error.code | unit specs ran without the global filter | new http spec runs HttpExceptionFilter over the three school refusals | red then 164 passed",
   "the persistence repo-contract proof broke on the new refusal and the new RLS table | updated the two assertions | src/school-signup unit runs do not include *.repo-contract.test.ts | run jest.repo-contract.config.js after a service or migration change | 1 failed then 1 passed",
   "the portal sent X-Idempotency-Key while the route reads Idempotency-Key | passed idempotencyHeader | webSessionHeaders defaults to the other name | client wire test asserts the exact header | red null, then green",
-  "adr007-cohort-change failed once in a wide run, passed alone | none | unknown | none added | not reproduced"
+  "adr007-cohort-change failed once in a wide run, passed alone | none | unknown | none added | not reproduced",
+  "a python test run as a script failed with No module named scripts | rerun with PYTHONPATH=$PWD | the test imports a repo package and does not set its own path | none added: the file is outside my lane (scripts/masterpiece/test_loop_learning.py) | 4 errors, then OK"
  ]
 }

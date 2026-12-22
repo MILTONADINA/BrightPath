@@ -51,6 +51,33 @@ export async function assertGrantKeepsDutiesApart(
   }
 }
 
+/**
+ * Reinstatement (feature 82 FR-019): the same check for the grant being brought
+ * back, at the time of the reinstatement. A missing or stale row is left to the
+ * caller's compare-and-set, which then changes nothing.
+ */
+export async function assertReinstatementKeepsDutiesApart(
+  store: DutyCheckStore & Pick<GrantStore, 'findGrant'>,
+  target: { tenantId: string; grantId: string; expectedVersion: number },
+  at: Date,
+): Promise<void> {
+  const grant = await store.findGrant(target.tenantId, target.grantId);
+  if (
+    !grant ||
+    grant.status !== 'REVOKED' ||
+    grant.version !== target.expectedVersion
+  ) {
+    return;
+  }
+  await assertGrantKeepsDutiesApart(store, {
+    tenantId: target.tenantId,
+    principalId: grant.principal_id,
+    organizationId: grant.organization_id,
+    operations: grant.operations,
+    at,
+  });
+}
+
 const operationsOf = (grants: readonly GrantRecord[]) =>
   grants.flatMap((g) => g.operations);
 

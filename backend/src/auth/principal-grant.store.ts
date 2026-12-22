@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { type GrantScopeKind } from '../common/capabilities/principal-capabilities.capabilities';
 import { readDutyRulesInForce } from './duty-conflicts/duty-rules-in-force.helper';
+import { assertReinstatementKeepsDutiesApart } from './duty-conflicts/duty-grant-check.helper';
 import {
   type HeldGrantQuery,
   readHeldGrants,
@@ -241,6 +242,14 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
       expectedStatus,
       patch,
     }) {
+      // Reinstatement gives duties back, so it is checked like an issue (FR-019).
+      if (expectedStatus === 'REVOKED' && patch.status === 'ACTIVE') {
+        await assertReinstatementKeepsDutiesApart(
+          store,
+          { tenantId, grantId, expectedVersion },
+          new Date(),
+        );
+      }
       const result = await client.access_grants.updateMany({
         where: {
           id: grantId,

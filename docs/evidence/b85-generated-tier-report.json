@@ -1,89 +1,169 @@
 {
  "verdict": "PARTIAL",
- "head": "b4daa1263d",
+ "head": "the commit carrying this report (code head b4daa1263d)",
  "commits": [
   "26841f27a9",
   "644fd9fc14",
-  "b4daa1263d"
+  "b4daa1263d",
+  "f54897f4f1",
+  "this report's follow-up commit"
  ],
  "sections": [
   {
    "section": "30",
-   "cls": "content (fixed)",
+   "red": "stdin read encoding + workflow-guard proof step",
+   "clause": "INV-VERIFY-050",
+   "cls": "content",
    "commands": [
-    "node --test scripts/stdin-read-encoding.test.mjs",
-    "python3 scripts/test-verification-workflow-guards.py"
+    "node --test scripts/stdin-read-encoding.test.mjs; python3 scripts/test-verification-workflow-guards.py"
    ],
-   "line_head": "before: not ok 4 - no tracked file reads stdin through an encoded readFileSync (4/5); after: 5/5 and workflow guard PASS",
-   "line_dev": "5/5; workflow guard PASS",
-   "fix_or_generator": "26841f27a9, b4daa1263d"
+   "line_head": "before: not ok 4 (4/5); after: 5/5, guard PASS",
+   "line_dev": "5/5, guard PASS",
+   "fix_or_generator": "fixed: 26841f27a9 (b4daa1263d: root lint)"
   },
   {
    "section": "44",
-   "cls": "content (4 of 5 files fixed; census open)",
+   "red": "source-only proof debt, 4 files",
+   "clause": "INV-VERIFY-024",
+   "cls": "content",
    "commands": [
-    "node scripts/check-cross-surface-source-proofs.mjs",
-    "node scripts/check-behavioural-proofs.mjs"
+    "node scripts/check-cross-surface-source-proofs.mjs"
    ],
-   "line_head": "after 644fd9fc14: FAIL only backend .../release-catalogue-list-paging.census.spec.ts: 2 > 0; behavioural-proofs PASS",
+   "line_head": "fixed: the four files no longer listed",
    "line_dev": "PASS",
-   "fix_or_generator": "644fd9fc14; census: see out_of_lane[0]"
+   "fix_or_generator": "fixed: 644fd9fc14"
+  },
+  {
+   "section": "44",
+   "red": "list-paging census, 2 sites",
+   "clause": "INV-VERIFY-024 (census enforces INV-VERIFY-202)",
+   "cls": "content",
+   "commands": [
+    "node scripts/check-cross-surface-source-proofs.mjs"
+   ],
+   "line_head": "release-catalogue-list-paging.census.spec.ts: 2 > 0 (still red)",
+   "line_dev": "PASS",
+   "fix_or_generator": "open: CTO decision, out_of_lane[0]"
   },
   {
    "section": "6",
-   "cls": "content (two reds, both open)",
+   "red": "owner-cells packet",
+   "clause": "INV-AUTHZ-323",
+   "cls": "content",
    "commands": [
-    "node --test scripts/owner-cells-packet.test.mjs",
+    "node --test scripts/owner-cells-packet.test.mjs"
+   ],
+   "line_head": "3/12: scripts/sign-owner-receipt.py: patch does not apply",
+   "line_dev": "12/12",
+   "fix_or_generator": "open: out_of_lane[1]"
+  },
+  {
+   "section": "6",
+   "red": "release artifact HTTP census",
+   "clause": "no Enforced-by field cites this script (gate text: pre-flight G5.5)",
+   "cls": "content",
+   "commands": [
     "(cd backend && prisma generate && npm run build) && node --test scripts/release-artifact-http-census.test.mjs"
    ],
-   "line_head": "owner-cells: 3/12, 'scripts/sign-owner-receipt.py: patch does not apply'; census: 2/5, '2751 !== 2756' and '158 !== 151'",
-   "line_dev": "owner-cells 12/12; census 5/5",
-   "fix_or_generator": "see out_of_lane[1], out_of_lane[2]"
+   "line_head": "2/5: 2751 !== 2756; 158 !== 151",
+   "line_dev": "5/5",
+   "fix_or_generator": "open: out_of_lane[2]"
   },
   {
    "section": "8",
-   "cls": "content (CSV scan) + machine condition hitting a latent script bug (R3 replay)",
+   "red": "CSV scan",
+   "clause": "INV-SEC-126",
+   "cls": "content",
    "commands": [
-    "node --test scripts/check-portal-csv-encoding.test.mjs",
+    "node --test scripts/check-portal-csv-encoding.test.mjs"
+   ],
+   "line_head": "84/85: File in two BackupRestore tests",
+   "line_dev": "85/85",
+   "fix_or_generator": "open: out_of_lane[3]"
+  },
+  {
+   "section": "8",
+   "red": "R3 mutation replay",
+   "clause": "INV-SEC-127",
+   "cls": "content",
+   "commands": [
     "node scripts/run-agent-tool-config-mutations.mjs"
    ],
-   "line_head": "CSV: not ok 82 (84/85), File in BackupRestoreConfirmation.test.tsx:23 and BackupRestoreTransport.test.tsx:20. Replay: 'R3 fixed guards: unexpected exit'; with TMPDIR=$(cd $TMPDIR && pwd -P) exit 0",
-   "line_dev": "CSV 85/85. Replay also exits 1 on dev, with both TMPDIR forms, but for another reason (ERR_MODULE_NOT_FOUND test-temp-root.mjs; the head's script rewrites that import), so it is not the same failure",
-   "fix_or_generator": "see out_of_lane[3], out_of_lane[4]"
+   "line_head": "'R3 fixed guards: unexpected exit' with macOS's default TMPDIR; exit 0 with TMPDIR=$(cd $TMPDIR && pwd -P). Default TMPDIR is always behind the /var symlink, so expect red in the pre-flight",
+   "line_dev": "no same command on dev: dev's gate script does not run it (run by hand there it dies with ERR_MODULE_NOT_FOUND)",
+   "fix_or_generator": "open: out_of_lane[4]"
   },
   {
    "section": "11",
-   "cls": "content (stale blindness floor after the batch's test sweep)",
+   "red": "assertion-free blindness floor",
+   "clause": "INV-VERIFY-003",
+   "cls": "content",
    "commands": [
     "sh scripts/assertion-free-spec-ratchet.sh --selftest && sh scripts/assertion-free-spec-ratchet.sh"
    ],
-   "line_head": "FAIL: detector found only 175 assertion-free blocks (floor 2075); selftest PASS",
+   "line_head": "175 blocks (floor 2075)",
    "line_dev": "2384 (baseline 2384) PASS",
-   "fix_or_generator": "see out_of_lane[5]"
+   "fix_or_generator": "open: out_of_lane[5]"
   },
   {
    "section": "48",
-   "cls": "content (closed regression specs changed)",
+   "red": "ledger integrity",
+   "clause": "INV-VERIFY-075",
+   "cls": "content",
    "commands": [
-    "python3 scripts/masterpiece/loop.py status",
-    "python3 scripts/masterpiece/reachability.py --check"
+    "python3 scripts/masterpiece/loop.py status"
    ],
-   "line_head": "ERROR: ledger integrity failed: ... regression_test ... changed since CLOSE (ledger 6,11,19,76,105,111,121,126,128,135,176); reachability PASS",
-   "line_dev": "loop.py status exit 0; reachability PASS",
-   "fix_or_generator": "see out_of_lane[6]"
+   "line_head": "11 ledger entries: regression_test changed since CLOSE",
+   "line_dev": "exit 0",
+   "fix_or_generator": "open: out_of_lane[6]"
   },
   {
    "section": "41",
-   "cls": "stale generated output + content",
+   "red": "K14 reconciliation",
+   "clause": "INV-VERIFY-174",
+   "cls": "generated",
    "commands": [
-    "node --test scripts/k14-reconciliation-freshness.test.mjs",
-    "node --test scripts/profile-r2-per-id-traceability.test.mjs",
-    "node --test scripts/g1-5-stale-examples.test.mjs",
+    "node --test scripts/k14-reconciliation-freshness.test.mjs"
+   ],
+   "line_head": "1/3 CHECK DRIFT (merge 1b73b039a0 also dropped the MD's final newline; drift remains with it put back)",
+   "line_dev": "3/3",
+   "fix_or_generator": "generator 1"
+  },
+  {
+   "section": "41",
+   "red": "PROFILE-R2 per-ID traceability",
+   "clause": "INV-VERIFY-212",
+   "cls": "generated",
+   "commands": [
+    "node --test scripts/profile-r2-per-id-traceability.test.mjs"
+   ],
+   "line_head": "1/3 CHECK DRIFT",
+   "line_dev": "script absent on dev",
+   "fix_or_generator": "generator 2"
+  },
+  {
+   "section": "41",
+   "red": "Flutter release-call census",
+   "clause": "INV-SEC-257, INV-SEC-259",
+   "cls": "generated",
+   "commands": [
     "node scripts/check-flutter-release-calls.mjs --check"
    ],
-   "line_head": "K14 1/3 CHECK DRIFT; per-ID 1/3 CHECK DRIFT; G1.5 6/7 (one unmarked example); Flutter census stale, tests 9/11",
-   "line_dev": "K14 3/3; per-ID script and test absent on dev; G1.5 4/4; Flutter census 8/8 and --check OK",
-   "fix_or_generator": "see generators_to_rerun and out_of_lane[7]"
+   "line_head": "stale inventory; tests 9/11",
+   "line_dev": "--check OK; 8/8",
+   "fix_or_generator": "generator 3 (other job's handover)"
+  },
+  {
+   "section": "41",
+   "red": "G1.5 stale example",
+   "clause": "INV-VERIFY-175",
+   "cls": "content",
+   "commands": [
+    "node --test scripts/g1-5-stale-examples.test.mjs"
+   ],
+   "line_head": "6/7: one unmarked example",
+   "line_dev": "4/4",
+   "fix_or_generator": "open: out_of_lane[7]"
   }
  ],
  "spec_map": [
@@ -108,6 +188,14 @@
    "clause": "INV-VERIFY-024, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
    "test": "enabled-screens-census.test.ts :: resolves every enabled screen",
    "red": "wrong file for /principal/dashboard: AssertionError: expected null not to be null",
+   "green": "3 passed",
+   "code": "apps/portal/src/release/enabled-screens.ts"
+  },
+  {
+   "criterion": "AC2",
+   "clause": "INV-VERIFY-024",
+   "test": "enabled-screens-census.test.ts :: resolves every enabled screen (wrong symbol)",
+   "red": "/principal/dashboard: expected false to be true",
    "green": "3 passed",
    "code": "apps/portal/src/release/enabled-screens.ts"
   },
@@ -154,17 +242,16 @@
   {
    "criterion": "AC6",
    "clause": "gate report",
-   "test": "R3 replay",
-   "red": "unexpected exit with symlinked TMPDIR",
-   "green": "exit 0 with realpath TMPDIR (head). NOT MET as worded: dev fails for a different reason",
+   "test": "no red is classed as machine",
+   "red": "not applicable",
+   "green": "not applicable",
    "code": "scripts/check-direct-db-calls.mjs:433"
   }
  ],
  "generators_to_rerun": [
-  "python3 docs/product/release-profiles/k14-tools/reconcile.py --write (its outputs are pinned by the PROFILE-R2 receipt, whose pin lives in scripts/sign-owner-receipt.py: rebind after it)",
-  "node scripts/profile-r2-per-id-traceability.mjs (writes with no flag)",
-  "node scripts/check-flutter-release-calls.mjs --write (owned by fix-b85-native-roles-r2-1222's handover)",
-  "sh scripts/assertion-free-spec-ratchet.sh --update (2384 -> 175, only together with the reviewed floor change)"
+  "1. python3 docs/product/release-profiles/k14-tools/reconcile.py --write; then rebind the PROFILE-R2 receipt digests and its pin in scripts/sign-owner-receipt.py (governed rebind, not a generator), then re-check the owner-cells fixture",
+  "2. node scripts/profile-r2-per-id-traceability.mjs",
+  "3. node scripts/check-flutter-release-calls.mjs --write"
  ],
  "out_of_lane": [
   "[44] backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts:119,174: a static source census, not convertible to behaviour here. CTO decision: add '// INV-VERIFY-024-CLASS: Enumerates every catalogued list read\\'s controller import closure for offset paging arithmetic.' and rename moduleSources to collectModuleSourceFiles (the checker requires that name shape). Tried and reverted: the checker then says PASS (backend 2 debt files / 2 sites). Not applied: it adds an exemption and AC4 asks for behaviour.",
@@ -172,14 +259,29 @@
   "[6] scripts/release-artifact-http-census.test.mjs:115,117: reviewed re-pin NON_CATALOGUED 2756 -> 2751, TYPED 151 -> 158 (measured on the built head; review which bindings moved).",
   "[8] apps/portal/src/pages/platform/BackupRestore{Confirmation,Transport}.test.tsx: move to apps/portal/src/tests/pages/platform/ (import becomes '@/pages/platform/BackupRestoreConsole'). Tried the move and reverted: the CSV scan test passes.",
   "[8] scripts/check-direct-db-calls.mjs:433: `import.meta.url === `file://${process.argv[1]}`` skips main() when TMPDIR is behind the /var symlink. Use pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url, or run the gate with a resolved TMPDIR.",
-  "[11] scripts/assertion-free-spec-ratchet.sh MIN_BLOCKS=2075: lower with provenance per its own comment (live count 175, selftest PASS; independent grep of empty-catch forms in specs: dev 1569+762, head 48+116). Floor change needs CTO review.",
+  "[11] scripts/assertion-free-spec-ratchet.sh MIN_BLOCKS=2075: lower with provenance per its own comment (live count 175, selftest PASS; independent grep of empty-catch forms in specs: dev 1569+762, head 48+116). Floor change needs CTO review. Per-file check of empty-catch forms: no backend spec gained one (total 2331 -> 164, counted with a comment-free regex). After the floor change run sh scripts/assertion-free-spec-ratchet.sh --update (baseline 2384 -> 175). Removing about 2200 blocks is also a coverage risk for the pre-flight's backend coverage run.",
   "[48] scripts/masterpiece/state.json: replay the revert proofs and re-pin body_sha256 for the listed ledger entries (precedent commit 1b174f6c35).",
-  "[41] docs/evidence/cloud-reports/b80-cloud8-draft-prs-891-20261218.md:8: put the line '> SUPERSEDED (preflight G1.5): historical example, do not copy.' above it (reaches 15 lines)."
+  "[41] docs/evidence/cloud-reports/b80-cloud8-draft-prs-891-20261218.md:8: put the line '> SUPERSEDED (preflight G1.5): historical example, do not copy.' above it (reaches 15 lines).",
+  "Not a red: scripts/profile-r2-per-id-traceability.mjs:223-230 writes the committed file when run with no flag (against INV-VERIFY-221); require --write."
  ],
  "limits": [
   "Only the commands red in the saved run were rerun; the other commands of these sections were not rerun on the joined head.",
   "scripts/masterpiece/test_control_plane.py not run.",
   "Whole flutter/portal/backend suites not run. Backend tsc --noEmit exit 0.",
   "The dev comparison checkout was reinstalled from dev's lockfile before its build."
+ ],
+ "disclosures": [
+  "I ran the per-ID generator once without --check; it rewrote docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md. Put back with git show HEAD:... > file; git diff clean.",
+  "644fd9fc14 holds four test fixes in one commit; the brief asked for one commit per fix.",
+  "Root eslint was red at scripts/lib/node-test-count.mjs:64 before b4daa1263d (gate 15c, not in the seven sections).",
+  "dev results for 30, 44, 6 owner-cells, 8, 11, 48, K14 and G1.5 ran on the copied node_modules of the head, before dev's lockfile was installed; the HTTP census and Flutter census dev runs came after.",
+  "The cold-start test calls the real main(), which initialises the auth client with the built-in hosted URL. Flutter's test binding answers all HttpClient requests itself and no session is stored, so nothing should leave; not confirmed by packet capture.",
+  "Mutations touched out-of-lane product files temporarily (main.dart, attendance_detail_panels.dart, users-profile.service.ts, update-profile.dto.ts, enabled-screens.ts, and trial changes for the census, CSV and owner-cells proposals); each was restored and git diff was clean."
+ ],
+ "lessons": [
+  "per-ID generator writes without a flag",
+  "zsh did not split a path list, so git diff looked empty",
+  "R3 replay depends on TMPDIR not being a symlink",
+  "brief's red list omitted two reds; derive it from every FAIL, ERROR, not ok and ✖ line"
  ]
 }

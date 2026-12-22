@@ -294,6 +294,39 @@ describe('immutable PostgreSQL quote projection', () => {
       })),
     ).rejects.toMatchObject({ code: 'PLATFORM_PAYMENT_ALREADY_PROMPTED' });
   });
+  it('names a reference bound elsewhere and keeps any other duplicate raw', async () => {
+    const sql = new SqlSimulator();
+    const journal = new PostgresPlatformPaymentJournal(sql);
+    await new PlatformPaymentJournalLedger(journal, runtime).reserve(
+      expected,
+      'stripe',
+      stripeCustody.merchant,
+    );
+    const bind = () =>
+      journal.transact(expected, () => ({
+        entries: [
+          {
+            kind: 'bound',
+            actor: 'server',
+            at: runtime.now().toISOString(),
+            binding: { providerRef: 'pi_test1', merchantRequestId: '' },
+          },
+        ],
+        value: undefined,
+      }));
+    sql.failWith = Object.assign(new Error('duplicate key'), {
+      code: '23505',
+      constraint: 'platform_payment_provider_reference',
+    });
+    await expect(bind()).rejects.toMatchObject({
+      code: 'PLATFORM_PAYMENT_REFERENCE_IN_USE',
+    });
+    sql.failWith = Object.assign(new Error('duplicate key'), {
+      code: '23505',
+      constraint: 'platform_payment_one_binding',
+    });
+    await expect(bind()).rejects.toThrow('duplicate key');
+  });
   it('publishes once and reads back exact values, with all three scope predicates', async () => {
     const sql = new SqlSimulator();
     sql.located = [row];

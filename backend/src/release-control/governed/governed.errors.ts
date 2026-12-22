@@ -41,6 +41,15 @@ const REFUSALS = {
   ],
   EXAM_RESULT_LEARNER_UNKNOWN: [422, 'No current learner of this school.'],
   EXAM_RESULT_SUBJECT_UNKNOWN: [422, 'No such subject.'],
+  CATALOGUE_OPERATION_NOT_COMPILED: [
+    422,
+    'The release artifact holds no record of this operation.',
+  ],
+  CATALOGUE_ENTRY_IMMUTABLE: [409, 'This operation id already has an entry.'],
+  CATALOGUE_ARTIFACT_CHANGED: [
+    409,
+    'The compiled record changed since the draft; draft it again.',
+  ],
   CALLBACK_OPERATION_UNKNOWN: [422, 'No provider contract has this operation.'],
   CALLBACK_ACCOUNT_SCOPE_UNKNOWN: [422, 'Unknown tenant or school.'],
   CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT: [

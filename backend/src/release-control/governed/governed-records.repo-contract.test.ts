@@ -18,6 +18,7 @@ import { JobRetentionPoliciesService } from '../../queues/governed-job-retention
 import { currentRetentionPolicy } from '../../queues/webhook-retention.helper';
 import { hasBlockingHold } from '../../files/usage/files-cleanup.helper';
 import { EvidenceHoldsService } from '../../files/usage/governed-evidence-holds.service';
+import { OperationCatalogueEntriesService } from '../governed-operation-catalogue.service';
 import { governedKcseRows } from '../../analytics/governed-kcse-rows.helper';
 import { KcseResultsService } from '../../analytics/governed-kcse-results.service';
 
@@ -34,12 +35,15 @@ const sql = <T = Record<string, unknown>>(text: string) =>
   prisma.$queryRawUnsafe<T[]>(text);
 /**
  * The statement must be refused by the database, for the stated reason. The
- * socket server drops the connection after an error, so one throwaway query
- * takes that loss before the next real one.
+ * socket server drops the connection some time after an error, so wait and let
+ * throwaway queries take that loss before the next real one.
  */
 const refused = async (text: string, reason: RegExp) => {
   await expect(prisma.$executeRawUnsafe(text)).rejects.toThrow(reason);
-  await prisma.$queryRawUnsafe('SELECT 1').catch(() => undefined);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    await prisma.$queryRawUnsafe('SELECT 1').catch(() => undefined);
+  }
 };
 const code = async (promise: Promise<unknown>) => {
   try {
@@ -220,6 +224,39 @@ describe('GR-AC6 governed tables', () => {
     expect(await read(TENANT, 2030)).toBe(1);
     expect(await read(TENANT, 2029)).toBe(0);
     expect(await read(randomUUID(), 2030)).toBe(0);
+  });
+
+  it('J170 inserts the compiled entry, which stays immutable', async () => {
+    const service = new OperationCatalogueEntriesService(
+      prisma,
+      records,
+      operators,
+      {
+        describe: async () => ({
+          operationClass: 'BUSINESS_HTTP',
+          artifactMember: 'backend',
+          binding: 'GET /api/v1/fixture',
+          requirementId: 'BP-FIXTURE-001',
+          acceptanceIds: ['BP-FIXTURE-AC-001'],
+          scopeKind: 'TENANT',
+          dataClass: 'SYNTHETIC',
+          effectClass: 'NONE',
+          authnClass: 'SESSION',
+          dependencies: [],
+          gates: [],
+          auditPolicy: 'none',
+          recoveryPath: 'none',
+        }),
+      },
+    );
+    const draft = await service.draft(DRAFTER, randomUUID(), {
+      catalogueOperationId: 'fixture.read',
+    });
+    await service.publish(APPROVER, randomUUID(), draft.id);
+    await refused(
+      `DELETE FROM public.release_operation_catalogue`,
+      /append-only/,
+    );
   });
 
   it('J139 routes a published account and the database refuses changes and self-approval', async () => {

@@ -69,6 +69,8 @@ export interface PlatformPaymentProvider {
   readonly id: string;
   readonly merchant: string;
   assertConfigured(): void;
+  /** Every refusal that can be known with nothing sent; runs before the claim. */
+  preflight(expected: PlatformPaymentExpected, phone?: string): Promise<void>;
   create(
     expected: PlatformPaymentExpected,
     phone?: string,

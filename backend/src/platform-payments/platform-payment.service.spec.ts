@@ -291,6 +291,41 @@ describe('one platform collection interface', () => {
       observation: { status: 'indeterminate', reportedStatus: 'paid' },
     });
   });
+  it('a mistyped phone consumes nothing; the corrected request prompts once', async () => {
+    const { journal, ledger, quotes } = fixture();
+    jest.mocked(quotes.load).mockResolvedValue(kenya);
+    const provider = new MpesaPlatformPaymentAdapter(
+      runtime,
+      mpesaCustody,
+      mpesaInitiation,
+      new MpesaSimulator(),
+    );
+    const service = new PlatformPaymentService(
+      runtime,
+      [provider],
+      quotes,
+      ledger,
+    );
+    await expect(service.collect(kenya, 'mpesa', '0711')).rejects.toThrow(
+      'PLATFORM_PAYMENT_PHONE_INVALID',
+    );
+    expect(journal.events.map((e) => e.kind)).toEqual(['reserved']);
+    expect(mpesaInitiation.initiate).not.toHaveBeenCalled();
+    await service.collect(kenya, 'mpesa', '0711111111');
+    await service.collect(kenya, 'mpesa', '0711111111');
+    expect(mpesaInitiation.initiate).toHaveBeenCalledTimes(1);
+  });
+  it('an unreadable merchant account consumes nothing before a card intent', async () => {
+    const { service, transport, journal } = fixture();
+    transport.fail = true;
+    await expect(service.collect(expected, 'stripe')).rejects.toThrow(
+      'PROVIDER_OUTCOME_UNKNOWN',
+    );
+    expect(journal.events.map((e) => e.kind)).toEqual(['reserved']);
+    transport.fail = false;
+    await service.collect(expected, 'stripe');
+    expect(stripeInitiation.initiate).toHaveBeenCalledTimes(1);
+  });
   it('cannot downgrade captured money when a later query says pending', async () => {
     const { service, transport } = fixture();
     await service.collect(expected, 'stripe');

@@ -51,7 +51,7 @@ export class StripePlatformPaymentAdapter implements PlatformPaymentProvider {
       refuse('PROVIDER_NOT_CONFIGURED');
   }
 
-  async create(expected: PlatformPaymentExpected) {
+  async preflight(expected: PlatformPaymentExpected) {
     this.assertConfigured();
     if (!this.initiation.assertSandbox(this.custody!))
       refuse('PROVIDER_NOT_CONFIGURED');
@@ -61,6 +61,10 @@ export class StripePlatformPaymentAdapter implements PlatformPaymentProvider {
     if (BigInt(expected.amountMinor) > 99999999n)
       refuse('PROVIDER_AMOUNT_INVALID');
     await this.account();
+  }
+
+  async create(expected: PlatformPaymentExpected) {
+    await this.preflight(expected);
     const started = await this.initiation.initiate(
       expected.tenantId,
       expected.invoiceId,

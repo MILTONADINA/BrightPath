@@ -42,7 +42,11 @@ export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
     assertMpesaSandboxCustody(this.runtime, this.custody);
   }
 
-  async create(expected: PlatformPaymentExpected, phone?: string) {
+  async preflight(expected: PlatformPaymentExpected, phone?: string) {
+    this.prepare(expected, phone);
+  }
+
+  private prepare(expected: PlatformPaymentExpected, phone?: string) {
     this.assertConfigured();
     if (!this.initiation.assertSandbox(this.custody!))
       refuse('PROVIDER_NOT_CONFIGURED');
@@ -56,6 +60,11 @@ export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
     const normalized = normalizeMpesaSubscriptionPhone(phone ?? '');
     if (!/^254[17][0-9]{8}$/.test(normalized))
       refuse('PLATFORM_PAYMENT_PHONE_INVALID');
+    return normalized;
+  }
+
+  async create(expected: PlatformPaymentExpected, phone?: string) {
+    const normalized = this.prepare(expected, phone);
     const started = await this.initiation.initiate(
       expected.tenantId,
       expected.invoiceId,

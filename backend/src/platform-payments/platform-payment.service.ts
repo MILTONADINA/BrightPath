@@ -43,8 +43,10 @@ export class PlatformPaymentService {
       provider.merchant,
     );
     this.assertRecord(scope, row, provider);
-    if (row.binding || !(await this.ledger.claim(scope)))
-      return this.ledger.get(scope);
+    if (row.binding) return this.ledger.get(scope);
+    // Refusals known with nothing sent never consume the claim.
+    await provider.preflight(expected, phone);
+    if (!(await this.ledger.claim(scope))) return this.ledger.get(scope);
     try {
       const binding = await provider.create(expected, phone);
       await this.ledger.bind(scope, binding, 'initiation');

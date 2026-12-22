@@ -25,6 +25,11 @@ import { SecurityActorService } from './security-actor.service';
 import { SecurityGovernedConfigurationService } from './security-governed-configuration.service';
 import { SecurityOpsCursorQueryDto } from './dto/security-operations.dto';
 import {
+  ProjectedResponse,
+  ProjectResponseOnto,
+} from '../common/validation/response-projection';
+import {
+  NotAvailableView,
   WorkOrderTypePage,
   WorkOrderTypePublishDto,
   WorkOrderTypePublished,
@@ -50,7 +55,7 @@ export class SecurityGovernedController {
   @Post('work-order-types')
   @RequireSecurityCapability('facility.workorder.manage')
   @ApiOperation({ summary: 'Publish the next version of a work-order type' })
-  @ApiResponse({ status: 201, type: WorkOrderTypePublished })
+  @ProjectedResponse(WorkOrderTypePublished, { created: true })
   @ApiResponse({ status: 403, description: 'No current school appointment' })
   @ApiResponse({ status: 409, description: 'Stale version or reused id' })
   @ApiResponse({ status: 503, description: 'Appointment source not available' })
@@ -80,7 +85,7 @@ export class SecurityGovernedController {
   @Get('work-order-types')
   @RequireSecurityCapability('facility.workorder.manage')
   @ApiOperation({ summary: "Work-order type versions of the caller's school" })
-  @ApiResponse({ status: 200, type: WorkOrderTypePage })
+  @ProjectedResponse(WorkOrderTypePage)
   async listTypes(
     @Query() query: SecurityOpsCursorQueryDto,
     @Request() req: ExpressRequest,
@@ -94,6 +99,7 @@ export class SecurityGovernedController {
   @Post('entry-procedures')
   @ApiOperation({ summary: 'Not available: waits for the lawful matrix' })
   @ApiResponse({ status: 503, description: 'Lawful policy not available' })
+  @ProjectResponseOnto(NotAvailableView)
   publishEntryProcedure(): never {
     return this.configuration.publishVisitorProcedure();
   }
@@ -101,6 +107,7 @@ export class SecurityGovernedController {
   @Post('retention-policies')
   @ApiOperation({ summary: 'Not available: retention waits for counsel' })
   @ApiResponse({ status: 503, description: 'Owner decision required' })
+  @ProjectResponseOnto(NotAvailableView)
   publishRetentionPolicy(): never {
     return this.configuration.publishRetentionPolicy();
   }

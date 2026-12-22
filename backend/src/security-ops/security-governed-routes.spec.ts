@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { PATH_METADATA } from '@nestjs/common/constants';
-import { HttpException } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { HttpException, RequestMethod } from '@nestjs/common';
 import { auditRefusedAuthority } from '../audit/integrity/denied-authority-fact.helper';
 import { SecurityGovernedController } from './security-governed.controller';
 import { SecurityRoundAssignmentsController } from './security-round-assignments.controller';
@@ -310,6 +310,26 @@ describe('FR-025 governed lifecycle routes', () => {
         FacilitySafetyDecisionsController.prototype.listSafety,
       ),
     ).toEqual(['facility.workorder.manage', 'facility.workorder.complete']);
+  });
+
+  it('binds no method and path twice across the security controllers', () => {
+    const bindings = SECURITY_OPS_CONTROLLERS.flatMap((controller) => {
+      const prototype = controller.prototype as unknown as object;
+      const base = String(Reflect.getMetadata(PATH_METADATA, controller));
+      return Object.getOwnPropertyNames(prototype).flatMap((name) => {
+        const handler = Reflect.get(prototype, name) as object;
+        const method = Reflect.getMetadata(METHOD_METADATA, handler) as
+          RequestMethod | undefined;
+        if (method === undefined) return [];
+        const path = String(Reflect.getMetadata(PATH_METADATA, handler));
+        return [
+          `${method} ${`${base}/${path}`.replace(/:[^/]+/g, ':p').replace(/\/+$/, '')}`,
+        ];
+      });
+    });
+    expect(
+      bindings.filter((value, at) => bindings.indexOf(value) !== at),
+    ).toEqual([]);
   });
 
   it('registers the routes and writers with the security family controllers', () => {

@@ -29,6 +29,7 @@ import {
   OperationEvidencePublishDto,
   OperationEvidencePublished,
 } from './dto/operation-evidence-publication.dto';
+import { ProjectedResponse } from '../common/validation/response-projection';
 
 /**
  * Restricted evidence publication (feature 55 FR-014, FR-017). No collector
@@ -47,7 +48,7 @@ export class OperationEvidencePublicationsController {
 
   @Post()
   @ApiOperation({ summary: 'Publish a validated evidence link' })
-  @ApiResponse({ status: 201, type: OperationEvidencePublished })
+  @ProjectedResponse(OperationEvidencePublished, { created: true })
   @ApiResponse({ status: 403, description: 'Not a named collector' })
   @ApiResponse({ status: 409, description: 'Stale or reused publication' })
   @ApiResponse({ status: 422, description: 'Refused pipeline result' })
@@ -86,7 +87,7 @@ export class OperationEvidencePublicationsController {
 
   @Get()
   @ApiOperation({ summary: "The caller school's evidence publications" })
-  @ApiResponse({ status: 200, type: OperationEvidencePublicationPage })
+  @ProjectedResponse(OperationEvidencePublicationPage)
   @ApiResponse({ status: 403, description: 'Not a named collector' })
   @ApiResponse({ status: 503, description: 'Publication not available' })
   async list(

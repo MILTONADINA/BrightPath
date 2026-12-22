@@ -32,6 +32,7 @@ import {
   SafetyDecisionRecorded,
 } from './dto/security-governed.dto';
 import { safetyView } from './security-governed-views.helper';
+import { ProjectedResponse } from '../common/validation/response-projection';
 
 /**
  * Site-safety decisions (feature 33 FR-018, FR-024, FR-025). Recording needs
@@ -50,7 +51,7 @@ export class FacilitySafetyDecisionsController {
 
   @Post()
   @ApiOperation({ summary: 'Record or correct a site-safety decision' })
-  @ApiResponse({ status: 201, type: SafetyDecisionRecorded })
+  @ProjectedResponse(SafetyDecisionRecorded, { created: true })
   @ApiResponse({ status: 403, description: 'Not appointed, or own work' })
   @ApiResponse({ status: 404, description: 'Not found in your school' })
   @ApiResponse({ status: 503, description: 'Appointment source not available' })
@@ -84,7 +85,7 @@ export class FacilitySafetyDecisionsController {
     'facility.workorder.complete',
   )
   @ApiOperation({ summary: 'Safety decision history of one work order' })
-  @ApiResponse({ status: 200, type: SafetyDecisionPage })
+  @ProjectedResponse(SafetyDecisionPage)
   @ApiResponse({ status: 404, description: 'Not found in your school' })
   async listSafety(
     @Param('id', ParseUUIDPipe) id: string,

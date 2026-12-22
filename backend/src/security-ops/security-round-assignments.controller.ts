@@ -33,6 +33,7 @@ import {
   RoundAssignmentRevokeDto,
 } from './dto/security-governed.dto';
 import { revocationView } from './security-governed-views.helper';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   issueCommand,
   revocationCommand,
@@ -44,7 +45,7 @@ import {
  */
 @ApiTags('SecurityOps')
 @ApiBearerAuth('supabase-jwt')
-@Controller('security-ops/round-assignments')
+@Controller('security-ops/round-appointments')
 @UseGuards(SupabaseGuard)
 export class SecurityRoundAssignmentsController {
   constructor(
@@ -55,7 +56,7 @@ export class SecurityRoundAssignmentsController {
 
   @Post()
   @ApiOperation({ summary: 'Assign an officer to a guard round' })
-  @ApiResponse({ status: 201, type: RoundAssignmentIssued })
+  @ProjectedResponse(RoundAssignmentIssued, { created: true })
   @ApiResponse({ status: 403, description: 'Not a named approver' })
   @ApiResponse({ status: 409, description: 'Reused id or officer' })
   @ApiResponse({ status: 503, description: 'Approver source not available' })
@@ -76,7 +77,7 @@ export class SecurityRoundAssignmentsController {
   @Post(':id/revoke')
   @HttpCode(200)
   @ApiOperation({ summary: 'Revoke an assignment (append-only)' })
-  @ApiResponse({ status: 200, type: RoundAssignmentChange })
+  @ProjectedResponse(RoundAssignmentChange)
   @ApiResponse({ status: 403, description: 'Not a named approver' })
   @ApiResponse({ status: 404, description: 'Not found in your school' })
   async revoke(
@@ -98,7 +99,7 @@ export class SecurityRoundAssignmentsController {
   @Post(':id/reassign')
   @HttpCode(200)
   @ApiOperation({ summary: 'Revoke and reassign in one transaction' })
-  @ApiResponse({ status: 200, type: RoundAssignmentReassigned })
+  @ProjectedResponse(RoundAssignmentReassigned)
   @ApiResponse({ status: 403, description: 'Not a named approver' })
   @ApiResponse({ status: 404, description: 'Not found in your school' })
   async reassign(
@@ -129,7 +130,7 @@ export class SecurityRoundAssignmentsController {
 
   @Get()
   @ApiOperation({ summary: "Assignments of the caller's school for approvers" })
-  @ApiResponse({ status: 200, type: RoundAssignmentPage })
+  @ProjectedResponse(RoundAssignmentPage)
   @ApiResponse({ status: 403, description: 'Not a named approver' })
   async list(
     @Query() query: SecurityOpsCursorQueryDto,

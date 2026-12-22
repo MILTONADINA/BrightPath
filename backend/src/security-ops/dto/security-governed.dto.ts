@@ -142,6 +142,11 @@ export class RoundAssignmentReassignDto {
   replacement!: RoundAssignmentCreateDto;
 }
 
+export class NotAvailableView {
+  @ApiProperty() code!: string;
+  @ApiProperty() available!: boolean;
+}
+
 export class WorkOrderTypeView {
   @ApiProperty() id!: string;
   @ApiProperty() type_code!: string;

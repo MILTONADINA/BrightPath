@@ -1,4 +1,6 @@
+import { randomBytes } from 'node:crypto';
 import { ErrorCode } from '../common/errors/error-codes';
+import { attendanceReceiptDigest } from './tertiary-attendance-receipt-digest.helper';
 import {
   PrismaTertiaryAttendanceDecisions,
   captureTime,
@@ -9,6 +11,16 @@ import {
   scope,
   session,
 } from './tertiary-attendance-prisma-components.spec-helper';
+
+// A digest key generated for this run only.
+const keyBefore = process.env.ENCRYPTION_KEY;
+beforeAll(() => {
+  process.env.ENCRYPTION_KEY = randomBytes(32).toString('hex');
+});
+afterAll(() => {
+  if (keyBefore === undefined) delete process.env.ENCRYPTION_KEY;
+  else process.env.ENCRYPTION_KEY = keyBefore;
+});
 
 const time = {
   capturedAtUtc: instant.toISOString(),
@@ -381,6 +393,15 @@ describe('reasoned corrections', () => {
   const run = (t: ReturnType<typeof setup>) =>
     t.store.appendCaptureCorrection(scope, record.id, correction);
 
+  it('keeps a keyed digest, not the correction reason, in the receipt', async () => {
+    const t = setup({ records: [record] });
+    await run(t);
+    const [[args]] = jest.mocked(t.db.course_attendance_receipts.create).mock
+      .calls;
+    expect(JSON.stringify(args.data)).not.toContain(correction.reason);
+    expect(args.data.payload_digest).toMatch(/^[0-9a-f]{64}$/);
+  });
+
   it('appends a successor and keeps the sealed original', async () => {
     const t = setup({ records: [record] });
     await expect(run(t)).resolves.toMatchObject({ status: 'committed' });
@@ -467,12 +488,17 @@ describe('a successor cannot rewrite history or answer for a lost row', () => {
   it('answers not found when the replayed record is gone', async () => {
     const { canonicalJson } =
       await import('../attendance/attendance-intent.helper');
-    const receipt = (resource_id: string, content: object, key: string) => ({
+    const receipt = (
+      resource_id: string,
+      content: object,
+      key: string,
+      digest = canonicalJson(content),
+    ) => ({
       resource_id,
       actor_id: 'actor-1',
       intent_id: key === write.idempotencyKey ? 'i1' : 'c1',
       idempotency_key: key,
-      payload_digest: canonicalJson(content),
+      payload_digest: digest,
       result: { recordId: 'gone' },
     });
     await expect(
@@ -495,6 +521,13 @@ describe('a successor cannot rewrite history or answer for a lost row', () => {
         record.id,
         { state: 'absent', reason: 'Checked', expectedVersion: 1 },
         correction.idempotencyKey,
+        attendanceReceiptDigest(
+          canonicalJson({
+            state: 'absent',
+            reason: 'Checked',
+            expectedVersion: 1,
+          }),
+        ),
       ),
     });
     t.sealed

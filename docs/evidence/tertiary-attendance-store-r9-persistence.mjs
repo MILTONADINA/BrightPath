@@ -1,10 +1,13 @@
 // Host-only whole-chain proof for every port and extension method (real Prisma over PGlite).
 // Round 9: publication recheck, policy refusal, card revocation authority and remark intent.
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { harness } from './tertiary-attendance-store-r6-harness.mjs';
 
+// A receipt digest key for this run only; it is never written anywhere.
+process.env.ENCRYPTION_KEY = randomBytes(32).toString('hex');
 const h = await harness();
 const { db, prisma, pool, require, compiler, scope, actor, offering, period, otherTenant, otherSchool } = h;
 const source = name => fileURLToPath(new URL(`../../backend/src/tertiary-attendance/${name}`, import.meta.url));
@@ -408,6 +411,12 @@ try {
     assert.equal((await store.sessionRoster(scope, session, actor, { limit: 5 })).policy.version, 1);
     assert.equal((await store.recordAggregate(scope, session)).policyVersion, 1);
     assert.deepEqual(await store.sessionTransitionPolicy(scope, session), { published: ['completed', 'cancelled'], completed: ['corrected'] });
+  });
+  await check('AC7 no receipt keeps remark text or a correction reason', async () => {
+    const { rows } = await db.query("SELECT coalesce(string_agg(r::text, ' '), '') kept, count(*) FILTER (WHERE operation IN ('remark.write','record.correct'))::int n FROM course_attendance_receipts r");
+    assert.equal(rows[0].n, 3);
+    for (const secret of ['Arrived by clinic referral', 'Arrived late, referral seen', 'Wording', 'Verified arrival'])
+      assert.ok(!rows[0].kept.includes(secret), `receipt keeps: ${secret}`);
   });
   await check('committed facts are append-only', async () => {
     await db.exec('RESET ROLE');

@@ -4,6 +4,7 @@ import type { TertiaryAttendanceScope } from './tertiary-attendance-store.port';
 import { scopeWhere } from './tertiary-attendance-prisma-batches.helper';
 import { json, notFound } from './tertiary-attendance-prisma-values.helper';
 import type { AttendancePolicyFamily } from './tertiary-attendance-policy.helper';
+import { attendanceReceiptDigest } from './tertiary-attendance-receipt-digest.helper';
 
 /**
  * Shared reads for the course-attendance adapter. The database role bypasses row
@@ -163,6 +164,14 @@ export interface AttendanceOperation {
   readonly idempotencyKey: string;
   /** Request content that must be identical on a replay (no server clocks). */
   readonly content: unknown;
+  /** Content holds free text: the receipt keeps its keyed digest only. */
+  readonly keyed?: boolean;
+}
+
+/** What the receipt stores, and a replay must equal. */
+function receiptDigest(op: AttendanceOperation): string {
+  const canonical = canonicalJson(op.content);
+  return op.keyed ? attendanceReceiptDigest(canonical) : canonical;
 }
 
 export type ReceiptLookup =
@@ -175,6 +184,8 @@ export async function findReceipt(
   scope: TertiaryAttendanceScope,
   op: AttendanceOperation,
 ): Promise<ReceiptLookup> {
+  // Computed first: with no digest key the write is refused before it starts.
+  const digest = receiptDigest(op);
   const row = await tx.course_attendance_receipts.findFirst({
     where: {
       ...scopeWhere(scope),
@@ -187,7 +198,7 @@ export async function findReceipt(
     row.actor_id === op.actorId &&
     row.intent_id === op.intentId &&
     row.idempotency_key === op.idempotencyKey &&
-    row.payload_digest === canonicalJson(op.content)
+    row.payload_digest === digest
     ? { status: 'replay', result: row.result }
     : { status: 'different' };
 }
@@ -197,7 +208,7 @@ export async function writeReceipt(
   scope: TertiaryAttendanceScope,
   op: AttendanceOperation,
   result: unknown,
-  digest: string = canonicalJson(op.content),
+  digest: string = receiptDigest(op),
 ): Promise<void> {
   await tx.course_attendance_receipts.create({
     data: {

@@ -449,6 +449,7 @@ export class PrismaTertiaryAttendanceDecisions
         notFound();
       const op = {
         operation: 'record.correct',
+        keyed: true,
         resourceId: recordId,
         actorId: write.correctedBy,
         intentId: write.intentId,
@@ -528,6 +529,7 @@ export class PrismaTertiaryAttendanceDecisions
         actorId: remark.authorId,
         intentId,
         idempotencyKey: intentId,
+        keyed: true,
         content: {
           purpose: remark.purpose,
           audience: remark.audience,

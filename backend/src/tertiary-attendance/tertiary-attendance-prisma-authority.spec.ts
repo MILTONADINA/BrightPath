@@ -1,7 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { canonicalJson } from '../attendance/attendance-intent.helper';
 import { ErrorCode } from '../common/errors/error-codes';
 import { TertiaryAttendanceCaptureRemarkDto } from './dto/capture-remark.dto';
 import { TertiaryAttendanceNfcCardRevocationDto } from './dto/evidence-nfc.dto';
@@ -456,22 +456,6 @@ const note = {
   intentId: 'remark-2',
   correctionReason: 'Wrong learner detail',
 };
-const content = {
-  purpose: note.purpose,
-  audience: note.audience,
-  text: note.text,
-  priorVersion: note.priorVersion,
-  correctionReason: note.correctionReason,
-};
-const receiptRow = {
-  resource_id: 'record-1',
-  actor_id: 'actor-1',
-  intent_id: note.intentId,
-  idempotency_key: note.intentId,
-  payload_digest: canonicalJson(content),
-  result: { version: 2 },
-};
-
 function remarks(receipt: object | null = null, headVersion = 1) {
   const db = database();
   // The session lock and the assigned-lecturer read both find the session.
@@ -512,6 +496,47 @@ function remarks(receipt: object | null = null, headVersion = 1) {
   };
 }
 
+// A digest key generated for this run only.
+const keyBefore = process.env.ENCRYPTION_KEY;
+beforeAll(() => {
+  process.env.ENCRYPTION_KEY = randomBytes(32).toString('hex');
+});
+afterAll(() => {
+  if (keyBefore === undefined) delete process.env.ENCRYPTION_KEY;
+  else process.env.ENCRYPTION_KEY = keyBefore;
+});
+
+/** The receipt a first write of `note` leaves behind. */
+async function receiptRow() {
+  const t = remarks();
+  await t.store.writeRemark(scope, 'record-1', note);
+  return { ...t.receipts.mock.calls[0][0].data, result: { version: 2 } };
+}
+
+describe('AC7 a replay receipt keeps no copy of the remark (FR-007)', () => {
+  it('stores a keyed digest instead of the text and reason', async () => {
+    const row = await receiptRow();
+    const kept = JSON.stringify(row);
+    expect(kept).not.toContain(note.text);
+    expect(kept).not.toContain(note.correctionReason);
+    expect(row.payload_digest).toMatch(/^[0-9a-f]{64}$/);
+    process.env.ENCRYPTION_KEY = randomBytes(32).toString('hex');
+    expect((await receiptRow()).payload_digest).not.toBe(row.payload_digest);
+  });
+
+  it('refuses the write and stores nothing without a configured key', async () => {
+    const key = process.env.ENCRYPTION_KEY;
+    delete process.env.ENCRYPTION_KEY;
+    const t = remarks();
+    await expect(
+      t.store.writeRemark(scope, 'record-1', note),
+    ).rejects.toMatchObject({ code: ErrorCode.TERTIARY_ATTENDANCE_DISABLED });
+    process.env.ENCRYPTION_KEY = key;
+    expect(t.created).not.toHaveBeenCalled();
+    expect(t.receipts).not.toHaveBeenCalled();
+  });
+});
+
 describe('AC6 a remark is applied once and keeps intent and reason (FR-007)', () => {
   it('stores the intent id and reason with a receipt', async () => {
     const t = remarks();
@@ -535,7 +560,7 @@ describe('AC6 a remark is applied once and keeps intent and reason (FR-007)', ()
   });
 
   it('answers a replay with the original version and appends nothing', async () => {
-    const t = remarks(receiptRow, 5);
+    const t = remarks(await receiptRow(), 5);
     await expect(t.store.writeRemark(scope, 'record-1', note)).resolves.toEqual(
       { version: 2 },
     );
@@ -543,7 +568,7 @@ describe('AC6 a remark is applied once and keeps intent and reason (FR-007)', ()
   });
 
   it('answers not found for a receipt that lost its version', async () => {
-    const t = remarks({ ...receiptRow, result: {} });
+    const t = remarks({ ...(await receiptRow()), result: {} });
     await expect(t.store.writeRemark(scope, 'record-1', note)).rejects.toThrow(
       'Not found',
     );
@@ -551,7 +576,7 @@ describe('AC6 a remark is applied once and keeps intent and reason (FR-007)', ()
   });
 
   it('refuses a reused intent with different content', async () => {
-    const t = remarks(receiptRow);
+    const t = remarks(await receiptRow());
     await expect(
       t.store.writeRemark(scope, 'record-1', { ...note, text: 'Other' }),
     ).rejects.toMatchObject({ response: { code: IDEMPOTENCY_REUSE_CODE } });

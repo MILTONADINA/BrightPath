@@ -114,7 +114,7 @@ export class MpesaSandboxSubscriptionInitiation implements MpesaPlatformInitiati
       config: { ...this.custody, callbackUrl: callback.toString() },
       identity,
       phoneNumber: phone,
-      amount: Number(amount / 100n),
+      amount: (amount / 100n).toString(),
       send: this.send,
       now: this.runtime.now(),
     });

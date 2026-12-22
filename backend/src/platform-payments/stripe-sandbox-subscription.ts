@@ -180,7 +180,7 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
     return {
       secretKey: this.custody.secretKey,
       livemode: false,
-      amountMinor: Number(expected.amountMinor),
+      amountMinor: expected.amountMinor,
       currency: expected.currency,
       tenantId: expected.tenantId,
       invoiceId: expected.invoiceId,

@@ -2028,8 +2028,17 @@ whole milliseconds. Each platform payment table MUST carry row-level security
 policies that let only the service role read and append and that restrict every
 client role, whatever it is later granted. The journal's SQL pool MUST surface
 the driver's `code` and `constraint` on a rejected query.
+The platform writers MUST hand an amount to a shared provider request helper as
+exact decimal text, never as a plain number. Text that is not a canonical
+non-negative integer of at most 15 digits MUST be refused before any request
+leaves the process, and accepted text MUST produce the same provider request
+and the same verdict as the equal number. The quote table MUST carry an index
+that leads with `tenant_id`.
 
-**Falsified by:** a callback or redirect alone making a payment paid; a payment
+**Falsified by:** a platform writer passing a number to a provider request
+helper; a padded, signed, fractional or exponent amount text reaching a
+provider; a request or verdict that differs between an amount text and the equal
+number; a quote table with no index that leads with `tenant_id`; a callback or redirect alone making a payment paid; a payment
 paid for a reference the server did not receive in its own initiation reply; an
 unclear result shown as paid or failed; a replayed or uncorrelated callback
 adding a journal line; a lost-reply recovery refused because the journal returned
@@ -2049,9 +2058,12 @@ school.
 `backend/src/platform-payments/platform-payment-adapters.spec.ts`,
 `backend/src/platform-payments/platform-payment-verification.spec.ts`,
 `backend/src/platform-payments/stripe-platform-recovery.spec.ts`,
-`backend/src/platform-payments/platform-payment-minor-units.spec.ts` and
-`backend/src/platform-payments/platform-payment-postgres.spec.ts`. No collected
-test enforces the row-level security sentence yet.
+`backend/src/platform-payments/platform-payment-minor-units.spec.ts`,
+`backend/src/platform-payments/platform-payment-postgres.spec.ts`,
+`backend/src/finance/subscription-mpesa-provider.helper.spec.ts`,
+`backend/src/finance/subscription-stripe-provider.helper.spec.ts` (the amount
+text) and `backend/src/platform-payments/platform-payment-rls.repo-contract.test.ts`
+(row-level security and the tenant index, on the replayed chain).
 
 ### INV-MONEY-063 — Cancellation and invoice projections MUST include net ledger allocations
 

@@ -30,7 +30,7 @@ export interface StripeSubscriptionHttp {
 export type StripeSubscriptionTerms = {
   secretKey: string;
   livemode: boolean;
-  amountMinor: number; // justified: Stripe's provider-native safe integer, derived from exact ledger text.
+  amountMinor: number | string; // justified: Stripe's provider-native safe integer, or its exact decimal text.
   currency: string;
   tenantId: string;
   invoiceId: string;
@@ -42,6 +42,16 @@ export type StripeSubscriptionIntent = {
   status: string;
   clientSecret: string | null;
 };
+
+/** Exact amount text: canonical non-negative integer, at most 15 digits. */
+const AMOUNT_TEXT = /^(?:0|[1-9][0-9]{0,14})$/;
+
+function malformedAmountText(terms: StripeSubscriptionTerms): boolean {
+  return (
+    typeof terms.amountMinor === 'string' &&
+    !AMOUNT_TEXT.test(terms.amountMinor)
+  );
+}
 
 function exactMetadata(
   value: unknown,
@@ -70,7 +80,7 @@ function checkedIntent(
     !intent.id ||
     (expectedId !== undefined && intent.id !== expectedId) ||
     !Number.isSafeInteger(intent.amount) ||
-    intent.amount !== terms.amountMinor ||
+    String(intent.amount) !== String(terms.amountMinor) ||
     intent.currency !== terms.currency.toLowerCase() ||
     intent.livemode !== terms.livemode ||
     typeof intent.status !== 'string' ||
@@ -148,6 +158,10 @@ export async function createStripeSubscriptionIntent(
   http: StripeSubscriptionHttp = providerAxios,
   cardOnly = false,
 ): Promise<StripeSubscriptionIntent> {
+  // Nothing has been sent, so the provider holds no intent.
+  if (malformedAmountText(terms)) {
+    throw new DefinitiveStripeSubscriptionRejection();
+  }
   const body = new URLSearchParams({
     amount: String(terms.amountMinor),
     currency: terms.currency.toLowerCase(),
@@ -191,6 +205,8 @@ export async function recoverStripeSubscriptionIntent(
   paymentIntentId: string,
   http: StripeSubscriptionHttp = providerAxios,
 ): Promise<StripeSubscriptionIntent> {
+  // An earlier intent may exist, so this is unknown, never a rejection.
+  if (malformedAmountText(terms)) throw new UnknownStripeSubscriptionOutcome();
   let data: unknown;
   try {
     const response = await http.get(

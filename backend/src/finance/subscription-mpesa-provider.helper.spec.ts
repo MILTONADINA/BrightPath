@@ -420,6 +420,79 @@ describe('subscription M-Pesa provider boundary', () => {
     ).rejects.toBeInstanceOf(MpesaSubscriptionOutcomeUnknown);
   });
 
+  const accepting = () =>
+    jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ access_token: 'token' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: jest.fn().mockResolvedValue({
+          ResponseCode: '0',
+          MerchantRequestID: 'merchant-1',
+          CheckoutRequestID: 'checkout-1',
+          CustomerMessage: 'Prompt sent',
+        }),
+      });
+  type Collection = Parameters<typeof requestMpesaSubscriptionCollection>[0];
+  const collect = async (amount: Collection['amount']) => {
+    const send = accepting();
+    const result = await requestMpesaSubscriptionCollection({
+      config: CONFIG,
+      identity: IDENTITY,
+      phoneNumber: '254712345678',
+      amount,
+      send,
+      now: new Date('2026-12-22T12:00:00Z'),
+    });
+    return { result, body: send.mock.calls[1][1].body as string };
+  };
+
+  it.each([0, 1, 400, 1500, 10000000, 999999999999999])(
+    'puts the same bytes on the wire for amount %s as text and as a number',
+    async (amount) => {
+      const number = await collect(amount);
+      const text = await collect(String(amount));
+      expect(text.body).toBe(number.body);
+      expect(text.result).toEqual(number.result);
+      expect(text.body).toContain(`"Amount":${amount},`);
+    },
+  );
+
+  it.each([
+    '',
+    ' 400',
+    '400 ',
+    '400\n',
+    '0400',
+    '00',
+    '-1',
+    '+400',
+    '400.00',
+    '4e2',
+    '0x190',
+    '400,1',
+    '1000000000000000',
+    '400,"PartyB":"1"',
+  ])(
+    'refuses the amount text %j before any request is sent',
+    async (amount) => {
+      const send = accepting();
+      await expect(
+        requestMpesaSubscriptionCollection({
+          config: CONFIG,
+          identity: IDENTITY,
+          phoneNumber: '254712345678',
+          amount,
+          send,
+        }),
+      ).rejects.toBeInstanceOf(MpesaSubscriptionRequestNotSentError);
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
+
   it('treats malformed 2xx provider objects as ambiguous, never rejected', async () => {
     global.fetch = jest
       .fn()

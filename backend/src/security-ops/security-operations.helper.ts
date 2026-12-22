@@ -112,6 +112,8 @@ export type SecurityAuditResource =
   | 'SecurityIncident'
   | 'SecurityIncidentActor'
   | 'SecurityIncidentEvidence'
+  | 'FacilityWorkOrderType'
+  | 'FacilitySafetyDecision'
   | 'FacilityWorkOrder';
 
 /**

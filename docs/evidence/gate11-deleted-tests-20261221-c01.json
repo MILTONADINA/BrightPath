@@ -1,16 +1,16 @@
 {
   "verdict": "PARTIAL",
-  "files_done": ["backend/src/teacher/teacher.service.spec.ts"],
-  "files_left": ["backend/src/integrations/integrations.service.spec.ts", "backend/src/library/library.controller.spec.ts", "backend/src/notifications/notification.service.spec.ts", "backend/src/gdpr/gdpr.service.spec.ts", "backend/src/finance/payment-cleanup.service.spec.ts"],
-  "folded": 0,
+  "files_done": ["backend/src/teacher/teacher.service.spec.ts", "backend/src/integrations/integrations.service.spec.ts", "backend/src/library/library.controller.spec.ts"],
+  "files_left": ["backend/src/notifications/notification.service.spec.ts", "backend/src/gdpr/gdpr.service.spec.ts", "backend/src/finance/payment-cleanup.service.spec.ts"],
+  "folded": 24,
   "renamed": 1,
-  "deleted_with_reason": 10,
-  "deleted_without_reason": 8,
-  "restored": {"count": 8, "files": ["backend/src/teacher/teacher.service.spec.ts"]},
+  "deleted_with_reason": 24,
+  "deleted_without_reason": 12,
+  "restored": {"count": 12, "files": ["backend/src/teacher/teacher.service.spec.ts", "backend/src/integrations/integrations.service.spec.ts"]},
   "detector_count_after": null,
-  "folded_sample": {"held": 0, "requested": 20},
+  "folded_sample": {"held": 20, "requested": 20, "unique_runtime_rows": 16, "rule": "First twenty removed non-construction library declarations, ordered by original source line.", "restored_result": "Tests:       45 skipped, 16 passed, 61 total"},
   "commits": [],
   "tests": [{"command": "nice -n 10 pnpm --filter backend exec jest src/teacher/teacher.service.spec.ts --maxWorkers=2 --colors=false", "last_line": "Tests:       118 passed, 118 total"}],
   "follow_ups": [{"file": "backend/src/teacher/teacher-classes.service.ts:120", "finding": "Out-of-signature no-argument roster read retains undefined class and tenant predicates."}],
-  "unrun": ["Remaining five assigned specs, detector and mutation sample pending."]
+  "unrun": ["Remaining three assigned specs and detector pending."]
 }

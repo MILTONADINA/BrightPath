@@ -1138,26 +1138,42 @@ describe('G6.3 two tenants and two sibling schools (INV-TENANCY-001/002/013)', (
       };
     };
 
-    it('G6.3 finance invoice read: the service returns the A1 invoice and null for sibling A2 and tenant-B ids', async () => {
+    it('G6.3 finance invoice read: the service returns the A1 invoice and indistinguishable not-found for sibling A2, tenant-B and absent ids', async () => {
       await expect(invoiceRead('inv-a1').result).resolves.toMatchObject({
         id: 'inv-a1',
       });
-      await expect(invoiceRead('inv-a2').result).resolves.toBeNull();
-      await expect(invoiceRead('inv-b1').result).resolves.toBeNull();
+      for (const id of ['inv-a2', 'inv-b1', 'inv-absent']) {
+        await expect(invoiceRead(id).result).rejects.toMatchObject({
+          status: 404,
+          message: 'Invoice not found',
+        });
+      }
     });
 
-    it('G6.3 finance payment read: the service returns the A1 payment and null for sibling A2 and tenant-B ids', async () => {
+    it('G6.3 finance payment read: the service returns the A1 payment and indistinguishable not-found for sibling A2, tenant-B and absent ids', async () => {
       await expect(paymentRead('pay-a1').result).resolves.toMatchObject({
         id: 'pay-a1',
       });
-      await expect(paymentRead('pay-a2').result).resolves.toBeNull();
-      await expect(paymentRead('pay-b1').result).resolves.toBeNull();
+      for (const id of ['pay-a2', 'pay-b1', 'pay-absent']) {
+        await expect(paymentRead(id).result).rejects.toMatchObject({
+          status: 404,
+          message: 'Payment not found',
+        });
+      }
     });
 
     it('G6.3 finance service reads: the raw-SQL cohort snapshot is bound to tenant A and school A1 only', async () => {
       expect(scopeA1.organizationIds).toEqual([A1]);
-      for (const r of [invoiceRead('inv-b1'), paymentRead('pay-b1')]) {
-        await r.result;
+      // Create each promise only when its rejection handler is attached;
+      // eagerly starting both reads left the payment rejection unhandled.
+      for (const kind of ['invoice', 'payment']) {
+        const r =
+          kind === 'invoice' ? invoiceRead('inv-b1') : paymentRead('pay-b1');
+        await expect(r.result).rejects.toMatchObject({
+          status: 404,
+          message:
+            kind === 'invoice' ? 'Invoice not found' : 'Payment not found',
+        });
         const raw = r.seen.filter((s) => s.table === '$queryRaw');
         expect(raw).toHaveLength(1);
         expect(raw[0].values).toEqual(expect.arrayContaining([TENANT_A, A1]));

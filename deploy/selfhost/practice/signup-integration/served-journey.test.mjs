@@ -35,6 +35,10 @@ const { CacheService } = load('cache/cache.service.ts');
 const { SupabaseGuard } = load('auth/supabase.guard.ts');
 const { Controller, Get, Post } = require('@nestjs/common');
 const { APP_GUARD } = require('@nestjs/core');
+const { MfaPolicyGuard } = load('auth/mfa-policy.guard.ts');
+const { ALLOW_WITHOUT_MFA_KEY } = load('auth/allow-without-mfa.decorator.ts');
+const { WebSessionMfaCeremonyController } = load('auth/web-ceremonies/mfa-ceremony.controller.ts');
+const { attachSnapshot } = load('auth-ceremonies/authorization-snapshot.helper.ts');
 const { BffSessionCrypto } = load('auth/bff-session-crypto.helper.ts');
 const { BffHttpPolicy } = load('auth/bff-http-policy.helper.ts');
 const { HttpExceptionFilter } = load('common/filters/http-exception.filter.ts');
@@ -328,6 +332,51 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     await call('get', '/probe/records').expect(200);
     await call('post', '/probe/exports').expect(201);
     assert.equal((await call('get', '/practice/school-standing').expect(200)).body.state, 'read_only');
+  });
+
+  await t.test('INV-AUTHZ-562 the founder reaches the standing read only through a second factor', async () => {
+    const { founder_subject: founder, result } = opened.a;
+    const { rows: grants } = await pg.query(`SELECT role FROM access_grants
+      WHERE principal_id=$1 AND tenant_id=$2 AND role='school_administrator'`, [founder, result.tenantId]);
+    assert.equal(grants.length, 1);
+    // Stands for the provider: whether this session holds a verified factor.
+    let proven = false;
+    class FounderPrincipalGuard {
+      canActivate(context) {
+        const probe = context.switchToHttp().getRequest();
+        probe.user = { sub: founder, tenant_id: result.tenantId };
+        attachSnapshot(probe, { kind: 'request', subjectId: founder, principalTenantId: result.tenantId,
+          roleRows: [], mfa: { requireMfa: false, sessionProven: proven, hasVerifiedFactor: proven,
+            factor: proven ? { id: 'factor', version: 1, verifiedAtMs: Date.now() } : null,
+            grantRequiresMfa: grants.length > 0 } });
+        return true;
+      }
+    }
+    const module = await Test.createTestingModule({
+      controllers: [SchoolStandingController],
+      providers: [
+        { provide: PrismaService, useValue: { $queryRaw: db.$queryRaw } },
+        { provide: SCHOOL_STANDING, useValue: new SchoolStanding(db, runtime.admission) },
+        { provide: APP_GUARD, useClass: FounderPrincipalGuard },
+        { provide: APP_GUARD, useClass: SchoolReadOnlyGuard },
+        { provide: APP_GUARD, useClass: MfaPolicyGuard },
+      ],
+    }).overrideGuard(SupabaseGuard).useValue({ canActivate: () => true }).compile();
+    const gated = module.createNestApplication();
+    gated.useGlobalFilters(new HttpExceptionFilter());
+    await gated.init();
+    t.after(() => gated.close());
+    const read = () => request(gated.getHttpServer()).get('/practice/school-standing');
+    const refused = await read().expect(403);
+    assert.equal(refused.body.error.code, 'MFA_REQUIRED');
+    // The enrolment the portal leads to stays reachable; the standing read gets no exemption.
+    for (const name of ['enroll', 'verify'])
+      assert.equal(Reflect.getMetadata(ALLOW_WITHOUT_MFA_KEY, WebSessionMfaCeremonyController.prototype[name])
+        ?? Reflect.getMetadata(ALLOW_WITHOUT_MFA_KEY, WebSessionMfaCeremonyController), true, name);
+    assert.equal(Reflect.getMetadata(ALLOW_WITHOUT_MFA_KEY, SchoolStandingController), undefined);
+    assert.equal(Reflect.getMetadata(ALLOW_WITHOUT_MFA_KEY, SchoolStandingController.prototype.read), undefined);
+    proven = true;
+    assert.equal((await read().expect(200)).body.state, 'trial');
   });
 
   await t.test('AC5 budgets, resume, reaper, trial claim and second-trial decision', async () => {

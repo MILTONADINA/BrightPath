@@ -5704,6 +5704,24 @@ the overlay that the seed does not publish; a registration accepted with no publ
 
 **Enforced by:** `deploy/selfhost/practice/signup-integration/served-journey.test.mjs`.
 
+### INV-AUTHZ-562 — A founder MUST be led through second-factor enrolment, never past it
+
+**Applies to:** the self sign-up founder's first use of the school they opened
+
+**Normative:** The founder holds a school-administrator role, so every route that is not part of the
+account's own ceremonies, the standing read included, MUST answer 403 `MFA_REQUIRED` until the current
+session holds a provider-verified second factor. The sign-up screen MUST tell the founder to sign in
+and set up two-step sign-in and MUST link to the sign-in page, whose step for a principal with no
+verified factor is enrolment. No route is exempted from the MFA rule for sign-up.
+
+**Falsified by:** a founder reading standing or writing before the factor; a sign-up screen that ends
+without the way to sign in and enrol; a new MFA exemption added for this path.
+
+**Why:** A new school's first administrator is the highest-value account in it.
+
+**Enforced by:** `deploy/selfhost/practice/signup-integration/served-journey.test.mjs` and
+`apps/portal/src/pages/signup/PracticeFounderEnrolment.test.tsx`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

@@ -47,9 +47,17 @@ export default function PracticePersonSignupPage() {
     {busy && <CircularProgress aria-label="Checking signup progress" />}
     {error && <Alert severity="warning">Signup is unavailable or unfinished. Resume to check the server result. No school access has been inferred.</Alert>}
     {refusal && <Alert severity="warning">{refusal}</Alert>}
-    {opened ? <Alert severity="success">
-      Your school is open. The free trial ends on {opened.trialEndsAt.slice(0, 10)}.
-    </Alert> : progress?.stage === 'school_details' ? <PracticeSchoolForm busy={busy} onSubmit={(input, intent) => void openSchool(input, intent)} /> : progress && <Box component="form" onSubmit={(event) => {
+    {opened ? <Stack spacing={2}>
+      <Alert severity="success">
+        Your school is open. The free trial ends on {opened.trialEndsAt.slice(0, 10)}.
+      </Alert>
+      {/* INV-AUTHZ-562: a school administrator needs a second factor; lead there. */}
+      <Typography>
+        Your account manages this school, so it needs two-step sign-in before you can use it. Sign in, then
+        set up an authenticator app when asked.
+      </Typography>
+      <Button href="/auth" variant="contained" sx={{ minHeight: 48 }}>Sign in and set up two-step sign-in</Button>
+    </Stack> :progress?.stage === 'school_details' ? <PracticeSchoolForm busy={busy} onSubmit={(input, intent) => void openSchool(input, intent)} /> : progress && <Box component="form" onSubmit={(event) => {
       event.preventDefault(); if (busy) return;
       const fields = new FormData(event.currentTarget);
       if (progress.stage === 'register') void run(() => client.register({ email: String(fields.get('email') ?? ''), password: String(fields.get('password') ?? '') }));

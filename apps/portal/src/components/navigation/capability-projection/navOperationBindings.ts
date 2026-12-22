@@ -124,4 +124,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Append to preserve existing grant homes. The legacy teacher attendance,
   // assessment and grade-entry screens do not call these first-school handlers.
   '/teacher/attendance/configured': 'BP-ATTENDANCE-SESSION-001',
+  // A3 versioned GradeEntry reads GET /academic-publication/grades/drafts/:assessmentId/cohort
+  // and saves PUT /academic-publication/grades/drafts/:assessmentId/:learnerId,
+  // @SchoolCapability('BP-GRADE-DRAFT-001') in
+  // backend/src/academic-publication/academic-publication-grades.controller.ts:60,83.
+  // Append after attendance so existing grant landing routes stay unchanged.
+  '/grades/class-entry': 'BP-GRADE-DRAFT-001',
 });

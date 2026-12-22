@@ -42,6 +42,16 @@ export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAcces
     });
   }
 
+  // Versioned draft entry is separate from the unbound legacy teacher home.
+  if (canAccessRoute("/grades/class-entry")) {
+    addItem({
+      label: "Grade Entry",
+      href: "/grades/class-entry",
+      icon: DescriptionIcon,
+      operationId: NAV_OPERATION_BINDINGS['/grades/class-entry'],
+    });
+  }
+
   // Teacher
   if (canAccessRoute("/teacher/home")) {
     addItem({

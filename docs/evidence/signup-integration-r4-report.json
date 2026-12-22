@@ -1,0 +1,159 @@
+{
+ "verdict": "PARTIAL",
+ "commits": [
+  "25019f8d41 docs(signup): add the self sign-up clauses and their tests",
+  "3b6240b469 feat(signup): open practice schools from published terms and guard them",
+  "160af3a8e1 chore(signup): register the new tests and regenerate the crypto inventory",
+  "(plus the commit holding this report)"
+ ],
+ "clause_ids": ["INV-AUTHZ-553", "INV-AUTHZ-554", "INV-AUTHZ-555", "INV-AUTHZ-556"],
+ "answers_applied": [
+  "PREDECESSOR-ANSWERED (1): offer author = effective sign-up policy version id; approver = publication record id of the trial terms version",
+  "PREDECESSOR-ANSWERED (2): duplicate-school rule written as INV-AUTHZ-553",
+  "A1: no safeguard limit and no operator exception is invented; unconfigured means off or refused"
+ ],
+ "operator_needs": "The served runtime now also requires env SIGNUP_SAFEGUARD_POLICY_VERSION and a published signup_safeguards policy of that version. Without the variable the practice sign-up runtime is off; without the policy registration refuses SIGNUP_POLICY_UNAVAILABLE. No policy is seeded.",
+ "merged": [],
+ "ports_bound": [
+  "SIGNUP_TRIAL_OFFERS -> publishedSignupTrialOffers (inside the school transaction)",
+  "SCHOOL_STANDING -> SchoolStanding; SchoolReadOnlyGuard is a global APP_GUARD ahead of SubscriptionGuard",
+  "signup safeguards (budgets, progress, continuation, reaper, trial claim) -> createSignupSafeguards in the person BFF runtime",
+  "continuation delivery -> local practice mailbox"
+ ],
+ "ports_still_refusing": [
+  "SignupOperatorPort (safeguard second-trial exception): SIGNUP_OPERATOR_AUTHORITY_UNAVAILABLE",
+  "ServerVerifiedSchoolPaymentPort: UnconfiguredSchoolPayment at opening; no payment or reopening route is mounted",
+  "PricingAuthorityPort: not bound",
+  "SignupApprovalBoundary: provided and exported, no caller (AC8)"
+ ],
+ "spec_map": [
+  {
+   "criterion": "AC1",
+   "clause": "INV-AUTHZ-554 docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "deploy/selfhost/practice/signup-integration/served-journey.test.mjs :: AC1 a school opens with an offer issued by the published terms; AC1 with no effective published terms the route refuses before the provider",
+   "red": "mutation (published terms never found): '503 !== 200' with code SCHOOL_TRIAL_OFFER_UNAVAILABLE; mutation (pre-provider check removed): '2 !== 1' provider password calls",
+   "green": "both cases pass (node --test, 8 of 8)",
+   "code": "backend/src/signup-integration/signup-published-trial-offer.helper.ts"
+  },
+  {
+   "criterion": "AC2",
+   "clause": "INV-AUTHZ-553",
+   "test": "served-journey.test.mjs :: AC2 a different founder with the same name opens flagged; AC2 the same founder and name refuses; a recorded operator decision overrides",
+   "red": "mutation (decision not part of the trial owner digest): 'duplicate key value violates unique constraint \"school_trial_lifecycle_owner_digest_key\"'. The same-founder refusal itself is round 3 behaviour with its own red line in the round 3 report.",
+   "green": "both cases pass",
+   "code": "backend/src/tenancy-lifecycle/trial-lifecycle.service.ts"
+  },
+  {
+   "criterion": "AC3 (PARTIAL: see not_done)",
+   "clause": "INV-AUTHZ-555",
+   "test": "backend/src/school-standing/school-standing.spec.ts :: refuses every write route at the end instant and keeps reads and export; served-journey.test.mjs :: AC3 AC4",
+   "red": "mutation (requireTrialWrite removed): 'expected 402 \"Payment Required\", got 201 \"Created\"'",
+   "green": "school-standing.spec.ts passes; journey case passes",
+   "code": "backend/src/school-standing/school-read-only.guard.ts"
+  },
+  {
+   "criterion": "AC4",
+   "clause": "INV-AUTHZ-555",
+   "test": "school-standing.spec.ts :: returns the caller school state and days left only",
+   "red": "mutation (days left fixed at 0): Expected '\"daysLeft\": 3' Received '\"daysLeft\": 0'",
+   "green": "passes",
+   "code": "backend/src/school-standing/school-standing.controller.ts"
+  },
+  {
+   "criterion": "AC5",
+   "clause": "BP-SAAS-TRIAL-001 features/feature-36-tenancy-lifecycle.md",
+   "test": "served-journey.test.mjs :: AC5 budgets, resume, reaper, trial claim and second-trial decision",
+   "red": "mutation (schoolOpened not called): '0 !== 3' trial claims",
+   "green": "passes",
+   "code": "backend/src/signup-integration/signup-safeguards.composition.ts"
+  },
+  {
+   "criterion": "AC6",
+   "clause": "INV-AUTHZ-556",
+   "test": "backend/src/signup-integration/signup-school-handoff.spec.ts :: refuses unconfirmed... custody; INV-AUTHZ-556 deletes the provider sessions when the provider will not revoke; served-journey.test.mjs :: AC6",
+   "red": "mutation (revoke call removed): 'expect(f.revoke.mock.calls).toEqual' received 'Array []'",
+   "green": "passes; journey shows the issued token answering 401 afterwards",
+   "code": "backend/src/signup-integration/signup-school-handoff.helper.ts"
+  },
+  {
+   "criterion": "AC7",
+   "clause": "features/feature-42-web-native-credentials.md FR-006..FR-008 (BP-SESSION-CREATE-001)",
+   "test": "backend/src/signup-integration/signup-person-bff.http.spec.ts :: every person-registration refusal has a stable code and message",
+   "red": "mutation (interceptor removed): Expected \"AUTH.PASSWORD.POLICY_REJECTED\" Received \"BAD_REQUEST\"",
+   "green": "passes",
+   "code": "backend/src/signup-integration/signup-refusal.interceptor.ts"
+  },
+  {
+   "criterion": "AC8 (NOT BUILT)",
+   "clause": "none",
+   "test": "none",
+   "red": "none",
+   "green": "none",
+   "code": "none"
+  }
+ ],
+ "tests": [
+  {"command": "node --test --test-concurrency=1 deploy/selfhost/practice/signup-integration/served-journey.test.mjs journey.test.mjs", "result": "served 8 and joined 2 pass"},
+  {"command": "jest src/school-standing src/signup-integration src/school-signup src/auth/self-signup src/tenancy-lifecycle/trial-lifecycle src/signup-safeguards src/common/guards/subscription.guard", "result": "Tests: 327 passed, 327 total"},
+  {"command": "same selector with coverage over school-standing and signup-integration", "result": "All files 99.32 stmts, 88.93 branch, 99.03 funcs, 99.81 lines. The one unnamed function gap then left (handoff default offerAvailable) was removed by making the parameter required"},
+  {"command": "NODE_OPTIONS=--max-old-space-size=16384 tsc --noEmit --incremental false", "result": "exit 0 (first run without the heap option ran out of memory)"},
+  {"command": "eslint on the changed backend paths --max-warnings=0", "result": "exit 0, no output"},
+  {"command": "node scripts/check-spec-traceability.mjs", "result": "0 UNENFORCED; PASS"},
+  {"command": "node scripts/check-tenancy-invariants.mjs", "result": "114 current / 114 recorded identities"},
+  {"command": "node scripts/security-inventories.mjs --check", "result": "security inventories: current"},
+  {"command": "node --test scripts/script-tests-registered.test.mjs; check-backend-jest-mount-scope.mjs", "result": "pass 15 fail 0; PASS"},
+  {"command": "node scripts/check-release-catalogue.mjs", "result": "failures=0 unmapped_new=0 (reads the stale operation-catalogue.json, so it says nothing about the new route)"},
+  {"command": "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs", "result": "pass 319, fail 0"},
+  {"command": "jest -c jest.repo-contract.config.js", "result": "1 failed of 517: surface-repo-conformance FR-011 (listed as inherited by round 3)"},
+  {"command": "jest src/release-catalogue src/common/guards ... src/export src/gdpr", "result": "5 failed of 2485: paging census and rows-views row 41 (listed inherited by round 3); 3 in G5.5 (binding pin 3241, tree now 3247)"},
+  {"command": "jest src/entitlements src/subscriptions ... src/tenancy-lifecycle src/queues", "result": "1 failed of 2653: v1-effect-fence.G2-6 (listed inherited by round 3)"},
+  {"command": "node scripts/generate-operation-catalogue.mjs --check", "result": "STALE (also before this round)"}
+ ],
+ "catalogue_entries_needed": [
+  "GET /api/v1/practice/school-standing",
+  "GET /api/v1/practice/signup/resume",
+  "POST /api/v1/practice/signup/bootstrap",
+  "POST /api/v1/practice/signup/register",
+  "POST /api/v1/practice/signup/confirm",
+  "POST /api/v1/practice/signup/school"
+ ],
+ "regeneration_needed": [
+  "swagger:export, shared TypeScript projection, Dart contract APIs, mobile Dart SDK",
+  "operation catalogue",
+  "G5.5 pins (3241 -> 3247; round 3 added 5, this round 1) and the round 3 public and secret allow-lists",
+  "error-code registry: SCHOOL_TRIAL_OFFER_UNAVAILABLE, SCHOOL_SIGNUP_DUPLICATE_SCHOOL, SCHOOL_STANDING_UNAVAILABLE, SIGNUP_* and SELF_SIGNUP_* refusals"
+ ],
+ "not_done": [
+  {"what": "AC8: a real approval-dependent step calling the approval boundary", "why": "no operation in the joined sign-up parts needs a school approval and nothing consumes the named-approver port. The nearest existing step (grade approval) needs a signed academic policy a new school does not have, and mapping it to an approver family would be a new requirement."},
+  {"what": "AC3 'the export still works' on the real export routes", "why": "proved for the guard pair over probe routes and for the AllowWhileReadOnly marks. GET export/students/:format also has FeatureEntitlementGuard(bulk_operations), and the background job gate requires a tenant_subscription row; a trial school has neither, so those paths are expected to refuse it during and after the trial. Not exercised. Needs a decision on how trial schools get module entitlements."},
+  {"what": "The read-only guard over machine-credential and public write routes", "why": "they carry no authenticated school principal at this point in the chain"},
+  {"what": "Whole AppModule guard chain over HTTP", "why": "not booted. MfaPolicyGuard is unchanged: the founder holds an MFA-required grant, so must enrol a factor before using routes including the standing read."},
+  {"what": "Real PostgreSQL and real Prisma run", "why": "Docker forbidden; the chain and every new write ran on PGlite. bash scripts/run-r124-finance-postgres-regression.sh not run. No migration was added."},
+  {"what": "Canonical backend verification (/verify battery) and whole-backend coverage", "why": "needs Docker; no closure claim is made"},
+  {"what": "Portal: standing and days-left display, approver prompt wiring, codes for person-registration refusals", "why": "no portal file changed this round; the school-opening refusals were already mapped"},
+  {"what": "Payment, quote and reopening routes", "why": "no verified payment authority bound"}
+ ],
+ "changes_to_existing_assertions": [
+  "signup-pre-school.spec.ts: the module now binds publishedSignupTrialOffers instead of null (the brief's answer 1); practice env gains SIGNUP_SAFEGUARD_POLICY_VERSION",
+  "signup-school-handoff.spec.ts: the handoff now inserts the profile before consuming custody (query index moved), takes revoke and offerAvailable",
+  "journey.test.mjs: the handoff double gains revoke and offerAvailable"
+ ],
+ "follow_ups": [
+  "The served path allows one school per person (a bound tenant refuses SIGNUP_PRINCIPAL_CHANGED), so the operator override is reachable only at service level",
+  "Two second-trial records exist: school_signup_operator_decisions (governs opening) and signup_safeguards.trial_decisions (refusing); unify or retire one",
+  "A second sign-up for a mailbox with a pending record claims against the existing record; a reaped record claims nothing (the one-per-owner constraint still holds)",
+  "The device budget uses the pre-school session id, which a new bootstrap resets; address, mailbox and global limits still apply",
+  "SMS allowance has two sources (trial terms and safeguard policy); no sender exists",
+  "Grace 14 days and reminder points 7,3,1 are constants citing the owner direction; no renewal reminder points are set",
+  "GET /practice/school-standing needs a BFF or Bearer principal; no portal caller yet",
+  "Continuation request and consume are mounted services with no HTTP route",
+  "deploy/selfhost/practice sets none of the SELF_SIGNUP variables"
+ ],
+ "LESSONS": [
+  "the served path never created a profile and the earlier journey inserted one by hand | handoff inserts a tenantless profile for the confirmed subject | journey.test.mjs seeds rows the served path should create | served-journey.test.mjs drives the served path with no hand-made rows | 409 SCHOOL_SIGNUP_PROFILE_REQUIRED before, 200 after",
+  "an operator-allowed second school failed on the unique trial owner digest | decision id is part of the digest | the override was only tested with a fake trial | served-journey AC2 runs the override through real trial opening | duplicate key error with the suffix removed, passes with it",
+  "new Prisma.Sql typechecked but is not a constructor at run time | used Prisma.sql | ts-jest transpiles only and the type allows it | unit test of the adapter in signup-port-bindings.spec.ts | TypeError before, passes after",
+  "a test controller in a *.spec-helper.ts was counted as an application controller | moved it into the spec file | scripts/generate-operation-catalogue.mjs:77-80 excludes .spec.ts but not .spec-helper.ts (not my lane) | check-release-catalogue already refuses it | refused before the move, failures=0 after",
+  "code covered only by the node journey would lower backend coverage | added jest specs for the offer source and safeguards | the brief's journey is outside jest | run the touched-module coverage before reporting | 35.71 and 46.96 percent before, 100 after"
+ ]
+}

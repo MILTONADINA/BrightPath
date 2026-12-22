@@ -8,6 +8,7 @@
  * version, the GPA rule version and GPA projections.
  */
 import { useState } from "react";
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Button from "@mui/material/Button";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
@@ -40,10 +41,11 @@ type ManagerTab = "assessments" | "scale" | "gpa";
 
 export default function GradesManager() {
   const [tab, setTab] = useState<ManagerTab>("assessments");
+  const leave = useGuardedLeave();
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grades Manager" description="View and manage student grades" />
-      <Tabs value={tab} onChange={(_, value: ManagerTab) => setTab(value)} aria-label="Grades manager sections">
+      <Tabs value={tab} onChange={(_, value: ManagerTab) => { void leave(() => setTab(value)); }} aria-label="Grades manager sections">
         <Tab value="assessments" label="Assessments" id="grades-tab-assessments" aria-controls="grades-panel-assessments" />
         <Tab value="scale" label="Grading scale" id="grades-tab-scale" aria-controls="grades-panel-scale" />
         <Tab value="gpa" label="GPA rule and projections" id="grades-tab-gpa" aria-controls="grades-panel-gpa" />
@@ -66,6 +68,7 @@ export default function GradesManager() {
 function AssessmentsOverview() {
   const { data: grades, isLoading, error: gradesError } = useGrades();
   const [lifecycleAssessmentId, setLifecycleAssessmentId] = useState<string | null>(null);
+  const leave = useGuardedLeave();
   // Deny by default: the Appeals tab exists only on an explicit server signal.
   const appealStageEnabled = isAppealStageEnabled(CURRENT_APPEAL_STAGE_SIGNAL);
 
@@ -143,7 +146,7 @@ function AssessmentsOverview() {
                     <TableCell sx={{ textAlign: 'center' }}>{a.weight}%</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[a.status] || "outline"}>{a.status}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Button size="small" variant={lifecycleAssessmentId === a.id ? "contained" : "outlined"} onClick={() => setLifecycleAssessmentId(a.id)} aria-label={`Manage publication for ${a.name}`}>
+                      <Button size="small" variant={lifecycleAssessmentId === a.id ? "contained" : "outlined"} onClick={() => { void leave(() => setLifecycleAssessmentId(a.id)); }} aria-label={`Manage publication for ${a.name}`}>
                         Manage
                       </Button>
                     </TableCell>

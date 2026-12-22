@@ -7,6 +7,8 @@
  * GPA.RULE.INCOMPLETE / INVALID_VALUE) stays authoritative.
  */
 import { useMemo, useRef, useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
@@ -44,6 +46,8 @@ export function GpaRuleEditor() {
   const activate = useActivateGpaRule();
   const [treatments, setTreatments] = useState<GpaTreatments>({});
   const intentRef = useRef<string>(newIntentId());
+  const markSaved = useUnsavedDraft(treatments, activate.isPending);
+  const leave = useGuardedLeave();
 
   const missing = useMemo(() => missingElements(treatments), [treatments]);
   // A changed rule is a different intent; an unchanged one keeps its intent so a
@@ -72,7 +76,7 @@ export function GpaRuleEditor() {
     if (!canActivate || !complete) return;
     activate.mutate(
       { intent_id: intentRef.current, treatments: complete },
-      { onSuccess: () => { intentRef.current = newIntentId(); } },
+      { onSuccess: () => { markSaved(treatments); intentRef.current = newIntentId(); } },
     );
   };
 
@@ -80,7 +84,7 @@ export function GpaRuleEditor() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {!online && <OnlineOnlyNotice />}
       {inForce && (
-        <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => replaceTreatments(() => ({ ...inForce.treatments }))}>Start from this version</Button>}>
+        <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => { void leave(() => replaceTreatments(() => ({ ...inForce.treatments }))); }}>Start from this version</Button>}>
           GPA rule version {inForce.version_no} is in force. Versions are append-only; saving creates the next version.
         </Alert>
       )}

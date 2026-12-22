@@ -7,21 +7,22 @@
     "backend/src/communication/communication.service.spec.ts",
     "backend/src/users/users.service.spec.ts",
     "backend/src/academic/grade-levels.service.spec.ts",
-    "backend/src/academic/courses.service.spec.ts"
+    "backend/src/academic/courses.service.spec.ts",
+    "backend/src/activities/activities-sports-facade.spec.ts"
   ],
   "files_left": [
-    "backend/src/activities/activities-sports-facade.spec.ts",
     "backend/src/assignments/assignments.service.spec.ts"
   ],
   "folded": 0,
   "renamed": 3,
-  "deleted_with_reason": 9,
-  "deleted_without_reason": 5,
+  "deleted_with_reason": 10,
+  "deleted_without_reason": 6,
   "restored": {
-    "count": 5,
+    "count": 6,
     "files": [
       "backend/src/academic/courses.service.spec.ts",
       "backend/src/academic/grade-levels.service.spec.ts",
+      "backend/src/activities/activities-sports-facade.spec.ts",
       "backend/src/communication/communication.service.spec.ts"
     ],
     "tests": [
@@ -49,12 +50,18 @@
         "file": "backend/src/academic/courses.service.spec.ts",
         "title": "findAll — branch edge cases",
         "line": 119
+      },
+      {
+        "file": "backend/src/activities/activities-sports-facade.spec.ts",
+        "title": "getHousePointsLeaderboard — branch edge cases",
+        "line": 981
       }
     ]
   },
   "detector_count_after": null,
   "folded_sample": null,
   "commits": [
+    "ea35271970 test(gate11): omitted-actor course probe was deleted; 23 cases prove typed refusal before catalogue reads",
     "92f770ea51 test(gate11): grade-level no-argument probes were lost; 22 cases prove typed refusals without downstream effects",
     "76ddecf7e9 test(gate11): stale profile aliases hid intent; 41 cases prove surviving fallback and field-write assertions",
     "530e32a05e test(gate11): communication edge probes disappeared; 29 assertions-backed cases and lint prove restoration"
@@ -620,6 +627,183 @@
         "CoursesService remove should BLOCK the delete on a child no delegate count could ever see",
         "CoursesService remove should throw NotFoundException if course does not exist"
       ]
+    },
+    {
+      "file": "backend/src/activities/activities-sports-facade.spec.ts",
+      "side": "base",
+      "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/base/backend\" && nice -n 10 node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/activities/activities-sports-facade.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/4-base.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/4-base-cov\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=activities/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Test results written to: ../../4-base.json",
+      "tests_line": "Tests:       46 passed, 46 total",
+      "coverage": {
+        "lines": {
+          "total": 1833,
+          "covered": 467,
+          "skipped": 0,
+          "pct": 25.47
+        },
+        "statements": {
+          "total": 2003,
+          "covered": 508,
+          "skipped": 0,
+          "pct": 25.36
+        },
+        "functions": {
+          "total": 351,
+          "covered": 104,
+          "skipped": 0,
+          "pct": 29.62
+        },
+        "branches": {
+          "total": 1159,
+          "covered": 194,
+          "skipped": 0,
+          "pct": 16.73
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "executed": [
+        "ActivitiesSportsFacadeService getHousePointsLeaderboard should return houses sorted by total points descending",
+        "ActivitiesSportsFacadeService getHousePointsLeaderboard should default to 0 points for houses with no points",
+        "ActivitiesSportsFacadeService getHousePointsLeaderboard INV-TRUTH-004 ranks houses from every candidate page",
+        "ActivitiesSportsFacadeService findHouses should return houses for tenant",
+        "ActivitiesSportsFacadeService findHouses refuses to merge houses when a tenant has multiple schools",
+        "ActivitiesSportsFacadeService createHouse derives organization_id from the tenant and writes an allowlisted map",
+        "ActivitiesSportsFacadeService createHouse 404s (and never writes) when the tenant has no organization",
+        "ActivitiesSportsFacadeService createHouse validates an in-tenant house_master before writing",
+        "ActivitiesSportsFacadeService createHouse 404s (and never writes) when house_master_id is in another tenant",
+        "ActivitiesSportsFacadeService createHouse does not let an unrelated role row donate another school",
+        "ActivitiesSportsFacadeService updateHouse should update house",
+        "ActivitiesSportsFacadeService updateHouse should throw NotFoundException for missing house",
+        "ActivitiesSportsFacadeService updateHouse validates a reassigned house_master in-tenant before updating",
+        "ActivitiesSportsFacadeService updateHouse 404s (and never writes) when house_master_id is in another tenant",
+        "ActivitiesSportsFacadeService assignStudentToHouse should upsert student house assignment",
+        "ActivitiesSportsFacadeService assignStudentToHouse 404s and never upserts when the student is in another tenant",
+        "ActivitiesSportsFacadeService assignStudentToHouse 404s when the house is in another tenant",
+        "ActivitiesSportsFacadeService assignStudentToHouse 404s when the academic year is in another tenant",
+        "ActivitiesSportsFacadeService awardHousePoints should create positive points after validating the house belongs to the tenant",
+        "ActivitiesSportsFacadeService awardHousePoints should validate a supplied student_id belongs to the tenant",
+        "ActivitiesSportsFacadeService awardHousePoints should 404 (and not write) when the house belongs to another tenant",
+        "ActivitiesSportsFacadeService awardHousePoints should 404 (and not write) when student_id belongs to another tenant",
+        "ActivitiesSportsFacadeService deductHousePoints should create negative points after validating the house belongs to the tenant",
+        "ActivitiesSportsFacadeService deductHousePoints should 404 (and not write) when the house belongs to another tenant",
+        "ActivitiesSportsFacadeService getHousePointsHistory should return points history for a house",
+        "ActivitiesSportsFacadeService getHousePointsHistory clamps the history students to identity fields (no PII include)",
+        "ActivitiesSportsFacadeService getSportsStats should return sports statistics",
+        "ActivitiesSportsFacadeService getSportsTeams should return teams with members",
+        "ActivitiesSportsFacadeService createSportsTeam should create a sports team with no coach (FK guard skipped)",
+        "ActivitiesSportsFacadeService createSportsTeam should create a sports team after validating an in-tenant coach",
+        "ActivitiesSportsFacadeService createSportsTeam should 404 (and not write) when coach_id belongs to another tenant",
+        "ActivitiesSportsFacadeService getSportsEvents should return events without filters",
+        "ActivitiesSportsFacadeService getSportsEvents should filter upcoming events",
+        "ActivitiesSportsFacadeService getSportsEvents should clamp an oversized limit down to 100",
+        "ActivitiesSportsFacadeService getSportsEvents should fall back to the default for a non-positive limit",
+        "ActivitiesSportsFacadeService createSportsEvent should create a sports event",
+        "ActivitiesSportsFacadeService createSportsEvent REGRESSION: an offset-less kickoff is resolved in the TENANT zone, not the server zone",
+        "ActivitiesSportsFacadeService createSportsEvent REGRESSION: a late kickoff stays on the SAME tenant-local calendar day",
+        "ActivitiesSportsFacadeService createSportsEvent resolves against the tenant zone that is actually configured (Lagos, UTC+1)",
+        "ActivitiesSportsFacadeService createSportsEvent honours a string that already carries an explicit offset",
+        "ActivitiesSportsFacadeService createSportsEvent falls back to UTC when the tenant row carries no usable zone",
+        "ActivitiesSportsFacadeService updateSportsEvent should update event result and score",
+        "ActivitiesSportsFacadeService updateSportsEvent should throw NotFoundException for missing event",
+        "ActivitiesSportsFacadeService getLeaderboard — null totalPoints in sort should handle houses with null totalPoints via ?? 0 fallback",
+        "ActivitiesSportsFacadeService getHousePointsLeaderboard — undefined totalPoints sort should sort houses correctly when totalPoints is undefined",
+        "BPA-ACTIVITIES D3 BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label"
+      ]
+    },
+    {
+      "file": "backend/src/activities/activities-sports-facade.spec.ts",
+      "side": "head",
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/backend\" && nice -n 10 node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/activities/activities-sports-facade.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/4-head.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/4-head-cov\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=activities/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Test results written to: ../../../../../.hermes/cache/scratch/g11-c04-NJUEUp/4-head.json",
+      "tests_line": "Tests:       47 passed, 47 total",
+      "coverage": {
+        "lines": {
+          "total": 1833,
+          "covered": 467,
+          "skipped": 0,
+          "pct": 25.47
+        },
+        "statements": {
+          "total": 2003,
+          "covered": 508,
+          "skipped": 0,
+          "pct": 25.36
+        },
+        "functions": {
+          "total": 351,
+          "covered": 104,
+          "skipped": 0,
+          "pct": 29.62
+        },
+        "branches": {
+          "total": 1159,
+          "covered": 194,
+          "skipped": 0,
+          "pct": 16.73
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "executed": [
+        "ActivitiesSportsFacadeService getHousePointsLeaderboard should return houses sorted by total points descending",
+        "ActivitiesSportsFacadeService getHousePointsLeaderboard should default to 0 points for houses with no points",
+        "ActivitiesSportsFacadeService getHousePointsLeaderboard INV-TRUTH-004 ranks houses from every candidate page",
+        "ActivitiesSportsFacadeService findHouses should return houses for tenant",
+        "ActivitiesSportsFacadeService findHouses refuses to merge houses when a tenant has multiple schools",
+        "ActivitiesSportsFacadeService createHouse derives organization_id from the tenant and writes an allowlisted map",
+        "ActivitiesSportsFacadeService createHouse 404s (and never writes) when the tenant has no organization",
+        "ActivitiesSportsFacadeService createHouse validates an in-tenant house_master before writing",
+        "ActivitiesSportsFacadeService createHouse 404s (and never writes) when house_master_id is in another tenant",
+        "ActivitiesSportsFacadeService createHouse does not let an unrelated role row donate another school",
+        "ActivitiesSportsFacadeService updateHouse should update house",
+        "ActivitiesSportsFacadeService updateHouse should throw NotFoundException for missing house",
+        "ActivitiesSportsFacadeService updateHouse validates a reassigned house_master in-tenant before updating",
+        "ActivitiesSportsFacadeService updateHouse 404s (and never writes) when house_master_id is in another tenant",
+        "ActivitiesSportsFacadeService assignStudentToHouse should upsert student house assignment",
+        "ActivitiesSportsFacadeService assignStudentToHouse 404s and never upserts when the student is in another tenant",
+        "ActivitiesSportsFacadeService assignStudentToHouse 404s when the house is in another tenant",
+        "ActivitiesSportsFacadeService assignStudentToHouse 404s when the academic year is in another tenant",
+        "ActivitiesSportsFacadeService awardHousePoints should create positive points after validating the house belongs to the tenant",
+        "ActivitiesSportsFacadeService awardHousePoints should validate a supplied student_id belongs to the tenant",
+        "ActivitiesSportsFacadeService awardHousePoints should 404 (and not write) when the house belongs to another tenant",
+        "ActivitiesSportsFacadeService awardHousePoints should 404 (and not write) when student_id belongs to another tenant",
+        "ActivitiesSportsFacadeService deductHousePoints should create negative points after validating the house belongs to the tenant",
+        "ActivitiesSportsFacadeService deductHousePoints should 404 (and not write) when the house belongs to another tenant",
+        "ActivitiesSportsFacadeService getHousePointsHistory should return points history for a house",
+        "ActivitiesSportsFacadeService getHousePointsHistory clamps the history students to identity fields (no PII include)",
+        "ActivitiesSportsFacadeService getSportsStats should return sports statistics",
+        "ActivitiesSportsFacadeService getSportsTeams should return teams with members",
+        "ActivitiesSportsFacadeService createSportsTeam should create a sports team with no coach (FK guard skipped)",
+        "ActivitiesSportsFacadeService createSportsTeam should create a sports team after validating an in-tenant coach",
+        "ActivitiesSportsFacadeService createSportsTeam should 404 (and not write) when coach_id belongs to another tenant",
+        "ActivitiesSportsFacadeService getSportsEvents should return events without filters",
+        "ActivitiesSportsFacadeService getSportsEvents should filter upcoming events",
+        "ActivitiesSportsFacadeService getSportsEvents should clamp an oversized limit down to 100",
+        "ActivitiesSportsFacadeService getSportsEvents should fall back to the default for a non-positive limit",
+        "ActivitiesSportsFacadeService createSportsEvent should create a sports event",
+        "ActivitiesSportsFacadeService createSportsEvent REGRESSION: an offset-less kickoff is resolved in the TENANT zone, not the server zone",
+        "ActivitiesSportsFacadeService createSportsEvent REGRESSION: a late kickoff stays on the SAME tenant-local calendar day",
+        "ActivitiesSportsFacadeService createSportsEvent resolves against the tenant zone that is actually configured (Lagos, UTC+1)",
+        "ActivitiesSportsFacadeService createSportsEvent honours a string that already carries an explicit offset",
+        "ActivitiesSportsFacadeService createSportsEvent falls back to UTC when the tenant row carries no usable zone",
+        "ActivitiesSportsFacadeService updateSportsEvent should update event result and score",
+        "ActivitiesSportsFacadeService updateSportsEvent should throw NotFoundException for missing event",
+        "ActivitiesSportsFacadeService getHousePointsLeaderboard — branch edge cases",
+        "ActivitiesSportsFacadeService getLeaderboard — null totalPoints in sort should handle houses with null totalPoints via ?? 0 fallback",
+        "ActivitiesSportsFacadeService getHousePointsLeaderboard — undefined totalPoints sort should sort houses correctly when totalPoints is undefined",
+        "BPA-ACTIVITIES D3 BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label"
+      ]
     }
   ],
   "checks": [
@@ -651,6 +835,11 @@
     {
       "command": "pnpm --filter backend exec eslint src/academic/courses.service.spec.ts --max-warnings=0",
       "line": "G11 ESLINT courses PASS",
+      "exit": 0
+    },
+    {
+      "command": "pnpm --filter backend exec eslint src/activities/activities-sports-facade.spec.ts --max-warnings=0",
+      "line": "G11 ESLINT sports-facade PASS",
       "exit": 0
     }
   ],
@@ -3311,6 +3500,1033 @@
         "base": 24,
         "launch": 22,
         "after": 23,
+        "gone": 2
+      }
+    },
+    {
+      "file": "backend/src/activities/activities-sports-facade.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "ActivitiesSportsFacadeService > should be defined",
+          "line": 136,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return houses sorted by total points descending",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard > should return houses sorted by total points descending",
+          "line": 144,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should default to 0 points for houses with no points",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard > should default to 0 points for houses with no points",
+          "line": 168,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 ranks houses from every candidate page",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard > INV-TRUTH-004 ranks houses from every candidate page",
+          "line": 181,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return houses for tenant",
+          "path": "ActivitiesSportsFacadeService > findHouses > should return houses for tenant",
+          "line": 217,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "refuses to merge houses when a tenant has multiple schools",
+          "path": "ActivitiesSportsFacadeService > findHouses > refuses to merge houses when a tenant has multiple schools",
+          "line": 232,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "derives organization_id from the tenant and writes an allowlisted map",
+          "path": "ActivitiesSportsFacadeService > createHouse > derives organization_id from the tenant and writes an allowlisted map",
+          "line": 250,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s (and never writes) when the tenant has no organization",
+          "path": "ActivitiesSportsFacadeService > createHouse > 404s (and never writes) when the tenant has no organization",
+          "line": 285,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "validates an in-tenant house_master before writing",
+          "path": "ActivitiesSportsFacadeService > createHouse > validates an in-tenant house_master before writing",
+          "line": 298,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s (and never writes) when house_master_id is in another tenant",
+          "path": "ActivitiesSportsFacadeService > createHouse > 404s (and never writes) when house_master_id is in another tenant",
+          "line": 326,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "does not let an unrelated role row donate another school",
+          "path": "ActivitiesSportsFacadeService > createHouse > does not let an unrelated role row donate another school",
+          "line": 343,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update house",
+          "path": "ActivitiesSportsFacadeService > updateHouse > should update house",
+          "line": 366,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for missing house",
+          "path": "ActivitiesSportsFacadeService > updateHouse > should throw NotFoundException for missing house",
+          "line": 385,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "validates a reassigned house_master in-tenant before updating",
+          "path": "ActivitiesSportsFacadeService > updateHouse > validates a reassigned house_master in-tenant before updating",
+          "line": 395,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s (and never writes) when house_master_id is in another tenant",
+          "path": "ActivitiesSportsFacadeService > updateHouse > 404s (and never writes) when house_master_id is in another tenant",
+          "line": 425,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should upsert student house assignment",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > should upsert student house assignment",
+          "line": 447,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s and never upserts when the student is in another tenant",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > 404s and never upserts when the student is in another tenant",
+          "line": 498,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s when the house is in another tenant",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > 404s when the house is in another tenant",
+          "line": 520,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s when the academic year is in another tenant",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > 404s when the academic year is in another tenant",
+          "line": 542,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create positive points after validating the house belongs to the tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should create positive points after validating the house belongs to the tenant",
+          "line": 567,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should validate a supplied student_id belongs to the tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should validate a supplied student_id belongs to the tenant",
+          "line": 589,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when the house belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should 404 (and not write) when the house belongs to another tenant",
+          "line": 608,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when student_id belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should 404 (and not write) when student_id belongs to another tenant",
+          "line": 623,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create negative points after validating the house belongs to the tenant",
+          "path": "ActivitiesSportsFacadeService > deductHousePoints > should create negative points after validating the house belongs to the tenant",
+          "line": 641,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when the house belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > deductHousePoints > should 404 (and not write) when the house belongs to another tenant",
+          "line": 660,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return points history for a house",
+          "path": "ActivitiesSportsFacadeService > getHousePointsHistory > should return points history for a house",
+          "line": 676,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "clamps the history students to identity fields (no PII include)",
+          "path": "ActivitiesSportsFacadeService > getHousePointsHistory > clamps the history students to identity fields (no PII include)",
+          "line": 690,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return sports statistics",
+          "path": "ActivitiesSportsFacadeService > getSportsStats > should return sports statistics",
+          "line": 713,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return teams with members",
+          "path": "ActivitiesSportsFacadeService > getSportsTeams > should return teams with members",
+          "line": 728,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a sports team with no coach (FK guard skipped)",
+          "path": "ActivitiesSportsFacadeService > createSportsTeam > should create a sports team with no coach (FK guard skipped)",
+          "line": 740,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a sports team after validating an in-tenant coach",
+          "path": "ActivitiesSportsFacadeService > createSportsTeam > should create a sports team after validating an in-tenant coach",
+          "line": 763,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when coach_id belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > createSportsTeam > should 404 (and not write) when coach_id belongs to another tenant",
+          "line": 792,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return events without filters",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should return events without filters",
+          "line": 816,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should filter upcoming events",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should filter upcoming events",
+          "line": 832,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should clamp an oversized limit down to 100",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should clamp an oversized limit down to 100",
+          "line": 849,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should fall back to the default for a non-positive limit",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should fall back to the default for a non-positive limit",
+          "line": 859,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a sports event",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > should create a sports event",
+          "line": 871,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "REGRESSION: an offset-less kickoff is resolved in the TENANT zone, not the server zone",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > REGRESSION: an offset-less kickoff is resolved in the TENANT zone, not the server zone",
+          "line": 909,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "REGRESSION: a late kickoff stays on the SAME tenant-local calendar day",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > REGRESSION: a late kickoff stays on the SAME tenant-local calendar day",
+          "line": 918,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "resolves against the tenant zone that is actually configured (Lagos, UTC+1)",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > resolves against the tenant zone that is actually configured (Lagos, UTC+1)",
+          "line": 926,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "honours a string that already carries an explicit offset",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > honours a string that already carries an explicit offset",
+          "line": 935,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "falls back to UTC when the tenant row carries no usable zone",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > falls back to UTC when the tenant row carries no usable zone",
+          "line": 945,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update event result and score",
+          "path": "ActivitiesSportsFacadeService > updateSportsEvent > should update event result and score",
+          "line": 954,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for missing event",
+          "path": "ActivitiesSportsFacadeService > updateSportsEvent > should throw NotFoundException for missing event",
+          "line": 972,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "getHousePointsLeaderboard — branch edge cases",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard — branch edge cases",
+          "line": 985,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should handle houses with null totalPoints via ?? 0 fallback",
+          "path": "ActivitiesSportsFacadeService > getLeaderboard — null totalPoints in sort > should handle houses with null totalPoints via ?? 0 fallback",
+          "line": 993,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should sort houses correctly when totalPoints is undefined",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard — undefined totalPoints sort > should sort houses correctly when totalPoints is undefined",
+          "line": 1016,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label",
+          "path": "BPA-ACTIVITIES D3 > BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label",
+          "line": 1061,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "initial": [
+        {
+          "title": "should return houses sorted by total points descending",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard > should return houses sorted by total points descending",
+          "line": 140,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should default to 0 points for houses with no points",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard > should default to 0 points for houses with no points",
+          "line": 164,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 ranks houses from every candidate page",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard > INV-TRUTH-004 ranks houses from every candidate page",
+          "line": 177,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return houses for tenant",
+          "path": "ActivitiesSportsFacadeService > findHouses > should return houses for tenant",
+          "line": 213,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "refuses to merge houses when a tenant has multiple schools",
+          "path": "ActivitiesSportsFacadeService > findHouses > refuses to merge houses when a tenant has multiple schools",
+          "line": 228,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "derives organization_id from the tenant and writes an allowlisted map",
+          "path": "ActivitiesSportsFacadeService > createHouse > derives organization_id from the tenant and writes an allowlisted map",
+          "line": 246,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s (and never writes) when the tenant has no organization",
+          "path": "ActivitiesSportsFacadeService > createHouse > 404s (and never writes) when the tenant has no organization",
+          "line": 281,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "validates an in-tenant house_master before writing",
+          "path": "ActivitiesSportsFacadeService > createHouse > validates an in-tenant house_master before writing",
+          "line": 294,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s (and never writes) when house_master_id is in another tenant",
+          "path": "ActivitiesSportsFacadeService > createHouse > 404s (and never writes) when house_master_id is in another tenant",
+          "line": 322,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "does not let an unrelated role row donate another school",
+          "path": "ActivitiesSportsFacadeService > createHouse > does not let an unrelated role row donate another school",
+          "line": 339,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update house",
+          "path": "ActivitiesSportsFacadeService > updateHouse > should update house",
+          "line": 362,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for missing house",
+          "path": "ActivitiesSportsFacadeService > updateHouse > should throw NotFoundException for missing house",
+          "line": 381,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "validates a reassigned house_master in-tenant before updating",
+          "path": "ActivitiesSportsFacadeService > updateHouse > validates a reassigned house_master in-tenant before updating",
+          "line": 391,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s (and never writes) when house_master_id is in another tenant",
+          "path": "ActivitiesSportsFacadeService > updateHouse > 404s (and never writes) when house_master_id is in another tenant",
+          "line": 421,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should upsert student house assignment",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > should upsert student house assignment",
+          "line": 443,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s and never upserts when the student is in another tenant",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > 404s and never upserts when the student is in another tenant",
+          "line": 494,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s when the house is in another tenant",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > 404s when the house is in another tenant",
+          "line": 516,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s when the academic year is in another tenant",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > 404s when the academic year is in another tenant",
+          "line": 538,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create positive points after validating the house belongs to the tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should create positive points after validating the house belongs to the tenant",
+          "line": 563,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should validate a supplied student_id belongs to the tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should validate a supplied student_id belongs to the tenant",
+          "line": 585,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when the house belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should 404 (and not write) when the house belongs to another tenant",
+          "line": 604,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when student_id belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should 404 (and not write) when student_id belongs to another tenant",
+          "line": 619,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create negative points after validating the house belongs to the tenant",
+          "path": "ActivitiesSportsFacadeService > deductHousePoints > should create negative points after validating the house belongs to the tenant",
+          "line": 637,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when the house belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > deductHousePoints > should 404 (and not write) when the house belongs to another tenant",
+          "line": 656,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return points history for a house",
+          "path": "ActivitiesSportsFacadeService > getHousePointsHistory > should return points history for a house",
+          "line": 672,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "clamps the history students to identity fields (no PII include)",
+          "path": "ActivitiesSportsFacadeService > getHousePointsHistory > clamps the history students to identity fields (no PII include)",
+          "line": 686,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return sports statistics",
+          "path": "ActivitiesSportsFacadeService > getSportsStats > should return sports statistics",
+          "line": 709,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return teams with members",
+          "path": "ActivitiesSportsFacadeService > getSportsTeams > should return teams with members",
+          "line": 724,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a sports team with no coach (FK guard skipped)",
+          "path": "ActivitiesSportsFacadeService > createSportsTeam > should create a sports team with no coach (FK guard skipped)",
+          "line": 736,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a sports team after validating an in-tenant coach",
+          "path": "ActivitiesSportsFacadeService > createSportsTeam > should create a sports team after validating an in-tenant coach",
+          "line": 759,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when coach_id belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > createSportsTeam > should 404 (and not write) when coach_id belongs to another tenant",
+          "line": 788,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return events without filters",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should return events without filters",
+          "line": 812,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should filter upcoming events",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should filter upcoming events",
+          "line": 828,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should clamp an oversized limit down to 100",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should clamp an oversized limit down to 100",
+          "line": 845,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should fall back to the default for a non-positive limit",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should fall back to the default for a non-positive limit",
+          "line": 855,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a sports event",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > should create a sports event",
+          "line": 867,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "REGRESSION: an offset-less kickoff is resolved in the TENANT zone, not the server zone",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > REGRESSION: an offset-less kickoff is resolved in the TENANT zone, not the server zone",
+          "line": 905,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "REGRESSION: a late kickoff stays on the SAME tenant-local calendar day",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > REGRESSION: a late kickoff stays on the SAME tenant-local calendar day",
+          "line": 914,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "resolves against the tenant zone that is actually configured (Lagos, UTC+1)",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > resolves against the tenant zone that is actually configured (Lagos, UTC+1)",
+          "line": 922,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "honours a string that already carries an explicit offset",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > honours a string that already carries an explicit offset",
+          "line": 931,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "falls back to UTC when the tenant row carries no usable zone",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > falls back to UTC when the tenant row carries no usable zone",
+          "line": 941,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update event result and score",
+          "path": "ActivitiesSportsFacadeService > updateSportsEvent > should update event result and score",
+          "line": 950,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for missing event",
+          "path": "ActivitiesSportsFacadeService > updateSportsEvent > should throw NotFoundException for missing event",
+          "line": 968,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should handle houses with null totalPoints via ?? 0 fallback",
+          "path": "ActivitiesSportsFacadeService > getLeaderboard — null totalPoints in sort > should handle houses with null totalPoints via ?? 0 fallback",
+          "line": 983,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should sort houses correctly when totalPoints is undefined",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard — undefined totalPoints sort > should sort houses correctly when totalPoints is undefined",
+          "line": 1004,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label",
+          "path": "BPA-ACTIVITIES D3 > BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label",
+          "line": 1045,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should return houses sorted by total points descending",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard > should return houses sorted by total points descending",
+          "line": 140,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should default to 0 points for houses with no points",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard > should default to 0 points for houses with no points",
+          "line": 164,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 ranks houses from every candidate page",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard > INV-TRUTH-004 ranks houses from every candidate page",
+          "line": 177,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return houses for tenant",
+          "path": "ActivitiesSportsFacadeService > findHouses > should return houses for tenant",
+          "line": 213,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "refuses to merge houses when a tenant has multiple schools",
+          "path": "ActivitiesSportsFacadeService > findHouses > refuses to merge houses when a tenant has multiple schools",
+          "line": 228,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "derives organization_id from the tenant and writes an allowlisted map",
+          "path": "ActivitiesSportsFacadeService > createHouse > derives organization_id from the tenant and writes an allowlisted map",
+          "line": 246,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s (and never writes) when the tenant has no organization",
+          "path": "ActivitiesSportsFacadeService > createHouse > 404s (and never writes) when the tenant has no organization",
+          "line": 281,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "validates an in-tenant house_master before writing",
+          "path": "ActivitiesSportsFacadeService > createHouse > validates an in-tenant house_master before writing",
+          "line": 294,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s (and never writes) when house_master_id is in another tenant",
+          "path": "ActivitiesSportsFacadeService > createHouse > 404s (and never writes) when house_master_id is in another tenant",
+          "line": 322,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "does not let an unrelated role row donate another school",
+          "path": "ActivitiesSportsFacadeService > createHouse > does not let an unrelated role row donate another school",
+          "line": 339,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update house",
+          "path": "ActivitiesSportsFacadeService > updateHouse > should update house",
+          "line": 362,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for missing house",
+          "path": "ActivitiesSportsFacadeService > updateHouse > should throw NotFoundException for missing house",
+          "line": 381,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "validates a reassigned house_master in-tenant before updating",
+          "path": "ActivitiesSportsFacadeService > updateHouse > validates a reassigned house_master in-tenant before updating",
+          "line": 391,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s (and never writes) when house_master_id is in another tenant",
+          "path": "ActivitiesSportsFacadeService > updateHouse > 404s (and never writes) when house_master_id is in another tenant",
+          "line": 421,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should upsert student house assignment",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > should upsert student house assignment",
+          "line": 443,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s and never upserts when the student is in another tenant",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > 404s and never upserts when the student is in another tenant",
+          "line": 494,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s when the house is in another tenant",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > 404s when the house is in another tenant",
+          "line": 516,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "404s when the academic year is in another tenant",
+          "path": "ActivitiesSportsFacadeService > assignStudentToHouse > 404s when the academic year is in another tenant",
+          "line": 538,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create positive points after validating the house belongs to the tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should create positive points after validating the house belongs to the tenant",
+          "line": 563,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should validate a supplied student_id belongs to the tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should validate a supplied student_id belongs to the tenant",
+          "line": 585,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when the house belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should 404 (and not write) when the house belongs to another tenant",
+          "line": 604,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when student_id belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > awardHousePoints > should 404 (and not write) when student_id belongs to another tenant",
+          "line": 619,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create negative points after validating the house belongs to the tenant",
+          "path": "ActivitiesSportsFacadeService > deductHousePoints > should create negative points after validating the house belongs to the tenant",
+          "line": 637,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when the house belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > deductHousePoints > should 404 (and not write) when the house belongs to another tenant",
+          "line": 656,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return points history for a house",
+          "path": "ActivitiesSportsFacadeService > getHousePointsHistory > should return points history for a house",
+          "line": 672,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "clamps the history students to identity fields (no PII include)",
+          "path": "ActivitiesSportsFacadeService > getHousePointsHistory > clamps the history students to identity fields (no PII include)",
+          "line": 686,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return sports statistics",
+          "path": "ActivitiesSportsFacadeService > getSportsStats > should return sports statistics",
+          "line": 709,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return teams with members",
+          "path": "ActivitiesSportsFacadeService > getSportsTeams > should return teams with members",
+          "line": 724,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a sports team with no coach (FK guard skipped)",
+          "path": "ActivitiesSportsFacadeService > createSportsTeam > should create a sports team with no coach (FK guard skipped)",
+          "line": 736,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a sports team after validating an in-tenant coach",
+          "path": "ActivitiesSportsFacadeService > createSportsTeam > should create a sports team after validating an in-tenant coach",
+          "line": 759,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should 404 (and not write) when coach_id belongs to another tenant",
+          "path": "ActivitiesSportsFacadeService > createSportsTeam > should 404 (and not write) when coach_id belongs to another tenant",
+          "line": 788,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return events without filters",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should return events without filters",
+          "line": 812,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should filter upcoming events",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should filter upcoming events",
+          "line": 828,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should clamp an oversized limit down to 100",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should clamp an oversized limit down to 100",
+          "line": 845,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should fall back to the default for a non-positive limit",
+          "path": "ActivitiesSportsFacadeService > getSportsEvents > should fall back to the default for a non-positive limit",
+          "line": 855,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create a sports event",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > should create a sports event",
+          "line": 867,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "REGRESSION: an offset-less kickoff is resolved in the TENANT zone, not the server zone",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > REGRESSION: an offset-less kickoff is resolved in the TENANT zone, not the server zone",
+          "line": 905,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "REGRESSION: a late kickoff stays on the SAME tenant-local calendar day",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > REGRESSION: a late kickoff stays on the SAME tenant-local calendar day",
+          "line": 914,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "resolves against the tenant zone that is actually configured (Lagos, UTC+1)",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > resolves against the tenant zone that is actually configured (Lagos, UTC+1)",
+          "line": 922,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "honours a string that already carries an explicit offset",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > honours a string that already carries an explicit offset",
+          "line": 931,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "falls back to UTC when the tenant row carries no usable zone",
+          "path": "ActivitiesSportsFacadeService > createSportsEvent > falls back to UTC when the tenant row carries no usable zone",
+          "line": 941,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update event result and score",
+          "path": "ActivitiesSportsFacadeService > updateSportsEvent > should update event result and score",
+          "line": 950,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for missing event",
+          "path": "ActivitiesSportsFacadeService > updateSportsEvent > should throw NotFoundException for missing event",
+          "line": 968,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "getHousePointsLeaderboard — branch edge cases",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard — branch edge cases",
+          "line": 981,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should handle houses with null totalPoints via ?? 0 fallback",
+          "path": "ActivitiesSportsFacadeService > getLeaderboard — null totalPoints in sort > should handle houses with null totalPoints via ?? 0 fallback",
+          "line": 1002,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should sort houses correctly when totalPoints is undefined",
+          "path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard — undefined totalPoints sort > should sort houses correctly when totalPoints is undefined",
+          "line": 1027,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label",
+          "path": "BPA-ACTIVITIES D3 > BP-ACTIVITY-ACHIEVEMENT-RECORD-AC-001: Achievement record: a recorded result creates no public recognition or inferred merit/conduct label",
+          "line": 1073,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "dispositions": [
+        {
+          "old_line": 136,
+          "status": "DELETED WITH REASON",
+          "target": "should return houses sorted by total points descending",
+          "reason": "The successful leaderboard call asserts both houses and their exact scores/order and therefore also proves facade construction.",
+          "old_title": "should be defined",
+          "old_path": "ActivitiesSportsFacadeService > should be defined",
+          "surviving_file": "backend/src/activities/activities-sports-facade.spec.ts",
+          "surviving_line": 140,
+          "surviving_path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard > should return houses sorted by total points descending"
+        },
+        {
+          "old_line": 985,
+          "status": "DELETED WITHOUT REASON",
+          "target": "getHousePointsLeaderboard — branch edge cases",
+          "restored": true,
+          "reason": "The removed same-argument call had no explicit empty-candidate assertion; restored with complete empty fixtures, an exact empty leaderboard, and tenant-scoped aggregation/candidate query assertions rather than swallowing incomplete-mock errors.",
+          "old_title": "getHousePointsLeaderboard — branch edge cases",
+          "old_path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard — branch edge cases",
+          "surviving_file": "backend/src/activities/activities-sports-facade.spec.ts",
+          "surviving_line": 981,
+          "surviving_path": "ActivitiesSportsFacadeService > getHousePointsLeaderboard — branch edge cases"
+        }
+      ],
+      "counts": {
+        "base": 48,
+        "launch": 46,
+        "after": 47,
         "gone": 2
       }
     }

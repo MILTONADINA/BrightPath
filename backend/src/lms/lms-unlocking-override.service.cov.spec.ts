@@ -1,6 +1,7 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
 import { lmsRequestDigest } from './lms-discussion-unlocking.helper';
+import { holdsCapability } from './lms-discussion.spec-helper';
 
 const actor = {
   tenantId: 't1',
@@ -18,15 +19,19 @@ const base = {
 
 function setup() {
   const tx = {
+    $executeRaw: jest.fn().mockResolvedValue(1),
     lms_unlock_overrides: { findFirst: jest.fn(), create: jest.fn() },
     lms_prerequisite_graph_versions: { findFirst: jest.fn() },
     lms_completion_evidence: { findFirst: jest.fn() },
     courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
     course_units: { count: jest.fn().mockResolvedValue(1) },
   };
-  const svc = new LmsUnlockingOverrideService({
-    $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
-  } as never);
+  const svc = new LmsUnlockingOverrideService(
+    {
+      $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+    } as never,
+    holdsCapability,
+  );
   return { svc, tx };
 }
 

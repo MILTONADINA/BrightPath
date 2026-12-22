@@ -17,6 +17,7 @@ import {
   SCHOOL as F67_SCHOOL,
   TENANT as F67_TENANT,
   codeOf as f67CodeOf,
+  holdsCapability,
   uuid as f67Uuid,
 } from './lms-discussion.spec-helper';
 import {
@@ -119,7 +120,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
     const writes = new LmsUnlockingController(
       new LmsUnlockingGraphService(db.prisma()),
       reads,
-      new LmsUnlockingOverrideService(db.prisma()),
+      new LmsUnlockingOverrideService(db.prisma(), holdsCapability),
     );
     const readRoutes = new LmsUnlockingReadController(reads);
     const req = (sub: string) =>

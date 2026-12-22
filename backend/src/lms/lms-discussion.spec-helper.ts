@@ -82,6 +82,12 @@ const UNIQUE: Record<string, (a: Row, b: Row) => boolean> = {
   lms_retention_outcomes: (a, b) => a.plan_item_id === b.plan_item_id,
 };
 
+/** A capability source that says the caller holds what is asked. */
+export const holdsCapability = {
+  has: () => Promise.resolve(true),
+  organizationsWith: () => Promise.resolve([SCHOOL]),
+};
+
 /** In-memory stand-in for the Prisma transaction client used by feature 67. */
 export class MemoryDb {
   tables: Record<string, Row[]> = {

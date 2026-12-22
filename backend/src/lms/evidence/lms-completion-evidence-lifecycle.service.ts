@@ -120,6 +120,8 @@ export class LmsCompletionEvidenceLifecycleService {
           evidence_version: receipt.version,
           source: source.source,
           revoked_at: source.state === 'revoked' ? source.evaluatedAt : null,
+          // Stamped under the school lock: orders this against overrides.
+          created_at: new Date(),
         },
       });
       return { ...receipt, id: row.id };

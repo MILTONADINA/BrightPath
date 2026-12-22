@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LmsUnlockingStateQueryDto } from './dto/lms-discussion-unlocking.dto';
+import { acceptedLmsCompletions } from './lms-completion-override.helper';
 import {
   type LmsDiscussionActor,
   assertLmsSchoolInScope,
@@ -14,40 +15,13 @@ import {
 const MAX_MODULES = 500;
 const MAX_FACTS = 5000;
 
-/**
- * The completion version each override selects. A correction recorded before a
- * revocation was known does not survive it; one recorded afterwards is the
- * authorized correction path (FR-014).
- */
-function acceptedCompletions(
-  overrides: readonly {
-    kind: string;
-    module_id: string;
-    corrected_version: number;
-    created_at: Date;
-  }[],
-  evidence: readonly {
-    module_id: string;
-    evidence_version: number;
-    revoked_at: Date | null;
-    created_at: Date;
-  }[],
-): Map<string, number> {
-  const accepted = new Map<string, number>();
-  for (const o of overrides) {
-    if (o.kind !== 'completion') continue;
-    const outlived = evidence.some(
-      (e) =>
-        e.module_id === o.module_id &&
-        e.evidence_version > o.corrected_version &&
-        e.revoked_at !== null &&
-        Math.max(+e.revoked_at, +(e.created_at ?? e.revoked_at)) >=
-          +o.created_at,
-    );
-    if (!outlived) accepted.set(o.module_id, o.corrected_version);
-    else accepted.delete(o.module_id);
-  }
-  return accepted;
+/** A capped read could omit a newer override or revocation: refuse it. */
+function assertComplete(rows: readonly unknown[]): void {
+  if (rows.length < MAX_FACTS) return;
+  new Logger('LmsUnlockingState').warn(
+    'completion_read_refused reason=incomplete',
+  );
+  throw new ConflictException({ code: 'LMS_COMPLETION_READ_INCOMPLETE' });
 }
 
 export interface LmsUnlockStateView {
@@ -113,6 +87,7 @@ export class LmsUnlockingStateService {
       },
       take: MAX_FACTS,
     });
+    assertComplete(overrides);
     const graphFor = new Map<string, number>();
     for (const o of overrides) {
       if (o.kind === 'prerequisite')
@@ -137,13 +112,8 @@ export class LmsUnlockingStateService {
       orderBy: [{ evidence_version: 'desc' }, { id: 'asc' }],
       take: MAX_FACTS,
     });
-    if (evidence.length === MAX_FACTS) {
-      new Logger('LmsUnlockingState').warn(
-        'completion_read_refused reason=incomplete',
-      );
-      throw new ConflictException({ code: 'LMS_COMPLETION_READ_INCOMPLETE' });
-    }
-    const accepted = acceptedCompletions(overrides, evidence);
+    assertComplete(evidence);
+    const accepted = acceptedLmsCompletions(overrides, evidence);
     const modules = computeLmsUnlockState(
       units.map((u) => u.id),
       edges,

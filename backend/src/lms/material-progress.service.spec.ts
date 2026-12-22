@@ -8,6 +8,7 @@ import {
   SCHOOL as F67_SCHOOL,
   TENANT as F67_TENANT,
   actorOf as f67ActorOf,
+  holdsCapability,
   uuid as f67Uuid,
 } from './lms-discussion.spec-helper';
 import { LmsUnlockingGraphService } from './lms-unlocking-graph.service';
@@ -171,7 +172,10 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D3 server primitives', () => {
     const db = new MemoryDb();
     const graphs = new LmsUnlockingGraphService(db.prisma());
     const states = new LmsUnlockingStateService(db.prisma());
-    const overrides = new LmsUnlockingOverrideService(db.prisma());
+    const overrides = new LmsUnlockingOverrideService(
+      db.prisma(),
+      holdsCapability,
+    );
     const reads = new LmsUnlockingReadService(
       db.prisma(),
       states,

@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 10 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 11 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 21; RENAMED 4; DELETED WITH REASON 34; DELETED WITHOUT REASON 15; restored scenarios 15.
+FOLDED 17; RENAMED 4; DELETED WITH REASON 40; DELETED WITHOUT REASON 15; restored scenarios 15.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -135,13 +135,13 @@ Declarations base / launch / after: 41 / 36 / 38; rewritten retained callbacks: 
   Current backend/src/users/users.controller.spec.ts:658: UsersController markOnboardingComplete — legacy nested principal forwards no substituted actor.
 - Base :612 UsersController > create — falsy tenant/sub (occurrence 0): DELETED WITH REASON. The retired create handler accepts no principal/body, and the named disabled-operation test proves it never delegates regardless of the ignored extra legacy arguments.
   Current backend/src/users/users.controller.spec.ts:606: UsersController > tenant-scoped admin handlers refuse a falsy tenant before any service call > create is disabled regardless of identity.
-- Base :623 UsersController > findAll — falsy tenant/sub (occurrence 0): FOLDED. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
+- Base :623 UsersController > findAll — falsy tenant/sub (occurrence 0): DELETED WITH REASON. Named equivalent missing-tenant refusal, not an exact-input fold. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
   Current backend/src/users/users.controller.spec.ts:613: UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call findAll throws ForbiddenException(Tenant context required).
-- Base :633 UsersController > findOne — falsy tenant/sub (occurrence 0): FOLDED. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
+- Base :633 UsersController > findOne — falsy tenant/sub (occurrence 0): DELETED WITH REASON. Named equivalent missing-tenant refusal, not an exact-input fold. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
   Current backend/src/users/users.controller.spec.ts:613: UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call findOne throws ForbiddenException(Tenant context required).
-- Base :644 UsersController > update — falsy tenant/sub (occurrence 0): FOLDED. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
+- Base :644 UsersController > update — falsy tenant/sub (occurrence 0): DELETED WITH REASON. Named equivalent missing-tenant refusal, not an exact-input fold. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
   Current backend/src/users/users.controller.spec.ts:613: UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call update throws ForbiddenException(Tenant context required).
-- Base :656 UsersController > remove — falsy tenant/sub (occurrence 0): FOLDED. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
+- Base :656 UsersController > remove — falsy tenant/sub (occurrence 0): DELETED WITH REASON. Named equivalent missing-tenant refusal, not an exact-input fold. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
   Current backend/src/users/users.controller.spec.ts:613: UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call remove throws ForbiddenException(Tenant context required).
 - Base :669 UsersController > updateAccessibility branch: null high_contrast (L305 arm=1) > should default high_contrast to false when null (occurrence 0): DELETED WITHOUT REASON → RESTORED. The existing all-true flag test did not cover null. Restored null DTO forwarding and assert the exact persistence arguments and persisted false result; the controller itself does not default it.
   Current backend/src/users/users.controller.spec.ts:702: UsersController > updateAccessibility — null high_contrast is forwarded unchanged and returns the persisted value.
@@ -187,6 +187,13 @@ Declarations base / launch / after: 79 / 77 / 77; rewritten retained callbacks: 
   Current backend/src/alumni/alumni.service.spec.ts:1473: AlumniService > findContributions — date filters under the tenant predicate > without dates: tenant predicate, no contribution_date, take 100.
 - Base :1491 AlumniService > getContributions — with date filters > should apply fromDate and toDate (L168,L169) (occurrence 0): RENAMED. Same tenant and two dates now assert exact gte/lte contribution_date filters under the tenant predicate.
   Current backend/src/alumni/alumni.service.spec.ts:1483: AlumniService > findContributions — date filters under the tenant predicate > applies fromDate and toDate as gte/lte.
+
+### backend/src/institution/services/jss.service.spec.ts
+Declarations base / launch / after: 93 / 91 / 91; rewritten retained callbacks: 0.
+- Base :105 JssService > should be defined (occurrence 0): DELETED WITH REASON. Construction-only check is superseded by an actual assessment list, exact tenant predicate and result.
+  Current backend/src/institution/services/jss.service.spec.ts:105: JssService > findAllAssessments scopes to tenant.
+- Base :1866 JssService > VALUES — branch edge cases (occurrence 0): DELETED WITH REASON. VALUES is SQL syntax, not a JssService method at the audit base or launch; the removed call only raised a swallowed TypeError. Spurious-test removal is eeec9b453b. The named real career-interest operation asserts its result and raw SQL call; it is not a VALUES API.
+  Current backend/src/institution/services/jss.service.spec.ts:1249: JssService > recordCareerInterest > returns success when raw SQL executes.
 
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
@@ -236,12 +243,14 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/alumni/alumni.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-10.json
     Tests:       77 passed, 77 total
 
+    nice -n 10 pnpm --filter backend exec jest src/institution/services/jss.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-11.json
+    Tests:       91 passed, 91 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/institution/services/jss.service.spec.ts
 backend/src/alumni/alumni-contributions.controller.spec.ts
 backend/src/boarding/boarding-mess.controller.spec.ts
 backend/src/communication/communication.controller.spec.ts

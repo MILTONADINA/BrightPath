@@ -5,22 +5,24 @@
   "launch": "0ff3060c915a2bd9f4fa8607d38c026a0973b78b",
   "branch": "test/gate11-deleted-tests-c03-20261222",
   "files_done": [
-    "backend/src/grades/assessments/assessments.controller.spec.ts"
+    "backend/src/grades/assessments/assessments.controller.spec.ts",
+    "backend/src/parents/parents.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/parents/parents.service.spec.ts",
     "backend/src/messages/messages.controller.spec.ts",
     "backend/src/activities/activities.controller.spec.ts",
     "backend/src/supabase/supabase.service.spec.ts",
     "backend/src/assignments/assignments.controller.spec.ts"
   ],
   "folded": 6,
-  "renamed": 1,
-  "deleted_with_reason": 1,
-  "deleted_without_reason": 0,
+  "renamed": 2,
+  "deleted_with_reason": 5,
+  "deleted_without_reason": 2,
   "restored": {
-    "count": 0,
-    "files": []
+    "count": 2,
+    "files": [
+      "backend/src/parents/parents.service.spec.ts"
+    ]
   },
   "detector_count_after": null,
   "folded_sample": {
@@ -29,16 +31,167 @@
     "rule": null,
     "samples": []
   },
-  "commits": [],
+  "commits": [
+    "8e7b705d54"
+  ],
   "tests": [
     {
       "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/grades/assessments/assessments.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile=\"$G11_C03_SCRATCH/grades.json\"",
       "last_line": "Tests:       17 passed, 17 total",
       "exit": 0
+    },
+    {
+      "command": "cd /Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/parents/parents.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/parents-base.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-parents-base\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=parents/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "last_line": "Tests:       54 passed, 54 total",
+      "exit": 0,
+      "coverage": {
+        "lines": {
+          "total": 379,
+          "covered": 123,
+          "skipped": 0,
+          "pct": 32.45
+        },
+        "statements": {
+          "total": 432,
+          "covered": 143,
+          "skipped": 0,
+          "pct": 33.1
+        },
+        "functions": {
+          "total": 85,
+          "covered": 41,
+          "skipped": 0,
+          "pct": 48.23
+        },
+        "branches": {
+          "total": 306,
+          "covered": 99,
+          "skipped": 0,
+          "pct": 32.35
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      }
+    },
+    {
+      "command": "cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/parents/parents.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/parents-current.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-parents-current\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=parents/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "last_line": "Tests:       56 passed, 56 total",
+      "exit": 0,
+      "coverage": {
+        "lines": {
+          "total": 379,
+          "covered": 123,
+          "skipped": 0,
+          "pct": 32.45
+        },
+        "statements": {
+          "total": 432,
+          "covered": 143,
+          "skipped": 0,
+          "pct": 33.1
+        },
+        "functions": {
+          "total": 85,
+          "covered": 41,
+          "skipped": 0,
+          "pct": 48.23
+        },
+        "branches": {
+          "total": 306,
+          "covered": 99,
+          "skipped": 0,
+          "pct": 32.35
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      }
     }
   ],
-  "checks": [],
-  "coverage": {},
+  "checks": [
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/parents/parents.service.spec.ts --max-warnings=0 && printf 'G11 LINT parents.service.spec.ts PASS\\n'",
+      "last_line": "G11 LINT parents.service.spec.ts PASS",
+      "exit": 0
+    }
+  ],
+  "coverage": {
+    "parents": {
+      "base": {
+        "lines": {
+          "total": 379,
+          "covered": 123,
+          "skipped": 0,
+          "pct": 32.45
+        },
+        "statements": {
+          "total": 432,
+          "covered": 143,
+          "skipped": 0,
+          "pct": 33.1
+        },
+        "functions": {
+          "total": 85,
+          "covered": 41,
+          "skipped": 0,
+          "pct": 48.23
+        },
+        "branches": {
+          "total": 306,
+          "covered": 99,
+          "skipped": 0,
+          "pct": 32.35
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "current": {
+        "lines": {
+          "total": 379,
+          "covered": 123,
+          "skipped": 0,
+          "pct": 32.45
+        },
+        "statements": {
+          "total": 432,
+          "covered": 143,
+          "skipped": 0,
+          "pct": 33.1
+        },
+        "functions": {
+          "total": 85,
+          "covered": 41,
+          "skipped": 0,
+          "pct": 48.23
+        },
+        "branches": {
+          "total": 306,
+          "covered": 99,
+          "skipped": 0,
+          "pct": 32.35
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "selector": "src/parents/parents.service.spec.ts on both sides; diagnostic single-spec coverage of parents/**/*.ts",
+      "uncovered_changed_production_lines": []
+    }
+  },
   "follow_ups": [],
   "unrun": [
     "Whole backend suite, full CI, Docker, production, contract generation (outside this lane)."
@@ -519,9 +672,1373 @@
           }
         }
       ]
+    },
+    {
+      "file": "backend/src/parents/parents.service.spec.ts",
+      "counts": {
+        "base": 60,
+        "launch": 54,
+        "current": 56
+      },
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "ParentsService > should be defined",
+          "occurrence": 0,
+          "line": 79,
+          "direct": true
+        },
+        {
+          "title": "should return mapped children for a parent",
+          "path": "ParentsService > getParentChildren > should return mapped children for a parent",
+          "occurrence": 0,
+          "line": 84,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when parent has no children",
+          "path": "ParentsService > getParentChildren > should return empty array when parent has no children",
+          "occurrence": 0,
+          "line": 113,
+          "direct": true
+        },
+        {
+          "title": "should handle missing enrollment data gracefully",
+          "path": "ParentsService > getParentChildren > should handle missing enrollment data gracefully",
+          "occurrence": 0,
+          "line": 121,
+          "direct": true
+        },
+        {
+          "title": "scopes the embedded students include to deleted_at:null (soft-delete)",
+          "path": "ParentsService > getParentChildren > scopes the embedded students include to deleted_at:null (soft-delete)",
+          "occurrence": 0,
+          "line": 139,
+          "direct": true
+        },
+        {
+          "title": "excludes a soft-deleted child in SQL before the guardian-link cap",
+          "path": "ParentsService > getParentChildren > excludes a soft-deleted child in SQL before the guardian-link cap",
+          "occurrence": 0,
+          "line": 148,
+          "direct": true
+        },
+        {
+          "title": "should return simplified student list for parent",
+          "path": "ParentsService > getParentLinkedStudents > should return simplified student list for parent",
+          "occurrence": 0,
+          "line": 180,
+          "direct": true
+        },
+        {
+          "title": "should default to empty strings when student names are null",
+          "path": "ParentsService > getParentLinkedStudents > should default to empty strings when student names are null",
+          "occurrence": 0,
+          "line": 198,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: parent-reachable list projects name only, never banned columns",
+          "path": "ParentsService > getParentLinkedStudents > PII clamp: parent-reachable list projects name only, never banned columns",
+          "occurrence": 0,
+          "line": 210,
+          "direct": true
+        },
+        {
+          "title": "should return only children with active enrollment",
+          "path": "ParentsService > getParentChildrenActive > should return only children with active enrollment",
+          "occurrence": 0,
+          "line": 227,
+          "direct": true
+        },
+        {
+          "title": "should fallback to first_name + last_name when full_name is null",
+          "path": "ParentsService > getParentChildrenActive > should fallback to first_name + last_name when full_name is null",
+          "occurrence": 0,
+          "line": 250,
+          "direct": true
+        },
+        {
+          "title": "scopes the embedded students include to deleted_at:null (soft-delete)",
+          "path": "ParentsService > getParentChildrenActive > scopes the embedded students include to deleted_at:null (soft-delete)",
+          "occurrence": 0,
+          "line": 271,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 applies active enrollment before the guardian-link cap",
+          "path": "ParentsService > getParentChildrenActive > INV-TRUTH-004 applies active enrollment before the guardian-link cap",
+          "occurrence": 0,
+          "line": 289,
+          "direct": true
+        },
+        {
+          "title": "should return parental consents for a parent",
+          "path": "ParentsService > getParentalConsents > should return parental consents for a parent",
+          "occurrence": 0,
+          "line": 330,
+          "direct": true
+        },
+        {
+          "title": "should approve consent and set granted_at",
+          "path": "ParentsService > respondToConsent > should approve consent and set granted_at",
+          "occurrence": 0,
+          "line": 339,
+          "direct": true
+        },
+        {
+          "title": "should deny consent and clear granted_at",
+          "path": "ParentsService > respondToConsent > should deny consent and clear granted_at",
+          "occurrence": 0,
+          "line": 367,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when consent not found for tenant",
+          "path": "ParentsService > respondToConsent > should throw NotFoundException when consent not found for tenant",
+          "occurrence": 0,
+          "line": 388,
+          "direct": true
+        },
+        {
+          "title": "should return consent records with student info",
+          "path": "ParentsService > getConsentRecords > should return consent records with student info",
+          "occurrence": 0,
+          "line": 400,
+          "direct": true
+        },
+        {
+          "title": "serializes and creates when no consent row exists",
+          "path": "ParentsService > grantConsent > serializes and creates when no consent row exists",
+          "occurrence": 0,
+          "line": 418,
+          "direct": true
+        },
+        {
+          "title": "R78: updates ALL matching rows (revoke collapses a pre-existing duplicate)",
+          "path": "ParentsService > grantConsent > R78: updates ALL matching rows (revoke collapses a pre-existing duplicate)",
+          "occurrence": 0,
+          "line": 451,
+          "direct": true
+        },
+        {
+          "title": "performs one decision after the lock instead of a racy retry loop",
+          "path": "ParentsService > grantConsent > performs one decision after the lock instead of a racy retry loop",
+          "occurrence": 0,
+          "line": 479,
+          "direct": true
+        },
+        {
+          "title": "sets granted_at to null when revoking consent",
+          "path": "ParentsService > grantConsent > sets granted_at to null when revoking consent",
+          "occurrence": 0,
+          "line": 507,
+          "direct": true
+        },
+        {
+          "title": "R16-01: rejects an unlinked/foreign student and never writes",
+          "path": "ParentsService > grantConsent > R16-01: rejects an unlinked/foreign student and never writes",
+          "occurrence": 0,
+          "line": 536,
+          "direct": true
+        },
+        {
+          "title": "should return null when no enrollment found",
+          "path": "ParentsService > getStudentClassInfo > should return null when no enrollment found",
+          "occurrence": 0,
+          "line": 572,
+          "direct": true
+        },
+        {
+          "title": "reads currently-enrolled rows via the transitional status set (legacy \"active\" included)",
+          "path": "ParentsService > getStudentClassInfo > reads currently-enrolled rows via the transitional status set (legacy \"active\" included)",
+          "occurrence": 0,
+          "line": 578,
+          "direct": true
+        },
+        {
+          "title": "should return class info with class teacher and subject teachers",
+          "path": "ParentsService > getStudentClassInfo > should return class info with class teacher and subject teachers",
+          "occurrence": 0,
+          "line": 604,
+          "direct": true
+        },
+        {
+          "title": "should handle missing class teacher",
+          "path": "ParentsService > getStudentClassInfo > should handle missing class teacher",
+          "occurrence": 0,
+          "line": 660,
+          "direct": true
+        },
+        {
+          "title": "should handle timetable entries with no teacher_id",
+          "path": "ParentsService > getStudentClassInfo > should handle timetable entries with no teacher_id",
+          "occurrence": 0,
+          "line": 671,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 qualifies active teachers before the timetable cap",
+          "path": "ParentsService > getStudentClassInfo > INV-TRUTH-004 qualifies active teachers before the timetable cap",
+          "occurrence": 0,
+          "line": 684,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 de-duplicates the complete timetable after a duplicate prefix",
+          "path": "ParentsService > getStudentClassInfo > INV-TRUTH-004 de-duplicates the complete timetable after a duplicate prefix",
+          "occurrence": 0,
+          "line": 728,
+          "direct": true
+        },
+        {
+          "title": "should return preferences when user belongs to tenant",
+          "path": "ParentsService > getNotificationPreferences > should return preferences when user belongs to tenant",
+          "occurrence": 0,
+          "line": 781,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user not in tenant",
+          "path": "ParentsService > getNotificationPreferences > should throw NotFoundException when user not in tenant",
+          "occurrence": 0,
+          "line": 798,
+          "direct": true
+        },
+        {
+          "title": "should upsert notification preferences",
+          "path": "ParentsService > updateNotificationPreferences > should upsert notification preferences",
+          "occurrence": 0,
+          "line": 808,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user not in tenant",
+          "path": "ParentsService > updateNotificationPreferences > should throw NotFoundException when user not in tenant",
+          "occurrence": 0,
+          "line": 838,
+          "direct": true
+        },
+        {
+          "title": "should return user profile scoped to tenant",
+          "path": "ParentsService > getUserProfile > should return user profile scoped to tenant",
+          "occurrence": 0,
+          "line": 850,
+          "direct": true
+        },
+        {
+          "title": "should return null when profile not found",
+          "path": "ParentsService > getUserProfile > should return null when profile not found",
+          "occurrence": 0,
+          "line": 869,
+          "direct": true
+        },
+        {
+          "title": "should return principal details",
+          "path": "ParentsService > getSchoolPrincipal > should return principal details",
+          "occurrence": 0,
+          "line": 879,
+          "direct": true
+        },
+        {
+          "title": "should return null when no principal found",
+          "path": "ParentsService > getSchoolPrincipal > should return null when no principal found",
+          "occurrence": 0,
+          "line": 893,
+          "direct": true
+        },
+        {
+          "title": "should handle missing profile data gracefully",
+          "path": "ParentsService > getSchoolPrincipal > should handle missing profile data gracefully",
+          "occurrence": 0,
+          "line": 899,
+          "direct": true
+        },
+        {
+          "title": "getParentLinkedStudents \u2014 branch edge cases",
+          "path": "ParentsService > getParentLinkedStudents \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 912,
+          "direct": true
+        },
+        {
+          "title": "getParentChildrenActive \u2014 branch edge cases",
+          "path": "ParentsService > getParentChildrenActive \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 918,
+          "direct": true
+        },
+        {
+          "title": "respondToConsent \u2014 branch edge cases",
+          "path": "ParentsService > respondToConsent \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 924,
+          "direct": true
+        },
+        {
+          "title": "grantConsent \u2014 branch edge cases",
+          "path": "ParentsService > grantConsent \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 930,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo \u2014 branch edge cases",
+          "path": "ParentsService > getStudentClassInfo \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 936,
+          "direct": true
+        },
+        {
+          "title": "getSchoolPrincipal \u2014 branch edge cases",
+          "path": "ParentsService > getSchoolPrincipal \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 942,
+          "direct": true
+        },
+        {
+          "title": "getLinkedStudents handles null first_name and last_name",
+          "path": "ParentsService > parents service \u2014 null field ?? fallbacks > getLinkedStudents handles null first_name and last_name",
+          "occurrence": 0,
+          "line": 950,
+          "direct": true
+        },
+        {
+          "title": "updateConsent handles granted=false (ternary arm)",
+          "path": "ParentsService > parents service \u2014 null field ?? fallbacks > updateConsent handles granted=false (ternary arm)",
+          "occurrence": 0,
+          "line": 960,
+          "direct": true
+        },
+        {
+          "title": "getStudentTimetable handles null staff profile and null subject name",
+          "path": "ParentsService > parents service \u2014 null field ?? fallbacks > getStudentTimetable handles null staff profile and null subject name",
+          "occurrence": 0,
+          "line": 970,
+          "direct": true
+        },
+        {
+          "title": "getStudentTeachers handles staff=null (if staff branch)",
+          "path": "ParentsService > parents service \u2014 null field ?? fallbacks > getStudentTeachers handles staff=null (if staff branch)",
+          "occurrence": 0,
+          "line": 989,
+          "direct": true
+        },
+        {
+          "title": "getPreferences handles null push_enabled",
+          "path": "ParentsService > parents service \u2014 null field ?? fallbacks > getPreferences handles null push_enabled",
+          "occurrence": 0,
+          "line": 1002,
+          "direct": true
+        },
+        {
+          "title": "getParentChildren uses first_name/last_name fallback when full_name is null (L81 ?? arms)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getParentChildren uses first_name/last_name fallback when full_name is null (L81 ?? arms)",
+          "occurrence": 0,
+          "line": 1015,
+          "direct": true
+        },
+        {
+          "title": "grantConsent with granted=false hits ternary null arm (L141)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > grantConsent with granted=false hits ternary null arm (L141)",
+          "occurrence": 0,
+          "line": 1033,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo when staff has null profile fields (L179,L180 ?? arms)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo when staff has null profile fields (L179,L180 ?? arms)",
+          "occurrence": 0,
+          "line": 1061,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo when class_teacher staff not found (L176 if false)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo when class_teacher staff not found (L176 if false)",
+          "occurrence": 0,
+          "line": 1077,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo subject teachers with null profiles (L220,L223,L224,L225)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo subject teachers with null profiles (L220,L223,L224,L225)",
+          "occurrence": 0,
+          "line": 1088,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo subject teacher staff not found (L220 if false)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo subject teacher staff not found (L220 if false)",
+          "occurrence": 0,
+          "line": 1105,
+          "direct": true
+        },
+        {
+          "title": "updateNotificationPreferences uses ?? fallback when prefs are undefined (L302)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > updateNotificationPreferences uses ?? fallback when prefs are undefined (L302)",
+          "occurrence": 0,
+          "line": 1118,
+          "direct": true
+        },
+        {
+          "title": "getLinkedStudents with null names (L81)",
+          "path": "ParentsService > null student name fallback > getLinkedStudents with null names (L81)",
+          "occurrence": 0,
+          "line": 1132,
+          "direct": true
+        },
+        {
+          "title": "should use empty strings when student names are null (L81)",
+          "path": "ParentsService > getLinkedStudents \u2014 null first_name and last_name > should use empty strings when student names are null (L81)",
+          "occurrence": 0,
+          "line": 1146,
+          "direct": true
+        },
+        {
+          "title": "should use empty strings when student names are null",
+          "path": "ParentsService > getParentChildrenActive: null names (L81 arm=1) > should use empty strings when student names are null",
+          "occurrence": 0,
+          "line": 1169,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should return mapped children for a parent",
+          "path": "ParentsService > getParentChildren > should return mapped children for a parent",
+          "occurrence": 0,
+          "line": 82,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when parent has no children",
+          "path": "ParentsService > getParentChildren > should return empty array when parent has no children",
+          "occurrence": 0,
+          "line": 111,
+          "direct": true
+        },
+        {
+          "title": "should handle missing enrollment data gracefully",
+          "path": "ParentsService > getParentChildren > should handle missing enrollment data gracefully",
+          "occurrence": 0,
+          "line": 119,
+          "direct": true
+        },
+        {
+          "title": "scopes the embedded students include to deleted_at:null (soft-delete)",
+          "path": "ParentsService > getParentChildren > scopes the embedded students include to deleted_at:null (soft-delete)",
+          "occurrence": 0,
+          "line": 137,
+          "direct": true
+        },
+        {
+          "title": "excludes a soft-deleted child in SQL before the guardian-link cap",
+          "path": "ParentsService > getParentChildren > excludes a soft-deleted child in SQL before the guardian-link cap",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "should return simplified student list for parent",
+          "path": "ParentsService > getParentLinkedStudents > should return simplified student list for parent",
+          "occurrence": 0,
+          "line": 178,
+          "direct": true
+        },
+        {
+          "title": "should default to empty strings when student names are null",
+          "path": "ParentsService > getParentLinkedStudents > should default to empty strings when student names are null",
+          "occurrence": 0,
+          "line": 196,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: parent-reachable list projects name only, never banned columns",
+          "path": "ParentsService > getParentLinkedStudents > PII clamp: parent-reachable list projects name only, never banned columns",
+          "occurrence": 0,
+          "line": 208,
+          "direct": true
+        },
+        {
+          "title": "should return only children with active enrollment",
+          "path": "ParentsService > getParentChildrenActive > should return only children with active enrollment",
+          "occurrence": 0,
+          "line": 225,
+          "direct": true
+        },
+        {
+          "title": "should fallback to first_name + last_name when full_name is null",
+          "path": "ParentsService > getParentChildrenActive > should fallback to first_name + last_name when full_name is null",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "scopes the embedded students include to deleted_at:null (soft-delete)",
+          "path": "ParentsService > getParentChildrenActive > scopes the embedded students include to deleted_at:null (soft-delete)",
+          "occurrence": 0,
+          "line": 269,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 applies active enrollment before the guardian-link cap",
+          "path": "ParentsService > getParentChildrenActive > INV-TRUTH-004 applies active enrollment before the guardian-link cap",
+          "occurrence": 0,
+          "line": 287,
+          "direct": true
+        },
+        {
+          "title": "should return parental consents for a parent",
+          "path": "ParentsService > getParentalConsents > should return parental consents for a parent",
+          "occurrence": 0,
+          "line": 328,
+          "direct": true
+        },
+        {
+          "title": "should approve consent and set granted_at",
+          "path": "ParentsService > respondToConsent > should approve consent and set granted_at",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "should deny consent and clear granted_at",
+          "path": "ParentsService > respondToConsent > should deny consent and clear granted_at",
+          "occurrence": 0,
+          "line": 365,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when consent not found for tenant",
+          "path": "ParentsService > respondToConsent > should throw NotFoundException when consent not found for tenant",
+          "occurrence": 0,
+          "line": 386,
+          "direct": true
+        },
+        {
+          "title": "should return consent records with student info",
+          "path": "ParentsService > getConsentRecords > should return consent records with student info",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "serializes and creates when no consent row exists",
+          "path": "ParentsService > grantConsent > serializes and creates when no consent row exists",
+          "occurrence": 0,
+          "line": 416,
+          "direct": true
+        },
+        {
+          "title": "R78: updates ALL matching rows (revoke collapses a pre-existing duplicate)",
+          "path": "ParentsService > grantConsent > R78: updates ALL matching rows (revoke collapses a pre-existing duplicate)",
+          "occurrence": 0,
+          "line": 449,
+          "direct": true
+        },
+        {
+          "title": "performs one decision after the lock instead of a racy retry loop",
+          "path": "ParentsService > grantConsent > performs one decision after the lock instead of a racy retry loop",
+          "occurrence": 0,
+          "line": 477,
+          "direct": true
+        },
+        {
+          "title": "sets granted_at to null when revoking consent",
+          "path": "ParentsService > grantConsent > sets granted_at to null when revoking consent",
+          "occurrence": 0,
+          "line": 505,
+          "direct": true
+        },
+        {
+          "title": "R16-01: rejects an unlinked/foreign student and never writes",
+          "path": "ParentsService > grantConsent > R16-01: rejects an unlinked/foreign student and never writes",
+          "occurrence": 0,
+          "line": 534,
+          "direct": true
+        },
+        {
+          "title": "should return null when no enrollment found",
+          "path": "ParentsService > getStudentClassInfo > should return null when no enrollment found",
+          "occurrence": 0,
+          "line": 570,
+          "direct": true
+        },
+        {
+          "title": "reads currently-enrolled rows via the transitional status set (legacy \"active\" included)",
+          "path": "ParentsService > getStudentClassInfo > reads currently-enrolled rows via the transitional status set (legacy \"active\" included)",
+          "occurrence": 0,
+          "line": 576,
+          "direct": true
+        },
+        {
+          "title": "should return class info with class teacher and subject teachers",
+          "path": "ParentsService > getStudentClassInfo > should return class info with class teacher and subject teachers",
+          "occurrence": 0,
+          "line": 602,
+          "direct": true
+        },
+        {
+          "title": "should handle missing class teacher",
+          "path": "ParentsService > getStudentClassInfo > should handle missing class teacher",
+          "occurrence": 0,
+          "line": 658,
+          "direct": true
+        },
+        {
+          "title": "should handle timetable entries with no teacher_id",
+          "path": "ParentsService > getStudentClassInfo > should handle timetable entries with no teacher_id",
+          "occurrence": 0,
+          "line": 669,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 qualifies active teachers before the timetable cap",
+          "path": "ParentsService > getStudentClassInfo > INV-TRUTH-004 qualifies active teachers before the timetable cap",
+          "occurrence": 0,
+          "line": 682,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 de-duplicates the complete timetable after a duplicate prefix",
+          "path": "ParentsService > getStudentClassInfo > INV-TRUTH-004 de-duplicates the complete timetable after a duplicate prefix",
+          "occurrence": 0,
+          "line": 726,
+          "direct": true
+        },
+        {
+          "title": "should return preferences when user belongs to tenant",
+          "path": "ParentsService > getNotificationPreferences > should return preferences when user belongs to tenant",
+          "occurrence": 0,
+          "line": 779,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user not in tenant",
+          "path": "ParentsService > getNotificationPreferences > should throw NotFoundException when user not in tenant",
+          "occurrence": 0,
+          "line": 801,
+          "direct": true
+        },
+        {
+          "title": "should create tenant-bound notification preferences",
+          "path": "ParentsService > updateNotificationPreferences > should create tenant-bound notification preferences",
+          "occurrence": 0,
+          "line": 811,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user not in tenant",
+          "path": "ParentsService > updateNotificationPreferences > should throw NotFoundException when user not in tenant",
+          "occurrence": 0,
+          "line": 849,
+          "direct": true
+        },
+        {
+          "title": "should return user profile scoped to tenant",
+          "path": "ParentsService > getUserProfile > should return user profile scoped to tenant",
+          "occurrence": 0,
+          "line": 861,
+          "direct": true
+        },
+        {
+          "title": "should return null when profile not found",
+          "path": "ParentsService > getUserProfile > should return null when profile not found",
+          "occurrence": 0,
+          "line": 880,
+          "direct": true
+        },
+        {
+          "title": "should return principal details",
+          "path": "ParentsService > getSchoolPrincipal > should return principal details",
+          "occurrence": 0,
+          "line": 890,
+          "direct": true
+        },
+        {
+          "title": "should return null when no principal found",
+          "path": "ParentsService > getSchoolPrincipal > should return null when no principal found",
+          "occurrence": 0,
+          "line": 904,
+          "direct": true
+        },
+        {
+          "title": "should handle missing profile data gracefully",
+          "path": "ParentsService > getSchoolPrincipal > should handle missing profile data gracefully",
+          "occurrence": 0,
+          "line": 910,
+          "direct": true
+        },
+        {
+          "title": "getParentLinkedStudents \u2014 branch edge cases",
+          "path": "ParentsService > getParentLinkedStudents \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 923,
+          "direct": true
+        },
+        {
+          "title": "getParentChildrenActive \u2014 branch edge cases",
+          "path": "ParentsService > getParentChildrenActive \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 944,
+          "direct": true
+        },
+        {
+          "title": "respondToConsent \u2014 branch edge cases",
+          "path": "ParentsService > respondToConsent \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 963,
+          "direct": true
+        },
+        {
+          "title": "grantConsent \u2014 branch edge cases",
+          "path": "ParentsService > grantConsent \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 989,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo \u2014 branch edge cases",
+          "path": "ParentsService > getStudentClassInfo \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 1018,
+          "direct": true
+        },
+        {
+          "title": "getSchoolPrincipal \u2014 branch edge cases",
+          "path": "ParentsService > getSchoolPrincipal \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 1039,
+          "direct": true
+        },
+        {
+          "title": "getLinkedStudents handles null first_name and last_name",
+          "path": "ParentsService > parents service \u2014 null field ?? fallbacks > getLinkedStudents handles null first_name and last_name",
+          "occurrence": 0,
+          "line": 1059,
+          "direct": true
+        },
+        {
+          "title": "getParentChildren uses first_name/last_name fallback when full_name is null (L81 ?? arms)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getParentChildren uses first_name/last_name fallback when full_name is null (L81 ?? arms)",
+          "occurrence": 0,
+          "line": 1070,
+          "direct": true
+        },
+        {
+          "title": "grantConsent with granted=false hits ternary null arm (L141)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > grantConsent with granted=false hits ternary null arm (L141)",
+          "occurrence": 0,
+          "line": 1088,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo when staff has null profile fields (L179,L180 ?? arms)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo when staff has null profile fields (L179,L180 ?? arms)",
+          "occurrence": 0,
+          "line": 1116,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo when class_teacher staff not found (L176 if false)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo when class_teacher staff not found (L176 if false)",
+          "occurrence": 0,
+          "line": 1132,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo subject teachers with null profiles (L220,L223,L224,L225)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo subject teachers with null profiles (L220,L223,L224,L225)",
+          "occurrence": 0,
+          "line": 1143,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo subject teacher staff not found (L220 if false)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo subject teacher staff not found (L220 if false)",
+          "occurrence": 0,
+          "line": 1160,
+          "direct": true
+        },
+        {
+          "title": "updateNotificationPreferences uses ?? fallback when prefs are undefined (L302)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > updateNotificationPreferences uses ?? fallback when prefs are undefined (L302)",
+          "occurrence": 0,
+          "line": 1173,
+          "direct": true
+        },
+        {
+          "title": "should use empty strings when student names are null (L81)",
+          "path": "ParentsService > getLinkedStudents \u2014 null first_name and last_name > should use empty strings when student names are null (L81)",
+          "occurrence": 0,
+          "line": 1202,
+          "direct": true
+        },
+        {
+          "title": "should use empty strings when student names are null",
+          "path": "ParentsService > getParentChildrenActive: null names (L81 arm=1) > should use empty strings when student names are null",
+          "occurrence": 0,
+          "line": 1223,
+          "direct": true
+        }
+      ],
+      "current": [
+        {
+          "title": "should return mapped children for a parent",
+          "path": "ParentsService > getParentChildren > should return mapped children for a parent",
+          "occurrence": 0,
+          "line": 82,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when parent has no children",
+          "path": "ParentsService > getParentChildren > should return empty array when parent has no children",
+          "occurrence": 0,
+          "line": 111,
+          "direct": true
+        },
+        {
+          "title": "should handle missing enrollment data gracefully",
+          "path": "ParentsService > getParentChildren > should handle missing enrollment data gracefully",
+          "occurrence": 0,
+          "line": 119,
+          "direct": true
+        },
+        {
+          "title": "scopes the embedded students include to deleted_at:null (soft-delete)",
+          "path": "ParentsService > getParentChildren > scopes the embedded students include to deleted_at:null (soft-delete)",
+          "occurrence": 0,
+          "line": 137,
+          "direct": true
+        },
+        {
+          "title": "excludes a soft-deleted child in SQL before the guardian-link cap",
+          "path": "ParentsService > getParentChildren > excludes a soft-deleted child in SQL before the guardian-link cap",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "should return simplified student list for parent",
+          "path": "ParentsService > getParentLinkedStudents > should return simplified student list for parent",
+          "occurrence": 0,
+          "line": 178,
+          "direct": true
+        },
+        {
+          "title": "should default to empty strings when student names are null",
+          "path": "ParentsService > getParentLinkedStudents > should default to empty strings when student names are null",
+          "occurrence": 0,
+          "line": 196,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: parent-reachable list projects name only, never banned columns",
+          "path": "ParentsService > getParentLinkedStudents > PII clamp: parent-reachable list projects name only, never banned columns",
+          "occurrence": 0,
+          "line": 208,
+          "direct": true
+        },
+        {
+          "title": "should return only children with active enrollment",
+          "path": "ParentsService > getParentChildrenActive > should return only children with active enrollment",
+          "occurrence": 0,
+          "line": 225,
+          "direct": true
+        },
+        {
+          "title": "should fallback to first_name + last_name when full_name is null",
+          "path": "ParentsService > getParentChildrenActive > should fallback to first_name + last_name when full_name is null",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "scopes the embedded students include to deleted_at:null (soft-delete)",
+          "path": "ParentsService > getParentChildrenActive > scopes the embedded students include to deleted_at:null (soft-delete)",
+          "occurrence": 0,
+          "line": 269,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 applies active enrollment before the guardian-link cap",
+          "path": "ParentsService > getParentChildrenActive > INV-TRUTH-004 applies active enrollment before the guardian-link cap",
+          "occurrence": 0,
+          "line": 287,
+          "direct": true
+        },
+        {
+          "title": "should return parental consents for a parent",
+          "path": "ParentsService > getParentalConsents > should return parental consents for a parent",
+          "occurrence": 0,
+          "line": 328,
+          "direct": true
+        },
+        {
+          "title": "should approve consent and set granted_at",
+          "path": "ParentsService > respondToConsent > should approve consent and set granted_at",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "should deny consent and clear granted_at",
+          "path": "ParentsService > respondToConsent > should deny consent and clear granted_at",
+          "occurrence": 0,
+          "line": 365,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when consent not found for tenant",
+          "path": "ParentsService > respondToConsent > should throw NotFoundException when consent not found for tenant",
+          "occurrence": 0,
+          "line": 386,
+          "direct": true
+        },
+        {
+          "title": "should return consent records with student info",
+          "path": "ParentsService > getConsentRecords > should return consent records with student info",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "serializes and creates when no consent row exists",
+          "path": "ParentsService > grantConsent > serializes and creates when no consent row exists",
+          "occurrence": 0,
+          "line": 416,
+          "direct": true
+        },
+        {
+          "title": "R78: updates ALL matching rows (revoke collapses a pre-existing duplicate)",
+          "path": "ParentsService > grantConsent > R78: updates ALL matching rows (revoke collapses a pre-existing duplicate)",
+          "occurrence": 0,
+          "line": 449,
+          "direct": true
+        },
+        {
+          "title": "performs one decision after the lock instead of a racy retry loop",
+          "path": "ParentsService > grantConsent > performs one decision after the lock instead of a racy retry loop",
+          "occurrence": 0,
+          "line": 477,
+          "direct": true
+        },
+        {
+          "title": "sets granted_at to null when revoking consent",
+          "path": "ParentsService > grantConsent > sets granted_at to null when revoking consent",
+          "occurrence": 0,
+          "line": 505,
+          "direct": true
+        },
+        {
+          "title": "R16-01: rejects an unlinked/foreign student and never writes",
+          "path": "ParentsService > grantConsent > R16-01: rejects an unlinked/foreign student and never writes",
+          "occurrence": 0,
+          "line": 534,
+          "direct": true
+        },
+        {
+          "title": "should return null when no enrollment found",
+          "path": "ParentsService > getStudentClassInfo > should return null when no enrollment found",
+          "occurrence": 0,
+          "line": 570,
+          "direct": true
+        },
+        {
+          "title": "reads currently-enrolled rows via the transitional status set (legacy \"active\" included)",
+          "path": "ParentsService > getStudentClassInfo > reads currently-enrolled rows via the transitional status set (legacy \"active\" included)",
+          "occurrence": 0,
+          "line": 576,
+          "direct": true
+        },
+        {
+          "title": "should return class info with class teacher and subject teachers",
+          "path": "ParentsService > getStudentClassInfo > should return class info with class teacher and subject teachers",
+          "occurrence": 0,
+          "line": 602,
+          "direct": true
+        },
+        {
+          "title": "should handle missing class teacher",
+          "path": "ParentsService > getStudentClassInfo > should handle missing class teacher",
+          "occurrence": 0,
+          "line": 658,
+          "direct": true
+        },
+        {
+          "title": "should handle timetable entries with no teacher_id",
+          "path": "ParentsService > getStudentClassInfo > should handle timetable entries with no teacher_id",
+          "occurrence": 0,
+          "line": 669,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 qualifies active teachers before the timetable cap",
+          "path": "ParentsService > getStudentClassInfo > INV-TRUTH-004 qualifies active teachers before the timetable cap",
+          "occurrence": 0,
+          "line": 682,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 de-duplicates the complete timetable after a duplicate prefix",
+          "path": "ParentsService > getStudentClassInfo > INV-TRUTH-004 de-duplicates the complete timetable after a duplicate prefix",
+          "occurrence": 0,
+          "line": 726,
+          "direct": true
+        },
+        {
+          "title": "should return preferences when user belongs to tenant",
+          "path": "ParentsService > getNotificationPreferences > should return preferences when user belongs to tenant",
+          "occurrence": 0,
+          "line": 779,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user not in tenant",
+          "path": "ParentsService > getNotificationPreferences > should throw NotFoundException when user not in tenant",
+          "occurrence": 0,
+          "line": 801,
+          "direct": true
+        },
+        {
+          "title": "should create tenant-bound notification preferences",
+          "path": "ParentsService > updateNotificationPreferences > should create tenant-bound notification preferences",
+          "occurrence": 0,
+          "line": 811,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user not in tenant",
+          "path": "ParentsService > updateNotificationPreferences > should throw NotFoundException when user not in tenant",
+          "occurrence": 0,
+          "line": 849,
+          "direct": true
+        },
+        {
+          "title": "should return user profile scoped to tenant",
+          "path": "ParentsService > getUserProfile > should return user profile scoped to tenant",
+          "occurrence": 0,
+          "line": 861,
+          "direct": true
+        },
+        {
+          "title": "should return null when profile not found",
+          "path": "ParentsService > getUserProfile > should return null when profile not found",
+          "occurrence": 0,
+          "line": 880,
+          "direct": true
+        },
+        {
+          "title": "should return principal details",
+          "path": "ParentsService > getSchoolPrincipal > should return principal details",
+          "occurrence": 0,
+          "line": 890,
+          "direct": true
+        },
+        {
+          "title": "should return null when no principal found",
+          "path": "ParentsService > getSchoolPrincipal > should return null when no principal found",
+          "occurrence": 0,
+          "line": 904,
+          "direct": true
+        },
+        {
+          "title": "should handle missing profile data gracefully",
+          "path": "ParentsService > getSchoolPrincipal > should handle missing profile data gracefully",
+          "occurrence": 0,
+          "line": 910,
+          "direct": true
+        },
+        {
+          "title": "getParentLinkedStudents \u2014 branch edge cases",
+          "path": "ParentsService > getParentLinkedStudents \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 923,
+          "direct": true
+        },
+        {
+          "title": "getParentChildrenActive \u2014 branch edge cases",
+          "path": "ParentsService > getParentChildrenActive \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 944,
+          "direct": true
+        },
+        {
+          "title": "respondToConsent \u2014 branch edge cases",
+          "path": "ParentsService > respondToConsent \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 963,
+          "direct": true
+        },
+        {
+          "title": "grantConsent \u2014 branch edge cases",
+          "path": "ParentsService > grantConsent \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 989,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo \u2014 branch edge cases",
+          "path": "ParentsService > getStudentClassInfo \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 1018,
+          "direct": true
+        },
+        {
+          "title": "getSchoolPrincipal \u2014 branch edge cases",
+          "path": "ParentsService > getSchoolPrincipal \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 1039,
+          "direct": true
+        },
+        {
+          "title": "getStudentTimetable handles null staff profile and null subject name \u2014 current class-info projection",
+          "path": "ParentsService > parents service \u2014 null field ?? fallbacks > getStudentTimetable handles null staff profile and null subject name \u2014 current class-info projection",
+          "occurrence": 0,
+          "line": 1059,
+          "direct": true
+        },
+        {
+          "title": "getPreferences handles null push_enabled \u2014 current notification-preferences API",
+          "path": "ParentsService > parents service \u2014 null field ?? fallbacks > getPreferences handles null push_enabled \u2014 current notification-preferences API",
+          "occurrence": 0,
+          "line": 1084,
+          "direct": true
+        },
+        {
+          "title": "getLinkedStudents handles null first_name and last_name",
+          "path": "ParentsService > parents service \u2014 null field ?? fallbacks > getLinkedStudents handles null first_name and last_name",
+          "occurrence": 0,
+          "line": 1103,
+          "direct": true
+        },
+        {
+          "title": "getParentChildren uses first_name/last_name fallback when full_name is null (L81 ?? arms)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getParentChildren uses first_name/last_name fallback when full_name is null (L81 ?? arms)",
+          "occurrence": 0,
+          "line": 1114,
+          "direct": true
+        },
+        {
+          "title": "grantConsent with granted=false hits ternary null arm (L141)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > grantConsent with granted=false hits ternary null arm (L141)",
+          "occurrence": 0,
+          "line": 1132,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo when staff has null profile fields (L179,L180 ?? arms)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo when staff has null profile fields (L179,L180 ?? arms)",
+          "occurrence": 0,
+          "line": 1160,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo when class_teacher staff not found (L176 if false)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo when class_teacher staff not found (L176 if false)",
+          "occurrence": 0,
+          "line": 1176,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo subject teachers with null profiles (L220,L223,L224,L225)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo subject teachers with null profiles (L220,L223,L224,L225)",
+          "occurrence": 0,
+          "line": 1187,
+          "direct": true
+        },
+        {
+          "title": "getStudentClassInfo subject teacher staff not found (L220 if false)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > getStudentClassInfo subject teacher staff not found (L220 if false)",
+          "occurrence": 0,
+          "line": 1204,
+          "direct": true
+        },
+        {
+          "title": "updateNotificationPreferences uses ?? fallback when prefs are undefined (L302)",
+          "path": "ParentsService > branch coverage \u2014 fallback arms > updateNotificationPreferences uses ?? fallback when prefs are undefined (L302)",
+          "occurrence": 0,
+          "line": 1217,
+          "direct": true
+        },
+        {
+          "title": "should use empty strings when student names are null (L81)",
+          "path": "ParentsService > getLinkedStudents \u2014 null first_name and last_name > should use empty strings when student names are null (L81)",
+          "occurrence": 0,
+          "line": 1246,
+          "direct": true
+        },
+        {
+          "title": "should use empty strings when student names are null",
+          "path": "ParentsService > getParentChildrenActive: null names (L81 arm=1) > should use empty strings when student names are null",
+          "occurrence": 0,
+          "line": 1267,
+          "direct": true
+        }
+      ],
+      "dispositions": [
+        {
+          "old": {
+            "title": "should be defined",
+            "path": "ParentsService > should be defined",
+            "occurrence": 0,
+            "line": 79,
+            "direct": true,
+            "calls": [],
+            "assertions": [
+              "expect(service).toBeDefined()"
+            ]
+          },
+          "status": "DELETED WITH REASON",
+          "restored": false,
+          "reason": "The surviving mapped-children test constructs the injected facade and asserts student identity, name and class instead of construction alone.",
+          "current": {
+            "file": "backend/src/parents/parents.service.spec.ts",
+            "line": 82,
+            "title": "ParentsService > getParentChildren > should return mapped children for a parent"
+          }
+        },
+        {
+          "old": {
+            "title": "should upsert notification preferences",
+            "path": "ParentsService > updateNotificationPreferences > should upsert notification preferences",
+            "occurrence": 0,
+            "line": 808,
+            "direct": true,
+            "calls": [
+              "service.updateNotificationPreferences(\n        'tenant-1',\n        'user-1',\n        {\n          push_enabled: false,\n        },\n      )"
+            ],
+            "assertions": [
+              "expect(result.push_enabled).toBe(false)",
+              "expect(\n        mockPrismaService.notification_preferences.upsert,\n      ).toHaveBeenCalledWith(\n        expect.objectContaining({\n          where: { user_id: 'user-1' },\n          update: expect.objectContaining({ push_enabled: false }),\n          create: expect.objectContaining({\n            user_id: 'user-1',\n            push_enabled: false,\n          }),\n        }),\n      )"
+            ]
+          },
+          "status": "RENAMED",
+          "restored": false,
+          "reason": "The renamed test preserves the push_enabled=false facade call and returned value while asserting the tenant-bound create path that replaced unscoped upsert in 548abb47ac.",
+          "current": {
+            "file": "backend/src/parents/parents.service.spec.ts",
+            "line": 811,
+            "title": "ParentsService > updateNotificationPreferences > should create tenant-bound notification preferences"
+          }
+        },
+        {
+          "old": {
+            "title": "updateConsent handles granted=false (ternary arm)",
+            "path": "ParentsService > parents service \u2014 null field ?? fallbacks > updateConsent handles granted=false (ternary arm)",
+            "occurrence": 0,
+            "line": 960,
+            "direct": true,
+            "calls": [
+              "service.updateConsent('g1', 's1', 'data_sharing', false)"
+            ],
+            "assertions": []
+          },
+          "status": "DELETED WITH REASON",
+          "restored": false,
+          "reason": "The old declaration called non-existent updateConsent and swallowed TypeError; the surviving grantConsent false test asserts the intended null granted_at and scoped write through the real facade.",
+          "current": {
+            "file": "backend/src/parents/parents.service.spec.ts",
+            "line": 1132,
+            "title": "ParentsService > branch coverage \u2014 fallback arms > grantConsent with granted=false hits ternary null arm (L141)"
+          }
+        },
+        {
+          "old": {
+            "title": "getStudentTimetable handles null staff profile and null subject name",
+            "path": "ParentsService > parents service \u2014 null field ?? fallbacks > getStudentTimetable handles null staff profile and null subject name",
+            "occurrence": 0,
+            "line": 970,
+            "direct": true,
+            "calls": [
+              "service.getStudentTimetable('s1', 'tn1')"
+            ],
+            "assertions": [
+              "expect(result).toBeDefined()"
+            ]
+          },
+          "status": "DELETED WITHOUT REASON",
+          "restored": true,
+          "reason": "No surviving test supplied profiles:null together with a null subject name and asserted the projection, so the behaviour is restored through the real getStudentClassInfo facade instead of the old non-existent method.",
+          "current": {
+            "file": "backend/src/parents/parents.service.spec.ts",
+            "line": 1059,
+            "title": "ParentsService > parents service \u2014 null field ?? fallbacks > getStudentTimetable handles null staff profile and null subject name \u2014 current class-info projection"
+          }
+        },
+        {
+          "old": {
+            "title": "getStudentTeachers handles staff=null (if staff branch)",
+            "path": "ParentsService > parents service \u2014 null field ?? fallbacks > getStudentTeachers handles staff=null (if staff branch)",
+            "occurrence": 0,
+            "line": 989,
+            "direct": true,
+            "calls": [
+              "service.getStudentTeachers('s1', 'tn1')"
+            ],
+            "assertions": [
+              "expect(result).toBeDefined()"
+            ]
+          },
+          "status": "DELETED WITH REASON",
+          "restored": false,
+          "reason": "The old declaration called non-existent getStudentTeachers with no teacher id and swallowed TypeError; the surviving class-info test supplies teacher_id:null and asserts an empty subject-teacher list through the real facade.",
+          "current": {
+            "file": "backend/src/parents/parents.service.spec.ts",
+            "line": 669,
+            "title": "ParentsService > getStudentClassInfo > should handle timetable entries with no teacher_id"
+          }
+        },
+        {
+          "old": {
+            "title": "getPreferences handles null push_enabled",
+            "path": "ParentsService > parents service \u2014 null field ?? fallbacks > getPreferences handles null push_enabled",
+            "occurrence": 0,
+            "line": 1002,
+            "direct": true,
+            "calls": [
+              "service.getPreferences('u1')"
+            ],
+            "assertions": [
+              "expect(result).toBeDefined()"
+            ]
+          },
+          "status": "DELETED WITHOUT REASON",
+          "restored": true,
+          "reason": "No surviving test asserted the null push_enabled fixture, so the behaviour is restored through the real getNotificationPreferences facade with exact returned-row and tenant/user lookup assertions.",
+          "current": {
+            "file": "backend/src/parents/parents.service.spec.ts",
+            "line": 1084,
+            "title": "ParentsService > parents service \u2014 null field ?? fallbacks > getPreferences handles null push_enabled \u2014 current notification-preferences API"
+          }
+        },
+        {
+          "old": {
+            "title": "getLinkedStudents with null names (L81)",
+            "path": "ParentsService > null student name fallback > getLinkedStudents with null names (L81)",
+            "occurrence": 0,
+            "line": 1132,
+            "direct": true,
+            "calls": [
+              "service.getParentLinkedStudents('u1', 't1')"
+            ],
+            "assertions": []
+          },
+          "status": "DELETED WITH REASON",
+          "restored": false,
+          "reason": "The surviving linked-student test invokes the same facade with both names null and asserts both empty-string fallbacks instead of only checking a defined result.",
+          "current": {
+            "file": "backend/src/parents/parents.service.spec.ts",
+            "line": 196,
+            "title": "ParentsService > getParentLinkedStudents > should default to empty strings when student names are null"
+          }
+        }
+      ]
     }
   ],
   "lessons": [
-    "Paginated JSON was initially parsed as complete | read every page before parsing | scratch report.py:read_all, not a repository defect | reject empty intermediate pages and let JSON reject truncated input | full six-file inventory now parses; the initial truncated parse raised JSONDecodeError."
+    "Paginated JSON was initially parsed as complete | read every page before parsing | scratch report.py:read_all, not a repository defect | reject empty intermediate pages and let JSON reject truncated input | full six-file inventory now parses; the initial truncated parse raised JSONDecodeError.",
+    "Hand-wrapped expect failed Prettier | corrected wrapping without changing the assertion | backend ESLint prettier/prettier | package-local lint refuses before tests/commit | initial 1077:20 prettier/prettier error, then G11 LINT parents.service.spec.ts PASS.",
+    "Long JSON diagnostic lines are clipped by file presentation | keep scalar summaries separate from full Jest reports | scratch run.mjs result serializer | independent coverage-summary.json and five header fields avoid clipped diagnostics | current/base results parsed without rerunning passing tests."
   ]
 }

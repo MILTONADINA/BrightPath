@@ -1056,6 +1056,50 @@ describe('ParentsService', () => {
 
   // ===== BRANCH: null student first/last name, null staff profiles, null subject name, consent granted=false =====
   describe('parents service — null field ?? fallbacks', () => {
+    it('getStudentTimetable handles null staff profile and null subject name — current class-info projection', async () => {
+      // The old declaration called a non-existent facade method; class info
+      // owns the observable teacher/subject projection in the current API.
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        class_section_id: 'cs1',
+        class_sections: { name: 'G1', class_teacher_id: 't1' },
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 't1',
+        profiles: null,
+      });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { teacher_id: 't1', subject_id: 'sub1', subjects: { name: null } },
+      ]);
+      mockPrismaService.staff.findMany.mockResolvedValue([
+        { id: 't1', profiles: null },
+      ]);
+
+      await expect(service.getStudentClassInfo('tn1', 's1')).resolves.toEqual({
+        className: 'G1',
+        classTeacher: { id: 't1', name: '', email: '' },
+        subjectTeachers: [{ id: 't1', name: '', email: '', subject: '' }],
+      });
+    });
+
+    it('getPreferences handles null push_enabled — current notification-preferences API', async () => {
+      // Preserve the old fixture's null value without inventing defaults on
+      // read or calling the removed declaration's non-existent method.
+      const preferences = { user_id: 'u1', push_enabled: null };
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        preferences,
+      );
+
+      await expect(
+        service.getNotificationPreferences('tn1', 'u1'),
+      ).resolves.toEqual(preferences);
+      expect(
+        mockPrismaService.notification_preferences.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { user_id: 'u1', tenant_id: 'tn1' },
+      });
+    });
+
     it('getLinkedStudents handles null first_name and last_name', async () => {
       mockPrismaService.student_guardians.findMany.mockResolvedValue([
         { student_id: 's1', students: { first_name: null, last_name: null } },

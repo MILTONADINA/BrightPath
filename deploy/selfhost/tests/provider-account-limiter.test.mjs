@@ -96,7 +96,8 @@ test(
               `${initSql}:/docker-entrypoint-initdb.d/init-scripts/99-sec087.sql:ro`,
             ],
             healthcheck: {
-              test: ['CMD', 'pg_isready', '-U', 'postgres'],
+              // Do not admit the entrypoint's temporary socket-only init server.
+              test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres'],
               interval: '1s',
               timeout: '3s',
               retries: 60,

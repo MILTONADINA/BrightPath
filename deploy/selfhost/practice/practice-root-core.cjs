@@ -308,10 +308,15 @@ function buildPracticeRoot(args, b, output) {
     enabled = enabled.filter(e => !forbidden.includes(e.catalogue_operation_id) &&
       (!publicationRows.some(p => p.catalogue_operation_id === e.catalogue_operation_id)));
     enabled.push(...publicationRows);
-    const schoolElevation = b.entries.find(e => e.catalogue_operation_id === 'auth.bff.web_session_elevate')
-      ?? refuse('Refusing: missing school elevation operation');
-    if (!enabled.some(e => e.catalogue_operation_id === schoolElevation.catalogue_operation_id)) enabled.push(schoolElevation);
-    allow = [...new Map([...allow, ...publicationRows, schoolElevation].map(e => [e.catalogue_operation_id, e])).values()];
+    // A school principal's step-up (D14): the MFA challenge and verify that precede
+    // the elevation. The control-plane prerequisite path admits them only for a
+    // platform operator, so the SCHOOL cohort must name all three.
+    const schoolStepUp = ['auth.bff.web_session_mfa_challenge', 'auth.bff.web_session_mfa_verify',
+      'auth.bff.web_session_elevate'].map(id => b.entries.find(e => e.catalogue_operation_id === id)
+      ?? refuse(`Refusing: missing school step-up operation ${id}`));
+    for (const row of schoolStepUp)
+      if (!enabled.some(e => e.catalogue_operation_id === row.catalogue_operation_id)) enabled.push(row);
+    allow = [...new Map([...allow, ...publicationRows, ...schoolStepUp].map(e => [e.catalogue_operation_id, e])).values()];
   }
   const enabledIds = enabled.map((e) => `backend:${e.binding}`);
   const cohort = { cohort_id: `practice-cohort-${args.instance}`, revision: 1 };

@@ -118,3 +118,15 @@ Rows that need Docker (G0.3, G2.6, G4.3, G4.4, G4.7, G6.1, G7.3), a browser (G3.
 G5.8) or an independent reviewer (G1.4, G1.7) were not run in this job: the brief excluded
 Docker and staging. Their next proving step is named in the table and, in more detail, in
 the 12-08 JSON `next_action` fields.
+
+## Re-verification at 38bdc9d133 (2026-12-20)
+
+`scripts/check-v1-preflight-completion.mjs` (INV-VERIFY-215, gate [41]) re-verifies this
+file at every head: the 58 row ids and cited line numbers agree with
+`docs/architecture/PREFLIGHT_CHECKLIST.md`, every 12-08 status equals
+`docs/evidence/preflight-v1-rows-20261208.json`, every class and the totals line agree,
+and every cited repository path resolves. At `38bdc9d133` (batch 80 head) all of it holds
+with no class changed. The checklist's new V1 completion record binds this classification,
+the inventory and the dated record, and records the V1 first-school facts there (the
+BP-SAAS-ACTIVATE-001 activation cells, the withdrawn trial, the f915743738 step-up
+migration and the stack-P rehearsal gate).

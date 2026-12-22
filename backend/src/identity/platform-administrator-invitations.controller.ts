@@ -4,6 +4,7 @@ import {
   Optional,
   CanActivate,
   Controller,
+  type ExecutionContext,
   HttpCode,
   HttpStatus,
   Injectable,
@@ -25,7 +26,7 @@ import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { platformGrantActorOf } from '../auth/role-grants/role-grants.service';
-import { assertRequirementAdmitted } from './identity-requirement-gate';
+import { assertRouteRequirementAdmitted } from './identity-route-admission.helper';
 import { RELEASE_ADMISSION_SET } from '../release-authority/release-admission-set.provider';
 import {
   EMPTY_RELEASE_ADMISSION,
@@ -37,7 +38,7 @@ import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { PlatformAdministratorInvitationIssueDto } from './dto/platform-administrator-invitation.dto';
 import { IdentityInvitationIssuedWithLinkDto } from './dto/identity-invitation.dto';
 
-/** Release gate (FR-005), listed before the step-up guard. */
+/** Release gate (FR-005, INV-AUTHZ-190), listed before the step-up guard. */
 @Injectable()
 export class PlatformInvitationGate implements CanActivate {
   constructor(
@@ -45,11 +46,11 @@ export class PlatformInvitationGate implements CanActivate {
     @Inject(RELEASE_ADMISSION_SET)
     private readonly release: ReleaseAdmissionSet = EMPTY_RELEASE_ADMISSION,
   ) {}
-  canActivate(): boolean {
-    assertRequirementAdmitted(
+  canActivate(context?: ExecutionContext): boolean {
+    assertRouteRequirementAdmitted(
       'BP-INVITATION-ISSUE-001',
-      this.release.admitted,
-      this.release.cellOverrides,
+      this.release,
+      context,
     );
     return true;
   }

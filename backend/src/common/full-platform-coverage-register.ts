@@ -17,7 +17,7 @@ import type { CoverageFamilyRow } from './graph-full-platform-coverage-policy-he
 
 // SEC-090/092: measured register bytes; lifecycle states remain unchanged.
 export const FULL_PLATFORM_REGISTER_SOURCE_SHA256 =
-  '24595f512b21729dddaaad750af4e798a93e49fcdd67f978aaba13b47d96b852';
+  'daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2';
 
 export const FULL_PLATFORM_REGISTER_FAMILIES: readonly CoverageFamilyRow[] = [
   {

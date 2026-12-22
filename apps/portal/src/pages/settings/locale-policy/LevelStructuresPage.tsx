@@ -28,6 +28,14 @@ import { useOnline } from './LocalePolicyScreenState.helpers';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+/** The server answered and refused: nothing was saved, and the cause is named (BP-GLOBAL-AC-005). */
+const SAVE_REFUSED = {
+  conflict: 'This school already has a level structure, or it changed since you opened it. Reload and try again.',
+  disabled: 'Saving a level structure is not available for your school yet. Nothing was saved.',
+  denied: 'You do not have permission to change the level structure for this school. Nothing was saved.',
+  error: 'The level structure was not saved. Check the values and try again.',
+} as const;
+
 /** One level per line: CODE, Name. Order of lines gives the ordinal. */
 function parseLevels(text: string) {
   return text
@@ -90,11 +98,8 @@ export default function LevelStructuresPage() {
         setSaveUnconfirmed(true);
         return;
       }
-      setFormError(
-        localePolicyErrorKind(error) === 'conflict'
-          ? 'This school already has a level structure, or it changed since you opened it. Reload and try again.'
-          : 'The level structure was not saved. Check the values and try again.',
-      );
+      // A refusal names its own cause; "check the values" is only for an invalid entry.
+      setFormError(SAVE_REFUSED[localePolicyErrorKind(error)]);
     },
   });
 
@@ -137,7 +142,7 @@ export default function LevelStructuresPage() {
           configure your school by default.
         </Alert>
       )}
-      {inForce.data?.on_date && (
+      {online && inForce.data?.on_date && (
         <Typography variant="body2" role="status" sx={{ mb: 2 }}>
           {inForce.data.version
             ? `In force on ${inForce.data.on_date} (school date): version ${inForce.data.version.version_no}.`
@@ -147,7 +152,7 @@ export default function LevelStructuresPage() {
       {structures.isLoading && <LoadingState label="Loading level structure versions" />}
       {structures.isError && <FailureState error={structures.error} />}
       {structures.isSuccess && rows.length === 0 && <EmptyState>No levels yet.</EmptyState>}
-      {rows.length > 0 && (
+      {online && rows.length > 0 && (
         <Stack component="ol" aria-label="Level structure versions" spacing={2} sx={{ pl: 0, listStyle: 'none' }}>
           {rows.map((s) => (
             <Box component="li" key={s.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>

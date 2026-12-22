@@ -71858,7 +71858,7 @@
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:16",
         "apps/portal/src/pages/identity/IdentityInvitationsPage.tsx:30",
-        "apps/portal/src/pages/identity/useInviteStaff.ts:33",
+        "apps/portal/src/pages/identity/useInviteStaff.ts:37",
         "apps/portal/src/lib/api/identity/identity-api.ts:101"
       ],
       "allowlist_reason": null
@@ -71879,7 +71879,7 @@
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:16",
         "apps/portal/src/pages/identity/IdentityInvitationsPage.tsx:30",
-        "apps/portal/src/pages/identity/useInviteStaff.ts:33",
+        "apps/portal/src/pages/identity/useInviteStaff.ts:37",
         "apps/portal/src/lib/api/identity/identity-api.ts:79"
       ],
       "allowlist_reason": null
@@ -71900,7 +71900,7 @@
       "import_chain": [
         "apps/portal/src/routes/identity.routes.tsx:16",
         "apps/portal/src/pages/identity/IdentityInvitationsPage.tsx:30",
-        "apps/portal/src/pages/identity/useInviteStaff.ts:33",
+        "apps/portal/src/pages/identity/useInviteStaff.ts:37",
         "apps/portal/src/lib/api/identity/identity-links-api.ts:21"
       ],
       "allowlist_reason": null

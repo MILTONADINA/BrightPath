@@ -96,14 +96,25 @@ it('INV-SEC-265 generator pins PUBLICATION exactly and SCHOOL by kind without op
   expect(publication.enabled_operations).not.toContain(
     'backend:POST /api/v1/auth/web-session/elevate',
   );
-  expect(cohort.enabled_operations).toContain(
+  // D14: a school principal's step-up is challenge -> verify -> elevate, all SCHOOL-scoped.
+  for (const stepUp of [
+    'backend:POST /api/v1/auth/web-session/mfa/challenge',
+    'backend:POST /api/v1/auth/web-session/mfa/verify',
     'backend:POST /api/v1/auth/web-session/elevate',
-  );
-  expect(
-    selectProfileContract(installed, cohort.scope)?.operation_scope_kinds[
-      'backend:POST /api/v1/auth/web-session/elevate'
-    ],
-  ).toBe('SCHOOL');
+  ]) {
+    expect(publication.enabled_operations).not.toContain(stepUp);
+    expect(cohort.enabled_operations).toContain(stepUp);
+  }
+  for (const stepUp of [
+    'backend:POST /api/v1/auth/web-session/mfa/challenge',
+    'backend:POST /api/v1/auth/web-session/mfa/verify',
+    'backend:POST /api/v1/auth/web-session/elevate',
+  ])
+    expect(
+      selectProfileContract(installed, cohort.scope)?.operation_scope_kinds[
+        stepUp
+      ],
+    ).toBe('SCHOOL');
   expect(publication.predecessor_digest).toBe(manifestDigest(p.baseline_body));
   expect(publication.sequence).toBe(p.baseline_body.sequence + 1);
   expect(cohort.predecessor_digest).toBe(manifestDigest(publication));

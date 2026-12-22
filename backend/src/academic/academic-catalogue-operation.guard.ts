@@ -4,16 +4,15 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import {
-  FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS,
-  isAcademicCatalogueOperationId,
-  type AcademicCatalogueOperationId,
-} from '../common/capabilities/academic-structure.capabilities';
+import { isAcademicCatalogueOperationId } from '../common/capabilities/academic-structure.capabilities';
 import {
   isReleaseRestrictedRuntime,
   releaseAuthorityUnavailable,
 } from '../common/guards/release-admission.guard';
+import { releaseTermAdmits } from '../release-authority/runtime-operation-admission.helper';
 import { ACADEMIC_CATALOGUE_OPERATION_KEY } from './academic-catalogue-operation.decorator';
+import { academicRowActivatable } from './academic-structure-applicability';
+import type { AcademicCatalogueOperationId } from '../common/capabilities/academic-structure.capabilities';
 
 /**
  * BPA-ACADEMIC-STRUCTURE FR-007 (BP-RELEASE-AC-001): an academic-structure operation is reachable
@@ -21,8 +20,11 @@ import { ACADEMIC_CATALOGUE_OPERATION_KEY } from './academic-catalogue-operation
  *
  * - An unbound route, or one bound to an unknown id, is never admitted (any runtime).
  * - In a release-restricted runtime (deployment, Vercel, or a NODE_ENV that is not exactly
- *   development/test; the same predicate as ReleaseAdmissionGuard) only the static, reviewed
- *   admitted set passes. It is empty for FIRST_SCHOOL_PORTAL_V1 until LB-07-ACADEMIC.
+ *   development/test; the same predicate as ReleaseAdmissionGuard) the signed ADR-007 manifest
+ *   decides through the single runtime term (INV-AUTHZ-190): the operation passes only when the
+ *   ADR-007 decision on the request names this route. No static list admits or vetoes it. The
+ *   FR-008 register term stays deny-only there: a PENDING cell of the operation's row refuses
+ *   (academic-structure-applicability.ts).
  * - Explicit development/test runtimes admit bound operations, exactly as ReleaseAdmissionGuard
  *   does. There is no environment switch that can admit a route in a deployment.
  * The refusal is the single registered disabled-operation response (503
@@ -40,17 +42,30 @@ export class AcademicCatalogueOperationGuard implements CanActivate {
     if (!isAcademicCatalogueOperationId(operation)) {
       throw releaseAuthorityUnavailable();
     }
-    if (isAcademicOperationAdmitted(operation, process.env)) return true;
+    if (
+      isAcademicOperationAdmitted(process.env, context) &&
+      academicCellsAdmit(operation, process.env)
+    )
+      return true;
     throw releaseAuthorityUnavailable();
   }
 }
 
-/** Exported for exhaustive admission tests. */
+/** Exported for exhaustive admission tests: the single runtime term (INV-AUTHZ-190). */
 export function isAcademicOperationAdmitted(
+  environment: Readonly<Record<string, string | undefined>>,
+  context?: ExecutionContext,
+): boolean {
+  return releaseTermAdmits(context, () => true, environment);
+}
+
+/** FR-008: in a release-restricted runtime a PENDING register cell refuses (deny-only). */
+export function academicCellsAdmit(
   operation: AcademicCatalogueOperationId,
   environment: Readonly<Record<string, string | undefined>>,
-  admitted: ReadonlySet<AcademicCatalogueOperationId> = FIRST_SCHOOL_PORTAL_V1_ADMITTED_ACADEMIC_OPERATIONS,
 ): boolean {
-  if (!isReleaseRestrictedRuntime(environment)) return true;
-  return admitted.has(operation);
+  return (
+    !isReleaseRestrictedRuntime(environment) ||
+    academicRowActivatable(operation)
+  );
 }

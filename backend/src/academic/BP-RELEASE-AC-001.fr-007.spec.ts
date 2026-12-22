@@ -46,6 +46,8 @@ describe('BP-RELEASE-AC-001', () => {
           guard.canActivate({
             getHandler: () => handler,
             getClass: () => Object,
+            // No ADR-007 decision on the request: refused (INV-AUTHZ-190).
+            switchToHttp: () => ({ getRequest: () => ({}) }),
           } as never),
         ).toThrow(ServiceUnavailableException);
       }

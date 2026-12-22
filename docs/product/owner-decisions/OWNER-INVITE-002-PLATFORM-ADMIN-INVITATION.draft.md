@@ -1,6 +1,8 @@
 # OWNER-INVITE-002 — Platform administrator invitation admission
 
-Status: DRAFT — NOT ACCEPTED, NOT SIGNED. No operation is admitted or enabled.
+Status: ACCEPTED BY THE OWNER 2026-12-18 CST — SIGNED (document decision only; activates nothing).
+
+Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED. No operation is admitted or enabled.
 
 ## Exact proposed contract
 

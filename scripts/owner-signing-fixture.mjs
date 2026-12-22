@@ -28,13 +28,17 @@ export function chicagoBranch() {
 }
 
 // The tree may already carry the owner's real signature on a reviewed document. Fixtures sign the
-// reviewed bytes: the parent of the oldest commit that wrote an owner status line, else the file.
+// reviewed bytes: an unsigned draft in the tree as it stands; otherwise the parent of the newest
+// commit that wrote an owner status line — a re-drafted, re-signed receipt re-drafts between its
+// two signings, and the oldest match would return the superseded first draft.
 export function reviewedBytes(repoRoot, path) {
+  const working = readFileSync(join(repoRoot, path), 'utf8');
+  if (!/^Status: .*BY THE OWNER .* SIGNED/m.test(working)) return working;
   const signed = execFileSync('git', ['log', '--format=%H', '-G', 'BY THE OWNER .* SIGNED', '--', path],
-    { cwd: repoRoot, env, encoding: 'utf8' }).trim().split('\n').filter(Boolean).pop();
+    { cwd: repoRoot, env, encoding: 'utf8' }).trim().split('\n').filter(Boolean)[0];
   return signed
     ? execFileSync('git', ['show', `${signed}^:${path}`], { cwd: repoRoot, env, encoding: 'utf8' })
-    : readFileSync(join(repoRoot, path), 'utf8');
+    : working;
 }
 
 export function signingFixture(extraFiles = []) {

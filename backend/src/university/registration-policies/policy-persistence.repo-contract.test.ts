@@ -21,6 +21,9 @@ describe('registration policy real persistence (host-only contract)', () => {
     expect(output).toContain(
       'PASS persistence: 12 immutable lifecycle facts and 12 atomic audit facts; authenticated access refused',
     );
+    expect(output).toContain(
+      'PASS approver handoff: 12 real issuer nominations with finite windows and reasoned append-only events',
+    );
     for (const family of [
       'workload',
       'section',

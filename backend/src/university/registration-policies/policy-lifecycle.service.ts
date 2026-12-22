@@ -9,6 +9,12 @@ import {
   type PolicyDecisionInput,
 } from './policy-contract';
 import { changePolicy, policyConflict } from './policy-change.helper';
+import { assertScopeCoversOrganization } from '../../common/organization-scope.helper';
+import {
+  boundPublishedPolicy,
+  currentPublishedPolicy,
+} from './policy-read.helper';
+import type { PolicyScope } from './policy-contract';
 
 /** Append-only policy lifecycle; shared registration and routes are wired by their owner. */
 @Injectable()
@@ -22,6 +28,32 @@ export class UniversityPolicyLifecycleService {
   }
   withdraw(actor: PolicyActor, input: PolicyDecisionInput) {
     return this.change(actor, 'withdrawn', input);
+  }
+  current(actor: PolicyActor, scope: Omit<PolicyScope, 'tenant_id'>) {
+    assertScopeCoversOrganization(
+      actor.organizationScope,
+      scope.organization_id,
+    );
+    return currentPublishedPolicy(
+      this.prisma,
+      { ...scope, tenant_id: actor.tenantId },
+      new Date(),
+    );
+  }
+  bound(
+    actor: PolicyActor,
+    scope: Omit<PolicyScope, 'tenant_id'>,
+    publicationId: string,
+  ) {
+    assertScopeCoversOrganization(
+      actor.organizationScope,
+      scope.organization_id,
+    );
+    return boundPublishedPolicy(
+      this.prisma,
+      { ...scope, tenant_id: actor.tenantId },
+      publicationId,
+    );
   }
   private async change(
     actor: PolicyActor,

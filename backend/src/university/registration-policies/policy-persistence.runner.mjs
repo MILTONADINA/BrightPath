@@ -38,6 +38,7 @@ const {
   UniversityPolicyLifecycleService,
 } = require('./policy-lifecycle.service.ts');
 const { currentPublishedPolicy } = require('./policy-read.helper.ts');
+const { ApproverGrantsService } = require('../../approver-grants/approver-grants.service.ts');
 const prisma = new PrismaClient({
   adapter: new PrismaPg({
     connectionString: `postgresql://postgres@127.0.0.1:${port}/postgres`,
@@ -98,28 +99,36 @@ try {
       actor_id: editor,
     },
   });
+  await prisma.access_grants.create({
+    data: {
+      tenant_id: tenant, organization_id: school, principal_id: issuer,
+      scope_kind: 'SCHOOL', status: 'ACTIVE', role: 'school_administrator',
+      granted_by: editor, operations: ['BP-GRANT-ISSUE-001'],
+      effective_from: new Date('2000-01-01Z'), mfa_condition: 'NONE',
+      intent_id: issuer, request_digest: 'test-digest-1', grant_key: 'test-key-issuer',
+    },
+  });
+  const nominations = new ApproverGrantsService(prisma);
+  const nominationAt = new Date();
+  let nomination = 0;
   for (const principal of [editor, publisher]) {
-    await prisma.access_grants.create({
-      data: {
-        tenant_id: tenant,
-        organization_id: school,
-        principal_id: principal,
-        scope_kind: 'SCHOOL',
-        status: 'ACTIVE',
-        granted_by: issuer,
-        operations: Object.keys(families).flatMap((family) =>
-          ['draft', 'publish', 'withdraw'].map(
-            (a) => `tertiary.policy.${family}.${a}`,
-          ),
-        ),
-        effective_from: new Date('2000-01-01Z'),
-        mfa_condition: 'REQUIRED',
-        intent_id: principal,
-        request_digest: 'test-digest-1',
-        grant_key: `test-grant-${principal === editor ? 'editor' : 'publisher'}`,
-      },
-    });
+    await prisma.user_roles.create({ data: {
+      tenant_id: tenant, organization_id: school, user_id: principal, role: 'teacher',
+    } });
+    for (const family of Object.keys(families)) {
+      await nominations.issue(
+        { tenantId: tenant, principalId: issuer, mfaVerified: true, impersonated: false },
+        { organizationId: school, personId: principal, family: `tertiary.policy.${family}`,
+          intentId: `20000000-0000-4000-8000-${String(++nomination).padStart(12, '0')}`,
+          reason: 'School names an independent policy approver',
+          effectiveFrom: nominationAt, effectiveTo: new Date('2099-02-01Z'),
+        }, nominationAt,
+      );
+    }
   }
+  assert.equal(await prisma.access_grants.count({ where: { tenant_id: tenant, organization_id: school, role: null } }), 12);
+  assert.equal(await prisma.access_grant_events.count({ where: { tenant_id: tenant, organization_id: school, kind: 'ISSUED' } }), 12);
+  console.log('PASS approver handoff: 12 real issuer nominations with finite windows and reasoned append-only events');
   const actor = (id) => ({
     tenantId: tenant,
     userId: id,

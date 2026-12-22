@@ -32,6 +32,8 @@ function matches(row: Row, where: Row): boolean {
       if ('not' in op) return value !== op.not;
       if ('in' in op) return (op.in as unknown[]).includes(value);
       if ('has' in op) return Array.isArray(value) && value.includes(op.has);
+      if ('equals' in op)
+        return JSON.stringify(value) === JSON.stringify(op.equals);
       if ('lte' in op) return Number(value) <= Number(op.lte);
       if ('gt' in op) return Number(value) > Number(op.gt);
     }
@@ -81,8 +83,10 @@ function input(family: PolicyFamily): PolicyDraftInput {
 }
 async function harness() {
   const rows: Record<string, Row[]> = {};
-  const tables: Record<string, { findFirst: jest.Mock; create: jest.Mock }> =
-    {};
+  const tables: Record<
+    string,
+    { findFirst: jest.Mock; findMany: jest.Mock; create: jest.Mock }
+  > = {};
   for (const name of [
     'tertiary_policy_facts',
     'tertiary_workload_rule_versions',
@@ -94,11 +98,15 @@ async function harness() {
     'access_grants',
     'access_grant_revocations',
     'organizations',
+    'profiles',
     'tertiary_programme_versions',
     'audit_logs',
   ]) {
     rows[name] = [];
     tables[name] = {
+      findMany: jest.fn(({ where }: { where: Row }) =>
+        Promise.resolve(rows[name].filter((r) => matches(r, where))),
+      ),
       findFirst: jest.fn(
         ({ where, orderBy }: { where: Row; orderBy?: Row }) => {
           const found = rows[name].filter((r) => matches(r, where));
@@ -133,7 +141,13 @@ async function harness() {
     organization_id: 'school-a',
     programme_key: 'programme-a',
   });
-  for (const who of [actor, publisher, reviewer])
+  for (const who of [actor, publisher, reviewer]) {
+    rows.profiles.push({
+      id: who.userId,
+      tenant_id: actor.tenantId,
+      archived_at: null,
+      status: 'active',
+    });
     for (const family of POLICY_FAMILIES) {
       rows.access_grants.push({
         id: `${who.userId}-${family}`,
@@ -143,14 +157,15 @@ async function harness() {
         scope_kind: 'SCHOOL',
         status: 'ACTIVE',
         granted_by: 'issuer',
-        mfa_condition: 'REQUIRED',
-        operations: ['draft', 'publish', 'withdraw'].map(
-          (action) => `tertiary.policy.${family}.${action}`,
-        ),
+        mfa_condition: 'NONE',
+        role: null,
+        delegable: false,
+        operations: [`school.named_approver.tertiary.policy.${family}`],
         effective_from: new Date('2000-01-01Z'),
         effective_to: null,
       });
     }
+  }
   const tx = {
     ...tables,
     ...auditFactsFake(),
@@ -302,7 +317,10 @@ describe('institution policy lifecycle J152 J153 J154 J157 J158 J159', () => {
     if (state === 'wrong-school') grant.organization_id = 'school-b';
     if (state === 'wrong-tenant') grant.tenant_id = 'tenant-b';
     if (state === 'self-grant') grant.granted_by = actor.userId;
-    if (state === 'mfa') who = { ...actor, mfaVerified: false };
+    if (state === 'mfa') {
+      who = { ...actor, mfaVerified: false };
+      grant.mfa_condition = 'REQUIRED';
+    }
     if (state === 'impersonated') who = { ...actor, impersonated: true };
     if (state === 'scope')
       who = {
@@ -311,7 +329,9 @@ describe('institution policy lifecycle J152 J153 J154 J157 J158 J159', () => {
       };
     if (state === 'root') h.rows.organizations[0].type = 'group';
     if (state === 'archived') h.rows.organizations[0].archived_at = new Date();
-    await expect(h.service.draft(who, input('workload'))).rejects.toThrow();
+    await expect(
+      h.service.publish(who, { ...input('workload'), draft_id: 'draft-1' }),
+    ).rejects.toThrow();
     expect(h.rows.tertiary_policy_facts).toHaveLength(0);
     expect(h.rows.audit_logs).toHaveLength(0);
   });

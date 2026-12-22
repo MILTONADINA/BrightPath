@@ -26,3 +26,18 @@ export async function currentPublishedPolicy(
   }
   return fact;
 }
+
+/** Only an owning evaluation's exact publication may be reused after withdrawal. */
+export async function boundPublishedPolicy(
+  tx: Prisma.TransactionClient,
+  scope: PolicyScope,
+  publicationId: string,
+) {
+  validateScope(scope);
+  const fact = await tx.tertiary_policy_facts.findFirst({
+    where: { ...scope, id: publicationId, kind: 'published' },
+  });
+  if (!fact)
+    throw new ConflictException({ code: 'TERTIARY_POLICY_NOT_AVAILABLE' });
+  return fact;
+}

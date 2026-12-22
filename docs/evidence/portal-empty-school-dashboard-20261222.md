@@ -167,3 +167,96 @@ The commits field is intentionally empty in this pre-commit evidence file; the f
 - Component runtime-constant export | extracted fixed actions to first-run-actions.ts | FirstRunStates.tsx initially mixed constant and component exports | package ESLint zero-warning check | warning run red, identical corrected command green.
 - Grouped mutation masking | restored unrelated presentation mutations, reran the three interleaving/destination tests separately | proof grouping, not a production exception | selected behavioral mutation run | three expected failures followed by the restored 24-test pass.
 - Scratch environment mismatch | moved the temporary typecheck driver to the declared Hermes scratch path and removed only the just-created temporary file; subsequent terminal TMPDIR explicitly names the declared scratch | tool-side inherited TMPDIR differed from the runtime description | use the explicit declared scratch path for helper artifacts | focused semantic check executed from /Users/milton/.hermes/cache/scratch and passed.
+
+## Round 2: clauses, numbered criteria and failing-then-passing proof
+
+This section supersedes the round 1 statement that no spec is edited and its wording for refusals.
+FR-014 and FR-015 were added to features/feature-41-ux-journeys.md for behaviour no clause covered.
+Red and green lines for every id are in portal-empty-school-dashboard-r2-report.json.
+
+Verdict: PARTIAL. AC5, school dimension of saved progress: onboarding_state has no school column and GET /onboarding/state filters by user_id only (backend/src/onboarding/onboarding-state-page.helper.ts:13), so another school of the same tenant reads the same saved steps. Needs a server data-model decision; not built.
+
+| Id | Brief AC | Behaviour | Owning clause | Test |
+| --- | --- | --- | --- | --- |
+| B01 | AC3 | Practice /dashboard mounts the first-run page for the admin destination | FR-009 (feature-41) | first-run-landing.test.tsx :: mounts the candidate from the existing dashboard entry instead of returning to the legacy admin page |
+| B02 | AC4 | A platform operator gets no school page and no school read | FR-009 (feature-41) | first-run-landing.test.tsx :: never calls school reads for a platform operator |
+| B03 | AC4 | A release build does not mount the candidate from /dashboard | FR-010 (feature-41) | first-run-landing.test.tsx :: does not widen release admission or replace the released admin route |
+| B04 | AC3 | No dashboard destination is a terminal explanation | FR-006 (feature-41) | first-run-landing.test.tsx :: gives an explicit terminal answer when no dashboard destination exists |
+| B05 | AC3 | Practice setup page shows the optional checklist | FR-015 (feature-41) | first-run-landing.test.tsx :: uses the optional checklist on the practice setup page instead of claiming the school is ready |
+| B06 | AC4 | A release build keeps the existing setup wizard | FR-010 (feature-41) | first-run-landing.test.tsx :: keeps the existing setup wizard in a release build |
+| B07 | AC4 | Release runtime refusal of the candidate page | FR-010 (feature-41) | first-run-landing.test.tsx :: does not widen release admission or replace the released admin route |
+| B08 | AC4 | No tenant: refused | FR-009 (feature-41) | first-run-landing.test.tsx :: refuses a missing tenant without sending a read |
+| B09 | AC4 | No school: refused | FR-009 (feature-41) | first-run-landing.test.tsx :: refuses missing scope without sending a read |
+| B10 | AC4 | No person: refused | FR-009 (feature-41) | first-run-landing.test.tsx :: refuses a missing person without sending a read |
+| B11 | AC3 | school_id is used when organization_id is absent | FR-009 (feature-41) | first-run-landing.test.tsx :: takes the school from school_id when the profile has no organization_id |
+| B12 | AC4 | Not authorised for the admin dashboard: refused | FR-009 (feature-41) | first-run-landing.test.tsx :: respects capability refusal without sending a read |
+| B13 | AC3 | Nothing is decided or read while access is being checked | docs/architecture/specs/UX_SPEC.md section 3 (Initial/unknown) | first-run-landing.test.tsx :: waits for loading before deciding access or reading anything |
+| B14 | AC4 | Destinations are limited to the caller's access | FR-009 (feature-41) | first-run-landing.test.tsx :: offers only the destinations the caller may open, and says why for the rest |
+| B15 | AC4 | A denied destination is text, never a link | FR-009 (feature-41) | FirstRunDashboard.test.tsx :: hides unavailable destinations while keeping authorized steps actionable |
+| B16 | AC3 | A confirmed zero is a named empty sentence | FR-005 (feature-41); docs/architecture/specs/UX_SPEC.md section 3 (Empty) | first-run-criteria.test.tsx :: names the empty cause for staff and pending invitations instead of showing zero |
+| B17 | AC3 | A confirmed count is shown | FR-005 (feature-41) | FirstRunDashboard.test.tsx :: data: accessible, truthful and keyboard-operable without blocking other work |
+| B18 | AC3 | Each card offers its own next action | docs/architecture/specs/UX_SPEC.md section 3 (Empty: next authorized action) | first-run-criteria.test.tsx :: gives every card and checklist step its own next destination |
+| B19 | AC3 | Each step offers its own next action | docs/architecture/specs/UX_SPEC.md section 3 (Empty: next authorized action) | first-run-criteria.test.tsx :: gives every card and checklist step its own next destination |
+| B20 | AC3 | A load failure reads as a failure, not empty | FR-005 (feature-41) | first-run-criteria.test.tsx :: shows a server failure as a load failure, never as empty or unavailable |
+| B21 | AC3 | A failed or refused read offers recovery | FR-005 (feature-41) | FirstRunDashboard.test.tsx :: error: accessible, truthful and keyboard-operable without blocking other work |
+| B22 | AC3 | One failed read does not disturb the others | FR-015 (feature-41) | FirstRunDashboard.test.tsx :: keeps checklist and actions usable when the statistics read fails, and retries only that read |
+| B23 | AC4 | RELEASE.AUTHORITY.UNAVAILABLE reads as not available yet | FR-006 (feature-41) | first-run-criteria.test.tsx :: says not available yet when the server answers RELEASE.AUTHORITY.UNAVAILABLE |
+| B24 | AC4 | RELEASE.OPERATION.DISABLED reads as not available yet | FR-006 (feature-41) | first-run-criteria.test.tsx :: says not available yet when the server answers RELEASE.OPERATION.DISABLED |
+| B25 | AC4 | RELEASE_AUTHORITY_UNAVAILABLE reads as not available yet | FR-006 (feature-41) | first-run-criteria.test.tsx :: says not available yet when the server answers RELEASE_AUTHORITY_UNAVAILABLE |
+| B26 | AC4 | An unavailable read says so (includes the unconfigured approver read) | FR-006 (feature-41) | FirstRunDashboard.test.tsx :: refused: accessible, truthful and keyboard-operable without blocking other work |
+| B27 | AC4 | 403 OPERATION.NOT_PERMITTED is an access refusal | FR-015 (feature-41) | first-run-criteria.test.tsx :: reads a 403 OPERATION.NOT_PERMITTED as an access refusal of an operation that exists |
+| B28 | AC4 | 403 ACCESS.AUTHORITY.DENIED is an access refusal | FR-015 (feature-41) | first-run-criteria.test.tsx :: reads a 403 ACCESS.AUTHORITY.DENIED as an access refusal of an operation that exists |
+| B29 | AC4 | AUTHORIZATION_DENIED is an access refusal | FR-015 (feature-41) | first-run-criteria.test.tsx :: reads a 403 AUTHORIZATION_DENIED as an access refusal of an operation that exists |
+| B30 | AC4 | 403 FORBIDDEN is an access refusal | FR-015 (feature-41) | first-run-criteria.test.tsx :: reads a 403 FORBIDDEN as an access refusal of an operation that exists |
+| B31 | AC4 | Access refusal is distinct from unavailable and from failure | FR-006 (feature-41); FR-015 (feature-41) | first-run-criteria.test.tsx :: reads a 403 OPERATION.NOT_PERMITTED as an access refusal of an operation that exists |
+| B32 | AC3 | Refresh re-reads school records | docs/architecture/specs/UX_SPEC.md section 3 (Authorized data: freshness) | first-run-criteria.test.tsx :: refreshes school records and saved progress from the server on request |
+| B33 | AC3 | Refresh re-reads saved progress | docs/architecture/specs/UX_SPEC.md section 3 (Authorized data: freshness) | first-run-criteria.test.tsx :: refreshes school records and saved progress from the server on request |
+| B34 | AC3 | Unread progress is labelled unverified | FR-015 (feature-41) | first-run-criteria.test.tsx :: labels every step unverified while saved progress has not been read |
+| B35 | AC3 | Saved progress is labelled as saved, not proven | FR-015 (feature-41) | FirstRunDashboard.test.tsx :: data: accessible, truthful and keyboard-operable without blocking other work |
+| B36 | AC3 | Only known saved step identifiers count | FR-015 (feature-41) | first-run-port.test.ts :: uses persisted step identifiers, never tenant presence, completed_at or skipped work |
+| B37 | AC5 | Another persona's row is not borrowed | FR-015 (feature-41) | first-run-port.test.ts :: does not borrow another persona’s saved steps |
+| B38 | AC5 | Another tenant's row is not borrowed | FR-015 (feature-41) | first-run-port.test.ts :: does not borrow another tenant or person’s progress or mistake a truncated page for empty |
+| B39 | AC5 | Another person's row is not borrowed | FR-015 (feature-41) | first-run-port.test.ts :: does not borrow another tenant or person’s progress or mistake a truncated page for empty |
+| B40 | AC3 | A truncated page is an error, not empty | FR-005 (feature-41) | first-run-port.test.ts :: does not borrow another tenant or person’s progress or mistake a truncated page for empty |
+| B41 | AC3 | Malformed counts are never shown as figures | FR-005 (feature-41) | first-run-port.test.ts :: accepts server-confirmed zero but rejects omitted, negative, fractional or fabricated counts |
+| B42 | AC3 | No step, failed read or missing approver blocks another action | FR-015 (feature-41) | FirstRunDashboard.test.tsx :: loading: accessible, truthful and keyboard-operable without blocking other work |
+| B43 | AC4 | No approver named: invite-and-name prompt | FR-015 (feature-41) | FirstRunDashboard.test.tsx :: approval-needed: accessible, truthful and keyboard-operable without blocking other work |
+| B44 | AC4 | The subject is never their own approver | FR-015 (feature-41) | FirstRunDashboard.test.tsx :: never permits self-approval, including actor or subject equality; another person does not approve from this checklist |
+| B45 | AC4 | The actor is never their own approver | FR-015 (feature-41) | FirstRunDashboard.test.tsx :: never permits self-approval, including actor or subject equality; another person does not approve from this checklist |
+| B46 | AC3 | The checklist approves nothing | FR-015 (feature-41) | FirstRunDashboard.test.tsx :: never permits self-approval, including actor or subject equality; another person does not approve from this checklist |
+| B47 | AC3 | A step needing no approval says so | FR-015 (feature-41) | first-run-criteria.test.tsx :: says when a step needs no approval and shows no invite prompt |
+| B48 | AC4 | Unconfigured approver read refuses | FR-015 (feature-41) | first-run-port.test.ts :: refuses absent approver integration instead of granting the founder authority |
+| B49 | AC3 | An unanswered read ends as a failure | FR-014 (feature-41) | FirstRunDashboard.test.tsx :: bounds an unresolved read and ignores its late success after timeout |
+| B50 | AC3 | A reply after the bound is not shown | FR-014 (feature-41) | FirstRunDashboard.test.tsx :: bounds an unresolved read and ignores its late success after timeout |
+| B51 | AC5 | A reply for the previous scope is not shown | FR-014 (feature-41) | FirstRunDashboard.test.tsx :: drops old tenant and principal replies during a scope transition without caching private values |
+| B52 | AC5 | Tenant change hides previous figures at once | FR-014 (feature-41) | first-run-criteria.test.tsx :: hides the previous figures the moment only the tenantId changes |
+| B53 | AC5 | School change hides previous figures at once | FR-014 (feature-41) | first-run-criteria.test.tsx :: hides the previous figures the moment only the schoolId changes |
+| B54 | AC5 | Person change hides previous figures at once | FR-014 (feature-41) | first-run-criteria.test.tsx :: hides the previous figures the moment only the personId changes |
+| B55 | AC3 | A newer attempt hides the previous result | FR-014 (feature-41) | first-run-criteria.test.tsx :: shows the retry as a fresh load, not the previous failure |
+| B56 | AC3 | Outstanding reads are aborted on leaving | FR-014 (feature-41) | first-run-criteria.test.tsx :: aborts the outstanding reads when the view goes away |
+| B57 | AC5 | The screens write nothing | FR-009 (feature-41) | first-run-criteria.test.tsx :: only ever reads: no write and no caller-chosen school leaves the browser |
+| B58 | AC5 | No caller-chosen tenant or school is sent | FR-009 (feature-41) | first-run-criteria.test.tsx :: only ever reads: no write and no caller-chosen school leaves the browser |
+| B59 | AC3 | Each state passes axe and keyboard checks | docs/architecture/specs/UX_SPEC.md section 3 (UX-STATE-AC-001) | FirstRunDashboard.test.tsx :: loading: accessible, truthful and keyboard-operable without blocking other work |
+
+### Backend calls
+
+- school record cards: GET /api/v1/analytics/dashboard/stats (AnalyticsController_getDashboardStats). 403 OPERATION.NOT_PERMITTED: access message; release refusal: not available yet
+- checklist steps: GET /api/v1/onboarding/state?limit=100 (OnboardingController_getOnboardingState). same classification
+- approver requirement: none. No path in openapi.json reads whether a setup step needs an approver (searched approver, readiness, setup-checklist). "approver requirements: not available yet" is true of that read only.
+- approver naming: RoleGrantsController_list, _candidates, _issue (/api/v1/access/role-grants). Left to /admin/role-grants. No screen calls them unavailable. The link appears only when a requirement is returned, which the default port never does (follow-up).
+- checklist steps: OrganizationOnboardingController_getUserOnboardingState. Round 1 chose persisted state instead. Not described as unavailable.
+- five destination links: none from these screens; the target pages own their calls. portalRouteInBuild is true for every path in a non-release build, so a hidden link means capability only; the text now says so.
+- release build of the candidate page: none. Says first-school setup is not available in this release: it is not admitted there. The page is not routed in release.
+
+### Defects found and repaired
+
+- A role-guard 403 (OPERATION.NOT_PERMITTED, backend/src/auth/roles.guard.ts:56) showed "Could not verify ... Connect and retry".
+- Other authority refusals showed "not available yet" for operations that exist.
+- A denied destination said "not available yet for your current access".
+- RELEASE.AUTHORITY.UNAVAILABLE (the registered dotted code) was not classified as a release refusal.
+- Two landing assertions could not fail (read checked before the deferred read ran).
+
+### Only the owner or counsel can decide (listed, not written)
+
+- Which set-up is the minimum for a school to count as working (trace gap G22).
+- Which set-up steps need an approval: a school-published policy (standing answer A1).

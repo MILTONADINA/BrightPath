@@ -228,6 +228,8 @@ The head-teacher dashboard's pending-leave queue and counts (`GET /principal/app
 - **DLP-4 One tenant.** If the tenant resolved for the leave grant differs from the tenant resolved for the other aggregate counts, the request is refused with the same code before any count is read.
 - **DLP-5 Minimum view.** The queue returns identity, category, dates and status. The compatibility field `reason` is always empty, and no reason or evidence field is returned (FR-012).
 - **DLP-6 Bound.** The queue returns at most 100 records, newest first.
+- **DLP-7 Paging.** Every pending record MUST be reachable. The queue accepts `limit` (1 to 100, default 100) and `cursor` (the id of the last record of the previous page) and continues after that record in newest-first order, ties broken by id. A cursor still works when its record has since been decided. A cursor that is not a record of the caller's tenant and leave schools is refused with `400 PAGE.CURSOR.INVALID`, and nothing about that record is revealed. A larger `limit`, a malformed cursor or an unknown query property is refused. Two points differ from the cross-spec conventions below and are current state to migrate: the default is 100, because existing callers send no `limit`, and the cursor is the record id, as on `GET /principal/orphaned-hods`, not the integrity-bound list cursor, because the response is a bare array.
+- **DLP-8 Declared refusals.** The API description of the queue declares its `403` refusal, and those of the practice-test routes declare the `503` of PEC-1 and PEC-2 (features/feature-87-tertiary-examination.md).
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 

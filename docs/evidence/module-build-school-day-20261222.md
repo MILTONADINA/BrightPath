@@ -5,6 +5,17 @@ predecessor handoff retained in the next sections describes commit 4193caf202,
 not the current implementation. Overall disposition remains PARTIAL: client
 work and a shared tenancy-triage citation update are outside this lane.
 
+## Round 3 — clauses, criteria and the missing parts
+
+Clauses written for behaviour that had none: DLP-1 to DLP-8 in
+features/feature-43-work-and-leave.md (BP-EMPLOYMENT-LEAVE-001) and PEC-1 to
+PEC-3 in features/feature-87-tertiary-examination.md (the `exams` module; no
+feature spec owned practice tests). The numbered criteria, their tests and the
+failing and passing lines are in module-build-school-day-r3-report.json. Round 3
+also built queue paging (`limit`, `cursor`) and declared the refusals on the
+routes. Owner-held and not written: practice content jurisdiction and
+curriculum, supplier, content rights.
+
 ## Predecessor handoff (historical)
 
 Verdict: PARTIAL. This is a source-trace and authorization-boundary handoff, not a lifecycle implementation or release receipt. No lifecycle, endpoint, DTO, Prisma query, migration, mapping, catalogue entry, port or module registration was added. The six jobs were reviewed in their assigned order. None is claimed built.

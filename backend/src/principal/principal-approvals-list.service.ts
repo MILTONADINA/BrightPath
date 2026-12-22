@@ -10,6 +10,7 @@ import {
 import {
   pendingGovernedLeave,
   requirePrincipalLeaveScope,
+  type LeaveQueuePage,
 } from './principal-leave-projection.helper';
 
 /** An assessment awaiting principal sign-off. */
@@ -100,13 +101,16 @@ export class PrincipalApprovalsListService {
   }
 
   /** Staff leave requests awaiting approval, with requester name. */
-  async pendingLeaveRequests(userId: string): Promise<PendingLeaveRequest[]> {
+  async pendingLeaveRequests(
+    userId: string,
+    page?: LeaveQueuePage,
+  ): Promise<PendingLeaveRequest[]> {
     const scope = await requirePrincipalLeaveScope(
       this.prisma,
       this.leaveGrants,
       userId,
     );
-    return pendingGovernedLeave(this.prisma, scope);
+    return pendingGovernedLeave(this.prisma, scope, page);
   }
 
   /**

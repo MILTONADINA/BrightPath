@@ -7,6 +7,8 @@ import {
   type WorkLeaveGrantPort,
 } from '../common/capabilities/work-and-leave.capabilities';
 import type { PrincipalApprovalScope } from './principal-approval-scope.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /** J097 / A2: leave read authority comes from the governed grant, not a title. */
 export async function requirePrincipalLeaveScope(
@@ -56,14 +58,56 @@ export function pendingGovernedLeaveWhere(
   };
 }
 
+export interface LeaveQueuePage {
+  cursor?: string;
+  limit: number;
+}
+
+/**
+ * DLP-7: the pending predicate, continued after `cursor`. The cursor record
+ * must be one of the reader's own; it stays a valid position once decided, so
+ * it is admitted to the ordered set and then skipped.
+ */
+async function leaveQueueSeek(
+  prisma: PrismaService,
+  tenantId: string,
+  organizationIds: readonly string[] | null,
+  cursor: string | undefined,
+) {
+  const pending = pendingGovernedLeaveWhere(tenantId, organizationIds);
+  if (!cursor) return { where: pending };
+  const { state, ...own } = pending;
+  const anchor = await prisma.leave_requests.findFirst({
+    where: { ...own, id: cursor },
+    select: { id: true },
+  });
+  if (!anchor) {
+    throw new DomainException(
+      ErrorCode.PAGE_CURSOR_INVALID,
+      'This page cursor is not valid for this queue. Reload the queue.',
+    );
+  }
+  return {
+    where: { ...own, OR: [{ state }, { id: cursor }] },
+    cursor: { id: cursor },
+    skip: 1,
+  };
+}
+
 /** Category/dates/identity only; reasons and evidence never enter this query. */
 export async function pendingGovernedLeave(
   prisma: PrismaService,
   scope: PrincipalApprovalScope,
+  page: LeaveQueuePage = { limit: 100 },
 ) {
   const organizationIds = scope.tenantWide ? null : scope.organizationIds;
   const rows = await prisma.leave_requests.findMany({
-    where: pendingGovernedLeaveWhere(scope.tenantId, organizationIds),
+    ...(await leaveQueueSeek(
+      prisma,
+      scope.tenantId,
+      organizationIds,
+      page.cursor,
+    )),
     select: {
       id: true,
       staff_id: true,
@@ -74,7 +118,7 @@ export async function pendingGovernedLeave(
       created_at: true,
     },
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-    take: 100,
+    take: page.limit ?? 100,
   });
   if (!rows.length) return [];
   const staff = await prisma.staff.findMany({

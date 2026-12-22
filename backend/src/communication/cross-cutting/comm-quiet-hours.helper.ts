@@ -122,7 +122,11 @@ export function evaluateQuietHours(
 
 type QuietHoursClient = Pick<PrismaService, 'comm_quiet_hours_policies'>;
 
-/** The school's signed policy for the channel that covers now (highest version). */
+/**
+ * The school's signed version in force for the channel: the highest version whose
+ * start has passed. When that version has ended there is none; a version it
+ * superseded does not come back.
+ */
 export async function findSignedQuietHoursPolicy(
   prisma: QuietHoursClient,
   tenantId: string,
@@ -130,13 +134,12 @@ export async function findSignedQuietHoursPolicy(
   channel: string,
   now: Date,
 ): Promise<QuietHoursPolicy | null> {
-  return prisma.comm_quiet_hours_policies.findFirst({
+  const latest = await prisma.comm_quiet_hours_policies.findFirst({
     where: {
       tenant_id: tenantId,
       organization_id: organizationId,
       channel,
       effective_from: { lte: now },
-      OR: [{ effective_to: null }, { effective_to: { gt: now } }],
     },
     orderBy: { version: 'desc' },
     select: {
@@ -145,8 +148,12 @@ export async function findSignedQuietHoursPolicy(
       start_minute: true,
       end_minute: true,
       timezone: true,
+      effective_to: true,
     },
   });
+  if (!latest || (latest.effective_to && latest.effective_to <= now))
+    return null;
+  return latest;
 }
 
 /** Reads the school's policy and decides; a read error refuses (fail closed). */

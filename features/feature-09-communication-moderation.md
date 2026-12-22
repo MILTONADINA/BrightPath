@@ -410,7 +410,8 @@ boundary now accepts `message_ref` and `audience_ref` as the API table requires.
 An immutable backend-held `comm_dispatch_audiences` definition binds its sender,
 tenant, leaf school, conversation, purpose and reviewed locale;
 `comm_dispatch_audience_members` names stored purpose-specific relationships.
-No public definition writer or automatic prototype import is introduced.
+No automatic prototype import is introduced; the only definition writer is the
+two-person publication of "Audience and quiet-hours policy lifecycles" below.
 Acceptance reads the canonical `conversation_messages` source, checks current
 sender/recipient participation, derives current recipients and commits its
 sanitized `comm_messages` snapshot, recipient operations, audit and outbox in one
@@ -441,6 +442,72 @@ Local row proofs are
 the database/provider doubles and isolated migration fixture are not canonical
 backend, live-provider, graph-convergence or release evidence. Whole-feature
 FR-022/FR-024 coverage is not claimed by this bounded FR-023 change.
+
+### Audience and quiet-hours policy lifecycles (FR-023, FR-024, FR-026 AC-006)
+
+Both records are versioned and append-only: a correction is a new version that
+supersedes. A draft, a published audience and a signed policy are never updated or
+deleted, and no window or audience is seeded or imported. Drafts are held apart
+from the records the readers use, so no reader can take a draft. Every list is
+paginated (100 at most), every write carries `intent_id` (a replay returns the
+first result; the same `intent_id` with another body is refused
+`COMM_INTENT_REUSED`), and every route stays refused in a release runtime until
+the catalogue admits it. An impersonation session can neither draft nor approve.
+Role names grant nothing.
+
+Acceptance criteria of this section:
+
+1. An audience is drafted for one purpose and published by a different,
+   school-named person; a published version is superseded, never edited.
+2. A quiet-hours version is drafted and signed by a different, school-named
+   person; the worker applies only the signed version in force and otherwise
+   suppresses.
+3. Dispatch uses only the published audience version in force, never one
+   published for another purpose, and otherwise refuses.
+4. No record, member or policy of another tenant or school is returned or
+   accepted.
+5. Routes are validated and paginated, a replay is applied once, every operation
+   is refused in a release runtime, and the database keeps both records
+   append-only and closed to client roles.
+
+**Audience.**
+
+- Draft: a staff member who holds `communication.dispatch` for the school drafts
+  one audience for exactly one purpose, one conversation they are a current
+  participant of, one reviewed locale, and its members. The drafter is the only
+  person who may later dispatch with it (`sender_principal_id`).
+- Member: a recipient relationship the drafter can already see under the FR-015
+  recipient-link read rule (a school role scope that covers the learner's school),
+  of the same tenant and purpose, current and dispatchable, of a learner of that
+  school, naming a guardian of that tenant. Anything else is refused
+  `COMM_AUDIENCE_MEMBER_NOT_AVAILABLE` with one answer for every reason.
+- Publish: a person the school named for family `communication.audience`, never
+  the drafter. Members are checked again. With no such person named the publish
+  step only is refused `COMM_APPROVER_REQUIRED_INVITE_AND_NAME`; the drafter is
+  refused `COMM_SELF_APPROVAL_REFUSED`.
+- Supersede: a new draft names the published audience it replaces; it keeps that
+  series and purpose and takes the next version. Only the version in force can be
+  superseded (`COMM_AUDIENCE_NOT_IN_FORCE`), and a version has one successor.
+- Dispatch reads only the published version in force: an unpublished or superseded
+  `audience_ref` is refused with the same uniform `OPERATION_NOT_PERMITTED` as an
+  unknown one. A message takes its purpose from the audience; only relationships
+  of that purpose receive it. A dispatch accepted under version N stays on N.
+
+**Quiet-hours policy.**
+
+- Draft: a staff member who holds `communication.dispatch` for the school enters
+  channel, window (`none`, or `daily` start and end minute), IANA time zone,
+  effective interval and reason. All values are the school's data.
+- Sign: a person the school named for family `communication.quiet_hours`, never
+  the drafter, with the same two refusal codes as above. A draft whose version is
+  not newer than the latest signed one is refused `COMM_QUIET_HOURS_STALE_VERSION`.
+- The worker reads only the signed version in force: the highest signed version
+  whose `effective_from` has passed. When that version has ended, an older
+  superseded version does not come back and the worker suppresses
+  (`QUIET_HOURS_POLICY_NOT_SIGNED`), as it does when none was ever signed.
+
+The grant of the two approver families is not issued here: the port's default
+refuses until the school-named approver grant binds it.
 
 ## Testing Strategy & Quality Gates
 

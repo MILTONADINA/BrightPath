@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { type GrantScopeKind } from '../common/capabilities/principal-capabilities.capabilities';
+import { readDutyRulesInForce } from './duty-conflicts/duty-rules-in-force.helper';
 
 /** One grant row (FEATURE-30). Authority comes only from these, never a label. */
 export interface GrantRecord {
@@ -201,7 +202,7 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
       return row !== null;
     },
     async dutyConflicts(tenantId, organizationId) {
-      return client.access_duty_conflicts.findMany({
+      const existing = await client.access_duty_conflicts.findMany({
         where: {
           tenant_id: tenantId,
           OR: [{ organization_id: null }, { organization_id: organizationId }],
@@ -209,6 +210,13 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
         select: { operation_a: true, operation_b: true },
         take: LIVE_GRANT_MAX,
       });
+      // Feature 82 FR-017: plus the published versions in force.
+      const published = await readDutyRulesInForce(
+        client,
+        tenantId,
+        organizationId,
+      );
+      return [...existing, ...published];
     },
     async createGrant(grant) {
       const row = await client.access_grants.create({

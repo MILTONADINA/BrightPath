@@ -1,0 +1,263 @@
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  GUARDS_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
+import { type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { ReleaseAdmissionGuard } from '../../common/guards/release-admission.guard';
+import { ReleaseOperationAdmissionGuard } from '../../common/guards/release-operation-admission.guard';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RecentReauthGuard } from '../recent-reauth.guard';
+import { SupabaseGuard } from '../supabase.guard';
+import { DUTY_RULE_AUTHORITY } from './duty-rule-authority.port';
+import { DutyConflictsModule } from './duty-conflicts.module';
+import { PlatformDutyRulesController } from './duty-rules-platform.controller';
+import { SchoolDutyRulesController } from './duty-rules-school.controller';
+import { DutyRulesService } from './duty-rules.service';
+import {
+  DRAFTER,
+  PLATFORM_SCOPE,
+  SCHOOL,
+  TENANT,
+} from './duty-rules.spec-helper';
+
+const CONTROLLERS = [PlatformDutyRulesController, SchoolDutyRulesController];
+
+type Handler = (...args: never[]) => unknown;
+const handlersOf = (controller: (typeof CONTROLLERS)[number]) =>
+  Object.getOwnPropertyNames(controller.prototype)
+    // The class itself carries the controller prefix; it is not a route.
+    .filter((name) => name !== 'constructor')
+    .map(
+      (name) =>
+        (controller.prototype as unknown as Record<string, Handler>)[name],
+    )
+    .filter((fn) => Reflect.getMetadata(PATH_METADATA, fn) !== undefined);
+
+const contextOf = (
+  controller: (typeof CONTROLLERS)[number],
+  handler: Handler,
+) =>
+  ({
+    getType: () => 'http',
+    getHandler: () => handler,
+    getClass: () => controller,
+    switchToHttp: () => ({ getRequest: () => ({ headers: {} }) }),
+  }) as never as ExecutionContext;
+
+describe('J168 AC5 duty-rule operations in a release runtime', () => {
+  const env = process.env;
+  beforeEach(() => {
+    process.env = { ...env, NODE_ENV: 'production' };
+  });
+  afterEach(() => {
+    process.env = env;
+  });
+
+  const routes = CONTROLLERS.flatMap((controller) =>
+    handlersOf(controller).map(
+      (handler) =>
+        [`${controller.name}.${handler.name}`, controller, handler] as const,
+    ),
+  );
+
+  it('J168 AC5 covers all eight routes', () => {
+    expect(routes).toHaveLength(8);
+  });
+
+  it.each(routes)(
+    'J168 AC5 refuses %s until the catalogue admits it',
+    async (_name, controller, handler) => {
+      const context = contextOf(controller, handler);
+      expect(() =>
+        new ReleaseAdmissionGuard(new Reflector()).canActivate(context),
+      ).toThrow(expect.objectContaining({ status: 503 }));
+
+      const admission = { decideForTenant: jest.fn() };
+      const operations = new ReleaseOperationAdmissionGuard(
+        new Reflector(),
+        admission as never,
+        {} as never,
+      );
+      await expect(
+        new ReleaseAdmissionGuard(
+          new Reflector(),
+          undefined,
+          operations,
+        ).canActivate(context),
+      ).rejects.toMatchObject({ status: 503 });
+      expect(admission.decideForTenant).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe('J168 AC2 duty-rule HTTP handoff', () => {
+  let app: INestApplication;
+  const service = {
+    list: jest.fn().mockResolvedValue({ items: [] }),
+    draft: jest.fn().mockResolvedValue({ id: 'd' }),
+    approve: jest.fn().mockResolvedValue({}),
+    publish: jest.fn().mockResolvedValue({}),
+  };
+  const draftId = randomUUID();
+  const intent_id = randomUUID();
+  const actor = {
+    principalId: DRAFTER,
+    sessionId: 'session-1',
+    impersonated: false,
+  };
+  const school = { kind: 'SCHOOL', tenantId: TENANT, organizationId: SCHOOL };
+  const pairs = [{ operation_a: 'a.prepare', operation_b: 'a.approve' }];
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: CONTROLLERS,
+      providers: [
+        { provide: DutyRulesService, useValue: service },
+        { provide: PrismaService, useValue: {} },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          context.switchToHttp().getRequest().user = {
+            sub: DRAFTER,
+            sessionId: 'session-1',
+            tenant_id: TENANT,
+          };
+          return true;
+        },
+      })
+      .overrideGuard(RecentReauthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
+    await app.init();
+  });
+  afterAll(() => app.close());
+  beforeEach(() => jest.clearAllMocks());
+
+  const http = () => request(app.getHttpServer());
+
+  it('J168 AC2 school routes pass the session tenant and the exact body fields', async () => {
+    const body = { intent_id, base_version: 0, reason: 'r', pairs };
+    await http()
+      .post('/access/duty-rules/school/drafts')
+      .send({ ...body, organization_id: SCHOOL })
+      .expect(201);
+    expect(service.draft).toHaveBeenCalledWith(actor, school, body);
+    await http()
+      .post(`/access/duty-rules/school/drafts/${draftId}/approvals`)
+      .send({ intent_id, organization_id: SCHOOL })
+      .expect(201);
+    expect(service.approve).toHaveBeenCalledWith(actor, school, draftId, {
+      intent_id,
+    });
+    await http()
+      .post(`/access/duty-rules/school/drafts/${draftId}/publications`)
+      .send({
+        intent_id,
+        organization_id: SCHOOL,
+        effective_from: '2027-01-01T00:00:00Z',
+      })
+      .expect(201);
+    expect(service.publish).toHaveBeenCalledWith(actor, school, draftId, {
+      intent_id,
+      effective_from: '2027-01-01T00:00:00Z',
+    });
+    await http()
+      .get(`/access/duty-rules/school/drafts?organization_id=${SCHOOL}&take=5`)
+      .expect(200);
+    expect(service.list).toHaveBeenCalledWith(actor, school, { take: 5 });
+  });
+
+  it('J168 AC2 platform routes carry no tenant or school', async () => {
+    const body = { intent_id, base_version: 0, reason: 'r', pairs };
+    await http()
+      .post('/access/duty-rules/platform/drafts')
+      .send(body)
+      .expect(201);
+    await http()
+      .post(`/access/duty-rules/platform/drafts/${draftId}/approvals`)
+      .send({ intent_id })
+      .expect(201);
+    await http()
+      .post(`/access/duty-rules/platform/drafts/${draftId}/publications`)
+      .send({ intent_id })
+      .expect(201);
+    await http().get('/access/duty-rules/platform/drafts').expect(200);
+    expect(service.draft).toHaveBeenCalledWith(actor, PLATFORM_SCOPE, body);
+    expect(service.approve).toHaveBeenCalledWith(
+      actor,
+      PLATFORM_SCOPE,
+      draftId,
+      { intent_id },
+    );
+    expect(service.publish).toHaveBeenCalledWith(
+      actor,
+      PLATFORM_SCOPE,
+      draftId,
+      { intent_id },
+    );
+    expect(service.list).toHaveBeenCalledWith(actor, PLATFORM_SCOPE, {});
+  });
+
+  it.each([
+    ['a tenant id', { tenant_id: TENANT }],
+    ['an empty duty', { pairs: [{ operation_a: '', operation_b: 'x' }] }],
+    ['no reason', { reason: '' }],
+    ['a negative base version', { base_version: -1 }],
+    ['too many pairs', { pairs: Array(201).fill(pairs[0]) }],
+  ])('J168 AC2 refuses a draft body with %s', async (_name, bad) => {
+    await http()
+      .post('/access/duty-rules/platform/drafts')
+      .send({ intent_id, base_version: 0, reason: 'r', pairs, ...bad })
+      .expect(400);
+    expect(service.draft).not.toHaveBeenCalled();
+  });
+
+  it('J168 AC2 a school request without a session tenant is refused', () => {
+    const controller = new SchoolDutyRulesController(service as never);
+    expect(() =>
+      controller.list({ user: { sub: DRAFTER } } as never, {
+        organization_id: SCHOOL,
+      }),
+    ).toThrow(expect.objectContaining({ status: 403 }));
+    expect(() =>
+      controller.list({} as never, { organization_id: SCHOOL }),
+    ).toThrow(expect.objectContaining({ status: 403 }));
+  });
+
+  it('J168 AC2 school writes require a fresh step-up', () => {
+    for (const handler of handlersOf(SchoolDutyRulesController)) {
+      const guards: unknown[] =
+        Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+      const isWrite = Reflect.getMetadata(METHOD_METADATA, handler) !== 0;
+      expect(guards.includes(RecentReauthGuard)).toBe(isWrite);
+    }
+  });
+
+  it('J168 AC2 the module binds the refusing authority by default', async () => {
+    const providers: unknown[] = Reflect.getMetadata(
+      'providers',
+      DutyConflictsModule,
+    );
+    const binding = providers.find(
+      (p) => (p as { provide?: unknown }).provide === DUTY_RULE_AUTHORITY,
+    ) as { useClass: new () => { mayDraftSchoolRules(): Promise<boolean> } };
+    const authority = new binding.useClass();
+    await expect(authority.mayDraftSchoolRules()).resolves.toBe(false);
+  });
+});

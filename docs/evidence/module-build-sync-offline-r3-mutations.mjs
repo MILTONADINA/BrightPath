@@ -73,8 +73,13 @@ const M = [
   ['C19', 'serialization race answers retry', SV, "error.code === 'P2034'", "error.code === 'none'", LIFE, 'serializable transaction'],
   ['C20', 'pending migration on publish', SV, 'return withRecordSchema(MIGRATION, () =>\n      this.transaction((tx) => publishDeliveryPolicy(tx, actor, input, now)),\n    );', 'void withRecordSchema;\n    void MIGRATION;\n    return this.transaction((tx) => publishDeliveryPolicy(tx, actor, input, now));', REF, 'pending migration on publish'],
   ['C20', 'pending migration on observation', SV, 'return withRecordSchema(MIGRATION, () =>\n      this.transaction((tx) => writeDeliveryObservation(tx, actor, input, now)),\n    );', 'return this.transaction((tx) => writeDeliveryObservation(tx, actor, input, now));', REF, 'pending migration on recordObservation'],
-  ['C21', 'tenant predicate of the shared scope', G, 'return { tenant_id: actor.tenantId, organization_id: actor.organizationId };', 'return { organization_id: actor.organizationId };', ISO, 'another tenant'],
-  ['C21', 'school predicate of the shared scope', G, 'return { tenant_id: actor.tenantId, organization_id: actor.organizationId };', 'return { tenant_id: actor.tenantId };', ISO, 'a sibling school'],
+  ['C12', 'a failed channel needs a failure code', G, "!/^[a-z][a-z0-9_]{0,39}$/.test(input.channel) ||\n    (input.state === 'FAILED'\n      ? !input.failureCode || !/^[A-Z0-9_.]{1,80}$/.test(input.failureCode)\n      : input.failureCode !== null)", 'input.channel === undefined', LIFE, 'unknown/pending'],
+  ['C20', 'server observation time required', SV, 'if (!Number.isFinite(now.getTime()))', 'if (now === undefined)', LIFE, 'serializable transaction'],
+  ['C25', 'the failed state is what is stored', W, 'state: input.state,', "state: 'PENDING',", LIFE, 'FR-031 persists failure'],
+  ['C25', 'the failure code is what is stored', W, 'failure_code: input.failureCode,', 'failure_code: null,', LIFE, 'FR-031 persists failure'],
+  // One predicate at a time: an undefined filter is type-valid and Prisma ignores it.
+  ['C21', 'tenant predicate alone', W, 'where: { ...scope, id: input.issueId },', 'where: { ...scope, tenant_id: undefined, id: input.issueId },', ISO, 'another tenant issue lookup'],
+  ['C21', 'school predicate alone', W, 'where: { ...scope, id: input.issueId },', 'where: { ...scope, organization_id: undefined, id: input.issueId },', ISO, 'a sibling school issue lookup'],
   ['C22', 'issue lookup scope', W, 'where: { ...scope, id: input.issueId },', 'where: { id: input.issueId },', ISO, 'issue lookup'],
   ['C22', 'delivery replay lookup scope', W, 'where: { ...scope, id: input.intentId },', 'where: { id: input.intentId },', ISO, 'delivery replay lookup'],
   ['C22', 'newer-issue lookup scope', W, 'where: { ...scope, supersedes_id: issue.id },', 'where: { supersedes_id: issue.id },', ISO, 'newer-issue lookup'],
@@ -138,6 +143,7 @@ for (const file of targets) assert.deepEqual(typeErrors(file), [], `original ${f
 
 const only = process.argv[2] ? new RegExp(`^(${process.argv[2]})$`) : null;
 let failures = 0;
+const lines = [];
 for (const [criterion, label, file, find, replace, spec, expected] of M) {
   if (only && !only.test(criterion)) continue;
   const path = source(file);
@@ -148,7 +154,8 @@ for (const [criterion, label, file, find, replace, spec, expected] of M) {
     const mutant = original.replace(find, () => replace);
     overrides.set(path, mutant);
     versions.set(path, (versions.get(path) ?? 0) + 1);
-    assert.deepEqual(typeErrors(path), [], 'invalid mutant: does not type-check');
+    // Every target, not only the edited file: a changed export can break its callers.
+    assert.deepEqual(targets.flatMap(typeErrors), [], 'invalid mutant: does not type-check');
     writeFileSync(path, mutant);
     const red = jest(spec);
     const hit = red.failed.find((c) => c.fullName.includes(expected));
@@ -172,6 +179,13 @@ for (const [criterion, label, file, find, replace, spec, expected] of M) {
   assert.equal(porcelain(), '', 'tree must be clean after restore');
   entry.green = `PASS ${expected}: ${green.result.numPassedTests} passed, 0 failed; git status --porcelain empty`;
   console.log(JSON.stringify(entry));
+  lines.push(JSON.stringify(entry));
+}
+// Written after the last clean-tree check, and only for a whole run.
+if (!only) {
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const summary = JSON.stringify({ head, mutants: lines.length, problems: failures });
+  writeFileSync('docs/evidence/module-build-sync-offline-r3-mutations.jsonl', `${[...lines, summary].join('\n')}\n`);
 }
 console.log(`MUTATIONS_${failures ? 'FAIL' : 'PASS'}: ${failures} problem(s)`);
 process.exit(failures ? 1 : 0);

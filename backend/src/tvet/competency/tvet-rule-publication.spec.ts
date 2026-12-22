@@ -228,6 +228,27 @@ describe('J160 immutable competency rule publication', () => {
       response: { code: 'PRODUCER.VERSION.CONFLICT' },
     });
   });
+  it('BP-BLUEPRINT-0612-001 FR-018: a stale base of the same programme stream is a conflict', async () => {
+    const f = producerFixture();
+    const i = input();
+    f.query
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { id: i.certificationRuleVersionId, created_by: i.authorId },
+      ])
+      .mockResolvedValueOnce([
+        { id: 'old-1', version_no: 1, program_id: i.programmeId },
+      ])
+      .mockResolvedValueOnce([
+        { id: i.intentId, version_no: 1, definition: {} },
+      ]);
+    await expect(
+      publishCompetencyRule(f.store, ctx, i, f.approvers),
+    ).rejects.toMatchObject({
+      response: { code: 'PRODUCER.VERSION.CONFLICT' },
+    });
+    expect(f.audit).not.toHaveBeenCalled();
+  });
   it('faithful retries return the original without a second append or audit', async () => {
     const f = producerFixture();
     const i = input();

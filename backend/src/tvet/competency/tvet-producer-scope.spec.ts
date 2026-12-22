@@ -169,6 +169,31 @@ describe('J160/J162 producer SQL against a real database, two tenants and two sc
       expect(page.data.map((row) => row.id)).toEqual([IDS.submission]);
     });
 
+    it('BP-BLUEPRINT-0612-001 FR-017: a creator replay never shows a foreign decision', async () => {
+      await submit();
+      await db.insert('tvet_producer_reviews', {
+        id: uuid(45),
+        ...db.at(other),
+        submission_id: IDS.submission,
+        reviewer_id: uuid(41),
+        decision: 'reject',
+        request_digest: 'foreign',
+      });
+      await expect(submit()).resolves.toMatchObject({
+        decision: null,
+        review_id: null,
+      });
+    });
+
+    it('BP-BLUEPRINT-0610-001 FR-021: a home invalidation whose whole outcome chain is foreign is not found', async () => {
+      await invalidate();
+      await move('competency_component_outcomes', other);
+      await move('staff', other);
+      await move('students', other);
+      await expect(read()).rejects.toThrow('Not found');
+      await expect(record()).rejects.toThrow('Not found');
+    });
+
     it.each([
       'programs',
       'regulator_authority_versions',

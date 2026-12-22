@@ -220,6 +220,11 @@ try {
   for (const table of ['tvet_producer_submissions', 'tvet_producer_reviews']) {
     for (const statement of [`UPDATE public.${table} SET request_digest=request_digest`, `DELETE FROM public.${table}`, `TRUNCATE public.${table} CASCADE`]) {
       await db.exec('BEGIN');
+      // TRUNCATE CASCADE also fires the referencing table's guard; silence it so
+      // that only the guard of the named table can refuse.
+      if (statement.startsWith('TRUNCATE') && table === 'tvet_producer_submissions') {
+        await db.exec('ALTER TABLE public.tvet_producer_reviews DISABLE TRIGGER tvet_producer_reviews_no_truncate');
+      }
       await assert.rejects(db.exec(statement), /TVET_PRODUCER_HISTORY_APPEND_ONLY/, statement);
       await db.exec('ROLLBACK');
     }

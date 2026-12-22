@@ -20,7 +20,16 @@ import {
   RoundAssignmentRevokeDto,
   SafetyDecisionCreateDto,
   WorkOrderTypePublishDto,
+  RoundAssignmentChange,
+  RoundAssignmentIssued,
+  RoundAssignmentPage,
+  RoundAssignmentReassigned,
+  SafetyDecisionPage,
+  SafetyDecisionRecorded,
+  WorkOrderTypePage,
+  WorkOrderTypePublished,
 } from './dto/security-governed.dto';
+import { undeclaredResponseKeys } from '../common/validation/response-projection';
 import {
   ACTOR,
   DECISION_ID,
@@ -212,6 +221,76 @@ describe('FR-025 governed lifecycle routes', () => {
     expect((await f.rounds.list({}, request(OUTSIDER))).data).toEqual([]);
   });
 
+  it('returns only declared response fields from every governed route', async () => {
+    const f = fixture();
+    const extra = (
+      dto: Parameters<typeof undeclaredResponseKeys>[0],
+      v: unknown,
+    ) => undeclaredResponseKeys(dto, v);
+    expect(
+      extra(
+        WorkOrderTypePublished,
+        await f.governed.publishType(typeBody, request()),
+      ),
+    ).toEqual([]);
+    expect(
+      extra(WorkOrderTypePage, await f.governed.listTypes({}, request())),
+    ).toEqual([]);
+    await f.createOrder();
+    expect(
+      extra(
+        SafetyDecisionRecorded,
+        await f.decisions.recordSafety(
+          ORDER_ID,
+          { id: DECISION_ID, decision: 'site_safe' },
+          request(),
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      extra(
+        SafetyDecisionPage,
+        await f.decisions.listSafety(ORDER_ID, {}, request()),
+      ),
+    ).toEqual([]);
+    expect(
+      extra(
+        RoundAssignmentIssued,
+        await f.rounds.issue(assignmentBody, request()),
+      ),
+    ).toEqual([]);
+    expect(
+      extra(
+        RoundAssignmentReassigned,
+        await f.rounds.reassign(
+          NEXT_ID,
+          {
+            revocation: revocationBody,
+            replacement: {
+              ...assignmentBody,
+              id: DECISION_ID,
+              officer_id: OTHER_OFFICER,
+            },
+          },
+          request(),
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      extra(
+        RoundAssignmentChange,
+        await f.rounds.revoke(
+          DECISION_ID,
+          { ...revocationBody, id: TYPE_ID },
+          request(),
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      extra(RoundAssignmentPage, await f.rounds.list({}, request())),
+    ).toEqual([]);
+  });
+
   it('refuses the assignment list to a person who is not a named approver', async () => {
     const f = fixture();
     f.approvers.isNamedApprover.mockResolvedValue(false);
@@ -248,12 +327,12 @@ describe('FR-025 governed lifecycle routes', () => {
     const refusal = (value: string) =>
       expect.objectContaining({
         response: { code: value, available: false },
-      }) as unknown;
+      });
     expect(() => f.governed.publishEntryProcedure()).toThrow(
-      refusal('SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE') as Error,
+      refusal('SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE'),
     );
     expect(() => f.governed.publishRetentionPolicy()).toThrow(
-      refusal('SECURITY_RETENTION_POLICY_OWNER_DECISION_REQUIRED') as Error,
+      refusal('SECURITY_RETENTION_POLICY_OWNER_DECISION_REQUIRED'),
     );
     expect(f.db.writtenTables()).toEqual([]);
   });
@@ -272,6 +351,7 @@ describe('FR-025 governed lifecycle routes', () => {
         request(),
       ),
     ).rejects.toMatchObject(code('SECURITY_LIFECYCLE_AUTHORITY_REQUIRED'));
+    await f.rounds.issue(assignmentBody, request());
     f.approvers.isNamedApprover.mockResolvedValue(false);
     await expect(
       f.rounds.issue(assignmentBody, request()),
@@ -279,12 +359,22 @@ describe('FR-025 governed lifecycle routes', () => {
     await expect(f.rounds.list({}, request())).rejects.toMatchObject(
       code('SECURITY_ROUND_APPROVER_REQUIRED'),
     );
+    await expect(
+      f.rounds.reassign(
+        NEXT_ID,
+        { revocation: revocationBody, replacement: assignmentBody },
+        request(),
+      ),
+    ).rejects.toBeInstanceOf(HttpException);
     const facts = f.db.rows('audit_facts');
-    expect(facts.map((fact) => fact.catalogue_operation_id)).toEqual([
-      'facility.workorder_type.publish',
-      'facility.workorder.safety.record',
-      'security.round.assignment.issue',
-      'security.round.assignment.read',
+    expect(
+      facts.map((fact) => [fact.catalogue_operation_id, fact.fact_class]),
+    ).toEqual([
+      ['facility.workorder_type.publish', 'MUTATION'],
+      ['facility.workorder.safety.record', 'MUTATION'],
+      ['security.round.assignment.issue', 'MUTATION'],
+      ['security.round.assignment.read', 'READ'],
+      ['security.round.assignment.reassign', 'MUTATION'],
     ]);
     for (const fact of facts) {
       expect(fact).toMatchObject({ decision: 'DENIED', target_ref: null });
@@ -314,7 +404,7 @@ describe('FR-025 governed lifecycle routes', () => {
 
   it('binds no method and path twice across the security controllers', () => {
     const bindings = SECURITY_OPS_CONTROLLERS.flatMap((controller) => {
-      const prototype = controller.prototype as unknown as object;
+      const prototype: object = controller.prototype;
       const base = String(Reflect.getMetadata(PATH_METADATA, controller));
       return Object.getOwnPropertyNames(prototype).flatMap((name) => {
         const handler = Reflect.get(prototype, name) as object;

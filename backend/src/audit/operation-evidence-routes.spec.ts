@@ -7,7 +7,10 @@ import { OperationEvidencePublicationReader } from './operation-evidence-publica
 import {
   OperationEvidencePublicationQueryDto,
   OperationEvidencePublishDto,
+  OperationEvidencePublicationPage,
+  OperationEvidencePublished,
 } from './dto/operation-evidence-publication.dto';
+import { undeclaredResponseKeys } from '../common/validation/response-projection';
 import { AuditModule } from './audit.module';
 import { artifactDigest } from './api-provider-observability.helper';
 import {
@@ -85,6 +88,22 @@ describe('feature 55 FR-017 operation evidence publication routes', () => {
       },
       replayed: false,
     });
+  });
+
+  it('returns only declared response fields from both routes', async () => {
+    const f = fixture();
+    expect(
+      undeclaredResponseKeys(
+        OperationEvidencePublished,
+        await f.controller.publish(body, request()),
+      ),
+    ).toEqual([]);
+    expect(
+      undeclaredResponseKeys(
+        OperationEvidencePublicationPage,
+        await f.controller.list({}, request()),
+      ),
+    ).toEqual([]);
   });
 
   it('pages only the caller school publications, at most the limit', async () => {

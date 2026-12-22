@@ -111,7 +111,7 @@ export class SecurityRoundAssignmentsController {
     const result = await auditRefusedAuthority(
       this.prisma,
       actor,
-      'security.round.assignment.revoke',
+      'security.round.assignment.reassign',
       () =>
         this.assignments.reassign(
           actor,

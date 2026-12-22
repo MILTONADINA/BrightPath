@@ -159,6 +159,20 @@ async function main() {
     await db.query('DELETE FROM public.organizations WHERE id = $1', [actor.schoolId]);
     for (const table of ['facility_work_order_types', 'facility_work_order_safety_decisions', 'security_round_assignments']) assert.equal(await count(table), 0, `cascade ${table}`);
     await db.exec('ROLLBACK');
+    // Account removal clears the receipt's user reference; tenant removal takes
+    // the receipt with it. Both run on rows of their own and are rolled back.
+    await db.exec('BEGIN');
+    const gone = '30000000-0000-4000-8000-000000000001';
+    const lone = '30000000-0000-4000-8000-000000000002';
+    await db.query("INSERT INTO public.tenants (id, name, type, slug, country_code) VALUES ($1, 'Lone', 'school', 'lone-receipt-proof', 'KE')", [lone]);
+    await db.query('INSERT INTO auth.users (id) VALUES ($1)', [gone]);
+    await db.query("INSERT INTO public.users (id, tenant_id, email, first_name, last_name) VALUES ($1, $2, 'gone@example.test', 'Gone', 'Proof')", [gone, actor.tenantId]);
+    for (const [tenant, user] of [[actor.tenantId, gone], [lone, null]]) await db.query("INSERT INTO public.audit_logs (tenant_id, user_id, action, resource_type, status) VALUES ($1, $2, 'facility.workorder_type.publish', 'FacilityWorkOrderType', 'success')", [tenant, user]);
+    await db.query('DELETE FROM public.users WHERE id = $1', [gone]);
+    assert.equal(Number((await db.query("SELECT count(*) AS n FROM public.audit_logs WHERE user_id = $1", [gone])).rows[0].n), 0);
+    await db.query('DELETE FROM public.tenants WHERE id = $1', [lone]);
+    assert.equal(Number((await db.query('SELECT count(*) AS n FROM public.audit_logs WHERE tenant_id = $1', [lone])).rows[0].n), 0);
+    await db.exec('ROLLBACK');
     await db.exec('SET ROLE authenticated');
     await assert.rejects(db.query('SELECT * FROM public.facility_work_order_types'), /permission denied/);
     await assert.rejects(db.query('SELECT * FROM public.facility_work_order_safety_decisions'), /permission denied/);

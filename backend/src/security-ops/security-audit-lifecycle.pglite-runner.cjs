@@ -6,6 +6,7 @@ const { SecurityRoundAssignmentLifecycleService } = require('./security-round-as
 const { SecurityRoundObservationsService } = require('./security-round-observations.service');
 const { OperationEvidencePublicationService } = require('../audit/operation-evidence-publication.service');
 const { ApiProviderObservabilityService } = require('../audit/api-provider-observability.service');
+const { auditRefusedAuthority } = require('../audit/integrity/denied-authority-fact.helper');
 const { artifactDigest, CHAIN_LINK_KINDS, MANDATORY_EVIDENCE_KINDS } = require('../audit/api-provider-observability.helper');
 const [repo, payload] = process.argv.slice(2);
 const { actor, assignment } = JSON.parse(payload);
@@ -58,7 +59,9 @@ async function main() {
     assert.equal((await observations.record({ ...actor, userId: id(2) }, assignment.roundId, { ...observation, id: id(8) }, now)).outcome, 'recorded');
     assert.deepEqual((await db.query('SELECT * FROM public.security_round_assignments WHERE id = $1', [assignment.id])).rows[0], before);
     appointed = false;
-    await assert.rejects(assignments.issue(actor, assignment, now), { response: { code: 'SECURITY_ROUND_APPROVER_REQUIRED' } });
+    await assert.rejects(auditRefusedAuthority(prisma, actor, 'security.round.assignment.issue', () => assignments.issue(actor, assignment, now)), { response: { code: 'SECURITY_ROUND_APPROVER_REQUIRED' } });
+    const denied = await db.query("SELECT organization_id, principal_id, fact_class, intent_id, target_ref, reason_category FROM public.audit_facts WHERE decision = 'DENIED' AND catalogue_operation_id = 'security.round.assignment.issue'");
+    assert.deepEqual(denied.rows, [{ organization_id: actor.schoolId, principal_id: actor.userId, fact_class: 'MUTATION', intent_id: null, target_ref: null, reason_category: 'approver_required' }]);
     const binding = { treeHash: 'a'.repeat(40), catalogueDigest: 'b'.repeat(64), environment: 'test' };
     let result = 'passed';
     const source = {
@@ -83,9 +86,18 @@ async function main() {
       if (evidenceKind === 'authorization_mutation') authorizationId = command.id;
     }
     assert.equal((await reader.listOperationEvidence({}, now)).data[0].completion, 'complete');
+    // A published link is refused by the database; the seal stays the second
+    // line, shown by tampering with the guard switched off in this scratch copy.
+    for (const sql of [`UPDATE public.operation_evidence_links SET reference = 'x' WHERE id = '${authorizationId}'`, `DELETE FROM public.operation_evidence_links WHERE id = '${authorizationId}'`]) await assert.rejects(db.exec(sql), /append only|violates foreign key/);
+    await db.exec('ALTER TABLE public.operation_evidence_links DISABLE TRIGGER evidence_link_published_append_only');
     await db.query("UPDATE public.operation_evidence_links SET reference = 'tampered-evidence' WHERE id = $1", [authorizationId]);
     assert.equal((await reader.listOperationEvidence({}, now)).data[0].completion, 'incomplete');
     await db.query("UPDATE public.operation_evidence_links SET reference = 'test-authorization_mutation' WHERE id = $1", [authorizationId]);
+    await db.exec('ALTER TABLE public.operation_evidence_links ENABLE TRIGGER evidence_link_published_append_only');
+    for (const table of ['security_round_assignment_revocations', 'operation_evidence_publications']) {
+      const denies = await db.query("SELECT count(*)::int AS n FROM pg_policies WHERE schemaname = 'public' AND tablename = $1 AND qual = 'false'", [table]);
+      assert.equal(denies.rows[0].n, 1, `deny policy ${table}`);
+    }
     assert.equal((await reader.listOperationEvidence({}, now)).data[0].completion, 'complete');
     result = 'failed';
     const failure = { ...base, id: id(40), linkKind: 'evidence', evidenceKind: 'authorization_mutation', supersedesId: authorizationId, reference: 'failed-run-1' };

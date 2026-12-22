@@ -40,7 +40,7 @@ export async function auditRefusedAuthority<T>(
           organizationId: actor.schoolId,
           principalType: 'USER',
           principalId: actor.userId,
-          factClass: 'MUTATION',
+          factClass: operation.endsWith('.read') ? 'READ' : 'MUTATION',
           catalogueOperationId: operation,
           decision: 'DENIED',
           reasonCategory: reason,

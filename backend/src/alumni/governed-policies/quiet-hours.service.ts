@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../common/errors/error-codes';
 import type {
   PolicyActor,
   PolicyDeps,
@@ -60,7 +61,7 @@ export class AlumniQuietHoursService {
       await this.deps.prisma.alumni_governed_policy_receipts.findFirst({
         where: { ...scope, id: input.proposalId, operation: 'QUIET_PROPOSE' },
       });
-    if (!draft) return deny(this.deps, actor, 'RESOURCE_NOT_FOUND');
+    if (!draft) return deny(this.deps, actor, ErrorCode.RESOURCE_NOT_FOUND);
     await requireIndependentApprover(this.deps, actor, draft);
     const values = validateQuiet(quietValues(draft.payload));
     return appendReceipt(
@@ -126,7 +127,7 @@ export class AlumniQuietHoursService {
           operation: 'QUIET_PUBLISH',
         },
       });
-    if (!receipt) return deny(this.deps, actor, 'RESOURCE_NOT_FOUND');
+    if (!receipt) return deny(this.deps, actor, ErrorCode.RESOURCE_NOT_FOUND);
     return publishedView(receipt);
   }
 }

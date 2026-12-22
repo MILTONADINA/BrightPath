@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../common/errors/error-codes';
 import { deny, scopeOf } from './governed-policy-helper';
 import type { PolicyActor, PolicyDeps } from './governed-policy.ports';
 
@@ -34,5 +35,5 @@ export async function requireParticipant(
       },
       select: { id: true },
     }));
-  if (!registration) await deny(deps, actor, 'RESOURCE_NOT_FOUND');
+  if (!registration) await deny(deps, actor, ErrorCode.RESOURCE_NOT_FOUND);
 }

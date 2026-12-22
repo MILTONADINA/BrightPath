@@ -79,7 +79,7 @@ describe('AC1 approver path', () => {
   it('AC1 approver or staff standing never creates a subject feedback grant', async () => {
     const f = fixture(),
       service = new AlumniFeedbackGrantsService(f.deps);
-    await refused(service.choose(APPROVER, CHOICE, NOW), 'RESOURCE_NOT_FOUND');
+    await refused(service.choose(APPROVER, CHOICE, NOW), 'RESOURCE.NOT_FOUND');
     expect(f.grants).toHaveLength(0);
     expect(f.receipts).toHaveLength(0);
   });
@@ -97,7 +97,7 @@ describe('AC2 tenant and school isolation', () => {
           publishInput(draft.receipt.id),
           NOW,
         ),
-        'RESOURCE_NOT_FOUND',
+        'RESOURCE.NOT_FOUND',
       );
     const published = await service.publish(
       APPROVER,
@@ -111,7 +111,7 @@ describe('AC2 tenant and school isolation', () => {
       );
       await refused(
         service.bound(other, published.receipt.id),
-        'RESOURCE_NOT_FOUND',
+        'RESOURCE.NOT_FOUND',
       );
     }
   });
@@ -126,14 +126,14 @@ describe('AC2 tenant and school isolation', () => {
         principal_id: other.userId,
         student_id: 'student-1',
       });
-      await refused(service.choose(other, CHOICE, NOW), 'RESOURCE_NOT_FOUND');
+      await refused(service.choose(other, CHOICE, NOW), 'RESOURCE.NOT_FOUND');
     }
     expect(f.grants).toHaveLength(0);
     await service.choose(ACTOR, CHOICE, NOW);
     for (const other of [SCHOOL_B, TENANT_B])
       await refused(
         service.currentGrant(other, CHOICE, NOW),
-        'RESOURCE_NOT_FOUND',
+        'RESOURCE.NOT_FOUND',
       );
   });
 });
@@ -275,7 +275,7 @@ describe('AC5 release refusal', () => {
       () => feedback.withCurrentGrant(ACTOR, CHOICE, work, NOW),
     ];
     for (const call of calls)
-      await refused(call(), 'RELEASE_OPERATION_DISABLED');
+      await refused(call(), 'RELEASE.OPERATION.DISABLED');
     expect([f.receipts, f.quiet, f.grants]).toEqual([[], [], []]);
     expect(work).not.toHaveBeenCalled();
   });

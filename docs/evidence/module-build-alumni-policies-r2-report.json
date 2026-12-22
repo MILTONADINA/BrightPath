@@ -1,12 +1,19 @@
 {
   "verdict": "PARTIAL",
-  "why_partial": "J173 and J176 lifecycles are built and proven inside backend/src/alumni/governed-policies. HTTP transport, screens, module registration, consumer wiring, catalogue admission and the real approver grant belong to other owners.",
+  "out_of_lane": [
+    "backend/src/common/errors/error-contract.registry.ts: register the ALUMNI_POLICY_* and ALUMNI_FEEDBACK_* codes. The entries for ALUMNI_POLICY_SELF_APPROVAL and ALUMNI_POLICY_NAMED_APPROVER_REQUIRED must allow the detail keys prompt, family, organizationId, or redaction may strip the approver prompt",
+    "bld-module-build-alumni-policies-r2-1222.md SPEC line: it cites requirements that do not cover these jobs"
+  ],
+  "why_partial": "Two in-lane behaviours are unproven: current() has not run its JSON-path filter on a real Prisma client, and the Docker PostgreSQL regression was not run. Wiring outside the lane is listed under wiring_needed.",
   "commits": [
     "c5c7f5c237 governed quiet-hours policy lifecycle (J173)",
     "4ba9efa59c governed event feedback grant lifecycle (J176)",
     "85879f7dae approver prompt, bound and in-force reads, release refusal",
-    "plus the commit that adds this report"
+    "b740da5dac first report",
+    "plus the commit that adds shared error codes and this revised report"
   ],
+  "error_contract": "RESOURCE.NOT_FOUND, RELEASE.OPERATION.DISABLED and ALUMNI.INTENT.REUSED now use the shared ErrorCode values and statuses. The ALUMNI_POLICY_* and ALUMNI_FEEDBACK_* codes are local, status 400. The two approver refusals reuse the INV-CONC-019 provenNoEffect pass-through of the error filter to deliver a prompt payload; the filter owner may object.",
+  "correction_semantics": "A new version may replace one that has not started. A replacement with a later start leaves the replaced version in force from its own start until the new start.",
   "spec_note": "The brief's SPEC line cites feature-46 ids (event model), which do not cover quiet hours or feedback grants. The clauses used are feature-47 FR-007, feature-48 FR-013 and the brief's standing answers A1-A6. features/** is outside the lane, so no clause was written.",
   "answers_applied": ["A1", "A2", "A3", "A4", "A5", "A6"],
   "spec_map": [
@@ -46,7 +53,7 @@
       "criterion": "AC5",
       "clause": "standing answer A6",
       "test": "lifecycle-acceptance.spec.ts :: AC5 the default ports refuse every lifecycle method and write nothing",
-      "red": "before code: Expected code RELEASE_OPERATION_DISABLED, Received ALUMNI_QUIET_HOURS_NOT_PUBLISHED",
+      "red": "before code: Expected code RELEASE_OPERATION_DISABLED, Received ALUMNI_QUIET_HOURS_NOT_PUBLISHED; mutation (admission removed from withCurrentGrant): Expected \"RELEASE.OPERATION.DISABLED\", Received \"ALUMNI_FEEDBACK_GRANT_MISSING\"",
       "green": "Tests:       10 passed, 10 total",
       "code": "quiet-hours.service.ts, feedback-grants.service.ts, feedback-read-helper.ts, governed-policy.ports.ts"
     },
@@ -70,14 +77,15 @@
     }
   ],
   "checks": {
-    "folder_tests_with_coverage": "Tests:       21 passed, 21 total; Statements 100% (179/179), Functions 100% (34/34), Lines 100% (170/170), Branches 93.89% (123/131)",
+    "folder_tests_with_coverage": "Tests:       21 passed, 21 total; Statements 100% (188/188), Functions 100% (35/35), Lines 100% (176/176), Branches 93.98% (125/133)",
+    "repo_contract_config": "jest -c jest.repo-contract.config.js collects the persistence proof: Tests:       1 passed, 1 total",
     "persistence": "PASS alumni persistence: 736 migrations replayed; exact baseline; quiet publication/readback; exact feedback grant/response/withdrawal; rollback; immutable history; direct access denied",
-    "alumni_module_coverage": "jest src/alumni/ (spec and repo-contract files): 191 suites, 1399 passed; statements 99.49% (6920/6955), branches 87.78%, functions 99.9%, lines 99.67%. Round 1 recorded base a58aefcd1d at 99.48% with the wider selector src/alumni; the base was not re-run in this round.",
+    "alumni_module_coverage": "jest src/alumni/ (spec and repo-contract files): 191 suites, 1399 passed; statements 99.49% (6929/6964), branches 87.79%, functions 99.9%, lines 99.67%. Round 1 recorded base a58aefcd1d at 99.48% with the wider selector src/alumni; the base was not re-run in this round.",
     "eslint": "eslint src/alumni/governed-policies/*.ts --max-warnings=0: exit 0, no output",
     "typescript": "tsc --noEmit --incremental false over this folder and its imports only: exit 0, no output",
-    "tenancy": "436 findings; 114 current / 114 recorded identities",
+    "tenancy": "selftest OK: 38 probe and ratchet cases hold; 436 findings; 114 current / 114 recorded identities",
     "inventories": "security inventories: current",
-    "jest_mount_scope": "PASS: 7073 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    "jest_mount_scope": "PASS: 7074 backend jest specs read only inside backend/ (INV-VERIFY-097)"
   },
   "not_run": [
     "scripts/run-r124-finance-postgres-regression.sh (needs Docker, forbidden by the brief): the assembly owner must run it",
@@ -109,14 +117,13 @@
   ],
   "wiring_needed": [
     "MANDATORY before admitting grant changes: backend/src/alumni/alumni-event-feedback.helper.ts submitEventFeedback must validate and write inside AlumniFeedbackGrantsService.withCurrentGrant; its current raw-grant read does not see withdrawal receipts",
-    "MANDATORY before admitting publication: backend/src/alumni/alumni-consent-dispatch.helper.ts runAlumniDispatchBatch must use AlumniQuietHoursService.current instead of reading alumni_quiet_hours_policies; a correction can leave two legacy rows with one effective_from, which that read cannot order",
+    "MANDATORY before admitting publication: backend/src/alumni/alumni-consent-dispatch.helper.ts runAlumniDispatchBatch must use AlumniQuietHoursService.current instead of reading alumni_quiet_hours_policies; after a correction that read can pick the superseded row: two rows with one effective_from have no order, and a correction with an earlier start than the version it replaces leaves the old row with the later effective_from, which that read selects outright",
     "Controllers, DTOs and generated clients for both lifecycles; screens show the INVITE_AND_NAME_APPROVER prompt from error details"
   ],
   "migrations": [
     "supabase/migrations/20261222210000_alumni_governed_policy_receipts.sql (written by the interrupted round in the original block 210; this round added no migration, block 232 unused)"
   ],
   "follow_ups": [
-    "Register the ALUMNI_POLICY_* and ALUMNI_FEEDBACK_* codes in the error registry (the filter logs registry_unknown_code).",
     "The feedback audience is still the participant's own text. A school-published audience vocabulary would need its own clause in feature-48 (FR-013) before it is built."
   ],
   "lessons": [

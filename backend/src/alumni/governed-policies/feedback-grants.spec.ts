@@ -88,9 +88,9 @@ it('J176 no registration, staff role, other subject or scope can manufacture sub
   const f = fixture(),
     service = new AlumniFeedbackGrantsService(f.deps);
   f.db.alumni_identity_bindings.findFirst.mockResolvedValueOnce(null);
-  await refused(service.choose(ACTOR, CHOICE, NOW), 'RESOURCE_NOT_FOUND');
+  await refused(service.choose(ACTOR, CHOICE, NOW), 'RESOURCE.NOT_FOUND');
   f.db.alumni_event_registrations.findFirst.mockResolvedValueOnce(null);
-  await refused(service.choose(ACTOR, CHOICE, NOW), 'RESOURCE_NOT_FOUND');
+  await refused(service.choose(ACTOR, CHOICE, NOW), 'RESOURCE.NOT_FOUND');
   const where =
     f.db.alumni_event_registrations.findFirst.mock.calls[0][0].where;
   expect(where).toMatchObject({
@@ -117,7 +117,7 @@ it('J176 no registration, staff role, other subject or scope can manufacture sub
   f.ports.admitted.mockResolvedValueOnce(false);
   await refused(
     service.choose(ACTOR, CHOICE, NOW),
-    'RELEASE_OPERATION_DISABLED',
+    'RELEASE.OPERATION.DISABLED',
   );
   expect(f.grants).toHaveLength(0);
 });

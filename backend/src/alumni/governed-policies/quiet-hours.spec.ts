@@ -101,11 +101,11 @@ it('J173 denies absent policy, missing named approver and self approval without 
       input,
       NOW,
     ),
-    'RESOURCE_NOT_FOUND',
+    'RESOURCE.NOT_FOUND',
   );
   await refused(
     service.publish({ ...APPROVER, tenantId: 'other-tenant' }, input, NOW),
-    'RESOURCE_NOT_FOUND',
+    'RESOURCE.NOT_FOUND',
   );
   expect(f.quiet).toHaveLength(0);
   expect(f.audit.logAwait).toHaveBeenCalledWith(
@@ -131,7 +131,7 @@ it('J173 defaults deny release/preparation and requires all evidence and valid s
   f.ports.admitted.mockResolvedValue(false);
   await refused(
     service.propose(ACTOR, { ...EVIDENCE, ...VALUES }),
-    'RELEASE_OPERATION_DISABLED',
+    'RELEASE.OPERATION.DISABLED',
   );
   f.ports.admitted.mockResolvedValue(true);
   f.ports.canPreparePolicy.mockResolvedValue(false);
@@ -195,7 +195,7 @@ it('J173 refuses stale publication/version, intent reuse and malformed retained 
   await service.publish(APPROVER, input, NOW);
   await refused(
     service.publish(APPROVER, { ...input, reason: 'changed' }, NOW),
-    'ALUMNI_INTENT_REUSED',
+    'ALUMNI.INTENT.REUSED',
   );
   await refused(
     service.publish(

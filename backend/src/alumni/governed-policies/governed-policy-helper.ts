@@ -1,6 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma, type alumni_governed_policy_receipts } from '@prisma/client';
-import { requestDigest } from '../alumni-onboarding-events-contribution.helper';
+import {
+  domainError,
+  requestDigest,
+} from '../alumni-onboarding-events-contribution.helper';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { withNaturalKeyLock } from '../../common/natural-key-lock.helper';
 import type {
   PolicyActor,
@@ -15,7 +19,7 @@ export const scopeOf = (actor: PolicyActor) => ({
 });
 
 /** A refusal decided before any write; the error filter may pass its details on. */
-class PolicyRefusal extends BadRequestException {
+class PolicyPromptRefusal extends BadRequestException {
   readonly provenNoEffect = true as const;
 }
 
@@ -24,7 +28,11 @@ export function unavailable(
   message = 'This operation is not available',
   details?: Record<string, string>,
 ): never {
-  throw new PolicyRefusal({ code, message, ...(details && { details }) });
+  // A code the platform already owns keeps its shared status and envelope.
+  const shared = Object.values(ErrorCode).find((value) => `${value}` === code);
+  if (shared) throw domainError(shared);
+  if (details) throw new PolicyPromptRefusal({ code, message, details });
+  throw new BadRequestException({ code, message });
 }
 
 export async function deny(
@@ -53,7 +61,7 @@ export async function admitted(
   operation: string,
 ) {
   if (!(await deps.ports.admitted(actor, operation)))
-    await deny(deps, actor, 'RELEASE_OPERATION_DISABLED');
+    await deny(deps, actor, ErrorCode.RELEASE_OPERATION_DISABLED);
 }
 
 export function evidenceValid(input: PolicyEvidence) {
@@ -99,7 +107,7 @@ export async function appendReceipt(
         });
         if (prior) {
           if (prior.intent_digest !== digest)
-            unavailable('ALUMNI_INTENT_REUSED');
+            unavailable(ErrorCode.ALUMNI_INTENT_REUSED);
           return { receipt: prior, replayed: true };
         }
         const previous = await tx.alumni_governed_policy_receipts.findFirst({

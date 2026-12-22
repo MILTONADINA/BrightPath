@@ -76,14 +76,19 @@ export function runNodeTests(files, { args = [], cwd, env = process.env, timeout
   return { status, output, counts, problem: (floor) => floorProblem(counts, status, floor) };
 }
 
+/** Stdin as a Buffer, decoded after the read: the encoded native read path crashes node on large pipes (INV-VERIFY-050). */
+function readStdin() {
+  return readFileSync(0).toString('utf8');
+}
+
 function cli(argv) {
   if (argv[0] === '--metric' && argv.length === 2 && KEYS.includes(argv[1])) {
-    const value = parseTapCounts(readFileSync(0, 'utf8'))[argv[1]];
+    const value = parseTapCounts(readStdin())[argv[1]];
     if (value !== undefined) console.log(value);
     return 0;
   }
   if (argv[0] === '--parse' && argv.length === 1) {
-    const counts = parseTapCounts(readFileSync(0, 'utf8'));
+    const counts = parseTapCounts(readStdin());
     console.log(KEYS.map((k) => counts[k] ?? 0).join(' '));
     return REQUIRED.some((k) => counts[k] === undefined) ? 1 : 0;
   }

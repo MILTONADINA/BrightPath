@@ -6,10 +6,10 @@
     "backend/src/finance/payments.service.spec.ts",
     "backend/src/medical-records/medical-records.controller.spec.ts",
     "backend/src/finance/invoices.service.spec.ts",
-    "backend/src/assessments/assessments.service.spec.ts"
+    "backend/src/assessments/assessments.service.spec.ts",
+    "backend/src/staff/staff.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/staff/staff.service.spec.ts",
     "backend/src/timetable/timetable-entries.controller.spec.ts",
     "backend/src/institution/services/primary.service.spec.ts",
     "backend/src/boarding/boarding.service.spec.ts",
@@ -26,9 +26,9 @@
     "backend/src/teacher/teacher.controller.spec.ts",
     "backend/src/tvet/tvet.controller.spec.ts"
   ],
-  "folded": 5,
+  "folded": 9,
   "renamed": 5,
-  "deleted_with_reason": 30,
+  "deleted_with_reason": 33,
   "deleted_without_reason": 6,
   "restored": {
     "count": 6,
@@ -138,6 +138,18 @@
         "Ran all test suites within paths \"src/assessments/assessments.service.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-3.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/staff/staff.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/staff/staff.service.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       46 passed, 46 total",
+        "Time:        3.18 s",
+        "Ran all test suites within paths \"src/staff/staff.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-4.log"
     }
   ],
   "checks": [
@@ -6501,6 +6513,1199 @@
             "path": "assessment calendar-date write paths > update carries the resolved Nairobi due day into the locked write",
             "occurrence": 0,
             "direct": true
+          }
+        }
+      ]
+    },
+    {
+      "rank": 5,
+      "file": "backend/src/staff/staff.service.spec.ts",
+      "status": "DONE",
+      "base_declarations": 53,
+      "launch_declarations": 46,
+      "after_declarations": 46,
+      "retained_unchanged": 43,
+      "retained_changed": 3,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "StaffService > should be defined",
+          "occurrence": 0,
+          "line": 218,
+          "direct": true
+        },
+        {
+          "title": "should create a staff member with auth user and profile",
+          "path": "StaffService > create > should create a staff member with auth user and profile",
+          "occurrence": 0,
+          "line": 223,
+          "direct": true
+        },
+        {
+          "title": "creates a staff member with no phone — profiles.phone=null, staff.phone=\"\" (no crash)",
+          "path": "StaffService > create > creates a staff member with no phone — profiles.phone=null, staff.phone=\"\" (no crash)",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "keeps auth creation failures pending without claiming ownership",
+          "path": "StaffService > create > keeps auth creation failures pending without claiming ownership",
+          "occurrence": 0,
+          "line": 354,
+          "direct": true
+        },
+        {
+          "title": "should resolve tenant from creator when tenantId not provided",
+          "path": "StaffService > create > should resolve tenant from creator when tenantId not provided",
+          "occurrence": 0,
+          "line": 377,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when no tenant can be resolved",
+          "path": "StaffService > create > should throw BadRequestException when no tenant can be resolved",
+          "occurrence": 0,
+          "line": 418,
+          "direct": true
+        },
+        {
+          "title": "should rollback auth user when transaction fails",
+          "path": "StaffService > create > should rollback auth user when transaction fails",
+          "occurrence": 0,
+          "line": 436,
+          "direct": true
+        },
+        {
+          "title": "throws NotFoundException when the bound organization is not in the tenant",
+          "path": "StaffService > create > throws NotFoundException when the bound organization is not in the tenant",
+          "occurrence": 0,
+          "line": 469,
+          "direct": true
+        },
+        {
+          "title": "should return paginated staff list",
+          "path": "StaffService > findAll > should return paginated staff list",
+          "occurrence": 0,
+          "line": 509,
+          "direct": true
+        },
+        {
+          "title": "should apply search filter",
+          "path": "StaffService > findAll > should apply search filter",
+          "occurrence": 0,
+          "line": 525,
+          "direct": true
+        },
+        {
+          "title": "should filter by department",
+          "path": "StaffService > findAll > should filter by department",
+          "occurrence": 0,
+          "line": 544,
+          "direct": true
+        },
+        {
+          "title": "should filter by employment status",
+          "path": "StaffService > findAll > should filter by employment status",
+          "occurrence": 0,
+          "line": 560,
+          "direct": true
+        },
+        {
+          "title": "should filter by organizationId and employmentType when supplied",
+          "path": "StaffService > findAll > should filter by organizationId and employmentType when supplied",
+          "occurrence": 0,
+          "line": 576,
+          "direct": true
+        },
+        {
+          "title": "should return staff member with user and profile includes",
+          "path": "StaffService > findOne > should return staff member with user and profile includes",
+          "occurrence": 0,
+          "line": 602,
+          "direct": true
+        },
+        {
+          "title": "should return null when staff not found",
+          "path": "StaffService > findOne > should return null when staff not found",
+          "occurrence": 0,
+          "line": 648,
+          "direct": true
+        },
+        {
+          "title": "should update staff record after tenant verification",
+          "path": "StaffService > update > should update staff record after tenant verification",
+          "occurrence": 0,
+          "line": 677,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when staff not found for tenant",
+          "path": "StaffService > update > should throw BadRequestException when staff not found for tenant",
+          "occurrence": 0,
+          "line": 693,
+          "direct": true
+        },
+        {
+          "title": "refuses an exit without an exit request and never tombstones or deletes (FR-013)",
+          "path": "StaffService > remove > refuses an exit without an exit request and never tombstones or deletes (FR-013)",
+          "occurrence": 0,
+          "line": 711,
+          "direct": true
+        },
+        {
+          "title": "answers not-found for an exit request on a staff row outside the tenant",
+          "path": "StaffService > remove > answers not-found for an exit request on a staff row outside the tenant",
+          "occurrence": 0,
+          "line": 735,
+          "direct": true
+        },
+        {
+          "title": "should return comprehensive staff statistics",
+          "path": "StaffService > getStats > should return comprehensive staff statistics",
+          "occurrence": 0,
+          "line": 759,
+          "direct": true
+        },
+        {
+          "title": "refuses an organization scope with no actor instead of coercing to an empty id",
+          "path": "StaffService > getStats > refuses an organization scope with no actor instead of coercing to an empty id",
+          "occurrence": 0,
+          "line": 781,
+          "direct": true
+        },
+        {
+          "title": "authorizes an organization against the actor before scoped counts",
+          "path": "StaffService > getStats > authorizes an organization against the actor before scoped counts",
+          "occurrence": 0,
+          "line": 788,
+          "direct": true
+        },
+        {
+          "title": "should create subject assignment using staff user_id",
+          "path": "StaffService > assignSubject > should create subject assignment using staff user_id",
+          "occurrence": 0,
+          "line": 815,
+          "direct": true
+        },
+        {
+          "title": "persists the class-teacher designation when isClassTeacher is true",
+          "path": "StaffService > assignSubject > persists the class-teacher designation when isClassTeacher is true",
+          "occurrence": 0,
+          "line": 845,
+          "direct": true
+        },
+        {
+          "title": "wraps the class-teacher reassignment and the create in one $transaction",
+          "path": "StaffService > assignSubject > wraps the class-teacher reassignment and the create in one $transaction",
+          "occurrence": 0,
+          "line": 868,
+          "direct": true
+        },
+        {
+          "title": "fails the whole batch (rollback) when the create rejects mid-transaction",
+          "path": "StaffService > assignSubject > fails the whole batch (rollback) when the create rejects mid-transaction",
+          "occurrence": 0,
+          "line": 896,
+          "direct": true
+        },
+        {
+          "title": "does not touch class_teacher_id when isClassTeacher is falsy",
+          "path": "StaffService > assignSubject > does not touch class_teacher_id when isClassTeacher is falsy",
+          "occurrence": 0,
+          "line": 921,
+          "direct": true
+        },
+        {
+          "title": "dedups a double-submit on the natural key and returns the prior row",
+          "path": "StaffService > assignSubject > dedups a double-submit on the natural key and returns the prior row",
+          "occurrence": 0,
+          "line": 940,
+          "direct": true
+        },
+        {
+          "title": "scopes the staff lookup by tenant_id (R4-11 cross-tenant guard)",
+          "path": "StaffService > assignSubject > scopes the staff lookup by tenant_id (R4-11 cross-tenant guard)",
+          "occurrence": 0,
+          "line": 972,
+          "direct": true
+        },
+        {
+          "title": "throws NotFoundException for a foreign-tenant staffId without binding it (R4-11)",
+          "path": "StaffService > assignSubject > throws NotFoundException for a foreign-tenant staffId without binding it (R4-11)",
+          "occurrence": 0,
+          "line": 994,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when staff not found",
+          "path": "StaffService > assignSubject > should throw NotFoundException when staff not found",
+          "occurrence": 0,
+          "line": 1014,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant subjectId and never creates",
+          "path": "StaffService > assignSubject > rejects a cross-tenant subjectId and never creates",
+          "occurrence": 0,
+          "line": 1031,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant classId and never creates",
+          "path": "StaffService > assignSubject > rejects a cross-tenant classId and never creates",
+          "occurrence": 0,
+          "line": 1051,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant academicYearId and never creates",
+          "path": "StaffService > assignSubject > rejects a cross-tenant academicYearId and never creates",
+          "occurrence": 0,
+          "line": 1071,
+          "direct": true
+        },
+        {
+          "title": "should remove assignment after tenant verification",
+          "path": "StaffService > removeSubjectAssignment > should remove assignment after tenant verification",
+          "occurrence": 0,
+          "line": 1093,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when assignment not found",
+          "path": "StaffService > removeSubjectAssignment > should throw BadRequestException when assignment not found",
+          "occurrence": 0,
+          "line": 1109,
+          "direct": true
+        },
+        {
+          "title": "should return subject assignments for a staff member",
+          "path": "StaffService > getAssignments > should return subject assignments for a staff member",
+          "occurrence": 0,
+          "line": 1121,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when staff not found",
+          "path": "StaffService > getAssignments > should return empty array when staff not found",
+          "occurrence": 0,
+          "line": 1143,
+          "direct": true
+        },
+        {
+          "title": "should filter by academic year when provided",
+          "path": "StaffService > getAssignments > should filter by academic year when provided",
+          "occurrence": 0,
+          "line": 1151,
+          "direct": true
+        },
+        {
+          "title": "should throw for invalid user",
+          "path": "StaffService > findAll edge case > should throw for invalid user",
+          "occurrence": 0,
+          "line": 1170,
+          "direct": true
+        },
+        {
+          "title": "create with dateOfBirth (L97 arm0)",
+          "path": "StaffService > branch coverage — fallback arms > create with dateOfBirth (L97 arm0)",
+          "occurrence": 0,
+          "line": 1177,
+          "direct": true
+        },
+        {
+          "title": "create catches non-Error (L123 arm1)",
+          "path": "StaffService > branch coverage — fallback arms > create catches non-Error (L123 arm1)",
+          "occurrence": 0,
+          "line": 1196,
+          "direct": true
+        },
+        {
+          "title": "should convert dateOfBirth to Date when provided (L97 arm=0)",
+          "path": "StaffService > create — dateOfBirth truthy > should convert dateOfBirth to Date when provided (L97 arm=0)",
+          "occurrence": 0,
+          "line": 1223,
+          "direct": true
+        },
+        {
+          "title": "should handle string error in catch (L123)",
+          "path": "StaffService > create — non-Error catch > should handle string error in catch (L123)",
+          "occurrence": 0,
+          "line": 1266,
+          "direct": true
+        },
+        {
+          "title": "should use provided dateOfBirth",
+          "path": "StaffService > create: dateOfBirth provided (L97 arm=0) > should use provided dateOfBirth",
+          "occurrence": 0,
+          "line": 1301,
+          "direct": true
+        },
+        {
+          "title": "should use provided dateOfBirth when truthy",
+          "path": "StaffService > create — with dateOfBirth > should use provided dateOfBirth when truthy",
+          "occurrence": 0,
+          "line": 1333,
+          "direct": true
+        },
+        {
+          "title": "should default dateOfBirth when not provided",
+          "path": "StaffService > create — with dateOfBirth > should default dateOfBirth when not provided",
+          "occurrence": 0,
+          "line": 1361,
+          "direct": true
+        },
+        {
+          "title": "should use provided dateOfBirth",
+          "path": "StaffService > createStaff — with dateOfBirth provided > should use provided dateOfBirth",
+          "occurrence": 0,
+          "line": 1392,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll",
+          "path": "EmploymentRelationships D4 joined journey > BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll",
+          "occurrence": 0,
+          "line": 1431,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles",
+          "occurrence": 0,
+          "line": 1441,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields",
+          "occurrence": 0,
+          "line": 1445,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier",
+          "occurrence": 0,
+          "line": 1453,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf",
+          "occurrence": 0,
+          "line": 1457,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should create a staff member with auth user and profile",
+          "path": "StaffService > create > should create a staff member with auth user and profile",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        },
+        {
+          "title": "creates a staff member with no phone — profiles.phone=null, staff.phone=\"\" (no crash)",
+          "path": "StaffService > create > creates a staff member with no phone — profiles.phone=null, staff.phone=\"\" (no crash)",
+          "occurrence": 0,
+          "line": 288,
+          "direct": true
+        },
+        {
+          "title": "keeps auth creation failures pending without claiming ownership",
+          "path": "StaffService > create > keeps auth creation failures pending without claiming ownership",
+          "occurrence": 0,
+          "line": 351,
+          "direct": true
+        },
+        {
+          "title": "should resolve tenant from creator when tenantId not provided",
+          "path": "StaffService > create > should resolve tenant from creator when tenantId not provided",
+          "occurrence": 0,
+          "line": 374,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when no tenant can be resolved",
+          "path": "StaffService > create > should throw BadRequestException when no tenant can be resolved",
+          "occurrence": 0,
+          "line": 415,
+          "direct": true
+        },
+        {
+          "title": "should rollback auth user when transaction fails",
+          "path": "StaffService > create > should rollback auth user when transaction fails",
+          "occurrence": 0,
+          "line": 433,
+          "direct": true
+        },
+        {
+          "title": "throws NotFoundException when the bound organization is not in the tenant",
+          "path": "StaffService > create > throws NotFoundException when the bound organization is not in the tenant",
+          "occurrence": 0,
+          "line": 466,
+          "direct": true
+        },
+        {
+          "title": "should return paginated staff list",
+          "path": "StaffService > findAll > should return paginated staff list",
+          "occurrence": 0,
+          "line": 506,
+          "direct": true
+        },
+        {
+          "title": "should apply search filter",
+          "path": "StaffService > findAll > should apply search filter",
+          "occurrence": 0,
+          "line": 522,
+          "direct": true
+        },
+        {
+          "title": "should filter by department",
+          "path": "StaffService > findAll > should filter by department",
+          "occurrence": 0,
+          "line": 541,
+          "direct": true
+        },
+        {
+          "title": "should filter by employment status",
+          "path": "StaffService > findAll > should filter by employment status",
+          "occurrence": 0,
+          "line": 557,
+          "direct": true
+        },
+        {
+          "title": "should filter by organizationId and employmentType when supplied",
+          "path": "StaffService > findAll > should filter by organizationId and employmentType when supplied",
+          "occurrence": 0,
+          "line": 573,
+          "direct": true
+        },
+        {
+          "title": "should return staff member with user and profile includes",
+          "path": "StaffService > findOne > should return staff member with user and profile includes",
+          "occurrence": 0,
+          "line": 599,
+          "direct": true
+        },
+        {
+          "title": "should return null when staff not found",
+          "path": "StaffService > findOne > should return null when staff not found",
+          "occurrence": 0,
+          "line": 645,
+          "direct": true
+        },
+        {
+          "title": "should update staff record after tenant verification",
+          "path": "StaffService > update > should update staff record after tenant verification",
+          "occurrence": 0,
+          "line": 674,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when staff not found for tenant",
+          "path": "StaffService > update > should throw BadRequestException when staff not found for tenant",
+          "occurrence": 0,
+          "line": 690,
+          "direct": true
+        },
+        {
+          "title": "refuses an exit without an exit request and never tombstones or deletes (FR-013)",
+          "path": "StaffService > remove > refuses an exit without an exit request and never tombstones or deletes (FR-013)",
+          "occurrence": 0,
+          "line": 708,
+          "direct": true
+        },
+        {
+          "title": "answers not-found for an exit request on a staff row outside the tenant",
+          "path": "StaffService > remove > answers not-found for an exit request on a staff row outside the tenant",
+          "occurrence": 0,
+          "line": 732,
+          "direct": true
+        },
+        {
+          "title": "should return comprehensive staff statistics",
+          "path": "StaffService > getStats > should return comprehensive staff statistics",
+          "occurrence": 0,
+          "line": 756,
+          "direct": true
+        },
+        {
+          "title": "refuses an organization scope with no actor instead of coercing to an empty id",
+          "path": "StaffService > getStats > refuses an organization scope with no actor instead of coercing to an empty id",
+          "occurrence": 0,
+          "line": 778,
+          "direct": true
+        },
+        {
+          "title": "authorizes an organization against the actor before scoped counts",
+          "path": "StaffService > getStats > authorizes an organization against the actor before scoped counts",
+          "occurrence": 0,
+          "line": 785,
+          "direct": true
+        },
+        {
+          "title": "should create subject assignment using staff user_id",
+          "path": "StaffService > assignSubject > should create subject assignment using staff user_id",
+          "occurrence": 0,
+          "line": 812,
+          "direct": true
+        },
+        {
+          "title": "persists the class-teacher designation when isClassTeacher is true",
+          "path": "StaffService > assignSubject > persists the class-teacher designation when isClassTeacher is true",
+          "occurrence": 0,
+          "line": 842,
+          "direct": true
+        },
+        {
+          "title": "wraps the class-teacher reassignment and the create in one $transaction",
+          "path": "StaffService > assignSubject > wraps the class-teacher reassignment and the create in one $transaction",
+          "occurrence": 0,
+          "line": 865,
+          "direct": true
+        },
+        {
+          "title": "fails the whole batch (rollback) when the create rejects mid-transaction",
+          "path": "StaffService > assignSubject > fails the whole batch (rollback) when the create rejects mid-transaction",
+          "occurrence": 0,
+          "line": 893,
+          "direct": true
+        },
+        {
+          "title": "does not touch class_teacher_id when isClassTeacher is falsy",
+          "path": "StaffService > assignSubject > does not touch class_teacher_id when isClassTeacher is falsy",
+          "occurrence": 0,
+          "line": 918,
+          "direct": true
+        },
+        {
+          "title": "dedups a double-submit on the natural key and returns the prior row",
+          "path": "StaffService > assignSubject > dedups a double-submit on the natural key and returns the prior row",
+          "occurrence": 0,
+          "line": 937,
+          "direct": true
+        },
+        {
+          "title": "scopes the staff lookup by tenant_id (R4-11 cross-tenant guard)",
+          "path": "StaffService > assignSubject > scopes the staff lookup by tenant_id (R4-11 cross-tenant guard)",
+          "occurrence": 0,
+          "line": 969,
+          "direct": true
+        },
+        {
+          "title": "throws NotFoundException for a foreign-tenant staffId without binding it (R4-11)",
+          "path": "StaffService > assignSubject > throws NotFoundException for a foreign-tenant staffId without binding it (R4-11)",
+          "occurrence": 0,
+          "line": 991,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when staff not found",
+          "path": "StaffService > assignSubject > should throw NotFoundException when staff not found",
+          "occurrence": 0,
+          "line": 1011,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant subjectId and never creates",
+          "path": "StaffService > assignSubject > rejects a cross-tenant subjectId and never creates",
+          "occurrence": 0,
+          "line": 1028,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant classId and never creates",
+          "path": "StaffService > assignSubject > rejects a cross-tenant classId and never creates",
+          "occurrence": 0,
+          "line": 1048,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant academicYearId and never creates",
+          "path": "StaffService > assignSubject > rejects a cross-tenant academicYearId and never creates",
+          "occurrence": 0,
+          "line": 1068,
+          "direct": true
+        },
+        {
+          "title": "should remove assignment after tenant verification",
+          "path": "StaffService > removeSubjectAssignment > should remove assignment after tenant verification",
+          "occurrence": 0,
+          "line": 1090,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when assignment not found",
+          "path": "StaffService > removeSubjectAssignment > should throw BadRequestException when assignment not found",
+          "occurrence": 0,
+          "line": 1106,
+          "direct": true
+        },
+        {
+          "title": "should return subject assignments for a staff member",
+          "path": "StaffService > getAssignments > should return subject assignments for a staff member",
+          "occurrence": 0,
+          "line": 1118,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when staff not found",
+          "path": "StaffService > getAssignments > should return empty array when staff not found",
+          "occurrence": 0,
+          "line": 1140,
+          "direct": true
+        },
+        {
+          "title": "should filter by academic year when provided",
+          "path": "StaffService > getAssignments > should filter by academic year when provided",
+          "occurrence": 0,
+          "line": 1148,
+          "direct": true
+        },
+        {
+          "title": "should convert dateOfBirth to Date when provided (L97 arm=0)",
+          "path": "StaffService > create — dateOfBirth and failure mapping > should convert dateOfBirth to Date when provided (L97 arm=0)",
+          "occurrence": 0,
+          "line": 1204,
+          "direct": true
+        },
+        {
+          "title": "should default dateOfBirth when not provided",
+          "path": "StaffService > create — dateOfBirth and failure mapping > should default dateOfBirth when not provided",
+          "occurrence": 0,
+          "line": 1216,
+          "direct": true
+        },
+        {
+          "title": "create catches non-Error (L123 arm1)",
+          "path": "StaffService > create — dateOfBirth and failure mapping > create catches non-Error (L123 arm1)",
+          "occurrence": 0,
+          "line": 1227,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll",
+          "path": "EmploymentRelationships D4 joined journey > BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll",
+          "occurrence": 0,
+          "line": 1252,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles",
+          "occurrence": 0,
+          "line": 1262,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields",
+          "occurrence": 0,
+          "line": 1266,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier",
+          "occurrence": 0,
+          "line": 1274,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf",
+          "occurrence": 0,
+          "line": 1278,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should create a staff member with auth user and profile",
+          "path": "StaffService > create > should create a staff member with auth user and profile",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        },
+        {
+          "title": "creates a staff member with no phone — profiles.phone=null, staff.phone=\"\" (no crash)",
+          "path": "StaffService > create > creates a staff member with no phone — profiles.phone=null, staff.phone=\"\" (no crash)",
+          "occurrence": 0,
+          "line": 288,
+          "direct": true
+        },
+        {
+          "title": "keeps auth creation failures pending without claiming ownership",
+          "path": "StaffService > create > keeps auth creation failures pending without claiming ownership",
+          "occurrence": 0,
+          "line": 351,
+          "direct": true
+        },
+        {
+          "title": "should resolve tenant from creator when tenantId not provided",
+          "path": "StaffService > create > should resolve tenant from creator when tenantId not provided",
+          "occurrence": 0,
+          "line": 374,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when no tenant can be resolved",
+          "path": "StaffService > create > should throw BadRequestException when no tenant can be resolved",
+          "occurrence": 0,
+          "line": 415,
+          "direct": true
+        },
+        {
+          "title": "should rollback auth user when transaction fails",
+          "path": "StaffService > create > should rollback auth user when transaction fails",
+          "occurrence": 0,
+          "line": 433,
+          "direct": true
+        },
+        {
+          "title": "throws NotFoundException when the bound organization is not in the tenant",
+          "path": "StaffService > create > throws NotFoundException when the bound organization is not in the tenant",
+          "occurrence": 0,
+          "line": 466,
+          "direct": true
+        },
+        {
+          "title": "should return paginated staff list",
+          "path": "StaffService > findAll > should return paginated staff list",
+          "occurrence": 0,
+          "line": 506,
+          "direct": true
+        },
+        {
+          "title": "should apply search filter",
+          "path": "StaffService > findAll > should apply search filter",
+          "occurrence": 0,
+          "line": 522,
+          "direct": true
+        },
+        {
+          "title": "should filter by department",
+          "path": "StaffService > findAll > should filter by department",
+          "occurrence": 0,
+          "line": 541,
+          "direct": true
+        },
+        {
+          "title": "should filter by employment status",
+          "path": "StaffService > findAll > should filter by employment status",
+          "occurrence": 0,
+          "line": 557,
+          "direct": true
+        },
+        {
+          "title": "should filter by organizationId and employmentType when supplied",
+          "path": "StaffService > findAll > should filter by organizationId and employmentType when supplied",
+          "occurrence": 0,
+          "line": 573,
+          "direct": true
+        },
+        {
+          "title": "should return staff member with user and profile includes",
+          "path": "StaffService > findOne > should return staff member with user and profile includes",
+          "occurrence": 0,
+          "line": 599,
+          "direct": true
+        },
+        {
+          "title": "should return null when staff not found",
+          "path": "StaffService > findOne > should return null when staff not found",
+          "occurrence": 0,
+          "line": 645,
+          "direct": true
+        },
+        {
+          "title": "should update staff record after tenant verification",
+          "path": "StaffService > update > should update staff record after tenant verification",
+          "occurrence": 0,
+          "line": 674,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when staff not found for tenant",
+          "path": "StaffService > update > should throw BadRequestException when staff not found for tenant",
+          "occurrence": 0,
+          "line": 690,
+          "direct": true
+        },
+        {
+          "title": "refuses an exit without an exit request and never tombstones or deletes (FR-013)",
+          "path": "StaffService > remove > refuses an exit without an exit request and never tombstones or deletes (FR-013)",
+          "occurrence": 0,
+          "line": 708,
+          "direct": true
+        },
+        {
+          "title": "answers not-found for an exit request on a staff row outside the tenant",
+          "path": "StaffService > remove > answers not-found for an exit request on a staff row outside the tenant",
+          "occurrence": 0,
+          "line": 732,
+          "direct": true
+        },
+        {
+          "title": "should return comprehensive staff statistics",
+          "path": "StaffService > getStats > should return comprehensive staff statistics",
+          "occurrence": 0,
+          "line": 756,
+          "direct": true
+        },
+        {
+          "title": "refuses an organization scope with no actor instead of coercing to an empty id",
+          "path": "StaffService > getStats > refuses an organization scope with no actor instead of coercing to an empty id",
+          "occurrence": 0,
+          "line": 778,
+          "direct": true
+        },
+        {
+          "title": "authorizes an organization against the actor before scoped counts",
+          "path": "StaffService > getStats > authorizes an organization against the actor before scoped counts",
+          "occurrence": 0,
+          "line": 785,
+          "direct": true
+        },
+        {
+          "title": "should create subject assignment using staff user_id",
+          "path": "StaffService > assignSubject > should create subject assignment using staff user_id",
+          "occurrence": 0,
+          "line": 812,
+          "direct": true
+        },
+        {
+          "title": "persists the class-teacher designation when isClassTeacher is true",
+          "path": "StaffService > assignSubject > persists the class-teacher designation when isClassTeacher is true",
+          "occurrence": 0,
+          "line": 842,
+          "direct": true
+        },
+        {
+          "title": "wraps the class-teacher reassignment and the create in one $transaction",
+          "path": "StaffService > assignSubject > wraps the class-teacher reassignment and the create in one $transaction",
+          "occurrence": 0,
+          "line": 865,
+          "direct": true
+        },
+        {
+          "title": "fails the whole batch (rollback) when the create rejects mid-transaction",
+          "path": "StaffService > assignSubject > fails the whole batch (rollback) when the create rejects mid-transaction",
+          "occurrence": 0,
+          "line": 893,
+          "direct": true
+        },
+        {
+          "title": "does not touch class_teacher_id when isClassTeacher is falsy",
+          "path": "StaffService > assignSubject > does not touch class_teacher_id when isClassTeacher is falsy",
+          "occurrence": 0,
+          "line": 918,
+          "direct": true
+        },
+        {
+          "title": "dedups a double-submit on the natural key and returns the prior row",
+          "path": "StaffService > assignSubject > dedups a double-submit on the natural key and returns the prior row",
+          "occurrence": 0,
+          "line": 937,
+          "direct": true
+        },
+        {
+          "title": "scopes the staff lookup by tenant_id (R4-11 cross-tenant guard)",
+          "path": "StaffService > assignSubject > scopes the staff lookup by tenant_id (R4-11 cross-tenant guard)",
+          "occurrence": 0,
+          "line": 969,
+          "direct": true
+        },
+        {
+          "title": "throws NotFoundException for a foreign-tenant staffId without binding it (R4-11)",
+          "path": "StaffService > assignSubject > throws NotFoundException for a foreign-tenant staffId without binding it (R4-11)",
+          "occurrence": 0,
+          "line": 991,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when staff not found",
+          "path": "StaffService > assignSubject > should throw NotFoundException when staff not found",
+          "occurrence": 0,
+          "line": 1011,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant subjectId and never creates",
+          "path": "StaffService > assignSubject > rejects a cross-tenant subjectId and never creates",
+          "occurrence": 0,
+          "line": 1028,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant classId and never creates",
+          "path": "StaffService > assignSubject > rejects a cross-tenant classId and never creates",
+          "occurrence": 0,
+          "line": 1048,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant academicYearId and never creates",
+          "path": "StaffService > assignSubject > rejects a cross-tenant academicYearId and never creates",
+          "occurrence": 0,
+          "line": 1068,
+          "direct": true
+        },
+        {
+          "title": "should remove assignment after tenant verification",
+          "path": "StaffService > removeSubjectAssignment > should remove assignment after tenant verification",
+          "occurrence": 0,
+          "line": 1090,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when assignment not found",
+          "path": "StaffService > removeSubjectAssignment > should throw BadRequestException when assignment not found",
+          "occurrence": 0,
+          "line": 1106,
+          "direct": true
+        },
+        {
+          "title": "should return subject assignments for a staff member",
+          "path": "StaffService > getAssignments > should return subject assignments for a staff member",
+          "occurrence": 0,
+          "line": 1118,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when staff not found",
+          "path": "StaffService > getAssignments > should return empty array when staff not found",
+          "occurrence": 0,
+          "line": 1140,
+          "direct": true
+        },
+        {
+          "title": "should filter by academic year when provided",
+          "path": "StaffService > getAssignments > should filter by academic year when provided",
+          "occurrence": 0,
+          "line": 1148,
+          "direct": true
+        },
+        {
+          "title": "should convert dateOfBirth to Date when provided (L97 arm=0)",
+          "path": "StaffService > create — dateOfBirth and failure mapping > should convert dateOfBirth to Date when provided (L97 arm=0)",
+          "occurrence": 0,
+          "line": 1204,
+          "direct": true
+        },
+        {
+          "title": "should default dateOfBirth when not provided",
+          "path": "StaffService > create — dateOfBirth and failure mapping > should default dateOfBirth when not provided",
+          "occurrence": 0,
+          "line": 1216,
+          "direct": true
+        },
+        {
+          "title": "create catches non-Error (L123 arm1)",
+          "path": "StaffService > create — dateOfBirth and failure mapping > create catches non-Error (L123 arm1)",
+          "occurrence": 0,
+          "line": 1227,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll",
+          "path": "EmploymentRelationships D4 joined journey > BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll",
+          "occurrence": 0,
+          "line": 1252,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles",
+          "occurrence": 0,
+          "line": 1262,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields",
+          "occurrence": 0,
+          "line": 1266,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier",
+          "occurrence": 0,
+          "line": 1274,
+          "direct": true
+        },
+        {
+          "title": "BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf",
+          "path": "EmploymentRelationships D4 joined journey > BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf",
+          "occurrence": 0,
+          "line": 1278,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should create a staff member with auth user and profile",
+          "reason": "Construction-only presence is subsumed by real returned staff data and persistence assertions.",
+          "old": {
+            "title": "should be defined",
+            "path": "StaffService > should be defined",
+            "occurrence": 0,
+            "line": 218,
+            "direct": true
+          },
+          "target": {
+            "title": "should create a staff member with auth user and profile",
+            "path": "StaffService > create > should create a staff member with auth user and profile",
+            "occurrence": 0,
+            "line": 220,
+            "direct": true,
+            "file": "backend/src/staff/staff.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should return paginated staff list",
+          "reason": "Despite its invalid-user title, the old declaration only asserted that findAll existed. The live named test calls findAll and checks the paginated result.",
+          "old": {
+            "title": "should throw for invalid user",
+            "path": "StaffService > findAll edge case > should throw for invalid user",
+            "occurrence": 0,
+            "line": 1170,
+            "direct": true
+          },
+          "target": {
+            "title": "should return paginated staff list",
+            "path": "StaffService > findAll > should return paginated staff list",
+            "occurrence": 0,
+            "line": 506,
+            "direct": true,
+            "file": "backend/src/staff/staff.service.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "should convert dateOfBirth to Date when provided (L97 arm=0)",
+          "reason": "The duplicate provided-birthday create scenario is consolidated into one valid hire fixture and an exact persisted Date/tenant/organization assertion. Literal dates and malformed firstName/first_name fixtures are not byte-identical; the shared behavior is conversion of the supplied birthday, not admission of malformed DTOs.",
+          "row": {
+            "method": "create",
+            "input": "provided dateOfBirth",
+            "callback_line": 1204
+          },
+          "old": {
+            "title": "create with dateOfBirth (L97 arm0)",
+            "path": "StaffService > branch coverage — fallback arms > create with dateOfBirth (L97 arm0)",
+            "occurrence": 0,
+            "line": 1177,
+            "direct": true
+          },
+          "target": {
+            "title": "should convert dateOfBirth to Date when provided (L97 arm=0)",
+            "path": "StaffService > create — dateOfBirth and failure mapping > should convert dateOfBirth to Date when provided (L97 arm=0)",
+            "occurrence": 0,
+            "line": 1204,
+            "direct": true,
+            "file": "backend/src/staff/staff.service.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "create catches non-Error (L123 arm1)",
+          "reason": "Duplicate string transaction-rejection create scenario now asserts BackendProvisioningPending and reconciliation-required 202. The old expected Failed to create staff records message was stale under the provisioning saga.",
+          "row": {
+            "method": "create",
+            "input": "transaction rejects string error",
+            "callback_line": 1227
+          },
+          "old": {
+            "title": "should handle string error in catch (L123)",
+            "path": "StaffService > create — non-Error catch > should handle string error in catch (L123)",
+            "occurrence": 0,
+            "line": 1266,
+            "direct": true
+          },
+          "target": {
+            "title": "create catches non-Error (L123 arm1)",
+            "path": "StaffService > create — dateOfBirth and failure mapping > create catches non-Error (L123 arm1)",
+            "occurrence": 0,
+            "line": 1227,
+            "direct": true,
+            "file": "backend/src/staff/staff.service.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "should convert dateOfBirth to Date when provided (L97 arm=0)",
+          "reason": "The duplicate provided-birthday create scenario is consolidated into one valid hire fixture and an exact persisted Date/tenant/organization assertion. Literal dates and malformed firstName/first_name fixtures are not byte-identical; the shared behavior is conversion of the supplied birthday, not admission of malformed DTOs.",
+          "row": {
+            "method": "create",
+            "input": "provided dateOfBirth",
+            "callback_line": 1204
+          },
+          "old": {
+            "title": "should use provided dateOfBirth",
+            "path": "StaffService > create: dateOfBirth provided (L97 arm=0) > should use provided dateOfBirth",
+            "occurrence": 0,
+            "line": 1301,
+            "direct": true
+          },
+          "target": {
+            "title": "should convert dateOfBirth to Date when provided (L97 arm=0)",
+            "path": "StaffService > create — dateOfBirth and failure mapping > should convert dateOfBirth to Date when provided (L97 arm=0)",
+            "occurrence": 0,
+            "line": 1204,
+            "direct": true,
+            "file": "backend/src/staff/staff.service.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "should convert dateOfBirth to Date when provided (L97 arm=0)",
+          "reason": "The duplicate provided-birthday create scenario is consolidated into one valid hire fixture and an exact persisted Date/tenant/organization assertion. Literal dates and malformed firstName/first_name fixtures are not byte-identical; the shared behavior is conversion of the supplied birthday, not admission of malformed DTOs.",
+          "row": {
+            "method": "create",
+            "input": "provided dateOfBirth",
+            "callback_line": 1204
+          },
+          "old": {
+            "title": "should use provided dateOfBirth when truthy",
+            "path": "StaffService > create — with dateOfBirth > should use provided dateOfBirth when truthy",
+            "occurrence": 0,
+            "line": 1333,
+            "direct": true
+          },
+          "target": {
+            "title": "should convert dateOfBirth to Date when provided (L97 arm=0)",
+            "path": "StaffService > create — dateOfBirth and failure mapping > should convert dateOfBirth to Date when provided (L97 arm=0)",
+            "occurrence": 0,
+            "line": 1204,
+            "direct": true,
+            "file": "backend/src/staff/staff.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should convert dateOfBirth to Date when provided (L97 arm=0)",
+          "reason": "createStaff is not a StaffService method at audit base or launch. The named real create test proves the intended birthday write; no credit is claimed for a swallowed missing-method TypeError.",
+          "old": {
+            "title": "should use provided dateOfBirth",
+            "path": "StaffService > createStaff — with dateOfBirth provided > should use provided dateOfBirth",
+            "occurrence": 0,
+            "line": 1392,
+            "direct": true
+          },
+          "target": {
+            "title": "should convert dateOfBirth to Date when provided (L97 arm=0)",
+            "path": "StaffService > create — dateOfBirth and failure mapping > should convert dateOfBirth to Date when provided (L97 arm=0)",
+            "occurrence": 0,
+            "line": 1204,
+            "direct": true,
+            "file": "backend/src/staff/staff.service.spec.ts"
           }
         }
       ]

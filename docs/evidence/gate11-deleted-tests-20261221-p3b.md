@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 4 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 5 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 5; RENAMED 5; DELETED WITH REASON 30; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
+Totals: FOLDED 9; RENAMED 5; DELETED WITH REASON 33; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -164,6 +164,32 @@ Base → launch → after declarations: 85 → 77 → 80; retained unchanged/cha
   DELETED WITH REASON. The intended due_date behavior is asserted directly at the canonical write path by assessment-calendar-date-paths.spec.ts. The old create fixture omitted required fields and two update fixtures reversed the tenant/DTO parameters; the replacement asserts a concrete Nairobi calendar day in the write, not those malformed signatures.
   Current backend/src/assessments/assessment-calendar-date-paths.spec.ts:64: assessment calendar-date write paths > update carries the resolved Nairobi due day into the locked write.
 
+## 5. backend/src/staff/staff.service.spec.ts
+
+Base → launch → after declarations: 53 → 46 → 46; retained unchanged/changed 43/3.
+
+- Base :218 StaffService > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by real returned staff data and persistence assertions.
+  Current backend/src/staff/staff.service.spec.ts:220: StaffService > create > should create a staff member with auth user and profile.
+- Base :1170 StaffService > findAll edge case > should throw for invalid user (occurrence 0)
+  DELETED WITH REASON. Despite its invalid-user title, the old declaration only asserted that findAll existed. The live named test calls findAll and checks the paginated result.
+  Current backend/src/staff/staff.service.spec.ts:506: StaffService > findAll > should return paginated staff list.
+- Base :1177 StaffService > branch coverage — fallback arms > create with dateOfBirth (L97 arm0) (occurrence 0)
+  FOLDED. The duplicate provided-birthday create scenario is consolidated into one valid hire fixture and an exact persisted Date/tenant/organization assertion. Literal dates and malformed firstName/first_name fixtures are not byte-identical; the shared behavior is conversion of the supplied birthday, not admission of malformed DTOs.
+  Current backend/src/staff/staff.service.spec.ts:1204: StaffService > create — dateOfBirth and failure mapping > should convert dateOfBirth to Date when provided (L97 arm=0). Row {"method": "create", "input": "provided dateOfBirth", "callback_line": 1204}.
+- Base :1266 StaffService > create — non-Error catch > should handle string error in catch (L123) (occurrence 0)
+  FOLDED. Duplicate string transaction-rejection create scenario now asserts BackendProvisioningPending and reconciliation-required 202. The old expected Failed to create staff records message was stale under the provisioning saga.
+  Current backend/src/staff/staff.service.spec.ts:1227: StaffService > create — dateOfBirth and failure mapping > create catches non-Error (L123 arm1). Row {"method": "create", "input": "transaction rejects string error", "callback_line": 1227}.
+- Base :1301 StaffService > create: dateOfBirth provided (L97 arm=0) > should use provided dateOfBirth (occurrence 0)
+  FOLDED. The duplicate provided-birthday create scenario is consolidated into one valid hire fixture and an exact persisted Date/tenant/organization assertion. Literal dates and malformed firstName/first_name fixtures are not byte-identical; the shared behavior is conversion of the supplied birthday, not admission of malformed DTOs.
+  Current backend/src/staff/staff.service.spec.ts:1204: StaffService > create — dateOfBirth and failure mapping > should convert dateOfBirth to Date when provided (L97 arm=0). Row {"method": "create", "input": "provided dateOfBirth", "callback_line": 1204}.
+- Base :1333 StaffService > create — with dateOfBirth > should use provided dateOfBirth when truthy (occurrence 0)
+  FOLDED. The duplicate provided-birthday create scenario is consolidated into one valid hire fixture and an exact persisted Date/tenant/organization assertion. Literal dates and malformed firstName/first_name fixtures are not byte-identical; the shared behavior is conversion of the supplied birthday, not admission of malformed DTOs.
+  Current backend/src/staff/staff.service.spec.ts:1204: StaffService > create — dateOfBirth and failure mapping > should convert dateOfBirth to Date when provided (L97 arm=0). Row {"method": "create", "input": "provided dateOfBirth", "callback_line": 1204}.
+- Base :1392 StaffService > createStaff — with dateOfBirth provided > should use provided dateOfBirth (occurrence 0)
+  DELETED WITH REASON. createStaff is not a StaffService method at audit base or launch. The named real create test proves the intended birthday write; no credit is claimed for a swallowed missing-method TypeError.
+  Current backend/src/staff/staff.service.spec.ts:1204: StaffService > create — dateOfBirth and failure mapping > should convert dateOfBirth to Date when provided (L97 arm=0).
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -205,6 +231,10 @@ Branches     : 39.17% ( 590/1506 )
 Functions    : 50.49% ( 204/404 )
 Lines        : 55.87% ( 1370/2452 )
 Tests:       77 passed, 77 total
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/staff/staff.service.spec.ts" "--maxWorkers=2" "--colors=false"
+Exit 0; Ran all test suites within paths "src/staff/staff.service.spec.ts".
+Tests:       46 passed, 46 total
 
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
@@ -365,7 +395,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/staff/staff.service.spec.ts
 - backend/src/timetable/timetable-entries.controller.spec.ts
 - backend/src/institution/services/primary.service.spec.ts
 - backend/src/boarding/boarding.service.spec.ts

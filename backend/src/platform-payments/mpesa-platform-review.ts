@@ -4,21 +4,37 @@ import type {
 } from './platform-payment-contract';
 import { object, parseCallback } from './platform-payment-helper';
 
-/** Unsigned callback validation can hold an attempt, never establish settlement. */
-export function mpesaCallbackReview(
-  raw: Buffer,
-  expected: PlatformPaymentExpected,
-  observation: PlatformPaymentObservation,
-): NonNullable<PlatformPaymentObservation['mpesa']> {
+type MpesaReviewFact = NonNullable<PlatformPaymentObservation['mpesa']>;
+
+function stkCallback(raw: Buffer) {
   const callback = object(object(parseCallback(raw).Body).stkCallback);
   const code =
     typeof callback.ResultCode === 'number' ||
     typeof callback.ResultCode === 'string'
       ? String(callback.ResultCode)
       : '';
-  const metadata = callback.CallbackMetadata;
-  const items = metadata === undefined ? [] : object(metadata).Item;
-  if (!Array.isArray(items)) return { reason: 'malformed_metadata' };
+  return { code, metadata: callback.CallbackMetadata };
+}
+
+function metadataItems(metadata: unknown): unknown[] | null {
+  if (metadata === undefined) return [];
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata))
+    return null;
+  const items = object(metadata).Item;
+  return Array.isArray(items) ? (items as unknown[]) : null;
+}
+
+/**
+ * Checks that need no provider answer, so a failed query cannot lose them.
+ * Unsigned callback bytes can hold an attempt, never establish settlement.
+ */
+export function mpesaCallbackReview(
+  raw: Buffer,
+  expected: PlatformPaymentExpected,
+): MpesaReviewFact {
+  const { code, metadata } = stkCallback(raw);
+  const items = metadataItems(metadata);
+  if (!items) return { reason: 'malformed_metadata' };
   const names = new Set<string>();
   let amount: unknown, receipt: string | undefined;
   for (const entry of items) {
@@ -37,7 +53,7 @@ export function mpesaCallbackReview(
     )
       receipt = item.Value;
   }
-  const report: NonNullable<PlatformPaymentObservation['mpesa']> = receipt
+  const report: MpesaReviewFact = receipt
     ? { receipt, provenance: 'provider_reported_unverified' }
     : {};
   if (!['0', '1032'].includes(code))
@@ -55,11 +71,17 @@ export function mpesaCallbackReview(
     )
       return { ...report, reason: 'callback_amount_mismatch' };
   }
-  // Only two definite answers can contradict; an unclear query stays retryable.
-  if (
+  return report;
+}
+
+/** Only two definite answers can contradict; an unclear query stays retryable. */
+export function mpesaCallbackContradicts(
+  raw: Buffer,
+  observation: PlatformPaymentObservation,
+): boolean {
+  const { code } = stkCallback(raw);
+  return (
     (code === '0' && observation.status === 'failed') ||
     (code === '1032' && observation.status === 'paid')
-  )
-    return { ...report, reason: 'callback_query_mismatch' };
-  return report;
+  );
 }

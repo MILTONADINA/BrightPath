@@ -272,4 +272,84 @@ describe('INV-MONEY-271 platform payment verification', () => {
       expect(f.transport.calls).toEqual([]);
     },
   );
+
+  const delivery = (CallbackMetadata: unknown, ResultCode = 0) =>
+    Buffer.from(
+      JSON.stringify({
+        Body: {
+          stkCallback: {
+            CheckoutRequestID: mpesaBinding.providerRef,
+            MerchantRequestID: mpesaBinding.merchantRequestId,
+            ResultCode,
+            CallbackMetadata,
+          },
+        },
+      }),
+    );
+  const reasons = (journal: MemoryJournal) =>
+    journal.events.flatMap((e) =>
+      e.kind === 'observed' && e.observation.mpesa?.reason
+        ? [e.observation.mpesa.reason]
+        : [],
+    );
+
+  it.each([
+    ['null', null],
+    ['an array', []],
+    ['a string', 'text'],
+  ])('AC9 journals a hold for metadata that is %s', async (_label, value) => {
+    const f = await mpesaFixture();
+    expect((await f.deliver(delivery(value))).status).toBe('indeterminate');
+    expect(reasons(f.journal)).toEqual(['malformed_metadata']);
+  });
+
+  it('AC9 treats absent metadata on a success callback as a missing amount', async () => {
+    const f = await mpesaFixture();
+    await f.deliver(delivery(undefined));
+    expect(reasons(f.journal)).toEqual(['missing_callback_amount']);
+  });
+
+  it('AC10 appends a newly found reason for an already recorded delivery, once', async () => {
+    const f = await mpesaFixture();
+    const raw = delivery({
+      Item: [
+        { Name: 'Amount', Value: 7500 },
+        { Name: 'MpesaReceiptNumber', Value: 'receipt-1' },
+      ],
+    });
+    f.query('4999');
+    await f.deliver(raw);
+    expect(reasons(f.journal)).toEqual([]);
+    f.query('1032');
+    await f.deliver(raw);
+    expect(reasons(f.journal)).toEqual(['callback_query_mismatch']);
+    const after = structuredClone(f.journal.events);
+    await f.deliver(raw);
+    expect(f.journal.events).toEqual(after);
+  });
+
+  it.each([
+    ['the reference is already stored', true],
+    ['the reference is bound by this delivery', false],
+  ])(
+    'AC11 keeps the callback hold when the provider query fails and %s',
+    async (_label, bound) => {
+      const f = await mpesaFixture(bound);
+      const request = f.transport.request.bind(f.transport);
+      let queries = 0;
+      jest.spyOn(f.transport, 'request').mockImplementation((input) => {
+        // Unbound: the reference check succeeds, the settlement query fails.
+        if (input.method === 'POST' && ++queries > (bound ? 0 : 1))
+          return Promise.reject(new Error('query timeout'));
+        return request(input);
+      });
+      const raw = delivery({ Item: [{ Name: 'Amount', Value: 1 }] });
+      await expect(f.deliver(raw)).rejects.toThrow('PROVIDER_OUTCOME_UNKNOWN');
+      expect(reasons(f.journal)).toEqual(['callback_amount_mismatch']);
+      expect(await f.ledger.get(kenya)).toMatchObject({
+        status: 'indeterminate',
+        reconciliationRequired: true,
+      });
+    },
+  );
 });

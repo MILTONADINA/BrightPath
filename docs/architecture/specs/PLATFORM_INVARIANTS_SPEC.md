@@ -2007,6 +2007,11 @@ unverified. A replayed callback or a callback with no prior initiation MUST
 create no payment and no journal line. Money already verified is not undone by a later
 unsigned hint. A path without sandbox custody, or in a release runtime, refuses
 with a stable code before any I/O.
+An anomaly visible in the callback alone, including metadata that is not an
+object, MUST be journalled before any provider query once the callback's
+references match the stored binding (or as soon as they are bound), so a query
+that fails cannot lose the hold. A newly found review reason MUST always be
+appended; an identical replay MUST NOT append it again.
 
 **Falsified by:** a callback or redirect alone making a payment paid; a payment
 paid for a reference the server did not receive in its own initiation reply; an

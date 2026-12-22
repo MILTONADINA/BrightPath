@@ -7,7 +7,10 @@ import type {
 } from './platform-payment-contract';
 import { MpesaPlatformPaymentAdapter } from './mpesa-platform-payment.adapter';
 import { fingerprint, refuse } from './platform-payment-helper';
-import { mpesaCallbackReview } from './mpesa-platform-review';
+import {
+  mpesaCallbackContradicts,
+  mpesaCallbackReview,
+} from './mpesa-platform-review';
 
 export type MpesaCallbackDisposition =
   | 'received'
@@ -103,19 +106,26 @@ export class MpesaPlatformCallbackIntake implements MpesaPlatformCallbackHandler
       return refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
     }
     try {
+      const review = mpesaCallbackReview(raw, row.expected);
+      // The reason is part of the event identity: a new one is never deduped.
+      const hold = async (mpesa: typeof review) => {
+        if (!Object.keys(mpesa).length) return;
+        await this.ledger.append(scope, {
+          status: 'indeterminate',
+          eventId: `mpesa-review:${receipt.bodyDigest}:${mpesa.reason ?? 'receipt'}`,
+          fingerprint: receipt.bodyDigest,
+          mpesa,
+        });
+      };
+      // A stored, matching reference lets the hold land before any query.
+      if (row.binding) await hold(review);
       // Verify references before repair; settlement uses a fresh authenticated query.
       await this.adapter.verifyReference(binding);
       await this.ledger.bind(scope, binding, 'callback');
+      if (!row.binding) await hold(review);
       const observation = await this.adapter.reconcile(row.expected, binding);
-      const review = mpesaCallbackReview(raw, row.expected, observation);
-      if (Object.keys(review).length) {
-        await this.ledger.append(scope, {
-          status: 'indeterminate',
-          eventId: `mpesa-review:${receipt.bodyDigest}`,
-          fingerprint: receipt.bodyDigest,
-          mpesa: review,
-        });
-      }
+      if (!review.reason && mpesaCallbackContradicts(raw, observation))
+        await hold({ ...review, reason: 'callback_query_mismatch' });
       await this.ledger.append(scope, observation);
     } catch (error) {
       await record('reference_unverified');

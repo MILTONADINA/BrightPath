@@ -3,10 +3,10 @@
   "base": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
   "launch_head": "e0d561a051",
   "files_done": [
-    "backend/src/finance/payments.service.spec.ts"
+    "backend/src/finance/payments.service.spec.ts",
+    "backend/src/medical-records/medical-records.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/medical-records/medical-records.controller.spec.ts",
     "backend/src/finance/invoices.service.spec.ts",
     "backend/src/assessments/assessments.service.spec.ts",
     "backend/src/staff/staff.service.spec.ts",
@@ -26,9 +26,9 @@
     "backend/src/teacher/teacher.controller.spec.ts",
     "backend/src/tvet/tvet.controller.spec.ts"
   ],
-  "folded": 0,
+  "folded": 5,
   "renamed": 4,
-  "deleted_with_reason": 12,
+  "deleted_with_reason": 19,
   "deleted_without_reason": 0,
   "restored": {
     "count": 0,
@@ -57,6 +57,18 @@
         "Ran all test suites within paths \"src/finance/payments.service.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-0.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/medical-records/medical-records.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       31 passed, 31 total",
+        "Time:        5.634 s",
+        "Ran all test suites within paths \"src/medical-records/medical-records.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-1.log"
     }
   ],
   "checks": [],
@@ -2077,6 +2089,841 @@
             "line": 1169,
             "direct": true,
             "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "file": "backend/src/medical-records/medical-records.controller.spec.ts",
+      "status": "DONE",
+      "base_declarations": 31,
+      "launch_declarations": 21,
+      "after_declarations": 21,
+      "retained_unchanged": 19,
+      "retained_changed": 0,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "MedicalRecordsController > should be defined",
+          "occurrence": 0,
+          "line": 66,
+          "direct": true
+        },
+        {
+          "title": "should create a medical record with tenant",
+          "path": "MedicalRecordsController > create > should create a medical record with tenant",
+          "occurrence": 0,
+          "line": 80,
+          "direct": true
+        },
+        {
+          "title": "should overwrite a body-supplied tenant_id with the principal tenant",
+          "path": "MedicalRecordsController > create > should overwrite a body-supplied tenant_id with the principal tenant",
+          "occurrence": 0,
+          "line": 88,
+          "direct": true
+        },
+        {
+          "title": "should reject a tenant-less principal even with body tenant_id",
+          "path": "MedicalRecordsController > create > should reject a tenant-less principal even with body tenant_id",
+          "occurrence": 0,
+          "line": 102,
+          "direct": true
+        },
+        {
+          "title": "emits an AWAITED CREATE audit row naming the populated fields — never their values",
+          "path": "MedicalRecordsController > create > emits an AWAITED CREATE audit row naming the populated fields — never their values",
+          "occurrence": 0,
+          "line": 111,
+          "direct": true
+        },
+        {
+          "title": "audits the create only after the service persisted it",
+          "path": "MedicalRecordsController > create > audits the create only after the service persisted it",
+          "occurrence": 0,
+          "line": 137,
+          "direct": true
+        },
+        {
+          "title": "should list medical records for tenant",
+          "path": "MedicalRecordsController > findAll > should list medical records for tenant",
+          "occurrence": 0,
+          "line": 154,
+          "direct": true
+        },
+        {
+          "title": "emits a READ audit row for the tenant-wide list access",
+          "path": "MedicalRecordsController > findAll > emits a READ audit row for the tenant-wide list access",
+          "occurrence": 0,
+          "line": 164,
+          "direct": true
+        },
+        {
+          "title": "returns the authoritative safety aggregates through a separate route",
+          "path": "MedicalRecordsController > findAll > returns the authoritative safety aggregates through a separate route",
+          "occurrence": 0,
+          "line": 178,
+          "direct": true
+        },
+        {
+          "title": "should get records for a student",
+          "path": "MedicalRecordsController > findByStudent > should get records for a student",
+          "occurrence": 0,
+          "line": 198,
+          "direct": true
+        },
+        {
+          "title": "emits a READ audit row carrying the actor, student and category",
+          "path": "MedicalRecordsController > findByStudent > emits a READ audit row carrying the actor, student and category",
+          "occurrence": 0,
+          "line": 209,
+          "direct": true
+        },
+        {
+          "title": "does not log a successful PHI read when the record is missing",
+          "path": "MedicalRecordsController > findByStudent > does not log a successful PHI read when the record is missing",
+          "occurrence": 0,
+          "line": 223,
+          "direct": true
+        },
+        {
+          "title": "should get emergency info for a student",
+          "path": "MedicalRecordsController > getEmergencyInfo > should get emergency info for a student",
+          "occurrence": 0,
+          "line": 236,
+          "direct": true
+        },
+        {
+          "title": "emits a READ audit row for emergency-info access",
+          "path": "MedicalRecordsController > getEmergencyInfo > emits a READ audit row for emergency-info access",
+          "occurrence": 0,
+          "line": 249,
+          "direct": true
+        },
+        {
+          "title": "does not log a successful emergency PHI read on 404",
+          "path": "MedicalRecordsController > getEmergencyInfo > does not log a successful emergency PHI read on 404",
+          "occurrence": 0,
+          "line": 261,
+          "direct": true
+        },
+        {
+          "title": "should update medical record",
+          "path": "MedicalRecordsController > update > should update medical record",
+          "occurrence": 0,
+          "line": 274,
+          "direct": true
+        },
+        {
+          "title": "emits an UPDATE audit row and flags fields the caller BLANKED",
+          "path": "MedicalRecordsController > update > emits an UPDATE audit row and flags fields the caller BLANKED",
+          "occurrence": 0,
+          "line": 293,
+          "direct": true
+        },
+        {
+          "title": "should delete medical record",
+          "path": "MedicalRecordsController > remove > should delete medical record",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "delegates atomic delete+audit and never pre-logs success",
+          "path": "MedicalRecordsController > remove > delegates atomic delete+audit and never pre-logs success",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "propagates an atomic delete miss without a controller success audit",
+          "path": "MedicalRecordsController > remove > propagates an atomic delete miss without a controller success audit",
+          "occurrence": 0,
+          "line": 338,
+          "direct": true
+        },
+        {
+          "title": "create — user absent",
+          "path": "MedicalRecordsController > create — user absent",
+          "occurrence": 0,
+          "line": 351,
+          "direct": true
+        },
+        {
+          "title": "findAll — user absent",
+          "path": "MedicalRecordsController > findAll — user absent",
+          "occurrence": 0,
+          "line": 357,
+          "direct": true
+        },
+        {
+          "title": "findAll — falsy tenant/sub",
+          "path": "MedicalRecordsController > findAll — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 363,
+          "direct": true
+        },
+        {
+          "title": "findByStudent — user absent",
+          "path": "MedicalRecordsController > findByStudent — user absent",
+          "occurrence": 0,
+          "line": 373,
+          "direct": true
+        },
+        {
+          "title": "findByStudent — falsy tenant/sub",
+          "path": "MedicalRecordsController > findByStudent — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 384,
+          "direct": true
+        },
+        {
+          "title": "getEmergencyInfo — user absent",
+          "path": "MedicalRecordsController > getEmergencyInfo — user absent",
+          "occurrence": 0,
+          "line": 394,
+          "direct": true
+        },
+        {
+          "title": "getEmergencyInfo — falsy tenant/sub",
+          "path": "MedicalRecordsController > getEmergencyInfo — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 405,
+          "direct": true
+        },
+        {
+          "title": "update — user absent",
+          "path": "MedicalRecordsController > update — user absent",
+          "occurrence": 0,
+          "line": 415,
+          "direct": true
+        },
+        {
+          "title": "update — falsy tenant/sub",
+          "path": "MedicalRecordsController > update — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 427,
+          "direct": true
+        },
+        {
+          "title": "remove — user absent",
+          "path": "MedicalRecordsController > remove — user absent",
+          "occurrence": 0,
+          "line": 439,
+          "direct": true
+        },
+        {
+          "title": "remove — falsy tenant/sub",
+          "path": "MedicalRecordsController > remove — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 447,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should create a medical record with tenant",
+          "path": "MedicalRecordsController > create > should create a medical record with tenant",
+          "occurrence": 0,
+          "line": 86,
+          "direct": true
+        },
+        {
+          "title": "should overwrite a body-supplied tenant_id with the principal tenant",
+          "path": "MedicalRecordsController > create > should overwrite a body-supplied tenant_id with the principal tenant",
+          "occurrence": 0,
+          "line": 94,
+          "direct": true
+        },
+        {
+          "title": "should reject a tenant-less principal even with body tenant_id",
+          "path": "MedicalRecordsController > create > should reject a tenant-less principal even with body tenant_id",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "emits an AWAITED CREATE audit row naming the populated fields — never their values",
+          "path": "MedicalRecordsController > create > emits an AWAITED CREATE audit row naming the populated fields — never their values",
+          "occurrence": 0,
+          "line": 117,
+          "direct": true
+        },
+        {
+          "title": "audits the create only after the service persisted it",
+          "path": "MedicalRecordsController > create > audits the create only after the service persisted it",
+          "occurrence": 0,
+          "line": 143,
+          "direct": true
+        },
+        {
+          "title": "should list medical records for tenant",
+          "path": "MedicalRecordsController > findAll > should list medical records for tenant",
+          "occurrence": 0,
+          "line": 160,
+          "direct": true
+        },
+        {
+          "title": "emits a READ audit row for the tenant-wide list access",
+          "path": "MedicalRecordsController > findAll > emits a READ audit row for the tenant-wide list access",
+          "occurrence": 0,
+          "line": 170,
+          "direct": true
+        },
+        {
+          "title": "returns the authoritative safety aggregates through a separate route",
+          "path": "MedicalRecordsController > findAll > returns the authoritative safety aggregates through a separate route",
+          "occurrence": 0,
+          "line": 184,
+          "direct": true
+        },
+        {
+          "title": "should get records for a student",
+          "path": "MedicalRecordsController > findByStudent > should get records for a student",
+          "occurrence": 0,
+          "line": 204,
+          "direct": true
+        },
+        {
+          "title": "emits a READ audit row carrying the actor, student and category",
+          "path": "MedicalRecordsController > findByStudent > emits a READ audit row carrying the actor, student and category",
+          "occurrence": 0,
+          "line": 215,
+          "direct": true
+        },
+        {
+          "title": "does not log a successful PHI read when the record is missing",
+          "path": "MedicalRecordsController > findByStudent > does not log a successful PHI read when the record is missing",
+          "occurrence": 0,
+          "line": 229,
+          "direct": true
+        },
+        {
+          "title": "should get emergency info for a student",
+          "path": "MedicalRecordsController > getEmergencyInfo > should get emergency info for a student",
+          "occurrence": 0,
+          "line": 242,
+          "direct": true
+        },
+        {
+          "title": "emits a READ audit row for emergency-info access",
+          "path": "MedicalRecordsController > getEmergencyInfo > emits a READ audit row for emergency-info access",
+          "occurrence": 0,
+          "line": 255,
+          "direct": true
+        },
+        {
+          "title": "does not log a successful emergency PHI read on 404",
+          "path": "MedicalRecordsController > getEmergencyInfo > does not log a successful emergency PHI read on 404",
+          "occurrence": 0,
+          "line": 267,
+          "direct": true
+        },
+        {
+          "title": "should update medical record",
+          "path": "MedicalRecordsController > update > should update medical record",
+          "occurrence": 0,
+          "line": 280,
+          "direct": true
+        },
+        {
+          "title": "emits an UPDATE audit row and flags fields the caller BLANKED",
+          "path": "MedicalRecordsController > update > emits an UPDATE audit row and flags fields the caller BLANKED",
+          "occurrence": 0,
+          "line": 299,
+          "direct": true
+        },
+        {
+          "title": "should delete medical record",
+          "path": "MedicalRecordsController > remove > should delete medical record",
+          "occurrence": 0,
+          "line": 325,
+          "direct": true
+        },
+        {
+          "title": "delegates atomic delete+audit and never pre-logs success",
+          "path": "MedicalRecordsController > remove > delegates atomic delete+audit and never pre-logs success",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "propagates an atomic delete miss without a controller success audit",
+          "path": "MedicalRecordsController > remove > propagates an atomic delete miss without a controller success audit",
+          "occurrence": 0,
+          "line": 344,
+          "direct": true
+        },
+        {
+          "title": "`${name} — user absent → ${refusal.name}`",
+          "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`",
+          "occurrence": 0,
+          "line": 420,
+          "direct": true
+        },
+        {
+          "title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+          "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`",
+          "occurrence": 0,
+          "line": 426,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should create a medical record with tenant",
+          "path": "MedicalRecordsController > create > should create a medical record with tenant",
+          "occurrence": 0,
+          "line": 86,
+          "direct": true
+        },
+        {
+          "title": "should overwrite a body-supplied tenant_id with the principal tenant",
+          "path": "MedicalRecordsController > create > should overwrite a body-supplied tenant_id with the principal tenant",
+          "occurrence": 0,
+          "line": 94,
+          "direct": true
+        },
+        {
+          "title": "should reject a tenant-less principal even with body tenant_id",
+          "path": "MedicalRecordsController > create > should reject a tenant-less principal even with body tenant_id",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "emits an AWAITED CREATE audit row naming the populated fields — never their values",
+          "path": "MedicalRecordsController > create > emits an AWAITED CREATE audit row naming the populated fields — never their values",
+          "occurrence": 0,
+          "line": 117,
+          "direct": true
+        },
+        {
+          "title": "audits the create only after the service persisted it",
+          "path": "MedicalRecordsController > create > audits the create only after the service persisted it",
+          "occurrence": 0,
+          "line": 143,
+          "direct": true
+        },
+        {
+          "title": "should list medical records for tenant",
+          "path": "MedicalRecordsController > findAll > should list medical records for tenant",
+          "occurrence": 0,
+          "line": 160,
+          "direct": true
+        },
+        {
+          "title": "emits a READ audit row for the tenant-wide list access",
+          "path": "MedicalRecordsController > findAll > emits a READ audit row for the tenant-wide list access",
+          "occurrence": 0,
+          "line": 170,
+          "direct": true
+        },
+        {
+          "title": "returns the authoritative safety aggregates through a separate route",
+          "path": "MedicalRecordsController > findAll > returns the authoritative safety aggregates through a separate route",
+          "occurrence": 0,
+          "line": 184,
+          "direct": true
+        },
+        {
+          "title": "should get records for a student",
+          "path": "MedicalRecordsController > findByStudent > should get records for a student",
+          "occurrence": 0,
+          "line": 204,
+          "direct": true
+        },
+        {
+          "title": "emits a READ audit row carrying the actor, student and category",
+          "path": "MedicalRecordsController > findByStudent > emits a READ audit row carrying the actor, student and category",
+          "occurrence": 0,
+          "line": 215,
+          "direct": true
+        },
+        {
+          "title": "does not log a successful PHI read when the record is missing",
+          "path": "MedicalRecordsController > findByStudent > does not log a successful PHI read when the record is missing",
+          "occurrence": 0,
+          "line": 229,
+          "direct": true
+        },
+        {
+          "title": "should get emergency info for a student",
+          "path": "MedicalRecordsController > getEmergencyInfo > should get emergency info for a student",
+          "occurrence": 0,
+          "line": 242,
+          "direct": true
+        },
+        {
+          "title": "emits a READ audit row for emergency-info access",
+          "path": "MedicalRecordsController > getEmergencyInfo > emits a READ audit row for emergency-info access",
+          "occurrence": 0,
+          "line": 255,
+          "direct": true
+        },
+        {
+          "title": "does not log a successful emergency PHI read on 404",
+          "path": "MedicalRecordsController > getEmergencyInfo > does not log a successful emergency PHI read on 404",
+          "occurrence": 0,
+          "line": 267,
+          "direct": true
+        },
+        {
+          "title": "should update medical record",
+          "path": "MedicalRecordsController > update > should update medical record",
+          "occurrence": 0,
+          "line": 280,
+          "direct": true
+        },
+        {
+          "title": "emits an UPDATE audit row and flags fields the caller BLANKED",
+          "path": "MedicalRecordsController > update > emits an UPDATE audit row and flags fields the caller BLANKED",
+          "occurrence": 0,
+          "line": 299,
+          "direct": true
+        },
+        {
+          "title": "should delete medical record",
+          "path": "MedicalRecordsController > remove > should delete medical record",
+          "occurrence": 0,
+          "line": 325,
+          "direct": true
+        },
+        {
+          "title": "delegates atomic delete+audit and never pre-logs success",
+          "path": "MedicalRecordsController > remove > delegates atomic delete+audit and never pre-logs success",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "propagates an atomic delete miss without a controller success audit",
+          "path": "MedicalRecordsController > remove > propagates an atomic delete miss without a controller success audit",
+          "occurrence": 0,
+          "line": 344,
+          "direct": true
+        },
+        {
+          "title": "`${name} — user absent → ${refusal.name}`",
+          "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`",
+          "occurrence": 0,
+          "line": 420,
+          "direct": true
+        },
+        {
+          "title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+          "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`",
+          "occurrence": 0,
+          "line": 426,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should create a medical record with tenant",
+          "reason": "Construction-only presence is replaced by the named create result and tenant-stamp assertions.",
+          "old": {
+            "title": "should be defined",
+            "path": "MedicalRecordsController > should be defined",
+            "occurrence": 0,
+            "line": 66,
+            "direct": true
+          },
+          "target": {
+            "title": "should create a medical record with tenant",
+            "path": "MedicalRecordsController > create > should create a medical record with tenant",
+            "occurrence": 0,
+            "line": 86,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "`${name} — user absent → ${refusal.name}`",
+          "reason": "Same mutation handler and absent/falsy principal now runs in the loop matrix, with exact exception class, no service call and no audit. Empty DTO construction preserves the refusal path before DTO/service use.",
+          "row": {
+            "method": "create",
+            "shape": "user absent",
+            "table_line": 381,
+            "callback_line": 420
+          },
+          "old": {
+            "title": "create — user absent",
+            "path": "MedicalRecordsController > create — user absent",
+            "occurrence": 0,
+            "line": 351,
+            "direct": true
+          },
+          "target": {
+            "title": "`${name} — user absent → ${refusal.name}`",
+            "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`",
+            "occurrence": 0,
+            "line": 420,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "`${name} — user absent → ${refusal.name}`",
+          "reason": "The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.",
+          "row": {
+            "method": "findAll",
+            "shape": "user absent",
+            "table_line": 387,
+            "callback_line": 420
+          },
+          "old": {
+            "title": "findAll — user absent",
+            "path": "MedicalRecordsController > findAll — user absent",
+            "occurrence": 0,
+            "line": 357,
+            "direct": true
+          },
+          "target": {
+            "title": "`${name} — user absent → ${refusal.name}`",
+            "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`",
+            "occurrence": 0,
+            "line": 420,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+          "reason": "The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.",
+          "row": {
+            "method": "findAll",
+            "shape": "falsy tenant/sub",
+            "table_line": 387,
+            "callback_line": 426
+          },
+          "old": {
+            "title": "findAll — falsy tenant/sub",
+            "path": "MedicalRecordsController > findAll — falsy tenant/sub",
+            "occurrence": 0,
+            "line": 363,
+            "direct": true
+          },
+          "target": {
+            "title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+            "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`",
+            "occurrence": 0,
+            "line": 426,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "`${name} — user absent → ${refusal.name}`",
+          "reason": "The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.",
+          "row": {
+            "method": "findByStudent",
+            "shape": "user absent",
+            "table_line": 393,
+            "callback_line": 420
+          },
+          "old": {
+            "title": "findByStudent — user absent",
+            "path": "MedicalRecordsController > findByStudent — user absent",
+            "occurrence": 0,
+            "line": 373,
+            "direct": true
+          },
+          "target": {
+            "title": "`${name} — user absent → ${refusal.name}`",
+            "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`",
+            "occurrence": 0,
+            "line": 420,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+          "reason": "The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.",
+          "row": {
+            "method": "findByStudent",
+            "shape": "falsy tenant/sub",
+            "table_line": 393,
+            "callback_line": 426
+          },
+          "old": {
+            "title": "findByStudent — falsy tenant/sub",
+            "path": "MedicalRecordsController > findByStudent — falsy tenant/sub",
+            "occurrence": 0,
+            "line": 384,
+            "direct": true
+          },
+          "target": {
+            "title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+            "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`",
+            "occurrence": 0,
+            "line": 426,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "`${name} — user absent → ${refusal.name}`",
+          "reason": "The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.",
+          "row": {
+            "method": "getEmergencyInfo",
+            "shape": "user absent",
+            "table_line": 399,
+            "callback_line": 420
+          },
+          "old": {
+            "title": "getEmergencyInfo — user absent",
+            "path": "MedicalRecordsController > getEmergencyInfo — user absent",
+            "occurrence": 0,
+            "line": 394,
+            "direct": true
+          },
+          "target": {
+            "title": "`${name} — user absent → ${refusal.name}`",
+            "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`",
+            "occurrence": 0,
+            "line": 420,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+          "reason": "The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.",
+          "row": {
+            "method": "getEmergencyInfo",
+            "shape": "falsy tenant/sub",
+            "table_line": 399,
+            "callback_line": 426
+          },
+          "old": {
+            "title": "getEmergencyInfo — falsy tenant/sub",
+            "path": "MedicalRecordsController > getEmergencyInfo — falsy tenant/sub",
+            "occurrence": 0,
+            "line": 405,
+            "direct": true
+          },
+          "target": {
+            "title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+            "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`",
+            "occurrence": 0,
+            "line": 426,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "`${name} — user absent → ${refusal.name}`",
+          "reason": "Same mutation handler and absent/falsy principal now runs in the loop matrix, with exact exception class, no service call and no audit. Empty DTO construction preserves the refusal path before DTO/service use.",
+          "row": {
+            "method": "update",
+            "shape": "user absent",
+            "table_line": 405,
+            "callback_line": 420
+          },
+          "old": {
+            "title": "update — user absent",
+            "path": "MedicalRecordsController > update — user absent",
+            "occurrence": 0,
+            "line": 415,
+            "direct": true
+          },
+          "target": {
+            "title": "`${name} — user absent → ${refusal.name}`",
+            "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`",
+            "occurrence": 0,
+            "line": 420,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+          "reason": "Same mutation handler and absent/falsy principal now runs in the loop matrix, with exact exception class, no service call and no audit. Empty DTO construction preserves the refusal path before DTO/service use.",
+          "row": {
+            "method": "update",
+            "shape": "falsy tenant/sub",
+            "table_line": 405,
+            "callback_line": 426
+          },
+          "old": {
+            "title": "update — falsy tenant/sub",
+            "path": "MedicalRecordsController > update — falsy tenant/sub",
+            "occurrence": 0,
+            "line": 427,
+            "direct": true
+          },
+          "target": {
+            "title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+            "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`",
+            "occurrence": 0,
+            "line": 426,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "`${name} — user absent → ${refusal.name}`",
+          "reason": "Same mutation handler and absent/falsy principal now runs in the loop matrix, with exact exception class, no service call and no audit. Empty DTO construction preserves the refusal path before DTO/service use.",
+          "row": {
+            "method": "remove",
+            "shape": "user absent",
+            "table_line": 411,
+            "callback_line": 420
+          },
+          "old": {
+            "title": "remove — user absent",
+            "path": "MedicalRecordsController > remove — user absent",
+            "occurrence": 0,
+            "line": 439,
+            "direct": true
+          },
+          "target": {
+            "title": "`${name} — user absent → ${refusal.name}`",
+            "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`",
+            "occurrence": 0,
+            "line": 420,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+          "reason": "Same mutation handler and absent/falsy principal now runs in the loop matrix, with exact exception class, no service call and no audit. Empty DTO construction preserves the refusal path before DTO/service use.",
+          "row": {
+            "method": "remove",
+            "shape": "falsy tenant/sub",
+            "table_line": 411,
+            "callback_line": 426
+          },
+          "old": {
+            "title": "remove — falsy tenant/sub",
+            "path": "MedicalRecordsController > remove — falsy tenant/sub",
+            "occurrence": 0,
+            "line": 447,
+            "direct": true
+          },
+          "target": {
+            "title": "`${name} — falsy tenant/sub → ${refusal.name}`",
+            "path": "MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`",
+            "occurrence": 0,
+            "line": 426,
+            "direct": true,
+            "file": "backend/src/medical-records/medical-records.controller.spec.ts"
           }
         }
       ]

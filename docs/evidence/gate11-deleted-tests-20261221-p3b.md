@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 1 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 2 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 0; RENAMED 4; DELETED WITH REASON 12; DELETED WITHOUT REASON 0; restored scenarios 0. Detector after: None.
+Totals: FOLDED 5; RENAMED 4; DELETED WITH REASON 19; DELETED WITHOUT REASON 0; restored scenarios 0. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -59,10 +59,54 @@ Base → launch → after declarations: 88 → 76 → 76; retained unchanged/cha
   DELETED WITH REASON. The live termly plan test asserts exact four-month due dates, split amounts, tenant stamps and end date. Old reversed-signature or unlinked-invoice fixtures could fail before schedule creation; their intended frequency behavior is covered by this valid linked plan, not their malformed argument bytes.
   Current backend/src/finance/payments.service.spec.ts:1169: PaymentsService > createPaymentPlan > should create termly installments.
 
+## 2. backend/src/medical-records/medical-records.controller.spec.ts
+
+Base → launch → after declarations: 31 → 21 → 21; retained unchanged/changed 19/0.
+
+- Base :66 MedicalRecordsController > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is replaced by the named create result and tenant-stamp assertions.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:86: MedicalRecordsController > create > should create a medical record with tenant.
+- Base :351 MedicalRecordsController > create — user absent (occurrence 0)
+  FOLDED. Same mutation handler and absent/falsy principal now runs in the loop matrix, with exact exception class, no service call and no audit. Empty DTO construction preserves the refusal path before DTO/service use.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:420: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`. Row {"method": "create", "shape": "user absent", "table_line": 381, "callback_line": 420}.
+- Base :357 MedicalRecordsController > findAll — user absent (occurrence 0)
+  DELETED WITH REASON. The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:420: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`. Row {"method": "findAll", "shape": "user absent", "table_line": 387, "callback_line": 420}.
+- Base :363 MedicalRecordsController > findAll — falsy tenant/sub (occurrence 0)
+  DELETED WITH REASON. The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:426: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`. Row {"method": "findAll", "shape": "falsy tenant/sub", "table_line": 387, "callback_line": 426}.
+- Base :373 MedicalRecordsController > findByStudent — user absent (occurrence 0)
+  DELETED WITH REASON. The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:420: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`. Row {"method": "findByStudent", "shape": "user absent", "table_line": 393, "callback_line": 420}.
+- Base :384 MedicalRecordsController > findByStudent — falsy tenant/sub (occurrence 0)
+  DELETED WITH REASON. The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:426: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`. Row {"method": "findByStudent", "shape": "falsy tenant/sub", "table_line": 393, "callback_line": 426}.
+- Base :394 MedicalRecordsController > getEmergencyInfo — user absent (occurrence 0)
+  DELETED WITH REASON. The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:420: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`. Row {"method": "getEmergencyInfo", "shape": "user absent", "table_line": 399, "callback_line": 420}.
+- Base :405 MedicalRecordsController > getEmergencyInfo — falsy tenant/sub (occurrence 0)
+  DELETED WITH REASON. The removed declaration invoked the stale MedicalRecordsController receiver for a read method owned by MedicalRecordsReadController at the audit base. The named loop row now calls the real read handler and asserts the typed refusal plus no service/audit call; no behavioral credit is claimed for the old swallowed missing-method TypeError.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:426: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`. Row {"method": "getEmergencyInfo", "shape": "falsy tenant/sub", "table_line": 399, "callback_line": 426}.
+- Base :415 MedicalRecordsController > update — user absent (occurrence 0)
+  FOLDED. Same mutation handler and absent/falsy principal now runs in the loop matrix, with exact exception class, no service call and no audit. Empty DTO construction preserves the refusal path before DTO/service use.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:420: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`. Row {"method": "update", "shape": "user absent", "table_line": 405, "callback_line": 420}.
+- Base :427 MedicalRecordsController > update — falsy tenant/sub (occurrence 0)
+  FOLDED. Same mutation handler and absent/falsy principal now runs in the loop matrix, with exact exception class, no service call and no audit. Empty DTO construction preserves the refusal path before DTO/service use.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:426: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`. Row {"method": "update", "shape": "falsy tenant/sub", "table_line": 405, "callback_line": 426}.
+- Base :439 MedicalRecordsController > remove — user absent (occurrence 0)
+  FOLDED. Same mutation handler and absent/falsy principal now runs in the loop matrix, with exact exception class, no service call and no audit. Empty DTO construction preserves the refusal path before DTO/service use.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:420: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — user absent → ${refusal.name}`. Row {"method": "remove", "shape": "user absent", "table_line": 411, "callback_line": 420}.
+- Base :447 MedicalRecordsController > remove — falsy tenant/sub (occurrence 0)
+  FOLDED. Same mutation handler and absent/falsy principal now runs in the loop matrix, with exact exception class, no service call and no audit. Empty DTO construction preserves the refusal path before DTO/service use.
+  Current backend/src/medical-records/medical-records.controller.spec.ts:426: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`. Row {"method": "remove", "shape": "falsy tenant/sub", "table_line": 411, "callback_line": 426}.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/finance/payments.service.spec.ts".
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/medical-records/medical-records.controller.spec.ts" "--maxWorkers=2" "--colors=false"
+Exit 0; Ran all test suites within paths "src/medical-records/medical-records.controller.spec.ts".
 
 ## Folded mutation sample
 
@@ -70,7 +114,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/medical-records/medical-records.controller.spec.ts
 - backend/src/finance/invoices.service.spec.ts
 - backend/src/assessments/assessments.service.spec.ts
 - backend/src/staff/staff.service.spec.ts

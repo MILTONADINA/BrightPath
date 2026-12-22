@@ -10,6 +10,7 @@ describe('TVET catalog keyset pagination', () => {
     user_roles: { findMany: jest.fn() },
     industry_partners: { findMany: jest.fn() },
     attachment_placements: { findMany: jest.fn() },
+    $queryRaw: jest.fn().mockResolvedValue([]),
     trade_departments: { findMany: jest.fn() },
   };
   const competency = new TvetCompetencyService(prisma as never);

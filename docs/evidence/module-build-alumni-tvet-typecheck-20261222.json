@@ -1,0 +1,34 @@
+{
+  "extends": "../../backend/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "typeRoots": ["../../backend/node_modules/@types", "../../node_modules/@types"],
+    "types": ["node", "jest"]
+  },
+  "files": [
+    "../../backend/src/tvet/competency/tvet-competency-awards.helper.ts",
+    "../../backend/src/tvet/competency/tvet-award-publication-window.spec.ts",
+    "../../backend/src/tvet/competency/tvet-producer-submission.types.ts",
+    "../../backend/src/tvet/competency/tvet-producer-submission.helper.ts",
+    "../../backend/src/tvet/competency/tvet-producer-submission.spec-helper.ts",
+    "../../backend/src/tvet/competency/tvet-producer-submission.spec.ts",
+    "../../backend/src/tvet/competency/tvet-invalidation-review.helper.ts",
+    "../../backend/src/tvet/competency/tvet-invalidation-review.spec.ts",
+    "../../backend/src/tvet/competency/tvet-governed-producers.service.ts",
+    "../../backend/src/tvet/competency/tvet-governed-producers.service.spec.ts",
+    "../../backend/src/tvet/competency/tvet-producer-scope.spec-helper.ts",
+    "../../backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts",
+    "../../backend/src/tvet/competency/tvet-rule-publication.spec.ts",
+    "../../backend/src/tvet/competency/tvet-rule-publication-window.spec.ts",
+    "../../backend/src/tvet/competency/tvet-governed-records.spec-helper.ts",
+    "../../backend/src/tvet/competency/tvet-assessor-qualification.spec.ts",
+    "../../backend/src/tvet/tvet-placement-record.spec.ts",
+    "../../backend/src/tvet/tvet-governed-records.controller.spec.ts",
+    "../../backend/src/tvet/tvet-catalog-pagination.service.spec.ts",
+    "../../backend/src/tvet/competency/tvet-competency-prisma.spec-helper.ts",
+    "../../backend/src/tvet/competency/tvet-competency-prisma-mock.spec-helper.ts"
+  ],
+  "include": [],
+  "exclude": []
+}

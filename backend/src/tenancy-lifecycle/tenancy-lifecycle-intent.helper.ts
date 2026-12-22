@@ -34,9 +34,18 @@ export function replayOrRefuse<T extends { request_digest: string }>(
   return stored;
 }
 
+/** Minimal writer boundary also implemented by the practice SQL transaction. */
+export interface LifecycleAuditDatabase {
+  audit_logs: {
+    create(input: {
+      data: Prisma.audit_logsUncheckedCreateInput;
+    }): Promise<unknown>;
+  };
+}
+
 /** Audit fact written in the same transaction as the transition (no payload). */
 export async function writeLifecycleAudit(
-  tx: Prisma.TransactionClient,
+  tx: LifecycleAuditDatabase,
   fact: {
     tenantId: string;
     actorUserId: string | null;

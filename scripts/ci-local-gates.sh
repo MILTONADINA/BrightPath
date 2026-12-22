@@ -1388,6 +1388,11 @@ else
 fi
 
 hr; echo "[27] Generated Dart SDKs and the TypeScript operation projection match their declared canonical OpenAPI surfaces."
+echo "     INV-CONTRACT-002: distinct OpenAPI wire properties must not collapse to one Dart member."
+node_test_floor 'OpenAPI Dart member name collision proof' scripts/check-openapi-dart-name-collisions.test.mjs 15
+[ $? -ne 0 ] && fail=1
+node scripts/check-openapi-dart-name-collisions.mjs
+[ $? -ne 0 ] && fail=1
 # This is the real pinned generator + build_runner comparison, not merely a
 # workflow-text guard. Capture its exit code so missing Dart/Java/network fails
 # closed and the remaining gates can still report their own results.

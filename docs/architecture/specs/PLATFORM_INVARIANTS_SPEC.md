@@ -5627,6 +5627,25 @@ to the caller MUST be the original one. No credential is stored or returned.
 
 **Enforced by:** `backend/src/signup-integration/signup-school-handoff.spec.ts`.
 
+### INV-AUTHZ-557 — No step of self sign-up MUST wait for a school approver unless it declares an approver family
+
+**Applies to:** the joined sign-up parts: registration, school creation, safeguards, trial, price list,
+platform payment, sign-up integration and school standing
+
+**Normative:** No operation in those parts carries a school approver family, so a one-person school
+completes each of them alone. The only reference to the school-named approver grant in those parts MUST
+be the approval boundary and its module binding, and nothing MUST call the boundary. An operation that
+comes to need an approval MUST first name its approver family in the owning requirement, then call the
+boundary, refuse a one-person school on that step only with `SCHOOL_APPROVER_REQUIRED`, show the
+invite-and-name prompt, and change this clause in the same commit.
+
+**Falsified by:** a joined part consulting an approver grant or naming an approver family without that
+change.
+
+**Why:** An invented approval step would stop a one-person school for no requirement.
+
+**Enforced by:** `backend/src/signup-integration/signup-approver-census.spec.ts`.
+
 ### INV-AUTHZ-558 — A read-only school MUST NOT be refused its own data export for a plan or subscription reason
 
 **Applies to:** every export route the portal offers a school administrator, and the queued report export

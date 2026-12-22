@@ -1519,6 +1519,10 @@ pnpm --filter backend exec jest --maxWorkers=3 --runTestsByPath \
   src/signup-integration/signup-port-bindings.spec.ts \
   src/signup-integration/signup-school-handoff.spec.ts \
   src/school-standing/school-standing.spec.ts \
+  src/export/export-read-only-standing.spec.ts \
+  src/school-standing/read-only-write-census.spec.ts \
+  src/school-standing/read-only-app-module.spec.ts \
+  src/signup-integration/signup-approver-census.spec.ts \
   src/signup-integration/signup-safeguards.composition.spec.ts
 [ $? -ne 0 ] && fail=1
 pnpm --filter backend exec jest --config jest.repo-contract.config.js --maxWorkers=3 \

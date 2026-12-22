@@ -1,6 +1,9 @@
 {
   "verdict": "PARTIAL",
   "out_of_lane_first": [
+    "DEPLOY ORDER: apply supabase/migrations/20261222234500 BEFORE this backend serves. The grant store reads the new tables on every grant issue, whether or not the module is registered; without them every issue fails with 'relation does not exist'.",
+    "OUT-OF-LANE: release catalogue - the 8 new routes are unmapped_new=8 on a freshly generated operation catalogue (RED) until they get entries or a reviewed decision",
+    "OUT-OF-LANE: register DutyConflictsModule in backend/src/app.module.ts and export openapi.json - src/common/validation/openapi-projected-response.spec.ts is RED on this branch (the new @ProjectedResponse schemas are not published)",
     "OUT-OF-LANE: scripts/migration-rls-control-plane-allowlist.json - entries (with pins) for access_duty_platform_rule_drafts, _approvals, _publications; gates [62] and [17] are RED without them",
     "OUT-OF-LANE: backend/src/common/domain-persistence-contract/scope-class.helper.ts - independently reviewed CONTROL_PLANE contract for those three tables; gate [72] RED",
     "OUT-OF-LANE: versioned JSON extension registration (FR-008) for access_duty_platform_rule_drafts.pairs and access_duty_school_rule_drafts.pairs; gate [72] RED",
@@ -42,7 +45,7 @@
       "criterion": "AC4",
       "clause": "FR-017 (feature 82)",
       "test": "duty-rules.grant-store.spec.ts :: J168 AC4 *; repo-contract :: J168 AC4",
-      "red": "J168 AC4 a school version that omits a platform pair does not weaken it: Received promise resolved instead of rejected; mutant (school replaces platform): Tests: 2 failed, 11 passed",
+      "red": "J168 AC4 a school version that omits a platform pair does not weaken it: Received promise resolved instead of rejected; mutant (school replaces platform): Tests: 2 failed, 11 passed; mutant (organization_id predicate dropped): published.sibling received 's.a|s.b', 1 failed 4 passed; mutant (tenant_id predicate dropped): published.wrongTenant received 's.a|s.b', 1 failed 4 passed",
       "green": "grant-store suite passed; persistence: 5 passed",
       "code": "backend/src/auth/duty-conflicts/duty-rules-in-force.helper.ts, duty-rules-school.repository.ts"
     },
@@ -55,14 +58,19 @@
       "code": "backend/src/auth/duty-conflicts/duty-rules-platform.controller.ts, duty-rules-school.controller.ts"
     }
   ],
-  "commits": ["1c209d7890", "28a9674dce", "8700dcb724", "c985574d6f", "(this report)"],
+  "commits": ["1c209d7890", "28a9674dce", "8700dcb724", "c985574d6f", "50f3a3585a", "b223034852", "(final report)"],
   "commit_note": "AC2 to AC5 landed together in 8700dcb724, not one commit per criterion.",
   "migrations": ["supabase/migrations/20261222234500_access_duty_rule_versions.sql"],
   "ports": [
     {
       "port": "DUTY_RULE_AUTHORITY.isPlatformOperator(actor)",
       "default": "false",
-      "binder": "platform-operator owner; the binding MUST also require a fresh step-up of actor.sessionId (platform routes carry no step-up guard)"
+      "binder": "platform-operator owner; standing only, never a session"
+    },
+    {
+      "port": "DUTY_RULE_AUTHORITY.hasFreshStepUp(actor)",
+      "default": "false",
+      "binder": "platform-operator owner; a fresh step-up of actor.sessionId, asked for platform writes only (those routes carry no step-up guard)"
     },
     {
       "port": "DUTY_RULE_AUTHORITY.mayDraftSchoolRules(organizationId, personId)",
@@ -76,7 +84,7 @@
     }
   ],
   "picks_for_the_owner": [
-    "The drafter can neither approve nor publish, on both scopes (stricter than the brief for platform publication); the publisher may be the approver.",
+    "Platform: the approver differs from the drafter and the publisher differs from the approver (the drafter may publish), so two operators suffice. School: the approver and the publisher each differ from the drafter; the publisher may be the approver.",
     "A version is the complete pair list of its scope; publishing an empty list withdraws that scope's own published pairs, never the other scope's or existing rows.",
     "The store reads rules with the database transaction time, so no caller changes; only a client without $queryRaw (a partial test double) skips the read.",
     "A school drafter is a separate authority from the named approver.",
@@ -110,9 +118,13 @@
     "tsc over the changed files only (after those edits)": "exit 0",
     "eslint on changed TypeScript files": "exit 0 (the .cjs runner is outside the TS project service, as lint:ci skips it)",
     "tenancy invariants": "114 current / 114 recorded identities",
+    "final combined run": "release-catalogue folder, controller censuses, duty-conflicts and principal- suites: Test Suites: 1 failed, 90 passed, 91 total; Tests: 1 failed, 923 passed, 924 total (the openapi projected-schema spec above)",
+    "semgrep invariant ratchet": "PASS, 0 findings, 0 scan errors",
+    "raw SQL": "no gate inspects the new $queryRaw statements for scope; the school ones are covered by the repository spec and the two predicate mutants. backend/src/common/custody/global-query-catalogue.ts is opt-in at call sites; the tenantless platform queries are not registered there",
     "security inventories": "current",
     "migration review [73]": "PASS: 960 reviewed tables, 0 baselined findings",
-    "release catalogue": "entries=176 failures=0 unmapped_new=0",
+    "release catalogue": "RED: against a freshly generated catalogue (--out to a temp file) entries=176 failures=8 unmapped_new=8; the committed backend/operation-catalogue.json is stale because of these 8 routes",
+    "after the standing/step-up fix": "service spec 23 passed, controller spec 25 passed, persistence 5 passed; mutant (guard order swapped on publish): 2 failed, 23 passed",
     "check-new-table (six tables)": "FAIL (34) before the Scope classes heading; remaining causes are the OUT-OF-LANE registries",
     "coverage of changed source (selected suites)": "every changed source file printed 100% lines and functions and 100% statements (duty-rules-http.helper.ts was 93.75% until one test was added, then 100%); the printed total of 90.47% counted the repo-contract test file through my collect pattern; dto/duty-rules-response.dto.ts was added after that run and has no separate figure"
   },
@@ -123,7 +135,7 @@
     "Tenant-wide grant issue does not read school grants; reinstatement does not check duty conflicts; the role-grants path still uses only its constant list.",
     "No portal screen.",
     "scripts/run-r124-finance-postgres-regression.sh not run: it needs Docker, which the brief forbids.",
-    "Whole src/release-catalogue folder, whole repo-contract config, whole auth module coverage comparison and the independent verification gatekeeper not run.",
+    "NOT RUN: whole repo-contract config, whole auth module coverage comparison, jest over the other tree-walking specs outside those named, and the independent verification gatekeeper. NOT RUN, red expected: supabase/migrations/tests/preflight_g3_4_* academic and finance (identity-platform run: red at 'unclassified').",
     "The existing access_duty_conflicts read is still capped at 200 rows with no completeness flag (unchanged behaviour; nothing writes it)."
   ],
   "lessons": [

@@ -18,7 +18,9 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { type AuthenticatedRequest } from '../authenticated-request.interface';
 import { SupabaseGuard } from '../supabase.guard';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import * as Dto from './dto/duty-rules.dto';
+import * as Out from './dto/duty-rules-response.dto';
 import {
   DUTY_RULE_CONFLICT,
   DUTY_RULE_REFUSED,
@@ -39,6 +41,7 @@ export class PlatformDutyRulesController {
   constructor(private readonly rules: DutyRulesService) {}
 
   @Get('drafts')
+  @ProjectedResponse(Out.DutyRuleDraftPageDto)
   @ApiOperation({ summary: 'List platform duty-rule drafts and their state' })
   @ApiResponse(DUTY_RULE_REFUSED)
   list(
@@ -49,6 +52,7 @@ export class PlatformDutyRulesController {
   }
 
   @Post('drafts')
+  @ProjectedResponse(Out.DutyRuleDraftResponseDto, { created: true })
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Draft a platform duty-rule version' })
   @ApiResponse(DUTY_RULE_REFUSED)
@@ -61,6 +65,7 @@ export class PlatformDutyRulesController {
   }
 
   @Post('drafts/:id/approvals')
+  @ProjectedResponse(Out.DutyRuleApprovalResponseDto, { created: true })
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Approve a draft written by someone else' })
   @ApiResponse(DUTY_RULE_REFUSED)
@@ -74,6 +79,7 @@ export class PlatformDutyRulesController {
   }
 
   @Post('drafts/:id/publications')
+  @ProjectedResponse(Out.DutyRulePublicationResponseDto, { created: true })
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Publish an approved draft as the next version' })
   @ApiResponse(DUTY_RULE_REFUSED)

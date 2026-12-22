@@ -141,14 +141,6 @@ async function main() {
         (kind) => `access_duty_${scope}_rule_${kind}`,
       ),
     );
-    const mutations = {};
-    for (const table of tables) {
-      mutations[table] = [
-        await refused(`UPDATE public.${table} SET intent_id = intent_id`),
-        await refused(`DELETE FROM public.${table}`),
-        await refused(`TRUNCATE public.${table} CASCADE`),
-      ];
-    }
     const security = await db.query(
       `SELECT c.relname, c.relrowsecurity,
               has_table_privilege('authenticated', c.oid, 'SELECT') AS readable,
@@ -217,6 +209,15 @@ async function main() {
       { kind: 'SCHOOL', tenantId: tenant, organizationId: sibling },
       {},
     );
+    // Last: if a guard is missing these statements really destroy rows.
+    const mutations = {};
+    for (const table of tables) {
+      mutations[table] = [
+        await refused(`UPDATE public.${table} SET intent_id = intent_id`),
+        await refused(`DELETE FROM public.${table}`),
+        await refused(`TRUNCATE public.${table} CASCADE`),
+      ];
+    }
     process.stdout.write(
       JSON.stringify({
         migrations: files.length,

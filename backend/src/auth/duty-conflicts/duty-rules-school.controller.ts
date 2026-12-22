@@ -19,7 +19,9 @@ import { Throttle } from '@nestjs/throttler';
 import { type AuthenticatedRequest } from '../authenticated-request.interface';
 import { RecentReauthGuard } from '../recent-reauth.guard';
 import { SupabaseGuard } from '../supabase.guard';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import * as Dto from './dto/duty-rules.dto';
+import * as Out from './dto/duty-rules-response.dto';
 import {
   DUTY_RULE_CONFLICT,
   DUTY_RULE_REFUSED,
@@ -38,6 +40,7 @@ export class SchoolDutyRulesController {
   constructor(private readonly rules: DutyRulesService) {}
 
   @Get('drafts')
+  @ProjectedResponse(Out.DutyRuleDraftPageDto)
   @ApiOperation({ summary: 'List a school’s duty-rule drafts and state' })
   @ApiResponse(DUTY_RULE_REFUSED)
   list(
@@ -49,6 +52,7 @@ export class SchoolDutyRulesController {
   }
 
   @Post('drafts')
+  @ProjectedResponse(Out.DutyRuleDraftResponseDto, { created: true })
   @UseGuards(RecentReauthGuard)
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Draft a school duty-rule version' })
@@ -66,6 +70,7 @@ export class SchoolDutyRulesController {
   }
 
   @Post('drafts/:id/approvals')
+  @ProjectedResponse(Out.DutyRuleApprovalResponseDto, { created: true })
   @UseGuards(RecentReauthGuard)
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Approve a school draft, as a named approver' })
@@ -81,6 +86,7 @@ export class SchoolDutyRulesController {
   }
 
   @Post('drafts/:id/publications')
+  @ProjectedResponse(Out.DutyRulePublicationResponseDto, { created: true })
   @UseGuards(RecentReauthGuard)
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Publish an approved school draft' })

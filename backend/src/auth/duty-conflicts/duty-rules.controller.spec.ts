@@ -11,6 +11,10 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { ReleaseAdmissionGuard } from '../../common/guards/release-admission.guard';
 import { ReleaseOperationAdmissionGuard } from '../../common/guards/release-operation-admission.guard';
+import {
+  projectResponse,
+  RESPONSE_DTO_KEY,
+} from '../../common/validation/response-projection';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RecentReauthGuard } from '../recent-reauth.guard';
 import { SupabaseGuard } from '../supabase.guard';
@@ -238,6 +242,39 @@ describe('J168 AC2 duty-rule HTTP handoff', () => {
     expect(() =>
       controller.list({} as never, { organization_id: SCHOOL }),
     ).toThrow(expect.objectContaining({ status: 403 }));
+  });
+
+  it('J168 AC2 every route answers only its response fields, never the digest or intent', () => {
+    const stored = {
+      id: 'd',
+      pairs: [{ operation_a: 'a', operation_b: 'b', extra: 1 }],
+      draft_id: 'd',
+      version_no: 1,
+      replayed: false,
+      request_digest: 'secret',
+      intent_id,
+      tenant_id: TENANT,
+    };
+    const list = {
+      current_version: 1,
+      next_cursor: null,
+      items: [{ ...stored, approval: stored, publication: null }],
+    };
+    for (const controller of CONTROLLERS) {
+      for (const handler of handlersOf(controller)) {
+        const dto = Reflect.getMetadata(RESPONSE_DTO_KEY, handler) as never;
+        expect(dto).toBeDefined();
+        const body = projectResponse(
+          dto,
+          handler.name === 'list' ? list : stored,
+        );
+        const wire = JSON.stringify(body);
+        expect(wire).not.toMatch(/request_digest|intent_id|tenant_id|extra/);
+        expect(wire).toContain(
+          handler.name === 'approve' ? 'draft_id' : 'replayed',
+        );
+      }
+    }
   });
 
   it('J168 AC2 school writes require a fresh step-up', () => {

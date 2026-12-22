@@ -3,7 +3,24 @@ import {
   ownerRefusal,
   STEP_UP_MAX_AGE_MS,
 } from './authority-source.rules.helper';
-import { operatorRosterRefusal } from './authority-operator-roster.helper';
+import {
+  operatorEntryRefusal,
+  verifyOperatorRoster,
+} from './authority-operator-roster.helper';
+import type { OperatorRoster } from './authority-source.ports';
+
+/** Signature and entry rules together, without the order mark (FR-053). */
+function operatorRosterRefusal(
+  roster: OperatorRoster | null,
+  personId: string,
+  capability: string,
+  now: Date,
+) {
+  const verified = verifyOperatorRoster(roster, now);
+  return verified
+    ? operatorEntryRefusal(verified, personId, capability, now)
+    : 'OPERATOR_ROSTER_UNVERIFIED';
+}
 import {
   NoOperatorRoster,
   NoSchoolNominations,

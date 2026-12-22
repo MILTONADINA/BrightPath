@@ -13,6 +13,7 @@ export const TENANT_OWNER_STEP_UP_SOURCE = Symbol(
   'TENANT_OWNER_STEP_UP_SOURCE',
 );
 export const OPERATOR_ROSTER_SOURCE = Symbol('OPERATOR_ROSTER_SOURCE');
+export const OPERATOR_ROSTER_MARK = Symbol('OPERATOR_ROSTER_MARK');
 
 export interface SchoolNomination {
   tenantId: string;
@@ -80,6 +81,28 @@ export interface OperatorRoster {
 
 export interface OperatorRosterSource {
   current(tx: RoleGrantClient): Promise<OperatorRoster | null>;
+}
+
+/** FR-053: the order of one verified roster. */
+export interface RosterMark {
+  sequence: number;
+  digest: string;
+}
+
+export interface OperatorRosterMarkStore {
+  /**
+   * Bound to a store shared by every instance. Atomically records `verified`
+   * when its sequence is higher than the mark, never lowers the mark, keeps
+   * the first digest of a sequence, and answers the mark as it then stands;
+   * null when that is unknown.
+   */
+  raise(verified: RosterMark, tx: RoleGrantClient): Promise<RosterMark | null>;
+}
+
+export class NoOperatorRosterMark implements OperatorRosterMarkStore {
+  raise(): Promise<RosterMark | null> {
+    return Promise.resolve(null);
+  }
 }
 
 export class NoSchoolNominations implements SchoolNominationSource {

@@ -134,7 +134,7 @@ describe('AS-AC6 a source denial names no one (FR-047)', () => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     jest.useFakeTimers({ now: NOW });
     const world = authorityWorld();
-    world.profiles.findMany.mockRejectedValue(new Error('unreachable'));
+    world.profiles.findFirst.mockRejectedValue(new Error('unreachable'));
     world.grant('saas.suspend');
     await expect(world.ask('saas.suspend', 'op-1')).resolves.toEqual({
       granted: false,

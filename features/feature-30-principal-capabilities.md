@@ -143,7 +143,7 @@ The first-school grant list (OWNER-GRANT-001 option A, `backend/src/auth/role-gr
 
 - **FR-041 (school-named holder)**: A SCHOOL_NAMED capability passes only on a nomination of that person, for that family, in that tenant and leaf school, made by a different person of that same school, whose window has started and not ended and which is not revoked. Self-naming, an expired or future window, revocation, a sibling school and another tenant are each refused.
 - **FR-042 (tenant owner)**: A TENANT_OWNER capability passes only for the person recorded as the owner of that tenant at sign-up (record not ended) who also holds a second-factor step-up for that tenant and capability that is in its window and at most 15 minutes old. An administrator, a platform operator and the owner of another tenant are refused.
-- **FR-043 (platform operator)**: A PLATFORM_OPERATOR capability passes only for a live profile named for that exact capability by an entry of an operator roster record that verifies against the release boot-policy trust anchors (an unrevoked `OWNER_APPROVER` key, schema `brightpath.platform-operator-roster.v1`). No roster, no anchors, a bad signature, an altered or expired record and a revoked, expired or future entry are each refused. A platform-operator role grant alone confers none of them.
+- **FR-043 (platform operator)**: A PLATFORM_OPERATOR capability passes only for a live profile with no tenant (FR-052), named for that exact capability by an entry of an operator roster record that verifies against the release boot-policy trust anchors (an unrevoked `OWNER_APPROVER` key, schema `brightpath.platform-operator-roster.v1`). No roster, no anchors, a bad signature, an altered or expired record and a revoked, expired or future entry are each refused. A platform-operator role grant alone confers none of them.
 - **FR-044 (no self-approval)**: Where the source is told who drafted the item, an approving capability MUST be refused to that drafter.
 - **FR-045 (target binding)**: A source MUST refuse where the enforcement point does not supply the target tenant (or school) and the server cannot derive it from a route that binds it to the caller's verified tenant. It MUST NOT substitute the caller's own tenant for a tenant named in the request path.
 - **FR-046 (refusing ports)**: Nominations, owner records, step-ups and the roster are read through ports whose default answers nothing. A port that fails refuses. Public refusal codes stay those of the consumer: `LIFECYCLE.OPERATION.NOT_GRANTED`, `PROFILE.CAPABILITY.NOT_GRANTED`, `RESEARCH.AUTHORITY.MISSING`.
@@ -158,6 +158,24 @@ The first-school grant list (OWNER-GRANT-001 option A, `backend/src/auth/role-gr
 - **AS-AC4**: A verified roster entry admits; each FR-043 refusal and the drafter's own approval are refused.
 - **AS-AC5**: Per capability: the granted holder is admitted, an ungranted caller and a revoked holder are refused with the consumer's code, and a repeated check writes nothing.
 - **AS-AC6**: In a release runtime every route that asserts one of these capabilities is refused; a source denial is logged without identifiers.
+
+### Routes, step-up and roster order (FR-049 to FR-054)
+
+These clauses narrow FR-042, FR-043 and FR-045 and are applied with them.
+
+- **FR-049 (step-up purpose and acting request)**: `school.create`, `school.archive`, `tenant.cancel` and `tenant.delete` MUST take the tenant-scope elevation purpose `TENANT_LIFECYCLE`; `saas.suspend`, `saas.trial.start`, `saas.catalog.manage` and `saas.catalog.approve` MUST take the platform-scope purpose `PLATFORM_TENANT_LIFECYCLE`. Every route that asserts one of the eight MUST pass the acting request to the authority check. The owner's step-up (FR-042) MUST be read from the `TENANT_LIFECYCLE` elevation of the acting session only; without a request it is refused. A platform purpose is honoured at use only for a principal that also holds a live platform-operator grant (INV-AUTHZ-044), so a rostered operator needs both to perform a stepped-up operation.
+- **FR-050 (tenant in the path)**: The cancellation, deletion-plan and lifecycle-timeline routes MUST refuse with `LIFECYCLE.OPERATION.NOT_GRANTED`, before any read, a path tenant that is not the caller's verified tenant, and MUST ask the source about that tenant. They carry no role-name gate: authority comes from the source alone. The effect of `tenant.delete` stays refused (FR-048).
+- **FR-051 (drafter at the approval check)**: The check for a manifest transition MUST resolve the drafter from the stored record (the person who admitted the manifest), and MUST refuse that person, an unknown manifest and an unreadable drafter. A check that is given no drafter for a transition MUST NOT admit.
+- **FR-052 (operator tenant parameter)**: A platform operator has no tenant of its own, so the roster holder class MUST refuse a profile that has one. `profile.claims.read` MUST accept an explicit `tenant_id` (a UUID) from a caller with no tenant; a caller with a tenant who names another tenant is refused.
+- **FR-053 (roster order)**: A roster body MUST carry a positive integer `sequence` inside the signed bytes. Once a roster verifies, the highest verified sequence and that roster's digest are the mark; a roster below the mark, or another roster at the same sequence, MUST be refused even while unexpired. The mark is read and raised through a port shared by all instances; an unknown mark refuses.
+- **FR-054 (profile reads)**: The caller-tenant read and the operator-profile read MUST each be their own query with its own tenant predicate.
+
+- **AS-R2-AC1**: For each route of the eight capabilities, a granted holder with a fresh step-up of the required purpose is admitted; no elevation, the other scope's purpose and a removed request are refused.
+- **AS-R2-AC2**: On each tenant-owner route the owner is admitted for their own tenant; another tenant in the path, another person and a role label are refused; delete execution of a granted owner answers `RELEASE.OPERATION.DISABLED`.
+- **AS-R2-AC3**: The manifest's admitter cannot transition it; another rostered operator can; an unknown manifest is refused.
+- **AS-R2-AC4**: A tenant-less rostered operator reads the named tenant; a tenant caller naming another tenant and an unrostered caller are refused.
+- **AS-R2-AC5**: After sequence 2 verifies, sequence 1 is refused while unexpired; an unknown mark refuses.
+- **AS-R2-AC6**: The tenancy check reads both profile queries and its recorded debt does not grow.
 
 ## Success Criteria
 

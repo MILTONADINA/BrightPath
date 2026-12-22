@@ -4,15 +4,23 @@
  * OWNER_APPROVER key of the installed boot policy) under its own schema, so a
  * signature over any other release document never counts as a roster.
  */
+import { createHash } from 'node:crypto';
 import {
   parseEnvelope,
   quorumFindings,
 } from '../../release-authority/manifest-admission.helper';
-import type { OperatorRoster } from './authority-source.ports';
+import { signingPayload } from '../../release-authority/release-authority-canonical.helper';
+import type { OperatorRoster, RosterMark } from './authority-source.ports';
 import type { AuthorityRefusal } from './authority-source.rules.helper';
 
 export const OPERATOR_ROSTER_SCHEMA = 'brightpath.platform-operator-roster.v1';
-const BODY_KEYS = ['schema', 'issued_at', 'expires_at', 'entries'] as const;
+const BODY_KEYS = [
+  'schema',
+  'sequence',
+  'issued_at',
+  'expires_at',
+  'entries',
+] as const;
 const ENTRY_KEYS = [
   'capabilities',
   'effective_from',
@@ -48,11 +56,16 @@ function current(now: Date, from: unknown, to: unknown): boolean {
   );
 }
 
-/** The signed entries of a roster that verifies now, or null. */
-function verifiedEntries(
-  roster: OperatorRoster,
+export interface VerifiedRoster extends RosterMark {
+  entries: readonly RosterEntry[];
+}
+
+/** A roster that verifies now, with its signed order (FR-053), or null. */
+export function verifyOperatorRoster(
+  roster: OperatorRoster | null,
   now: Date,
-): RosterEntry[] | null {
+): VerifiedRoster | null {
+  if (!roster) return null;
   const env = parseEnvelope(roster.record, BODY_KEYS, OPERATOR_ROSTER_SCHEMA);
   if (!env.ok) return null;
   const { findings } = quorumFindings(
@@ -63,22 +76,25 @@ function verifiedEntries(
     roster.anchors,
   );
   if (findings.length > 0) return null;
-  const { issued_at, expires_at, entries } = env.body;
+  const { sequence, issued_at, expires_at, entries } = env.body;
   if (!current(now, issued_at, expires_at)) return null;
   if (!Array.isArray(entries) || !entries.every(isEntry)) return null;
-  return entries;
+  if (typeof sequence !== 'number') return null;
+  if (!Number.isSafeInteger(sequence) || sequence < 1) return null;
+  const digest = createHash('sha256')
+    .update(signingPayload(OPERATOR_ROSTER_SCHEMA, env.body))
+    .digest('hex');
+  return { sequence, digest, entries };
 }
 
-/** Null when a verified roster names the person for exactly this capability. */
-export function operatorRosterRefusal(
-  roster: OperatorRoster | null,
+/** Null when the verified roster names the person for exactly this capability. */
+export function operatorEntryRefusal(
+  verified: VerifiedRoster,
   personId: string,
   capability: string,
   now: Date,
 ): AuthorityRefusal | null {
-  const entries = roster ? verifiedEntries(roster, now) : null;
-  if (!entries) return 'OPERATOR_ROSTER_UNVERIFIED';
-  const named = entries.filter(
+  const named = verified.entries.filter(
     (e) => e.person_id === personId && e.capabilities.includes(capability),
   );
   if (named.length === 0) return 'NOT_ON_ROSTER';

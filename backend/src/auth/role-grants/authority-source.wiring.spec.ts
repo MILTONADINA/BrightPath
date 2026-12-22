@@ -26,7 +26,7 @@ async function compile(bound: boolean) {
       ...providers,
       {
         provide: PrismaService,
-        useValue: { profiles: { findMany: () => Promise.resolve([profile]) } },
+        useValue: { profiles: { findFirst: () => Promise.resolve(profile) } },
       },
     ],
   });

@@ -4,9 +4,13 @@ import {
   type AuthoritySourceEntry,
 } from '../../common/capabilities/authority-sources.capabilities';
 import { PrismaService } from '../../prisma/prisma.service';
-import { operatorRosterRefusal } from './authority-operator-roster.helper';
+import { operatorRefusal } from './authority-source.operator.helper';
+import { liveCallerTenant } from './authority-source.profile.helper';
 import {
   NoOperatorRoster,
+  NoOperatorRosterMark,
+  OPERATOR_ROSTER_MARK,
+  type OperatorRosterMarkStore,
   NoSchoolNominations,
   NoTenantOwnerRecords,
   NoTenantOwnerStepUp,
@@ -24,7 +28,7 @@ import {
   nominationRefusal,
   ownerRefusal,
 } from './authority-source.rules.helper';
-import { liveProfiles, type RoleGrantClient } from './role-grant.resolver';
+import type { RoleGrantClient } from './role-grant.resolver';
 
 export interface AuthorityQuestion {
   capability: string;
@@ -43,8 +47,9 @@ export type AuthorityDecision =
 
 /**
  * Feature 30 FR-040..FR-047: the one answer for a capability outside the
- * first-school grant list. Read-only: nothing is cached or written, so a
- * revocation is seen at the next check and a retry changes nothing.
+ * first-school grant list. Nothing is cached, so a revocation is seen at the
+ * next check. The only write is the roster mark of a newer roster (FR-053),
+ * through its port; a retry changes nothing.
  */
 @Injectable()
 export class AuthoritySourceResolver {
@@ -64,6 +69,9 @@ export class AuthoritySourceResolver {
     @Optional()
     @Inject(OPERATOR_ROSTER_SOURCE)
     private readonly roster: OperatorRosterSource = new NoOperatorRoster(),
+    @Optional()
+    @Inject(OPERATOR_ROSTER_MARK)
+    private readonly marks: OperatorRosterMarkStore = new NoOperatorRosterMark(),
   ) {}
 
   async decide(q: AuthorityQuestion): Promise<AuthorityDecision> {
@@ -110,8 +118,7 @@ export class AuthoritySourceResolver {
   private async callerTenant(personId: string): Promise<string | undefined> {
     if (!personId) return undefined;
     try {
-      const [profile] = await liveProfiles(this.prisma, [personId]);
-      return profile?.tenant_id ?? undefined;
+      return await liveCallerTenant(this.prisma, personId);
     } catch {
       return undefined;
     }
@@ -162,15 +169,10 @@ export class AuthoritySourceResolver {
       });
     }
     if (entry.scope === 'TENANT' && !tenantId) return 'TENANT_NOT_BOUND';
-    const refusal = operatorRosterRefusal(
-      await this.roster.current(tx),
-      personId,
-      capability,
-      now,
+    return operatorRefusal(
+      { roster: this.roster, marks: this.marks },
+      { personId, capability, now, tx },
     );
-    if (refusal) return refusal;
-    const live = await liveProfiles(tx, [personId]);
-    return live.length > 0 ? null : 'PROFILE_NOT_LIVE';
   }
 
   /** FR-047: closed words only; no person, tenant, school or payload. */

@@ -20,6 +20,7 @@ import type {
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import {
   NOW,
+  memoryRosterMark,
   nomination,
   ownerRecord,
   rosterFixture,
@@ -42,22 +43,27 @@ export function authorityWorld() {
     owner: TenantOwnerRecord | null;
     stepUp: TenantOwnerStepUp | null;
     roster: OperatorRoster | null;
-    profiles: { id: string; tenant_id: string; status: string }[];
+    profiles: { id: string; tenant_id: string | null; status: string }[];
   } = {
     nominations: [],
     owner: null,
     stepUp: null,
     roster: null,
-    profiles: [HOLDER, OPERATOR_PERSON].map((id) => ({
-      id,
-      tenant_id: 't1',
-      status: 'active',
-    })),
+    // A platform operator has no tenant (FR-052).
+    profiles: [
+      { id: HOLDER, tenant_id: 't1', status: 'active' },
+      { id: OPERATOR_PERSON, tenant_id: null, status: 'active' },
+    ],
   };
   const writes: string[] = [];
   const profiles = {
-    findMany: jest.fn(async (a: { where: { id: { in: string[] } } }) =>
-      state.profiles.filter((p) => a.where.id.in.includes(p.id)),
+    findFirst: jest.fn(
+      async (a: { where: { id: string; tenant_id: null | { not: null } } }) =>
+        state.profiles.find(
+          (p) =>
+            p.id === a.where.id &&
+            (a.where.tenant_id === null) === (p.tenant_id === null),
+        ) ?? null,
     ),
     update: jest.fn(async () => writes.push('update')),
     create: jest.fn(async () => writes.push('create')),
@@ -76,6 +82,7 @@ export function authorityWorld() {
     { ownerOf: async () => state.owner },
     { latestStepUp: async () => state.stepUp },
     { current: async () => state.roster },
+    memoryRosterMark(),
   );
   const roles = new RoleGrantResolver(prisma as never);
   const tenancy = new TenancyLifecycleAuthority(

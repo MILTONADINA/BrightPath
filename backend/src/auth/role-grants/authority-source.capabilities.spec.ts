@@ -283,7 +283,7 @@ describe('FR-045 / FR-046 a missing input or a dead profile refuses', () => {
     await expect(
       world.resolver.holdsForCaller('', 'school.create'),
     ).resolves.toBe(false);
-    world.profiles.findMany.mockRejectedValue(new Error('unreachable'));
+    world.profiles.findFirst.mockRejectedValue(new Error('unreachable'));
     await expect(
       world.resolver.holdsForCaller(HOLDER, 'school.create'),
     ).resolves.toBe(false);

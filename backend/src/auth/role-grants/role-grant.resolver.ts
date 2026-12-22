@@ -191,29 +191,18 @@ export function isLiveOperatorProfile(
   return profile.status == null || profile.status === 'active';
 }
 
-/**
- * The live profiles of these principals, keyed by their own ids: a principal
- * lookup, so there is no tenant to predicate on; the tenant is what it answers.
- */
-export async function liveProfiles(
-  client: RoleGrantClient,
-  ids: readonly string[],
-) {
-  const profiles = await client.profiles.findMany({
-    where: { id: { in: [...ids] } },
-    select: { id: true, status: true, archived_at: true, tenant_id: true },
-    take: ids.length,
-  });
-  return profiles.filter(isLiveOperatorProfile);
-}
-
 async function withLiveOperatorProfiles(
   client: RoleGrantClient,
   rows: RoleGrantRow[],
 ): Promise<RoleGrantRow[]> {
   if (rows.length === 0) return rows;
   const ids = [...new Set(rows.map((r) => r.principal_id))];
-  const live = new Set((await liveProfiles(client, ids)).map((p) => p.id));
+  const profiles = await client.profiles.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, status: true, archived_at: true },
+    take: ids.length,
+  });
+  const live = new Set(profiles.filter(isLiveOperatorProfile).map((p) => p.id));
   return rows.filter((r) => live.has(r.principal_id));
 }
 

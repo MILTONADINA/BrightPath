@@ -3,6 +3,8 @@ import { signingPayload } from '../../release-authority/release-authority-canoni
 import type { BootPolicy } from '../../release-authority/release-authority.types';
 import { OPERATOR_ROSTER_SCHEMA } from './authority-operator-roster.helper';
 import type {
+  OperatorRosterMarkStore,
+  RosterMark,
   SchoolNomination,
   TenantOwnerRecord,
   TenantOwnerStepUp,
@@ -54,7 +56,19 @@ export function stepUp(
   };
 }
 
+/** One shared mark, as every instance of a deployment would see it. */
+export function memoryRosterMark(): OperatorRosterMarkStore {
+  let mark: RosterMark | null = null;
+  return {
+    raise: (verified) => {
+      if (!mark || verified.sequence > mark.sequence) mark = { ...verified };
+      return Promise.resolve(mark);
+    },
+  };
+}
+
 interface RosterOptions {
+  sequence?: unknown;
   entry?: Record<string, unknown>;
   personId?: string;
   capabilities?: readonly string[];
@@ -90,6 +104,8 @@ export function rosterFixture(options: RosterOptions = {}) {
   } as BootPolicy;
   const body = {
     schema: OPERATOR_ROSTER_SCHEMA,
+    // Present but undefined is dropped by JSON: a body with no sequence.
+    sequence: 'sequence' in options ? options.sequence : 1,
     issued_at: (options.issuedAt ?? at(-120_000)).toISOString(),
     expires_at: (options.expiresAt ?? at(3_600_000)).toISOString(),
     entries: options.rawEntries ?? [

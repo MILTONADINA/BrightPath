@@ -8,9 +8,11 @@ import {
 } from './role-grant-module-adapters';
 import {
   NoOperatorRoster,
+  NoOperatorRosterMark,
   NoSchoolNominations,
   NoTenantOwnerRecords,
   NoTenantOwnerStepUp,
+  OPERATOR_ROSTER_MARK,
   OPERATOR_ROSTER_SOURCE,
   SCHOOL_NOMINATION_SOURCE,
   TENANT_OWNER_RECORD_SOURCE,
@@ -31,6 +33,7 @@ import { AuthoritySourceResolver } from './authority-source.resolver';
     { provide: TENANT_OWNER_RECORD_SOURCE, useClass: NoTenantOwnerRecords },
     { provide: TENANT_OWNER_STEP_UP_SOURCE, useClass: NoTenantOwnerStepUp },
     { provide: OPERATOR_ROSTER_SOURCE, useClass: NoOperatorRoster },
+    { provide: OPERATOR_ROSTER_MARK, useClass: NoOperatorRosterMark },
     AuthoritySourceResolver,
   ],
   exports: [

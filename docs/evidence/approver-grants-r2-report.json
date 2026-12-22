@@ -187,7 +187,7 @@
    "behaviour": "The database refuses changed nominations and unreasoned history",
    "clause": "FR-025 (features/feature-30-principal-capabilities.md)",
    "test": "docs/evidence/approver-grants-persistence.test.mjs :: database rejects missing history, invalid shape, self naming and an unrevoked correction parent",
-   "red": "[db-nomination-guard] --- duration_ms: 39.637125 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:170:1' failureType: 'testCodeFailure' error",
+   "red": "[db-nomination-guard] not ok: database rejects missing history, invalid shape, self naming and an unrevoked correction parent --  error: |- The input did not match the regular expression /invalid school approver nomination/. Input: 'error: new row for relation \"access_grants\" viola",
    "green": "✔ database rejects missing history, invalid shape, self naming and an unrevoked correction parent",
    "code": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
    "mutations": [
@@ -356,7 +356,7 @@
    "behaviour": "Row-level security stays enabled on the reused tables",
    "clause": "Data Ownership & Isolation; CLAUDE.md rule 5 (features/feature-30-principal-capabilities.md)",
    "test": "docs/evidence/approver-grants-persistence.test.mjs :: production issue, correction, revoke, replay and refusal persist through the real schema",
-   "red": "[db-rls] --- duration_ms: 83.989291 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:131:1' failureType: 'testCodeFailure' error",
+   "red": "[db-rls] not ok: production issue, correction, revoke, replay and refusal persist through the real schema --  error: |- Expected values to be strictly equal: 2 !== 3",
    "green": "✔ production issue, correction, revoke, replay and refusal persist through the real schema",
    "code": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
    "mutations": [
@@ -399,7 +399,8 @@
   "No Gherkin scenario or anchor row for FR-019..FR-028: acceptance ids belong to the register owner",
   "If the only nominee has left or is inactive, others are told APPROVER_NOT_NAMED, not APPROVER_NOT_NAMED_YET, so a screen shows no invite prompt",
   "The check answers as of the instant the caller passes; consumers must pass server time, not a client value",
-  "agent-lessons.jsonl not appended: it is outside the only writable path; lessons are below"
+  "agent-lessons.jsonl not appended: it is outside the only writable path; lessons are below",
+  "Independent verification-gatekeeper review and the canonical Docker backend run were not performed; no closure is claimed"
  ],
  "owner_or_counsel_only": [
   "Whether a named approver may resign their own nomination; today refused (actor and subject must differ, also enforced in the database)"
@@ -409,7 +410,7 @@
  "migrations": [],
  "lessons": [
   "Invalid-instant test passed with its guard removed | added a no-store-read assertion | the in-memory store returns no row for an invalid date | mutation check-instant | SURVIVED before, KILLED after",
-  "Round 1 summary claimed own-work protection the code did not have | added FR-028, method and tests | behaviour was listed without a test | one criterion and test per stated behaviour | 4 tests red before, green after"
+  "The round-2 task described own-work protection as built; the code had none | added FR-028, the method and its tests | the behaviour was described without a test | one criterion and test per stated behaviour | 4 tests red before, green after"
  ],
  "mutation_rows": [
   {
@@ -760,7 +761,7 @@
    "file": "docs/evidence/approver-grants-persistence.test.mjs",
    "test_file": "docs/evidence/approver-grants-persistence.test.mjs",
    "test": "database rejects missing history, invalid shape, self naming and an unrevoked correction parent",
-   "red": "--- duration_ms: 39.637125 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:170:1' failureType: 'testCodeFailure' error",
+   "red": "not ok: database rejects missing history, invalid shape, self naming and an unrevoked correction parent --  error: |- The input did not match the regular expression /invalid school approver nomination/. Input: 'error: new row for relation \"access_grants\" viola",
    "green": "✔ database rejects missing history, invalid shape, self naming and an unrevoked correction parent"
   },
   {
@@ -769,7 +770,7 @@
    "file": "docs/evidence/approver-grants-persistence.test.mjs",
    "test_file": "docs/evidence/approver-grants-persistence.test.mjs",
    "test": "database rejects missing history, invalid shape, self naming and an unrevoked correction parent",
-   "red": "--- duration_ms: 35.589541 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:170:1' failureType: 'testCodeFailure' error",
+   "red": "not ok: database rejects missing history, invalid shape, self naming and an unrevoked correction parent --  error: 'Missing expected rejection.' code: 'ERR_ASSERTION' name: 'AssertionError' expected: operator: 'rejects'",
    "green": "✔ database rejects missing history, invalid shape, self naming and an unrevoked correction parent"
   },
   {
@@ -778,7 +779,7 @@
    "file": "docs/evidence/approver-grants-persistence.test.mjs",
    "test_file": "docs/evidence/approver-grants-persistence.test.mjs",
    "test": "database rejects missing history, invalid shape, self naming and an unrevoked correction parent",
-   "red": "--- duration_ms: 42.925667 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:170:1' failureType: 'testCodeFailure' error",
+   "red": "not ok: database rejects missing history, invalid shape, self naming and an unrevoked correction parent --  error: 'Missing expected rejection.' code: 'ERR_ASSERTION' name: 'AssertionError' expected: operator: 'rejects'",
    "green": "✔ database rejects missing history, invalid shape, self naming and an unrevoked correction parent"
   },
   {
@@ -1201,7 +1202,7 @@
    "file": "docs/evidence/approver-grants-persistence.test.mjs",
    "test_file": "docs/evidence/approver-grants-persistence.test.mjs",
    "test": "production issue, correction, revoke, replay and refusal persist through the real schema",
-   "red": "--- duration_ms: 83.989291 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:131:1' failureType: 'testCodeFailure' error",
+   "red": "not ok: production issue, correction, revoke, replay and refusal persist through the real schema --  error: |- Expected values to be strictly equal: 2 !== 3",
    "green": "✔ production issue, correction, revoke, replay and refusal persist through the real schema"
   }
  ]

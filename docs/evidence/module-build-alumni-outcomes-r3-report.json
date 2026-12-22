@@ -1,0 +1,138 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts: 4 tests red (BP-BLUEPRINT-0726, 0728, 0729, 0733); it builds the three readers with one argument",
+    "backend/src/alumni/alumni-stats.service.spec.ts: 1 test red (BP-BLUEPRINT-0726-AC-001), same cause",
+    "scripts/wire-contract-inventory.json: stale (check-wire-contract-roundtrip.mjs exits 1); it cites alumni-metrics-state.helper.ts:31 at lines 586 and 593 and that line moved"
+  ],
+  "why_partial": "AC1 to AC4 are built and proven in the lane. The three items in out_of_lane are red because of this change. No Docker finance regression, canonical coverage run or independent verifier.",
+  "base": "975dc0f71b",
+  "commits": [
+    "61fa7235a2 fix(alumni-outcomes): digest dates instead of hashing them as empty objects (AC2)",
+    "1d35b22cf1 feat(alumni-outcomes): readers return only the version in force (AC1, AC3, AC4)",
+    "the commit that adds this report"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "BP-BLUEPRINT-0726-001, -0728-001, -0733-001, features/feature-49-alumni-outcomes-international.md",
+      "test": "governed-evidence/evidence-readers.spec.ts :: AC1 cases (metric, geography, journey)",
+      "red": "Before code: metric Received \"numerator\": \"12\" after a withheld correction; geography Received \"total\": 36; journey Received the superseded id 00000000-0000-4000-8000-000000000004 as well",
+      "green": "evidence-readers.spec.ts: Tests: 23 passed, 23 total",
+      "code": "alumni-geography.service.ts, alumni-metrics-state.helper.ts, alumni-journeys.service.ts, governed-evidence/governed-alumni-evidence.service.ts, governed-evidence/evidence-published.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "BP-BLUEPRINT-0733-001 and FR-017, features/feature-49-alumni-outcomes-international.md; brief AC2",
+      "test": "alumni-outcomes-intent-digest.spec.ts :: AC2 cases; evidence-readers.spec.ts :: AC2 geography reads of different snapshots",
+      "red": "Before code: Tests: 4 failed, 1 passed, 5 total (Expected: not \"043122e5...\" for two different dates)",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "alumni-outcomes-intent.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-016 non-activation, features/feature-49-alumni-outcomes-international.md; standing answers A2, A6",
+      "test": "governed-evidence/evidence-registration.spec.ts",
+      "red": "Before code: Tests: 6 failed, 1 passed, 7 total (Nest could not find GovernedAlumniEvidenceService). Each default opened in turn: release 4 failed, approver 2 failed, receipt reader 1 failed (Received: 1)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "alumni-outcomes.module.ts, governed-evidence/evidence-contract.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "features/feature-49-alumni-outcomes-international.md, Data Ownership and Isolation",
+      "test": "governed-evidence/evidence-readers.spec.ts :: AC4 another tenant, another school",
+      "red": "Scope removed from the metric value query: Received \"numerator\": \"999\" (4 failed). From the published-subjects query: Received {\"family\": \"JOURNEY\"} (2 failed). From the journey rows query: Received \"foreign-journey\" (4 failed)",
+      "green": "Tests: 23 passed, 23 total",
+      "code": "alumni-metrics-state.helper.ts, alumni-journeys.service.ts, governed-evidence/evidence-steps.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "Brief AC5",
+      "test": "git diff --name-only 975dc0f71b..HEAD (a list for the owners; no unit test applies)",
+      "red": "No red line: there is no behaviour to remove",
+      "green": "24 files, all under backend/src/alumni-outcomes/; no catalogue, pin or generated file among them (the report commit adds two files under docs/evidence/)",
+      "code": "owners_must_do, catalogue_entries_needed, ports"
+    }
+  ],
+  "jobs_built": [
+    { "id": "J177", "tests": "reader now returns the version in force: evidence-readers.spec.ts" },
+    { "id": "J178", "tests": "same file" },
+    { "id": "J179", "tests": "same file" }
+  ],
+  "readers_changed": [
+    "alumni-geography.service.ts project: cells come from the published projection of the version in force. A withheld or expired version shows no cell. alumni_geography_projection is now written but no longer read.",
+    "alumni-metrics-state.helper.ts readAlumniMetric: reads the value row written by the version in force. Withheld answers NOT_MEASURED with suppressed true.",
+    "alumni-journeys.service.ts list: pages over the records in force only, so claims are evaluated over those only. At most 500 subjects per read, else refused.",
+    "With the registered defaults all three now refuse with 503 ALUMNI.EVIDENCE.RELEASE_DISABLED (their routes are also behind the activation guard). Legacy rows without a publication are returned by none of them."
+  ],
+  "clients_of_the_three_reads": [
+    "apps/portal/src/lib/api/alumni-outcomes.ts:197 (metric read) and :256 (geography); apps/portal/src/lib/api/alumni-international.ts:149 (journeys). The geography and journeys pages are ABSENT in release-profile-routes.ts:85-86.",
+    "No hit in apps/portal/e2e or deploy/selfhost. The portal's handling of the 503 code was not checked (outside the lane)."
+  ],
+  "digest_finding": {
+    "stored_intents": "No stored in-flight intent stops matching. Every request_digest payload (metric definition, wire attempt, chapter, cohort, regulator submission and correction, dataset digest) is built from DTO strings, numbers, booleans and arrays, with no Date. The evidence receipt_digest is also unchanged. Golden values recorded under the old helper prove it for one payload shaped like each site.",
+    "report_reads": "alumni_report_reads rows with report_class GEOGRAPHY written before the change hold a base_digest computed with as_of as {}. A later read of the same snapshot does not pair with them for the 24 hour differencing window. They are a detection log, not intents. Nothing was rewritten. No database was available to count such rows.",
+    "consequence": "Reads of different snapshots no longer pair at all, as AC2 asks. This is the successive-versions differencing question in open_questions."
+  },
+  "tests_changed_in_lane": [
+    "FR-005: the legacy where-clause assertion on consent_level is replaced by a published REGION version that counts only region consents (24 of 36), plus the scope and subject of the publication query.",
+    "FR-007, proof-49 FR-016/017, metrics cov: stand-ins supply the version in force; previous assertions kept.",
+    "evidence-lifecycle AC5: the module-does-not-reference check is replaced by evidence-registration.spec.ts; the no-controller check is kept.",
+    "Fixture table stand-in: now honours in, gt, gte, order, take, distinct and Dates, and throws on an unknown operator."
+  ],
+  "catalogue_entries_needed": [
+    "submit, publish and read-in-force for METRIC_VALUES, GEOGRAPHY and JOURNEY. No route, DTO or catalogue entry was added."
+  ],
+  "module_registration_needed": [],
+  "wiring_needed": [
+    "A controlled server caller for submit and publish; screens for the invite-and-name-approver prompt."
+  ],
+  "migrations": [],
+  "ports": [
+    "NAMED_EVIDENCE_APPROVER: isNamedApprover(schoolOrInstitutionId, family, personId) for METRIC_VALUES, GEOGRAPHY, JOURNEY",
+    "EVIDENCE_RECEIPT_READER: loadVerified(tx, ctx, family, receiptId)",
+    "EVIDENCE_RELEASE_ADMISSION: isAdmitted(ctx, family)"
+  ],
+  "owners_must_do": [
+    "Owner of the two out-of-lane specs: pass an evidence service as the second constructor argument (graph spec lines 179, 329, 563; alumni-stats.service.spec.ts, F49MetricsService) and move the expectations onto a published version. 0728 asserts consent_level on the legacy geography query, which no longer exists. features/anchors/BPB-ALUMNI-OUTCOMES-INTERNATIONAL.json lines 92 to 211 cite these tests by title, so keep the titles.",
+    "Regeneration owner: node scripts/check-wire-contract-roundtrip.mjs --write and review the diff (only the line reference was identified; the rewrite was not run). Add the new governed-evidence/evidence-published.ts to any file inventory that needs it; no governed-evidence file is in scripts/masterpiece/reachable_files.json today.",
+    "Release catalogue owner: the entries above, with their pins. Measured now: 53 suites, module statements 98.39%, no route added, no migration added.",
+    "Approver-grants builder: bind NAMED_EVIDENCE_APPROVER for the three families.",
+    "Activation owner: bind EVIDENCE_RECEIPT_READER and EVIDENCE_RELEASE_ADMISSION; replace all three bindings together.",
+    "Still open from round 2: restore notes and migration review declarations for 20261222233000.",
+    "Feature-49 owner: record the creator, reviewer, in-force and withheld rules in the spec; features/ is outside the lane and no clause was written."
+  ],
+  "open_questions": [
+    "Differencing between successive versions or filter snapshots: nothing built, owner question."
+  ],
+  "rows_not_built": [
+    { "id": "receipt reader, approver grant, release admission", "why": "Shared builders; refusing defaults are registered." },
+    { "id": "routes and screens for submit and publish", "why": "Not asked in this round." }
+  ],
+  "follow_ups": [
+    "A SIGNED_CACHE journey record stays SIGNED_CACHE until its version expires even if cacheVerifiedUntil lapses first: that date bounds the mode at publication but not expires_at (evidence-steps.ts submitEvidence, evidence-projection.ts deriveJourney). Seen in round 2 code; not changed.",
+    "listInForce checks every subject at once: one journeys page can make up to 501 queries and admission calls concurrently.",
+    "Every ordinary 'nothing in force' read passes through unavailable(), so it increments alumni_evidence_refused_total."
+  ],
+  "checks": [
+    "jest src/alumni-outcomes with repo-contract and coverage: Test Suites: 53 passed; Tests: 397 passed (before two parser cases were added to evidence-readers.spec.ts, which then ran alone: 23 passed). Statements 98.39%; 96.89% before is taken from the round 2 report, not rerun",
+    "evidence-published.ts: 100% statements, branches, functions, lines. Other changed lines: only the decorator-metadata branches on the three reader constructors are uncovered",
+    "PRODUCT_PERSISTENCE_OK families=3 versions=2 audits=12 append_only=enforced (no database write changed this round)",
+    "tsc --noEmit --incremental false (backend; tsconfig excludes specs): exit 0",
+    "eslint src/alumni-outcomes --max-warnings=0: exit 0",
+    "check-tenancy-invariants.mjs: 114 current / 114 recorded identities; selftest OK: 38 probe and ratchet cases hold",
+    "security-inventories.mjs --check: security inventories: current",
+    "check-backend-jest-mount-scope.mjs: PASS: 7078 backend jest specs read only inside backend/",
+    "script-tests-registered.test.mjs: pass 15, fail 0",
+    "jest src/alumni (four specs naming changed code): Tests: 1 failed, 85 passed, 86 total (the alumni-stats case above)",
+    "jest src/common/graph-alumni-outcomes-international-acceptance.spec.ts: Tests: 4 failed, 4 passed, 8 total",
+    "check-wire-contract-roundtrip.mjs: FAIL: committed scripts/wire-contract-inventory.json is stale",
+    "verify skill: applicable local checks only; no Docker battery and no verification-gatekeeper, so no closure is claimed"
+  ],
+  "LESSONS": [
+    "table stand-in ignored unknown operators and array orderBy, which can pass vacuously | it now honours them | evidence-fixtures.spec.ts table() | throws 'unsupported operator' | it flagged gte on the first run, then passed with gte handled",
+    "a constructor change breaks specs outside the lane, and tsc does not see specs | reported, not edited | bld-module-build-alumni-outcomes-r3-1222.md set the lane without listing consumers of the three readers | at launch, grep for constructors of the files to be changed and add their specs to the lane | the grep lists both files (not built as a check)",
+    "an inventory cites source by line number, so an unrelated edit makes it stale | reported to the regeneration owner | scripts/wire-contract-inventory.json | existing check-wire-contract-roundtrip.mjs catches it | it exited 1",
+    "agent-lessons.jsonl was not appended: the task limits file changes to the checkout | the lines are here"
+  ]
+}

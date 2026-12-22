@@ -13,7 +13,8 @@ const CTX = { tenantId: TENANT, organizationId: SCHOOL, actorId: ACTOR };
 describe('INV-CONTRACT-023 alumni metric responses match their published DTOs', () => {
   it('activate (first write and replay) is id, ACTIVE and version', async () => {
     const db = shapeDb();
-    const service = new AlumniMetricsService(db.prisma);
+    // No read here: the governed evidence service is never reached.
+    const service = new AlumniMetricsService(db.prisma, {} as never);
     const dto = {
       organization_id: SCHOOL,
       intent_id: '55555555-5555-4555-8555-555555555555',

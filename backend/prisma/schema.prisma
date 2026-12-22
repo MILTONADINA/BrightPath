@@ -23762,6 +23762,51 @@ model alumni_journey_evidence {
   @@schema("public")
 }
 
+model alumni_evidence_submissions {
+  id                       String   @db.Uuid
+  tenant_id                String   @db.Uuid
+  organization_id          String   @db.Uuid
+  family                   String   @db.VarChar(20)
+  subject_key              String   @db.VarChar(200)
+  receipt_digest           String   @db.VarChar(64)
+  policy_version_ref       String   @db.VarChar(200)
+  supersedes_submission_id String?  @db.Uuid
+  snapshot_at              DateTime @db.Timestamptz(6)
+  expires_at               DateTime @db.Timestamptz(6)
+  reason                   String   @db.VarChar(500)
+  submitted_by             String   @db.Uuid
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+  /// WIRE_PREREQUISITE drafts only: the values a person entered (FR-018).
+  payload                  Json?
+
+  @@id([tenant_id, organization_id, id], map: "alumni_evidence_submissions_pkey")
+  @@unique([tenant_id, organization_id, id, submitted_by], map: "alumni_evidence_submissions_author_key")
+  @@schema("public")
+}
+
+model alumni_evidence_publications {
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                 String   @db.Uuid
+  organization_id           String   @db.Uuid
+  submission_id             String   @db.Uuid
+  family                    String   @db.VarChar(20)
+  subject_key               String   @db.VarChar(200)
+  version                   Int
+  supersedes_publication_id String?  @db.Uuid
+  state                     String   @db.VarChar(20)
+  projection                Json?
+  policy_version_ref        String   @db.VarChar(200)
+  snapshot_at               DateTime @db.Timestamptz(6)
+  expires_at                DateTime @db.Timestamptz(6)
+  submitted_by              String   @db.Uuid
+  published_by              String   @db.Uuid
+  created_at                DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, subject_key, version], map: "alumni_evidence_publications_version_key")
+  @@unique([tenant_id, organization_id, submission_id], map: "alumni_evidence_publications_once_key")
+  @@schema("public")
+}
+
 model alumni_wire_prerequisites {
   id                          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                   String    @db.Uuid

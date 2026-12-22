@@ -91,12 +91,23 @@ describe('FR-007 release claims need exact journey and provider evidence', () =>
         findMany: jest.fn().mockResolvedValue([{ id: 'j-1', ...FULL }]),
       },
     };
-    const service = new AlumniJourneysService(prisma as never);
+    const evidence = {
+      listInForce: jest.fn().mockResolvedValue([{ submission_id: 'j-1' }]),
+    };
+    const service = new AlumniJourneysService(
+      prisma as never,
+      evidence as never,
+    );
     const res = await service.list(CTX, { organization_id: 'o-1' });
+    expect(evidence.listInForce).toHaveBeenCalledWith(CTX, 'JOURNEY');
     expect(
       prisma.alumni_journey_evidence.findMany.mock.calls[0][0],
     ).toMatchObject({
-      where: { tenant_id: 't-1', organization_id: 'o-1' },
+      where: {
+        tenant_id: 't-1',
+        organization_id: 'o-1',
+        id: { in: ['j-1'] },
+      },
       take: 26,
     });
     expect(res.claims_on_page.every((c) => c.supported === false)).toBe(true);

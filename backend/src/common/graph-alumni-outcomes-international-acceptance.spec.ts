@@ -18,6 +18,7 @@ import { AlumniEmploymentOutcomesService } from '../alumni-outcomes/alumni-emplo
 import { AlumniGeographyService } from '../alumni-outcomes/alumni-geography.service';
 import { AlumniChaptersService } from '../alumni-outcomes/alumni-chapters.service';
 import { AlumniJourneysService } from '../alumni-outcomes/alumni-journeys.service';
+import { GovernedAlumniEvidenceService } from '../alumni-outcomes/governed-evidence/governed-alumni-evidence.service';
 import { AlumniWiresService } from '../alumni-outcomes/alumni-wires.service';
 import { AlumniRegulatorSubmissionsService } from '../alumni-outcomes/alumni-regulator-submissions.service';
 import { memberDigest } from '../alumni-outcomes/alumni-outcome-cohort.helper';
@@ -99,6 +100,53 @@ async function codeOf(run: () => unknown): Promise<string | undefined> {
   return undefined;
 }
 
+// ---------------------------------------------------------- published versions
+
+/** One published evidence version of the caller's school. */
+function version(
+  family: 'METRIC_VALUES' | 'GEOGRAPHY' | 'JOURNEY' | 'WIRE_PREREQUISITE',
+  subjectKey: string,
+  submissionId: string,
+  projection: unknown = {},
+) {
+  return {
+    ...LEAF,
+    id: `pub-${submissionId}`,
+    family,
+    subject_key: subjectKey,
+    submission_id: submissionId,
+    version: 1,
+    supersedes_publication_id: null,
+    state: 'AVAILABLE',
+    projection,
+    policy_version_ref: 'pv-1',
+    snapshot_at: NOW,
+    expires_at: LATER,
+  };
+}
+
+/** Publication table honouring every equality predicate the reader sends. */
+function publications(rows: Record<string, unknown>[]) {
+  const matching = ({ where }: { where: Record<string, unknown> }) =>
+    rows.filter((row) =>
+      Object.entries(where).every(([key, value]) => row[key] === value),
+    );
+  return {
+    findFirst: jest.fn(async (q) => matching(q)[0] ?? null),
+    findMany: jest.fn(async (q) => matching(q)),
+  };
+}
+
+/** The real governed reader, release admitted, over the same double. */
+function evidenceOver(prisma: unknown) {
+  return new GovernedAlumniEvidenceService(
+    prisma as never,
+    undefined,
+    undefined,
+    { isAdmitted: async () => true },
+  );
+}
+
 // ------------------------------------------------------------ employment world
 
 const IDS = Array.from(
@@ -167,16 +215,19 @@ function employmentWorld(opts: {
 
 // ------------------------------------------------------------- geography world
 
-function geographyWorld(rows: { region_code: string; count: number }[]) {
+function geographyWorld(
+  rows: { region_code: string; count: number }[],
+  subjectKey = 'COUNTRY:',
+) {
   const prisma = prismaDouble({
-    alumni_geography_projection: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue(rows.length ? { as_of: NOW } : null),
-      findMany: jest.fn().mockResolvedValue(rows),
-    },
+    alumni_evidence_publications: publications([
+      version('GEOGRAPHY', subjectKey, 'geo-1', { regions: rows }),
+    ]),
   });
-  return { prisma, service: new AlumniGeographyService(prisma as never) };
+  return {
+    prisma,
+    service: new AlumniGeographyService(prisma as never, evidenceOver(prisma)),
+  };
 }
 
 // ------------------------------------------------------------------ wire world
@@ -203,11 +254,17 @@ function wireWorld(prerequisite: unknown, prior: unknown = null) {
   const prisma = prismaDouble(
     {
       alumni_wire_attempts: { findFirst: jest.fn().mockResolvedValue(prior) },
+    },
+    {
+      // FR-018: the wire reads only what the version in force names.
+      alumni_evidence_publications: publications(
+        prerequisite
+          ? [version('WIRE_PREREQUISITE', 'GB:GBP', 'prerequisite-1')]
+          : [],
+      ),
       alumni_wire_prerequisites: {
         findFirst: jest.fn().mockResolvedValue(prerequisite),
       },
-    },
-    {
       alumni_wire_attempts: {
         create: jest.fn().mockImplementation(({ data }) => ({
           id: 'w-1',
@@ -317,6 +374,9 @@ function metricsWorld(
           ),
       },
       alumni_metric_values: { findFirst: jest.fn().mockResolvedValue(value) },
+      alumni_evidence_publications: publications(
+        value ? [version('METRIC_VALUES', 'm-1', 'value-1')] : [],
+      ),
     },
     {
       alumni_metric_definitions: {
@@ -326,7 +386,10 @@ function metricsWorld(
       },
     },
   );
-  return { prisma, service: new AlumniMetricsService(prisma as never) };
+  return {
+    prisma,
+    service: new AlumniMetricsService(prisma as never, evidenceOver(prisma)),
+  };
 }
 
 const VALUE = {
@@ -399,6 +462,10 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
     expect((await world.service.read(CTX, 'm-1')).completeness).toBe(
       'COMPLETE',
     );
+    // The number is the row written by the version in force (FR-002).
+    expect(
+      world.prisma.alumni_metric_values.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({ ...LEAF, id: 'value-1', metric_id: 'm-1' });
     expect(
       world.prisma.alumni_metric_definitions.findFirst.mock.calls[0][0].where,
     ).toMatchObject(LEAF);
@@ -478,9 +545,9 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
       ).rejects.toMatchObject({
         code: ErrorCode.ALUMNI_GEOGRAPHY_PRECISION_REFUSED,
       });
-      // Refused before any query reaches the projection table.
+      // Refused before any query reaches the published projection.
       expect(
-        prisma.alumni_geography_projection.findFirst,
+        prisma.alumni_evidence_publications.findFirst,
       ).not.toHaveBeenCalled();
     }
 
@@ -497,12 +564,11 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
       regions: [],
       person_markers: [],
     });
+    // The suppression above is applied to a version that holds those cells.
+    expect(projection.as_of).not.toBeNull();
     expect(
-      prisma.alumni_geography_projection.findMany.mock.calls[0][0].where,
-    ).toMatchObject({
-      ...LEAF,
-      consent_level: { in: ['COUNTRY', 'REGION'] },
-    });
+      prisma.alumni_evidence_publications.findFirst.mock.calls[0][0].where,
+    ).toEqual({ ...LEAF, family: 'GEOGRAPHY', subject_key: 'COUNTRY:' });
 
     // A chapter created afterwards has no inferred members and no implementation claim.
     const chapters = prismaDouble(
@@ -559,10 +625,14 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
           },
         ]),
       },
+      alumni_evidence_publications: publications([
+        version('JOURNEY', 'EVENT_REGISTRATION:PORTAL', 'je-1'),
+      ]),
     };
-    const page = await new AlumniJourneysService(prisma as never).list(CTX, {
-      organization_id: CTX.organizationId,
-    } as never);
+    const page = await new AlumniJourneysService(
+      prisma as never,
+      evidenceOver(prisma),
+    ).list(CTX, { organization_id: CTX.organizationId } as never);
     expect(page.claims_on_page.map((c) => c.claim)).toEqual([
       ...ALUMNI_RELEASE_CLAIMS,
     ]);
@@ -570,7 +640,7 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
     expect(page.data[0].effective_mode).toBe('CONNECTED_ONLY');
     expect(
       prisma.alumni_journey_evidence.findMany.mock.calls[0][0],
-    ).toMatchObject({ where: LEAF, take: 26 });
+    ).toMatchObject({ where: { ...LEAF, id: { in: ['je-1'] } }, take: 26 });
 
     // An appearance basis never supports any claim, even with an admitted portal journey.
     const admitted = {
@@ -632,7 +702,11 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
     ];
     for (const [reason, prerequisite, body] of variants) {
       const { prisma, service } = wireWorld(prerequisite);
-      expect(await deniedReasons(service, body)).toContain(reason);
+      const reasons = await deniedReasons(service, body);
+      expect(reasons).toContain(reason);
+      // The published version was read: with it complete, only disablement is left.
+      if (reason === 'WIRE_SETTLEMENT_DISABLED')
+        expect(reasons).toEqual(['WIRE_SETTLEMENT_DISABLED']);
       // One DENIED attempt, recorded with its audit in the same transaction.
       expect(prisma.tx.alumni_wire_attempts.create).toHaveBeenCalledTimes(1);
       expect(
@@ -789,15 +863,19 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
         ).toEqual(IDS.slice(0, 20));
       },
       INTERSECTING_FILTERS: async () => {
-        const { service, prisma } = geographyWorld([
-          { region_code: 'KE', count: 6 },
-          { region_code: 'UG', count: 2 },
-        ]);
+        const { service, prisma } = geographyWorld(
+          [
+            { region_code: 'KE', count: 6 },
+            { region_code: 'UG', count: 2 },
+          ],
+          'COUNTRY:industry:tech',
+        );
         const p = await service.project(CTX, {
           organization_id: CTX.organizationId,
           level: 'COUNTRY',
           filter_key: 'industry:tech',
         });
+        expect(p.as_of).not.toBeNull();
         expect(p.total).toBeNull();
         expect(p.regions).toEqual([]);
         expect(

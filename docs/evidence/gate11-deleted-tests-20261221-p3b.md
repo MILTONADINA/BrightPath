@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 2 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 3 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 5; RENAMED 4; DELETED WITH REASON 19; DELETED WITHOUT REASON 0; restored scenarios 0. Detector after: None.
+Totals: FOLDED 5; RENAMED 5; DELETED WITH REASON 25; DELETED WITHOUT REASON 3; restored declarations 3. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -100,13 +100,145 @@ Base → launch → after declarations: 31 → 21 → 21; retained unchanged/cha
   FOLDED. Same mutation handler and absent/falsy principal now runs in the loop matrix, with exact exception class, no service call and no audit. Empty DTO construction preserves the refusal path before DTO/service use.
   Current backend/src/medical-records/medical-records.controller.spec.ts:426: MedicalRecordsController > missing or falsy identity is refused before any read, write or audit > `${name} — falsy tenant/sub → ${refusal.name}`. Row {"method": "remove", "shape": "falsy tenant/sub", "table_line": 411, "callback_line": 426}.
 
+## 3. backend/src/finance/invoices.service.spec.ts
+
+Base → launch → after declarations: 72 → 63 → 66; retained unchanged/changed 61/1.
+
+- Base :188 InvoicesService > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by actual invoice result and tenant/item write assertions.
+  Current backend/src/finance/invoices.service.spec.ts:193: InvoicesService > create > should create an invoice with items scoped to tenant.
+- Base :1407 InvoicesService > findOne > should return null when user has no tenant (occurrence 0)
+  RENAMED. Same null-tenant detail call now asserts the opaque 404 Invoice not found contract introduced by 69eb014964.
+  Current backend/src/finance/invoices.service.spec.ts:1403: InvoicesService > findOne > should refuse detail when user has no tenant.
+- Base :1742 InvoicesService > getStats — branch edge cases (occurrence 0)
+  DELETED WITHOUT REASON. RESTORED. No current test exercised the omitted-argument call. Assert the exact empty result, undefined-id lookup and no aggregate. Mock behavior is not Prisma runtime admission.
+  Current backend/src/finance/invoices.service.spec.ts:1895: InvoicesService > restored omitted-argument and collection boundaries > getStats with no arguments returns empty stats after the undefined-id lookup.
+- Base :1748 InvoicesService > getCollectionByGrade — branch edge cases (occurrence 0)
+  DELETED WITHOUT REASON. RESTORED. No current test exercised this omitted-argument call. Assert [] plus the exact undefined-id lookup and no aggregate; not evidence Prisma accepts undefined.
+  Current backend/src/finance/invoices.service.spec.ts:1916: InvoicesService > restored omitted-argument and collection boundaries > getCollectionByGrade with no arguments returns no collection after the undefined-id lookup.
+- Base :1756 InvoicesService > branch coverage — fallback arms > getCollectionByGrade with missing gradeId (L285 || arm) (occurrence 0)
+  DELETED WITH REASON. The optional call used no grade/money fixture and the claimed client-side gradeId/amount_paid arms do not exist in the SQL-backed implementation at the audit base. The named live test asserts grade/currency/money projection; the restored zero aggregate test additionally asserts zero money. No SQL-execution proof is claimed.
+  Current backend/src/finance/invoices.service.spec.ts:1705: InvoicesService > getCollectionByGrade > should group collections by grade name.
+- Base :1762 InvoicesService > branch coverage — fallback arms > getCollectionByGrade with amount_paid=0 (L289 || arm) (occurrence 0)
+  DELETED WITH REASON. The optional call used no grade/money fixture and the claimed client-side gradeId/amount_paid arms do not exist in the SQL-backed implementation at the audit base. The named live test asserts grade/currency/money projection; the restored zero aggregate test additionally asserts zero money. No SQL-execution proof is claimed.
+  Current backend/src/finance/invoices.service.spec.ts:1705: InvoicesService > getCollectionByGrade > should group collections by grade name.
+- Base :1775 InvoicesService > getCollectionByGrade — missing grade and null amounts > should use Unknown when gradeId not in map, and 0 for null amount_paid (L285,L289) (occurrence 0)
+  DELETED WITHOUT REASON. RESTORED intended null/zero collection projection with two SQL aggregate rows. The old findMany mocks no longer fed this SQL API. New rows assert Unknown/KES/0.00 for null and zero amounts and no bounded invoice scan; SQL evaluation itself is not claimed.
+  Current backend/src/finance/invoices.service.spec.ts:1928: InvoicesService > restored omitted-argument and collection boundaries > projects an Unknown grade aggregate amount %s as exact zero money.
+- Base :1803 InvoicesService > getCollectionSummary branch: unknown grade > should handle unknown grade_id in invoice collection (occurrence 0)
+  DELETED WITH REASON. getCollectionSummary has no implementation in InvoicesService at audit base or launch; f22010800a removes the swallowed missing-method call. The intended Unknown-grade output is asserted by the named real getCollectionByGrade test. No product-method retirement is claimed.
+  Current backend/src/finance/invoices.service.spec.ts:1705: InvoicesService > getCollectionByGrade > should group collections by grade name.
+- Base :1829 InvoicesService > getCollectionByGrade — missing grade mapping > should use Unknown when gradeMap has no entry for gradeId (occurrence 0)
+  DELETED WITH REASON. getCollectionSummary has no implementation in InvoicesService at audit base or launch; f22010800a removes the swallowed missing-method call. The intended Unknown-grade output is asserted by the named real getCollectionByGrade test. No product-method retirement is claimed.
+  Current backend/src/finance/invoices.service.spec.ts:1705: InvoicesService > getCollectionByGrade > should group collections by grade name.
+- Base :1859 InvoicesService > getCollectionByGrade — unknown grade and first accumulation > should use Unknown fallback when grade not in gradeMap (occurrence 0)
+  DELETED WITH REASON. The old findMany/gradeMap fixture does not feed the SQL aggregate API at the audit base. The named test checks the intended Unknown grade with its currency and exact money projection, not obsolete client-side accumulation.
+  Current backend/src/finance/invoices.service.spec.ts:1705: InvoicesService > getCollectionByGrade > should group collections by grade name.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/finance/payments.service.spec.ts".
+Tests:       77 passed, 77 total
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/medical-records/medical-records.controller.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/medical-records/medical-records.controller.spec.ts".
+Tests:       31 passed, 31 total
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/invoices.service.spec.ts" "--maxWorkers=2" "--colors=false" "--coverage" "--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-2" "--coverageReporters=json" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=finance/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+Exit 0; Ran all test suites within paths "src/finance/invoices.service.spec.ts".
+Statements   : 5.63% ( 843/14969 )
+Branches     : 4.31% ( 428/9928 )
+Functions    : 6.53% ( 146/2233 )
+Lines        : 5.75% ( 794/13789 )
+Tests:       68 passed, 68 total
+
+Command: cd "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/invoices.service.spec.ts" "--maxWorkers=2" "--colors=false" "--coverage" "--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-2" "--coverageReporters=json" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=finance/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+Exit 0; Ran all test suites within paths "src/finance/invoices.service.spec.ts".
+Statements   : 5.63% ( 843/14969 )
+Branches     : 4.3% ( 427/9928 )
+Functions    : 6.53% ( 146/2233 )
+Lines        : 5.75% ( 794/13789 )
+Tests:       64 passed, 64 total
+
+Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
+Exit 0; G11_ESLINT invoices.service.spec.ts PASS
+
+## Coverage (diagnostic selection)
+
+[
+  {
+    "spec": "backend/src/finance/invoices.service.spec.ts",
+    "selection": "Identical single-spec selector at launch and current, collecting finance/**/*.ts. Diagnostic only: the task prohibits folder/whole-suite runs. No non-test source changed.",
+    "base": {
+      "lines": {
+        "total": 13789,
+        "covered": 794,
+        "skipped": 0,
+        "pct": 5.75
+      },
+      "statements": {
+        "total": 14969,
+        "covered": 843,
+        "skipped": 0,
+        "pct": 5.63
+      },
+      "functions": {
+        "total": 2233,
+        "covered": 146,
+        "skipped": 0,
+        "pct": 6.53
+      },
+      "branches": {
+        "total": 9928,
+        "covered": 427,
+        "skipped": 0,
+        "pct": 4.3
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "current": {
+      "lines": {
+        "total": 13789,
+        "covered": 794,
+        "skipped": 0,
+        "pct": 5.75
+      },
+      "statements": {
+        "total": 14969,
+        "covered": 843,
+        "skipped": 0,
+        "pct": 5.63
+      },
+      "functions": {
+        "total": 2233,
+        "covered": 146,
+        "skipped": 0,
+        "pct": 6.53
+      },
+      "branches": {
+        "total": 9928,
+        "covered": 428,
+        "skipped": 0,
+        "pct": 4.31
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+    "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+    "uncovered_changed_non_test_lines": []
+  }
+]
 
 ## Folded mutation sample
 
@@ -114,7 +246,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/finance/invoices.service.spec.ts
 - backend/src/assessments/assessments.service.spec.ts
 - backend/src/staff/staff.service.spec.ts
 - backend/src/timetable/timetable-entries.controller.spec.ts
@@ -145,4 +276,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 Terminal TMPDIR resolved to the macOS system temporary directory, unlike the runtime description. | Moved the two owned inventory artifacts into the Hermes scratch directory and removed the empty old directory. | Terminal initialization does not export the documented TMPDIR. | Explicit export TMPDIR=/Users/milton/.hermes/cache/scratch; use absolute scratch outputs. | G11_SCRATCH /Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg
 
 File-tool pagination truncated long JSON source strings, causing JSONDecodeError. | Encode multiline source as arrays before reading the scratch inventory; reject truncated_lines and use next_offset. | read_file truncates long individual lines. | fullread refuses truncated_lines; JSON parse succeeds only for complete source arrays. | read inventory backend/src/finance/payments.service.spec.ts 16
+
+ESLint reported three Prettier line-wrap errors in restored invoice tests. | Applied the reported wrapping without changing assertions. | New multiline calls were authored without package formatting validation. | Per-package ESLint on each changed spec before its file-boundary commit. | G11_ESLINT invoices.service.spec.ts PASS
 

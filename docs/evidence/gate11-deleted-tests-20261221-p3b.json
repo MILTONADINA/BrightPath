@@ -4,10 +4,10 @@
   "launch_head": "e0d561a051",
   "files_done": [
     "backend/src/finance/payments.service.spec.ts",
-    "backend/src/medical-records/medical-records.controller.spec.ts"
+    "backend/src/medical-records/medical-records.controller.spec.ts",
+    "backend/src/finance/invoices.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/finance/invoices.service.spec.ts",
     "backend/src/assessments/assessments.service.spec.ts",
     "backend/src/staff/staff.service.spec.ts",
     "backend/src/timetable/timetable-entries.controller.spec.ts",
@@ -27,12 +27,16 @@
     "backend/src/tvet/tvet.controller.spec.ts"
   ],
   "folded": 5,
-  "renamed": 4,
-  "deleted_with_reason": 19,
-  "deleted_without_reason": 0,
+  "renamed": 5,
+  "deleted_with_reason": 25,
+  "deleted_without_reason": 3,
   "restored": {
-    "count": 0,
-    "files": []
+    "count": 3,
+    "runtime_cases": 4,
+    "files": [
+      "backend/src/finance/invoices.service.spec.ts"
+    ],
+    "definition": "Count is original unexplained declarations repaired; runtime_cases separately counts parameterized test cases."
   },
   "detector_count_after": null,
   "folded_sample": {
@@ -69,9 +73,47 @@
         "Ran all test suites within paths \"src/medical-records/medical-records.controller.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-1.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/finance/invoices.service.spec.ts\".",
+      "summary": [
+        "Statements   : 5.63% ( 843/14969 )",
+        "Branches     : 4.31% ( 428/9928 )",
+        "Functions    : 6.53% ( 146/2233 )",
+        "Lines        : 5.75% ( 794/13789 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       68 passed, 68 total",
+        "Time:        21.934 s",
+        "Ran all test suites within paths \"src/finance/invoices.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-2.log"
+    },
+    {
+      "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/finance/invoices.service.spec.ts\".",
+      "summary": [
+        "Statements   : 5.63% ( 843/14969 )",
+        "Branches     : 4.3% ( 427/9928 )",
+        "Functions    : 6.53% ( 146/2233 )",
+        "Lines        : 5.75% ( 794/13789 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       64 passed, 64 total",
+        "Time:        29.202 s",
+        "Ran all test suites within paths \"src/finance/invoices.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-2.log"
     }
   ],
-  "checks": [],
+  "checks": [
+    {
+      "command": "pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\\n'",
+      "exit": 0,
+      "last_line": "G11_ESLINT invoices.service.spec.ts PASS"
+    }
+  ],
   "follow_ups": [],
   "unrun": [],
   "files": [
@@ -2927,6 +2969,1631 @@
           }
         }
       ]
+    },
+    {
+      "rank": 3,
+      "file": "backend/src/finance/invoices.service.spec.ts",
+      "status": "DONE",
+      "base_declarations": 72,
+      "launch_declarations": 63,
+      "after_declarations": 66,
+      "retained_unchanged": 61,
+      "retained_changed": 1,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "InvoicesService > should be defined",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "should create an invoice with items scoped to tenant",
+          "path": "InvoicesService > create > should create an invoice with items scoped to tenant",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "stores the tenant currency instead of the invoices KES default",
+          "path": "InvoicesService > create > stores the tenant currency instead of the invoices KES default",
+          "occurrence": 0,
+          "line": 254,
+          "direct": true
+        },
+        {
+          "title": "rejects creating a positive invoice as paid before any payment exists",
+          "path": "InvoicesService > create > rejects creating a positive invoice as paid before any payment exists",
+          "occurrence": 0,
+          "line": 281,
+          "direct": true
+        },
+        {
+          "title": "rejects a student_id that does not belong to the caller tenant",
+          "path": "InvoicesService > create > rejects a student_id that does not belong to the caller tenant",
+          "occurrence": 0,
+          "line": 302,
+          "direct": true
+        },
+        {
+          "title": "rejects an academic_year_id that does not belong to the caller tenant",
+          "path": "InvoicesService > create > rejects an academic_year_id that does not belong to the caller tenant",
+          "occurrence": 0,
+          "line": 326,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign, inactive, or deleted line-item fee structure",
+          "path": "InvoicesService > create > rejects a foreign, inactive, or deleted line-item fee structure",
+          "occurrence": 0,
+          "line": 347,
+          "direct": true
+        },
+        {
+          "title": "scopes the student membership check to the caller tenant and rejects soft-deleted",
+          "path": "InvoicesService > create > scopes the student membership check to the caller tenant and rejects soft-deleted",
+          "occurrence": 0,
+          "line": 387,
+          "direct": true
+        },
+        {
+          "title": "rejects a student school not covered by the route-authorizing admin row",
+          "path": "InvoicesService > create > rejects a student school not covered by the route-authorizing admin row",
+          "occurrence": 0,
+          "line": 416,
+          "direct": true
+        },
+        {
+          "title": "rejects a term that is not in the invoice academic year",
+          "path": "InvoicesService > create > rejects a term that is not in the invoice academic year",
+          "occurrence": 0,
+          "line": 448,
+          "direct": true
+        },
+        {
+          "title": "rejects a fee that is not in the invoice academic year or student school",
+          "path": "InvoicesService > create > rejects a fee that is not in the invoice academic year or student school",
+          "occurrence": 0,
+          "line": 476,
+          "direct": true
+        },
+        {
+          "title": "should create an invoice without items when items not provided",
+          "path": "InvoicesService > create > should create an invoice without items when items not provided",
+          "occurrence": 0,
+          "line": 507,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user has no tenant",
+          "path": "InvoicesService > create > should throw DomainException when user has no tenant",
+          "occurrence": 0,
+          "line": 528,
+          "direct": true
+        },
+        {
+          "title": "derives total_amount from line items + discount, ignoring a bogus client total",
+          "path": "InvoicesService > create > derives total_amount from line items + discount, ignoring a bogus client total",
+          "occurrence": 0,
+          "line": 545,
+          "direct": true
+        },
+        {
+          "title": "rejects a client total_amount that is inconsistent with items - discount (under-billing)",
+          "path": "InvoicesService > create > rejects a client total_amount that is inconsistent with items - discount (under-billing)",
+          "occurrence": 0,
+          "line": 578,
+          "direct": true
+        },
+        {
+          "title": "rejects a client subtotal that contradicts the line items",
+          "path": "InvoicesService > create > rejects a client subtotal that contradicts the line items",
+          "occurrence": 0,
+          "line": 598,
+          "direct": true
+        },
+        {
+          "title": "rejects a line whose amount != quantity * unit_price",
+          "path": "InvoicesService > create > rejects a line whose amount != quantity * unit_price",
+          "occurrence": 0,
+          "line": 620,
+          "direct": true
+        },
+        {
+          "title": "accepts a coherent line where amount == quantity * unit_price",
+          "path": "InvoicesService > create > accepts a coherent line where amount == quantity * unit_price",
+          "occurrence": 0,
+          "line": 646,
+          "direct": true
+        },
+        {
+          "title": "rejects a discount greater than the subtotal",
+          "path": "InvoicesService > create > rejects a discount greater than the subtotal",
+          "occurrence": 0,
+          "line": 672,
+          "direct": true
+        },
+        {
+          "title": "returns the existing invoice (no second create) when client_request_id replays",
+          "path": "InvoicesService > create > returns the existing invoice (no second create) when client_request_id replays",
+          "occurrence": 0,
+          "line": 694,
+          "direct": true
+        },
+        {
+          "title": "runs a server-only bulk guard after replay absence and before a fresh insert",
+          "path": "InvoicesService > create > runs a server-only bulk guard after replay absence and before a fresh insert",
+          "occurrence": 0,
+          "line": 753,
+          "direct": true
+        },
+        {
+          "title": "dedupes a keyless replay on the natural key and skips the second create",
+          "path": "InvoicesService > create > dedupes a keyless replay on the natural key and skips the second create",
+          "occurrence": 0,
+          "line": 787,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 and INV-CONC-002 exhausts stable replay pages",
+          "path": "InvoicesService > create > INV-TRUTH-004 and INV-CONC-002 exhausts stable replay pages",
+          "occurrence": 0,
+          "line": 837,
+          "direct": true
+        },
+        {
+          "title": "does not swallow an equal-value obligation with a different line identity",
+          "path": "InvoicesService > create > does not swallow an equal-value obligation with a different line identity",
+          "occurrence": 0,
+          "line": 902,
+          "direct": true
+        },
+        {
+          "title": "stamps the row id with client_request_id on a fresh create (PK backstop)",
+          "path": "InvoicesService > create > stamps the row id with client_request_id on a fresh create (PK backstop)",
+          "occurrence": 0,
+          "line": 962,
+          "direct": true
+        },
+        {
+          "title": "binds list rows to the schools on the authorizing role rows",
+          "path": "InvoicesService > findAll > binds list rows to the schools on the authorizing role rows",
+          "occurrence": 0,
+          "line": 991,
+          "direct": true
+        },
+        {
+          "title": "should return invoices scoped to tenant excluding soft-deleted",
+          "path": "InvoicesService > findAll > should return invoices scoped to tenant excluding soft-deleted",
+          "occurrence": 0,
+          "line": 1027,
+          "direct": true
+        },
+        {
+          "title": "includes term and academic-year labels",
+          "path": "InvoicesService > findAll > includes term and academic-year labels",
+          "occurrence": 0,
+          "line": 1048,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId and status",
+          "path": "InvoicesService > findAll > should filter by studentId and status",
+          "occurrence": 0,
+          "line": 1070,
+          "direct": true
+        },
+        {
+          "title": "expands a comma-joined status list to an IN match",
+          "path": "InvoicesService > findAll > expands a comma-joined status list to an IN match",
+          "occurrence": 0,
+          "line": 1098,
+          "direct": true
+        },
+        {
+          "title": "applies start_date/end_date as an issue_date range and term_id",
+          "path": "InvoicesService > findAll > applies start_date/end_date as an issue_date range and term_id",
+          "occurrence": 0,
+          "line": 1126,
+          "direct": true
+        },
+        {
+          "title": "should return an empty generation-bound page when user has no tenant",
+          "path": "InvoicesService > findAll > should return an empty generation-bound page when user has no tenant",
+          "occurrence": 0,
+          "line": 1153,
+          "direct": true
+        },
+        {
+          "title": "returns a cursor on page one when a student has multiple invoice pages",
+          "path": "InvoicesService > findAll > returns a cursor on page one when a student has multiple invoice pages",
+          "occurrence": 0,
+          "line": 1170,
+          "direct": true
+        },
+        {
+          "title": "honours an explicit limit and preserves an empty cursor page",
+          "path": "InvoicesService > findAll > honours an explicit limit and preserves an empty cursor page",
+          "occurrence": 0,
+          "line": 1206,
+          "direct": true
+        },
+        {
+          "title": "preserves a single-page paginated invoice result",
+          "path": "InvoicesService > findAll > preserves a single-page paginated invoice result",
+          "occurrence": 0,
+          "line": 1243,
+          "direct": true
+        },
+        {
+          "title": "returns an empty pagination envelope when the user has no tenant",
+          "path": "InvoicesService > findAll > returns an empty pagination envelope when the user has no tenant",
+          "occurrence": 0,
+          "line": 1267,
+          "direct": true
+        },
+        {
+          "title": "409s a same-count continuation after a live %s",
+          "path": "InvoicesService > findAll > 409s a same-count continuation after a live %s",
+          "occurrence": 0,
+          "line": 1285,
+          "direct": false
+        },
+        {
+          "title": "binds an opaque invoice id to the authorizing school scope",
+          "path": "InvoicesService > findOne > binds an opaque invoice id to the authorizing school scope",
+          "occurrence": 0,
+          "line": 1337,
+          "direct": true
+        },
+        {
+          "title": "should return a single invoice with relations",
+          "path": "InvoicesService > findOne > should return a single invoice with relations",
+          "occurrence": 0,
+          "line": 1361,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a same-tenant payment belongs to another student",
+          "path": "InvoicesService > findOne > fails closed when a same-tenant payment belongs to another student",
+          "occurrence": 0,
+          "line": 1391,
+          "direct": true
+        },
+        {
+          "title": "should return null when user has no tenant",
+          "path": "InvoicesService > findOne > should return null when user has no tenant",
+          "occurrence": 0,
+          "line": 1407,
+          "direct": true
+        },
+        {
+          "title": "should update an invoice (compare-and-set on a non-terminal source)",
+          "path": "InvoicesService > update > should update an invoice (compare-and-set on a non-terminal source)",
+          "occurrence": 0,
+          "line": 1421,
+          "direct": true
+        },
+        {
+          "title": "rejects marking a zero-paid pending invoice as paid",
+          "path": "InvoicesService > update > rejects marking a zero-paid pending invoice as paid",
+          "occurrence": 0,
+          "line": 1449,
+          "direct": true
+        },
+        {
+          "title": "rejects a PATCH on a written-off (terminal) invoice — no resurrection",
+          "path": "InvoicesService > update > rejects a PATCH on a written-off (terminal) invoice — no resurrection",
+          "occurrence": 0,
+          "line": 1465,
+          "direct": true
+        },
+        {
+          "title": "throws not-found when the invoice is absent (0 rows, no row)",
+          "path": "InvoicesService > update > throws not-found when the invoice is absent (0 rows, no row)",
+          "occurrence": 0,
+          "line": 1478,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user has no tenant",
+          "path": "InvoicesService > update > should throw DomainException when user has no tenant",
+          "occurrence": 0,
+          "line": 1489,
+          "direct": true
+        },
+        {
+          "title": "should return aggregated statistics",
+          "path": "InvoicesService > getStats > should return aggregated statistics",
+          "occurrence": 0,
+          "line": 1503,
+          "direct": true
+        },
+        {
+          "title": "should return zero stats when user has no tenant",
+          "path": "InvoicesService > getStats > should return zero stats when user has no tenant",
+          "occurrence": 0,
+          "line": 1551,
+          "direct": true
+        },
+        {
+          "title": "should handle null aggregation sums",
+          "path": "InvoicesService > getStats > should handle null aggregation sums",
+          "occurrence": 0,
+          "line": 1561,
+          "direct": true
+        },
+        {
+          "title": "scopes the Σtotal/Σpaid aggregate to REAL invoices so a cancelled/refunded/draft invoice cannot inflate totalInvoiced/totalPending",
+          "path": "InvoicesService > getStats > scopes the Σtotal/Σpaid aggregate to REAL invoices so a cancelled/refunded/draft invoice cannot inflate totalInvoiced/totalPending",
+          "occurrence": 0,
+          "line": 1590,
+          "direct": true
+        },
+        {
+          "title": "should return recent invoices limited by the given count",
+          "path": "InvoicesService > findRecent > should return recent invoices limited by the given count",
+          "occurrence": 0,
+          "line": 1642,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "InvoicesService > findRecent > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1659,
+          "direct": true
+        },
+        {
+          "title": "should return invoices with pending/partial/overdue status",
+          "path": "InvoicesService > findUnpaid > should return invoices with pending/partial/overdue status",
+          "occurrence": 0,
+          "line": 1673,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "InvoicesService > findUnpaid > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1694,
+          "direct": true
+        },
+        {
+          "title": "should group collections by grade name",
+          "path": "InvoicesService > getCollectionByGrade > should group collections by grade name",
+          "occurrence": 0,
+          "line": 1708,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "InvoicesService > getCollectionByGrade > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1731,
+          "direct": true
+        },
+        {
+          "title": "getStats — branch edge cases",
+          "path": "InvoicesService > getStats — branch edge cases",
+          "occurrence": 0,
+          "line": 1742,
+          "direct": true
+        },
+        {
+          "title": "getCollectionByGrade — branch edge cases",
+          "path": "InvoicesService > getCollectionByGrade — branch edge cases",
+          "occurrence": 0,
+          "line": 1748,
+          "direct": true
+        },
+        {
+          "title": "getCollectionByGrade with missing gradeId (L285 || arm)",
+          "path": "InvoicesService > branch coverage — fallback arms > getCollectionByGrade with missing gradeId (L285 || arm)",
+          "occurrence": 0,
+          "line": 1756,
+          "direct": true
+        },
+        {
+          "title": "getCollectionByGrade with amount_paid=0 (L289 || arm)",
+          "path": "InvoicesService > branch coverage — fallback arms > getCollectionByGrade with amount_paid=0 (L289 || arm)",
+          "occurrence": 0,
+          "line": 1762,
+          "direct": true
+        },
+        {
+          "title": "should use Unknown when gradeId not in map, and 0 for null amount_paid (L285,L289)",
+          "path": "InvoicesService > getCollectionByGrade — missing grade and null amounts > should use Unknown when gradeId not in map, and 0 for null amount_paid (L285,L289)",
+          "occurrence": 0,
+          "line": 1775,
+          "direct": true
+        },
+        {
+          "title": "should handle unknown grade_id in invoice collection",
+          "path": "InvoicesService > getCollectionSummary branch: unknown grade > should handle unknown grade_id in invoice collection",
+          "occurrence": 0,
+          "line": 1803,
+          "direct": true
+        },
+        {
+          "title": "should use Unknown when gradeMap has no entry for gradeId",
+          "path": "InvoicesService > getCollectionByGrade — missing grade mapping > should use Unknown when gradeMap has no entry for gradeId",
+          "occurrence": 0,
+          "line": 1829,
+          "direct": true
+        },
+        {
+          "title": "should use Unknown fallback when grade not in gradeMap",
+          "path": "InvoicesService > getCollectionByGrade — unknown grade and first accumulation > should use Unknown fallback when grade not in gradeMap",
+          "occurrence": 0,
+          "line": 1859,
+          "direct": true
+        },
+        {
+          "title": "findUnpaidByStudent filters by student + outstanding statuses",
+          "path": "InvoicesService > read-cluster additions > findUnpaidByStudent filters by student + outstanding statuses",
+          "occurrence": 0,
+          "line": 1890,
+          "direct": true
+        },
+        {
+          "title": "findUnpaidByStudent returns [] without a tenant",
+          "path": "InvoicesService > read-cluster additions > findUnpaidByStudent returns [] without a tenant",
+          "occurrence": 0,
+          "line": 1907,
+          "direct": true
+        },
+        {
+          "title": "getSummaryStats aggregates into the FinanceSummaryStats shape",
+          "path": "InvoicesService > read-cluster additions > getSummaryStats aggregates into the FinanceSummaryStats shape",
+          "occurrence": 0,
+          "line": 1912,
+          "direct": true
+        },
+        {
+          "title": "getSummaryStats returns zeros without a tenant",
+          "path": "InvoicesService > read-cluster additions > getSummaryStats returns zeros without a tenant",
+          "occurrence": 0,
+          "line": 1945,
+          "direct": true
+        },
+        {
+          "title": "getReportByTerm aggregates a term financial report",
+          "path": "InvoicesService > read-cluster additions > getReportByTerm aggregates a term financial report",
+          "occurrence": 0,
+          "line": 1950,
+          "direct": true
+        },
+        {
+          "title": "getReportByTerm returns the base shape without a tenant",
+          "path": "InvoicesService > read-cluster additions > getReportByTerm returns the base shape without a tenant",
+          "occurrence": 0,
+          "line": 2010,
+          "direct": true
+        },
+        {
+          "title": "sumTotalForStudent delegates to the unbounded invoices aggregate (R62)",
+          "path": "InvoicesService > read-cluster additions > sumTotalForStudent delegates to the unbounded invoices aggregate (R62)",
+          "occurrence": 0,
+          "line": 2017,
+          "direct": true
+        },
+        {
+          "title": "sumTotalForStudent returns 0 without a tenant",
+          "path": "InvoicesService > read-cluster additions > sumTotalForStudent returns 0 without a tenant",
+          "occurrence": 0,
+          "line": 2040,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should create an invoice with items scoped to tenant",
+          "path": "InvoicesService > create > should create an invoice with items scoped to tenant",
+          "occurrence": 0,
+          "line": 193,
+          "direct": true
+        },
+        {
+          "title": "stores the tenant currency instead of the invoices KES default",
+          "path": "InvoicesService > create > stores the tenant currency instead of the invoices KES default",
+          "occurrence": 0,
+          "line": 250,
+          "direct": true
+        },
+        {
+          "title": "rejects creating a positive invoice as paid before any payment exists",
+          "path": "InvoicesService > create > rejects creating a positive invoice as paid before any payment exists",
+          "occurrence": 0,
+          "line": 277,
+          "direct": true
+        },
+        {
+          "title": "rejects a student_id that does not belong to the caller tenant",
+          "path": "InvoicesService > create > rejects a student_id that does not belong to the caller tenant",
+          "occurrence": 0,
+          "line": 298,
+          "direct": true
+        },
+        {
+          "title": "rejects an academic_year_id that does not belong to the caller tenant",
+          "path": "InvoicesService > create > rejects an academic_year_id that does not belong to the caller tenant",
+          "occurrence": 0,
+          "line": 322,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign, inactive, or deleted line-item fee structure",
+          "path": "InvoicesService > create > rejects a foreign, inactive, or deleted line-item fee structure",
+          "occurrence": 0,
+          "line": 343,
+          "direct": true
+        },
+        {
+          "title": "scopes the student membership check to the caller tenant and rejects soft-deleted",
+          "path": "InvoicesService > create > scopes the student membership check to the caller tenant and rejects soft-deleted",
+          "occurrence": 0,
+          "line": 383,
+          "direct": true
+        },
+        {
+          "title": "rejects a student school not covered by the route-authorizing admin row",
+          "path": "InvoicesService > create > rejects a student school not covered by the route-authorizing admin row",
+          "occurrence": 0,
+          "line": 412,
+          "direct": true
+        },
+        {
+          "title": "rejects a term that is not in the invoice academic year",
+          "path": "InvoicesService > create > rejects a term that is not in the invoice academic year",
+          "occurrence": 0,
+          "line": 444,
+          "direct": true
+        },
+        {
+          "title": "rejects a fee that is not in the invoice academic year or student school",
+          "path": "InvoicesService > create > rejects a fee that is not in the invoice academic year or student school",
+          "occurrence": 0,
+          "line": 472,
+          "direct": true
+        },
+        {
+          "title": "should create an invoice without items when items not provided",
+          "path": "InvoicesService > create > should create an invoice without items when items not provided",
+          "occurrence": 0,
+          "line": 503,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user has no tenant",
+          "path": "InvoicesService > create > should throw DomainException when user has no tenant",
+          "occurrence": 0,
+          "line": 524,
+          "direct": true
+        },
+        {
+          "title": "derives total_amount from line items + discount, ignoring a bogus client total",
+          "path": "InvoicesService > create > derives total_amount from line items + discount, ignoring a bogus client total",
+          "occurrence": 0,
+          "line": 541,
+          "direct": true
+        },
+        {
+          "title": "rejects a client total_amount that is inconsistent with items - discount (under-billing)",
+          "path": "InvoicesService > create > rejects a client total_amount that is inconsistent with items - discount (under-billing)",
+          "occurrence": 0,
+          "line": 574,
+          "direct": true
+        },
+        {
+          "title": "rejects a client subtotal that contradicts the line items",
+          "path": "InvoicesService > create > rejects a client subtotal that contradicts the line items",
+          "occurrence": 0,
+          "line": 594,
+          "direct": true
+        },
+        {
+          "title": "rejects a line whose amount != quantity * unit_price",
+          "path": "InvoicesService > create > rejects a line whose amount != quantity * unit_price",
+          "occurrence": 0,
+          "line": 616,
+          "direct": true
+        },
+        {
+          "title": "accepts a coherent line where amount == quantity * unit_price",
+          "path": "InvoicesService > create > accepts a coherent line where amount == quantity * unit_price",
+          "occurrence": 0,
+          "line": 642,
+          "direct": true
+        },
+        {
+          "title": "rejects a discount greater than the subtotal",
+          "path": "InvoicesService > create > rejects a discount greater than the subtotal",
+          "occurrence": 0,
+          "line": 668,
+          "direct": true
+        },
+        {
+          "title": "returns the existing invoice (no second create) when client_request_id replays",
+          "path": "InvoicesService > create > returns the existing invoice (no second create) when client_request_id replays",
+          "occurrence": 0,
+          "line": 690,
+          "direct": true
+        },
+        {
+          "title": "runs a server-only bulk guard after replay absence and before a fresh insert",
+          "path": "InvoicesService > create > runs a server-only bulk guard after replay absence and before a fresh insert",
+          "occurrence": 0,
+          "line": 749,
+          "direct": true
+        },
+        {
+          "title": "dedupes a keyless replay on the natural key and skips the second create",
+          "path": "InvoicesService > create > dedupes a keyless replay on the natural key and skips the second create",
+          "occurrence": 0,
+          "line": 783,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 and INV-CONC-002 exhausts stable replay pages",
+          "path": "InvoicesService > create > INV-TRUTH-004 and INV-CONC-002 exhausts stable replay pages",
+          "occurrence": 0,
+          "line": 833,
+          "direct": true
+        },
+        {
+          "title": "does not swallow an equal-value obligation with a different line identity",
+          "path": "InvoicesService > create > does not swallow an equal-value obligation with a different line identity",
+          "occurrence": 0,
+          "line": 898,
+          "direct": true
+        },
+        {
+          "title": "stamps the row id with client_request_id on a fresh create (PK backstop)",
+          "path": "InvoicesService > create > stamps the row id with client_request_id on a fresh create (PK backstop)",
+          "occurrence": 0,
+          "line": 958,
+          "direct": true
+        },
+        {
+          "title": "binds list rows to the schools on the authorizing role rows",
+          "path": "InvoicesService > findAll > binds list rows to the schools on the authorizing role rows",
+          "occurrence": 0,
+          "line": 987,
+          "direct": true
+        },
+        {
+          "title": "should return invoices scoped to tenant excluding soft-deleted",
+          "path": "InvoicesService > findAll > should return invoices scoped to tenant excluding soft-deleted",
+          "occurrence": 0,
+          "line": 1023,
+          "direct": true
+        },
+        {
+          "title": "includes term and academic-year labels",
+          "path": "InvoicesService > findAll > includes term and academic-year labels",
+          "occurrence": 0,
+          "line": 1044,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId and status",
+          "path": "InvoicesService > findAll > should filter by studentId and status",
+          "occurrence": 0,
+          "line": 1066,
+          "direct": true
+        },
+        {
+          "title": "expands a comma-joined status list to an IN match",
+          "path": "InvoicesService > findAll > expands a comma-joined status list to an IN match",
+          "occurrence": 0,
+          "line": 1094,
+          "direct": true
+        },
+        {
+          "title": "applies start_date/end_date as an issue_date range and term_id",
+          "path": "InvoicesService > findAll > applies start_date/end_date as an issue_date range and term_id",
+          "occurrence": 0,
+          "line": 1122,
+          "direct": true
+        },
+        {
+          "title": "should return an empty generation-bound page when user has no tenant",
+          "path": "InvoicesService > findAll > should return an empty generation-bound page when user has no tenant",
+          "occurrence": 0,
+          "line": 1149,
+          "direct": true
+        },
+        {
+          "title": "returns a cursor on page one when a student has multiple invoice pages",
+          "path": "InvoicesService > findAll > returns a cursor on page one when a student has multiple invoice pages",
+          "occurrence": 0,
+          "line": 1166,
+          "direct": true
+        },
+        {
+          "title": "honours an explicit limit and preserves an empty cursor page",
+          "path": "InvoicesService > findAll > honours an explicit limit and preserves an empty cursor page",
+          "occurrence": 0,
+          "line": 1202,
+          "direct": true
+        },
+        {
+          "title": "preserves a single-page paginated invoice result",
+          "path": "InvoicesService > findAll > preserves a single-page paginated invoice result",
+          "occurrence": 0,
+          "line": 1239,
+          "direct": true
+        },
+        {
+          "title": "returns an empty pagination envelope when the user has no tenant",
+          "path": "InvoicesService > findAll > returns an empty pagination envelope when the user has no tenant",
+          "occurrence": 0,
+          "line": 1263,
+          "direct": true
+        },
+        {
+          "title": "409s a same-count continuation after a live %s",
+          "path": "InvoicesService > findAll > 409s a same-count continuation after a live %s",
+          "occurrence": 0,
+          "line": 1281,
+          "direct": false
+        },
+        {
+          "title": "binds an opaque invoice id to the authorizing school scope",
+          "path": "InvoicesService > findOne > binds an opaque invoice id to the authorizing school scope",
+          "occurrence": 0,
+          "line": 1333,
+          "direct": true
+        },
+        {
+          "title": "should return a single invoice with relations",
+          "path": "InvoicesService > findOne > should return a single invoice with relations",
+          "occurrence": 0,
+          "line": 1357,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a same-tenant payment belongs to another student",
+          "path": "InvoicesService > findOne > fails closed when a same-tenant payment belongs to another student",
+          "occurrence": 0,
+          "line": 1387,
+          "direct": true
+        },
+        {
+          "title": "should refuse detail when user has no tenant",
+          "path": "InvoicesService > findOne > should refuse detail when user has no tenant",
+          "occurrence": 0,
+          "line": 1403,
+          "direct": true
+        },
+        {
+          "title": "should update an invoice (compare-and-set on a non-terminal source)",
+          "path": "InvoicesService > update > should update an invoice (compare-and-set on a non-terminal source)",
+          "occurrence": 0,
+          "line": 1418,
+          "direct": true
+        },
+        {
+          "title": "rejects marking a zero-paid pending invoice as paid",
+          "path": "InvoicesService > update > rejects marking a zero-paid pending invoice as paid",
+          "occurrence": 0,
+          "line": 1446,
+          "direct": true
+        },
+        {
+          "title": "rejects a PATCH on a written-off (terminal) invoice — no resurrection",
+          "path": "InvoicesService > update > rejects a PATCH on a written-off (terminal) invoice — no resurrection",
+          "occurrence": 0,
+          "line": 1462,
+          "direct": true
+        },
+        {
+          "title": "throws not-found when the invoice is absent (0 rows, no row)",
+          "path": "InvoicesService > update > throws not-found when the invoice is absent (0 rows, no row)",
+          "occurrence": 0,
+          "line": 1475,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user has no tenant",
+          "path": "InvoicesService > update > should throw DomainException when user has no tenant",
+          "occurrence": 0,
+          "line": 1486,
+          "direct": true
+        },
+        {
+          "title": "should return aggregated statistics",
+          "path": "InvoicesService > getStats > should return aggregated statistics",
+          "occurrence": 0,
+          "line": 1500,
+          "direct": true
+        },
+        {
+          "title": "should return zero stats when user has no tenant",
+          "path": "InvoicesService > getStats > should return zero stats when user has no tenant",
+          "occurrence": 0,
+          "line": 1548,
+          "direct": true
+        },
+        {
+          "title": "should handle null aggregation sums",
+          "path": "InvoicesService > getStats > should handle null aggregation sums",
+          "occurrence": 0,
+          "line": 1558,
+          "direct": true
+        },
+        {
+          "title": "scopes the Σtotal/Σpaid aggregate to REAL invoices so a cancelled/refunded/draft invoice cannot inflate totalInvoiced/totalPending",
+          "path": "InvoicesService > getStats > scopes the Σtotal/Σpaid aggregate to REAL invoices so a cancelled/refunded/draft invoice cannot inflate totalInvoiced/totalPending",
+          "occurrence": 0,
+          "line": 1587,
+          "direct": true
+        },
+        {
+          "title": "should return recent invoices limited by the given count",
+          "path": "InvoicesService > findRecent > should return recent invoices limited by the given count",
+          "occurrence": 0,
+          "line": 1639,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "InvoicesService > findRecent > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1656,
+          "direct": true
+        },
+        {
+          "title": "should return invoices with pending/partial/overdue status",
+          "path": "InvoicesService > findUnpaid > should return invoices with pending/partial/overdue status",
+          "occurrence": 0,
+          "line": 1670,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "InvoicesService > findUnpaid > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1691,
+          "direct": true
+        },
+        {
+          "title": "should group collections by grade name",
+          "path": "InvoicesService > getCollectionByGrade > should group collections by grade name",
+          "occurrence": 0,
+          "line": 1705,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "InvoicesService > getCollectionByGrade > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1728,
+          "direct": true
+        },
+        {
+          "title": "findUnpaidByStudent filters by student + outstanding statuses",
+          "path": "InvoicesService > read-cluster additions > findUnpaidByStudent filters by student + outstanding statuses",
+          "occurrence": 0,
+          "line": 1738,
+          "direct": true
+        },
+        {
+          "title": "findUnpaidByStudent returns [] without a tenant",
+          "path": "InvoicesService > read-cluster additions > findUnpaidByStudent returns [] without a tenant",
+          "occurrence": 0,
+          "line": 1755,
+          "direct": true
+        },
+        {
+          "title": "getSummaryStats aggregates into the FinanceSummaryStats shape",
+          "path": "InvoicesService > read-cluster additions > getSummaryStats aggregates into the FinanceSummaryStats shape",
+          "occurrence": 0,
+          "line": 1760,
+          "direct": true
+        },
+        {
+          "title": "getSummaryStats returns zeros without a tenant",
+          "path": "InvoicesService > read-cluster additions > getSummaryStats returns zeros without a tenant",
+          "occurrence": 0,
+          "line": 1793,
+          "direct": true
+        },
+        {
+          "title": "getReportByTerm aggregates a term financial report",
+          "path": "InvoicesService > read-cluster additions > getReportByTerm aggregates a term financial report",
+          "occurrence": 0,
+          "line": 1798,
+          "direct": true
+        },
+        {
+          "title": "getReportByTerm returns the base shape without a tenant",
+          "path": "InvoicesService > read-cluster additions > getReportByTerm returns the base shape without a tenant",
+          "occurrence": 0,
+          "line": 1858,
+          "direct": true
+        },
+        {
+          "title": "sumTotalForStudent delegates to the unbounded invoices aggregate (R62)",
+          "path": "InvoicesService > read-cluster additions > sumTotalForStudent delegates to the unbounded invoices aggregate (R62)",
+          "occurrence": 0,
+          "line": 1865,
+          "direct": true
+        },
+        {
+          "title": "sumTotalForStudent returns 0 without a tenant",
+          "path": "InvoicesService > read-cluster additions > sumTotalForStudent returns 0 without a tenant",
+          "occurrence": 0,
+          "line": 1888,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should create an invoice with items scoped to tenant",
+          "path": "InvoicesService > create > should create an invoice with items scoped to tenant",
+          "occurrence": 0,
+          "line": 193,
+          "direct": true
+        },
+        {
+          "title": "stores the tenant currency instead of the invoices KES default",
+          "path": "InvoicesService > create > stores the tenant currency instead of the invoices KES default",
+          "occurrence": 0,
+          "line": 250,
+          "direct": true
+        },
+        {
+          "title": "rejects creating a positive invoice as paid before any payment exists",
+          "path": "InvoicesService > create > rejects creating a positive invoice as paid before any payment exists",
+          "occurrence": 0,
+          "line": 277,
+          "direct": true
+        },
+        {
+          "title": "rejects a student_id that does not belong to the caller tenant",
+          "path": "InvoicesService > create > rejects a student_id that does not belong to the caller tenant",
+          "occurrence": 0,
+          "line": 298,
+          "direct": true
+        },
+        {
+          "title": "rejects an academic_year_id that does not belong to the caller tenant",
+          "path": "InvoicesService > create > rejects an academic_year_id that does not belong to the caller tenant",
+          "occurrence": 0,
+          "line": 322,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign, inactive, or deleted line-item fee structure",
+          "path": "InvoicesService > create > rejects a foreign, inactive, or deleted line-item fee structure",
+          "occurrence": 0,
+          "line": 343,
+          "direct": true
+        },
+        {
+          "title": "scopes the student membership check to the caller tenant and rejects soft-deleted",
+          "path": "InvoicesService > create > scopes the student membership check to the caller tenant and rejects soft-deleted",
+          "occurrence": 0,
+          "line": 383,
+          "direct": true
+        },
+        {
+          "title": "rejects a student school not covered by the route-authorizing admin row",
+          "path": "InvoicesService > create > rejects a student school not covered by the route-authorizing admin row",
+          "occurrence": 0,
+          "line": 412,
+          "direct": true
+        },
+        {
+          "title": "rejects a term that is not in the invoice academic year",
+          "path": "InvoicesService > create > rejects a term that is not in the invoice academic year",
+          "occurrence": 0,
+          "line": 444,
+          "direct": true
+        },
+        {
+          "title": "rejects a fee that is not in the invoice academic year or student school",
+          "path": "InvoicesService > create > rejects a fee that is not in the invoice academic year or student school",
+          "occurrence": 0,
+          "line": 472,
+          "direct": true
+        },
+        {
+          "title": "should create an invoice without items when items not provided",
+          "path": "InvoicesService > create > should create an invoice without items when items not provided",
+          "occurrence": 0,
+          "line": 503,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user has no tenant",
+          "path": "InvoicesService > create > should throw DomainException when user has no tenant",
+          "occurrence": 0,
+          "line": 524,
+          "direct": true
+        },
+        {
+          "title": "derives total_amount from line items + discount, ignoring a bogus client total",
+          "path": "InvoicesService > create > derives total_amount from line items + discount, ignoring a bogus client total",
+          "occurrence": 0,
+          "line": 541,
+          "direct": true
+        },
+        {
+          "title": "rejects a client total_amount that is inconsistent with items - discount (under-billing)",
+          "path": "InvoicesService > create > rejects a client total_amount that is inconsistent with items - discount (under-billing)",
+          "occurrence": 0,
+          "line": 574,
+          "direct": true
+        },
+        {
+          "title": "rejects a client subtotal that contradicts the line items",
+          "path": "InvoicesService > create > rejects a client subtotal that contradicts the line items",
+          "occurrence": 0,
+          "line": 594,
+          "direct": true
+        },
+        {
+          "title": "rejects a line whose amount != quantity * unit_price",
+          "path": "InvoicesService > create > rejects a line whose amount != quantity * unit_price",
+          "occurrence": 0,
+          "line": 616,
+          "direct": true
+        },
+        {
+          "title": "accepts a coherent line where amount == quantity * unit_price",
+          "path": "InvoicesService > create > accepts a coherent line where amount == quantity * unit_price",
+          "occurrence": 0,
+          "line": 642,
+          "direct": true
+        },
+        {
+          "title": "rejects a discount greater than the subtotal",
+          "path": "InvoicesService > create > rejects a discount greater than the subtotal",
+          "occurrence": 0,
+          "line": 668,
+          "direct": true
+        },
+        {
+          "title": "returns the existing invoice (no second create) when client_request_id replays",
+          "path": "InvoicesService > create > returns the existing invoice (no second create) when client_request_id replays",
+          "occurrence": 0,
+          "line": 690,
+          "direct": true
+        },
+        {
+          "title": "runs a server-only bulk guard after replay absence and before a fresh insert",
+          "path": "InvoicesService > create > runs a server-only bulk guard after replay absence and before a fresh insert",
+          "occurrence": 0,
+          "line": 749,
+          "direct": true
+        },
+        {
+          "title": "dedupes a keyless replay on the natural key and skips the second create",
+          "path": "InvoicesService > create > dedupes a keyless replay on the natural key and skips the second create",
+          "occurrence": 0,
+          "line": 783,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 and INV-CONC-002 exhausts stable replay pages",
+          "path": "InvoicesService > create > INV-TRUTH-004 and INV-CONC-002 exhausts stable replay pages",
+          "occurrence": 0,
+          "line": 833,
+          "direct": true
+        },
+        {
+          "title": "does not swallow an equal-value obligation with a different line identity",
+          "path": "InvoicesService > create > does not swallow an equal-value obligation with a different line identity",
+          "occurrence": 0,
+          "line": 898,
+          "direct": true
+        },
+        {
+          "title": "stamps the row id with client_request_id on a fresh create (PK backstop)",
+          "path": "InvoicesService > create > stamps the row id with client_request_id on a fresh create (PK backstop)",
+          "occurrence": 0,
+          "line": 958,
+          "direct": true
+        },
+        {
+          "title": "binds list rows to the schools on the authorizing role rows",
+          "path": "InvoicesService > findAll > binds list rows to the schools on the authorizing role rows",
+          "occurrence": 0,
+          "line": 987,
+          "direct": true
+        },
+        {
+          "title": "should return invoices scoped to tenant excluding soft-deleted",
+          "path": "InvoicesService > findAll > should return invoices scoped to tenant excluding soft-deleted",
+          "occurrence": 0,
+          "line": 1023,
+          "direct": true
+        },
+        {
+          "title": "includes term and academic-year labels",
+          "path": "InvoicesService > findAll > includes term and academic-year labels",
+          "occurrence": 0,
+          "line": 1044,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId and status",
+          "path": "InvoicesService > findAll > should filter by studentId and status",
+          "occurrence": 0,
+          "line": 1066,
+          "direct": true
+        },
+        {
+          "title": "expands a comma-joined status list to an IN match",
+          "path": "InvoicesService > findAll > expands a comma-joined status list to an IN match",
+          "occurrence": 0,
+          "line": 1094,
+          "direct": true
+        },
+        {
+          "title": "applies start_date/end_date as an issue_date range and term_id",
+          "path": "InvoicesService > findAll > applies start_date/end_date as an issue_date range and term_id",
+          "occurrence": 0,
+          "line": 1122,
+          "direct": true
+        },
+        {
+          "title": "should return an empty generation-bound page when user has no tenant",
+          "path": "InvoicesService > findAll > should return an empty generation-bound page when user has no tenant",
+          "occurrence": 0,
+          "line": 1149,
+          "direct": true
+        },
+        {
+          "title": "returns a cursor on page one when a student has multiple invoice pages",
+          "path": "InvoicesService > findAll > returns a cursor on page one when a student has multiple invoice pages",
+          "occurrence": 0,
+          "line": 1166,
+          "direct": true
+        },
+        {
+          "title": "honours an explicit limit and preserves an empty cursor page",
+          "path": "InvoicesService > findAll > honours an explicit limit and preserves an empty cursor page",
+          "occurrence": 0,
+          "line": 1202,
+          "direct": true
+        },
+        {
+          "title": "preserves a single-page paginated invoice result",
+          "path": "InvoicesService > findAll > preserves a single-page paginated invoice result",
+          "occurrence": 0,
+          "line": 1239,
+          "direct": true
+        },
+        {
+          "title": "returns an empty pagination envelope when the user has no tenant",
+          "path": "InvoicesService > findAll > returns an empty pagination envelope when the user has no tenant",
+          "occurrence": 0,
+          "line": 1263,
+          "direct": true
+        },
+        {
+          "title": "409s a same-count continuation after a live %s",
+          "path": "InvoicesService > findAll > 409s a same-count continuation after a live %s",
+          "occurrence": 0,
+          "line": 1281,
+          "direct": false
+        },
+        {
+          "title": "binds an opaque invoice id to the authorizing school scope",
+          "path": "InvoicesService > findOne > binds an opaque invoice id to the authorizing school scope",
+          "occurrence": 0,
+          "line": 1333,
+          "direct": true
+        },
+        {
+          "title": "should return a single invoice with relations",
+          "path": "InvoicesService > findOne > should return a single invoice with relations",
+          "occurrence": 0,
+          "line": 1357,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a same-tenant payment belongs to another student",
+          "path": "InvoicesService > findOne > fails closed when a same-tenant payment belongs to another student",
+          "occurrence": 0,
+          "line": 1387,
+          "direct": true
+        },
+        {
+          "title": "should refuse detail when user has no tenant",
+          "path": "InvoicesService > findOne > should refuse detail when user has no tenant",
+          "occurrence": 0,
+          "line": 1403,
+          "direct": true
+        },
+        {
+          "title": "should update an invoice (compare-and-set on a non-terminal source)",
+          "path": "InvoicesService > update > should update an invoice (compare-and-set on a non-terminal source)",
+          "occurrence": 0,
+          "line": 1418,
+          "direct": true
+        },
+        {
+          "title": "rejects marking a zero-paid pending invoice as paid",
+          "path": "InvoicesService > update > rejects marking a zero-paid pending invoice as paid",
+          "occurrence": 0,
+          "line": 1446,
+          "direct": true
+        },
+        {
+          "title": "rejects a PATCH on a written-off (terminal) invoice — no resurrection",
+          "path": "InvoicesService > update > rejects a PATCH on a written-off (terminal) invoice — no resurrection",
+          "occurrence": 0,
+          "line": 1462,
+          "direct": true
+        },
+        {
+          "title": "throws not-found when the invoice is absent (0 rows, no row)",
+          "path": "InvoicesService > update > throws not-found when the invoice is absent (0 rows, no row)",
+          "occurrence": 0,
+          "line": 1475,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user has no tenant",
+          "path": "InvoicesService > update > should throw DomainException when user has no tenant",
+          "occurrence": 0,
+          "line": 1486,
+          "direct": true
+        },
+        {
+          "title": "should return aggregated statistics",
+          "path": "InvoicesService > getStats > should return aggregated statistics",
+          "occurrence": 0,
+          "line": 1500,
+          "direct": true
+        },
+        {
+          "title": "should return zero stats when user has no tenant",
+          "path": "InvoicesService > getStats > should return zero stats when user has no tenant",
+          "occurrence": 0,
+          "line": 1548,
+          "direct": true
+        },
+        {
+          "title": "should handle null aggregation sums",
+          "path": "InvoicesService > getStats > should handle null aggregation sums",
+          "occurrence": 0,
+          "line": 1558,
+          "direct": true
+        },
+        {
+          "title": "scopes the Σtotal/Σpaid aggregate to REAL invoices so a cancelled/refunded/draft invoice cannot inflate totalInvoiced/totalPending",
+          "path": "InvoicesService > getStats > scopes the Σtotal/Σpaid aggregate to REAL invoices so a cancelled/refunded/draft invoice cannot inflate totalInvoiced/totalPending",
+          "occurrence": 0,
+          "line": 1587,
+          "direct": true
+        },
+        {
+          "title": "should return recent invoices limited by the given count",
+          "path": "InvoicesService > findRecent > should return recent invoices limited by the given count",
+          "occurrence": 0,
+          "line": 1639,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "InvoicesService > findRecent > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1656,
+          "direct": true
+        },
+        {
+          "title": "should return invoices with pending/partial/overdue status",
+          "path": "InvoicesService > findUnpaid > should return invoices with pending/partial/overdue status",
+          "occurrence": 0,
+          "line": 1670,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "InvoicesService > findUnpaid > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1691,
+          "direct": true
+        },
+        {
+          "title": "should group collections by grade name",
+          "path": "InvoicesService > getCollectionByGrade > should group collections by grade name",
+          "occurrence": 0,
+          "line": 1705,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "InvoicesService > getCollectionByGrade > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1728,
+          "direct": true
+        },
+        {
+          "title": "findUnpaidByStudent filters by student + outstanding statuses",
+          "path": "InvoicesService > read-cluster additions > findUnpaidByStudent filters by student + outstanding statuses",
+          "occurrence": 0,
+          "line": 1738,
+          "direct": true
+        },
+        {
+          "title": "findUnpaidByStudent returns [] without a tenant",
+          "path": "InvoicesService > read-cluster additions > findUnpaidByStudent returns [] without a tenant",
+          "occurrence": 0,
+          "line": 1755,
+          "direct": true
+        },
+        {
+          "title": "getSummaryStats aggregates into the FinanceSummaryStats shape",
+          "path": "InvoicesService > read-cluster additions > getSummaryStats aggregates into the FinanceSummaryStats shape",
+          "occurrence": 0,
+          "line": 1760,
+          "direct": true
+        },
+        {
+          "title": "getSummaryStats returns zeros without a tenant",
+          "path": "InvoicesService > read-cluster additions > getSummaryStats returns zeros without a tenant",
+          "occurrence": 0,
+          "line": 1793,
+          "direct": true
+        },
+        {
+          "title": "getReportByTerm aggregates a term financial report",
+          "path": "InvoicesService > read-cluster additions > getReportByTerm aggregates a term financial report",
+          "occurrence": 0,
+          "line": 1798,
+          "direct": true
+        },
+        {
+          "title": "getReportByTerm returns the base shape without a tenant",
+          "path": "InvoicesService > read-cluster additions > getReportByTerm returns the base shape without a tenant",
+          "occurrence": 0,
+          "line": 1858,
+          "direct": true
+        },
+        {
+          "title": "sumTotalForStudent delegates to the unbounded invoices aggregate (R62)",
+          "path": "InvoicesService > read-cluster additions > sumTotalForStudent delegates to the unbounded invoices aggregate (R62)",
+          "occurrence": 0,
+          "line": 1865,
+          "direct": true
+        },
+        {
+          "title": "sumTotalForStudent returns 0 without a tenant",
+          "path": "InvoicesService > read-cluster additions > sumTotalForStudent returns 0 without a tenant",
+          "occurrence": 0,
+          "line": 1888,
+          "direct": true
+        },
+        {
+          "title": "getStats with no arguments returns empty stats after the undefined-id lookup",
+          "path": "InvoicesService > restored omitted-argument and collection boundaries > getStats with no arguments returns empty stats after the undefined-id lookup",
+          "occurrence": 0,
+          "line": 1895,
+          "direct": true
+        },
+        {
+          "title": "getCollectionByGrade with no arguments returns no collection after the undefined-id lookup",
+          "path": "InvoicesService > restored omitted-argument and collection boundaries > getCollectionByGrade with no arguments returns no collection after the undefined-id lookup",
+          "occurrence": 0,
+          "line": 1916,
+          "direct": true
+        },
+        {
+          "title": "projects an Unknown grade aggregate amount %s as exact zero money",
+          "path": "InvoicesService > restored omitted-argument and collection boundaries > projects an Unknown grade aggregate amount %s as exact zero money",
+          "occurrence": 0,
+          "line": 1928,
+          "direct": false
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should create an invoice with items scoped to tenant",
+          "reason": "Construction-only presence is subsumed by actual invoice result and tenant/item write assertions.",
+          "old": {
+            "title": "should be defined",
+            "path": "InvoicesService > should be defined",
+            "occurrence": 0,
+            "line": 188,
+            "direct": true
+          },
+          "target": {
+            "title": "should create an invoice with items scoped to tenant",
+            "path": "InvoicesService > create > should create an invoice with items scoped to tenant",
+            "occurrence": 0,
+            "line": 193,
+            "direct": true,
+            "file": "backend/src/finance/invoices.service.spec.ts"
+          }
+        },
+        {
+          "category": "RENAMED",
+          "target_title": "should refuse detail when user has no tenant",
+          "reason": "Same null-tenant detail call now asserts the opaque 404 Invoice not found contract introduced by 69eb014964.",
+          "old": {
+            "title": "should return null when user has no tenant",
+            "path": "InvoicesService > findOne > should return null when user has no tenant",
+            "occurrence": 0,
+            "line": 1407,
+            "direct": true
+          },
+          "target": {
+            "title": "should refuse detail when user has no tenant",
+            "path": "InvoicesService > findOne > should refuse detail when user has no tenant",
+            "occurrence": 0,
+            "line": 1403,
+            "direct": true,
+            "file": "backend/src/finance/invoices.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITHOUT REASON",
+          "target_title": "getStats with no arguments returns empty stats after the undefined-id lookup",
+          "reason": "RESTORED. No current test exercised the omitted-argument call. Assert the exact empty result, undefined-id lookup and no aggregate. Mock behavior is not Prisma runtime admission.",
+          "old": {
+            "title": "getStats — branch edge cases",
+            "path": "InvoicesService > getStats — branch edge cases",
+            "occurrence": 0,
+            "line": 1742,
+            "direct": true
+          },
+          "target": {
+            "title": "getStats with no arguments returns empty stats after the undefined-id lookup",
+            "path": "InvoicesService > restored omitted-argument and collection boundaries > getStats with no arguments returns empty stats after the undefined-id lookup",
+            "occurrence": 0,
+            "line": 1895,
+            "direct": true,
+            "file": "backend/src/finance/invoices.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITHOUT REASON",
+          "target_title": "getCollectionByGrade with no arguments returns no collection after the undefined-id lookup",
+          "reason": "RESTORED. No current test exercised this omitted-argument call. Assert [] plus the exact undefined-id lookup and no aggregate; not evidence Prisma accepts undefined.",
+          "old": {
+            "title": "getCollectionByGrade — branch edge cases",
+            "path": "InvoicesService > getCollectionByGrade — branch edge cases",
+            "occurrence": 0,
+            "line": 1748,
+            "direct": true
+          },
+          "target": {
+            "title": "getCollectionByGrade with no arguments returns no collection after the undefined-id lookup",
+            "path": "InvoicesService > restored omitted-argument and collection boundaries > getCollectionByGrade with no arguments returns no collection after the undefined-id lookup",
+            "occurrence": 0,
+            "line": 1916,
+            "direct": true,
+            "file": "backend/src/finance/invoices.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should group collections by grade name",
+          "reason": "The optional call used no grade/money fixture and the claimed client-side gradeId/amount_paid arms do not exist in the SQL-backed implementation at the audit base. The named live test asserts grade/currency/money projection; the restored zero aggregate test additionally asserts zero money. No SQL-execution proof is claimed.",
+          "old": {
+            "title": "getCollectionByGrade with missing gradeId (L285 || arm)",
+            "path": "InvoicesService > branch coverage — fallback arms > getCollectionByGrade with missing gradeId (L285 || arm)",
+            "occurrence": 0,
+            "line": 1756,
+            "direct": true
+          },
+          "target": {
+            "title": "should group collections by grade name",
+            "path": "InvoicesService > getCollectionByGrade > should group collections by grade name",
+            "occurrence": 0,
+            "line": 1705,
+            "direct": true,
+            "file": "backend/src/finance/invoices.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should group collections by grade name",
+          "reason": "The optional call used no grade/money fixture and the claimed client-side gradeId/amount_paid arms do not exist in the SQL-backed implementation at the audit base. The named live test asserts grade/currency/money projection; the restored zero aggregate test additionally asserts zero money. No SQL-execution proof is claimed.",
+          "old": {
+            "title": "getCollectionByGrade with amount_paid=0 (L289 || arm)",
+            "path": "InvoicesService > branch coverage — fallback arms > getCollectionByGrade with amount_paid=0 (L289 || arm)",
+            "occurrence": 0,
+            "line": 1762,
+            "direct": true
+          },
+          "target": {
+            "title": "should group collections by grade name",
+            "path": "InvoicesService > getCollectionByGrade > should group collections by grade name",
+            "occurrence": 0,
+            "line": 1705,
+            "direct": true,
+            "file": "backend/src/finance/invoices.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITHOUT REASON",
+          "target_title": "projects an Unknown grade aggregate amount %s as exact zero money",
+          "reason": "RESTORED intended null/zero collection projection with two SQL aggregate rows. The old findMany mocks no longer fed this SQL API. New rows assert Unknown/KES/0.00 for null and zero amounts and no bounded invoice scan; SQL evaluation itself is not claimed.",
+          "old": {
+            "title": "should use Unknown when gradeId not in map, and 0 for null amount_paid (L285,L289)",
+            "path": "InvoicesService > getCollectionByGrade — missing grade and null amounts > should use Unknown when gradeId not in map, and 0 for null amount_paid (L285,L289)",
+            "occurrence": 0,
+            "line": 1775,
+            "direct": true
+          },
+          "target": {
+            "title": "projects an Unknown grade aggregate amount %s as exact zero money",
+            "path": "InvoicesService > restored omitted-argument and collection boundaries > projects an Unknown grade aggregate amount %s as exact zero money",
+            "occurrence": 0,
+            "line": 1928,
+            "direct": false,
+            "file": "backend/src/finance/invoices.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should group collections by grade name",
+          "reason": "getCollectionSummary has no implementation in InvoicesService at audit base or launch; f22010800a removes the swallowed missing-method call. The intended Unknown-grade output is asserted by the named real getCollectionByGrade test. No product-method retirement is claimed.",
+          "old": {
+            "title": "should handle unknown grade_id in invoice collection",
+            "path": "InvoicesService > getCollectionSummary branch: unknown grade > should handle unknown grade_id in invoice collection",
+            "occurrence": 0,
+            "line": 1803,
+            "direct": true
+          },
+          "target": {
+            "title": "should group collections by grade name",
+            "path": "InvoicesService > getCollectionByGrade > should group collections by grade name",
+            "occurrence": 0,
+            "line": 1705,
+            "direct": true,
+            "file": "backend/src/finance/invoices.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should group collections by grade name",
+          "reason": "getCollectionSummary has no implementation in InvoicesService at audit base or launch; f22010800a removes the swallowed missing-method call. The intended Unknown-grade output is asserted by the named real getCollectionByGrade test. No product-method retirement is claimed.",
+          "old": {
+            "title": "should use Unknown when gradeMap has no entry for gradeId",
+            "path": "InvoicesService > getCollectionByGrade — missing grade mapping > should use Unknown when gradeMap has no entry for gradeId",
+            "occurrence": 0,
+            "line": 1829,
+            "direct": true
+          },
+          "target": {
+            "title": "should group collections by grade name",
+            "path": "InvoicesService > getCollectionByGrade > should group collections by grade name",
+            "occurrence": 0,
+            "line": 1705,
+            "direct": true,
+            "file": "backend/src/finance/invoices.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should group collections by grade name",
+          "reason": "The old findMany/gradeMap fixture does not feed the SQL aggregate API at the audit base. The named test checks the intended Unknown grade with its currency and exact money projection, not obsolete client-side accumulation.",
+          "old": {
+            "title": "should use Unknown fallback when grade not in gradeMap",
+            "path": "InvoicesService > getCollectionByGrade — unknown grade and first accumulation > should use Unknown fallback when grade not in gradeMap",
+            "occurrence": 0,
+            "line": 1859,
+            "direct": true
+          },
+          "target": {
+            "title": "should group collections by grade name",
+            "path": "InvoicesService > getCollectionByGrade > should group collections by grade name",
+            "occurrence": 0,
+            "line": 1705,
+            "direct": true,
+            "file": "backend/src/finance/invoices.service.spec.ts"
+          }
+        }
+      ]
     }
   ],
   "lessons": [
@@ -2943,6 +4610,86 @@
       "tool_cause": "read_file truncates long individual lines.",
       "class_check": "fullread refuses truncated_lines; JSON parse succeeds only for complete source arrays.",
       "proof": "read inventory backend/src/finance/payments.service.spec.ts 16"
+    },
+    {
+      "anomaly": "ESLint reported three Prettier line-wrap errors in restored invoice tests.",
+      "instance_fix": "Applied the reported wrapping without changing assertions.",
+      "tool_cause": "New multiline calls were authored without package formatting validation.",
+      "class_check": "Per-package ESLint on each changed spec before its file-boundary commit.",
+      "proof": "G11_ESLINT invoices.service.spec.ts PASS"
+    }
+  ],
+  "coverage": [
+    {
+      "spec": "backend/src/finance/invoices.service.spec.ts",
+      "selection": "Identical single-spec selector at launch and current, collecting finance/**/*.ts. Diagnostic only: the task prohibits folder/whole-suite runs. No non-test source changed.",
+      "base": {
+        "lines": {
+          "total": 13789,
+          "covered": 794,
+          "skipped": 0,
+          "pct": 5.75
+        },
+        "statements": {
+          "total": 14969,
+          "covered": 843,
+          "skipped": 0,
+          "pct": 5.63
+        },
+        "functions": {
+          "total": 2233,
+          "covered": 146,
+          "skipped": 0,
+          "pct": 6.53
+        },
+        "branches": {
+          "total": 9928,
+          "covered": 427,
+          "skipped": 0,
+          "pct": 4.3
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "current": {
+        "lines": {
+          "total": 13789,
+          "covered": 794,
+          "skipped": 0,
+          "pct": 5.75
+        },
+        "statements": {
+          "total": 14969,
+          "covered": 843,
+          "skipped": 0,
+          "pct": 5.63
+        },
+        "functions": {
+          "total": 2233,
+          "covered": 146,
+          "skipped": 0,
+          "pct": 6.53
+        },
+        "branches": {
+          "total": 9928,
+          "covered": 428,
+          "skipped": 0,
+          "pct": 4.31
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "uncovered_changed_non_test_lines": []
     }
   ]
 }

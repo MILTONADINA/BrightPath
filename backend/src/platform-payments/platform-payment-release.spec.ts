@@ -1,0 +1,334 @@
+import {
+  MpesaSubscriptionDefinitiveRejection,
+  MpesaSubscriptionRequestNotSentError,
+} from '../finance/subscription-mpesa-provider.helper';
+import { DefinitiveStripeSubscriptionRejection } from '../finance/subscription-stripe-provider.helper';
+import type { PlatformPaymentQuotePort } from './platform-payment-contract';
+import { PlatformSandboxDispatch } from './platform-payment-dispatch';
+import { PlatformPaymentNotSent, releaseFor } from './platform-payment-failure';
+import { PlatformPaymentError } from './platform-payment-helper';
+import {
+  PlatformPaymentJournalLedger,
+  type PlatformPaymentJournalEntry,
+} from './platform-payment-ledger';
+import {
+  PostgresPlatformPaymentJournal,
+  type PlatformPaymentPool,
+} from './platform-payment-postgres';
+import { PostgresPlatformPaymentQuotes } from './platform-payment-quotes';
+import { PlatformPaymentService } from './platform-payment.service';
+import {
+  expected,
+  MemoryJournal,
+  runtime,
+  stripeCustody,
+  stripeInitiation,
+  StripeSimulator,
+} from './platform-payment.spec-helper';
+import { StripePlatformPaymentAdapter } from './stripe-platform-payment.adapter';
+import { StripeSandboxSubscriptionInitiation } from './stripe-sandbox-subscription';
+
+function fixture() {
+  const journal = new MemoryJournal();
+  const ledger = new PlatformPaymentJournalLedger(journal, runtime);
+  const quotes: PlatformPaymentQuotePort = {
+    load: jest.fn().mockResolvedValue(expected),
+  };
+  const provider = new StripePlatformPaymentAdapter(
+    runtime,
+    stripeCustody,
+    stripeInitiation,
+    new StripeSimulator(),
+  );
+  return {
+    journal,
+    ledger,
+    quotes,
+    provider,
+    service: new PlatformPaymentService(runtime, [provider], quotes, ledger),
+  };
+}
+const reserved = async () => {
+  const f = fixture();
+  await f.ledger.reserve(expected, 'stripe', stripeCustody.merchant);
+  await f.ledger.claim(expected);
+  return f;
+};
+const dispatched: PlatformPaymentJournalEntry = {
+  kind: 'dispatched',
+  actor: 'server',
+  at: runtime.now().toISOString(),
+};
+const kinds = (journal: MemoryJournal) => journal.events.map((e) => e.kind);
+beforeEach(() => jest.clearAllMocks());
+
+describe('INV-MONEY-271 what frees a claim', () => {
+  it.each([
+    ['not_sent', new MpesaSubscriptionRequestNotSentError()],
+    ['rejected', new MpesaSubscriptionDefinitiveRejection()],
+    ['rejected', new DefinitiveStripeSubscriptionRejection()],
+    ['not_sent', new PlatformPaymentNotSent(new Error('read lost'))],
+    [
+      'stale_quote',
+      new PlatformPaymentNotSent(
+        new PlatformPaymentError('PLATFORM_PAYMENT_QUOTE_STALE'),
+      ),
+    ],
+  ])('releases as %s', (reason, error) => {
+    expect(releaseFor(error)?.reason).toBe(reason);
+  });
+
+  it('keeps the claim for any other failure', () => {
+    expect(releaseFor(new Error('reply lost'))).toBeNull();
+    expect(
+      releaseFor(new PlatformPaymentError('PROVIDER_OUTCOME_UNKNOWN')),
+    ).toBeNull();
+  });
+
+  it('releases a provably unsent create and answers its code', async () => {
+    const { service, provider, journal } = fixture();
+    jest
+      .spyOn(provider, 'create')
+      .mockRejectedValue(new MpesaSubscriptionRequestNotSentError());
+    await expect(service.collect(expected, 'stripe')).rejects.toMatchObject({
+      code: 'PROVIDER_REQUEST_NOT_SENT',
+    });
+    expect(kinds(journal)).toEqual(['reserved', 'claimed', 'released']);
+  });
+
+  it('decides an undispatched release inside one journal transaction', async () => {
+    const unsent = await reserved();
+    const released = await unsent.ledger.releaseUndispatched(expected);
+    expect(released).toMatchObject({
+      released: 'never_dispatched',
+      status: 'failed',
+    });
+    await unsent.ledger.releaseUndispatched(expected);
+    await unsent.ledger.release(expected, 'not_sent');
+    expect(kinds(unsent.journal)).toEqual(['reserved', 'claimed', 'released']);
+    const sent = await reserved();
+    sent.journal.events.push(dispatched);
+    expect(
+      (await sent.ledger.releaseUndispatched(expected)).released,
+    ).toBeUndefined();
+    expect(kinds(sent.journal)).toEqual(['reserved', 'claimed', 'dispatched']);
+  });
+
+  it('records who retired a stranded attempt and on what evidence', async () => {
+    const { service, journal } = await reserved();
+    journal.events.push(dispatched);
+    const operator = { actorId: 'operator-1', evidence: 'provider shows none' };
+    await expect(
+      service.retireStranded(expected, 'stripe', operator),
+    ).resolves.toMatchObject({ released: 'operator_no_intent' });
+    expect(journal.events.at(-1)).toMatchObject({ operator });
+  });
+
+  it('names a reference held elsewhere and keeps the claim', async () => {
+    const { service, ledger } = fixture();
+    jest
+      .spyOn(ledger, 'bind')
+      .mockRejectedValue(
+        new PlatformPaymentError('PLATFORM_PAYMENT_REFERENCE_HELD'),
+      );
+    await expect(service.collect(expected, 'stripe')).rejects.toMatchObject({
+      code: 'PLATFORM_PAYMENT_REFERENCE_HELD',
+    });
+    expect((await ledger.get(expected)).status).toBe('indeterminate');
+  });
+
+  it('refuses a send for an attempt it does not hold, without releasing it', async () => {
+    const { journal, quotes } = await reserved();
+    journal.events.push(dispatched);
+    const initiation = new StripeSandboxSubscriptionInitiation(
+      runtime,
+      stripeCustody,
+      ['pk', 'test', 'fixture'].join('_'),
+      quotes,
+      journal,
+      new StripeSimulator(),
+    );
+    const failure: unknown = await initiation
+      .initiate(expected.tenantId, expected.invoiceId, expected)
+      .catch((error: unknown) => error);
+    expect(releaseFor(failure)).toBeNull();
+    expect(failure).toMatchObject({ code: 'PROVIDER_OUTCOME_UNKNOWN' });
+  });
+
+  it('marks a dispatch the journal refuses as unsent', async () => {
+    const { journal, quotes } = await reserved();
+    const real = journal.transact.bind(journal);
+    jest
+      .spyOn(journal, 'transact')
+      .mockRejectedValueOnce(
+        new PlatformPaymentError('PLATFORM_PAYMENT_QUOTE_STALE'),
+      )
+      .mockImplementation(real);
+    const dispatch = new PlatformSandboxDispatch(runtime, quotes, journal);
+    const failure: unknown = await dispatch
+      .take(expected.tenantId, expected.invoiceId, expected)
+      .catch((error: unknown) => error);
+    expect(releaseFor(failure)?.reason).toBe('stale_quote');
+  });
+
+  it('leaves a given-up, unbound attempt as it is on reconcile', async () => {
+    const { service, ledger, journal } = await reserved();
+    await ledger.release(expected, 'not_sent');
+    await expect(service.reconcile(expected, 'stripe')).resolves.toMatchObject({
+      released: 'not_sent',
+      status: 'failed',
+    });
+    expect(journal.events).toHaveLength(3);
+  });
+
+  it('quarantines a success after a failure journalled without a release', async () => {
+    const { ledger, journal } = await reserved();
+    await ledger.bind(expected, {
+      providerRef: 'pi_test1',
+      merchantRequestId: '',
+    });
+    for (const status of ['failed', 'paid'] as const)
+      journal.events.push({
+        kind: 'observed',
+        actor: 'provider',
+        at: runtime.now().toISOString(),
+        observation: { status, eventId: status, fingerprint: status },
+      });
+    expect((await ledger.get(expected)).status).toBe('quarantined');
+  });
+
+  it('keeps a quarantined attempt quarantined when it is released', async () => {
+    const { ledger, journal } = await reserved();
+    journal.events.push({
+      kind: 'contradicted',
+      actor: 'provider',
+      at: runtime.now().toISOString(),
+      eventId: 'evt-1',
+      fingerprint: 'other',
+    });
+    await ledger.release(expected, 'not_sent');
+    expect(await ledger.get(expected)).toMatchObject({
+      status: 'quarantined',
+      released: 'not_sent',
+    });
+  });
+
+  it('refuses a recovery with no send recorded, or a day after it', async () => {
+    const { journal, quotes } = await reserved();
+    const initiation = new StripeSandboxSubscriptionInitiation(
+      runtime,
+      stripeCustody,
+      ['pk', 'test', 'fixture'].join('_'),
+      quotes,
+      journal,
+      new StripeSimulator(),
+    );
+    const unknown = { code: 'PROVIDER_OUTCOME_UNKNOWN' };
+    await expect(initiation.recover(expected)).rejects.toMatchObject(unknown);
+    journal.events.push({ ...dispatched, at: '2026-12-21T09:00:00.000Z' });
+    await expect(initiation.recover(expected)).rejects.toMatchObject(unknown);
+  });
+
+  it('never lets a refusal during recovery free the claim', async () => {
+    const { journal, quotes } = await reserved();
+    journal.events.push(dispatched);
+    const transport = new StripeSimulator();
+    const initiation = new StripeSandboxSubscriptionInitiation(
+      runtime,
+      stripeCustody,
+      ['pk', 'test', 'fixture'].join('_'),
+      quotes,
+      journal,
+      {
+        request: (input) =>
+          input.method === 'POST'
+            ? Promise.resolve({
+                status: 400,
+                body: { error: { type: 'invalid_request_error' } },
+              })
+            : transport.request(input),
+      },
+    );
+    await expect(initiation.recover(expected)).rejects.toMatchObject({
+      code: 'PROVIDER_OUTCOME_UNKNOWN',
+    });
+  });
+});
+
+describe('INV-MONEY-271 release and reservation SQL boundary', () => {
+  const pool = (query: PlatformPaymentPool['query']): PlatformPaymentPool => ({
+    query,
+    connect: () => Promise.resolve({ query, release: () => undefined }),
+  });
+  const bill = {
+    tenantId: expected.tenantId,
+    schoolId: expected.schoolId,
+    invoiceId: expected.invoiceId,
+  };
+
+  it('asks the database for the reservation with tenant, school and invoice', async () => {
+    const query = jest
+      .fn()
+      .mockResolvedValue({ rows: [{ id: expected.paymentId }] });
+    await expect(
+      new PostgresPlatformPaymentQuotes(pool(query)).reserve(bill),
+    ).resolves.toBe(expected.paymentId);
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('platform_payment_reserve'),
+      [bill.tenantId, bill.schoolId, bill.invoiceId],
+    );
+  });
+
+  it('passes a guard refusal on by code and any other error as it is', async () => {
+    const reserve = (message: string) =>
+      new PostgresPlatformPaymentQuotes(
+        pool(() => Promise.reject(new Error(message))),
+      ).reserve(bill);
+    await expect(
+      reserve('PLATFORM_PAYMENT_ALREADY_PROMPTED'),
+    ).rejects.toMatchObject({ code: 'PLATFORM_PAYMENT_ALREADY_PROMPTED' });
+    await expect(reserve('connection lost')).rejects.toThrow('connection lost');
+  });
+
+  it('frees nothing when the terminal observation is contradicted', async () => {
+    const stored: PlatformPaymentJournalEntry[] = [];
+    let contradict = false;
+    const written: string[] = [];
+    const journal = new PostgresPlatformPaymentJournal(
+      pool((sql, values) => {
+        if (sql.startsWith('INSERT')) {
+          const entry = JSON.parse(
+            String(values?.[6]),
+          ) as PlatformPaymentJournalEntry;
+          written.push(entry.kind);
+          // A guard trigger that journals a contradiction returns no row.
+          if (contradict) return Promise.resolve({ rows: [] });
+          stored.push(entry);
+          return Promise.resolve({ rows: [{ sequence: stored.length }] });
+        }
+        return Promise.resolve({
+          rows: sql.includes('SELECT entry')
+            ? stored.map((entry) => ({ entry }))
+            : [],
+        });
+      }),
+    );
+    const ledger = new PlatformPaymentJournalLedger(journal, runtime);
+    await ledger.reserve(expected, 'stripe', stripeCustody.merchant);
+    await ledger.claim(expected);
+    await ledger.bind(expected, {
+      providerRef: 'pi_test1',
+      merchantRequestId: '',
+    });
+    contradict = true;
+    written.length = 0;
+    await expect(
+      ledger.append(expected, {
+        status: 'failed',
+        eventId: 'evt-1',
+        fingerprint: 'f',
+      }),
+    ).rejects.toMatchObject({ code: 'PLATFORM_PAYMENT_REPLAY_CONFLICT' });
+    expect(written).toEqual(['observed']);
+  });
+});

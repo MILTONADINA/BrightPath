@@ -19,15 +19,15 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 691,
+    "files": 694,
     "uses_by_category": {
       "cipher": 13,
       "compare": 40,
-      "hash": 269,
+      "hash": 270,
       "kdf": 7,
       "key-storage": 3,
-      "mac": 29,
-      "random": 510,
+      "mac": 30,
+      "random": 514,
       "signature": 17,
       "webcrypto": 49
     },
@@ -6644,6 +6644,26 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/signup-integration/signup-person-bff.runtime.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            152
+          ]
+        }
+      ],
+      "key_sources": [
+        "SELF_SIGNUP_HASH_KEY",
+        "SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY"
+      ]
+    },
+    {
       "file": "backend/src/signup-integration/signup-pre-school.store.ts",
       "surface": "backend",
       "uses": [
@@ -6654,6 +6674,57 @@
           "count": 1,
           "lines": [
             30
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/signup-integration/signup-published-trial-offer.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            78
+          ]
+        },
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            87
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/signup-integration/signup-safeguards.composition.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "mac",
+          "operation": "createHmac",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            65
+          ]
+        },
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 2,
+          "lines": [
+            122,
+            149
           ]
         }
       ],

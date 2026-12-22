@@ -1517,7 +1517,9 @@ pnpm --filter backend exec jest --maxWorkers=3 --runTestsByPath \
   src/signup-integration/signup-pre-school.spec.ts \
   src/signup-integration/signup-person-bff.http.spec.ts \
   src/signup-integration/signup-port-bindings.spec.ts \
-  src/signup-integration/signup-school-handoff.spec.ts
+  src/signup-integration/signup-school-handoff.spec.ts \
+  src/school-standing/school-standing.spec.ts \
+  src/signup-integration/signup-safeguards.composition.spec.ts
 [ $? -ne 0 ] && fail=1
 pnpm --filter backend exec jest --config jest.repo-contract.config.js --maxWorkers=3 \
   --runTestsByPath src/school-signup/school-signup.persistence.repo-contract.test.ts
@@ -2618,6 +2620,8 @@ node_test_floor 'practice simulator runtime custody' deploy/selfhost/practice/si
 node_test_floor 'two-school practice journey' deploy/selfhost/practice/two-school/journey.test.mjs 31
 [ $? -ne 0 ] && fail=1
 node_test_floor 'joined signup persistence and simulator handoffs' deploy/selfhost/practice/signup-integration/journey.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'served practice signup runtime (INV-AUTHZ-553, INV-AUTHZ-554)' deploy/selfhost/practice/signup-integration/served-journey.test.mjs 8
 [ $? -ne 0 ] && fail=1
 node deploy/selfhost/practice/simulators/mutation-proof.mjs
 [ $? -ne 0 ] && fail=1

@@ -1,0 +1,510 @@
+{
+ "verdict": "PARTIAL",
+ "stage": "criteria map closed; build of the missing parts follows in later commits",
+ "spec_map": [
+  {
+   "criterion": "J117-1 only a school-named approver drafts or publishes; refused before any read or write [AC4] mutant approver-draft",
+   "clause": "FR-013 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: defaults to refusal",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"draft-1\"}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.service.ts"
+  },
+  {
+   "criterion": "J117-1 only a school-named approver drafts or publishes; refused before any read or write [AC4] mutant approver-publish",
+   "clause": "FR-013 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: defaults to refusal",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.service.ts"
+  },
+  {
+   "criterion": "J117-1 only a school-named approver drafts or publishes; refused before any read or write [AC4] mutant family",
+   "clause": "FR-013 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: binds the school, closed family",
+   "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) Expected: \"school-1\", \"participation_indicator_definition\", \"author-1\" Received: \"school-1\", \"recognition_definition\", \"author-1\"",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.service.ts"
+  },
+  {
+   "criterion": "J117-2 with no grant source bound, the ceremony refuses (not configured / no approver named) [AC4] mutant default-port",
+   "clause": "FR-013 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: binds the default refusing approver",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject(expected) - Expected  - 5 + Received  + 1",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-approver.port.ts"
+  },
+  {
+   "criterion": "J117-3 the drafter cannot publish, at service, store and database [AC4] mutant self-service",
+   "clause": "FR-013 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: refuses self approval before publication",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.service.ts"
+  },
+  {
+   "criterion": "J117-3 the drafter cannot publish, at service, store and database [AC4] mutant self-store",
+   "clause": "FR-013 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: refuses a missing draft or self approval",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-3 the drafter cannot publish, at service, store and database [AC4] mutant db:self-approval",
+   "clause": "FR-013 features/feature-63-lms-analytics-recognition.md",
+   "test": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs :: J117 whole-chain schema",
+   "red": "AssertionError [ERR_ASSERTION]: Missing expected rejection: self approval must be refused",
+   "green": "probe pass 1, fail 0 (no mutant)",
+   "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql"
+  },
+  {
+   "criterion": "J117-4 every value and its evidence is supplied; blank, duplicate or out-of-range is refused [AC4] mutant input-at-service",
+   "clause": "FR-014 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: stores no draft",
+   "red": "4 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: undefined",
+   "green": "4 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.service.ts"
+  },
+  {
+   "criterion": "J117-4 every value and its evidence is supplied; blank, duplicate or out-of-range is refused [AC4] mutant evidence-at-service",
+   "clause": "FR-014 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: publishes nothing on blank approval evidence",
+   "red": "3 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: undefined",
+   "green": "3 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.service.ts"
+  },
+  {
+   "criterion": "J117-4 every value and its evidence is supplied; blank, duplicate or out-of-range is refused [AC4] mutant blank-field",
+   "clause": "FR-014 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: refuses malformed policy input",
+   "red": "3 failed: Error: expect(received).toThrow(expected) Expected asymmetric matcher: ObjectContaining {\"response\": {\"code\": \"INDICATOR.DEFINITION.INVALID\"}} Received function did not throw",
+   "green": "13 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts"
+  },
+  {
+   "criterion": "J117-4 every value and its evidence is supplied; blank, duplicate or out-of-range is refused [AC4] mutant window-bound",
+   "clause": "FR-014 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: refuses malformed policy input",
+   "red": "1 failed: Error: expect(received).toThrow(expected) Expected asymmetric matcher: ObjectContaining {\"response\": {\"code\": \"INDICATOR.DEFINITION.INVALID\"}} Received function did not throw",
+   "green": "13 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts"
+  },
+  {
+   "criterion": "J117-4 every value and its evidence is supplied; blank, duplicate or out-of-range is refused [AC4] mutant duplicate-input",
+   "clause": "FR-014 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: refuses malformed policy input",
+   "red": "1 failed: Error: expect(received).toThrow(expected) Expected asymmetric matcher: ObjectContaining {\"response\": {\"code\": \"INDICATOR.DEFINITION.INVALID\"}} Received function did not throw",
+   "green": "13 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts"
+  },
+  {
+   "criterion": "J117-4 every value and its evidence is supplied; blank, duplicate or out-of-range is refused [AC4] mutant end-after-start",
+   "clause": "FR-014 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: refuses malformed policy input",
+   "red": "1 failed: Error: expect(received).toThrow(expected) Expected asymmetric matcher: ObjectContaining {\"response\": {\"code\": \"INDICATOR.DEFINITION.INVALID\"}} Received name:    \"UnprocessableEntityException\"",
+   "green": "13 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts"
+  },
+  {
+   "criterion": "J117-4 every value and its evidence is supplied; blank, duplicate or out-of-range is refused [AC4] mutant stored-inputs",
+   "clause": "FR-014 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: maps a populated read",
+   "red": "1 failed: Error: expect(received).toThrow(expected) Expected substring: \"INDICATOR.DEFINITION.STORED_INPUT_INVALID\" Received function did not throw",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-persistence.helper.ts"
+  },
+  {
+   "criterion": "J117-4 every value and its evidence is supplied; blank, duplicate or out-of-range is refused [AC4] mutant db:blank-reason",
+   "clause": "FR-014 features/feature-63-lms-analytics-recognition.md",
+   "test": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs :: J117 whole-chain schema",
+   "red": "AssertionError [ERR_ASSERTION]: Missing expected rejection: blank reason must be refused",
+   "green": "probe pass 1, fail 0 (no mutant)",
+   "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql"
+  },
+  {
+   "criterion": "J117-5 only the raw-count formula and permitted sources are accepted [AC4] mutant raw-count-only",
+   "clause": "FR-014 (FR-002) features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: keeps the existing raw-count-only contract",
+   "red": "3 failed: Error: expect(received).toThrow() Received function did not throw",
+   "green": "3 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.helper.ts"
+  },
+  {
+   "criterion": "J117-6 publication appends: latest approved base, later effective start, next version [AC3] mutant base-required",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: checks the supplied base",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"draft-1\"}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-6 publication appends: latest approved base, later effective start, next version [AC3] mutant base-approved",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: refuses an unapproved definition as a correction base",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"new-1\"}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-6 publication appends: latest approved base, later effective start, next version [AC3] mutant stale-base",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: refuses a stale base or non-later correction",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+   "green": "2 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-6 publication appends: latest approved base, later effective start, next version [AC3] mutant later-correction",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: refuses a stale base or non-later correction",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+   "green": "2 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-6 publication appends: latest approved base, later effective start, next version [AC3] mutant append-version",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: retains a prior version",
+   "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 1",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-6 publication appends: latest approved base, later effective start, next version [AC3] mutant receipt-written",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: publishes by INSERT only",
+   "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) Expected: {\"data\": {\"approved_at\": 2026-12-22T00:00:00.000Z, \"approved_by\": \"reviewer-1\", \"created_by\": \"author-1\", \"evidence_provenance\": \"school\", \"evidence_ref\": \"review-1\", \"id\": \"draft-1",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-6 publication appends: latest approved base, later effective start, next version [AC3] mutant half-state",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: refuses inconsistent existing definition/receipt state",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+   "green": "2 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-7 publication applies to later evaluations only [AC4] mutant backdated",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: refuses backdated publication",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-7 publication applies to later evaluations only [AC4] mutant intent-time",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: refuses an absent intent or invalid evaluation timestamp",
+   "red": "2 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+   "green": "2 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.service.ts"
+  },
+  {
+   "criterion": "J117-8 evidence rows are immutable and closed to direct client roles [AC3] mutant db:history",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs :: J117 whole-chain schema",
+   "red": "AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+   "green": "probe pass 1, fail 0 (no mutant)",
+   "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql"
+  },
+  {
+   "criterion": "J117-8 evidence rows are immutable and closed to direct client roles [AC3] mutant db:rls",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs :: J117 whole-chain schema",
+   "red": "AssertionError [ERR_ASSERTION]: row level security must be enabled",
+   "green": "probe pass 1, fail 0 (no mutant)",
+   "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql"
+  },
+  {
+   "criterion": "J117-8 evidence rows are immutable and closed to direct client roles [AC3] mutant db:grant",
+   "clause": "FR-015 features/feature-63-lms-analytics-recognition.md",
+   "test": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs :: J117 whole-chain schema",
+   "red": "AssertionError [ERR_ASSERTION]: direct client roles must hold no table privilege",
+   "green": "probe pass 1, fail 0 (no mutant)",
+   "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql"
+  },
+  {
+   "criterion": "J117-9 a repeated intent writes once; changed content conflicts [AC3] mutant draft-replay",
+   "clause": "FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: replays a draft intent only",
+   "red": "1 failed: Error: expect(jest.fn()).not.toHaveBeenCalled() Expected number of calls: 0 Received number of calls: 1",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-9 a repeated intent writes once; changed content conflicts [AC3] mutant draft-changed-replay",
+   "clause": "FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: replays a draft intent only",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"draft-1\"}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-9 a repeated intent writes once; changed content conflicts [AC3] mutant publish-replay",
+   "clause": "FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: replays after the effective window",
+   "red": "1 failed: ConflictException: Conflict Exception",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-9 a repeated intent writes once; changed content conflicts [AC3] mutant receipt-changed",
+   "clause": "FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: refuses changed publication intent semantics",
+   "red": "5 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+   "green": "5 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-10 writers of one school are serialised and each write is audited [AC3] mutant draft-lock",
+   "clause": "FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: serialises drafting per tenant and school",
+   "red": "1 failed: Error: expect(received).toContain(expected) // indexOf Expected substring: \"school-1\" Received string:    \"participation-definition:[\\\"tenant-1\\\"]\"",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-10 writers of one school are serialised and each write is audited [AC3] mutant publish-lock",
+   "clause": "FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: serialises publication per tenant and school",
+   "red": "1 failed: Error: expect(received).toContain(expected) // indexOf Expected substring: \"school-1\" Received string:    \"participation-definition:[\\\"tenant-1\\\"]\"",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-10 writers of one school are serialised and each write is audited [AC3] mutant draft-audit",
+   "clause": "FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: inserts a draft and uses",
+   "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) Expected: {\"$executeRaw\": [Function mockConstructor], \"participation_definition_drafts\": {\"create\": [Function mockConstructor], \"findFirst\": [Function mockConstructor]}, \"participation_defini",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-10 writers of one school are serialised and each write is audited [AC3] mutant publish-audit",
+   "clause": "FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-prisma.store.spec.ts :: publishes by INSERT only",
+   "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) Expected: {\"$executeRaw\": [Function mockConstructor], \"participation_definition_drafts\": {\"create\": [Function mockConstructor], \"findFirst\": [Function mockConstructor]}, \"participation_defini",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:draft-intent",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another tenant does not replay the home draft intent",
+   "red": "1 failed: Error: expect(received).not.toBe(expected) // Object.is equality Expected: not \"draft-1\"",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:base",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another tenant cannot take a home definition as its correction base",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"new-1\"}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:find-draft",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another tenant reads no draft of the home school",
+   "red": "1 failed: Error: expect(received).toBeNull() Received: {\"baseDefinitionId\": null, \"code\": \"count\", \"createdBy\": \"author-1\", \"effectiveFrom\": 2027-01-01T00:00:00.000Z, \"effectiveTo\": null, \"evidenceProvenance\": \"institution\", \"evidenceRef\": \"record-1\", \"formula",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:publish-draft",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another tenant cannot publish the home draft",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:receipt",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: rows held by another tenant do not claim the home publication intent",
+   "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:existing",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: rows held by another tenant do not count as the home definition",
+   "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:latest",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: rows held by another tenant do not set the home version number or base",
+   "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:write-draft",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another tenant does not replay the home draft intent",
+   "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-persistence.helper.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:write-definition",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: rows held by another tenant do not set the home version number or base",
+   "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:write-receipt",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: rows held by another tenant do not set the home version number or base",
+   "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:draft-audit",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another tenant does not replay the home draft intent",
+   "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) - Expected + Received",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant tenant:publish-audit",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: serialises publication per tenant and school",
+   "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) - Expected + Received",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-11 tenant isolation of every query and write [AC5] mutant db:leaf-fk",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs :: J117 whole-chain schema",
+   "red": "AssertionError [ERR_ASSERTION]: Missing expected rejection: cross-tenant draft must be refused",
+   "green": "probe pass 1, fail 0 (no mutant)",
+   "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:draft-intent",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another school does not replay the home draft intent",
+   "red": "1 failed: Error: expect(received).not.toBe(expected) // Object.is equality Expected: not \"draft-1\"",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:base",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another school cannot take a home definition as its correction base",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"draftId\": \"new-1\"}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:find-draft",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another school reads no draft of the home school",
+   "red": "1 failed: Error: expect(received).toBeNull() Received: {\"baseDefinitionId\": null, \"code\": \"count\", \"createdBy\": \"author-1\", \"effectiveFrom\": 2027-01-01T00:00:00.000Z, \"effectiveTo\": null, \"evidenceProvenance\": \"institution\", \"evidenceRef\": \"record-1\", \"formula",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:publish-draft",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another school cannot publish the home draft",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject() Received promise resolved instead of rejected Resolved to value: {\"definitionId\": \"draft-1\", \"versionNo\": 1}",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:receipt",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: rows held by another school do not claim the home publication intent",
+   "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:existing",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: rows held by another school do not count as the home definition",
+   "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:latest",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: rows held by another school do not set the home version number or base",
+   "red": "1 failed: Error: expect(received).resolves.toEqual() Received promise rejected instead of resolved Rejected to value: [ConflictException: Conflict Exception]",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:write-draft",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another school does not replay the home draft intent",
+   "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-persistence.helper.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:write-definition",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: rows held by another school do not set the home version number or base",
+   "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:write-receipt",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: rows held by another school do not set the home version number or base",
+   "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 0",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:draft-audit",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: another school does not replay the home draft intent",
+   "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) - Expected + Received",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant school:publish-audit",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-scope.spec.ts :: serialises publication per tenant and school",
+   "red": "1 failed: Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) - Expected + Received",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-prisma.store.ts"
+  },
+  {
+   "criterion": "J117-12 school isolation of every query and write [AC5] mutant db:receipt-scope-fk",
+   "clause": "FR-011, FR-016 features/feature-63-lms-analytics-recognition.md",
+   "test": "docs/evidence/module-build-institution-analytics-persistence-20261222.mjs :: J117 whole-chain schema",
+   "red": "AssertionError [ERR_ASSERTION]: Missing expected rejection: cross-school receipt must be refused",
+   "green": "probe pass 1, fail 0 (no mutant)",
+   "code": "supabase/migrations/20261222124000_participation_definition_lifecycle.sql"
+  },
+  {
+   "criterion": "J117-13 a draft outside the caller scope is not found, without disclosure [AC4] mutant not-found",
+   "clause": "FR-011 features/feature-63-lms-analytics-recognition.md",
+   "test": "backend/src/analytics/participation-definition-lifecycle.spec.ts :: preserves an empty/not-found outcome",
+   "red": "1 failed: Error: expect(received).rejects.toMatchObject(expected) - Expected  - 5 + Received  + 1",
+   "green": "1 passed, 0 failed (restored)",
+   "code": "backend/src/analytics/participation-definition-lifecycle.service.ts"
+  }
+ ]
+}

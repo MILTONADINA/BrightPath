@@ -79,8 +79,10 @@ for (const [query, find, spread, requester, holder] of reads) {
       requester ? `${who} ${requester}` : `rows held by ${who} ${holder}`);
   }
 }
-for (const [column, line, who] of [['tenant', 'tenant_id: scope.tenantId, ', 'another tenant'], ['school', ', organization_id: scope.organizationId', 'another school']]) {
-  add(`${column}:writes`, persistence, line, '', scoped, `${who} does not replay the home draft intent`);
+for (const [column, kept, who] of [['tenant', onlySchool, 'another tenant'], ['school', onlyTenant, 'another school']]) {
+  add(`${column}:write-draft`, persistence, '    ...definitionLeaf(scope),\n    intent_id', `    ${kept},\n    intent_id`, scoped, `${who} does not replay the home draft intent`);
+  add(`${column}:write-definition`, store, '...leaf,\n            id: draft.id,\n            code', `${kept},\n            id: draft.id,\n            code`, scoped, `rows held by ${who} do not set the home version number or base`);
+  add(`${column}:write-receipt`, store, '...leaf,\n            id: draft.id,\n            intent_id', `${kept},\n            id: draft.id,\n            intent_id`, scoped, `rows held by ${who} do not set the home version number or base`);
 }
 add('tenant:draft-audit', store, 'tenant_id: scope.tenantId,', '', scoped, 'another tenant does not replay the home draft intent');
 add('school:draft-audit', store, 'school_id: scope.organizationId,', '', scoped, 'another school does not replay the home draft intent');
@@ -150,7 +152,9 @@ for (const id of ['history', 'self-approval', 'leaf-fk', 'receipt-scope-fk', 'bl
   console.log(`${killed ? 'RED ' : 'SURVIVED-OR-INVALID '}db:${id}`);
 }
 
-const kept = only ? JSON.parse(readFileSync(process.argv[2], 'utf8')).filter((entry) => !wanted(entry.id)) : [];
+// Results of mutants that no longer exist are dropped.
+const defined = new Set([...mutants.map((entry) => entry.id), ...['history', 'self-approval', 'leaf-fk', 'receipt-scope-fk', 'blank-reason', 'rls', 'grant'].map((name) => `db:${name}`)]);
+const kept = only ? JSON.parse(readFileSync(process.argv[2], 'utf8')).filter((entry) => !wanted(entry.id) && defined.has(entry.id)) : [];
 writeFileSync(process.argv[2], `${JSON.stringify([...kept, ...results], null, 1)}\n`);
 const survivors = results.filter((entry) => !entry.killed).map((entry) => entry.id);
 const redGreens = [...greens.values()].filter((entry) => !entry.ok).length + (green.ok ? 0 : 1);

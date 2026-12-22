@@ -564,6 +564,40 @@ in-process PGlite, deployment, release admission or owner signatures.
 }
 ```
 
+## Round 3: clauses, numbered criteria and break-and-restore proofs
+
+Rounds 1 and 2 built one thing: the J117 definition ceremony (service, helper,
+persistence, Prisma store, refusing approver, module, additive migration and
+models). No locale-policy, cohort-profile, institution or institution-rules code
+was changed. Clauses: `features/feature-63-lms-analytics-recognition.md` FR-013
+to FR-016 (written in this round) with FR-002 and FR-011.
+
+| Criterion | Brief | Clause | Mutant ids |
+|---|---|---|---|
+| J117-1 only a school-named approver drafts or publishes; refused before any read or write | AC4 | FR-013 | approver-draft, approver-publish, family |
+| J117-2 with no grant source bound, the ceremony refuses | AC4 | FR-013 | default-port |
+| J117-3 the drafter cannot publish (service, store, database) | AC4 | FR-013 | self-service, self-store, db:self-approval |
+| J117-4 values and evidence are supplied; blank, duplicate, out of range refused | AC4 | FR-014 | input-at-service, evidence-at-service, blank-field, window-bound, duplicate-input, end-after-start, stored-inputs, db:blank-reason |
+| J117-5 only the raw-count formula and permitted sources | AC4 | FR-014, FR-002 | raw-count-only |
+| J117-6 publication appends on the latest approved base, later start, next version | AC3 | FR-015 | base-required, base-approved, stale-base, later-correction, append-version, receipt-written, half-state |
+| J117-7 later evaluations only | AC4 | FR-015 | backdated, intent-time |
+| J117-8 evidence rows immutable and closed to direct client roles | AC3 | FR-015 | db:history, db:rls, db:grant |
+| J117-9 a repeated intent writes once; changed content conflicts | AC3 | FR-016 | draft-replay, draft-changed-replay, publish-replay, receipt-changed |
+| J117-10 one school's writers serialised; each write audited | AC3 | FR-016 | draft-lock, publish-lock, draft-audit, publish-audit |
+| J117-11 tenant isolation of every query and write | AC5 | FR-011, FR-016 | tenant:*, db:leaf-fk |
+| J117-12 school isolation of every query and write | AC5 | FR-011, FR-016 | school:*, db:receipt-scope-fk |
+| J117-13 out-of-scope draft is not found, without disclosure | AC4 | FR-011 | not-found |
+
+Test names, red and green lines per mutant:
+`module-build-institution-analytics-r3-report.json`. Driver:
+`module-build-institution-analytics-r3-mutations.mjs`.
+
+Open defect: `participation_definition_drafts_base` is `(base_definition_id,
+tenant_id)` only, so the database accepts a base from another school of the same
+tenant; `participation_definition_publications_definition` has the same shape.
+The store refuses the former in `createDraft` and `publish`. Feature 63's data
+model section requires composite same-scope keys.
+
 ### LESSONS (continuation)
 
 - Audit scope spread | fixed draft and publication audit writes to use explicit

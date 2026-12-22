@@ -27119,6 +27119,14 @@ model release_evidence {
   population_count Int
   detail           Json?
   captured_at      DateTime @default(now()) @db.Timestamptz(6)
+  release_manifest_digest String? @db.Char(64)
+  recorded_by      String?  @db.Uuid
+  recorded_by_kind String?
+  intent_id        String?  @unique(map: "release_evidence_intent_key") @db.Uuid
+  request_digest   String?  @db.Char(64)
+  supersedes_id    String?  @unique(map: "release_evidence_supersedes_key") @db.Uuid
+  supersedes       release_evidence?  @relation("release_evidence_lineage", fields: [supersedes_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  superseded_by    release_evidence?  @relation("release_evidence_lineage")
 
   @@index([surface, captured_at(sort: Desc)], map: "release_evidence_surface_captured_idx")
   @@index([artifact_digest], map: "release_evidence_artifact_idx")

@@ -79,7 +79,7 @@
         "dto-invariants authority-field baseline: ResearchDecisionView.organization_id, LifecycleSchoolQueryDto.organization_id"
       ],
       "other_branches": [
-        "research capability line and programme-version lookup: named by the brief as other branches' work; neither university report identifies them further"
+        "research capability line and programme-version lookup: see owned_by_other_jobs"
       ]
     },
     "fix-config-refusal-backend": {
@@ -114,6 +114,30 @@
       "merged": false,
       "candidate": "refs/archive/clones/w-bld-platform-billing-periods-1222/feature/platform-billing-periods-20261222 at f98ec0c86a"
     }
+  },
+  "checks_red_until_the_owner_acts": [
+    "release-operation-disabled.census.G5.5.spec.ts: 3 tests (compiled binding counts)",
+    "common/validation/dto-invariants.spec.ts FR-004: 1 test",
+    "common/fr-020-no-direct-secret-env.spec.ts: 1 test",
+    "src/release-catalogue: adr007-unregistered-route.helper and .indistinguishable specs, 34 tests (TRUST_PROXY_HOPS)",
+    "jest.repo-contract: control-plane-prerequisites (29), adr007-unregistered-route.practice (17), boot-baseline-sign-in (3) (TRUST_PROXY_HOPS)",
+    "node scripts/check-migration-review.mjs",
+    "node scripts/security-inventories.mjs --check (crypto inventory)",
+    "node scripts/generate-operation-catalogue.mjs --check",
+    "EXPECTED, NOT RUN: scripts/check-openapi-freshness.mjs, release-artifact-http-census.test.mjs and release-artifact-http-revocation.test.mjs, because their held-back environments lack settings the merged backend refuses to boot without"
+  ],
+  "settings_the_swagger_export_needs": "TRUST_PROXY_HOPS, API_PUBLIC_URL, SUPABASE_URL, SUPABASE_INTERNAL_URL, SUPABASE_SERVICE_ROLE_KEY (placeholders)",
+  "gate_floors_named_by_config_refusal_r5": {
+    "scripts/check-openapi-freshness.test.mjs": "6 tests with the held-back change (gate floor 4, workflow floor 3)",
+    "scripts/release-artifact-http-census.test.mjs": "5 (unchanged)",
+    "scripts/release-artifact-http-revocation.test.mjs": "5 (unchanged)"
+  },
+  "error_classes_still_to_choose": [
+    "Configuration refusals reach the wire as SERVICE_UNAVAILABLE, which has no registry entry. Message names: GEMINI_NOT_CONFIGURED, GEMINI_UNAVAILABLE, FRONTEND_NOT_CONFIGURED, SEARCH_NOT_CONFIGURED, PROVIDER_NOT_CONFIGURED, EMAIL_SENDER_NOT_CONFIGURED, SMS_SENDER_NOT_CONFIGURED"
+  ],
+  "owned_by_other_jobs": {
+    "research capability line": "bld-auth-authority-sources (round 2 ledger line, 12-22 11:27)",
+    "programme-version lookup requireOfferableProgramme": "bld-nb-academic-structure (round 2 ledger line, 12-22 12:12; goes to university round 4)"
   },
   "regeneration": [
     "backend/operation-catalogue.json (checked STALE)",

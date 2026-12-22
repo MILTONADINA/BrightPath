@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "5adc6ae5ab (code head; the commit adding this report follows it)",
+  "head": "code head is the commit 'assert the module registers the five governance controllers'; the report commit follows it",
   "first": [
     "BRIEF DEFECT: boarding and billing periods NOT merged. The brief names no ref and no commit for them, and their files are in backend/src/boarding, backend/src/staff and backend/src/platform-billing, outside this job's lane. Candidates: boarding refs/archive/clones/w-bld-module-take-boarding-people-1222/feature/module-build-boarding-people-20261222 at 35b033afa7 (an older, different ref w-bld-module-boarding-1221/feature/module-boarding-20261221 at 55578e3ab0 is not its ancestor); billing refs/archive/clones/w-bld-platform-billing-periods-1222/feature/platform-billing-periods-20261222 at f98ec0c86a",
     "DECISION FOR THE CTO: the panel, registration-publication and qualification writers were lowered from serializable to read committed with the school grant lock taken first; no real-PostgreSQL contention test was run",
@@ -35,7 +35,8 @@
       "not_ports": "registration publish/withdraw (tertiary.policy.*) and panel decisions (university.research_panels, university.research_capabilities) use the helper's locked write check; availability and query reads use the helper without a transaction and on the process clock",
       "error_codes": "university codes bound to registered classes; see error-contract.registry.ts",
       "casts_removed": 0,
-      "note": "research capability line and programme-version lookup listed in the owner list, not identified further by the reports"
+      "note": "research capability line belongs to bld-auth-authority-sources, programme-version lookup to bld-nb-academic-structure (owner list)",
+      "registry_classes": "the class chosen for each code is this job's choice and needs review, for example TERTIARY_POLICY_NOT_AVAILABLE and RESEARCH.POLICY.NOT_AVAILABLE bound to SYNC.CONFLICT"
     },
     {
       "name": "fix-config-refusal-backend",
@@ -45,9 +46,19 @@
       "held_back": "five specs under release-authority and release-catalogue and four files under scripts",
       "modules_registered": "no new controller or provider",
       "ports_bound": [],
-      "error_codes": "none added: these refusals are exception messages, so the wire code is the HTTP fallback and there is nothing to bind",
+      "error_codes": "AC4 OPEN for this branch: its refusals are exception messages, the wire code is SERVICE_UNAVAILABLE and that has no registry entry. Names and the class choice are left to the owner",
       "casts_removed": 0,
-      "removed_expectations": "55 removed lines matched an expectation pattern; all belong to fallback behaviour replaced by a refusal expectation (the iOS real-listing and production-requirement checks remain). No legitimate check lost; none restored",
+      "removed_expectations": {
+        "count": "55 removed lines matched an expectation pattern; no legitimate check found lost, none restored",
+        "insights.service.spec.ts": "rule-based fallback result replaced by 503 GEMINI_UNAVAILABLE",
+        "app-setup-trust-proxy.spec.ts, server-runtime.helper.spec.ts": "default one hop replaced by explicit hops or refusal",
+        "app-version.controller, .helpers and .integration specs": "built-in store addresses and version 1.0.0 replaced by refusals; production version requirement and iOS real-listing check remain",
+        "auth.module.spec.ts, supabase.service.spec.ts, supabase-internal-url.spec.ts": "public-alias, empty-key and public-URL fallbacks replaced by refusals",
+        "payment-cleanup.service.spec.ts, payment-provider-query-http.helper.spec.ts": "BEHAVIOUR CHANGE: unconfigured provider was status unknown, now a thrown refusal; payment-cleanup-fee-batch.helper.ts:160 and payment-cleanup-subscriptions.helper.ts:105 catch it and keep the payment pending",
+        "email-sender.service.spec.ts, finance-reminder-delivery.helper.spec.ts": "built-in sender replaced by configured sender or empty",
+        "search.service.spec.ts": "local default host replaced by refusal",
+        "onboarding.service.spec.ts, signup-intents.service.spec.ts": "built-in portal address replaced by refusal or configured address"
+      },
       "portal_callers": "listed in the owner list, behaviour unchanged"
     },
     {"name": "bld-module-build-boarding", "merged_commit": null, "note": "see first"},
@@ -65,9 +76,9 @@
     {
       "criterion": "AC2",
       "clause": "feature-30 FR-025..FR-028; university clauses named in docs/evidence/university-wiring-r3-report.json",
-      "test": "university-lifecycles.wiring.spec.ts and the two HTTP specs (release guard refuses every handler)",
-      "red": "from the branch, not repeated here: import removed, 1 failed",
-      "green": "src/university src/approver-grants: Tests: 2851 passed, 2851 total",
+      "test": "university-lifecycles.wiring.spec.ts :: UniversityModule registers every governance controller of the lifecycles; the HTTP specs (release guard refuses every handler they mount)",
+      "red": "UniversityQualificationFactsController removed from the module: expect(received).toEqual(expected) ... Expected: ArrayContaining, 1 failed",
+      "green": "wiring spec: Tests: 35 passed; src/university: Tests: 2744 passed",
       "code": "university modules (registered by the branch)"
     },
     {
@@ -121,12 +132,14 @@
       "bound_to": "NamedApproverService.decision, the service the research-policy adapter uses, for both ports",
       "other_adapters": "ResearchPolicyNamedApprover already had all three",
       "code": "university-named-approver.adapters.ts, approver-grants/named-approver-check.helper.ts, the three writers",
-      "real_client": "registration publication through real Prisma on whole-chain in-process PostgreSQL: PASS persistence: 12 immutable lifecycle facts and 12 atomic audit facts; qualification persistence 9 pass; panel ledger proof all PASS. In-process PostgreSQL is one connection: contention is not proven"
+      "real_client": "REGISTRATION ONLY: publication through real Prisma on whole-chain in-process PostgreSQL (repo-contract wrapper: Tests: 1 passed). The qualification (9 pass) and panel ledger proofs exercise the database constraints, not the rebound checks. In-process PostgreSQL is one connection: contention is not proven",
+      "adapter_folder": "git diff --stat refs/tips/approver-grants HEAD -- backend/src/approver-grants: approver-families.ts and named-approver-check.helper.ts only"
     }
   ],
   "tests": [
+    {"module": "university", "command": "npx jest src/university --maxWorkers=2", "last": "suites passed 291 failed 0; tests passed 2744 failed 0"},
     {"module": "university, approver-grants", "command": "npx jest src/university src/approver-grants --maxWorkers=2", "last": "Test Suites: 297 passed; Tests: 2851 passed"},
-    {"module": "common", "command": "npx jest src/common src/release-authority/tcb-import-closure.spec.ts", "last": "suites 674 passed 3 failed; tests 9007 passed 6 failed (before the last DTO bound fix, which cleared one: dto-invariants then 6 passed 1 failed)"},
+    {"module": "common", "command": "npx jest src/common --maxWorkers=2", "last": "suites passed 673 failed 3; tests passed 9002 failed 5"},
     {"module": "analytics", "last": "Test Suites: 139 passed; Tests: 1167 passed"},
     {"module": "app-version", "last": "Test Suites: 5 passed; Tests: 210 passed"},
     {"module": "auth", "last": "Test Suites: 442 passed; Tests: 5148 passed"},
@@ -147,14 +160,14 @@
     {"module": "repo contracts", "command": "npx jest -c jest.repo-contract.config.js", "last": "suites failed 4 passed 86; tests failed 50 passed 467 (one of the 50 was the registration proof, since fixed and its runner run directly to PASS)"}
   ],
   "reds_left": [
-    {"check": "G5.5 census, 3 tests", "cause": "22 new university routes (3241 -> 3263)", "on_batch_head": "not run there"},
-    {"check": "dto-invariants FR-004, 1 test", "cause": "two university DTO fields named organization_id", "on_batch_head": "not run there; the files are new in this wave"},
-    {"check": "fr-020-no-direct-secret-env, 1 test", "cause": "stale inventory entry after the configuration branch removed the read", "on_batch_head": "not run there"},
-    {"check": "release-catalogue 34 tests and 3 repo-contract suites 49 tests", "cause": "TRUST_PROXY_HOPS not set: the branch's spec changes are in the owner's folders", "on_batch_head": "not run there"},
-    {"check": "finance/mobile-money-settlement.queries.spec.ts", "cause": "jest worker out of heap, also alone; cause not found; the spec and the files it imports that were compared are unchanged from the batch head", "on_batch_head": "not run there: INDETERMINATE"},
-    {"check": "check-migration-review", "cause": "university migrations lack policies and restore notes", "on_batch_head": "the migrations are new in this wave"},
-    {"check": "security-inventories --check", "cause": "crypto inventory held at batch version", "on_batch_head": "not run there"},
-    {"check": "generate-operation-catalogue --check", "cause": "new routes", "on_batch_head": "not run there"}
+    {"check": "G5.5 census, 3 tests", "cause": "22 new university routes (3241 -> 3263)", "on_batch_head": "no: caused by the wave's university controllers"},
+    {"check": "dto-invariants FR-004, 1 test", "cause": "two university DTO fields named organization_id", "on_batch_head": "no: the DTO files are new in this wave"},
+    {"check": "fr-020-no-direct-secret-env, 1 test", "cause": "stale inventory entry", "on_batch_head": "no: caused by the wave's change to auth/auth.module.ts"},
+    {"check": "release-catalogue 34 tests and 3 repo-contract suites 49 tests", "cause": "TRUST_PROXY_HOPS not set: the branch's spec changes are in the owner's folders", "on_batch_head": "no: caused by the wave's configuration refusal in server-runtime.helper.ts"},
+    {"check": "check-migration-review", "cause": "university migrations lack policies and restore notes", "on_batch_head": "no: the migrations are new in this wave"},
+    {"check": "security-inventories --check", "cause": "crypto inventory held at batch version", "on_batch_head": "no: caused by the wave's approver-grants source"},
+    {"check": "generate-operation-catalogue --check", "cause": "new routes", "on_batch_head": "no: caused by the wave's university controllers"},
+    {"check": "finance/mobile-money-settlement.queries.spec.ts (not red with a larger heap)", "cause": "jest worker out of heap at the default 4 GB, also alone; with NODE_OPTIONS=--max-old-space-size=12288: Tests: 45 passed", "on_batch_head": "not run there: whether the default-heap crash predates the wave is unknown"}
   ],
   "audit_items": {
     "bld-approver-grants": "NOT fully coded: no route or screen, exit and erasure adapters owed",
@@ -179,6 +192,8 @@
   ],
   "disclosures": [
     "Forbidden files were held at the batch version with git apply -R of a saved diff, not with checkout or restore",
+    "common/validation/response-projection-wiring.spec.ts fixture now supplies a synthetic store listing",
+    "Qualification reads take the school grant lock too (they share the writers' transaction)",
     "Changed existing assertions on purpose: revoked_at filter removed from one panel expectation (FR-026); three isolation expectations Serializable -> ReadCommitted; fixtures gained school membership, lock and clock doubles; one member-missing mock narrowed to the subject; the foreign-tenant assertion moved from the service to the port",
     "docs/evidence and agent-lessons.jsonl: lessons are below; the file outside the checkout was not appended"
   ],

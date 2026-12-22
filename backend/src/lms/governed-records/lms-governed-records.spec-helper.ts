@@ -98,21 +98,36 @@ export function governedWorld() {
       person: string,
     ) => Promise.resolve(staff.has(person)),
   };
-  const contributions = {
-    findContribution: (
-      _tx: unknown,
-      tenantId: string,
-      schools: readonly string[],
-      id: string,
-    ) =>
+  const unused = (): Promise<never> =>
+    Promise.reject(new Error('not used by governed records'));
+  const contributions: LmsDiscussionContributionPort = {
+    findContribution: (_tx, tenantId, schools, id) =>
       Promise.resolve(
         tenantId === TENANT &&
           schools.includes(SCHOOL) &&
           [CONTRIBUTION, CONTRIBUTION_2].includes(id)
-          ? { id, authorId: AUTHOR }
+          ? {
+              id,
+              forumId: 'forum-1',
+              topicId: id,
+              parentId: null,
+              authorId: AUTHOR,
+              organizationId: SCHOOL,
+              classId: 'class-1',
+              forumLocked: false,
+              createdAt: new Date(0),
+            }
           : null,
       ),
-  } as unknown as LmsDiscussionContributionPort;
+    findForum: unused,
+    lockThread: unused,
+    isCurrentAudience: unused,
+    currentAudience: unused,
+    insertContribution: unused,
+    listThread: unused,
+    descendantsOf: unused,
+    redactContribution: unused,
+  };
   return {
     tables,
     wheres,

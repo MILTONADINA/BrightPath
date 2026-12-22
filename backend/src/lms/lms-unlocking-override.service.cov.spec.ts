@@ -1,4 +1,5 @@
 import { DomainException } from '../common/errors/domain.exception';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
 import { lmsRequestDigest } from './lms-discussion-unlocking.helper';
 import { holdsCapability } from './lms-discussion.spec-helper';
@@ -27,9 +28,9 @@ function setup() {
     course_units: { count: jest.fn().mockResolvedValue(1) },
   };
   const svc = new LmsUnlockingOverrideService(
-    {
+    asPrisma({
       $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
-    } as never,
+    }),
     holdsCapability,
   );
   return { svc, tx };

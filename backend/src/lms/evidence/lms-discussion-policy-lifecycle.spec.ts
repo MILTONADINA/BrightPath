@@ -1,3 +1,4 @@
+import { asPrisma } from '../../common/testing/prisma-double.spec-helper';
 import { actor, command, fixture, intent } from './lms-evidence.spec-helper';
 import {
   LmsEvidenceWriter,
@@ -94,10 +95,10 @@ describe('J183 signed discussion-policy lifecycle and common evidence boundary',
       response: { code: 'LMS_EVIDENCE_OPERATION_NOT_AVAILABLE' },
     });
     const defaults = new LmsDiscussionPolicyLifecycleService(
-      new LmsEvidenceWriter(f.prisma as never),
+      new LmsEvidenceWriter(asPrisma(f.prisma)),
     );
     const noGrant = new LmsDiscussionPolicyLifecycleService(
-      new LmsEvidenceWriter(f.prisma as never, {
+      new LmsEvidenceWriter(asPrisma(f.prisma), {
         ...noLmsEvidenceAuthority,
         isOperationAdmitted: async () => true,
       }),

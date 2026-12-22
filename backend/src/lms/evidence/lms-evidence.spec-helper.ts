@@ -1,3 +1,4 @@
+import { asPrisma, asTx } from '../../common/testing/prisma-double.spec-helper';
 import type {
   EvidenceActor,
   EvidenceCommand,
@@ -112,7 +113,7 @@ export function fixture() {
           Object.entries(tables).map(([name, rows]) => [name, [...rows]]),
         );
         try {
-          return await work(tx as never);
+          return await work(asTx(tx));
         } catch (error) {
           Object.assign(tables, before);
           throw error;
@@ -138,6 +139,6 @@ export function fixture() {
     tx,
     prisma,
     authority,
-    writer: new LmsEvidenceWriter(prisma as never, authority),
+    writer: new LmsEvidenceWriter(asPrisma(prisma), authority),
   };
 }

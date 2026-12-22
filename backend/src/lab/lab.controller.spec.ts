@@ -885,6 +885,13 @@ describe('LabController', () => {
     type: 'preventive',
     scheduled_date: '2026-12-18',
   };
+  // The older "user empty" cases passed { user: {} }, not a user with sub.
+  // Keep the actor-present/no-tenant case below and restore the distinct input.
+  const emptyUserRequest: RoleScopedRequest = {
+    user: { sub: '' },
+    organizationScope: tenantWideScope,
+  };
+  Reflect.deleteProperty(emptyUserRequest.user, 'sub');
   const tenantlessRequests: Array<[string, RoleScopedRequest]> = [
     // SupabaseGuard did not populate `user` (the shape the type forbids but
     // a misconfigured route would deliver at runtime).
@@ -908,6 +915,7 @@ describe('LabController', () => {
         organizationScope: tenantWideScope,
       } as RoleScopedRequest,
     ],
+    ['user truly empty', emptyUserRequest],
   ];
   const routes: Array<
     [keyof typeof mockService, (r: RoleScopedRequest) => unknown]

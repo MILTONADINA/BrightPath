@@ -17,6 +17,8 @@ import {
   AttendanceTrendsQueryDto,
   AttendanceStudentRecordsQueryDto,
   AttendanceRecordsQueryDto,
+  AttendanceStatsQueryDto,
+  ClassStatsQueryDto,
 } from './dto';
 import { AttendanceController } from './attendance.controller';
 import { AttendanceWriteController } from './attendance-write.controller';
@@ -37,6 +39,7 @@ describe('AttendanceController', () => {
   let typed: {
     base: AttendanceController;
     write: AttendanceWriteController;
+    stats: AttendanceStatsController;
     service: AttendanceService;
   };
 
@@ -86,6 +89,7 @@ describe('AttendanceController', () => {
     typed = {
       base: _baseCtrl,
       write: _writeCtrl,
+      stats: _statsCtrl,
       service: module.get(AttendanceService),
     };
     controller = Object.assign(
@@ -1049,6 +1053,76 @@ describe('AttendanceController', () => {
         expect(svc).not.toHaveBeenCalled();
       },
     );
+  });
+
+  describe('restored stats identity characterizations (not an authorization approval)', () => {
+    // These ten formerly swallowed calls were not in identityRoutes(). Preserve
+    // their observable outcomes; missing actor validation remains a follow-up.
+    type StatsMethod =
+      'getStudentStats' | 'getClassStats' | 'getSchoolStats' | 'getTrends';
+    const statsCases: Array<
+      [StatsMethod, (r: AnyRouteRequest) => unknown, unknown[]]
+    > = [
+      [
+        'getStudentStats',
+        (r) =>
+          typed.stats.getStudentStats(r, 'id1', new AttendanceStatsQueryDto()),
+        [undefined, 'id1', undefined, undefined, []],
+      ],
+      [
+        'getClassStats',
+        (r) => typed.stats.getClassStats(r, 'id1', new ClassStatsQueryDto()),
+        [undefined, 'id1', undefined, []],
+      ],
+      [
+        'getSchoolStats',
+        (r) => typed.stats.getSchoolStats(r, new ClassStatsQueryDto()),
+        [undefined, undefined, undefined],
+      ],
+      [
+        'getTrends',
+        (r) => typed.stats.getTrends(r, new AttendanceTrendsQueryDto()),
+        [undefined, 7, undefined],
+      ],
+    ];
+
+    it.each(statsCases)('%s null', (method, call) => {
+      const svc = jest.fn();
+      Object.assign(typed.service, { [method]: svc });
+      expect(() => call(authenticatedRequestFixture({}))).toThrow(TypeError);
+      expect(svc).not.toHaveBeenCalled();
+    });
+
+    it.each(statsCases)('%s user-empty', (method, call, args) => {
+      const sentinel = { stats: 'restored-result' };
+      const svc = jest.fn().mockReturnValue(sentinel);
+      Object.assign(typed.service, { [method]: svc });
+      const empty = authenticatedRequestFixture({ user: {} });
+      expect(call(empty)).toBe(sentinel);
+      expect(svc).toHaveBeenCalledTimes(1);
+      expect(svc).toHaveBeenCalledWith(...args);
+    });
+
+    it('getTeacherStats null', () => {
+      const svc = jest.fn();
+      Object.assign(typed.service, { getTeacherStats: svc });
+      expect(() =>
+        typed.stats.getTeacherStats(authenticatedRequestFixture({}), 'id1'),
+      ).toThrow(TypeError);
+      expect(svc).not.toHaveBeenCalled();
+    });
+
+    it('getTeacherStats user-empty', () => {
+      const svc = jest.fn();
+      Object.assign(typed.service, { getTeacherStats: svc });
+      expect(() =>
+        typed.stats.getTeacherStats(
+          authenticatedRequestFixture({ user: {} }),
+          'id1',
+        ),
+      ).toThrow(ForbiddenException);
+      expect(svc).not.toHaveBeenCalled();
+    });
   });
 
   describe('AttendanceTrendsQueryDto.days validation', () => {

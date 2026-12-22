@@ -2034,6 +2034,30 @@ non-negative integer of at most 15 digits MUST be refused before any request
 leaves the process, and accepted text MUST produce the same provider request
 and the same verdict as the equal number. The quote table MUST carry an index
 that leads with `tenant_id`.
+One reservation MUST be prompted at most once across the platform path and the
+school finance path. A reservation row that already carries a provider reference
+the platform journal did not record MUST NOT be quoted or loaded, and the refusal
+is `PLATFORM_PAYMENT_ALREADY_PROMPTED`. In the same transaction that journals a
+dispatch, the reservation row MUST stop reading as unprompted, and in the same
+transaction that journals a binding it MUST carry the bound reference, so that
+the finance path neither creates a second intent nor sends a second prompt for
+it, whether or not the payment has been verified as paid.
+The amount outstanding MUST be checked inside the transaction that records the
+claim and the dispatch, under the finance writers' tenant lock: a quote whose
+amount exceeds the invoice total less its completed payments is refused with
+`PLATFORM_PAYMENT_QUOTE_STALE`, records nothing and sends nothing.
+A request that fails before anything is sent to the provider (a malformed phone
+number, an amount the provider cannot take, a merchant account that cannot be
+read) MUST NOT consume the collection claim: the corrected request sends exactly
+one prompt.
+A provider reference already bound to another payment MUST be refused with
+`PLATFORM_PAYMENT_REFERENCE_IN_USE`, never a raw database error, and the refused
+collection MUST be held as indeterminate.
+An amount or currency that the provider reports and that differs from the stored
+quote, including a part capture, MUST be held as indeterminate with a
+reconciliation record naming the mismatch; it MUST NOT be only refused, and MUST
+NOT become paid. The country is not a field the providers report: it is fixed by
+the quote against the school's country when the quote is published.
 
 **Falsified by:** a platform writer passing a number to a provider request
 helper; a padded, signed, fractional or exponent amount text reaching a
@@ -2047,7 +2071,11 @@ database error or leaving no journal fact; a held provider success lost; a
 string, fraction or unsafe integer matching the stored amount; a card callback
 older or newer than the limit by one millisecond being accepted; a client role
 reading or writing a platform payment table; a pool without the driver's `code`
-or `constraint` still passing the reused-settlement check.
+or `constraint` still passing the reused-settlement check; a second prompt or
+intent for one reservation from either path; a quote collected after the invoice
+was paid elsewhere; a mistyped phone number that leaves the payment unable to be
+collected; a reused provider reference surfacing as a database error; a part
+capture leaving no journal record.
 
 **Why:** the Daraja callback is unsigned and its status query carries no amount,
 so trusting the delivery would let anyone who holds the callback URL open a

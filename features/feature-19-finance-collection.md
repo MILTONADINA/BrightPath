@@ -1662,7 +1662,7 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 - [ ] isolation / authorization negative tests pass
 - [ ] UX states + accessibility verified; docs and living reference updated
 - [ ] graph product completion recorded; release-profile status updated
-- [ ] all 30 functional requirements (FR-001..FR-030) and Success Criteria SC-001..SC-005 satisfied
+- [ ] all 36 functional requirements (FR-001..FR-036) and Success Criteria SC-001..SC-005 satisfied
 - [ ] Test Coverage Map complete: 345 anchors across the five graph tasks in `features/anchors/BPA-FINANCE-COLLECTION.json`, none renamed or weakened to pass
 - [ ] fee item, invoice issuance and allocation (list A) are proven end to end with exact decimal arithmetic and a multi-currency refusal, each with a real red/green mutation
 - [ ] an interrupted cohort issuance resumes to exactly one invoice per item and a complete list of unfinished items (stress loop with injected failures)

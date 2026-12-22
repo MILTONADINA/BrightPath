@@ -81,13 +81,13 @@ export async function listCompletePurchaseOrders(
     actorScope,
     async (ids) => {
       const suppliers = await prisma.suppliers.findMany({
-        // prisma-scan-allow-unbounded: bounded by the supplier ids of the
-        // ceiling-checked governed orders.
         where: {
           id: { in: ids },
           tenant_id: tenantId,
           ...procurementOrganizationWhere(actorScope),
         },
+        // At most one row per named id, so none can be cut off.
+        take: ids.length,
         select: { id: true, name: true },
       });
       return new Map(suppliers.map((row) => [row.id, row.name]));

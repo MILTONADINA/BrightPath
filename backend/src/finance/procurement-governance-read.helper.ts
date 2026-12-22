@@ -20,6 +20,10 @@ export interface InForceRecord {
 
 const CEILING = 10_000;
 
+const tableNotApplied = (error: unknown): boolean =>
+  error instanceof Error &&
+  /finance_procurement_versions"? does not exist/.test(error.message);
+
 export async function governedInForce(
   db: ProcurementDb,
   tenantId: string,
@@ -28,7 +32,7 @@ export async function governedInForce(
   at: Date = new Date(),
 ): Promise<InForceRecord[]> {
   procurementOrganizationWhere(scope); // refuses an absent scope
-  const rows = await db.$queryRaw<InForceRecord[]>(Prisma.sql`
+  const query = Prisma.sql`
     SELECT record_id, organization_id, content, currency, total_amount
     FROM (
       SELECT DISTINCT ON (record_id) record_id, organization_id, event_kind,
@@ -40,7 +44,15 @@ export async function governedInForce(
       ORDER BY record_id, version DESC
     ) AS latest
     WHERE event_kind = 'PUBLISH'
-    ORDER BY record_id LIMIT ${CEILING + 1}`);
+    ORDER BY record_id LIMIT ${CEILING + 1}`;
+  const rows = await db
+    .$queryRaw<InForceRecord[]>(query)
+    .catch((error: unknown) => {
+      // As procurement-applied-schema.helper.ts: the backend may run before
+      // the migration does, and then nothing can be published or in force.
+      if (tableNotApplied(error)) return [];
+      throw error;
+    });
   // A row without a record is not a governed record (never counted as one).
   const found = rows.filter((row) => Boolean(row.record_id && row.content));
   if (found.length > CEILING)

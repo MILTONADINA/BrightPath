@@ -638,7 +638,28 @@ describe('FR-031/FR-033 statements stay inside tenant and school', () => {
         organization_id: { in: [SCHOOL] },
       },
       select: { id: true, name: true },
+      take: 1,
     });
+  });
+
+  it('FR-033 before the migration is applied, none is in force', async () => {
+    const missing = new Error(
+      'Raw query failed. Code: `42P01`. Message: `relation "public.finance_procurement_versions" does not exist`',
+    );
+    spy.$queryRaw.mockRejectedValueOnce(missing);
+    await expect(governedInForce(raw, 't', one, 'SUPPLIER')).resolves.toEqual(
+      [],
+    );
+    for (const other of [
+      new Error('relation "public.suppliers" does not exist'),
+      new Error('finance_procurement_versions: connection lost'),
+      'not an error',
+    ]) {
+      spy.$queryRaw.mockRejectedValueOnce(other);
+      await expect(governedInForce(raw, 't', one, 'SUPPLIER')).rejects.toBe(
+        other,
+      );
+    }
   });
 
   it('FR-033 names suppliers from either store and keeps exact text', async () => {

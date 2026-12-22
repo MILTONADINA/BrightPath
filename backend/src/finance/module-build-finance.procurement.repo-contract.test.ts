@@ -89,7 +89,7 @@ try {
   assert.deepEqual(compare(expectedColumns(readFileSync(resolve(root, 'backend/prisma/schema.prisma'), 'utf8')), await actualColumns(db)).mismatches, []);
   console.log('J109/J110 chain replay: PASS migrations=' + files.length + ' failures=0 schema_mismatches=0');
   for (const [id, slug] of [[T, 'proc-proof-one'], [T2, 'proc-proof-two']])
-    await db.query('INSERT INTO tenants(id,name,type,slug,country_code,currency,timezone) VALUES ($1,$2,$3,$4,$5,$6,$7)', [id, 'Procurement proof', 'school', slug, 'KE', 'KES', 'Africa/Nairobi']);
+    await db.query('INSERT INTO tenants(id,name,type,slug,country_code,currency,timezone) VALUES ($1,$2,$3,$4,$5,$6,$7)', [id, 'Procurement proof', 'school', slug, 'KE', 'KES', 'UTC']);
   await db.transaction(async (tx) => {
     await tx.query('INSERT INTO organizations(id,tenant_id,name,type) VALUES ($1,$2,$3,$4)', [G, T, 'Group', 'group']);
     for (const [id, tenant, parent, name] of [[O, T, G, 'Leaf one'], [O2, T, G, 'Leaf two'], [OX, T2, null, 'Other tenant leaf']]) {
@@ -241,6 +241,22 @@ try {
   const mine = (await service.listDrafts(who(DRAFTER, T, [O]), {})).data;
   assert.ok(mine.length && mine.every((d) => d.organization_id === O));
   assert.ok((await service.listDrafts(xd, {})).data.every((d) => d.organization_id === OX));
+  const shared = randomUUID();
+  const mineFirst = await supplierDraft(drafter, O, { name: 'Same intent' }, { intent_id: shared });
+  const theirs = await supplierDraft(drafter, O2, { name: 'Same intent' }, { intent_id: shared });
+  assert.notEqual(theirs.id, mineFirst.id);
+  assert.equal(theirs.organization_id, O2);
+  const paged = [];
+  let after;
+  do {
+    const page = await service.listDrafts(who(DRAFTER, T, [O]), { limit: 1, after });
+    assert.equal(page.data.length, 1);
+    paged.push(page.data[0]);
+    after = page.meta.nextCursor ?? undefined;
+  } while (after);
+  const inO = (await db.query('SELECT d.id FROM finance_procurement_drafts d WHERE d.organization_id=$1 AND NOT EXISTS (SELECT 1 FROM finance_procurement_versions v WHERE v.draft_id=d.id) ORDER BY d.created_at DESC, d.id DESC', [O])).rows.map((r) => r.id);
+  assert.ok(inO.length > 2);
+  assert.deepEqual(paged.map((d) => d.id), inO);
   console.log('J109/J110 isolation: PASS readers, drafts, publication and supplier references stay inside tenant and school');
 
   // FR-031: withdrawal and a reference to a withdrawn supplier.
@@ -267,7 +283,10 @@ try {
   assert.deepEqual([await tally('finance_procurement_drafts'), await tally('finance_procurement_versions')], [d0, v0]);
   await assert.rejects(() => db.query("INSERT INTO finance_procurement_versions(tenant_id,organization_id,draft_id,version,effective_from,created_by,reason,intent_id,request_digest) VALUES ($1,$2,$3,1,now(),$4,'r',$5,'d')", [T, O, atomic.id, DRAFTER, randomUUID()]), /check constraint/);
   assert.equal(JSON.stringify([(await db.query('SELECT * FROM suppliers ORDER BY id')).rows, (await db.query('SELECT * FROM purchase_orders ORDER BY id')).rows]), heldBefore);
-  console.log('J109/J110 history: PASS append-only, client roles granted nothing, audit failure stores nothing, held rows unchanged');
+  await db.exec('DROP TABLE finance_procurement_versions CASCADE');
+  assert.deepEqual({ names: await names(), orders: await orders() }, { names: before.names, orders: before.orders });
+  assert.equal((await readers.stats(DRAFTER, wide)).suppliers, before.stats.suppliers);
+  console.log('J109/J110 history: PASS append-only, client roles granted nothing, audit failure stores nothing, held rows unchanged, unapplied table reads as before');
 } finally { await db.close(); }
 `;
 

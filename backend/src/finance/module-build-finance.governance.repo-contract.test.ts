@@ -152,7 +152,20 @@ try {
   assert.equal((await db.query('SELECT count(*)::int AS n FROM restricted_funds')).rows[0].n,fundsBefore);
   await db.query('INSERT INTO access_grant_revocations(tenant_id,organization_id,grant_id,revoked_by,reason,intent_id,request_digest,revoked_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',[T,O,approverGrant,ADMIN,'school-revoked',randomUUID(),'digest-0002',now]);
   await refusal(()=>service.publish(actor(A),publication(rollbackDraft,{expected_previous_id:fp2.id}),now),'OPERATION.NOT_PERMITTED');
-  console.log('J175/J196 recovery: PASS audit failure rolled back publication; revoked school-named approver refused');
+  const paged=[];
+  let after;
+  const scope={ tenantWide:false, organizationIds:[O] };
+  do {
+    const page=await service.listDrafts(T,scope,{limit:1,after});
+    assert.equal(page.data.length,1);
+    paged.push(page.data[0].id);
+    after=page.meta.nextCursor ?? undefined;
+  } while(after);
+  const held=(await db.query('SELECT id FROM finance_governance_drafts ORDER BY created_at DESC, id DESC')).rows.map(r=>r.id);
+  assert.ok(held.length>2);
+  assert.deepEqual(paged,held);
+  assert.deepEqual((await service.listDrafts(T,{ tenantWide:false, organizationIds:[OTHER] },{})).data,[]);
+  console.log('J175/J196 recovery: PASS audit failure rolled back publication; revoked school-named approver refused; drafts paged one at a time inside the school');
 } finally { await db.close(); }
 `;
 

@@ -103,18 +103,10 @@ export async function fetchDepartmentForHOD(): Promise<Department | null> {
 }
 
 export async function fetchDepartmentMeanScores(
-  departmentId: string
+  _departmentId: string
 ): Promise<DepartmentMeanScore[]> {
-  // HOD mean-score analytics is a documented product deferral — no backend
-  // route yet. Degrade to an empty list rather than surfacing a load error.
-  try {
-    const { data } = await backendApi.get<DepartmentMeanScore[]>(
-      `/hod/department/${departmentId}/analytics/mean-scores`
-    );
-    return data ?? [];
-  } catch {
-    return [];
-  }
+  // A deferred producer is not a measured empty cohort or a zero mean.
+  throw new Error('Department mean scores are not available.');
 }
 
 export async function fetchDepartmentAssessmentCoverage(

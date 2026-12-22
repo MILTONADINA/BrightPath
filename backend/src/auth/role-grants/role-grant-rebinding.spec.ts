@@ -275,6 +275,42 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
           }
           return false;
         }
+        if (
+          f.rel === 'record-boundaries/finance/statement-cohort.controller.ts'
+        ) {
+          // Row 41 (BP-STATEMENT-VIEW-001; OWNER_DECISIONS_2026-10-07.md:699, role names are labels): the
+          // statement page is grant-only. The export keeps RolesGuard with an
+          // empty role list, so it still refuses every caller.
+          const { RecordBoundaryStatementCohortController } =
+            require('../../record-boundaries/finance/statement-cohort.controller') as typeof import('../../record-boundaries/finance/statement-cohort.controller');
+          const { RolesGuard } =
+            require('../roles.guard') as typeof import('../roles.guard');
+          const { SchoolCapabilityGuard } =
+            require('./school-capability.guard') as typeof import('./school-capability.guard');
+          const controller = RecordBoundaryStatementCohortController;
+          expect(Reflect.getMetadata('__guards__', controller)).not.toContain(
+            RolesGuard,
+          );
+          expect(
+            Reflect.getMetadata('__guards__', controller.prototype.page),
+          ).toEqual([SchoolCapabilityGuard]);
+          expect(
+            Reflect.getMetadata('roles', controller.prototype.page),
+          ).toBeUndefined();
+          expect(
+            Reflect.getMetadata(
+              'schoolGrantCapability',
+              controller.prototype.page,
+            ),
+          ).toEqual(['BP-STATEMENT-VIEW-001']);
+          expect(
+            Reflect.getMetadata('__guards__', controller.prototype.export),
+          ).toEqual([RolesGuard]);
+          expect(
+            Reflect.getMetadata('roles', controller.prototype.export),
+          ).toEqual([]);
+          return false;
+        }
         if (f.rel !== 'enrollments/enrolment-exit.controller.ts') return true;
         // The list A writer is grant-only. The exit read keeps its label path and
         // adds the withdraw grant holder's read-back (INV-AUTHZ-046, #688).

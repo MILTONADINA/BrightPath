@@ -21,8 +21,12 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { Roles, UserRole } from '../../auth/roles.decorator';
+import { Roles } from '../../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+} from '../../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import {
   requestActorId,
@@ -38,30 +42,31 @@ import {
 } from './dto/finance-statement-cohort.dto';
 
 /**
- * The read authority of the existing per-student statement
- * (FinanceStudentsController) — the page is a projection of the same data.
- * Export is a separate capability whose grant (OWNER-GRANT-001) is undecided,
- * so it declares no role and RolesGuard refuses every caller.
+ * Row 41 (BP-STATEMENT-VIEW-001), docs/product/owner-decisions/
+ * OWNER_DECISIONS_2026-10-07.md:699 (role names are labels; authority is per
+ * catalogued operation): the page is decided by the caller's current school grant of
+ * BP-STATEMENT-VIEW-001 through SchoolCapabilityGuard, which sets a
+ * school-only organization scope (never tenantWide), so the statement
+ * snapshot always carries an explicit school predicate. A role label grants
+ * nothing here. Export is a separate capability whose grant (OWNER-GRANT-001)
+ * is undecided, so it declares no role and RolesGuard refuses every caller.
  */
-const STATEMENT_READ_ROLES = [
-  UserRole.ADMIN,
-  UserRole.FINANCE,
-  UserRole.BURSAR,
-];
+export const STATEMENT_VIEW_CAPABILITY = 'BP-STATEMENT-VIEW-001' as const;
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance/statements')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class RecordBoundaryStatementCohortController {
   constructor(
     private readonly statements: RecordBoundaryStatementCohortService,
   ) {}
 
   @Get(':studentId')
-  @Roles(...STATEMENT_READ_ROLES)
+  @UseGuards(SchoolCapabilityGuard)
+  @SchoolCapability(STATEMENT_VIEW_CAPABILITY)
   @Throttle({ long: { ttl: 60_000, limit: 120 } })
   @ApiOperation({
     summary:
@@ -85,6 +90,7 @@ export class RecordBoundaryStatementCohortController {
 
   @Post(':studentId/exports')
   @HttpCode(200)
+  @UseGuards(RolesGuard)
   @Roles()
   @Throttle({ long: { ttl: 3_600_000, limit: 5 } })
   @ApiOperation({

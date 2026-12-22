@@ -5178,11 +5178,13 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // pre-principal or platform-scoped route is not TENANT_SCHOOL_RESOURCE. Every
   // row except row 50 is NOT_MAPPED (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md,
   // "Rows (views) update"):
-  // - row 41 BP-STATEMENT-VIEW-001: GET /finance/statements/:studentId and
-  //   GET /finance/students/:studentId/statement are role-label gated
-  //   (@Roles + RolesGuard). A tenant-wide role row (organization_id null)
-  //   makes the scope tenantWide, and the statement predicate then carries no
-  //   school (finance-organization-scope.helper invoiceOrganizationWhere).
+  // - row 41 BP-STATEMENT-VIEW-001: GET /finance/statements/:studentId is
+  //   decided by the BP-STATEMENT-VIEW-001 school grant (SchoolCapabilityGuard,
+  //   school-only scope; OWNER_DECISIONS_2026-10-07.md:699) and
+  //   gets its entry once this and the catalogue PR land. GET
+  //   /finance/students/:studentId/statement stays role-label gated: a
+  //   tenant-wide role row makes the scope tenantWide and the statement
+  //   predicate then carries no school, so it stays out.
   // - row 43 BP-REPORT-VIEW-001: GET /reports/:projection is role-grant gated
   //   (SchoolCapabilityGuard, OWNER-GRANT-001; no user_roles label), but it
   //   projects across every granted school rather than one.

@@ -21,6 +21,8 @@ export interface ResearchGovernanceCommand {
   projectId?: string;
   capability?: string;
   supersedesId?: string;
+  /** Ending only: a panel or grant row recorded outside this ledger. */
+  resourceId?: string;
 }
 
 export function validateGovernanceCommand(c: ResearchGovernanceCommand) {
@@ -40,7 +42,8 @@ export function validateGovernanceCommand(c: ResearchGovernanceCommand) {
     (panel ? !c.projectId || !!c.capability : !!c.projectId) ||
     (!panel &&
       !RESEARCH_CAPABILITY_IDS.some((value) => value === c.capability)) ||
-    ending !== !!c.supersedesId
+    // An ending names exactly one base; a new decision names none.
+    Number(!!c.supersedesId) + Number(!!c.resourceId) !== Number(ending)
   ) {
     throw new BadRequestException({
       code: 'RESEARCH_GOVERNANCE_INPUT_INVALID',
@@ -62,5 +65,6 @@ export function governanceContent(c: ResearchGovernanceCommand): string {
     c.projectId ?? null,
     c.capability ?? null,
     c.supersedesId ?? null,
+    c.resourceId ?? null,
   ]);
 }

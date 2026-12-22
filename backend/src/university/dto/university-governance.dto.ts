@@ -55,6 +55,13 @@ export class ResearchDecisionWriteDto extends LifecycleSchoolQueryDto {
   @IsIn(RESEARCH_CAPABILITY_IDS)
   capability?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() supersedes_id?: string;
+  @ApiPropertyOptional({
+    description:
+      'Ending only: a panel or grant row recorded outside the ledger; send this or supersedes_id.',
+  })
+  @IsOptional()
+  @IsUUID()
+  resource_id?: string;
 }
 export class ResearchDecisionQueryDto extends LifecycleSchoolQueryDto {
   @ApiProperty() @IsUUID() resource_id!: string;

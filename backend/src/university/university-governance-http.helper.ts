@@ -29,6 +29,7 @@ export function researchDecisionCommand(
     projectId: dto.project_id,
     capability: dto.capability,
     supersedesId: dto.supersedes_id,
+    resourceId: dto.resource_id,
   };
 }
 

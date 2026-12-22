@@ -2,6 +2,48 @@ import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { ResearchGovernanceCommand } from './research-governance-command';
 
+/** A row the owner recorded outside the ledger is ended in place of a
+ * superseding decision. The row is read and matched, never rewritten.
+ */
+async function outOfLedgerResource(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  c: ResearchGovernanceCommand,
+  resourceId: string,
+  staffId: string | null,
+) {
+  const scope = {
+    id: resourceId,
+    tenant_id: tenantId,
+    organization_id: c.organizationId,
+  };
+  let row: { id: string } | null = null;
+  if (c.action === 'end' && c.projectId && staffId) {
+    row = await tx.research_panel_members.findFirst({
+      where: { ...scope, project_id: c.projectId, staff_id: staffId },
+      select: { id: true },
+    });
+  } else if (c.action === 'revoke' && c.capability) {
+    row = await tx.research_capability_grants.findFirst({
+      where: { ...scope, user_id: c.subjectUserId, capability: c.capability },
+      select: { id: true },
+    });
+  }
+  // A ledger row has its own base (supersedes_id), and one ending is enough.
+  const recorded = await tx.research_governance_decisions.findFirst({
+    where: {
+      tenant_id: tenantId,
+      organization_id: c.organizationId,
+      resource_id: resourceId,
+    },
+    select: { id: true },
+  });
+  if (!row || recorded) {
+    throw new ConflictException({ code: 'RESEARCH_GOVERNANCE_BASE_CONFLICT' });
+  }
+  return row.id;
+}
+
 export async function governanceResource(
   tx: Prisma.TransactionClient,
   tenantId: string,
@@ -32,6 +74,9 @@ export async function governanceResource(
       });
     }
     return previous.resource_id;
+  }
+  if (c.resourceId) {
+    return outOfLedgerResource(tx, tenantId, c, c.resourceId, staffId);
   }
   if (c.action === 'appoint' && c.projectId && staffId) {
     return (

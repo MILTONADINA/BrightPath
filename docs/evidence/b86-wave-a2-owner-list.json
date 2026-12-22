@@ -1,0 +1,102 @@
+{
+  "for": "wiring owner, wave a2 (locale settings, academic structure, institution analytics, approver grants)",
+  "rule": "every catalogue entry below is to be catalogued DISABLED; nothing here enables an operation",
+  "app_module_imports": {
+    "approver_grants": "none: ApproverGrantsModule arrives through InstitutionRulesModule and ParticipationDefinitionLifecycleModule; it has no controller (no issuer route exists)",
+    "locale_settings": [
+      "LocalePolicyLifecycleModule from './locale-policy/locale-policy-lifecycle.module'"
+    ],
+    "academic_structure": "none: BillingModule and InstitutionRulesModule are already imported",
+    "institution_analytics": "none: AnalyticsModule imports ParticipationDefinitionLifecycleModule"
+  },
+  "catalogue_entries_disabled": {
+    "locale_settings": [
+      "POST /api/v1/platform/institution-schema-variants/drafts (LOCALE_VARIANT_DRAFT)",
+      "POST /api/v1/platform/institution-schema-variants/drafts/:id/publish (LOCALE_VARIANT_PUBLISH)",
+      "GET /api/v1/platform/institution-schema-variants/drafts (LOCALE_VARIANT_VERSION_READ)",
+      "GET /api/v1/platform/institution-schema-variants (LOCALE_VARIANT_VERSION_READ)",
+      "POST /api/v1/platform/jurisdiction-profiles/drafts (LOCALE_JURISDICTION_DRAFT)",
+      "POST /api/v1/platform/jurisdiction-profiles/drafts/:id/publish (LOCALE_JURISDICTION_PUBLISH)",
+      "GET /api/v1/platform/jurisdiction-profiles/drafts (LOCALE_JURISDICTION_VERSION_READ)",
+      "GET /api/v1/platform/jurisdiction-profiles (LOCALE_JURISDICTION_VERSION_READ)",
+      "POST /api/v1/privacy/legal-holds/drafts (PRIVACY_HOLD_DRAFT)",
+      "POST /api/v1/privacy/legal-holds/drafts/:id/publish (PRIVACY_HOLD_PUBLISH)",
+      "POST /api/v1/privacy/legal-holds/:id/lift (PRIVACY_HOLD_LIFT)",
+      "GET /api/v1/privacy/legal-holds/drafts (PRIVACY_HOLD_READ)",
+      "GET /api/v1/privacy/legal-holds (PRIVACY_HOLD_READ)"
+    ],
+    "academic_structure": [
+      "POST /api/v1/subject-catalogue/drafts",
+      "POST /api/v1/subject-catalogue/drafts/:draftId/publish",
+      "GET /api/v1/subject-catalogue/drafts",
+      "POST /api/v1/university/programmes/drafts",
+      "POST /api/v1/university/programmes/drafts/:draftId/publish",
+      "GET /api/v1/university/programmes/drafts",
+      "GET /api/v1/university/programmes"
+    ],
+    "institution_analytics": [
+      "POST /api/v1/analytics/participation/definition-drafts",
+      "GET /api/v1/analytics/participation/definition-drafts",
+      "POST /api/v1/analytics/participation/definition-drafts/:draftId/publication",
+      "GET /api/v1/analytics/participation/definition-versions"
+    ]
+  },
+  "allowlist_tables": {
+    "control_plane_no_tenant_id (scripts/check-migration-rls.mjs allowlist)": [
+      "institution_schema_variant_drafts",
+      "institution_schema_variant_publications",
+      "locale_policy_control_intents"
+    ]
+  },
+  "persistence_contract_registrations": {
+    "reviewed_closed_class_contracts": [
+      "institution_schema_variant_drafts (PLATFORM_CATALOGUE)",
+      "institution_schema_variant_publications (PLATFORM_CATALOGUE)",
+      "locale_policy_control_intents (CONTROL_PLANE)"
+    ],
+    "json_column_registrations": [
+      "participation_definition_drafts.inputs"
+    ]
+  },
+  "generated_and_pinned": [
+    "backend/operation-catalogue.json (stale)",
+    "backend/openapi.json: the new routes not yet catalogued, AnalyticsInsightResponseDto.source, academic_period_version_id on the enrolment row, the error registry rows",
+    "TypeScript and Dart client projections",
+    "docs/security/inventories/crypto-inventory.json (stale; the merges' changes to it were not kept)",
+    "release-operation-disabled.census.G5.5 pins (the new mounted bindings of subject-catalogue, university/programmes and analytics/participation)",
+    "migration restore notes and scripts/migration-review-declarations.json: node scripts/check-restore-note-dependencies.mjs --write"
+  ],
+  "approver_families_to_add (backend/src/approver-grants/approver-families.ts)": [
+    "privacy.legal_hold (port NAMED_APPROVER of locale-policy stays NoNamedApprover)",
+    "a subject-catalogue family, e.g. academic.subject_catalogue (port SUBJECT_CATALOGUE_APPROVERS stays NoSubjectCatalogueApprovers)"
+  ],
+  "when_binding_those_two": "pass the writing transaction to the adapter (approver-grants r3: a consumer that writes on the answer must). subject-catalogue.service.ts publish asks before its transaction opens today; check the legal-hold publish and lift the same way",
+  "ports_without_a_grant_source": [
+    "CONTROL_PLANE_AUTHORITY (locale-policy): platform-operator authority owner",
+    "INSTITUTION_RULES_CAPABILITY_GRANTS (programme drafting and listing): common/capabilities owner, OWNER-GRANT-001",
+    "LocalePolicyCapabilityService: OWNER-GRANT-001"
+  ],
+  "needs_a_migration_change (not allowed in wiring)": [
+    "20261222124000_participation_definition_lifecycle.sql: participation_definition_drafts and participation_definition_publications have no CREATE POLICY and no '-- Restore path:' or '-- Forward recovery:' note (check-migration-review FAIL, check-migration-rls no-policy)",
+    "same tables: the database accepts another school's definition as a correction base; published definition rows are not immutable (branch report)"
+  ],
+  "code_owed_outside_this_wave": [
+    "backend/src/gdpr/gdpr-erasure.service.ts does not read privacy_legal_holds: a held person can still be anonymised",
+    "backend/src/university programme-version writer: require academic_program_id and call requireOfferableProgramme (docs/evidence/nb-academic-structure-r2-report.json other_owners)",
+    "apps/portal ProgrammeDraftForm.tsx and tertiary-staff.ts: send academic_program_id",
+    "backend/src/auth/principal-exit-fence.helper.ts and backend/src/gdpr/gdpr-canonical-membership.helper.ts: end nominations through endNominations (docs/evidence/approver-grants-r3-report.json adapters; activation blocker)"
+  ],
+  "wording_to_align": [
+    "features/feature-02 STRUCT-PROG-002 says family academic_programme; the grant list says institution.programme (the module maps it)",
+    "features/feature-63 FR-013 says participation_indicator_definition; the grant list says analytics.participation_definition (the module maps it)"
+  ],
+  "checks_red_until_owner_acts": [
+    "node scripts/generate-operation-catalogue.mjs --check",
+    "node scripts/security-inventories.mjs --check",
+    "node scripts/check-domain-persistence-contract.mjs",
+    "node scripts/check-migration-rls.mjs",
+    "node scripts/check-migration-review.mjs (needs the migration change above)",
+    "node scripts/check-restore-note-dependencies.mjs",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts"
+  ]
+}

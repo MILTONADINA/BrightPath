@@ -13875,6 +13875,54 @@ model academic_subject_versions {
   @@schema("public")
 }
 
+/// Append-only draft of a legal hold (J128). School data.
+model privacy_legal_hold_drafts {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  subject_ref        String    @db.Uuid
+  ground             String    @db.VarChar(200)
+  authority          String    @db.VarChar(200)
+  expires_at         DateTime? @db.Timestamptz(6)
+  supersedes_hold_id String?   @db.Uuid
+  reason             String    @db.VarChar(500)
+  drafted_by         String    @db.Uuid
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id, drafted_by], map: "privacy_legal_hold_drafts_author_key")
+  @@schema("public")
+}
+
+/// Which draft a hold came from and who drafted and placed it. Append-only.
+model privacy_legal_hold_publications {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  hold_id         String   @unique(map: "privacy_legal_hold_publications_hold_key") @db.Uuid
+  draft_id        String   @unique(map: "privacy_legal_hold_publications_draft_key") @db.Uuid
+  drafted_by      String   @db.Uuid
+  published_by    String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// The recorded step that released a hold. Append-only.
+model privacy_legal_hold_lifts {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  hold_id             String   @unique(map: "privacy_legal_hold_lifts_hold_key") @db.Uuid
+  placed_by           String   @db.Uuid
+  lifted_by           String   @db.Uuid
+  reason              String   @db.VarChar(500)
+  evidence_ref        String   @db.VarChar(200)
+  replaced_by_hold_id String?  @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 /// FR-010: references into the counsel-approved legal matrix; no numeric default.
 model jurisdiction_profiles {
   id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -14030,6 +14078,7 @@ model privacy_legal_holds {
   created_by      String    @db.Uuid
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, organization_id, id, created_by], map: "privacy_legal_holds_placer_key")
   @@index([tenant_id, organization_id, subject_ref], map: "idx_privacy_legal_holds_subject")
   @@schema("public")
 }

@@ -157,6 +157,34 @@ export const LOCALE_POLICY_OPERATIONS = [
     idempotency: 'NONE',
     admitted: false,
   },
+  {
+    id: 'PRIVACY_HOLD_DRAFT',
+    requirement: 'BP-RIGHTS-ERASE-001',
+    capability: 'privacy.erasure.approve',
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'PRIVACY_HOLD_PUBLISH',
+    requirement: 'BP-RIGHTS-ERASE-001',
+    capability: 'privacy.case.read',
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'PRIVACY_HOLD_LIFT',
+    requirement: 'BP-RIGHTS-ERASE-001',
+    capability: 'privacy.case.read',
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'PRIVACY_HOLD_READ',
+    requirement: 'BP-RIGHTS-ERASE-001',
+    capability: 'privacy.case.read',
+    idempotency: 'NONE',
+    admitted: false,
+  },
 ] as const satisfies readonly LocalePolicyOperation[];
 
 export type LocalePolicyOperationId =

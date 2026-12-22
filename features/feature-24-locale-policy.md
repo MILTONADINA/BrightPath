@@ -97,7 +97,7 @@ Three tables of this feature are read by product code and had no production writ
 - **LC-002 (who).** School data is drafted by a staff member of that school who holds `privacy.erasure.approve`, and published by a person the school named for the family `privacy.legal_hold` (port `isNamedApprover`, default: nobody), never by the drafter. Control-plane data is drafted by one platform operator and approved by a different one (ports, default: nobody). A role name or rank grants neither. Nobody drafts, publishes or lifts a hold on themselves. The database also refuses a publication whose publisher is its drafter.
 - **LC-003 (one-person school).** Only the publish step is refused, with `LOCALE.APPROVER.SELF` or `LOCALE.APPROVER.NOT_NAMED` and `details.next_step = "invite_and_name_approver"`. Drafting works.
 - **LC-004 (in force).** A reader uses only the version in force at the transaction time: published, its `effective_from` reached, and not superseded by a publication whose `effective_from` is reached. A draft is never read. With no published version in force a reader behaves as it did before this lifecycle. A publication supersedes the current head of its line (variant: `kind` + `code`; profile: tenant) and takes effect strictly later than it; a stale base is refused.
-- **LC-005 (legal holds).** A hold takes effect when published. Lifting is its own recorded step (actor, reason, evidence reference) by a named approver who is not the person who placed (published) it; superseding a hold releases it and therefore needs the same different person. While a hold is in force, every erasure step that consults it refuses to destroy the copy.
+- **LC-005 (legal holds).** A hold takes effect when published. Lifting is its own recorded step (actor, reason, evidence reference) by a named approver who is not the person who placed (published) it; superseding a hold releases it and therefore needs the same different person. While a hold is in force, every erasure step that consults it refuses to destroy the copy, and the tenant-wide data deletion request is refused with `LOCALE.HOLD.ACTIVE` while any hold of the tenant is in force.
 - **LC-006 (routes).** Every write carries `intent_id` and is applied once; every list is keyset-paginated (at most 100); every operation is refused with `RELEASE.OPERATION.DISABLED` until the release admits it.
 
 | Refusal code | Status | When |
@@ -106,6 +106,7 @@ Three tables of this feature are read by product code and had no production writ
 | `LOCALE.APPROVER.SELF` | 403 | the drafter publishes their own school draft |
 | `LOCALE.HOLD.LIFT_BY_PLACER` | 403 | the person who placed a hold lifts or supersedes it |
 | `LOCALE.HOLD.SELF_SUBJECT` | 403 | the actor is the subject of the hold |
+| `LOCALE.HOLD.ACTIVE` | 409 | the tenant-wide deletion request while a hold is in force |
 | `LOCALE.HOLD.NOT_ACTIVE` | 409 | the hold is already released or expired |
 | `LOCALE.CONTROL.NOT_AUTHORIZED` | 403 | no drafting or approval authority for the family |
 | `LOCALE.CONTROL.SAME_OPERATOR` | 403 | the drafter approves their own control-plane draft |

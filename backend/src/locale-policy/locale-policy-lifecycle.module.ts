@@ -6,8 +6,14 @@ import { LocalePolicyJurisdictionLifecycleController } from './locale-policy-jur
 import { LocalePolicyJurisdictionLifecycleService } from './locale-policy-jurisdiction-lifecycle.service';
 import {
   CONTROL_PLANE_AUTHORITY,
+  NAMED_APPROVER,
   NoControlPlaneAuthority,
+  NoNamedApprover,
 } from './locale-policy-authority.ports';
+import { LocalePolicyCapabilityGuard } from './locale-policy-capability.guard';
+import { LocalePolicyCapabilityService } from './locale-policy-capability.service';
+import { LocalePolicyLegalHoldController } from './locale-policy-legal-hold.controller';
+import { LocalePolicyLegalHoldService } from './locale-policy-legal-hold.service';
 import { LocalePolicyVariantLifecycleController } from './locale-policy-variant-lifecycle.controller';
 import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lifecycle.service';
 
@@ -22,9 +28,14 @@ import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lif
   controllers: [
     LocalePolicyVariantLifecycleController,
     LocalePolicyJurisdictionLifecycleController,
+    LocalePolicyLegalHoldController,
   ],
   providers: [
     LocalePolicyAdmissionGuard,
+    LocalePolicyCapabilityGuard,
+    LocalePolicyCapabilityService,
+    { provide: NAMED_APPROVER, useClass: NoNamedApprover },
+    LocalePolicyLegalHoldService,
     PlatformOperatorGrantGuard,
     { provide: CONTROL_PLANE_AUTHORITY, useClass: NoControlPlaneAuthority },
     LocalePolicyVariantLifecycleService,

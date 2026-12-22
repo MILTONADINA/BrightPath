@@ -34,15 +34,19 @@ export async function startLifecycleDatabase() {
   });
 
   /** Inserts a row, filling every other required column with a placeholder. */
-  async function fill(table: string, values: Record<string, unknown>) {
+  async function fill(
+    table: string,
+    values: Record<string, unknown>,
+    schema = 'public',
+  ) {
     const { rows } = await pool.query<{
       column_name: string;
       data_type: string;
     }>(
       `SELECT column_name, data_type FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name = $1 AND is_nullable = 'NO'
+        WHERE table_schema = $2 AND table_name = $1 AND is_nullable = 'NO'
           AND column_default IS NULL AND is_generated = 'NEVER'`,
-      [table],
+      [table, schema],
     );
     const row: Record<string, unknown> = { ...values };
     for (const { column_name: name, data_type: type } of rows) {
@@ -62,7 +66,7 @@ export async function startLifecycleDatabase() {
     }
     const keys = Object.keys(row);
     await pool.query(
-      `INSERT INTO public.${table} (${keys.join(', ')}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(', ')})`,
+      `INSERT INTO ${schema}.${table} (${keys.join(', ')}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(', ')})`,
       keys.map((k) => row[k]),
     );
   }
@@ -103,6 +107,26 @@ export async function startLifecycleDatabase() {
       });
       await pool.query('SET session_replication_role = DEFAULT');
       return { tenantId, organizationId };
+    },
+    /** The rows an audit fact's actor must reference. */
+    async seedPeople(ids: string[]) {
+      const [target] = (
+        await pool.query<{ schema: string; name: string }>(
+          `SELECT n.nspname AS schema, c.relname AS name
+             FROM pg_constraint k
+             JOIN pg_class c ON c.oid = k.confrelid
+             JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE k.conname = 'audit_logs_user_id_fkey'`,
+        )
+      ).rows;
+      await pool.query('SET session_replication_role = replica');
+      for (const id of ids)
+        await fill(
+          target.name,
+          { id, email: `${id}@example.invalid` },
+          target.schema,
+        );
+      await pool.query('SET session_replication_role = DEFAULT');
     },
     async stop() {
       await prisma.$disconnect();

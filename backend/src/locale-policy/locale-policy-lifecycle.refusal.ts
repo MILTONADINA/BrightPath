@@ -23,6 +23,10 @@ const REFUSALS = {
     HttpStatus.FORBIDDEN,
     'You cannot act on a legal hold about yourself.',
   ],
+  'LOCALE.HOLD.ACTIVE': [
+    HttpStatus.CONFLICT,
+    'A legal hold is in force, so this deletion cannot be requested now.',
+  ],
   'LOCALE.HOLD.NOT_ACTIVE': [
     HttpStatus.CONFLICT,
     'This hold is no longer in force.',

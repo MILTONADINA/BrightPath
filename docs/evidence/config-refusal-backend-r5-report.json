@@ -1,9 +1,13 @@
 {
-  "verdict": "DONE",
+  "verdict": "PARTIAL",
+  "why_partial": [
+    "AC4: the panel shows its own state, but the shared client (packages/shared/src/api/client.ts:177-178) raises serverError on every status >= 500 and apps/portal/src/lib/api/backend-api-client.ts:121-127 toasts 'Something went wrong. Our team has been notified.', so a generic failure message still appears beside the panel. Both files are outside the lane."
+  ],
   "out_of_lane_first": [
-    "OUT-OF-LANE: scripts/release-artifact-http-census.test.mjs census pins are stale: a fresh build measures NON_CATALOGUED 2751 (pin 2756) and TYPED 158 (pin 151). This branch changes no controller, catalogue entry or unmapped baseline since a8ab815ae7. With the two numbers set temporarily, all 5 census tests pass; the pins were put back.",
+    "OUT-OF-LANE: apps/portal/src/lib/api/backend-api-client.ts:121 needs to skip the generic toast for GEMINI_NOT_CONFIGURED, GEMINI_UNAVAILABLE and FRONTEND_NOT_CONFIGURED (see why_partial).",
     "OUT-OF-LANE: scripts/ci-local-gates.sh:1376 'openapi freshness proof' floor 4, the file now has 6 tests (.github/workflows/code-quality-gates.yml:213 has its own floor 3).",
-    "OUT-OF-LANE: apps/portal/src/lib/api/backend-api-client.ts:121 still toasts 'Something went wrong. Our team has been notified.' on every 5xx, so both insights refusals and the refused re-issue also raise that generic toast.",
+    "INHERITED RED (file in lane, pins left unchanged): scripts/release-artifact-http-census.test.mjs, fresh build measures NON_CATALOGUED 2751 (pin 2756) and TYPED 158 (pin 151), 3 of 5 tests fail. The pins were last set by bef5b8c461; the catalogue changed afterwards without that file (ed8da46331, f72f82cb42, 2d5af8ecd9, cbed5b1f11, 86ec3c0dc9, 9eb6b333db), and this branch changes no controller, catalogue entry or unmapped baseline since a8ab815ae7. The base itself was NOT built. With the two numbers set temporarily all 5 passed (on the build before eed7c4e58d); the pins were put back.",
+    "Sibling outside lane: staff/staff-core.service.ts:74, guardians/guardian-import.service.ts:70 and misc/misc-staff-profile-provisioning.helper.ts:73 pass FRONTEND_URL ?? '' as the portal address.",
     "OUT-OF-LANE: apps/portal/src/components/staff/invitation-actions/useInvitationActions.ts (and pages/identity/useInviteStaff.ts, not read) have no wording for the 503 FRONTEND_NOT_CONFIGURED a re-issue can now return.",
     "OUT-OF-LANE: docs/deployment/DEPLOYMENT_GUIDE.md:771 lists VERCEL_PREVIEW_SCOPE as provider-populated; with the built-in default removed it has to be set by the deployment owner (no provider documentation read: UNCONFIRMED that the platform ever supplies it).",
     "backend/openapi.json is still stale (r4); regeneration belongs to its owner. This round changed no route or DTO."
@@ -14,7 +18,8 @@
     "ba97fb15bd fix(portal): show a refused AI insights read as its own unavailable state",
     "5944f0bc5e test(release-artifact): boot environments name every setting the boot refuses without",
     "eed7c4e58d fix(cors): take preview projects from the configured origins, not a new setting",
-    "plus the commit that adds this report"
+    "dbcbcc4fb3 docs(evidence): config refusal round five report (first version)",
+    "plus the follow-up commit: proven-no-effect marker on the portal-address refusal, no retry of an insights refusal, this report"
   ],
   "spec_map": [
     {
@@ -22,8 +27,9 @@
       "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
       "test": "backend/src/onboarding/feature96-FR-009.invitation-reissue.spec.ts :: INV-TRUTH-247: FRONTEND_URL %p refuses before the transaction, so the old link stays valid (null, empty, blank)",
       "red": "before the code: 'Received promise resolved instead of rejected' (3 failed, 18 passed). With the check moved after the transaction: 'expect(prisma.$transaction).not.toHaveBeenCalled() ... Received number of calls: 1' (3 failed, 18 passed)",
-      "green": "Tests: 22 passed, 22 total",
-      "code": "backend/src/onboarding/invitation-reissue.service.ts"
+      "green": "Tests: 23 passed, 23 total; b60-review replay 8, controller delegation 1, helper cov 3, onboarding.service 41, delivery refusal 3, all passed",
+      "also": "the refusal is marked proven-no-effect so the portal's Idempotency-Key is released instead of being held INDETERMINATE; red: 'Expected: true Received: false'. The route carries no declared replay mark, so the filter does not rewrite the 503.",
+      "code": "backend/src/onboarding/invitation-reissue.service.ts, invitation-reissue-delivery.helper.ts"
     },
     {
       "criterion": "AC2",
@@ -46,7 +52,7 @@
       "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
       "test": "apps/portal/src/tests/components/analytics/InsightsPanel.test.tsx :: shows %s as its own unavailable state, not as a load failure (and the refresh cases); wire shape: backend/src/analytics/insights.service.config-refusal.spec.ts",
       "red": "Unable to find an element with the text: AI insights are not set up (11 tests, 7 failed)",
-      "green": "Test Files 1 passed; Tests 11 passed (11)",
+      "green": "Test Files 1 passed; Tests 14 passed (14). Second red for retries (the app query client retries a 503 three times): 'Unable to find role=\"alert\"' (2 failed, 12 passed)",
       "code": "apps/portal/src/components/analytics/InsightsPanel.tsx, InsightsPanel.unavailable.ts"
     },
     {
@@ -65,7 +71,8 @@
       ".github/workflows/ci-comprehensive.yml:396-406: its comment lists the boot names of an earlier state; the job starts no backend"
     ],
     "deployed_backend_before_this_branch_deploys": {
-      "boot_refuses_without": ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_INTERNAL_URL", "SUPABASE_SERVICE_ROLE_KEY", "ENCRYPTION_KEY", "EVENT_FEED_CURSOR_SECRET", "FRONTEND_URL", "TRUST_PROXY_HOPS", "API_PUBLIC_URL (needed where the API document is built)"],
+      "boot_refuses_without": ["DATABASE_URL", "SUPABASE_URL", "SUPABASE_INTERNAL_URL", "SUPABASE_SERVICE_ROLE_KEY", "ENCRYPTION_KEY", "EVENT_FEED_CURSOR_SECRET", "FRONTEND_URL", "TRUST_PROXY_HOPS"],
+      "needed_only_where_the_api_document_is_built": ["API_PUBLIC_URL (app-setup.ts:218-226 builds it only for the OpenAPI export or a runtime that is not release-restricted; a release-restricted deployed boot does not need it)"],
       "with_bff_on_also": ["BFF_LOGIN_ATTEMPT_SECONDS", "BFF_REFRESH_ATTEMPT_SECONDS", "BFF_PROVIDER_TIMEOUT_MS", "the other BFF_* settings already required"],
       "cross_origin_refused_without": ["FRONTEND_URL", "MARKETING_URL (marketing site)", "VERCEL_PREVIEW_SCOPE (preview deployments; projects come from the FRONTEND_URL / MARKETING_URL vercel.app hosts, so a custom-domain origin gives no previews)"]
     },
@@ -89,6 +96,9 @@
     "coverage": "serverless.ts 100%; invitation-reissue.service.ts uncovered lines 58-60 and 187 are unchanged code"
   },
   "behaviour_for_review": [
+    "Preview projects are the <project> labels of the configured <project>.vercel.app origins (no new setting name, which would have needed the env template and deployment guide). A custom-domain origin therefore gives no preview origins.",
+    "The message of commit dd354f0365 names VERCEL_PREVIEW_PROJECTS; eed7c4e58d removed it. No such setting exists.",
+    "The identity module's re-issue (identity-invitation-reissue.helper.ts:77-78) already refused before its revoke; unchanged.",
     "The stable name reaches clients as error.message; error.code is the 503 fallback SERVICE_UNAVAILABLE, which the error registry reports as unregistered (the existing convention for these refusals).",
     "The insights unavailable state hides cards and count of an earlier answer; a later successful read or refresh brings them back."
   ],

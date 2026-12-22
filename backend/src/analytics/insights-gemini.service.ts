@@ -57,23 +57,26 @@ Severities: info (normal), warning (needs attention), critical (urgent)`;
       .replace(/\n?```$/i, '')
       .trim();
     const parsed = JSON.parse(jsonStr) as { insights?: Insight[] };
-    return parsed.insights ?? [];
+    return (parsed.insights ?? []).map((insight) => ({
+      ...insight,
+      source: 'AI',
+    }));
   }
 
   buildFallbackFromData(data: Record<string, unknown>): Insight[] {
-    const insights: Insight[] = [];
+    const insights: Omit<Insight, 'source'>[] = [];
     const d = data as {
       currency?: string;
-      attendanceRate: number;
+      attendanceRate: number | null;
       totalAbsent: number;
-      avgScore: number;
+      avgScore: number | null;
       failingStudents: number;
-      collectionRate: number;
+      collectionRate: number | null;
       outstanding: string;
       overdueCount: number;
     };
 
-    if (d.attendanceRate < 80) {
+    if (d.attendanceRate !== null && d.attendanceRate < 80) {
       insights.push({
         category: 'attendance',
         severity: d.attendanceRate < 70 ? 'critical' : 'warning',
@@ -88,12 +91,12 @@ Severities: info (normal), warning (needs attention), critical (urgent)`;
         category: 'academic',
         severity: d.failingStudents > 10 ? 'critical' : 'warning',
         title: `${d.failingStudents} students scoring below 50%`,
-        description: `Average score across all subjects is ${d.avgScore}%. Consider extra support for struggling students.`,
+        description: `${d.avgScore === null ? '' : `Average score across all subjects is ${d.avgScore}%. `}Consider extra support for struggling students.`,
         affectedCount: d.failingStudents,
       });
     }
 
-    if (d.collectionRate < 80) {
+    if (d.collectionRate !== null && d.collectionRate < 80) {
       const outstanding =
         typeof d.outstanding === 'string'
           ? formatExactMoneyText(d.outstanding)
@@ -107,16 +110,25 @@ Severities: info (normal), warning (needs attention), critical (urgent)`;
       });
     }
 
+    const unmeasured = [
+      d.attendanceRate === null ? 'attendance' : '',
+      d.avgScore === null ? 'average score' : '',
+      d.collectionRate === null ? 'fee collection' : '',
+    ].filter(Boolean);
     if (insights.length === 0) {
       insights.push({
         category: 'academic',
         severity: 'info',
-        title: 'School performance is on track',
-        description: `Attendance: ${d.attendanceRate}%, Average score: ${d.avgScore}%, Collection rate: ${d.collectionRate}%`,
+        title: unmeasured.length
+          ? 'Not enough records to assess'
+          : 'School performance is on track',
+        description: unmeasured.length
+          ? `No records for ${unmeasured.join(', ')}.`
+          : `Attendance: ${d.attendanceRate}%, Average score: ${d.avgScore}%, Collection rate: ${d.collectionRate}%`,
         affectedCount: 0,
       });
     }
 
-    return insights;
+    return insights.map((insight) => ({ ...insight, source: 'RULES' }));
   }
 }

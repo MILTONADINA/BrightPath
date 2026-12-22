@@ -9,6 +9,8 @@ export interface Insight {
   title: string;
   description: string;
   affectedCount: number;
+  /** FR-019: set by the server, never taken from a model reply. */
+  source: 'AI' | 'RULES' | 'UNAVAILABLE';
 }
 
 /**
@@ -107,6 +109,7 @@ export class InsightsService {
           title: 'Insights unavailable',
           description: 'Unable to generate insights at this time.',
           affectedCount: 0,
+          source: 'UNAVAILABLE',
         },
       ];
     }

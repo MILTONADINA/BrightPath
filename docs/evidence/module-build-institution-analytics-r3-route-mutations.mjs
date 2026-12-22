@@ -44,6 +44,22 @@ add('status', reads, 'published.has(row.id)', 'published.has("")', routes, 'draf
 add('page-cap', dto, '@Max(100)\n  limit', '@Max(1000)\n  limit', routes, 'rejects a missing school selector and an oversized page');
 add('intent-case', dto, '@LowerCase()\n  intent_id', 'intent_id', routes, 'keeps one intent when a retry changes the letter case');
 
+// FR-019: insight source and unmeasured rates.
+const gemini = 'backend/src/analytics/insights-gemini.service.ts';
+const data = 'backend/src/analytics/insights-tenant-data.helper.ts';
+const insightService = 'backend/src/analytics/insights.service.ts';
+const honesty = 'backend/src/analytics/insights-honesty.spec.ts';
+add('insight-ai-source', gemini, "      source: 'AI',\n", '', honesty, 'labels a model answer AI');
+add('insight-rules-source', gemini, "return insights.map((insight) => ({ ...insight, source: 'RULES' }));", "return insights.map((insight) => ({ ...insight, source: 'AI' }));", honesty, 'labels the rule-based fallback RULES');
+add('insight-unavailable-source', insightService, "source: 'UNAVAILABLE',", "source: 'RULES',", honesty, 'labels the placeholder UNAVAILABLE');
+add('insight-null-attendance', gemini, 'd.attendanceRate !== null && ', '', honesty, 'never states an unmeasured attendanceRate');
+add('insight-null-collection', gemini, 'd.collectionRate !== null && ', '', honesty, 'never states an unmeasured collectionRate');
+add('insight-on-track', gemini, '? \'Not enough records to assess\'', "? 'School performance is on track'", honesty, 'never states an unmeasured avgScore');
+add('insight-absent-average', gemini, "d.avgScore === null ? '' : ", '', honesty, 'keeps a finding on a measured figure');
+add('data-attendance', data, ': null; // FR-019', ': 0; // FR-019', honesty, 'reads rates with no records behind them');
+add('data-average', data, 'gradeStats._avg.percentage || 0)) : null;', 'gradeStats._avg.percentage || 0)) : 0;', honesty, 'reads rates with no records behind them');
+add('data-collection', data, ": null,\n    totalInvoiced", ": 0,\n    totalInvoiced", honesty, 'reads rates with no records behind them');
+
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const report = join(tmpdir(), `j117-routes-${process.pid}.json`);
 function jest(spec, name) {
@@ -56,8 +72,10 @@ function jest(spec, name) {
   return { ok: run.status === 0, loadError, passed: result.numPassedTests, failed: result.numFailedTests, detail };
 }
 
+// Optional second argument: an id prefix to rerun; other results are kept.
+const only = process.argv[3];
 const results = [];
-for (const mutant of mutants) {
+for (const mutant of mutants.filter((entry) => !only || only.split(',').some((prefix) => entry.id.startsWith(prefix)))) {
   const path = join(root, mutant.code);
   const original = readFileSync(path, 'utf8');
   let at = -1;
@@ -85,7 +103,9 @@ for (const entry of results) {
   }
   entry.green = greens.get(key).line;
 }
-writeFileSync(process.argv[2], `${JSON.stringify(results, null, 1)}\n`);
+const ran = new Set(results.map((entry) => entry.id));
+const kept = only ? JSON.parse(readFileSync(process.argv[2], 'utf8')).filter((entry) => !ran.has(entry.id)) : [];
+writeFileSync(process.argv[2], `${JSON.stringify([...kept, ...results], null, 1)}\n`);
 const survivors = results.filter((entry) => !entry.killed).map((entry) => entry.id);
 const redGreens = [...greens.values()].filter((entry) => !entry.ok).length;
 console.log(`mutants ${results.length}; killed ${results.length - survivors.length}; survivors ${survivors.join(',') || 'none'}; failing greens ${redGreens}`);

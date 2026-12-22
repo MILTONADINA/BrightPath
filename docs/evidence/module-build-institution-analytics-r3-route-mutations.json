@@ -196,5 +196,95 @@
   "killed": true,
   "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 1",
   "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-ai-source",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "labels a model answer AI",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-rules-source",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "labels the rule-based fallback RULES",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-unavailable-source",
+  "code": "backend/src/analytics/insights.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "labels the placeholder UNAVAILABLE",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toEqual(expected) // deep equality - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-null-attendance",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "never states an unmeasured attendanceRate",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toBe(expected) // Object.is equality Expected: \"Not enough records to assess\" Received: \"Attendance rate is null%\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-null-collection",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "never states an unmeasured collectionRate",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toBe(expected) // Object.is equality Expected: \"Not enough records to assess\" Received: \"Fee collection at null%\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-on-track",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "never states an unmeasured avgScore",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toBe(expected) // Object.is equality Expected: \"Not enough records to assess\" Received: \"School performance is on track\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "insight-absent-average",
+  "code": "backend/src/analytics/insights-gemini.service.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "keeps a finding on a measured figure",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).not.toContain(expected) // indexOf Expected substring: not \"Average score\" Received string:        \"Average score across all subjects is null%. Consider extra support for struggling students.\"",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "data-attendance",
+  "code": "backend/src/analytics/insights-tenant-data.helper.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "reads rates with no records behind them",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "data-average",
+  "code": "backend/src/analytics/insights-tenant-data.helper.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "reads rates with no records behind them",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
+ },
+ {
+  "id": "data-collection",
+  "code": "backend/src/analytics/insights-tenant-data.helper.ts",
+  "spec": "backend/src/analytics/insights-honesty.spec.ts",
+  "name": "reads rates with no records behind them",
+  "killed": true,
+  "red": "1 failed: Error: expect(received).toMatchObject(expected) - Expected  - 1 + Received  + 1",
+  "green": "1 passed, 0 failed (restored)"
  }
 ]

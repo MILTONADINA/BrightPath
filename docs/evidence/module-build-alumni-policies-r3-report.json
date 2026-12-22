@@ -1,0 +1,135 @@
+{
+  "verdict": "DONE",
+  "out_of_lane": [
+    "backend/src/common/errors/error-contract.registry.ts: register the 16 local codes under owner_actions.error_codes",
+    "backend/src/alumni/alumni.module.ts (inside the widened lane, but registration belongs to its owner): provide ALUMNI_POLICY_PORTS; until then both consumers refuse"
+  ],
+  "commits": [
+    "3ef7cb1e9a feat(alumni): read governed grants and quiet hours in both consumers",
+    "plus the commit that adds this report"
+  ],
+  "spec_note": "The brief's SPEC line cites feature-46 event-model ids, which do not cover these jobs. The clauses used are feature-47 FR-007 (quiet hours) and feature-48 FR-013 (feedback grants), with standing answers A1-A6. No clause was written: features/** is outside the lane.",
+  "answers_applied": ["A1", "A2", "A3", "A4", "A5", "A6"],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "feature-48 FR-013",
+      "test": "backend/src/alumni/governed-policies/consumer-wiring.spec.ts :: AC1 feedback after a withdrawal is refused and writes nothing; AC1 a withdrawal committed after the first checks and before the write lock is refused",
+      "red": "read made to ignore withdrawals (latest receipt filtered to FEEDBACK_GRANT): Expected: \"ALUMNI.CONSENT.MISSING\" Received: \"resolved\" (both tests)",
+      "green": "Tests:       1411 passed, 1411 total (src/alumni/)",
+      "code": "backend/src/alumni/alumni-event-feedback.helper.ts, alumni-event-feedback.controller.ts, governed-policies/feedback-grants.service.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "feature-47 FR-007",
+      "test": "consumer-wiring.spec.ts :: AC2 after a correction the superseded row is never used (and four AC2 refusal cases)",
+      "red": "before code, direct table read: Expected \"dropped\": 0, \"sent\": 1; Received \"dropped\": 1, \"sent\": 0",
+      "green": "Tests:       1411 passed, 1411 total (src/alumni/)",
+      "code": "backend/src/alumni/alumni-consent-dispatch.helper.ts, alumni-dispatch-worker.helper.ts, alumni-jobs-community.ports.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "feature-47 FR-007; standing answers A3 and A4",
+      "test": "backend/src/alumni/governed-policies/persistence.repo-contract.test.ts :: J173/J176 whole-chain creator/readback (persistence-proof.mjs, real Prisma client over in-process PostgreSQL)",
+      "red": "JSON-path filter removed: AssertionError: a version not yet in force was returned. School predicate removed: AssertionError: Missing expected rejection: another school read this policy",
+      "green": "PASS alumni persistence: 736 migrations replayed; exact baseline; quiet publication/readback through real Prisma; other schools excluded; both consumers; exact feedback grant/response/withdrawal; rollback; immutable history; direct access denied",
+      "code": "backend/src/alumni/governed-policies/quiet-hours.service.ts (unchanged), persistence-proof.mjs"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "CLAUDE.md rule 8; feature-47 FR-007; feature-48 FR-013",
+      "test": "consumer-wiring.spec.ts :: AC4 feedback from another school/tenant reads no grant and writes nothing; AC4 a dispatch job of another school/tenant never uses this school policy or rows",
+      "red": "tenant predicate and both participant checks removed: Expected \"RESOURCE.NOT_FOUND\" Received \"ALUMNI.CONSENT.MISSING\" (two tests); another tenant dispatch sent 1. School predicate removed: another school dispatch sent 1",
+      "green": "Tests:       1411 passed, 1411 total (src/alumni/)",
+      "code": "alumni-event-feedback.helper.ts, governed-policies/feedback-participant-helper.ts, governed-policies/quiet-hours.service.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "standing answer A6",
+      "test": "A list has no failing test of its own. The refusal that stands until the owners act: consumer-wiring.spec.ts :: AC1 without bound policy ports the submission is refused and writes nothing",
+      "red": "before code: TypeError: error.getResponse is not a function (the unbound submission did not reach a coded refusal)",
+      "green": "Tests:       1411 passed, 1411 total (src/alumni/)",
+      "code": "owner_actions below; no shared file edited"
+    }
+  ],
+  "owner_actions": {
+    "error_codes": {
+      "status": 400,
+      "no_detail_fields": [
+        "ALUMNI_FEEDBACK_AUDIENCE_REQUIRED",
+        "ALUMNI_FEEDBACK_GRANT_MISSING",
+        "ALUMNI_FEEDBACK_REGRANT_NOT_AVAILABLE",
+        "ALUMNI_FEEDBACK_LEGACY_RECONCILIATION_REQUIRED",
+        "ALUMNI_POLICY_EVIDENCE_REQUIRED",
+        "ALUMNI_POLICY_VERSION_INVALID",
+        "ALUMNI_POLICY_VERSION_CONFLICT",
+        "ALUMNI_POLICY_PREPARER_REQUIRED",
+        "ALUMNI_POLICY_VALUES_INVALID",
+        "ALUMNI_POLICY_TIMEZONE_INVALID",
+        "ALUMNI_POLICY_WINDOW_INVALID",
+        "ALUMNI_POLICY_WINDOW_STALE",
+        "ALUMNI_QUIET_HOURS_NOT_PUBLISHED",
+        "ALUMNI_QUIET_HOURS_EXPIRED"
+      ],
+      "detail_fields_prompt_family_organizationId": [
+        "ALUMNI_POLICY_SELF_APPROVAL",
+        "ALUMNI_POLICY_NAMED_APPROVER_REQUIRED"
+      ]
+    },
+    "module_registration": [
+      "Provide ALUMNI_POLICY_PORTS (admitted, canPreparePolicy, isNamedApprover) in backend/src/alumni/alumni.module.ts",
+      "When controllers are added, factory-provide AlumniQuietHoursService and AlumniFeedbackGrantsService with PrismaService, AuditService and those ports"
+    ],
+    "catalogue_entries": [
+      "alumni.quiet_hours.propose",
+      "alumni.quiet_hours.publish",
+      "alumni.quiet_hours.read",
+      "alumni.event.feedback.grant.change",
+      "alumni.event.feedback.grant.read",
+      "alumni.event.feedback.grant.use"
+    ],
+    "later": "Controllers, DTOs and generated clients for both lifecycles; screens show the INVITE_AND_NAME_APPROVER prompt"
+  },
+  "behaviour_changes": [
+    "Until ALUMNI_POLICY_PORTS is bound, feedback submission answers RELEASE.OPERATION.DISABLED even with alumni.eventops.enabled, and ordinary dispatch messages stay QUEUED. Consent, frequency and content drops and authorized emergencies are unchanged.",
+    "A grant row with no governed receipt now authorizes no feedback (ALUMNI.CONSENT.MISSING). Nothing was imported, mapped or rewritten.",
+    "A quiet-hours row with no governed receipt is no longer read. Once the read is admitted and nothing is published, queued ordinary messages are DROPPED as quiet_hours_not_configured, permanently. Schools with such rows must publish first. No other writer of either table was found in backend/src."
+  ],
+  "decisions_needed": [
+    "Postponing correction: when a version that has not started is replaced by one that starts LATER, current() still uses the replaced version between the two starts. Round 2 documented this and it was reviewed and kept, so it is unchanged, but it reads against AC2's wording (superseded rows are never used). AC2's test covers a correction with an earlier start."
+  ],
+  "follow_ups": [
+    "A batch takes the 100 oldest queued rows. While the quiet-hours read is unadmitted, 100 or more ordinary messages at the head would keep a later emergency out of the batch. Dispatch has no runner or approved provider today; fix before either is enabled.",
+    "The new ALUMNI_POLICY_PORTS injection has no test that boots the Nest application."
+  ],
+  "rows_not_built": [
+    { "id": "J173", "why": "Import of existing quiet-policy rows would map existing data (A5)." },
+    { "id": "J176", "why": "Import of existing grants, and re-grant after withdrawal, would need existing rows or an index changed (A5)." },
+    { "id": "J176", "why": "Representative or minor consent and retention are for counsel; nothing built." }
+  ],
+  "migrations": [],
+  "checks": {
+    "alumni_tests": "jest src/alumni/ --testPathIgnorePatterns repo-contract: Test Suites: 191 passed, 191 total; Tests: 1411 passed, 1411 total",
+    "coverage": "Statements 99.49% (6959/6994), Branches 87.83%, Functions 99.9%, Lines 99.68%; no changed line uncovered. Round 2 recorded 99.49% statements; the base commit was not re-run.",
+    "typescript": "tsc --noEmit --incremental false -p tsconfig.json with NODE_OPTIONS=--max-old-space-size=16384: exit 0, no output",
+    "eslint": "eslint on the changed backend files, --max-warnings=0: exit 0, no output",
+    "jest_mount_scope": "PASS: 7075 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "tenancy": "436 findings; 114 current / 114 recorded identities",
+    "inventories": "security inventories: current"
+  },
+  "test_doubles_changed": "Older dispatch and feedback specs now supply governed receipts and admitted ports. The two withdrawal-race tests inject the withdrawal at lock acquisition instead of at the removed count() call. One exact where-clause assertion in alumni-event-feedback-proof.spec.ts now matches the grant read under the lock (it adds id, granted_at and withdrawn_at).",
+  "not_run": [
+    "scripts/run-r124-finance-postgres-regression.sh (needs Docker, forbidden by the brief): the assembly owner must run it",
+    "whole backend suite and gate runs",
+    "independent verification gatekeeper",
+    "concurrent lock behaviour on independent PostgreSQL connections"
+  ],
+  "lessons": [
+    "brief coverage command counts *.test.ts as source (false drop 99.49 to 99.38) | added !**/*.test.ts | brief Coverage section, the collectCoverageFrom list | add that exclusion to the brief template | 99.49% with it",
+    "an early skip for an unreadable policy would also have held back a withdrawn-consent drop | moved the skip after the verdict | own design | consumer-wiring AC2 unadmitted-read test with a withdrawn row | failed before the fix, passes after",
+    "a type error passed every test (ts-jest is transpile-only) | fixed the return type | known limit | tsc before commit | TS2345 then exit 0",
+    "tsc ran out of heap without NODE_OPTIONS | reran with 16384 MB | the brief states it; I omitted it | none added | exit 0",
+    "an inline python -c edit broke on shell quoting | used a script file | own command choice | follow the COMMANDS section (file tools) | unmatched quote error, then success",
+    "not appended to agent-lessons.jsonl: it is outside the only checkout this job may change"
+  ]
+}

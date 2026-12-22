@@ -4,6 +4,8 @@
  * The grid is paged so a 1,500-row draft stays usable on low-end devices.
  */
 import { useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -32,13 +34,18 @@ interface Props {
   cohorts: RosterCohortOption[];
   disabled: boolean;
   t: RosterBatchT;
+  pasteBuffer?: { value: string; onChange: (value: string) => void };
 }
 
 const cellInputSx = { '& .MuiInputBase-root': { minBlockSize: 48 }, minInlineSize: 120 } as const;
 const targetSx = { minBlockSize: 48, minInlineSize: 48 } as const;
 
-export function RosterBatchEntryGrid({ rows, onRowsChange, cohorts, disabled, t }: Props) {
-  const [paste, setPaste] = useState('');
+export function RosterBatchEntryGrid({ rows, onRowsChange, cohorts, disabled, t, pasteBuffer }: Props) {
+  const [localPaste, setLocalPaste] = useState('');
+  const paste = pasteBuffer?.value ?? localPaste;
+  const setPaste = pasteBuffer?.onChange ?? setLocalPaste;
+  useUnsavedDraft(pasteBuffer ? '' : paste);
+  const leave = useGuardedLeave();
   const [pasteFindings, setPasteFindings] = useState<RosterFinding[]>([]);
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState<number>(25);
@@ -83,7 +90,7 @@ export function RosterBatchEntryGrid({ rows, onRowsChange, cohorts, disabled, t 
         >
           {t('addRow')}
         </Button>
-        <Button color="inherit" onClick={() => onRowsChange([])} disabled={disabled || rows.length === 0} sx={targetSx}>
+        <Button color="inherit" onClick={() => { void leave(() => onRowsChange([])); }} disabled={disabled || rows.length === 0} sx={targetSx}>
           {t('clearRows')}
         </Button>
         <Typography variant="body2" color="text.secondary" sx={{ alignSelf: 'center', marginInlineStart: 'auto' }} aria-live="polite">
@@ -175,7 +182,7 @@ export function RosterBatchEntryGrid({ rows, onRowsChange, cohorts, disabled, t 
                       <TableCell>
                         <IconButton
                           aria-label={t('removeRow', { row: n })}
-                          onClick={() => onRowsChange(rows.filter((r) => r.key !== row.key))}
+                          onClick={() => { void leave(() => onRowsChange(rows.filter((r) => r.key !== row.key))); }}
                           disabled={disabled}
                           sx={targetSx}
                         >

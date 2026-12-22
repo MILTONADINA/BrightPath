@@ -5,6 +5,8 @@
  * MUI Dialog returns focus to the button that opened it on close.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -58,15 +60,20 @@ export function RosterBatchSupersedeDialog({ batchId, item, online, t, onClose, 
   const [error, setError] = useState<LearnerBatchError | null>(null);
   // One intent per opened dialog: a double submit or retry is the same request.
   const intent = useRef<string | null>(null);
+  const draft = { kind, reason, outcome };
+  const markSaved = useUnsavedDraft(draft, busy);
+  const leave = useGuardedLeave();
+  const close = () => { if (!busy) void leave(onClose); };
 
   useEffect(() => {
     intent.current = item ? newLearnerBatchIntentId() : null;
     setKind('correction');
     setReason('data_entry_error');
     setOutcome('resubmission_required');
+    markSaved({ kind: 'correction', reason: 'data_entry_error', outcome: 'resubmission_required' });
     setError(null);
     setBusy(false);
-  }, [item]);
+  }, [item, markSaved]);
 
   const outcomes = useMemo(
     () =>
@@ -91,6 +98,7 @@ export function RosterBatchSupersedeDialog({ batchId, item, online, t, onClose, 
         reason_class: reason,
         outcome,
       });
+      markSaved(draft);
       onDone(item);
     } catch (raw) {
       setError(classifyLearnerBatchError(raw));
@@ -102,22 +110,22 @@ export function RosterBatchSupersedeDialog({ batchId, item, online, t, onClose, 
   const fieldSx = { '& .MuiInputBase-root': { minBlockSize: 48 } };
 
   return (
-    <Dialog open={item !== null} onClose={busy ? undefined : onClose} aria-labelledby="roster-supersede-title" fullWidth maxWidth="sm">
+    <Dialog open={item !== null} onClose={close} aria-labelledby="roster-supersede-title" fullWidth maxWidth="sm">
       <DialogTitle id="roster-supersede-title">{t('supersedeTitle')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <DialogContentText>{t('supersedeBody')}</DialogContentText>
-          <TextField select label={t('supersedeKind')} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} sx={fieldSx}>
+          <TextField select disabled={busy} label={t('supersedeKind')} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} sx={fieldSx}>
             {LEARNER_BATCH_SUPERSEDE_KINDS.map((k) => (
               <MenuItem key={k} value={k}>{t(SUPERSEDE_KIND_LABELS[k])}</MenuItem>
             ))}
           </TextField>
-          <TextField select label={t('supersedeReason')} value={reason} onChange={(e) => setReason(e.target.value as typeof reason)} sx={fieldSx}>
+          <TextField select disabled={busy} label={t('supersedeReason')} value={reason} onChange={(e) => setReason(e.target.value as typeof reason)} sx={fieldSx}>
             {LEARNER_BATCH_SUPERSEDE_REASON_CLASSES.map((r) => (
               <MenuItem key={r} value={r}>{t(REASON_LABELS[r])}</MenuItem>
             ))}
           </TextField>
-          <TextField select label={t('supersedeOutcome')} value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)} sx={fieldSx}>
+          <TextField select disabled={busy} label={t('supersedeOutcome')} value={outcome} onChange={(e) => setOutcome(e.target.value as typeof outcome)} sx={fieldSx}>
             {outcomes.map((o) => (
               <MenuItem key={o} value={o}>{t(SUPERSEDING_OUTCOME_LABELS[o])}</MenuItem>
             ))}
@@ -132,7 +140,7 @@ export function RosterBatchSupersedeDialog({ batchId, item, online, t, onClose, 
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} disabled={busy} sx={{ minBlockSize: 48 }}>
+        <Button onClick={close} disabled={busy} sx={{ minBlockSize: 48 }}>
           {t('close')}
         </Button>
         <Button variant="contained" onClick={() => void submit()} disabled={busy || !online} sx={{ minBlockSize: 48 }}>

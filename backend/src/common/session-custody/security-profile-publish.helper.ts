@@ -54,7 +54,9 @@ async function weakenedAgainstInForce(
   next: Parameters<typeof weakenedSettings>[0],
 ): Promise<string[]> {
   const latest = await latestProfileRow(db, profileId);
-  if (!latest) return [];
+  // A new profile id has no version of its own: it must not be a way around
+  // the comparison, so it is held to what this deployment is bound to.
+  if (!latest) return bound ? weakenedSettings(next, bound) : [];
   const parsed = parseSecurityProfileParameters(latest.parameters);
   const baselines = [
     {

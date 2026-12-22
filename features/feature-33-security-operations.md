@@ -88,7 +88,7 @@ These clauses give the records product code already reads their one producer. Be
 - **FR-016** (every governed record): a record MUST be produced only by drafting a version and publishing that draft. Drafts and publications are append-only in the database (no update, delete or truncate); a correction is a new version that supersedes. A publisher MUST differ from the drafter. A write carries a client `intent_id` and is applied once; the same id with a different request is refused. A publication whose draft was written against a version that is no longer the latest MUST be refused as stale. Existing rows are neither rewritten nor imported. No value is seeded.
 - **FR-017** (visitor entry procedures): a school staff member holding `security.visitor.record` drafts; a person the school named for family `security.entry_procedure` publishes (the port `isNamedApprover` refuses by default, and the refusal carries the invite-and-name-an-approver prompt). The version in force is the newest published row of `security_entry_procedures` for that tenant and school; a draft is never that row. Publication takes effect at once.
 - **FR-018** (retention policies): a staff member of the school holding the record kind's capability (`security.incident.review` for incident evidence, `security.visitor.record` for visitor entries, `security.round.record` for round observations) drafts; a person named for family `security.retention_policy` publishes. The period is data the school enters: none is seeded, defaulted or derived (LB-08, open question 5). Versions are numbered per school and record kind so that the newest version is the newest publication.
-- **FR-019** (security profile versions, platform control-plane, feature 34): one platform operator drafts, a different one approves, through a port that refuses by default. The draft must pass feature 34's closed parameter schema. A draft that is weaker than the version in force on any setting whose ordering the code defines (an entry that admits a value the earlier rule refused, an entry removed or added, a required provider feature removed, a larger `evidence_max_age_seconds`) MUST be refused unless the approver's publication names every weakened setting and records a reason. The deployment binding stays feature 34's: publication never re-binds a running deployment.
+- **FR-019** (security profile versions, platform control-plane, feature 34): one platform operator drafts, a different one approves, through a port that refuses by default. The draft must pass feature 34's closed parameter schema. A draft that is weaker than the version in force on any setting whose ordering the code defines (an entry that admits a value the earlier rule refused, an entry removed or added, a required provider feature removed, a larger `evidence_max_age_seconds`) MUST be refused unless the approver's publication names every weakened setting and records a reason. The first version of a new profile id is compared with the version the deployment is bound to. The deployment binding stays feature 34's: publication never re-binds a running deployment.
 - **FR-020** (redirect allowlist, platform control-plane, feature 79): one platform operator drafts, a different one approves. A version is the complete list of exact origins (scheme, host, port) for one surface: no pattern, no prefix, no path. With a version in force for a surface the reader admits only its origins; with none it behaves as before. Nothing outside publication adds an origin.
 - **FR-021** (second-factor records): the identity provider is the only second-factor authority (feature 05, FR-002, FR-012). `public.user_2fa` is quarantined legacy material and MUST NOT gain a producer.
 
@@ -179,6 +179,15 @@ Existing prototype routes under `/security-ops` (rounds, incidents) remain the b
 | `POST` | `/security-ops/incidents/:id/actors` | `security.incident.review` | Add or end an actor |
 | `POST` | `/security-ops/work-orders` , `/:id/assign`, `/:id/complete` | `facility.workorder.manage` / `.complete` | Create, assign, close with evidence |
 
+Governed record lifecycles (FR-016..FR-020). Each family has the same five routes: `POST <base>/drafts`, `POST <base>/drafts/:draftId/publish`, `GET <base>/drafts`, `GET <base>/versions`, `GET <base>/in-force`. Lists are keyset-paginated (at most 100) and every write carries `intent_id`.
+
+| Base | Draft | Publish | Purpose |
+|------|-------|---------|---------|
+| `/security-ops/entry-procedures` | `security.visitor.record` | named for `security.entry_procedure` | Visitor entry procedure versions |
+| `/security-ops/retention-policies` | capability of the record kind (FR-018) | named for `security.retention_policy` | Retention policy versions |
+| `/platform/security-profiles` | platform operator | a different platform operator | Security profile versions (feature 34) |
+| `/platform/redirect-allowlist` | platform operator | a different platform operator | Redirect origin versions (feature 79) |
+
 Round create request (existing, extended): `{ "id": "<uuid>", "checkpoint": "Gate A", "captured_at": "<iso>", "location_present": false, "status": "clear" }`. Error codes: `SYNC.ROUND_TIME_AHEAD`, `ROUND_NOT_ASSIGNED`, `OBSERVATION_DUPLICATE_RECONCILED`, `INCIDENT_ACCESS_ENDED`, `WORK_ORDER_EVIDENCE_REQUIRED`. Cross-scope access: 404.
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
@@ -202,6 +211,10 @@ All via `supabase/migrations/`, RLS enabled, `tenant_id` and leaf `organization_
 
 | Table (new/changed) | Key columns | Rules |
 |---------------------|-------------|-------|
+| `security_entry_procedure_drafts`, `security_entry_procedure_publications` | tenant_id, organization_id, content, base_version, drafted_by, published_by, version | Append-only; publisher differs from drafter; publication appends the `security_entry_procedures` row |
+| `security_retention_policy_drafts`, `security_retention_policy_publications` | tenant_id, organization_id, record_kind, retention_class, period_days, version | Append-only; same rules; appends the `security_retention_policies` row |
+| `security_profile_version_drafts`, `security_profile_version_publications` | profile_id, parameters, weakened_settings, drafted_by, approved_by | Platform control-plane (no tenant); append-only; appends `security_profile_versions` |
+| `redirect_allowlist_version_drafts`, `redirect_allowlist_version_publications` | surface, origins, version, drafted_by, approved_by | Platform control-plane (no tenant); append-only; the reader uses the newest publication |
 | `security_visitor_entries` | id, tenant_id, organization_id, name, purpose, host, entered_at, exited_at, expired_at, retention_class | Minimum identity by procedure; no auth link; append-only `security_visitor_entry_events` for corrections |
 | `security_round_assignments` | id, tenant_id, organization_id, officer_id, window, required_checkpoints | Unique (round, officer) |
 | `security_round_observations` | id (client uuid), tenant_id, organization_id, round_id, officer_id, checkpoint, captured_at, synced_at, location_present, late | Unique (tenant_id, id); completion computed, never stored as truth |

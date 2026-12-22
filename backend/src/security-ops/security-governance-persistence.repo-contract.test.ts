@@ -270,25 +270,22 @@ describe('feature 33 governed records on the whole migration chain', () => {
     expect(await publish(randomUUID())).toMatch(/draft_fk/);
   });
 
-  it.each(APPEND_ONLY)(
-    'never updates, deletes or truncates %s',
-    async (name) => {
-      const column = name === 'security_profile_versions' ? 'profile_id' : 'id';
-      const [{ n }] = await prisma.$queryRawUnsafe<Array<{ n: number }>>(
-        `SELECT count(*)::int AS n FROM public.${name}`,
-      );
-      expect(n).toBeGreaterThan(0);
-      for (const statement of [
-        `UPDATE public.${name} SET ${column} = ${column}`,
-        `DELETE FROM public.${name}`,
-      ]) {
-        expect(await refusal(statement)).toMatch(/append-only/);
-      }
-    },
-  );
+  it.each(APPEND_ONLY)('never updates or deletes %s', async (name) => {
+    const column = name === 'security_profile_versions' ? 'profile_id' : 'id';
+    const [{ n }] = await prisma.$queryRawUnsafe<Array<{ n: number }>>(
+      `SELECT count(*)::int AS n FROM public.${name}`,
+    );
+    expect(n).toBeGreaterThan(0);
+    for (const statement of [
+      `UPDATE public.${name} SET ${column} = ${column}`,
+      `DELETE FROM public.${name}`,
+    ]) {
+      expect(await refusal(statement)).toMatch(/append-only/);
+    }
+  });
 
   it.each(GOVERNED_TABLES)(
-    'has row security on %s and grants client roles nothing',
+    'has row security on %s, grants client roles nothing and refuses truncate',
     async (name) => {
       const [row] = await prisma.$queryRawUnsafe<
         Array<{ rls: boolean; granted: boolean }>

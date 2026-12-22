@@ -253,6 +253,21 @@ describe('feature 33 FR-019 security profile version lifecycle', () => {
     });
   });
 
+  it('compares the first version of a new profile id with the bound profile', async () => {
+    const { service, approve, publish } = build();
+    await publish(1, { evidence_max_age_seconds: 100 });
+    process.env.SECURITY_PROFILE_ID = PROFILE;
+    process.env.SECURITY_PROFILE_VERSION = '1';
+    const other = await service.draft(
+      'drafter',
+      content(2, { profile_id: 'custody.other' }),
+    );
+    expect(await refusalOf(approve(3, other.id))).toMatchObject({
+      code: 'SECURITY.VERSION.WEAKENING_UNACKNOWLEDGED',
+      details: { weakened_settings: ['evidence_max_age_seconds'] },
+    });
+  });
+
   it('refuses a draft outside the closed parameter schema', async () => {
     const { db, service } = build();
     expect(

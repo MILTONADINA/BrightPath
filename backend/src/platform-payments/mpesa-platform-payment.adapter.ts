@@ -42,8 +42,10 @@ export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
     assertMpesaSandboxCustody(this.runtime, this.custody);
   }
 
-  async preflight(expected: PlatformPaymentExpected, phone?: string) {
-    this.prepare(expected, phone);
+  preflight(expected: PlatformPaymentExpected, phone?: string) {
+    return Promise.resolve().then(() => {
+      this.prepare(expected, phone);
+    });
   }
 
   private prepare(expected: PlatformPaymentExpected, phone?: string) {

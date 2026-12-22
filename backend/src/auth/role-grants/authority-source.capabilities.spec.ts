@@ -41,7 +41,14 @@ const OPS: Row[] = [
   ['ops.signal_inventory.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
-const ROWS: Row[] = [...RESEARCH, ...PROFILE, ...OPS];
+const RELEASE: Row[] = [
+  ['release.manifest.admit', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['release.manifest.transition', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['release.manifest.read', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['release.cohort.read', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+];
+
+const ROWS: Row[] = [...RESEARCH, ...PROFILE, ...OPS, ...RELEASE];
 
 beforeAll(() => {
   jest.useFakeTimers({ now: NOW });

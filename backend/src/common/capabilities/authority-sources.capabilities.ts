@@ -54,6 +54,18 @@ export const AUTHORITY_SOURCES: Readonly<
     scope: 'PLATFORM',
     approves: true,
   },
+  'release.manifest.admit': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+  },
+  'release.manifest.transition': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+  },
+  'release.manifest.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  'release.cohort.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
 });
 
 export function authoritySourceOf(

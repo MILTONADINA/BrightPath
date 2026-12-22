@@ -13,10 +13,10 @@
     "backend/src/enrollments/enrollments.service.spec.ts",
     "backend/src/common/guards/subscription.guard.spec.ts",
     "backend/src/alumni/alumni.service.spec.ts",
-    "backend/src/institution/services/jss.service.spec.ts"
+    "backend/src/institution/services/jss.service.spec.ts",
+    "backend/src/alumni/alumni-contributions.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/alumni/alumni-contributions.controller.spec.ts",
     "backend/src/boarding/boarding-mess.controller.spec.ts",
     "backend/src/communication/communication.controller.spec.ts",
     "backend/src/financial/financial.controller.spec.ts",
@@ -27,8 +27,8 @@
     "backend/src/library/library-fines.controller.spec.ts"
   ],
   "folded": 17,
-  "renamed": 4,
-  "deleted_with_reason": 40,
+  "renamed": 7,
+  "deleted_with_reason": 42,
   "deleted_without_reason": 15,
   "restored": {
     "count": 15,
@@ -56,7 +56,8 @@
     "63fdd513e3",
     "84958aee1c",
     "89aff6835d",
-    "8bb82c4da9"
+    "8bb82c4da9",
+    "8581b3ba91"
   ],
   "tests": [
     {
@@ -122,6 +123,10 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/institution/services/jss.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-11.json",
       "last_line": "Tests:       91 passed, 91 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/alumni/alumni-contributions.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-12.json",
+      "last_line": "Tests:       25 passed, 25 total"
     }
   ],
   "follow_ups": [],
@@ -15921,6 +15926,625 @@
             "line": 1249
           },
           "reason": "VALUES is SQL syntax, not a JssService method at the audit base or launch; the removed call only raised a swallowed TypeError. Spurious-test removal is eeec9b453b. The named real career-interest operation asserts its result and raw SQL call; it is not a VALUES API."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/alumni/alumni-contributions.controller.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "AlumniContributionsController > should be defined",
+          "occurrence": 0,
+          "line": 65,
+          "direct": true
+        },
+        {
+          "title": "should expose handlers",
+          "path": "AlumniContributionsController > should expose handlers",
+          "occurrence": 0,
+          "line": 69,
+          "direct": true
+        },
+        {
+          "title": "FR-014 answers RELEASE.OPERATION.DISABLED and acknowledges nothing",
+          "path": "AlumniContributionsController > markThankYouSent (POST donations/:id/thank-you) > FR-014 answers RELEASE.OPERATION.DISABLED and acknowledges nothing",
+          "occurrence": 0,
+          "line": 90,
+          "direct": true
+        },
+        {
+          "title": "getStatistics delegates to the stats service",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getStatistics delegates to the stats service",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true
+        },
+        {
+          "title": "findDonations maps a school-local period onto the offer instant, scoped to the tenant",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > findDonations maps a school-local period onto the offer instant, scoped to the tenant",
+          "occurrence": 0,
+          "line": 115,
+          "direct": true
+        },
+        {
+          "title": "findDonations applies no period when none is given",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > findDonations applies no period when none is given",
+          "occurrence": 0,
+          "line": 140,
+          "direct": true
+        },
+        {
+          "title": "getDonationStats forwards the validated year (FR-006 ledger totals)",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getDonationStats forwards the validated year (FR-006 ledger totals)",
+          "occurrence": 0,
+          "line": 151,
+          "direct": true
+        },
+        {
+          "title": "getDonationStats omits the year when none is supplied (year? branch false)",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getDonationStats omits the year when none is supplied (year? branch false)",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "getStatistics refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getStatistics refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        },
+        {
+          "title": "findDonations refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > findDonations refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 177,
+          "direct": true
+        },
+        {
+          "title": "getDonationStats refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getDonationStats refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 189,
+          "direct": true
+        },
+        {
+          "title": "FR-004 refuses a legacy contribution with no family reference and writes nothing",
+          "path": "AlumniContributionsController > addContribution > FR-004 refuses a legacy contribution with no family reference and writes nothing",
+          "occurrence": 0,
+          "line": 204,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant is missing",
+          "path": "AlumniContributionsController > addContribution > should throw BadRequestException when tenant is missing",
+          "occurrence": 0,
+          "line": 223,
+          "direct": true
+        },
+        {
+          "title": "should throw when req.user has no tenant_id",
+          "path": "AlumniContributionsController > addContribution > should throw when req.user has no tenant_id",
+          "occurrence": 0,
+          "line": 236,
+          "direct": true
+        },
+        {
+          "title": "addContribution null",
+          "path": "AlumniContributionsController > addContribution > addContribution null",
+          "occurrence": 0,
+          "line": 245,
+          "direct": true
+        },
+        {
+          "title": "should list contributions with filters (FR-005 contribution index)",
+          "path": "AlumniContributionsController > findContributions > should list contributions with filters (FR-005 contribution index)",
+          "occurrence": 0,
+          "line": 255,
+          "direct": true
+        },
+        {
+          "title": "should handle no date filters",
+          "path": "AlumniContributionsController > findContributions > should handle no date filters",
+          "occurrence": 0,
+          "line": 279,
+          "direct": true
+        },
+        {
+          "title": "refuses a caller with no alumni organization scope before any read",
+          "path": "AlumniContributionsController > findContributions > refuses a caller with no alumni organization scope before any read",
+          "occurrence": 0,
+          "line": 290,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > findContributions > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 302,
+          "direct": true
+        },
+        {
+          "title": "findContributions null",
+          "path": "AlumniContributionsController > findContributions > findContributions null",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "should return alumni statistics",
+          "path": "AlumniContributionsController > getStats > should return alumni statistics",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > getStats > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 339,
+          "direct": true
+        },
+        {
+          "title": "getStats null",
+          "path": "AlumniContributionsController > getStats > getStats null",
+          "occurrence": 0,
+          "line": 349,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody",
+          "path": "graph-alumni-contribution-model D3 contract > BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody",
+          "occurrence": 0,
+          "line": 410,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time",
+          "path": "graph-alumni-contribution-model D3 contract > BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time",
+          "occurrence": 0,
+          "line": 424,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0733-AC-001 a lost provider response during contribution or refund retains one exact money operation with an indeterminate state and reconciles the original identity",
+          "path": "BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey > BP-BLUEPRINT-0733-AC-001 a lost provider response during contribution or refund retains one exact money operation with an indeterminate state and reconciles the original identity",
+          "occurrence": 0,
+          "line": 437,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "routes addContribution as POST and the two reads as GET",
+          "path": "AlumniContributionsController > routes addContribution as POST and the two reads as GET",
+          "occurrence": 0,
+          "line": 68,
+          "direct": true
+        },
+        {
+          "title": "FR-014 answers RELEASE.OPERATION.DISABLED and acknowledges nothing",
+          "path": "AlumniContributionsController > markThankYouSent (POST donations/:id/thank-you) > FR-014 answers RELEASE.OPERATION.DISABLED and acknowledges nothing",
+          "occurrence": 0,
+          "line": 98,
+          "direct": true
+        },
+        {
+          "title": "getStatistics delegates to the stats service",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getStatistics delegates to the stats service",
+          "occurrence": 0,
+          "line": 115,
+          "direct": true
+        },
+        {
+          "title": "findDonations maps a school-local period onto the offer instant, scoped to the tenant",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > findDonations maps a school-local period onto the offer instant, scoped to the tenant",
+          "occurrence": 0,
+          "line": 123,
+          "direct": true
+        },
+        {
+          "title": "findDonations applies no period when none is given",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > findDonations applies no period when none is given",
+          "occurrence": 0,
+          "line": 148,
+          "direct": true
+        },
+        {
+          "title": "getDonationStats forwards the validated year (FR-006 ledger totals)",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getDonationStats forwards the validated year (FR-006 ledger totals)",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "getDonationStats omits the year when none is supplied (year? branch false)",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getDonationStats omits the year when none is supplied (year? branch false)",
+          "occurrence": 0,
+          "line": 167,
+          "direct": true
+        },
+        {
+          "title": "getStatistics refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getStatistics refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 176,
+          "direct": true
+        },
+        {
+          "title": "findDonations refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > findDonations refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 185,
+          "direct": true
+        },
+        {
+          "title": "getDonationStats refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getDonationStats refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "FR-004 refuses a legacy contribution with no family reference and writes nothing",
+          "path": "AlumniContributionsController > addContribution > FR-004 refuses a legacy contribution with no family reference and writes nothing",
+          "occurrence": 0,
+          "line": 212,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant is missing",
+          "path": "AlumniContributionsController > addContribution > should throw BadRequestException when tenant is missing",
+          "occurrence": 0,
+          "line": 231,
+          "direct": true
+        },
+        {
+          "title": "should throw when req.user has no tenant_id",
+          "path": "AlumniContributionsController > addContribution > should throw when req.user has no tenant_id",
+          "occurrence": 0,
+          "line": 244,
+          "direct": true
+        },
+        {
+          "title": "addContribution with no user at all → 403 before any read",
+          "path": "AlumniContributionsController > addContribution > addContribution with no user at all → 403 before any read",
+          "occurrence": 0,
+          "line": 253,
+          "direct": true
+        },
+        {
+          "title": "should list contributions with filters (FR-005 contribution index)",
+          "path": "AlumniContributionsController > findContributions > should list contributions with filters (FR-005 contribution index)",
+          "occurrence": 0,
+          "line": 268,
+          "direct": true
+        },
+        {
+          "title": "should handle no date filters",
+          "path": "AlumniContributionsController > findContributions > should handle no date filters",
+          "occurrence": 0,
+          "line": 292,
+          "direct": true
+        },
+        {
+          "title": "refuses a caller with no alumni organization scope before any read",
+          "path": "AlumniContributionsController > findContributions > refuses a caller with no alumni organization scope before any read",
+          "occurrence": 0,
+          "line": 303,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > findContributions > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "findContributions with no user at all → 403 before any read",
+          "path": "AlumniContributionsController > findContributions > findContributions with no user at all → 403 before any read",
+          "occurrence": 0,
+          "line": 328,
+          "direct": true
+        },
+        {
+          "title": "should return alumni statistics",
+          "path": "AlumniContributionsController > getStats > should return alumni statistics",
+          "occurrence": 0,
+          "line": 345,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > getStats > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 353,
+          "direct": true
+        },
+        {
+          "title": "getStats with no user at all → 403 before any read",
+          "path": "AlumniContributionsController > getStats > getStats with no user at all → 403 before any read",
+          "occurrence": 0,
+          "line": 363,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody",
+          "path": "graph-alumni-contribution-model D3 contract > BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody",
+          "occurrence": 0,
+          "line": 423,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time",
+          "path": "graph-alumni-contribution-model D3 contract > BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time",
+          "occurrence": 0,
+          "line": 437,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0733-AC-001 a lost provider response during contribution or refund retains one exact money operation with an indeterminate state and reconciles the original identity",
+          "path": "BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey > BP-BLUEPRINT-0733-AC-001 a lost provider response during contribution or refund retains one exact money operation with an indeterminate state and reconciles the original identity",
+          "occurrence": 0,
+          "line": 450,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "routes addContribution as POST and the two reads as GET",
+          "path": "AlumniContributionsController > routes addContribution as POST and the two reads as GET",
+          "occurrence": 0,
+          "line": 68,
+          "direct": true
+        },
+        {
+          "title": "FR-014 answers RELEASE.OPERATION.DISABLED and acknowledges nothing",
+          "path": "AlumniContributionsController > markThankYouSent (POST donations/:id/thank-you) > FR-014 answers RELEASE.OPERATION.DISABLED and acknowledges nothing",
+          "occurrence": 0,
+          "line": 98,
+          "direct": true
+        },
+        {
+          "title": "getStatistics delegates to the stats service",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getStatistics delegates to the stats service",
+          "occurrence": 0,
+          "line": 115,
+          "direct": true
+        },
+        {
+          "title": "findDonations maps a school-local period onto the offer instant, scoped to the tenant",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > findDonations maps a school-local period onto the offer instant, scoped to the tenant",
+          "occurrence": 0,
+          "line": 123,
+          "direct": true
+        },
+        {
+          "title": "findDonations applies no period when none is given",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > findDonations applies no period when none is given",
+          "occurrence": 0,
+          "line": 148,
+          "direct": true
+        },
+        {
+          "title": "getDonationStats forwards the validated year (FR-006 ledger totals)",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getDonationStats forwards the validated year (FR-006 ledger totals)",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "getDonationStats omits the year when none is supplied (year? branch false)",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getDonationStats omits the year when none is supplied (year? branch false)",
+          "occurrence": 0,
+          "line": 167,
+          "direct": true
+        },
+        {
+          "title": "getStatistics refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getStatistics refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 176,
+          "direct": true
+        },
+        {
+          "title": "findDonations refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > findDonations refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 185,
+          "direct": true
+        },
+        {
+          "title": "getDonationStats refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > statistics + donations (portal-shape endpoints) > getDonationStats refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "FR-004 refuses a legacy contribution with no family reference and writes nothing",
+          "path": "AlumniContributionsController > addContribution > FR-004 refuses a legacy contribution with no family reference and writes nothing",
+          "occurrence": 0,
+          "line": 212,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant is missing",
+          "path": "AlumniContributionsController > addContribution > should throw BadRequestException when tenant is missing",
+          "occurrence": 0,
+          "line": 231,
+          "direct": true
+        },
+        {
+          "title": "should throw when req.user has no tenant_id",
+          "path": "AlumniContributionsController > addContribution > should throw when req.user has no tenant_id",
+          "occurrence": 0,
+          "line": 244,
+          "direct": true
+        },
+        {
+          "title": "addContribution with no user at all → 403 before any read",
+          "path": "AlumniContributionsController > addContribution > addContribution with no user at all → 403 before any read",
+          "occurrence": 0,
+          "line": 253,
+          "direct": true
+        },
+        {
+          "title": "should list contributions with filters (FR-005 contribution index)",
+          "path": "AlumniContributionsController > findContributions > should list contributions with filters (FR-005 contribution index)",
+          "occurrence": 0,
+          "line": 268,
+          "direct": true
+        },
+        {
+          "title": "should handle no date filters",
+          "path": "AlumniContributionsController > findContributions > should handle no date filters",
+          "occurrence": 0,
+          "line": 292,
+          "direct": true
+        },
+        {
+          "title": "refuses a caller with no alumni organization scope before any read",
+          "path": "AlumniContributionsController > findContributions > refuses a caller with no alumni organization scope before any read",
+          "occurrence": 0,
+          "line": 303,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > findContributions > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "findContributions with no user at all → 403 before any read",
+          "path": "AlumniContributionsController > findContributions > findContributions with no user at all → 403 before any read",
+          "occurrence": 0,
+          "line": 328,
+          "direct": true
+        },
+        {
+          "title": "should return alumni statistics",
+          "path": "AlumniContributionsController > getStats > should return alumni statistics",
+          "occurrence": 0,
+          "line": 345,
+          "direct": true
+        },
+        {
+          "title": "refuses with 403 when the JWT has no tenant_id",
+          "path": "AlumniContributionsController > getStats > refuses with 403 when the JWT has no tenant_id",
+          "occurrence": 0,
+          "line": 353,
+          "direct": true
+        },
+        {
+          "title": "getStats with no user at all → 403 before any read",
+          "path": "AlumniContributionsController > getStats > getStats with no user at all → 403 before any read",
+          "occurrence": 0,
+          "line": 363,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody",
+          "path": "graph-alumni-contribution-model D3 contract > BP-BLUEPRINT-0695-AC-001 A service or in-kind offer is not settlement or custody",
+          "occurrence": 0,
+          "line": 423,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time",
+          "path": "graph-alumni-contribution-model D3 contract > BP-BLUEPRINT-0698-AC-001 Offer time is never the accepted or completed time",
+          "occurrence": 0,
+          "line": 437,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0733-AC-001 a lost provider response during contribution or refund retains one exact money operation with an indeterminate state and reconciles the original identity",
+          "path": "BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey > BP-BLUEPRINT-0733-AC-001 a lost provider response during contribution or refund retains one exact money operation with an indeterminate state and reconciles the original identity",
+          "occurrence": 0,
+          "line": 450,
+          "direct": true
+        }
+      ],
+      "rewritten": 0,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "AlumniContributionsController > should be defined",
+          "occurrence": 0,
+          "line": 65,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/alumni/alumni-contributions.controller.spec.ts",
+            "title": "routes addContribution as POST and the two reads as GET",
+            "path": "AlumniContributionsController > routes addContribution as POST and the two reads as GET",
+            "line": 68
+          },
+          "reason": "The removed declaration checked construction/handler presence only. The named test asserts exact POST/GET metadata on all three real handlers."
+        },
+        {
+          "title": "should expose handlers",
+          "path": "AlumniContributionsController > should expose handlers",
+          "occurrence": 0,
+          "line": 69,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/alumni/alumni-contributions.controller.spec.ts",
+            "title": "routes addContribution as POST and the two reads as GET",
+            "path": "AlumniContributionsController > routes addContribution as POST and the two reads as GET",
+            "line": 68
+          },
+          "reason": "The removed declaration checked construction/handler presence only. The named test asserts exact POST/GET metadata on all three real handlers."
+        },
+        {
+          "title": "addContribution null",
+          "path": "AlumniContributionsController > addContribution > addContribution null",
+          "occurrence": 0,
+          "line": 245,
+          "direct": true,
+          "classification": "RENAMED",
+          "target": {
+            "file": "backend/src/alumni/alumni-contributions.controller.spec.ts",
+            "title": "addContribution with no user at all → 403 before any read",
+            "path": "AlumniContributionsController > addContribution > addContribution with no user at all → 403 before any read",
+            "line": 253
+          },
+          "reason": "The same absent-user handler call now asserts ForbiddenException and no relevant service/index read. DTO construction changes no pre-refusal behavior."
+        },
+        {
+          "title": "findContributions null",
+          "path": "AlumniContributionsController > findContributions > findContributions null",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true,
+          "classification": "RENAMED",
+          "target": {
+            "file": "backend/src/alumni/alumni-contributions.controller.spec.ts",
+            "title": "findContributions with no user at all → 403 before any read",
+            "path": "AlumniContributionsController > findContributions > findContributions with no user at all → 403 before any read",
+            "line": 328
+          },
+          "reason": "The same absent-user handler call now asserts ForbiddenException and no relevant service/index read. DTO construction changes no pre-refusal behavior."
+        },
+        {
+          "title": "getStats null",
+          "path": "AlumniContributionsController > getStats > getStats null",
+          "occurrence": 0,
+          "line": 349,
+          "direct": true,
+          "classification": "RENAMED",
+          "target": {
+            "file": "backend/src/alumni/alumni-contributions.controller.spec.ts",
+            "title": "getStats with no user at all → 403 before any read",
+            "path": "AlumniContributionsController > getStats > getStats with no user at all → 403 before any read",
+            "line": 363
+          },
+          "reason": "The same absent-user handler call now asserts ForbiddenException and no relevant service/index read. DTO construction changes no pre-refusal behavior."
         }
       ]
     }

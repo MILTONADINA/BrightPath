@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 11 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 12 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 17; RENAMED 4; DELETED WITH REASON 40; DELETED WITHOUT REASON 15; restored scenarios 15.
+FOLDED 17; RENAMED 7; DELETED WITH REASON 42; DELETED WITHOUT REASON 15; restored scenarios 15.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -195,6 +195,19 @@ Declarations base / launch / after: 93 / 91 / 91; rewritten retained callbacks: 
 - Base :1866 JssService > VALUES — branch edge cases (occurrence 0): DELETED WITH REASON. VALUES is SQL syntax, not a JssService method at the audit base or launch; the removed call only raised a swallowed TypeError. Spurious-test removal is eeec9b453b. The named real career-interest operation asserts its result and raw SQL call; it is not a VALUES API.
   Current backend/src/institution/services/jss.service.spec.ts:1249: JssService > recordCareerInterest > returns success when raw SQL executes.
 
+### backend/src/alumni/alumni-contributions.controller.spec.ts
+Declarations base / launch / after: 26 / 25 / 25; rewritten retained callbacks: 0.
+- Base :65 AlumniContributionsController > should be defined (occurrence 0): DELETED WITH REASON. The removed declaration checked construction/handler presence only. The named test asserts exact POST/GET metadata on all three real handlers.
+  Current backend/src/alumni/alumni-contributions.controller.spec.ts:68: AlumniContributionsController > routes addContribution as POST and the two reads as GET.
+- Base :69 AlumniContributionsController > should expose handlers (occurrence 0): DELETED WITH REASON. The removed declaration checked construction/handler presence only. The named test asserts exact POST/GET metadata on all three real handlers.
+  Current backend/src/alumni/alumni-contributions.controller.spec.ts:68: AlumniContributionsController > routes addContribution as POST and the two reads as GET.
+- Base :245 AlumniContributionsController > addContribution > addContribution null (occurrence 0): RENAMED. The same absent-user handler call now asserts ForbiddenException and no relevant service/index read. DTO construction changes no pre-refusal behavior.
+  Current backend/src/alumni/alumni-contributions.controller.spec.ts:253: AlumniContributionsController > addContribution > addContribution with no user at all → 403 before any read.
+- Base :315 AlumniContributionsController > findContributions > findContributions null (occurrence 0): RENAMED. The same absent-user handler call now asserts ForbiddenException and no relevant service/index read. DTO construction changes no pre-refusal behavior.
+  Current backend/src/alumni/alumni-contributions.controller.spec.ts:328: AlumniContributionsController > findContributions > findContributions with no user at all → 403 before any read.
+- Base :349 AlumniContributionsController > getStats > getStats null (occurrence 0): RENAMED. The same absent-user handler call now asserts ForbiddenException and no relevant service/index read. DTO construction changes no pre-refusal behavior.
+  Current backend/src/alumni/alumni-contributions.controller.spec.ts:363: AlumniContributionsController > getStats > getStats with no user at all → 403 before any read.
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
@@ -246,12 +259,14 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/institution/services/jss.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-11.json
     Tests:       91 passed, 91 total
 
+    nice -n 10 pnpm --filter backend exec jest src/alumni/alumni-contributions.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-12.json
+    Tests:       25 passed, 25 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/alumni/alumni-contributions.controller.spec.ts
 backend/src/boarding/boarding-mess.controller.spec.ts
 backend/src/communication/communication.controller.spec.ts
 backend/src/financial/financial.controller.spec.ts

@@ -35,6 +35,7 @@ class AttendanceMarkingBody extends ConsumerStatefulWidget {
   final String classId;
   final String className;
   final int studentCount;
+  final String? configuredSessionId;
   final void Function(int present, int absent)? onSaved;
   final bool useSafeArea;
 
@@ -43,6 +44,7 @@ class AttendanceMarkingBody extends ConsumerStatefulWidget {
     required this.classId,
     required this.className,
     required this.studentCount,
+    this.configuredSessionId,
     this.onSaved,
     this.useSafeArea = false,
   });

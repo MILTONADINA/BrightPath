@@ -24,9 +24,9 @@ class LocalStoreKeyUnavailable extends LocalStoreKeyException {
 
 /// The key is absent while database files exist, or is present but does not
 /// open them. ADR-011 decision 6: purge and resync, never guess, never
-/// plaintext. The purge-and-resync half needs its indeterminate notice surface,
-/// which is not implemented yet, so the open still refuses (fail closed) and
-/// leaves the undecryptable bytes in place rather than deleting data silently.
+/// plaintext. Low-level/background opens refuse; foreground startup delegates
+/// to LocalStoreRecovery, which journals an indeterminate notice before purge
+/// and requires acknowledgement before queues or business screens start.
 class LocalStoreKeyLoss extends LocalStoreKeyException {
   const LocalStoreKeyLoss(super.reason);
 }
@@ -44,4 +44,10 @@ class LocalStoreCipherUnavailable extends LocalStoreKeyException {
 /// authorizes a purge (`INV-SEC-072`).
 class LocalStoreOpenDeferred extends LocalStoreKeyException {
   const LocalStoreOpenDeferred(super.reason);
+}
+
+/// Recovery has a durable indeterminate notice but cannot finish right now.
+/// Startup renders safe copy, never the underlying platform error.
+class LocalStoreRecoveryInterrupted implements Exception {
+  const LocalStoreRecoveryInterrupted();
 }

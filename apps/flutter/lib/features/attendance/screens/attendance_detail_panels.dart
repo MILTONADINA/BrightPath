@@ -8,6 +8,7 @@ import '../../../core/time/tenant_clock_provider.dart';
 import '../correction/attendance_committed_marks.dart';
 import '../correction/committed_attendance_mark.dart';
 import 'attendance_marking_body.dart';
+import 'attendance_session_gate.dart';
 
 /// Empty state shown in the detail pane when no class is selected.
 class AttendanceEmptyDetail extends StatelessWidget {
@@ -112,10 +113,14 @@ class MarkAttendancePanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return AttendanceMarkingBody(
+    return AttendanceSessionGate(
+      classId: classId,
+      builder: (sessionId) => AttendanceMarkingBody(
       classId: classId,
       className: className,
       studentCount: studentCount,
+      configuredSessionId: sessionId,
+      ),
     );
   }
 }
@@ -153,14 +158,18 @@ class MarkAttendanceScreen extends ConsumerWidget {
         ),
         actions: const [SyncStatusIndicator(), SizedBox(width: 16)],
       ),
-      body: AttendanceMarkingBody(
+      body: AttendanceSessionGate(
+        classId: classId,
+        builder: (sessionId) => AttendanceMarkingBody(
         classId: classId,
         className: className,
         studentCount: studentCount,
+        configuredSessionId: sessionId,
         useSafeArea: true,
         onSaved: (a, b) {
           if (context.mounted) Navigator.pop(context);
         },
+        ),
       ),
     );
   }

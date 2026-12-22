@@ -244,6 +244,14 @@ describe('J168 AC2 duty-rule HTTP handoff', () => {
     ).toThrow(expect.objectContaining({ status: 403 }));
   });
 
+  it('J168 AC2 a request with no verified user is refused', () => {
+    const controller = new PlatformDutyRulesController(service as never);
+    expect(() => controller.list({} as never, {})).toThrow(
+      expect.objectContaining({ status: 403 }),
+    );
+    expect(service.list).not.toHaveBeenCalled();
+  });
+
   it('J168 AC2 every route answers only its response fields, never the digest or intent', () => {
     const stored = {
       id: 'd',

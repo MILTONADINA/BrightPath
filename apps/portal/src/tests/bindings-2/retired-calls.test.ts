@@ -3,6 +3,8 @@
  * such operation (INV-TRUTH-001). Every call this branch retired is listed here against
  * backend/openapi.json. If one of them appears there, bind the screen to it and move
  * the row out of RETIRED.
+ * Not listed: GET /grades/assessment-coverage. It is published, and the mean-score
+ * screen had it switched off before this branch, so no call was ever retired.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -20,6 +22,8 @@ const stillPublished = (calls: string[]) => calls.filter((call) => published.has
 
 const RETIRED = [
   'GET /api/v1/hod/department/{}/analytics/mean-scores',
+  'GET /api/v1/grades/mean-scores',
+  'POST /api/v1/grades/mean-scores/compute',
   'POST /api/v1/consents/bulk-check',
   'GET /api/v1/storage/list',
   'GET /api/v1/payments/status/{}',

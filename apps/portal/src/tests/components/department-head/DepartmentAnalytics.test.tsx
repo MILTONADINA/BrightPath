@@ -40,7 +40,7 @@ describe('DepartmentAnalytics', () => {
     h.fetchCourses.mockReset();
   });
 
-  it('says no department is assigned from the real read, without requesting department data', async () => {
+  it('says no department is assigned from the real read, without requesting coverage or courses', async () => {
     h.fetchDepartment.mockResolvedValue(null);
     wrap();
     expect(await screen.findByText('No department assigned.')).toBeInTheDocument();

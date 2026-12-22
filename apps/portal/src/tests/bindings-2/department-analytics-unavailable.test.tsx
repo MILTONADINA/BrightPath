@@ -80,6 +80,9 @@ const region = (name: string) => screen.getByRole('region', { name });
 const requested = () => h.get.mock.calls.map(([url]) => url as string);
 
 function expectMeanUnavailable() {
+  expect(screen.getByRole('heading', { name: 'Department Analytics' })).toBeInTheDocument();
+  expect(screen.queryByText('Subject Performance')).not.toBeInTheDocument();
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   const mean = region('Mean score');
   expect(mean).toHaveTextContent('Not available');
   expect(mean.textContent).not.toMatch(/\d/);
@@ -203,11 +206,12 @@ describe('DepartmentAnalytics loading, empty, error and refusal states', () => {
   });
 
   it.each([
-    ['department', DEPARTMENT, 'You do not have access to the department.'],
-    ['coverage', COVERAGE, 'You do not have access to assessment coverage.'],
-    ['course count', COURSES, 'You do not have access to the course count.'],
-  ])('shows a refused %s read as a refusal with no retry', async (_name, url, message) => {
-    answer({ [url]: fail(403) });
+    ['department', 403, DEPARTMENT, 'You do not have access to the department.'],
+    ['coverage', 403, COVERAGE, 'You do not have access to assessment coverage.'],
+    ['course count', 403, COURSES, 'You do not have access to the course count.'],
+    ['signed-out department', 401, DEPARTMENT, 'You do not have access to the department.'],
+  ])('shows a refused %s read (%i) as a refusal with no retry', async (_name, status, url, message) => {
+    answer({ [url]: fail(status) });
     const { container } = mountScreen();
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Retry/ })).not.toBeInTheDocument();

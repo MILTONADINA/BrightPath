@@ -7,6 +7,7 @@ const wire = vi.hoisted(() => ({ requests: [] as Array<{
   withCredentials: boolean | undefined;
   authorization: unknown;
   body: unknown;
+  query: unknown;
 }> }));
 vi.mock('@/lib/api/backendApi', async () => {
   const { createAuthenticatedApiClient } = await import('@brightpath/shared/api');
@@ -24,6 +25,7 @@ vi.mock('@/lib/api/backendApi', async () => {
       withCredentials: config.withCredentials,
       authorization: config.headers.Authorization,
       body: config.data,
+      query: config.params,
     });
     return { config, status: 200, statusText: 'OK', headers: {}, data: [
       { key: 'test-flag', name: 'Test flag', enabled: false, default_enabled: true,
@@ -44,6 +46,7 @@ describe('J075 generated client to BFF handoff', () => {
       withCredentials: true,
       authorization: undefined,
       body: undefined,
+      query: undefined,
     }]);
     expect(wire.requests[0].path).toBe('/api/v1/feature-flags');
     expect(flags[0]).toMatchObject({ key: 'test-flag', value: false });

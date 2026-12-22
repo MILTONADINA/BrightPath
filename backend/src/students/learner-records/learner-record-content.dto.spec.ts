@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Controller, Get } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
@@ -6,6 +7,8 @@ import {
   projectResponse,
 } from '../../common/validation/response-projection';
 import { LearnerRecordListDto } from './dto/learner-record-response.dto';
+import { memoryPrisma } from './learner-record-memory.spec-helper';
+import { learnerRecordKit, newWorld } from './learner-record-world.spec-helper';
 
 @Controller('probe')
 class ProbeController {
@@ -67,6 +70,34 @@ describe('learner record list content contract (feature 03 FR-017)', () => {
       },
     });
     await app.close();
+  });
+
+  it('lists a membership version with the content of its own table', async () => {
+    const world = newWorld();
+    const { prisma } = memoryPrisma(world);
+    const kit = learnerRecordKit(prisma, world, 'sports-team-membership');
+    const team = await prisma.sports_teams.create({
+      data: { tenant_id: world.tenant, name: 'First XI', sport: 'football' },
+    });
+    await kit.records.draft(
+      world.tenant,
+      kit.drafter,
+      'sports-team-membership',
+      {
+        intent_id: randomUUID(),
+        student_id: world.learner,
+        membership: { team_id: team.id, joined_date: '2026-01-10' },
+      },
+    );
+    const listed = await kit.lists.list(
+      world.tenant,
+      kit.drafter,
+      'sports-team-membership',
+      {},
+    );
+    expect(listed.data.map((row) => row.content)).toEqual([
+      { team_id: team.id, joined_date: '2026-01-10' },
+    ]);
   });
 
   it.each(Object.entries(CONTENT))(

@@ -197,11 +197,11 @@ export function grantStoreFake() {
     $executeRaw: jest.fn(async () => 1),
     $queryRaw: jest.fn(
       async (
-        query: TemplateStringsArray | { sql?: string; values?: unknown[] },
+        query: { sql?: string; values?: unknown[] },
         ...bound: unknown[]
       ): Promise<unknown[]> => {
         // The duty-rule reads are tagged templates; the rest send Prisma.sql.
-        if ('raw' in query) {
+        if (Array.isArray(query)) {
           const pairs = query.join('?').includes('platform_rule_publications')
             ? dutyRules.platform
             : dutyRules.schools[String(bound[1])];

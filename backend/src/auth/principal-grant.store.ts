@@ -139,10 +139,7 @@ type InteractiveTransaction = (
  * write path.
  */
 export async function readDutyConflicts(
-  client: Pick<
-    Prisma.TransactionClient,
-    'access_duty_conflicts' | '$queryRaw'
-  >,
+  client: Pick<Prisma.TransactionClient, 'access_duty_conflicts' | '$queryRaw'>,
   tenantId: string,
   organizationId: string | null,
 ): Promise<DutyConflictRecord[]> {

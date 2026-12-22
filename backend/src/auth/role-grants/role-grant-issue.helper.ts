@@ -111,7 +111,7 @@ export async function writeRoleGrant(
       at: w.now,
     },
   );
-  const grant =(await tx.access_grants.create({
+  const grant = (await tx.access_grants.create({
     data: {
       tenant_id: w.tenantId,
       scope_kind: 'SCHOOL',

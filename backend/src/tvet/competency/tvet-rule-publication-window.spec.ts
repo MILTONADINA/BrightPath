@@ -1,5 +1,6 @@
 import { assertCompetencyPublicationCurrent } from './tvet-rule-publication.helper';
 import { loadTvetRuleForUnit } from './tvet-competency-units.helper';
+import { loadTvetAwardRule } from './tvet-competency-awards.helper';
 import { loadTvetCompetencyRule } from './tvet-competency-scope';
 import {
   makeTvetPrisma,
@@ -51,6 +52,32 @@ describe('J160 effective adoption without retroactive reclassification', () => {
       ).not.toThrow();
     },
   );
+  it('BP-BLUEPRINT-0612-001 FR-019: outside its window a version serves no new unit or award, and recorded evidence still reads it', async () => {
+    const p = makeTvetPrisma();
+    const stored = (effective_from: string) => ({
+      id: 'r1',
+      version_no: 1,
+      organization_id: SCHOOL.organizationId,
+      definition: tvetRuleDefinition({
+        publication: { effective_from, effective_until: '2001-01-01' },
+      }),
+    });
+    const refused = { response: { code: 'COMPETENCY.RULE.NOT_EFFECTIVE' } };
+    for (const from of ['2000-01-01', 'unreadable']) {
+      p.competency_rule_versions.findFirst.mockResolvedValue(stored(from));
+      await expect(loadTvetRuleForUnit(p, SCHOOL, 'r1')).rejects.toMatchObject(
+        refused,
+      );
+      await expect(
+        loadTvetAwardRule(p, SCHOOL, 'programme-1'),
+      ).rejects.toMatchObject(refused);
+      await expect(
+        loadTvetCompetencyRule(p, SCHOOL, 'r1'),
+      ).resolves.toMatchObject({ id: 'r1', version: 1 });
+    }
+    // One lookup per call: a refusal never goes on to select another version.
+    expect(p.competency_rule_versions.findFirst).toHaveBeenCalledTimes(6);
+  });
   it('refuses new unit adoption but permits historical derivation under the expired pinned version', async () => {
     const p = makeTvetPrisma();
     p.competency_rule_versions.findFirst.mockResolvedValue({

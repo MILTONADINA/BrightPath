@@ -3,6 +3,12 @@ import { type GrantRecord } from '../principal-grant.store';
 
 const PAGE = 200;
 
+/** What the held-grant read touches; a grant write path need hold no more. */
+export type HeldGrantClient = Pick<
+  Prisma.TransactionClient,
+  'access_grants' | 'access_grant_revocations' | '$executeRaw'
+>;
+
 export interface HeldGrantQuery {
   tenantId: string;
   principalId: string;
@@ -18,7 +24,7 @@ export interface HeldGrantQuery {
  * for one person cannot both read before either writes.
  */
 export async function readHeldGrants(
-  client: Prisma.TransactionClient,
+  client: HeldGrantClient,
   { tenantId, principalId, organizationId, at }: HeldGrantQuery,
 ): Promise<GrantRecord[]> {
   const key = `access-duty:${tenantId}:${principalId}`;
@@ -51,7 +57,7 @@ export async function readHeldGrants(
 
 /** A role grant is revoked by a fact row; its grant row stays ACTIVE. */
 async function unrevoked(
-  client: Prisma.TransactionClient,
+  client: HeldGrantClient,
   tenantId: string,
   rows: GrantRecord[],
 ): Promise<GrantRecord[]> {

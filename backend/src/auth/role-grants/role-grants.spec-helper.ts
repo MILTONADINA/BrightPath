@@ -162,7 +162,14 @@ export function grantStoreFake() {
     { id: GROUP_A, tenant_id: TENANT_A, type: 'group', is_active: true },
     { id: SCHOOL_B, tenant_id: TENANT_B, type: 'school', is_active: true },
   ];
+  // Feature 82 FR-017 duty-rule versions in force; none published by default.
+  const dutyRules: {
+    platform?: unknown;
+    schools: Record<string, unknown>;
+  } = { schools: {} };
   const db = {
+    dutyRules,
+    access_duty_conflicts: table([], []),
     access_grants: table([], [['tenant_id', 'intent_id']]),
     access_grant_revocations: table(
       [],
@@ -189,10 +196,21 @@ export function grantStoreFake() {
     public_users: table([], [['id'], ['email']]),
     $executeRaw: jest.fn(async () => 1),
     $queryRaw: jest.fn(
-      async (query: { sql?: string; values?: unknown[] }): Promise<unknown[]> =>
-        db.profiles.rows
+      async (
+        query: TemplateStringsArray | { sql?: string; values?: unknown[] },
+        ...bound: unknown[]
+      ): Promise<unknown[]> => {
+        // The duty-rule reads are tagged templates; the rest send Prisma.sql.
+        if ('raw' in query) {
+          const pairs = query.join('?').includes('platform_rule_publications')
+            ? dutyRules.platform
+            : dutyRules.schools[String(bound[1])];
+          return pairs ? [{ pairs }] : [];
+        }
+        return db.profiles.rows
           .filter((row) => row.id === query.values?.[0])
-          .map((row) => ({ id: row.id })),
+          .map((row) => ({ id: row.id }));
+      },
     ),
     $transaction: jest.fn(
       async (fn: (tx: unknown) => unknown): Promise<unknown> => fn(tables),

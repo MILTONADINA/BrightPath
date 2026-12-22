@@ -5,8 +5,9 @@ import { type HeldGrantQuery } from './duty-held-grants.helper';
 
 export type DutyCheckStore = Pick<
   GrantStore,
-  'findHeldGrants' | 'findLiveGrantSet' | 'dutyConflicts'
->;
+  'findHeldGrants' | 'dutyConflicts'
+> &
+  Partial<Pick<GrantStore, 'findLiveGrantSet'>>;
 
 export interface DutyCheck extends HeldGrantQuery {
   /** The duties the grant being issued or reinstated would give. */
@@ -87,12 +88,13 @@ async function heldBy(
   query: HeldGrantQuery,
 ): Promise<GrantRecord[]> {
   if (store.findHeldGrants) return store.findHeldGrants(query);
-  const { grants, complete } = await store.findLiveGrantSet(query);
-  if (!complete) {
+  const live = await store.findLiveGrantSet?.(query);
+  // A store that can prove no full set refuses: an unread duty is not absent.
+  if (!live?.complete) {
     refuse(
       ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
       'This combination of duties is not allowed',
     );
   }
-  return grants;
+  return live.grants;
 }

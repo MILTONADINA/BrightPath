@@ -133,6 +133,35 @@ type InteractiveTransaction = (
   fn: (tx: Prisma.TransactionClient) => Promise<unknown>,
 ) => Promise<unknown>;
 
+/**
+ * The duty pairs that bind this tenant and school: the recorded pairs plus the
+ * published versions in force (feature 82 FR-017). One read for every grant
+ * write path.
+ */
+export async function readDutyConflicts(
+  client: Pick<
+    Prisma.TransactionClient,
+    'access_duty_conflicts' | '$queryRaw'
+  >,
+  tenantId: string,
+  organizationId: string | null,
+): Promise<DutyConflictRecord[]> {
+  const existing = await client.access_duty_conflicts.findMany({
+    where: {
+      tenant_id: tenantId,
+      OR: [{ organization_id: null }, { organization_id: organizationId }],
+    },
+    select: { operation_a: true, operation_b: true },
+    take: LIVE_GRANT_MAX,
+  });
+  const published = await readDutyRulesInForce(
+    client,
+    tenantId,
+    organizationId,
+  );
+  return [...existing, ...published];
+}
+
 /** Prisma adapter. `client` is the root PrismaService or a transaction client. */
 export function createPrismaGrantStore(client: GrantClient): GrantStore {
   const store: GrantStore = {
@@ -212,23 +241,8 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
       });
       return row !== null;
     },
-    async dutyConflicts(tenantId, organizationId) {
-      const existing = await client.access_duty_conflicts.findMany({
-        where: {
-          tenant_id: tenantId,
-          OR: [{ organization_id: null }, { organization_id: organizationId }],
-        },
-        select: { operation_a: true, operation_b: true },
-        take: LIVE_GRANT_MAX,
-      });
-      // Feature 82 FR-017: plus the published versions in force.
-      const published = await readDutyRulesInForce(
-        client,
-        tenantId,
-        organizationId,
-      );
-      return [...existing, ...published];
-    },
+    dutyConflicts: (tenantId, organizationId) =>
+      readDutyConflicts(client, tenantId, organizationId),
     async createGrant(grant) {
       const row = await client.access_grants.create({
         data: grant,

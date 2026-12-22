@@ -34,7 +34,13 @@ export interface RoleGrantActor {
 export type RoleGrantTx = RoleGrantClient &
   Pick<
     Prisma.TransactionClient,
-    'access_grant_events' | 'audit_logs' | 'organizations' | '$executeRaw'
+    | 'access_grant_events'
+    | 'audit_logs'
+    | 'organizations'
+    | '$executeRaw'
+    // The duty-rule reads (feature 82 FR-019).
+    | 'access_duty_conflicts'
+    | '$queryRaw'
   >;
 
 export type RoleGrantGrantor = 'platform_operator' | 'school_administrator';

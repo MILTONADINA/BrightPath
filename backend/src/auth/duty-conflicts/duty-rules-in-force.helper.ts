@@ -9,7 +9,7 @@ import { type DutyPair } from './duty-rules.types';
  * it. A query error or an unreadable version throws: a rule is never dropped.
  */
 export async function readDutyRulesInForce(
-  client: Prisma.TransactionClient,
+  client: Pick<Prisma.TransactionClient, '$queryRaw'>,
   tenantId: string,
   organizationId: string | null,
 ): Promise<DutyPair[]> {

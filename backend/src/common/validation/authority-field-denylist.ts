@@ -115,6 +115,30 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     check:
       'role-grant-revoke.helper.ts authorize (grant read with this tenant predicate; an administrator must equal the JWT tenant, else operator only)',
   },
+  'auth/duty-conflicts/dto/duty-rules.dto.ts::SchoolDutyRuleDraftDto.organization_id':
+    {
+      declarationClass: 'ADMIN_GRANT_TARGET',
+      check:
+        'duty-rules-access.helper.ts assertMayActOnDutyRules (school row under the session tenant, then drafting authority at exactly this school; port default refuses)',
+    },
+  'auth/duty-conflicts/dto/duty-rules.dto.ts::SchoolDutyRuleDecisionDto.organization_id':
+    {
+      declarationClass: 'ADMIN_GRANT_TARGET',
+      check:
+        'duty-rules-access.helper.ts assertMayActOnDutyRules (school row under the session tenant, then named approver at exactly this school; port default refuses)',
+    },
+  'auth/duty-conflicts/dto/duty-rules.dto.ts::SchoolDutyRulePublishDto.organization_id':
+    {
+      declarationClass: 'ADMIN_GRANT_TARGET',
+      check:
+        'duty-rules-access.helper.ts assertMayActOnDutyRules (school row under the session tenant, then named approver at exactly this school; port default refuses)',
+    },
+  'auth/duty-conflicts/dto/duty-rules.dto.ts::SchoolDutyRuleListQueryDto.organization_id':
+    {
+      declarationClass: 'ADMIN_GRANT_TARGET',
+      check:
+        'duty-rules-access.helper.ts assertMayActOnDutyRules (school row under the session tenant, then drafting authority or named approver at exactly this school; port default refuses)',
+    },
   'auth/dto/role-context.dto.ts::CreateRoleContextDto.role': {
     declarationClass: 'ADMIN_GRANT_TARGET',
     check:

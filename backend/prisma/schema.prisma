@@ -6530,6 +6530,8 @@ model student_clubs {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model student_course_enrollments {
+  /// STRUCT-TERM-001: the academic-period version the enrolment was made under
+  academic_period_version_id String? @db.Uuid
   id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String     @db.Uuid
   student_id      String     @db.Uuid

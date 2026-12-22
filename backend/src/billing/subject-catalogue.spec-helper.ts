@@ -48,20 +48,19 @@ function table(rows: Row[], clock: () => Date) {
     return out.slice(skip ?? 0, take === undefined ? undefined : skip! + take);
   };
   return {
-    findMany: jest.fn(async (args: FindArgs) =>
-      find({ ...args, skip: args.skip ?? 0 }),
+    findMany: jest.fn((args: FindArgs) =>
+      Promise.resolve(find({ ...args, skip: args.skip ?? 0 })),
     ),
-    findFirst: jest.fn(
-      async (args: FindArgs) => find({ ...args, skip: 0 })[0] ?? null,
+    findFirst: jest.fn((args: FindArgs) =>
+      Promise.resolve(find({ ...args, skip: 0 })[0] ?? null),
     ),
-    findUnique: jest.fn(
-      async (args: FindArgs) => find({ ...args, skip: 0 })[0] ?? null,
+    findUnique: jest.fn((args: FindArgs) =>
+      Promise.resolve(find({ ...args, skip: 0 })[0] ?? null),
     ),
-    count: jest.fn(
-      async ({ where }: { where: Row }) =>
-        rows.filter((row) => matches(row, where)).length,
+    count: jest.fn(({ where }: { where: Row }) =>
+      Promise.resolve(rows.filter((row) => matches(row, where)).length),
     ),
-    create: jest.fn(async ({ data }: { data: Row }) => {
+    create: jest.fn(({ data }: { data: Row }) => {
       const n = rows.length + 1;
       const row = {
         id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
@@ -70,7 +69,7 @@ function table(rows: Row[], clock: () => Date) {
         ...data,
       };
       rows.push(row);
-      return row;
+      return Promise.resolve(row);
     }),
   };
 }
@@ -103,7 +102,7 @@ export function catalogueDb(seed: Record<string, Row[]> = {}) {
   );
   const client = {
     ...prisma,
-    $transaction: async (work: (tx: unknown) => Promise<unknown>) =>
+    $transaction: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
       work(client),
   };
   return {

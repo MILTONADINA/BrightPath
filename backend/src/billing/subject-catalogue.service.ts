@@ -136,9 +136,7 @@ export class SubjectCatalogueService {
       where: { ...scope, draft_id: { in: data.map((row) => row.id) } },
       take: data.length,
     });
-    const published = new Map(
-      versions.map((v) => [v.draft_id, v.version_no]),
-    );
+    const published = new Map(versions.map((v) => [v.draft_id, v.version_no]));
     return {
       data: data.map((row) => ({
         ...row,

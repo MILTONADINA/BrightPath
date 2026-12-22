@@ -159,9 +159,9 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
     const again = await service.publish(APPROVER, draft.id, body, 'p');
     expect(again).toEqual(first);
     expect(data.subject_catalogue_versions).toHaveLength(1);
-    expect(
-      await code(service.publish(APPROVER, draft.id, body, 'other')),
-    ).toBe('409 SUBJECT_CATALOGUE_ALREADY_PUBLISHED');
+    expect(await code(service.publish(APPROVER, draft.id, body, 'other'))).toBe(
+      '409 SUBJECT_CATALOGUE_ALREADY_PUBLISHED',
+    );
   });
 
   it('refuses a publication key already used for another draft', async () => {
@@ -201,9 +201,7 @@ describe('STRUCT-SUBJ-001 drafts', () => {
     async (subject_code) => {
       const { service } = setup();
       expect(
-        await code(
-          service.draft(DRAFTER, draftDto({ subject_code }), 'k'),
-        ),
+        await code(service.draft(DRAFTER, draftDto({ subject_code }), 'k')),
       ).toBe('422 SUBJECT_CATALOGUE_SUBJECT_UNKNOWN');
     },
   );

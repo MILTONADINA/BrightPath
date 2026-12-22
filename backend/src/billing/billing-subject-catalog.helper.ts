@@ -20,9 +20,11 @@ export async function loadAllCoreSubjectCodes(
   const governed = await governedDesignations(prisma, tenantId, organizationId);
   const catalog = await loadCatalogCores(prisma, tenantId);
   const core = new Set(
-    catalog.filter((code) => !governed.has(code)).concat(
-      [...governed].filter(([, isCore]) => isCore).map(([code]) => code),
-    ),
+    catalog
+      .filter((code) => !governed.has(code))
+      .concat(
+        [...governed].filter(([, isCore]) => isCore).map(([code]) => code),
+      ),
   );
   return [...core].map((subject_code) => ({ subject_code }));
 }

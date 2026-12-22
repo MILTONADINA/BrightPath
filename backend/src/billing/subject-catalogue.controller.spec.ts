@@ -8,7 +8,12 @@ import {
   DraftSubjectCatalogueDto,
   ListSubjectCatalogueDto,
 } from './dto/subject-catalogue.dto';
-import { APPROVER, DRAFTER, SCHOOL_A, SCHOOL_B } from './subject-catalogue.spec-helper';
+import {
+  APPROVER,
+  DRAFTER,
+  SCHOOL_A,
+  SCHOOL_B,
+} from './subject-catalogue.spec-helper';
 
 const svc = { draft: jest.fn(), publish: jest.fn(), list: jest.fn() };
 const controller = new SubjectCatalogueController(svc as never);
@@ -36,11 +41,9 @@ describe('STRUCT-SUBJ-004 routes', () => {
 
   it('hands the actor, body and Idempotency-Key to the service', () => {
     controller.draft(request(DRAFTER, 'k1'), body);
-    controller.publish(
-      request(APPROVER, 'k2'),
-      'd',
-      { organization_id: SCHOOL_A },
-    );
+    controller.publish(request(APPROVER, 'k2'), 'd', {
+      organization_id: SCHOOL_A,
+    });
     controller.list(request(DRAFTER), { organization_id: SCHOOL_A });
     expect(svc.draft).toHaveBeenCalledWith(DRAFTER, body, 'k1');
     expect(svc.publish).toHaveBeenCalledWith(
@@ -123,9 +126,7 @@ describe('STRUCT-SUBJ-004 routes', () => {
             getHandler: () => SubjectCatalogueController.prototype[route],
             getClass: () => SubjectCatalogueController,
           } as ExecutionContext),
-        ).toThrow(
-          expect.objectContaining({ status: 503 }) as unknown as Error,
-        );
+        ).toThrow(expect.objectContaining({ status: 503 }) as unknown as Error);
       } finally {
         process.env = environment;
       }

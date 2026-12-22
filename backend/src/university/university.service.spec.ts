@@ -120,6 +120,30 @@ describe('UniversityService', () => {
     jest.clearAllMocks();
   });
 
+  it.each([
+    ['createFaculty', () => Reflect.apply(service.createFaculty, service, [])],
+    [
+      'getPotentialDeans',
+      () => Reflect.apply(service.getPotentialDeans, service, []),
+    ],
+    [
+      'deleteDepartment',
+      () => Reflect.apply(service.deleteDepartment, service, []),
+    ],
+  ] as const)(
+    '%s — branch edge cases without arguments',
+    async (_name, call) => {
+      await expect(call()).rejects.toThrow(TypeError);
+      expect(mockPrismaService.organizations.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.faculties.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.staff.findMany).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.academic_departments.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    },
+  );
+
   // =========================================================================
   // getFaculties
   // =========================================================================
@@ -329,6 +353,29 @@ describe('UniversityService', () => {
       organization_id: 'org-1',
       faculty_code: 'ENG',
     };
+
+    it('should fallback to empty string when staff user names are null (L283, L284)', async () => {
+      mockPrismaService.faculties.findFirst.mockResolvedValue(existingFaculty);
+      mockPrismaService.faculties.update.mockResolvedValue({
+        ...existingFaculty,
+        faculty_name: 'Engineering Updated',
+        staff: { users: { first_name: null, last_name: null } },
+      });
+
+      const result = await service.updateFaculty(CONTEXT, ID, {
+        faculty_name: 'Engineering Updated',
+      });
+
+      expect(result.dean).toEqual({ first_name: '', last_name: '' });
+      expect(mockPrismaService.faculties.update).toHaveBeenCalledWith({
+        where: { id: ID, tenant_id: TENANT, organization_id: 'org-1' },
+        data: {
+          faculty_name: 'Engineering Updated',
+          updated_at: expect.any(Date),
+        },
+        select: expect.any(Object),
+      });
+    });
 
     it('should update a faculty without code change', async () => {
       mockPrismaService.faculties.findFirst.mockResolvedValue(existingFaculty);
@@ -1444,6 +1491,38 @@ describe('UniversityService', () => {
   // getDepartmentById
   // =========================================================================
   describe('getDepartmentById', () => {
+    it('getDepartmentById with null chair (L736 arm1)', async () => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue({
+        id: 'd1',
+        name: 'CS',
+        faculties: { faculty_name: 'Engineering' },
+        users_academic_departments_chair_idTousers: null,
+      });
+
+      await expect(
+        service.getDepartmentById(CONTEXT, 'd1'),
+      ).resolves.toMatchObject({
+        id: 'd1',
+        name: 'CS',
+        faculty: { name: 'Engineering' },
+        chair: null,
+      });
+      expect(
+        mockPrismaService.academic_departments.findFirst,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'd1',
+            tenant_id: TENANT,
+            faculties: {
+              tenant_id: TENANT,
+              organization_id: { in: ['org-1'] },
+            },
+          },
+        }),
+      );
+    });
+
     it('should return mapped department when found', async () => {
       const raw = {
         id: 'd1',
@@ -1934,6 +2013,20 @@ describe('UniversityService', () => {
       const data = writtenData();
       expect(data).toHaveProperty('description', null);
       expect(data).toHaveProperty('is_active', false);
+    });
+
+    it('should set description to null when empty string (L875 arm=1) and spread is_active (L878)', async () => {
+      const result = await service.updateDepartment(CONTEXT, ID, {
+        description: '',
+        is_active: false,
+      });
+
+      expect(writtenData()).toEqual({
+        description: null,
+        is_active: false,
+        updated_at: expect.any(Date),
+      });
+      expect(result).toMatchObject({ description: null, is_active: false });
     });
 
     it('writes the trimmed description when it is non-blank', async () => {

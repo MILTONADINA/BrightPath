@@ -14,6 +14,7 @@ type EnrollmentWithCourse = {
   status: string | null;
   grade: string | null;
   enrollment_date: Date | null;
+  academic_period_version_id?: string | null;
   courses: {
     course_code: string;
     course_name: string;
@@ -33,6 +34,8 @@ export interface StudentEnrollmentRow {
   grade_points?: number;
   status: string;
   enrolled_at: string;
+  /** STRUCT-TERM-003: present only on an enrolment bound to a period. */
+  academic_period_version_id?: string;
 }
 
 const COURSE_SELECT = {
@@ -48,6 +51,7 @@ export const ENROLLMENT_SELECT = {
   status: true,
   grade: true,
   enrollment_date: true,
+  academic_period_version_id: true,
   // Typed for the shared cursor page (toCursorPage); not part of the response row.
   created_at: true,
   courses: { select: COURSE_SELECT },
@@ -70,6 +74,11 @@ export function mapEnrollmentRow(
     grade_points: points ?? undefined,
     status: enrollment.status ?? 'enrolled',
     enrolled_at: (enrollment.enrollment_date ?? new Date()).toISOString(),
+    ...(enrollment.academic_period_version_id
+      ? {
+          academic_period_version_id: enrollment.academic_period_version_id,
+        }
+      : {}),
   };
 }
 

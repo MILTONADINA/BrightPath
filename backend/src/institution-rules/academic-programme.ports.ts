@@ -1,0 +1,24 @@
+import { Injectable } from '@nestjs/common';
+
+/** The family a school names programme approvers for (STRUCT-PROG-002). */
+export const ACADEMIC_PROGRAMME_APPROVER_FAMILY = 'academic_programme';
+
+export const ACADEMIC_PROGRAMME_APPROVERS = Symbol(
+  'ACADEMIC_PROGRAMME_APPROVERS',
+);
+
+export interface AcademicProgrammeApprovers {
+  isNamedApprover(
+    schoolId: string,
+    family: string,
+    personId: string,
+  ): Promise<boolean>;
+}
+
+/** Default binding until the school-named approver grant exists: refuses. */
+@Injectable()
+export class NoAcademicProgrammeApprovers implements AcademicProgrammeApprovers {
+  isNamedApprover(): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+}

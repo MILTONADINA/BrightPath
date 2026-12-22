@@ -207,6 +207,16 @@ before(async () => {
         'IF false THEN',
       ],
       validation: ['platform_pricing_valid_payload(text,jsonb)', 'RETURN false;', 'RETURN true;'],
+      float: [
+        'platform_pricing_quote(text,numeric,timestamptz)',
+        "subtotal := (price->>'unit_minor')::numeric * students;",
+        "subtotal := ((price->>'unit_minor')::float8 * students::float8)::numeric;",
+      ],
+      tax: [
+        'platform_pricing_quote(text,numeric,timestamptz)',
+        "'tax',NULL,'prepaid'",
+        "'tax','0','prepaid'",
+      ],
       negative: ['platform_pricing_quote(text,numeric,timestamptz)', 'students < 0 OR ', ''],
       oversize: [
         'platform_pricing_quote(text,numeric,timestamptz)',
@@ -707,17 +717,13 @@ test('a row filed under another tenant for the same school is neither returned n
     assert.equal(accepted.accepted_by, 'actor-1');
   }));
 
-test('a school outside the tenant is refused and nothing is written', async () =>
+test('a school outside the tenant is refused', async () =>
   isolated(async () => {
     const expected = await quote('KE', '76', later);
-    const before = await acceptedCount();
-    await db.exec('SAVEPOINT foreign_school');
     await assert.rejects(
       acceptRaw({ tenantId: otherScope.tenantId, schoolId: scope.schoolId }, expected),
       /scope denied/
     );
-    await db.exec('ROLLBACK TO foreign_school');
-    assert.equal(await acceptedCount(), before);
   }));
 
 async function refusedKeepingTransaction(run, pattern) {

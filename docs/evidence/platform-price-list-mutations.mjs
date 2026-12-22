@@ -8,7 +8,8 @@ import { spawnSync } from 'node:child_process';
 
 const proof = 'docs/evidence/platform-price-list-persistence.test.mjs';
 const rows = {
-  'seeded regional prices and all minimum boundaries': ['minimum', 'timezone'],
+  'seeded regional prices and all minimum boundaries': ['minimum', 'timezone', 'tax'],
+  'products above Number safe integer range remain exact strings': ['float'],
   'exact cents and integer-only count inputs never round money': ['rounding', 'fraction'],
   'region map covers all countries and areas without a wildcard': ['regions'],
   'public portal and marketing reads carry trial terms, tax and no publisher identity': [
@@ -40,7 +41,7 @@ const rows = {
   'a row filed under another tenant for the same school is neither returned nor reused': [
     'write_tenant',
   ],
-  'a school outside the tenant is refused and nothing is written': ['scope'],
+  'a school outside the tenant is refused': ['scope'],
   'a replay by another actor is refused': ['conflict_actor'],
   'a replay with another window end is refused': ['conflict_end'],
   'a billing window that does not end after it starts is refused': ['period_window'],
@@ -71,7 +72,14 @@ for (const [name, mutations] of Object.entries(rows)) {
       .split('\n')
       .find((line) => /^not ok \d+ - /.test(line) && line.includes(name));
     const block = failed ? out.slice(out.indexOf(failed)).split('\n  ...')[0] : '';
-    const reason = /error: (?:\|-\n\s+)?(.+)/.exec(block)?.[1] ?? '(no error line)';
+    // The whole error block, with its actual and expected values, on one line.
+    const reason =
+      /error: ([\s\S]*?)\n\s*(?:code|name|stack):/
+        .exec(block)?.[1]
+        .replace(/^\|-/, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 200) ?? '(no error line)';
     const killed =
       status !== 0 &&
       Boolean(failed) &&

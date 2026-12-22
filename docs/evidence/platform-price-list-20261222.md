@@ -229,14 +229,18 @@ Each criterion names its test and mutant. `P` = `docs/evidence/platform-price-li
 | PL-18 | FR-029 | A window that does not end after it starts is refused | a billing window that does not end after it starts is refused (P) | period_window |
 | PL-19 | FR-029 | Exact replay returns the accepted quote | accepted quotes are exact, immutable, replay-safe and scoped through a real transport (P) | replay |
 | PL-20 | FR-029 | A replay by another actor or with another window end is refused | a replay by another actor is refused; a replay with another window end is refused (P) | conflict_actor, conflict_end |
-| PL-21 | FR-029 | The version chosen for the public read follows the server clock | uses the server clock for both public surfaces and quote previews, without caching (J) | clock replaced in publicPrices |
+| PL-21 | FR-029 | The public read and the quote preview use the server clock | uses the server clock for both public surfaces and quote previews, without caching (J) | clock replaced, once per method |
 | PL-22 | FR-030 | The accepted-quote read predicates tenant and school | accepted quote reads are scoped by tenant and by school (P) | read_tenant, read_school |
 | PL-23 | FR-030 | The accepted-quote write predicates tenant and school | a sibling school acceptance writes its own row and never returns another school; a row filed under another tenant for the same school is neither returned nor reused (P) | write_school, write_tenant |
-| PL-24 | FR-030 | A school outside the tenant is refused and nothing is written | a school outside the tenant is refused and nothing is written (P) | scope |
+| PL-24 | FR-030 | A school outside the tenant is refused | a school outside the tenant is refused (P) | scope |
 | PL-25 | FR-030 | A refused authority stops school quote, acceptance and accepted read before the database | denies all scoped reads, acceptance and publication before database access (J) | authority swallowed, once per method |
 | PL-26 | FR-030 | School scope comes from the authority, not the requested id | uses only authoritative school, active-enrolment count and billing-window fields (J) | requested id passed, once per method |
 | PL-27 | FR-030 | Browser roles have no table access, RLS denies them, the backend role has no direct DML | browser privileges and independent RLS deny every new table and function (P) | rls, privileges, service_dml |
 | PL-28 | FR-030 | Only the backend role executes the callable pricing functions | only the backend role may execute the pricing functions (P) | exec_browser, exec_public |
+| PL-29 | FR-028 | Amounts above the safe integer range stay exact | products above Number safe integer range remain exact strings (P) | float |
+| PL-30 | FR-028 | Tax stays unspecified, never a rate | seeded regional prices and all minimum boundaries (P) | tax |
+| PL-31 | FR-026 | Publication asks the authority about the actor and kind | asserts independent publisher authority before any publication write (J) | authority call removed |
+| PL-32 | FR-027 | An unavailable database is an error, never an empty price list | does not fabricate data when the canonical database is unavailable (J) | fallback added |
 
 The platform version and publication tables are platform catalogue class: they have no tenant, so tenant isolation applies to `platform_accepted_quotes` only. No Prisma query was built.
 

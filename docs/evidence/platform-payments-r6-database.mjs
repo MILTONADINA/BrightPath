@@ -169,7 +169,7 @@ try {
       assert.equal((await rows(b)).at(-1).observation.eventId, 'evt-a');
       await assert.rejects(
         ledger.append(b, { status: 'paid', eventId: 'evt-a', fingerprint: 'body-9' }),
-        /platform_payment_one_settlement_per_event/
+        /PLATFORM_PAYMENT_REPLAY_CONFLICT/
       );
       assert.deepEqual(await rows(a), before);
     }

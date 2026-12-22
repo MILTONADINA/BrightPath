@@ -141,6 +141,54 @@ describe('INV-MONEY-271 platform payment verification', () => {
     },
   );
 
+  it('AC4 keeps a provider success after a failure and a review hold as a fact, and stays held', async () => {
+    const { ledger, journal } = await mpesaFixture();
+    const observe = (
+      status: 'failed' | 'paid' | 'indeterminate',
+      eventId: string,
+      reason?: string,
+    ) =>
+      ledger.append(kenya, {
+        status,
+        eventId,
+        fingerprint: eventId,
+        ...(reason ? { mpesa: { reason } } : {}),
+      });
+    await observe('failed', 'query:failed');
+    await observe('indeterminate', 'review:1', 'callback_query_mismatch');
+    await observe('paid', 'query:success');
+    await observe('paid', 'query:success');
+    expect((await ledger.get(kenya)).status).toBe('indeterminate');
+    expect(
+      journal.events.flatMap((e) =>
+        e.kind === 'observed' && e.observation.eventId === 'query:success'
+          ? [[e.observation.status, e.observation.reportedStatus]]
+          : [],
+      ),
+    ).toEqual([['indeterminate', 'paid']]);
+  });
+
+  it('AC4 does not drop a held success that reuses the event of a held failure', async () => {
+    const { ledger, journal } = await mpesaFixture();
+    await ledger.append(kenya, {
+      status: 'indeterminate',
+      eventId: 'review:1',
+      fingerprint: 'r',
+      mpesa: { reason: 'callback_query_mismatch' },
+    });
+    const same = { eventId: 'event-1', fingerprint: 'body-1' };
+    await ledger.append(kenya, { ...same, status: 'failed' });
+    await ledger.append(kenya, { ...same, status: 'paid' });
+    expect(
+      journal.events.flatMap((e) =>
+        e.kind === 'observed' && e.observation.reportedStatus
+          ? [e.observation.reportedStatus]
+          : [],
+      ),
+    ).toEqual(['failed', 'paid']);
+    expect((await ledger.get(kenya)).status).toBe('indeterminate');
+  });
+
   it('AC4 lets a later query settle a success callback whose first query was still unclear', async () => {
     const f = await mpesaFixture();
     f.query('4999');

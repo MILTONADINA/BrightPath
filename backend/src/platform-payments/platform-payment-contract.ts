@@ -42,6 +42,8 @@ export interface PlatformPaymentObservation {
   status: PlatformPaymentStatus;
   eventId: string;
   fingerprint: string;
+  /** The provider's outcome while the payment was held; never authority. */
+  reportedStatus?: 'paid' | 'failed';
   /** Reference/review facts only; never independent payment authority. */
   mpesa?: {
     reason?: string;

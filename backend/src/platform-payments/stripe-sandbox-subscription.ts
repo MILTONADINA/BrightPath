@@ -18,6 +18,7 @@ import {
   equal,
   object,
   refuse,
+  sameExpected,
   validateExpected,
 } from './platform-payment-helper';
 
@@ -102,7 +103,8 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
     if (!this.assertSandbox(this.custody)) refuse('PROVIDER_NOT_CONFIGURED');
     await this.account();
     const stored = await this.quotes.load(expected);
-    if (JSON.stringify(stored) !== JSON.stringify(expected))
+    // jsonb does not keep key order, so compare field by field.
+    if (!sameExpected(expected, stored))
       refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
     const bound = await this.journal.transact(expected, (events) => {
       const original = events[0];

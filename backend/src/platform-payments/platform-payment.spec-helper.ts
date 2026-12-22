@@ -17,6 +17,21 @@ import type {
   MpesaCallbackStore,
 } from './mpesa-platform-callback';
 
+/** jsonb returns object keys shortest first, then bytewise: never insertion order. */
+export function asJsonb<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(asJsonb) as T;
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .sort(
+        ([a], [b]) =>
+          Buffer.byteLength(a) - Buffer.byteLength(b) ||
+          Buffer.compare(Buffer.from(a), Buffer.from(b)),
+      )
+      .map(([key, entry]) => [key, asJsonb(entry)]),
+  ) as T;
+}
+
 /** TEST ONLY receipt store; the runtime binding is PostgreSQL. */
 export class MemoryMpesaCallbacks implements MpesaCallbackStore {
   receipts: MpesaCallbackReceipt[] = [];
@@ -30,7 +45,7 @@ export class MemoryMpesaCallbacks implements MpesaCallbackStore {
           (entry) =>
             entry.kind === 'dispatched' && entry.callbackDigest === digest,
         )
-        ? first.record.expected
+        ? asJsonb(first.record.expected)
         : null,
     );
   }
@@ -198,7 +213,7 @@ export class MemoryJournal implements PlatformPaymentJournalPort {
     )
       return Promise.reject(new Error('PLATFORM_PAYMENT_NOT_FOUND'));
     try {
-      const result = change(structuredClone(this.events));
+      const result = change(asJsonb(this.events));
       this.events.push(...structuredClone(result.entries));
       return Promise.resolve(result.value);
     } catch (error) {
@@ -215,7 +230,7 @@ export class MemoryJournal implements PlatformPaymentJournalPort {
       first.record.merchant !== merchant
     )
       return Promise.reject(new Error('PLATFORM_PAYMENT_NOT_FOUND'));
-    return Promise.resolve(first.record.expected);
+    return Promise.resolve(asJsonb(first.record.expected));
   }
 }
 export function noJournal(): never {

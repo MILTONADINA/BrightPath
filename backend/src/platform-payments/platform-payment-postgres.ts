@@ -21,6 +21,20 @@ export interface PlatformPaymentConnection extends PlatformPaymentSql {
 export interface PlatformPaymentPool extends PlatformPaymentSql {
   connect(): Promise<PlatformPaymentConnection>;
 }
+/** 23505 on this index: a settled event id belongs to another scope's payment. */
+const SETTLEMENT_INDEX = 'platform_payment_one_settlement_per_event';
+
+function reusedSettlement(error: unknown): boolean {
+  return (
+    !!error &&
+    typeof error === 'object' &&
+    'code' in error &&
+    error.code === '23505' &&
+    'constraint' in error &&
+    error.constraint === SETTLEMENT_INDEX
+  );
+}
+
 const LOCK =
   "SELECT pg_advisory_xact_lock(hashtextextended('brightpath:platform-payment-journal', 0))";
 
@@ -54,21 +68,48 @@ export class PostgresPlatformPaymentJournal implements PlatformPaymentJournalPor
       if (result.entries.length) {
         if (original?.kind !== 'reserved') refuse('PLATFORM_PAYMENT_NOT_FOUND');
         for (const [index, entry] of result.entries.entries()) {
-          const write = await connection.query(
-            `INSERT INTO public.platform_payment_journal
-              (tenant_id,school_id,payment_id,sequence,provider,merchant,entry)
-             VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7::jsonb) RETURNING sequence`,
-            [
-              scope.tenantId,
-              scope.schoolId,
-              scope.paymentId,
-              events.length + index + 1,
-              original.record.provider,
-              original.record.merchant,
-              JSON.stringify(entry),
-            ],
-          );
-          if (!write.rows.length) conflict = true;
+          const insert = (row: PlatformPaymentJournalEntry) =>
+            connection.query(
+              `INSERT INTO public.platform_payment_journal
+                (tenant_id,school_id,payment_id,sequence,provider,merchant,entry)
+               VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7::jsonb) RETURNING sequence`,
+              [
+                scope.tenantId,
+                scope.schoolId,
+                scope.paymentId,
+                events.length + index + 1,
+                original.record.provider,
+                original.record.merchant,
+                JSON.stringify(row),
+              ],
+            );
+          await connection.query('SAVEPOINT platform_payment_entry');
+          try {
+            const write = await insert(entry);
+            if (!write.rows.length) conflict = true;
+          } catch (error) {
+            if (entry.kind !== 'observed' || !reusedSettlement(error))
+              throw error;
+            await connection.query(
+              'ROLLBACK TO SAVEPOINT platform_payment_entry',
+            );
+            conflict = true;
+            const { eventId, fingerprint } = entry.observation;
+            const known = events.some(
+              (e) =>
+                e.kind === 'contradicted' &&
+                e.eventId === eventId &&
+                e.fingerprint === fingerprint,
+            );
+            if (!known)
+              await insert({
+                kind: 'contradicted',
+                actor: 'provider',
+                at: entry.at,
+                eventId,
+                fingerprint,
+              });
+          }
         }
       }
       await connection.query('COMMIT');

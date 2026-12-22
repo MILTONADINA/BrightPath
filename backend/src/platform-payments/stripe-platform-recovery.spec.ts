@@ -119,6 +119,22 @@ describe('R5 Stripe same-key lost initiation reply recovery', () => {
     expect(f.journal.events.filter((e) => e.kind === 'bound')).toHaveLength(1);
     expect(JSON.stringify(f.journal.events)).not.toContain('test-secret-1');
   });
+  it('AC2 reads journal records back in jsonb key order, not insertion order', async () => {
+    const f = fixture();
+    await f.ledger.reserve(expected, 'stripe', stripeCustody.merchant);
+    const { expected: journalled } = await f.ledger.get(expected);
+    expect(journalled).toEqual(expected);
+    expect(Object.keys(journalled)).toEqual([
+      'country',
+      'quoteId',
+      'currency',
+      'schoolId',
+      'tenantId',
+      'invoiceId',
+      'paymentId',
+      'amountMinor',
+    ]);
+  });
   it('leaves the attempt open when the initiation port cannot repeat a create', async () => {
     const f = fixture();
     await expect(f.service.collect(expected, 'stripe')).rejects.toThrow(

@@ -109,6 +109,65 @@ describe('PostgreSQL journal transaction and scope transport', () => {
     ).rejects.toThrow('PLATFORM_PAYMENT_REPLAY_CONFLICT');
     expect(sql.calls.at(-1)?.sql).toBe('COMMIT');
   });
+  it('AC3 turns a reused settling event id into a stable refusal and one fact in the caller scope', async () => {
+    const sql = new SqlSimulator();
+    const ledger = new PlatformPaymentJournalLedger(
+      new PostgresPlatformPaymentJournal(sql),
+      runtime,
+    );
+    await ledger.reserve(expected, 'stripe', stripeCustody.merchant);
+    await ledger.claim(expected);
+    await ledger.bind(expected, {
+      providerRef: 'pi_test1',
+      merchantRequestId: '',
+    });
+    const query = sql.query.bind(sql);
+    let failure = {
+      code: '23505',
+      constraint: 'platform_payment_one_settlement_per_event',
+    };
+    jest.spyOn(sql, 'query').mockImplementation((text, values) => {
+      if (
+        text.startsWith('INSERT INTO public.platform_payment_journal') &&
+        String(values?.[6]).includes('"observed"')
+      )
+        return Promise.reject(Object.assign(new Error('raw'), failure));
+      return query(text, values);
+    });
+    const paid = {
+      status: 'paid' as const,
+      eventId: 'evt-reused',
+      fingerprint: 'body-1',
+    };
+    for (let delivery = 0; delivery < 2; delivery++)
+      await expect(ledger.append(expected, paid)).rejects.toThrow(
+        'PLATFORM_PAYMENT_REPLAY_CONFLICT',
+      );
+    expect(sql.events.filter((e) => e.kind === 'contradicted')).toEqual([
+      {
+        kind: 'contradicted',
+        actor: 'provider',
+        at: runtime.now().toISOString(),
+        eventId: 'evt-reused',
+        fingerprint: 'body-1',
+      },
+    ]);
+    expect(
+      sql.calls.some(
+        (call) => call.sql === 'ROLLBACK TO SAVEPOINT platform_payment_entry',
+      ),
+    ).toBe(true);
+    for (const other of [
+      { code: '23505', constraint: 'platform_payment_one_binding' },
+      { code: '23503', constraint: failure.constraint },
+    ]) {
+      failure = other;
+      await expect(
+        ledger.append(expected, { ...paid, eventId: 'evt-other' }),
+      ).rejects.toThrow('raw');
+      expect(sql.calls.at(-1)?.sql).toBe('ROLLBACK');
+    }
+  });
   it('locates only the exact authenticated provider, merchant and two references', async () => {
     const sql = new SqlSimulator(),
       journal = new PostgresPlatformPaymentJournal(sql);

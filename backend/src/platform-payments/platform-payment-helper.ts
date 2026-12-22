@@ -42,6 +42,18 @@ export function equal(left: string, right: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/** Every field of the journalled terms must match; key order is irrelevant. */
+export function sameExpected(
+  journalled: PlatformPaymentExpected,
+  stored: PlatformPaymentExpected,
+): boolean {
+  return Object.keys(journalled).every(
+    (field) =>
+      stored[field as keyof PlatformPaymentExpected] ===
+      journalled[field as keyof PlatformPaymentExpected],
+  );
+}
+
 export function validateExpected(e: PlatformPaymentExpected): void {
   const uuid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

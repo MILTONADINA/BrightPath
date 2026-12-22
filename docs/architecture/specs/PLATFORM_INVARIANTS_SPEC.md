@@ -2012,19 +2012,34 @@ object, MUST be journalled before any provider query once the callback's
 references match the stored binding (or as soon as they are bound), so a query
 that fails cannot lose the hold. A newly found review reason MUST always be
 appended; an identical replay MUST NOT append it again.
+Recovery of a lost initiation reply MUST compare the stored quote with the
+journalled expected fields field by field, never by their serialised form,
+because the store does not keep key order.
+A settling event id already used by a payment of another school or tenant MUST
+be refused with `PLATFORM_PAYMENT_REPLAY_CONFLICT` and journalled as a
+contradiction on the caller's own payment only, once per identical delivery;
+nothing of the other scope is read, changed or returned.
+A provider outcome received while a payment is held MUST be kept as the
+provider's reported outcome on the unclear record; it MUST NOT make the payment
+read as paid or failed.
 
 **Falsified by:** a callback or redirect alone making a payment paid; a payment
 paid for a reference the server did not receive in its own initiation reply; an
 unclear result shown as paid or failed; a replayed or uncorrelated callback
-adding a journal line.
+adding a journal line; a lost-reply recovery refused because the journal returned
+the same fields in another order; a reused settling event id surfacing as a raw
+database error or leaving no journal fact; a held provider success lost.
 
 **Why:** the Daraja callback is unsigned and its status query carries no amount,
 so trusting the delivery would let anyone who holds the callback URL open a
 school.
 
 **Enforced by:** `backend/src/platform-payments/mpesa-platform-settlement.spec.ts`,
-`backend/src/platform-payments/mpesa-platform-callback.spec.ts` and
-`backend/src/platform-payments/platform-payment-adapters.spec.ts`.
+`backend/src/platform-payments/mpesa-platform-callback.spec.ts`,
+`backend/src/platform-payments/platform-payment-adapters.spec.ts`,
+`backend/src/platform-payments/platform-payment-verification.spec.ts`,
+`backend/src/platform-payments/stripe-platform-recovery.spec.ts` and
+`backend/src/platform-payments/platform-payment-postgres.spec.ts`.
 
 ### INV-MONEY-063 — Cancellation and invoice projections MUST include net ledger allocations
 

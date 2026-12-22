@@ -198,11 +198,16 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
       // A held payment is recorded as unclear, never as paid or failed.
       const held =
         row.status !== 'paid' &&
-        (row.reconciliationRequired || row.referenceUnconfirmed) &&
-        (observation.status === 'paid' || observation.status === 'failed');
-      const recorded: PlatformPaymentObservation = held
-        ? { ...observation, status: 'indeterminate' }
-        : observation;
+        (row.reconciliationRequired || row.referenceUnconfirmed);
+      const reported = observation.status;
+      const recorded: PlatformPaymentObservation =
+        held && (reported === 'paid' || reported === 'failed')
+          ? {
+              ...observation,
+              status: 'indeterminate',
+              reportedStatus: reported,
+            }
+          : observation;
       const prior = events.filter(
         (e) =>
           e.kind === 'observed' &&
@@ -237,7 +242,9 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
       if (
         prior.some(
           (e) =>
-            e.kind === 'observed' && e.observation.status === recorded.status,
+            e.kind === 'observed' &&
+            e.observation.status === recorded.status &&
+            e.observation.reportedStatus === recorded.reportedStatus,
         )
       )
         return { entries: [], value: false };

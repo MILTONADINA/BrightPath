@@ -6,9 +6,13 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { IndicatorScope } from './participation-indicators.service';
-import { ParticipationDefinitionApprover } from './participation-definition-approver.port';
+import {
+  ParticipationDefinitionApprover,
+  ParticipationDefinitionApproverDirectory,
+} from './participation-definition-approver.port';
 import {
   DefinitionEvidence,
+  DefinitionPageQuery,
   ParticipationDefinitionInput,
   ParticipationDefinitionLifecycleStore,
   assertDefinitionEvidence,
@@ -25,7 +29,26 @@ export class ParticipationDefinitionLifecycleService {
   constructor(
     private readonly store: ParticipationDefinitionLifecycleStore,
     private readonly approvers: ParticipationDefinitionApprover,
+    private readonly directory: ParticipationDefinitionApproverDirectory,
   ) {}
+
+  async listDrafts(
+    scope: IndicatorScope,
+    actorId: string,
+    query: DefinitionPageQuery,
+  ) {
+    await this.assertApprover(scope, actorId);
+    return this.store.listDrafts(scope, query);
+  }
+
+  async listVersions(
+    scope: IndicatorScope,
+    actorId: string,
+    query: DefinitionPageQuery,
+  ) {
+    await this.assertApprover(scope, actorId);
+    return this.store.listVersions(scope, query);
+  }
 
   async draft(
     scope: IndicatorScope,
@@ -83,11 +106,17 @@ export class ParticipationDefinitionLifecycleService {
         actorId,
       ))
     ) {
+      const named = await this.directory.hasNamedApprover(
+        scope.organizationId,
+        'participation_indicator_definition',
+      );
       this.logger.warn(
         'Participation definition denied: named approver required',
       );
       throw new ForbiddenException({
-        code: 'INDICATOR.DEFINITION.APPROVER_REQUIRED',
+        code: named
+          ? 'INDICATOR.DEFINITION.APPROVER_REQUIRED'
+          : 'INDICATOR.DEFINITION.APPROVER_NOT_NAMED',
       });
     }
   }

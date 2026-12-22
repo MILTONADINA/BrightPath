@@ -3,7 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 import { ParticipationDefinitionPrismaStore } from './participation-definition-prisma.store';
 import { ParticipationDefinitionLifecycleService } from './participation-definition-lifecycle.service';
-import { ParticipationDefinitionApprover } from './participation-definition-approver.port';
+import {
+  ParticipationDefinitionApprover,
+  ParticipationDefinitionApproverDirectory,
+} from './participation-definition-approver.port';
 import {
   ParticipationDefinitionInput,
   ParticipationDefinitionLifecycleStore,
@@ -265,6 +268,10 @@ describe('Feature 63 FR-013/FR-014 refusals reach the service boundary', () => {
         {
           provide: ParticipationDefinitionApprover,
           useValue: { isNamedApprover: () => Promise.resolve(true) },
+        },
+        {
+          provide: ParticipationDefinitionApproverDirectory,
+          useValue: { hasNamedApprover: () => Promise.resolve(true) },
         },
       ],
     }).compile();

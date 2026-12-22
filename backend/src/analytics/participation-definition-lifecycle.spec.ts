@@ -4,6 +4,7 @@ import { ParticipationDefinitionLifecycleModule } from './participation-definiti
 import { ParticipationDefinitionLifecycleService } from './participation-definition-lifecycle.service';
 import {
   ParticipationDefinitionApprover,
+  ParticipationDefinitionApproverDirectory,
   RefuseParticipationDefinitionApprover,
 } from './participation-definition-approver.port';
 import {
@@ -45,11 +46,16 @@ async function build() {
       .mockResolvedValue({ definitionId: 'draft-1', versionNo: 1 }),
   };
   const approvers = { isNamedApprover: jest.fn().mockResolvedValue(true) };
+  const directory = { hasNamedApprover: jest.fn().mockResolvedValue(true) };
   const module = await Test.createTestingModule({
     providers: [
       ParticipationDefinitionLifecycleService,
       { provide: ParticipationDefinitionLifecycleStore, useValue: store },
       { provide: ParticipationDefinitionApprover, useValue: approvers },
+      {
+        provide: ParticipationDefinitionApproverDirectory,
+        useValue: directory,
+      },
     ],
   }).compile();
   return {
@@ -72,7 +78,8 @@ describe('J117 governed participation definition lifecycle (A1-A4)', () => {
         .get(ParticipationDefinitionLifecycleService)
         .draft(scope, 'admin-1', input),
     ).rejects.toMatchObject({
-      response: { code: 'INDICATOR.DEFINITION.APPROVER_REQUIRED' },
+      // FR-018: nothing bound means the school has named nobody.
+      response: { code: 'INDICATOR.DEFINITION.APPROVER_NOT_NAMED' },
     });
     await module.close();
   });

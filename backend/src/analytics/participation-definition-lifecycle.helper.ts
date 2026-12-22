@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { IndicatorScope } from './participation-indicators.service';
 import { assertUsableDefinition } from './participation-indicator.helper';
+import type { KeysetPage } from './analytics-keyset-page.helper';
 
 export interface DefinitionEvidence {
   reason: string;
@@ -36,7 +37,38 @@ export interface ParticipationDefinitionPublished {
   versionNo: number;
 }
 
+export interface DefinitionPageQuery {
+  limit?: number;
+  after?: string;
+}
+
+/** FR-017: a listed draft says whether it has been published. */
+export type ListedDefinitionDraft = ParticipationDefinitionDraft & {
+  status: 'DRAFT' | 'PUBLISHED';
+};
+
+export interface ListedDefinitionVersion {
+  definitionId: string;
+  code: string;
+  version: number;
+  inputs: string[];
+  windowDays: number;
+  formulaRef: string;
+  permittedUse: string;
+  approvedBy: string;
+  effectiveFrom: Date;
+  effectiveTo: Date | null;
+}
+
 export abstract class ParticipationDefinitionLifecycleStore {
+  abstract listDrafts(
+    scope: IndicatorScope,
+    query: DefinitionPageQuery,
+  ): Promise<KeysetPage<ListedDefinitionDraft>>;
+  abstract listVersions(
+    scope: IndicatorScope,
+    query: DefinitionPageQuery,
+  ): Promise<KeysetPage<ListedDefinitionVersion>>;
   abstract createDraft(
     scope: IndicatorScope,
     draft: Omit<ParticipationDefinitionDraft, 'id'>,

@@ -9,6 +9,11 @@ import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 import { IndicatorScope } from './participation-indicators.service';
 import {
+  listDefinitionDrafts,
+  listDefinitionVersions,
+} from './participation-definition-reads.helper';
+import {
+  DefinitionPageQuery,
   ParticipationDefinitionDraft,
   ParticipationDefinitionLifecycleStore,
   ParticipationDefinitionPublication,
@@ -27,6 +32,14 @@ function conflict(): ConflictException {
 export class ParticipationDefinitionPrismaStore extends ParticipationDefinitionLifecycleStore {
   constructor(private readonly prisma: PrismaService) {
     super();
+  }
+
+  listDrafts(scope: IndicatorScope, query: DefinitionPageQuery) {
+    return listDefinitionDrafts(this.prisma, scope, query);
+  }
+
+  listVersions(scope: IndicatorScope, query: DefinitionPageQuery) {
+    return listDefinitionVersions(this.prisma, scope, query);
   }
 
   async createDraft(

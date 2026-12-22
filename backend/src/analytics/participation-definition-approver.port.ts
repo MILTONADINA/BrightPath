@@ -15,3 +15,18 @@ export class RefuseParticipationDefinitionApprover extends ParticipationDefiniti
     return Promise.resolve(false);
   }
 }
+
+/** FR-018: whether the school has named anyone at all, for the prompt. */
+export abstract class ParticipationDefinitionApproverDirectory {
+  abstract hasNamedApprover(
+    schoolOrInstitutionId: string,
+    family: 'participation_indicator_definition',
+  ): Promise<boolean>;
+}
+
+@Injectable()
+export class RefuseParticipationDefinitionApproverDirectory extends ParticipationDefinitionApproverDirectory {
+  hasNamedApprover(): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+}

@@ -154,8 +154,8 @@ try {
   // FR-033-AC-1: a newer version not yet in force is not used.
   const sv2 = await publish(approver, renamed, sv.id, { effective_from: later() });
   assert.equal(sv2.version, 2);
-  assert.ok((await names()).includes('Acme Stationers'));
-  assert.ok(!(await names()).includes('Acme Holdings'));
+  assert.ok((await names()).includes('Acme Stationers'), 'AC3: version in force is missing');
+  assert.ok(!(await names()).includes('Acme Holdings'), 'AC3: newest row used before it is in force');
   console.log('J110 in force: PASS draft and future-dated newer version change no answer');
 
   // FR-032-AC-1: the database computes the total; nothing is rounded.
@@ -215,9 +215,9 @@ try {
   const siblingOrder = await publish(approver, await orderDraft(drafter, O2, order(sibling.record_id, 'PO-S', [lines[0]])));
   const foreignOrder = await publish(xa, await orderDraft(xd, OX, order(foreign.record_id, 'PO-1', [lines[0]])));
   assert.ok(foreignOrder.id && siblingOrder.id);
-  assert.ok(!(await names()).includes('Foreign supplier'));
+  assert.ok(!(await names()).includes('Foreign supplier'), 'AC4: another tenant supplier visible');
   assert.ok((await names()).includes('Sibling supplier'));
-  assert.ok(!(await names(scope(O))).includes('Sibling supplier'));
+  assert.ok(!(await names(scope(O))).includes('Sibling supplier'), 'AC4: another school supplier visible');
   assert.ok(!(await orders(scope(O))).some((r) => r[0] === 'PO-S'));
   assert.equal((await readers.stats(DRAFTER, scope(O))).suppliers, 2);
   assert.equal((await readers.stats(DRAFTER, scope(O2))).suppliers, 2);

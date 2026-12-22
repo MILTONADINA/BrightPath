@@ -423,7 +423,92 @@ describe('FR-031/FR-033 statements stay inside tenant and school', () => {
     answer = [];
   });
 
-  it('predicates the tenant and the school on every statement', async () => {
+  const insertedDraft = {
+    tenantId: 't',
+    organizationId: SCHOOL,
+    kind: 'SUPPLIER' as const,
+    recordId: 'r',
+    eventKind: 'PUBLISH',
+    content: {},
+    currency: null,
+    userId: 'u',
+    intentId: 'i',
+    digest: 'g',
+  };
+  const insertedVersion = {
+    ...insertedDraft,
+    draftId: 'd',
+    version: 1,
+    supersedesId: null,
+    effectiveFrom: new Date(),
+    reason: 'r',
+  };
+  // [statement, run it, tenant predicates, school predicates]
+  const scoped: Array<[string, () => Promise<unknown>, number, number]> = [
+    ['lock', () => real.lockProcurementSchool(raw, 't', SCHOOL), 1, 1],
+    ['findDraft', () => real.findDraft(raw, 't', one, 'd'), 1, 1],
+    [
+      'findDraftIntent',
+      () => real.findDraftIntent(raw, 't', SCHOOL, 'u', 'i'),
+      1,
+      1,
+    ],
+    [
+      'findVersionIntent',
+      () => real.findVersionIntent(raw, 't', SCHOOL, 'u', 'i'),
+      1,
+      1,
+    ],
+    [
+      'latestVersion',
+      () => real.latestVersion(raw, 't', SCHOOL, 'SUPPLIER', 'r', new Date()),
+      1,
+      1,
+    ],
+    ['draftPublished', () => real.draftPublished(raw, 't', SCHOOL, 'd'), 1, 1],
+    ['insertDraft', () => real.insertDraft(raw, insertedDraft), 1, 1],
+    ['insertVersion', () => real.insertVersion(raw, insertedVersion), 1, 1],
+    [
+      'orderNumberTaken',
+      () => real.orderNumberTaken(raw, 't', 'PO-1', 'r'),
+      2,
+      0,
+    ],
+    [
+      'pendingDrafts',
+      () => real.pendingDrafts(raw, 't', one, 2, { id: 'c' }),
+      3,
+      1,
+    ],
+    [
+      'listGovernanceDrafts',
+      () => listGovernanceDrafts(raw, 't', one, {}),
+      1,
+      1,
+    ],
+    ['governedInForce', () => governedInForce(raw, 't', one, 'SUPPLIER'), 1, 1],
+  ];
+
+  it.each(scoped)(
+    'predicates tenant and school in %s',
+    async (_name, run, tenants, schools) => {
+      answer = [{ id: 'x', total: 1 }];
+      await run();
+      const count = (statement: Prisma.Sql, value: string) =>
+        statement.values.filter((entry) => entry === value).length;
+      // The last statement is the richest (rows query, with its cursor).
+      expect([count(last(), 't'), count(last(), SCHOOL)]).toEqual([
+        tenants,
+        schools,
+      ]);
+      for (const statement of statements) {
+        expect(count(statement, 't')).toBeGreaterThan(0);
+        if (schools) expect(count(statement, SCHOOL)).toBeGreaterThan(0);
+      }
+    },
+  );
+
+  it('refuses a school or draft it cannot see', async () => {
     await expect(
       real.lockProcurementSchool(raw, 't', SCHOOL),
     ).rejects.toMatchObject({ status: 404 });
@@ -431,43 +516,10 @@ describe('FR-031/FR-033 statements stay inside tenant and school', () => {
       status: 404,
     });
     answer = [{ id: 'x' }];
-    await real.lockProcurementSchool(raw, 't', SCHOOL);
-    await real.findDraft(raw, 't', one, 'd');
-    await real.findDraftIntent(raw, 't', SCHOOL, 'u', 'i');
-    await real.findVersionIntent(raw, 't', SCHOOL, 'u', 'i');
-    await real.latestVersion(raw, 't', SCHOOL, 'SUPPLIER', 'r', new Date());
     expect(await real.draftPublished(raw, 't', SCHOOL, 'd')).toBe(true);
-    await real.insertDraft(raw, {
-      tenantId: 't',
-      organizationId: SCHOOL,
-      kind: 'SUPPLIER',
-      recordId: 'r',
-      eventKind: 'PUBLISH',
-      content: {},
-      currency: null,
-      userId: 'u',
-      intentId: 'i',
-      digest: 'g',
-    });
+    await real.insertDraft(raw, insertedDraft);
     expect(last().text).not.toContain('total_amount,created_by');
-    await real.insertVersion(raw, {
-      tenantId: 't',
-      organizationId: SCHOOL,
-      draftId: 'd',
-      version: 1,
-      supersedesId: null,
-      effectiveFrom: new Date(),
-      userId: 'u',
-      reason: 'r',
-      intentId: 'i',
-      digest: 'g',
-    });
-    for (const statement of statements) {
-      expect(statement.values).toContain('t');
-      expect(statement.values).toContain(SCHOOL);
-    }
     expect(await real.orderNumberTaken(raw, 't', 'PO-1', 'r')).toBe(true);
-    expect(last().values.filter((value) => value === 't')).toHaveLength(2);
   });
 
   it('answers a supplier from its governed version or the held row', async () => {
@@ -489,6 +541,8 @@ describe('FR-031/FR-033 statements stay inside tenant and school', () => {
       await real.pendingDrafts(raw, 't', one, 2, cursor as never);
     expect(last().text).toContain('(d.created_at, d.id) <= (SELECT');
     expect(statements[3].text).toContain('(d.created_at, d.id) < (SELECT');
+    // count and rows both predicate the tenant and the school.
+    expect(statements[0].values).toEqual(['t', SCHOOL, 't']);
     answer = [];
     expect((await real.pendingDrafts(raw, 't', one, 2, null)).total).toBe(0);
 

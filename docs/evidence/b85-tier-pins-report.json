@@ -1,0 +1,1312 @@
+{
+ "verdict": "DONE",
+ "head_measured": "beb703c6ec",
+ "commits": [
+  {
+   "sha": "dfb49663ed",
+   "what": "ledger academic-6"
+  },
+  {
+   "sha": "ba74516d1a",
+   "what": "ledger academic-11"
+  },
+  {
+   "sha": "237a489d4a",
+   "what": "ledger academic-19"
+  },
+  {
+   "sha": "51ecb3c1fb",
+   "what": "ledger auth-16"
+  },
+  {
+   "sha": "b1568dd5b5",
+   "what": "ledger finance-12"
+  },
+  {
+   "sha": "27e0cc8fc6",
+   "what": "ledger grades-2"
+  },
+  {
+   "sha": "76837adfaa",
+   "what": "ledger grades-12"
+  },
+  {
+   "sha": "816aa9f5f5",
+   "what": "ledger grades-17"
+  },
+  {
+   "sha": "b26ce6e175",
+   "what": "ledger grades-19"
+  },
+  {
+   "sha": "735fd60b56",
+   "what": "ledger onboarding-4"
+  },
+  {
+   "sha": "c1017d8dae",
+   "what": "ledger users-7"
+  },
+  {
+   "sha": "7d099b5241",
+   "what": "census pins"
+  },
+  {
+   "sha": "this report commit",
+   "what": "evidence"
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "AC1",
+   "clause": "INV-AUTHZ-028 (closest; does not cite the script), docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "scripts/release-artifact-http-census.test.mjs :: G5.5 census sets are pinned",
+   "red": "2751 !== 2756; 158 !== 151",
+   "green": "pass 5, fail 0 (non-catalogued=2751 refused-404-disabled=2751; typed x158)",
+   "code": "scripts/release-artifact-http-census.test.mjs"
+  },
+  {
+   "criterion": "AC2",
+   "clause": "INV-VERIFY-075, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "python3 scripts/masterpiece/loop.py status; eleven pinned specs",
+   "red": "ERROR: ledger integrity failed: ledger[6] ... changed since CLOSE (11 entries); per entry see ledger_rows[].red",
+   "green": "loop.py status rc=0; PASS: ledger integrity derivation holds (INV-VERIFY-066..075 ledger rules); per entry see ledger_rows[].green",
+   "code": "scripts/masterpiece/state.json"
+  },
+  {
+   "criterion": "AC3",
+   "clause": "INV-VERIFY-003, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "sh scripts/assertion-free-spec-ratchet.sh",
+   "red": "FAIL: detector found only 175 assertion-free blocks (floor 2075); the pattern may be blind",
+   "green": "none: the floor is unchanged by instruction (control: PASS: assertion-free detector selftest)",
+   "code": "-"
+  }
+ ],
+ "binding_table": [
+  {
+   "binding": "GET /api/v1/auth/roles",
+   "operation": "identity.self.roles.read",
+   "change": "non-catalogued -> typed",
+   "commit": "f72f82cb42"
+  },
+  {
+   "binding": "GET /api/v1/users/me/password-status",
+   "operation": "identity.self.password_status.read",
+   "change": "non-catalogued -> typed",
+   "commit": "f72f82cb42"
+  },
+  {
+   "binding": "GET /api/v1/ops/signals/:journey",
+   "operation": "operations.signal.journey.read",
+   "change": "non-catalogued -> typed",
+   "commit": "f72f82cb42"
+  },
+  {
+   "binding": "POST /api/v1/platform/tenants/:tenantId/restrictions",
+   "operation": "platform.tenant.restrict",
+   "change": "non-catalogued -> typed",
+   "commit": "f72f82cb42"
+  },
+  {
+   "binding": "POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift",
+   "operation": "platform.tenant.restriction_lift",
+   "change": "non-catalogued -> typed",
+   "commit": "f72f82cb42"
+  },
+  {
+   "binding": "GET /api/v1/academic-publication/policy/current",
+   "operation": "publication.policy.current.read",
+   "change": "new route -> typed",
+   "commit": "route e51d45dcea, entry ed8da46331"
+  },
+  {
+   "binding": "POST /api/v1/assets/stores/lots/quarantine-expired",
+   "operation": "asset.stock.lot.quarantine_expired",
+   "change": "new route -> typed",
+   "commit": "route and entry 86ec3c0dc9"
+  }
+ ],
+ "ledger_rows": [
+  {
+   "index": 6,
+   "id": "academic-6",
+   "spec": "backend/src/academic/courses.service.spec.ts",
+   "mutated": "backend/src/academic/courses.service.ts",
+   "mutation": "courses findAll answers a call without page/limit with the bare 100-row array (pre-ba1803c7e7 shape)",
+   "replayed": true,
+   "red": "Tests: 3 failed, 20 passed, 23 total",
+   "failed_tests": [
+    "CoursesService › findAll › INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array",
+    "CoursesService › findAll › should return flattened courses with programs",
+    "CoursesService › findAll › should return null programs when course has no program_courses"
+   ],
+   "green": "Tests: 23 passed, 23 total",
+   "body_sha256": "224a4d158614a0ad68c5b7552b95bda999090e47cce06d3bba8673a145f2d04d",
+   "commit": "dfb49663ed"
+  },
+  {
+   "index": 11,
+   "id": "academic-11",
+   "spec": "backend/src/academic/terms.service.spec.ts",
+   "mutated": "backend/src/academic/terms.service.ts",
+   "mutation": "terms findAll returns the ascending take:100 array (pre-ba1803c7e7 shape)",
+   "replayed": true,
+   "red": "Tests: 2 failed, 27 passed, 29 total",
+   "failed_tests": [
+    "TermsService › findAll › INV-TRUTH-004: 101 terms give a newest-first page of 100 with hasMore",
+    "TermsService › findAll › should return terms for tenant"
+   ],
+   "green": "Tests: 29 passed, 29 total",
+   "body_sha256": "476fb1d4812ba84570e5e7eea019f0c935dd51899f9aa0cd12d3741bcfaa0435",
+   "commit": "ba74516d1a"
+  },
+  {
+   "index": 19,
+   "id": "academic-19",
+   "spec": "backend/src/academic/subjects-admin.controller.spec.ts",
+   "mutated": "backend/src/academic/subjects-admin.controller.ts",
+   "mutation": "the updateMany count === 0 NotFoundException removed",
+   "replayed": true,
+   "red": "Tests: 1 failed, 35 passed, 36 total",
+   "failed_tests": [
+    "SubjectsAdminController › update of a subject missing from the tenant is 404, never 200 {count:0} (INV-TENANCY-013)"
+   ],
+   "green": "Tests: 36 passed, 36 total",
+   "body_sha256": "3ed92056ad03324631c92fbd7a2732fb47a1fb8ad2781646b7b4846254058882",
+   "commit": "237a489d4a"
+  },
+  {
+   "index": 76,
+   "id": "auth-16",
+   "spec": "backend/src/auth/auth.controller.spec.ts",
+   "mutated": "backend/src/auth/auth-permission-target.helper.ts",
+   "mutation": "resolvePermissionCheckRoles returns the caller's own roles for a tenantless admin instead of throwing",
+   "replayed": true,
+   "red": "Tests: 2 failed, 122 passed, 124 total",
+   "failed_tests": [
+    "AuthController › checkPermission › should not run a target lookup when admin caller has no tenant",
+    "adjudication: tenantless permission check answers for the requested user (contract) › does not return the caller own roles as the answer for another user"
+   ],
+   "green": "Tests: 124 passed, 124 total",
+   "body_sha256": "9accad50161555975558ee86d067a8c75efca610fa57400351b7d2c4c5cfee31",
+   "commit": "51ecb3c1fb"
+  },
+  {
+   "index": 105,
+   "id": "finance-12",
+   "spec": "backend/src/finance/finance-procurement.service.spec.ts",
+   "mutated": "backend/src/finance/procurement-list.helper.ts",
+   "mutation": "listRequisitionPage returns every row (take: 5000) as a bare array",
+   "replayed": true,
+   "red": "Tests: 3 failed, 22 passed, 25 total",
+   "failed_tests": [
+    "FinanceProcurementService › listRequisitions exposes an applied row unit without relabelling a legacy null",
+    "FinanceProcurementService › listRequisitions maps + clamps the limit",
+    "FinanceProcurementService › listRequisitions returns one bounded page with a stable continuation (INV-TRUTH-022)"
+   ],
+   "green": "Tests: 25 passed, 25 total",
+   "body_sha256": "aa5b38c60ac1411cad65c7c17fcf7774d57e96c6a2a3f176a7e869c347af8f6b",
+   "commit": "b1568dd5b5"
+  },
+  {
+   "index": 111,
+   "id": "grades-2",
+   "spec": "backend/src/grades/grade-upsert-one.helper.spec.ts",
+   "mutated": "backend/src/grades/grade-upsert-one.helper.ts",
+   "mutation": "subject_id and term_id removed from the existing-grade lookup",
+   "replayed": true,
+   "red": "Tests: 2 failed, 7 passed, 9 total",
+   "failed_tests": [
+    "grade-upsert-one.helper.ts controls for INV-TENANCY-023 and INV-DATA-007 › control: a write for the same student and assessment in another term creates a row, not an update",
+    "grade-upsert-one.helper.ts:26 existing lookup ignores subject and term › does not change a subject-A grade when a subject-B write arrives for the same assessment"
+   ],
+   "green": "Tests: 9 passed, 9 total",
+   "body_sha256": "34692da47fea142c3855a74ceada98080e357fe455612003fd387ae53a5cc2b6",
+   "commit": "27e0cc8fc6"
+  },
+  {
+   "index": 121,
+   "id": "grades-12",
+   "spec": "backend/src/grades/grades-assessments-list.service.spec.ts",
+   "mutated": "backend/src/grades/grades-assessments-list.service.ts",
+   "mutation": "workflowList returns the pre-014b88deef flat take:100 array",
+   "replayed": true,
+   "red": "Tests: 3 failed, 13 passed, 16 total",
+   "failed_tests": [
+    "GradesAssessmentsListService › workflowList › falls back to draft and null names when fields are missing",
+    "GradesAssessmentsListService › workflowList › maps rows to the workflow shape with relation names",
+    "GradesAssessmentsListService › workflowList › uses status as workflow_status fallback when workflow_status is null"
+   ],
+   "green": "Tests: 16 passed, 16 total",
+   "body_sha256": "88a074cf3f280bd1176dbaba1bfd42cc1601428e4dc6c57d70ffbf2cb92ec55e",
+   "commit": "76837adfaa"
+  },
+  {
+   "index": 126,
+   "id": "grades-17",
+   "spec": "backend/src/grades/grade-upsert-one.helper.spec.ts",
+   "mutated": "backend/src/grades/grade-upsert-one.helper.ts",
+   "mutation": "letter_grade and points recompute removed from the update branch",
+   "replayed": true,
+   "red": "Tests: 2 failed, 7 passed, 9 total",
+   "failed_tests": [
+    "grade-upsert-one.helper.ts controls for INV-TENANCY-023 and INV-DATA-007 › control: a re-save with an explicit letter keeps that letter and stores the supplied points",
+    "grade-upsert-one.helper.ts:50 update branch keeps derived letter and points stale › does not keep the previous letter or points after a re-save changes the marks"
+   ],
+   "green": "Tests: 9 passed, 9 total",
+   "body_sha256": "34692da47fea142c3855a74ceada98080e357fe455612003fd387ae53a5cc2b6",
+   "commit": "816aa9f5f5"
+  },
+  {
+   "index": 128,
+   "id": "grades-19",
+   "spec": "backend/src/grades/grade-upsert-one.helper.spec.ts",
+   "mutated": "backend/src/grades/grade-upsert-one.helper.ts",
+   "mutation": "verified_by and verified_at null removed from the update branch",
+   "replayed": true,
+   "red": "Tests: 1 failed, 8 passed, 9 total",
+   "failed_tests": [
+    "grade-upsert-one.helper.ts:43 restores a soft-deleted verified grade and keeps its stamp › does not keep the verifier stamp on a restored row whose marks changed"
+   ],
+   "green": "Tests: 9 passed, 9 total",
+   "body_sha256": "34692da47fea142c3855a74ceada98080e357fe455612003fd387ae53a5cc2b6",
+   "commit": "b26ce6e175"
+  },
+  {
+   "index": 135,
+   "id": "onboarding-4",
+   "spec": "backend/src/onboarding/onboarding.controller.spec.ts",
+   "mutated": "backend/src/onboarding/onboarding.controller.ts",
+   "mutation": "getProfileStatus wraps findUnique in try/catch returning nulls",
+   "replayed": true,
+   "red": "Tests: 1 failed, 17 passed, 18 total",
+   "failed_tests": [
+    "OnboardingController › getProfileStatus — edge cases › surfaces a database error instead of 200 nulls (INV-TRUTH-001)"
+   ],
+   "green": "Tests: 18 passed, 18 total",
+   "body_sha256": "cfa94d20527fc9c663c15dd918a0b01c2e04f67c217f4809d8a79fb5d143158a",
+   "commit": "735fd60b56"
+  },
+  {
+   "index": 176,
+   "id": "users-7",
+   "spec": "backend/src/users/users-notification-preferences.service.spec.ts",
+   "mutated": "backend/src/users/users-notification-preferences.service.ts",
+   "mutation": "the atomic mergeProfileConsents call replaced by the pre-8bc8890c7b read-spread-write of profiles.consents",
+   "replayed": true,
+   "red": "Tests: 1 failed, 13 passed, 14 total",
+   "failed_tests": [
+    "UsersNotificationPreferencesService › maps the student payload (*_enabled) and persists consent flags"
+   ],
+   "green": "Tests: 14 passed, 14 total",
+   "body_sha256": "0b5f34f15ef5d870c66ac831a08bae8f81ce08334aa3c3ab27aeb732eba45263",
+   "commit": "c1017d8dae"
+  }
+ ],
+ "ac3": {
+  "detector": "scripts/count-assertion-free-specs.py is byte-identical on origin/dev and this head (git diff origin/dev HEAD is empty for it)",
+  "commands": [
+   "git diff origin/dev HEAD -- scripts/count-assertion-free-specs.py scripts/assertion-free-spec-ratchet.sh backend/.assertion-free-spec-baseline",
+   "python3 scripts/count-assertion-free-specs.py --selftest",
+   "sh scripts/assertion-free-spec-ratchet.sh",
+   "python3 scripts/count-assertion-free-specs.py backend/src 800 0",
+   "count_source() of that detector over `git ls-tree -r origin/dev|HEAD -- backend/src` *.spec.ts blobs, and per non-merge commit in origin/dev..HEAD"
+  ],
+  "counts": {
+   "origin_dev": {
+    "spec_files": 7002,
+    "blocks": 2384
+   },
+   "head": {
+    "spec_files": 7071,
+    "blocks": 175
+   }
+  },
+  "wrapper": {
+   "origin_dev": {
+    "MIN_BLOCKS": 2300,
+    "baseline": 2384
+   },
+   "head": {
+    "MIN_BLOCKS": 2075,
+    "baseline": 175,
+    "baseline_set_by": "8b7fd9584f (2100 -> 175)"
+   }
+  },
+  "live": "FAIL: detector found only 175 assertion-free blocks (floor 2075); the pattern may be blind",
+  "per_commit": {
+   "commits_changing_count": 93,
+   "removed": 2209,
+   "added": 0,
+   "merge_only_changes": 0,
+   "rows": [
+    {
+     "commit": "769919b38d",
+     "removed": 120,
+     "added": 0,
+     "files": 1,
+     "subject": "test(activities): make 120 assertion-free refusal blocks prove the refusal (G6.4)"
+    },
+    {
+     "commit": "64df938286",
+     "removed": 16,
+     "added": 0,
+     "files": 2,
+     "subject": "test(users): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)"
+    },
+    {
+     "commit": "5c4c035470",
+     "removed": 52,
+     "added": 0,
+     "files": 1,
+     "subject": "test(lab): tenantless-caller refusal matrix replaces 52 assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "00fcbf8a1b",
+     "removed": 60,
+     "added": 0,
+     "files": 2,
+     "subject": "test(hod): replace 56 assertion-free identity tests with real 403/401 refusal proofs (G6.4)"
+    },
+    {
+     "commit": "49c41ee7a6",
+     "removed": 13,
+     "added": 0,
+     "files": 1,
+     "subject": "test(subscriptions): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)"
+    },
+    {
+     "commit": "d6b656e8d3",
+     "removed": 11,
+     "added": 0,
+     "files": 2,
+     "subject": "test(analytics): make assertion-free controller refusal blocks prove the refusal (G6.4)"
+    },
+    {
+     "commit": "67d55c9128",
+     "removed": 7,
+     "added": 0,
+     "files": 3,
+     "subject": "test(boarding): make assertion-free controller refusal blocks prove the refusal (G6.4)"
+    },
+    {
+     "commit": "2ba11fe699",
+     "removed": 67,
+     "added": 0,
+     "files": 1,
+     "subject": "test(enrollments): make assertion-free controller refusal blocks prove the refusal (G6.4)"
+    },
+    {
+     "commit": "01b61f5033",
+     "removed": 30,
+     "added": 0,
+     "files": 1,
+     "subject": "test(financial): make assertion-free controller refusal blocks prove the refusal (G6.4)"
+    },
+    {
+     "commit": "3d9f4935fd",
+     "removed": 2,
+     "added": 0,
+     "files": 1,
+     "subject": "test(integrations): make assertion-free controller refusal blocks prove the refusal (G6.4)"
+    },
+    {
+     "commit": "7f8075502b",
+     "removed": 14,
+     "added": 0,
+     "files": 1,
+     "subject": "test(parents): make assertion-free controller refusal blocks prove the refusal (G6.4)"
+    },
+    {
+     "commit": "21e8b41fea",
+     "removed": 50,
+     "added": 0,
+     "files": 1,
+     "subject": "test(settings): make assertion-free controller refusal blocks prove the refusal (G6.4)"
+    },
+    {
+     "commit": "591ab17773",
+     "removed": 15,
+     "added": 0,
+     "files": 3,
+     "subject": "test(transport): make assertion-free controller refusal blocks prove the refusal (G6.4)"
+    },
+    {
+     "commit": "bd4e88ff30",
+     "removed": 45,
+     "added": 0,
+     "files": 2,
+     "subject": "test(entitlements): tenantless-caller matrix and real usage read replace assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "e64291c7c9",
+     "removed": 22,
+     "added": 0,
+     "files": 3,
+     "subject": "test(organization): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)"
+    },
+    {
+     "commit": "168c9c343c",
+     "removed": 39,
+     "added": 0,
+     "files": 1,
+     "subject": "test(guardians): turn 39 assertion-free branch blocks into fail-closed tenancy proofs (G6.4)"
+    },
+    {
+     "commit": "fac7cf2b9c",
+     "removed": 6,
+     "added": 0,
+     "files": 2,
+     "subject": "test(auth): G6.4 refusal blocks assert the error and zero downstream calls"
+    },
+    {
+     "commit": "de821ebda9",
+     "removed": 1,
+     "added": 0,
+     "files": 1,
+     "subject": "test(admin): G6.4 deficient-caller blocks prove the refusal and no downstream call"
+    },
+    {
+     "commit": "3d00984178",
+     "removed": 6,
+     "added": 0,
+     "files": 1,
+     "subject": "test(notifications): G6.4 deficient-caller blocks prove the refusal and no downstream call"
+    },
+    {
+     "commit": "3032b25c1c",
+     "removed": 4,
+     "added": 0,
+     "files": 1,
+     "subject": "test(platform): G6.4 deficient-caller blocks prove the refusal and no downstream call"
+    },
+    {
+     "commit": "6fa3ff9108",
+     "removed": 18,
+     "added": 0,
+     "files": 1,
+     "subject": "test(staff): G6.4 deficient-caller blocks prove the refusal and no downstream call"
+    },
+    {
+     "commit": "4b8847c927",
+     "removed": 108,
+     "added": 0,
+     "files": 1,
+     "subject": "test(teacher): G6.4 deficient-caller blocks prove the refusal and no downstream call"
+    },
+    {
+     "commit": "feb0f25d4a",
+     "removed": 165,
+     "added": 0,
+     "files": 1,
+     "subject": "test(tvet): G6.4 deficient-caller blocks prove the refusal and no downstream call"
+    },
+    {
+     "commit": "6813acc545",
+     "removed": 159,
+     "added": 0,
+     "files": 1,
+     "subject": "test(institution): turn 159 assertion-free controller branch blocks into identity-forwarding proofs (G6.4)"
+    },
+    {
+     "commit": "ba3ad98260",
+     "removed": 116,
+     "added": 0,
+     "files": 1,
+     "subject": "test(university): turn 116 assertion-free controller branch blocks into fail-closed authorization proofs (G6.4)"
+    },
+    {
+     "commit": "5b39ff206c",
+     "removed": 36,
+     "added": 0,
+     "files": 4,
+     "subject": "test(grades): tenantless refusal matrices and dead-method cleanup replace assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "bec5a946a6",
+     "removed": 13,
+     "added": 0,
+     "files": 2,
+     "subject": "test(medical-records): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)"
+    },
+    {
+     "commit": "dd84a5620a",
+     "removed": 75,
+     "added": 0,
+     "files": 2,
+     "subject": "test(attendance): turn swallowed and assertion-free tests into real refusal proofs (G6.4)"
+    },
+    {
+     "commit": "4ca96ce906",
+     "removed": 15,
+     "added": 0,
+     "files": 2,
+     "subject": "test(assessments): falsy-tenant refusal matrix and duplicate cleanup replace assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "7eb222acba",
+     "removed": 5,
+     "added": 0,
+     "files": 1,
+     "subject": "test(auth): G6.4 SUPABASE_CLIENT factory driven for real; drop vacuous checks"
+    },
+    {
+     "commit": "493de0cf64",
+     "removed": 14,
+     "added": 0,
+     "files": 3,
+     "subject": "test(feature-flags): G6.4 real proofs for controller, guard, service, barrel"
+    },
+    {
+     "commit": "b8979daefc",
+     "removed": 10,
+     "added": 0,
+     "files": 1,
+     "subject": "test(gdpr): G6.4 deficient-caller blocks prove refusal before the GDPR service"
+    },
+    {
+     "commit": "c64129b923",
+     "removed": 17,
+     "added": 0,
+     "files": 2,
+     "subject": "test(files): tenant/actor refusal matrix replaces assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "2803a37f18",
+     "removed": 76,
+     "added": 0,
+     "files": 2,
+     "subject": "test(disciplinary): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)"
+    },
+    {
+     "commit": "68b51e05ea",
+     "removed": 49,
+     "added": 0,
+     "files": 4,
+     "subject": "test(library): replace 48 swallowed identity and edge-case tests with real refusal proofs (G6.4)"
+    },
+    {
+     "commit": "26137aaef6",
+     "removed": 11,
+     "added": 0,
+     "files": 2,
+     "subject": "test(calendar): real driver-fault propagation and tenant-resolution tests replace assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "546632bf0e",
+     "removed": 12,
+     "added": 0,
+     "files": 1,
+     "subject": "test(departments): turn 12 assertion-free controller branch blocks into fail-closed scope proofs (G6.4)"
+    },
+    {
+     "commit": "37242fe2e6",
+     "removed": 6,
+     "added": 0,
+     "files": 1,
+     "subject": "test(ai): turn 6 assertion-free controller branch blocks into fail-closed authority proofs (G6.4)"
+    },
+    {
+     "commit": "af6aa02412",
+     "removed": 2,
+     "added": 0,
+     "files": 1,
+     "subject": "test(report-cards): turn 2 assertion-free controller branch blocks into fail-closed tenancy proofs (G6.4)"
+    },
+    {
+     "commit": "fc75733697",
+     "removed": 5,
+     "added": 0,
+     "files": 1,
+     "subject": "test(assets): turn 5 assertion-free controller blocks into exact delegation proofs (G6.4)"
+    },
+    {
+     "commit": "87a018db04",
+     "removed": 5,
+     "added": 0,
+     "files": 2,
+     "subject": "test(communication): turn 5 assertion-free controller blocks into real proofs (G6.4)"
+    },
+    {
+     "commit": "e519ebb852",
+     "removed": 4,
+     "added": 0,
+     "files": 1,
+     "subject": "test(onboarding): turn 4 assertion-free controller blocks into exact delegation proofs (G6.4)"
+    },
+    {
+     "commit": "e04b595e2f",
+     "removed": 3,
+     "added": 0,
+     "files": 1,
+     "subject": "test(security): turn 3 assertion-free controller blocks into fail-closed actor proofs (G6.4)"
+    },
+    {
+     "commit": "c9313fb8da",
+     "removed": 2,
+     "added": 0,
+     "files": 1,
+     "subject": "test(students): turn 2 assertion-free controller blocks into fail-closed proofs (G6.4)"
+    },
+    {
+     "commit": "c886e62ee3",
+     "removed": 8,
+     "added": 0,
+     "files": 3,
+     "subject": "test(search,logs): real forwarding and refusal assertions replace assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "83298151e6",
+     "removed": 101,
+     "added": 0,
+     "files": 2,
+     "subject": "test(exams): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)"
+    },
+    {
+     "commit": "f2f00c474a",
+     "removed": 26,
+     "added": 0,
+     "files": 2,
+     "subject": "test(owner): replace 20 assertion-free and swallowed tests with tenancy proofs (G6.4)"
+    },
+    {
+     "commit": "aec5e17c33",
+     "removed": 9,
+     "added": 0,
+     "files": 5,
+     "subject": "test(common): real filter, logger and eviction assertions replace assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "d7f8869206",
+     "removed": 22,
+     "added": 0,
+     "files": 3,
+     "subject": "test(analytics): make assertion-free service edge-case blocks prove tenant scoping (G6.4)"
+    },
+    {
+     "commit": "347f13ca64",
+     "removed": 2,
+     "added": 0,
+     "files": 1,
+     "subject": "test(boarding): make assertion-free service edge-case blocks prove tenant scoping (G6.4)"
+    },
+    {
+     "commit": "2c19e13179",
+     "removed": 4,
+     "added": 0,
+     "files": 1,
+     "subject": "test(enrollments): make assertion-free service edge-case blocks prove tenant scoping (G6.4)"
+    },
+    {
+     "commit": "a9bf08caaa",
+     "removed": 6,
+     "added": 0,
+     "files": 1,
+     "subject": "test(financial): make assertion-free service edge-case blocks prove tenant scoping (G6.4)"
+    },
+    {
+     "commit": "3cc221cbc5",
+     "removed": 1,
+     "added": 0,
+     "files": 1,
+     "subject": "test(integrations): make assertion-free service edge-case blocks prove tenant scoping (G6.4)"
+    },
+    {
+     "commit": "2f463e1972",
+     "removed": 6,
+     "added": 0,
+     "files": 1,
+     "subject": "test(parents): make assertion-free service edge-case blocks prove tenant scoping (G6.4)"
+    },
+    {
+     "commit": "2af8a40f06",
+     "removed": 14,
+     "added": 0,
+     "files": 1,
+     "subject": "test(settings): make assertion-free service edge-case blocks prove tenant scoping (G6.4)"
+    },
+    {
+     "commit": "f5ea1b280a",
+     "removed": 14,
+     "added": 0,
+     "files": 2,
+     "subject": "test(backup): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)"
+    },
+    {
+     "commit": "9f13ad4028",
+     "removed": 30,
+     "added": 0,
+     "files": 4,
+     "subject": "test(timetable): replace 28 swallowed identity and conflict tests with real proofs (G6.4)"
+    },
+    {
+     "commit": "28f91e6d4c",
+     "removed": 15,
+     "added": 0,
+     "files": 3,
+     "subject": "test(assignments,alumni-module): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)"
+    },
+    {
+     "commit": "5b17ab0216",
+     "removed": 23,
+     "added": 0,
+     "files": 1,
+     "subject": "test(financial): replace stale assertion-free M-Pesa and payment blocks (G6.4)"
+    },
+    {
+     "commit": "5698787ae7",
+     "removed": 12,
+     "added": 0,
+     "files": 2,
+     "subject": "test(messages): replace 9 swallowed tests with tenant-refusal and limit proofs (G6.4)"
+    },
+    {
+     "commit": "7374eaff15",
+     "removed": 12,
+     "added": 0,
+     "files": 1,
+     "subject": "test(integrations): remove stale assertion-free connection-test blocks (G6.4)"
+    },
+    {
+     "commit": "f40e2bfa0a",
+     "removed": 15,
+     "added": 0,
+     "files": 5,
+     "subject": "test(auth): G6.4 remaining auth blocks prove behaviour; stale and swallowed asserts fixed"
+    },
+    {
+     "commit": "816bfa605e",
+     "removed": 13,
+     "added": 0,
+     "files": 1,
+     "subject": "test(gdpr): G6.4 consent and erasure blocks assert tenant-bound writes"
+    },
+    {
+     "commit": "bbd18cf570",
+     "removed": 9,
+     "added": 0,
+     "files": 3,
+     "subject": "test(queues): replace swallowed processor tests with real content-fallback proofs (G6.4)"
+    },
+    {
+     "commit": "8e1ad039f8",
+     "removed": 13,
+     "added": 0,
+     "files": 2,
+     "subject": "test(boarding): prove dormitory refusals and exeat date filters; drop duplicates (G6.4)"
+    },
+    {
+     "commit": "352b669e6f",
+     "removed": 15,
+     "added": 0,
+     "files": 2,
+     "subject": "test(staff): G6.4 null-tenant and hire blocks assert refusals and the staff row write"
+    },
+    {
+     "commit": "b1b221f58f",
+     "removed": 14,
+     "added": 0,
+     "files": 3,
+     "subject": "test(alumni): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)"
+    },
+    {
+     "commit": "f22010800a",
+     "removed": 29,
+     "added": 0,
+     "files": 3,
+     "subject": "test(finance): replace assertion-free payments, invoices and billing blocks with real proofs (G6.4)"
+    },
+    {
+     "commit": "420b87a563",
+     "removed": 6,
+     "added": 0,
+     "files": 2,
+     "subject": "test(transport): drop vacuous instance-existence tests; prove remaining blocks (G6.4)"
+    },
+    {
+     "commit": "9a97d75ea4",
+     "removed": 4,
+     "added": 0,
+     "files": 2,
+     "subject": "test(activities): resolve the last assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "2d63581dcc",
+     "removed": 11,
+     "added": 0,
+     "files": 3,
+     "subject": "test(analytics): resolve the last assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "2b8034f8c4",
+     "removed": 2,
+     "added": 0,
+     "files": 1,
+     "subject": "test(enrollments): resolve the last assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "f32193522e",
+     "removed": 4,
+     "added": 0,
+     "files": 1,
+     "subject": "test(export): resolve the last assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "fb9deb90e6",
+     "removed": 2,
+     "added": 0,
+     "files": 1,
+     "subject": "test(parents): resolve the last assertion-free blocks (G6.4)"
+    },
+    {
+     "commit": "feafc1a6e0",
+     "removed": 22,
+     "added": 0,
+     "files": 1,
+     "subject": "test(teacher): G6.4 service fold and analytics blocks assert exact results"
+    },
+    {
+     "commit": "8da5db771b",
+     "removed": 1,
+     "added": 0,
+     "files": 1,
+     "subject": "test(tvet): G6.4 competency-progress edge block asserts the scope refusal"
+    },
+    {
+     "commit": "ecbbe71895",
+     "removed": 19,
+     "added": 0,
+     "files": 1,
+     "subject": "test(finance): replace assertion-free reconciliation blocks with real proofs or remove dead ones (G6.4)"
+    },
+    {
+     "commit": "4b65850375",
+     "removed": 2,
+     "added": 0,
+     "files": 1,
+     "subject": "test(admin): G6.4 import-history paging and limit validation asserted"
+    },
+    {
+     "commit": "b46c0cec50",
+     "removed": 1,
+     "added": 0,
+     "files": 1,
+     "subject": "test(feature-flags): G6.4 drop a swallowed duplicate cache-eviction block"
+    },
+    {
+     "commit": "3500969ba3",
+     "removed": 12,
+     "added": 0,
+     "files": 1,
+     "subject": "test(finance): replace assertion-free payment-cleanup blocks with real proofs (G6.4)"
+    },
+    {
+     "commit": "0c056ffcd6",
+     "removed": 14,
+     "added": 0,
+     "files": 1,
+     "subject": "test(security): replace assertion-free security.service blocks with real proofs (G6.4)"
+    },
+    {
+     "commit": "c1d53f3e3e",
+     "removed": 11,
+     "added": 0,
+     "files": 1,
+     "subject": "test(students): replace assertion-free students.service blocks with real proofs (G6.4)"
+    },
+    {
+     "commit": "d8cdb9410b",
+     "removed": 33,
+     "added": 0,
+     "files": 3,
+     "subject": "test(notifications): G6.4 delivery, preference and device-token blocks assert real outcomes"
+    },
+    {
+     "commit": "fa7c5a3898",
+     "removed": 28,
+     "added": 0,
+     "files": 1,
+     "subject": "test(platform): G6.4 failure-path and policy blocks assert real outcomes"
+    },
+    {
+     "commit": "aa9ac61ea1",
+     "removed": 28,
+     "added": 0,
+     "files": 4,
+     "subject": "test(communication): replace assertion-free sms, messages, communication and announcements blocks with real proofs (G6.4)"
+    },
+    {
+     "commit": "eeec9b453b",
+     "removed": 32,
+     "added": 0,
+     "files": 4,
+     "subject": "test(institution): replace assertion-free institution service blocks with real proofs (G6.4)"
+    },
+    {
+     "commit": "53f854bb33",
+     "removed": 10,
+     "added": 0,
+     "files": 1,
+     "subject": "test(university): remove ten assertion-free university.service blocks that never reached their branch (G6.4)"
+    },
+    {
+     "commit": "0f63eafdc0",
+     "removed": 8,
+     "added": 0,
+     "files": 7,
+     "subject": "test(academic,ai,assets,classes): remove eight no-argument \"branch edge cases\" blocks (G6.4)"
+    },
+    {
+     "commit": "0e288c4a69",
+     "removed": 3,
+     "added": 0,
+     "files": 1,
+     "subject": "test(onboarding): replace assertion-free and vacuous onboarding.service blocks with real proofs (G6.4)"
+    },
+    {
+     "commit": "6904c3a8ea",
+     "removed": 7,
+     "added": 0,
+     "files": 2,
+     "subject": "test(communication,students): turn seven more assertion-free controller blocks into fail-closed proofs (G6.4)"
+    },
+    {
+     "commit": "81f633977e",
+     "removed": 1,
+     "added": 0,
+     "files": 1,
+     "subject": "test(security): remove an assertion-free block calling the removed handleFailedLogin (G6.4)"
+    },
+    {
+     "commit": "8f173a42e0",
+     "removed": 1,
+     "added": 0,
+     "files": 1,
+     "subject": "test(p4-repair): typed sub-service calls and typed hire fixtures replace new as-any casts (WIP, unverified)"
+    },
+    {
+     "commit": "24123aa241",
+     "removed": 28,
+     "added": 0,
+     "files": 8,
+     "subject": "test(b80): repair real-tests-p3 from verdict"
+    }
+   ]
+  },
+  "files_losing_blocks": 148,
+  "files_gaining_blocks": 0,
+  "spec_files_deleted": 0,
+  "assertions": {
+   "expect_paren_calls_all_specs": {
+    "origin_dev": 140575,
+    "head": 144507
+   },
+   "changed_spec_files": 521,
+   "spec_files_with_fewer_expect_like_calls": 213,
+   "net_drop_in_those_files": 232,
+   "declarations_gone_under_old_title_all_changed_specs": 1800,
+   "gone_in_the_fewer_expect_files": 269,
+   "of_those_titled_defined": 212,
+   "of_those_other_title": 57,
+   "surviving_title_tests_with_fewer_expect": [
+    "teacher/teacher.service.spec.ts 'should handle entries with null subject name and no class section (L336,339,343)' 2 -> 1; now an exact toEqual where it was toBeDefined (stronger)"
+   ],
+   "answer": "Yes by count: 213 files have fewer expect-like calls and declarations were removed. No equivalence is claimed for the removed declarations that no per-declaration review covers."
+  },
+  "per_declaration_review_coverage": {
+   "files_losing_blocks": 148,
+   "reviewed_in_gate11_ledgers": 81,
+   "listed_UNREVIEWED": 58,
+   "in_no_ledger": 9,
+   "unreviewed_files": [
+    "backend/src/academic/programs.service.spec.ts",
+    "backend/src/academic/report-cards/report-cards.controller.spec.ts",
+    "backend/src/admin/admin.controller.spec.ts",
+    "backend/src/ai/ai.controller.spec.ts",
+    "backend/src/ai/ai.service.spec.ts",
+    "backend/src/analytics/advanced-analytics.controller.spec.ts",
+    "backend/src/analytics/analytics.controller.spec.ts",
+    "backend/src/analytics/stats.service.spec.ts",
+    "backend/src/assessments/assessments.controller.spec.ts",
+    "backend/src/assets/assets.controller.spec.ts",
+    "backend/src/assets/assets.service.spec.ts",
+    "backend/src/auth/app-roles.spec.ts",
+    "backend/src/auth/auth.controller.spec.ts",
+    "backend/src/auth/auth.module.spec.ts",
+    "backend/src/auth/roles.guard.spec.ts",
+    "backend/src/auth/supabase.strategy.spec.ts",
+    "backend/src/backup/backup.controller.spec.ts",
+    "backend/src/backup/backup.service.spec.ts",
+    "backend/src/boarding/boarding-exeat-mess.controller.spec.ts",
+    "backend/src/boarding/boarding-rooms.controller.spec.ts",
+    "backend/src/boarding/boarding.controller.spec.ts",
+    "backend/src/calendar/calendar.service.spec.ts",
+    "backend/src/common/encryption.service.spec.ts",
+    "backend/src/common/filters/http-exception.filter.spec.ts",
+    "backend/src/common/interceptors/logging.interceptor.spec.ts",
+    "backend/src/common/logger/winston.config.spec.ts",
+    "backend/src/communication/announcements.service.spec.ts",
+    "backend/src/communication/messages.service.spec.ts",
+    "backend/src/communication/sms/sms.controller.spec.ts",
+    "backend/src/departments/departments.controller.spec.ts",
+    "backend/src/disciplinary/disciplinary.controller.spec.ts",
+    "backend/src/disciplinary/disciplinary.service.spec.ts",
+    "backend/src/enrollments/enrollments.controller.spec.ts",
+    "backend/src/feature-flags/feature-flags.controller.spec.ts",
+    "backend/src/files/files.controller.spec.ts",
+    "backend/src/files/files.service.spec.ts",
+    "backend/src/finance/billing.controller.spec.ts",
+    "backend/src/gdpr/gdpr.controller.spec.ts",
+    "backend/src/grades/grades.service.spec.ts",
+    "backend/src/guardians/guardians.controller.spec.ts",
+    "backend/src/institution/services/secondary.service.spec.ts",
+    "backend/src/integrations/integrations.controller.spec.ts",
+    "backend/src/library/library.service.spec.ts",
+    "backend/src/medical-records/medical-records.service.spec.ts",
+    "backend/src/messages/messages.service.spec.ts",
+    "backend/src/notifications/notification.controller.spec.ts",
+    "backend/src/notifications/notifications.service.spec.ts",
+    "backend/src/onboarding/onboarding.controller.spec.ts",
+    "backend/src/organization/organization-onboarding.controller.spec.ts",
+    "backend/src/organization/organization.controller.spec.ts",
+    "backend/src/platform/platform.controller.spec.ts",
+    "backend/src/queues/processors/email.processor.spec.ts",
+    "backend/src/queues/processors/report.processor.spec.ts",
+    "backend/src/queues/processors/sms.processor.spec.ts",
+    "backend/src/security/security.controller.spec.ts",
+    "backend/src/security/security.service.spec.ts",
+    "backend/src/settings/settings.controller.spec.ts",
+    "backend/src/staff/staff.controller.spec.ts",
+    "backend/src/students/students.controller.spec.ts",
+    "backend/src/timetable/timetable-entries-crud.controller.spec.ts",
+    "backend/src/timetable/timetable.service.spec.ts",
+    "backend/src/transport/transport-drivers.controller.spec.ts",
+    "backend/src/transport/transport-route-stops.controller.spec.ts",
+    "backend/src/transport/transport.controller.spec.ts",
+    "backend/src/transport/transport.service.spec.ts",
+    "backend/src/tvet/tvet.service.spec.ts",
+    "backend/src/university/university.controller.spec.ts"
+   ]
+  },
+  "earlier_proposal": "docs/evidence/gate11-floor-evidence-20261221.md section F proposes MIN_BLOCKS=150 (not installed)",
+  "sample": [
+   {
+    "file": "backend/src/staff/staff.service.spec.ts",
+    "dev_line": 1193,
+    "test": "create with dateOfBirth (L97 arm0)",
+    "commit": "352b669e6f",
+    "commit_subject": "test(staff): G6.4 null-tenant and hire blocks assert refusals and the staff row write",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "FOLDED (p3b)"
+   },
+   {
+    "file": "backend/src/common/logger/winston.config.spec.ts",
+    "dev_line": 53,
+    "test": "should create logger with development environment when NODE_ENV is undefined",
+    "commit": "aec5e17c33",
+    "commit_subject": "test(common): real filter, logger and eviction assertions replace assertion-free blocks (G6.4)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "UNREVIEWED (p1)"
+   },
+   {
+    "file": "backend/src/assignments/assignments-admin.controller.spec.ts",
+    "dev_line": 233,
+    "test": "close — falsy tenant/sub",
+    "commit": "28f91e6d4c",
+    "commit_subject": "test(assignments,alumni-module): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "none found by title"
+   },
+   {
+    "file": "backend/src/teacher/teacher.service.spec.ts",
+    "dev_line": 2515,
+    "test": "getClassesAndSubjects handles entry with class_section",
+    "commit": "feafc1a6e0",
+    "commit_subject": "test(teacher): G6.4 service fold and analytics blocks assert exact results",
+    "why": "same title survives; swallow removed, now 1 expect call(s): await expect(service.getClassesAndSubjects('u1', 'tn1')).resolves.toEqual( (head line 2522)",
+    "gate11_record": "not looked up (title survives)"
+   },
+   {
+    "file": "backend/src/departments/departments.controller.spec.ts",
+    "dev_line": 175,
+    "test": "findOne — user absent",
+    "commit": "546632bf0e",
+    "commit_subject": "test(departments): turn 12 assertion-free controller branch blocks into fail-closed scope proofs (G6.4)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "none found by title"
+   },
+   {
+    "file": "backend/src/security/security.service.spec.ts",
+    "dev_line": 1470,
+    "test": "checkAndLockAccount catches non-Error (L356)",
+    "commit": "0c056ffcd6",
+    "commit_subject": "test(security): replace assertion-free security.service blocks with real proofs (G6.4)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "none found by title"
+   },
+   {
+    "file": "backend/src/timetable/timetable-entries-crud.controller.spec.ts",
+    "dev_line": 331,
+    "test": "createEntry — falsy tenant/sub",
+    "commit": "9f13ad4028",
+    "commit_subject": "test(timetable): replace 28 swallowed identity and conflict tests with real proofs (G6.4)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "none found by title"
+   },
+   {
+    "file": "backend/src/transport/transport-routes.controller.spec.ts",
+    "dev_line": 336,
+    "test": "createRoute null user",
+    "commit": "420b87a563",
+    "commit_subject": "test(transport): drop vacuous instance-existence tests; prove remaining blocks (G6.4)",
+    "why": "same title survives; swallow removed, now 1 expect call(s): await expectRefusedWithoutServiceCall(() => (head line 346)",
+    "gate11_record": "not looked up (title survives)"
+   },
+   {
+    "file": "backend/src/boarding/boarding-rooms.controller.spec.ts",
+    "dev_line": 163,
+    "test": "createRoom — user absent",
+    "commit": "67d55c9128",
+    "commit_subject": "test(boarding): make assertion-free controller refusal blocks prove the refusal (G6.4)",
+    "why": "same title survives; swallow removed, now 1 expect call(s): await expectRefusedWithoutServiceCall(() => (head line 168)",
+    "gate11_record": "not looked up (title survives)"
+   },
+   {
+    "file": "backend/src/medical-records/medical-records.controller.spec.ts",
+    "dev_line": 444,
+    "test": "remove — user absent",
+    "commit": "bec5a946a6",
+    "commit_subject": "test(medical-records): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "FOLDED (p3b)"
+   },
+   {
+    "file": "backend/src/assignments/assignments.controller.spec.ts",
+    "dev_line": 111,
+    "test": "findAll — user absent",
+    "commit": "28f91e6d4c",
+    "commit_subject": "test(assignments,alumni-module): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "UNREVIEWED (p1)"
+   },
+   {
+    "file": "backend/src/calendar/calendar.service.spec.ts",
+    "dev_line": 1070,
+    "test": "createEvent — branch edge cases",
+    "commit": "26137aaef6",
+    "commit_subject": "test(calendar): real driver-fault propagation and tenant-resolution tests replace assertion-free blocks (G6.4)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "none found by title"
+   },
+   {
+    "file": "backend/src/institution/services/pre-primary.service.spec.ts",
+    "dev_line": 1077,
+    "test": "getMilestones — branch edge cases",
+    "commit": "eeec9b453b",
+    "commit_subject": "test(institution): replace assertion-free institution service blocks with real proofs (G6.4)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "none found by title"
+   },
+   {
+    "file": "backend/src/calendar/calendar.controller.spec.ts",
+    "dev_line": 494,
+    "test": "should use user.id when user.sub is undefined",
+    "commit": "26137aaef6",
+    "commit_subject": "test(calendar): real driver-fault propagation and tenant-resolution tests replace assertion-free blocks (G6.4)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "DELETED WITH REASON (p3b)"
+   },
+   {
+    "file": "backend/src/enrollments/enrollments.service.spec.ts",
+    "dev_line": 3439,
+    "test": "bulkEnroll catches non-Error (L596 arm1)",
+    "commit": "2b8034f8c4",
+    "commit_subject": "test(enrollments): resolve the last assertion-free blocks (G6.4)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "DELETED WITH REASON (p3c)"
+   },
+   {
+    "file": "backend/src/alumni/alumni-contributions.controller.spec.ts",
+    "dev_line": 248,
+    "test": "addContribution null",
+    "commit": "b1b221f58f",
+    "commit_subject": "test(alumni): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "RENAMED (p3c)"
+   },
+   {
+    "file": "backend/src/organization/organization.service.spec.ts",
+    "dev_line": 1670,
+    "test": "should use empty object when org settings is null",
+    "commit": "e64291c7c9",
+    "commit_subject": "test(organization): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "none found by title"
+   },
+   {
+    "file": "backend/src/assignments/assignments.service.spec.ts",
+    "dev_line": 1551,
+    "test": "findOne — branch edge cases",
+    "commit": "28f91e6d4c",
+    "commit_subject": "test(assignments,alumni-module): replace assertion-free and vacuous blocks with real proofs (G6.4 p1)",
+    "why": "same title survives; swallow removed, now 6 expect call(s): await expect( (head line 201)",
+    "gate11_record": "not looked up (title survives)"
+   },
+   {
+    "file": "backend/src/enrollments/enrollments.controller.spec.ts",
+    "dev_line": 1891,
+    "test": "complete — empty user object",
+    "commit": "2ba11fe699",
+    "commit_subject": "test(enrollments): make assertion-free controller refusal blocks prove the refusal (G6.4)",
+    "why": "same title survives; swallow removed, now 1 expect call(s): await expectRefusedWithoutServiceCall(() => (head line 1769)",
+    "gate11_record": "not looked up (title survives)"
+   },
+   {
+    "file": "backend/src/common/encryption.service.spec.ts",
+    "dev_line": 158,
+    "test": "decryptIfPresent — branch edge cases",
+    "commit": "aec5e17c33",
+    "commit_subject": "test(common): real filter, logger and eviction assertions replace assertion-free blocks (G6.4)",
+    "why": "test declaration no longer exists under this title",
+    "gate11_record": "UNREVIEWED (p1)"
+   }
+  ]
+ },
+ "findings": [
+  "ledger[121] grades-12: the pinned spec fails on a full revert (flat array) but asserts only the envelope shape. With cursorArgs removed from grades-assessments-workflow-page.helper.ts it still passes 16/16; grades-capped-lists.spec.ts fails 1 of 4. The pin was moved; CTO may want the entry to point at grades-capped-lists.spec.ts (not changed: a path change was not authorised).",
+  "ledger[176] users-7: the pinned spec fails on the read-spread-write revert because the atomic statement is no longer issued; it has no concurrency interleaving. Its original PR #465 proof ran on users-consent-and-scope-convergence.spec.ts (4/4 passed here; not mutated).",
+  "AC3 premise differs from the tree: the committed baseline on this head is 175 (8b7fd9584f), not 2384; 2384 is origin/dev. Only the floor MIN_BLOCKS=2075 is red.",
+  "The pinned census values 2756/151 are an intermediate state (bef5b8c461); origin/dev is 2768/139. dev to head is -17/+19: batch 81 wave 3 twelve (already in the comment) plus the seven listed.",
+  "No spec clause cites scripts/release-artifact-http-census.test.mjs in an Enforced by field. Closest owner of its guarantee: INV-AUTHZ-028 (release admission fails closed; nothing outside the total operation graph). Out of lane: add the script to that clause's Enforced by.",
+  "AC3: 67 of the 148 files that lost flagged blocks have no per-declaration review in the gate11 ledgers. That review should be weighed before the floor is lowered."
+ ],
+ "other_checks": [
+  "node --check scripts/release-artifact-http-census.test.mjs: exit 0",
+  "node --test scripts/release-artifact-http-revocation.test.mjs: pass 5, fail 0",
+  "python3 -m unittest discover -s scripts/masterpiece -p test_ledger_integrity.py: Ran 44 tests, OK"
+ ],
+ "not_done": [
+  "scripts/masterpiece/test_control_plane.py not run (instruction)",
+  "backend coverage and whole suites not run",
+  "origin/dev census binding list was read from the existing dist of w-diag-b85-gen-tier-dev-1222 (clean at 4469c7f68e); not rebuilt"
+ ],
+ "lessons": [
+  {
+   "at": "2026-12-22 08:20 CST",
+   "agent": "b85 tier pins",
+   "anomaly": "two ledger pins point at specs that do not assert the defect behaviour (121 cursor mutation survives 16/16)",
+   "instance_fix": "full revert replayed and limitation written into revert_proof and report",
+   "tool_cause": "scripts/masterpiece/ledger_integrity.py:39 accepts any revert_proof text; it does not bind a proof to the pinned spec",
+   "class_check": "OPEN, out of lane: require revert_proof to record the mutation and the failing test name from the pinned path",
+   "proof": "narrow mutation: list spec 16/16 pass, grades-capped-lists 1 failed"
+  },
+  {
+   "at": "2026-12-22 08:20 CST",
+   "agent": "b85 tier pins",
+   "anomaly": "brief said committed assertion-free baseline is 2384; head has 175",
+   "instance_fix": "reported both refs from git show",
+   "tool_cause": "brief text taken from a dev-side run line (baseline 2384)",
+   "class_check": "OPEN, out of lane: briefs cite `git show <head>:backend/.assertion-free-spec-baseline`",
+   "proof": "git log on the baseline file: 8b7fd9584f 2100 -> 175"
+  }
+ ]
+}

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { replayChain } from '../../../../scripts/lib/pglite-whole-chain-replay.mjs';
 import { prismaFake } from './prisma.fake.mjs';
 
@@ -43,6 +44,22 @@ const request = require('supertest');
 
 const password = ['Test', 'only', '0001', '!'].join('-');
 const PROVIDER = 'https://provider.test';
+const tracked = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+
+/** NAME: value pairs of the practice overlay's one environment block. */
+function overlaySettings() {
+  const rows = tracked('docker-compose.signup-practice.yml').split('\n')
+    .map((line) => /^      ([A-Z][A-Z0-9_]*):(.*)$/.exec(line)).filter(Boolean);
+  return Object.fromEntries(rows.map((row) => [row[1], row[2].trim().replace(/^"(.*)"$/, '$1')]));
+}
+
+/** Every setting the served sign-up runtime reads that a stack must supply. */
+const SIGNUP_SETTINGS = ['NODE_ENV', 'BRIGHTPATH_RELEASE_PRACTICE_STACK', 'SELF_SIGNUP_ENABLED',
+  'SELF_SIGNUP_HASH_KEY', 'SELF_SIGNUP_POLICY_VERSION', 'SIGNUP_SAFEGUARD_POLICY_VERSION',
+  'BFF_WEB_SESSION_ENABLED', 'BFF_PORTAL_ORIGIN', 'BFF_SESSION_ACTIVE_KEY_ID', 'BFF_SESSION_KEYS',
+  'BFF_IDLE_TIMEOUT_SECONDS', 'BFF_ABSOLUTE_TIMEOUT_SECONDS', 'BFF_HANDLE_KEY_PRACTICE',
+  'BFF_ENCRYPTION_KEY_PRACTICE'];
+const SECRET_SETTINGS = ['SELF_SIGNUP_HASH_KEY', 'BFF_HANDLE_KEY_PRACTICE', 'BFF_ENCRYPTION_KEY_PRACTICE'];
 
 /** A GoTrue-shaped double: users live in auth.users, access tokens can be revoked. */
 function providerDouble(pg) {
@@ -137,14 +154,15 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
   const provider = providerDouble(() => pg);
   t.after(provider.restore);
   const key = (byte) => Buffer.alloc(32, byte).toString('base64url');
-  const env = { ...practiceEnvironment(),
-    SELF_SIGNUP_HASH_KEY: key(3), SELF_SIGNUP_POLICY_VERSION: 'practice-v1',
-    SIGNUP_SAFEGUARD_POLICY_VERSION: 'safeguard-test-v1',
-    BFF_WEB_SESSION_ENABLED: 'true', BFF_SESSION_ACTIVE_KEY_ID: 'v1', BFF_SESSION_KEYS: 'v1',
-    BFF_IDLE_TIMEOUT_SECONDS: '600', BFF_ABSOLUTE_TIMEOUT_SECONDS: '600',
-    BFF_HANDLE_KEY_V1: key(1), BFF_ENCRYPTION_KEY_V1: key(2),
+  const overlay = overlaySettings();
+  assert.deepEqual(SIGNUP_SETTINGS.filter((name) => !(name in overlay)), []);
+  // The overlay supplies the names and the public values; the test fills each placeholder.
+  const filled = { SELF_SIGNUP_HASH_KEY: key(3), BFF_HANDLE_KEY_PRACTICE: key(1),
+    BFF_ENCRYPTION_KEY_PRACTICE: key(2), BRIGHTPATH_RELEASE_PRACTICE_STACK: practiceEnvironment().BRIGHTPATH_RELEASE_PRACTICE_STACK,
+    BFF_PORTAL_ORIGIN: origin };
+  const env = { ...practiceEnvironment(), ...overlay, ...filled,
     SUPABASE_URL: PROVIDER, SUPABASE_SERVICE_ROLE_KEY: 'test-token-1', SUPABASE_ANON_KEY: 'test-token-2' };
-  const bffCrypto = new BffSessionCrypto('v1', [{ id: 'v1', handleKey: Buffer.alloc(32, 1), encryptionKey: Buffer.alloc(32, 2) }]);
+  const bffCrypto = new BffSessionCrypto('practice', [{ id: 'practice', handleKey: Buffer.alloc(32, 1), encryptionKey: Buffer.alloc(32, 2) }]);
   const policy = new BffHttpPolicy(origin, 86400, bffCrypto);
   const strategy = { validateProviderAccessToken: async (access) => {
     assert.ok(provider.tokens.has(access));
@@ -153,10 +171,6 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
   const runtime = createSignupPersonBffRuntime(db, bootFixture(), { policy }, () => env,
     { strategy, offers: publishedSignupTrialOffers });
   assert.ok(runtime?.openSchool);
-  // Synthetic practice limits: no production safeguard policy is published here.
-  await runtime.safeguards.budgets.publish({ version: 'safeguard-test-v1', windowSeconds: 3600,
-    limits: { address: 100, mailbox: 3, device: 100, global: 100 }, unconfirmedSeconds: 3600,
-    confirmedWithoutSchoolSeconds: 3600, continuationSeconds: 600, trialSmsAllowance: 0 });
   const module = await Test.createTestingModule({ controllers: [SignupPersonBffController],
     providers: [{ provide: SIGNUP_PERSON_BFF_RUNTIME, useValue: runtime }] }).compile();
   const app = module.createNestApplication();
@@ -186,6 +200,27 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     (SELECT count(*)::int FROM bff_sessions) sessions`)).rows[0];
   const commit = async (email) => (await pg.query(
     'SELECT result, founder_subject, decision_id FROM school_signup_commits WHERE verified_email=$1 ORDER BY created_at', [email])).rows;
+
+  await t.test('AC4 the overlay names every setting and holds no secret', () => {
+    for (const name of SECRET_SETTINGS)
+      assert.match(overlay[name], new RegExp('^\\$\\{' + name + ':\\?[^}]+\\}$'), name);
+    assert.equal(overlay.BRIGHTPATH_RELEASE_PRACTICE_STACK, '');
+    assert.equal(overlay.NODE_ENV, 'development');
+  });
+
+  await t.test('AC4 registration refuses until the tracked seed publishes the policy', async () => {
+    const browser = await custody();
+    const early = await http().post('/practice/signup/register').set(browser)
+      .send({ email: 'early@example.test', password });
+    assert.equal(early.body.error?.code, 'SIGNUP_POLICY_UNAVAILABLE', JSON.stringify(early.body));
+    await pg.exec(tracked('signup-safeguard-policy.sql'));
+    await pg.exec(tracked('signup-safeguard-policy.sql')); // applying it twice is harmless
+    const { rows } = await pg.query('SELECT version FROM signup_safeguards.policies');
+    assert.deepEqual(rows, [{ version: overlay.SIGNUP_SAFEGUARD_POLICY_VERSION }]);
+    await http().post('/practice/signup/register').set(browser)
+      .send({ email: 'early@example.test', password }).expect(200, { stage: 'confirm_email' });
+    runtime.mailbox.take('early@example.test');
+  });
 
   const opened = {};
   await t.test('AC1 a school opens with an offer issued by the published terms', async () => {

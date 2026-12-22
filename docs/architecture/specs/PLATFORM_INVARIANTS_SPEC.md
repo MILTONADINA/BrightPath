@@ -5687,6 +5687,23 @@ request; a receiver booted without the standing.
 
 **Enforced by:** `backend/src/school-standing/read-only-app-module.spec.ts`.
 
+### INV-AUTHZ-561 — The practice sign-up runtime MUST be complete from tracked configuration and seed, and refuse without its policy
+
+**Applies to:** `deploy/selfhost/practice` settings and seed for self sign-up
+
+**Normative:** A tracked practice overlay MUST name every setting the sign-up runtime reads, carry no
+secret value (each secret is a required placeholder), and run outside the release-restricted mode.
+A tracked practice seed MUST publish one safeguard policy, as data, of exactly the version the overlay
+names. While no policy of that version is published, registration MUST refuse with
+`SIGNUP_POLICY_UNAVAILABLE`. The limits are synthetic practice values and admit nothing elsewhere.
+
+**Falsified by:** a setting the runtime needs that the overlay omits; a literal secret; a version in
+the overlay that the seed does not publish; a registration accepted with no published policy.
+
+**Why:** A runtime that only a test can configure cannot be run.
+
+**Enforced by:** `deploy/selfhost/practice/signup-integration/served-journey.test.mjs`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

@@ -2621,7 +2621,7 @@ node_test_floor 'two-school practice journey' deploy/selfhost/practice/two-schoo
 [ $? -ne 0 ] && fail=1
 node_test_floor 'joined signup persistence and simulator handoffs' deploy/selfhost/practice/signup-integration/journey.test.mjs 2
 [ $? -ne 0 ] && fail=1
-node_test_floor 'served practice signup runtime (INV-AUTHZ-553, INV-AUTHZ-554)' deploy/selfhost/practice/signup-integration/served-journey.test.mjs 8
+node_test_floor 'served practice signup runtime (INV-AUTHZ-553, INV-AUTHZ-554, INV-AUTHZ-561)' deploy/selfhost/practice/signup-integration/served-journey.test.mjs 10
 [ $? -ne 0 ] && fail=1
 node deploy/selfhost/practice/simulators/mutation-proof.mjs
 [ $? -ne 0 ] && fail=1

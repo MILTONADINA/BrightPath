@@ -1,3 +1,4 @@
+import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from '../backendApi';
 import {
   fetchSecurityAuditEventPage,
@@ -5,6 +6,10 @@ import {
 } from './security-audit-pages';
 
 export { fetchAllSecurityAuditEvents } from './security-audit-pages';
+
+/** The generated path of one published operation, without the transport's /api/v1 prefix. */
+const at = (operation: keyof typeof API_OPERATIONS, ...segments: string[]) =>
+  segments.reduce<string>((path, segment) => path.replace(/\{[^}]+\}/, () => segment), API_OPERATIONS[operation].path.replace(/^\/api\/v1/, ''));
 
 // ============================================
 // MFA Settings
@@ -19,7 +24,7 @@ export interface MFASettings {
 
 export async function fetchMFASettings(_userId: string): Promise<MFASettings | null> {
   const { data } = await backendApi.get<MFASettings | null>(
-    '/security/2fa/status'
+    at('Security2faController_status')
   );
   return data;
 }
@@ -32,16 +37,16 @@ export async function setupMFASettings(
     secret?: string;
     qrCode?: string;
     backupCodes?: string[];
-  }>(`/security/mfa/${userId}/enable`, { method });
+  }>(at('SecurityMfaController_enableMfa', userId), { method });
   return data;
 }
 
 export async function enableMFASettings(userId: string, code: string): Promise<void> {
-  await backendApi.post(`/security/mfa/${userId}/verify`, { code });
+  await backendApi.post(at('SecurityMfaController_verifyMfa', userId), { code });
 }
 
 export async function disableMFASettings(_userId: string): Promise<void> {
-  await backendApi.post('/security/2fa/disable');
+  await backendApi.post(at('Security2faController_disable'));
 }
 
 // ============================================
@@ -59,7 +64,7 @@ export interface BackupCode {
 
 export async function generateBackupCodes(userId: string): Promise<string[]> {
   const { data } = await backendApi.post<{ codes: string[] }>(
-    `/security/mfa/${userId}/backup-codes/regenerate`
+    at('SecurityMfaController_regenerateBackupCodes', userId)
   );
   return data.codes;
 }
@@ -68,7 +73,7 @@ export async function fetchBackupCodesStatus(
   userId: string
 ): Promise<{ total: number; used: number }> {
   const { data } = await backendApi.get<{ total: number; used: number }>(
-    `/security/mfa/${userId}/backup-codes/status`
+    at('SecurityMfaBackupCodesController_status', userId)
   );
   return data;
 }
@@ -78,7 +83,7 @@ export async function validateBackupCode(
   code: string
 ): Promise<{ valid: boolean }> {
   const { data } = await backendApi.post<{ valid: boolean }>(
-    `/security/mfa/${userId}/backup-codes/validate`,
+    at('SecurityMfaBackupCodesController_validate', userId),
     { code }
   );
   return data;
@@ -103,7 +108,7 @@ export interface TrustedDevice {
 
 export async function fetchTrustedDevices(userId: string): Promise<TrustedDevice[]> {
   const { data } = await backendApi.get<TrustedDevice[]>(
-    `/security/devices/${userId}/trusted`
+    at('SecurityDevicesController_getTrustedDevices', userId)
   );
   return data;
 }
@@ -113,14 +118,14 @@ export async function addTrustedDevice(
   deviceInfo: Omit<TrustedDevice, 'id' | 'user_id' | 'created_at' | 'last_used_at'>
 ): Promise<TrustedDevice> {
   const { data } = await backendApi.post<TrustedDevice>(
-    `/security/devices/${userId}/trusted`,
+    at('SecurityDevicesController_addTrustedDevice', userId),
     deviceInfo
   );
   return data;
 }
 
 export async function removeTrustedDevice(deviceId: string): Promise<void> {
-  await backendApi.delete(`/security/devices/trusted/${deviceId}`);
+  await backendApi.delete(at('SecurityWriteController_removeTrustedDevice', deviceId));
 }
 
 export async function checkTrustedDevice(
@@ -128,7 +133,7 @@ export async function checkTrustedDevice(
   fingerprint: string
 ): Promise<{ isTrusted: boolean }> {
   const { data } = await backendApi.post<{ isTrusted: boolean }>(
-    `/security/devices/${userId}/check`,
+    at('SecurityDevicesController_checkTrustedDevice', userId),
     { fingerprint }
   );
   return data;
@@ -154,7 +159,7 @@ export async function fetchLoginAttempts(
   limit = 20
 ): Promise<LoginAttempt[]> {
   const { data } = await backendApi.get<LoginAttempt[]>(
-    `/security/login-attempts/${userId}`,
+    at('SecurityLoginAttemptsController_listForUser', userId),
     { params: { limit } }
   );
   return data;
@@ -171,12 +176,12 @@ export async function getFailedLoginCount(
   _identifier: string,
   _windowMinutes = 30
 ): Promise<number> {
-  const { data } = await backendApi.get<{ count: number }>('/security/login-attempts/failed-count');
+  const { data } = await backendApi.get<{ count: number }>(at('SecurityLoginAttemptsController_failedCount'));
   return data.count;
 }
 
 export async function clearLoginAttempts(userId: string): Promise<void> {
-  await backendApi.delete(`/security/login-attempts/${userId}`);
+  await backendApi.delete(at('SecurityWriteController_clearLoginAttempts', userId));
 }
 
 // ============================================
@@ -194,19 +199,19 @@ export interface IPWhitelistEntry {
 }
 
 export async function fetchIPWhitelist(): Promise<IPWhitelistEntry[]> {
-  const { data } = await backendApi.get<IPWhitelistEntry[]>('/security/ip-whitelist');
+  const { data } = await backendApi.get<IPWhitelistEntry[]>(at('MiscSecurityController_listIps'));
   return data;
 }
 
 export async function addIPToWhitelist(
   entry: Omit<IPWhitelistEntry, 'id' | 'created_at'>
 ): Promise<IPWhitelistEntry> {
-  const { data } = await backendApi.post<IPWhitelistEntry>('/security/ip-whitelist', entry);
+  const { data } = await backendApi.post<IPWhitelistEntry>(at('MiscSecurityController_createIp'), entry);
   return data;
 }
 
 export async function removeIPFromWhitelist(id: string): Promise<void> {
-  await backendApi.delete(`/security/ip-whitelist/${id}`);
+  await backendApi.delete(at('MiscSecurityController_removeIp', id));
 }
 
 export async function checkIPWhitelist(
@@ -214,7 +219,7 @@ export async function checkIPWhitelist(
   _tenantId?: string
 ): Promise<{ isWhitelisted: boolean }> {
   const { data } = await backendApi.post<{ isWhitelisted: boolean }>(
-    '/security/ip-whitelist/check',
+    at('MiscSecurityController_checkIp'),
     { ip }
   );
   return data;
@@ -257,7 +262,7 @@ export async function fetchSecurityAuditEvents(
 export async function createSecurityAuditEvent(
   event: Omit<SecurityAuditEvent, 'id' | 'created_at' | 'resolved' | 'resolved_at' | 'resolved_by'>
 ): Promise<SecurityAuditEvent> {
-  const { data } = await backendApi.post<SecurityAuditEvent>('/security/events', {
+  const { data } = await backendApi.post<SecurityAuditEvent>(at('SecurityEventsController_logEvent'), {
     event_type: event.event_type,
     severity: event.severity,
     description: event.description,
@@ -267,7 +272,7 @@ export async function createSecurityAuditEvent(
 }
 
 export async function resolveSecurityAuditEvent(eventId: string): Promise<void> {
-  await backendApi.post(`/security/audit-events/${eventId}/resolve`);
+  await backendApi.post(at('SecurityWriteController_resolveAuditEvent', eventId));
 }
 
 // ============================================================================

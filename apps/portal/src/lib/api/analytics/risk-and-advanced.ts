@@ -1,3 +1,4 @@
+import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from '../backendApi';
 import {
   assertWithinMaterializationLimit,
@@ -58,7 +59,11 @@ export interface RiskDashboardStats {
   pending_alerts: number;
 }
 
-export type RiskLevel = StudentRiskScore['risk_level'];
+/** The generated path of one published operation, without the transport's /api/v1 prefix. */
+const at = (operation: keyof typeof API_OPERATIONS, ...segments: string[]) =>
+  segments.reduce<string>((path, segment) => path.replace(/\{[^}]+\}/, () => segment), API_OPERATIONS[operation].path.replace(/^\/api\/v1/, ''));
+
+export type RiskLevel =StudentRiskScore['risk_level'];
 
 export interface RiskScoreFilters {
   classId?: string;
@@ -77,13 +82,13 @@ export async function fetchStudentRiskScore(_studentId: string): Promise<Student
 
 export async function calculateRiskScore(studentId: string): Promise<StudentRiskScore> {
   const { data } = await backendApi.post<StudentRiskScore>(
-    `/analytics/risk/calculate/${studentId}`
+    at('AnalyticsRiskController_calculate', studentId)
   );
   return data;
 }
 
 export async function bulkCalculateRiskScores(studentIds: string[]): Promise<StudentRiskScore[]> {
-  const { data } = await backendApi.post<StudentRiskScore[]>('/analytics/risk/calculate-bulk', {
+  const { data } = await backendApi.post<StudentRiskScore[]>(at('AnalyticsRiskController_calculateBulk'), {
     studentIds,
   });
   return data;
@@ -124,7 +129,7 @@ export async function fetchRiskAlerts(
   let after: string | undefined;
   for (;;) {
     const { data } = await backendApi.get<RiskAlertPageBody>(
-      '/analytics/risk/alerts',
+      at('AnalyticsRiskController_listAlerts'),
       { params: after ? { ...query, after } : query },
     );
     if (Array.isArray(data)) {
@@ -141,22 +146,22 @@ export async function fetchRiskAlerts(
 }
 
 export async function acknowledgeRiskAlert(alertId: string): Promise<void> {
-  await backendApi.post(`/analytics/risk/alerts/${alertId}/acknowledge`);
+  await backendApi.post(at('RiskAlertsController_acknowledge', alertId));
 }
 
 export async function resolveRiskAlert(alertId: string, resolution?: string): Promise<void> {
-  await backendApi.post(`/analytics/risk/alerts/${alertId}/resolve`, { resolution });
+  await backendApi.post(at('RiskAlertsController_resolve', alertId), { resolution });
 }
 
 export async function dismissRiskAlert(alertId: string, reason?: string): Promise<void> {
-  await backendApi.post(`/analytics/risk/alerts/${alertId}/dismiss`, { reason });
+  await backendApi.post(at('RiskAlertsController_dismiss', alertId), { reason });
 }
 
 export async function fetchStudentGradeTrends(
   studentId: string,
   periods = 6
 ): Promise<GradeTrend[]> {
-  const { data } = await backendApi.get<GradeTrend[]>(`/analytics/grades/trends/${studentId}`, {
+  const { data } = await backendApi.get<GradeTrend[]>(at('AnalyticsPredictiveController_gradeTrends', studentId), {
     params: { periods },
   });
   return data;
@@ -167,7 +172,7 @@ export async function fetchAttendancePatterns(
 ): Promise<AttendancePattern | null> {
   try {
     const { data } = await backendApi.get<AttendancePattern>(
-      `/analytics/attendance/patterns/${studentId}`
+      at('AnalyticsPredictiveController_attendancePatterns', studentId)
     );
     return data;
   } catch {
@@ -177,7 +182,7 @@ export async function fetchAttendancePatterns(
 
 export async function detectAttendancePatterns(studentId: string): Promise<AttendancePattern> {
   const { data } = await backendApi.post<AttendancePattern>(
-    `/analytics/attendance/detect-patterns/${studentId}`
+    at('AnalyticsPredictiveController_detectPatterns', studentId)
   );
   return data;
 }

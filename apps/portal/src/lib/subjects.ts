@@ -3,9 +3,14 @@
  * Phase 2.3: Institution-level subjects and option groups
  */
 
+import { API_OPERATIONS } from "@brightpath/shared/api";
 import { backendApi } from "@/lib/api/backendApi";
 import { fetchAllSubjectRows } from "@/lib/api/subject-pages";
 import { fetchSubjectOptionGroupRows } from "@/lib/api/academic-list-pages";
+
+/** The generated path of one published operation, without the transport's /api/v1 prefix. */
+const at = (operation: keyof typeof API_OPERATIONS, ...segments: string[]) =>
+  segments.reduce<string>((path, segment) => path.replace(/\{[^}]+\}/, () => segment), API_OPERATIONS[operation].path.replace(/^\/api\/v1/, ""));
 
 export interface SubjectCatalog {
   id: string;
@@ -70,7 +75,7 @@ export async function getClassSubjects(
   classId: string,
   level: string
 ): Promise<SubjectCatalog[]> {
-  const { data } = await backendApi.get<SubjectCatalog[]>(`/classes/${classId}/subjects`, {
+  const { data } = await backendApi.get<SubjectCatalog[]>(at('ClassesSubjectsController_getSubjects', classId), {
     params: { level }
   });
   return data || [];
@@ -83,7 +88,7 @@ export async function createSubject(
   subjectData: CreateSubjectData
 ): Promise<{ success: boolean; subject?: SubjectCatalog; error?: string }> {
   try {
-    const { data } = await backendApi.post<SubjectCatalog>('/academic/subjects', subjectData);
+    const { data } = await backendApi.post<SubjectCatalog>(at('SubjectsAdminController_create'), subjectData);
     return { success: true, subject: data };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -100,7 +105,7 @@ export async function updateSubject(
   updates: Partial<CreateSubjectData>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await backendApi.patch(`/academic/subjects/${subjectId}`, updates);
+    await backendApi.patch(at('SubjectsAdminController_update', subjectId), updates);
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -116,7 +121,7 @@ export async function deleteSubject(
   subjectId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await backendApi.delete(`/academic/subjects/${subjectId}`);
+    await backendApi.delete(at('SubjectsAdminController_remove', subjectId));
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -139,7 +144,7 @@ export async function createOptionGroup(
   groupData: CreateOptionGroupData
 ): Promise<{ success: boolean; group?: SubjectOptionGroup; error?: string }> {
   try {
-    const { data } = await backendApi.post<SubjectOptionGroup>('/academic/subjects/option-groups', groupData);
+    const { data } = await backendApi.post<SubjectOptionGroup>(at('SubjectsController_createOptionGroup'), groupData);
     return { success: true, group: data };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -156,7 +161,7 @@ export async function withdrawStudentFromSubject(
   reason?: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await backendApi.post(`/academic/subjects/enrollments/${enrollmentId}/withdraw`, { reason });
+    await backendApi.post(at('SubjectsWithdrawController_withdraw', enrollmentId), { reason });
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -186,7 +191,7 @@ export async function autoEnrollCoreSubjects(
   classId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await backendApi.post(`/students/${studentId}/auto-enroll-core`, { classId });
+    await backendApi.post(at('BillingSubjectEnrollmentController_autoEnrollCore', studentId), { classId });
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");

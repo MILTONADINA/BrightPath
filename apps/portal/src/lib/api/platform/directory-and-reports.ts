@@ -2,11 +2,16 @@
  * Platform API — Tenant Directory, Audit Logs, Onboarding, Custom Reports
  */
 
+import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from '../backend-api-client';
 import { withStepUp } from '@/lib/web-session/step-up-broker';
 import type { AuditLogEntry, Tenant } from './types';
 import { fetchAllPlatformTenantRows } from './tenant-pages';
 import { fetchAllFilteredAuditLogs } from './audit-log-pages';
+
+/** The generated path of one published operation, without the transport's /api/v1 prefix. */
+const at = (operation: keyof typeof API_OPERATIONS, ...segments: string[]) =>
+  segments.reduce<string>((path, segment) => path.replace(/\{[^}]+\}/, () => segment), API_OPERATIONS[operation].path.replace(/^\/api\/v1/, ''));
 
 // ============================================================================
 // TENANT DIRECTORY
@@ -42,7 +47,7 @@ export async function fetchTenantRegistry(): Promise<TenantRegistryEntry[]> {
 
 export async function suspendTenant(tenantId: string): Promise<{ success: boolean }> {
   const { data } = await withStepUp('PLATFORM_TENANT_LIFECYCLE', () => backendApi.patch<{ success: boolean }>(
-    `/platform/tenants/${tenantId}`,
+    at('PlatformTenantsController_updateTenant', tenantId),
     { status: 'suspended' }
   ));
   return data;
@@ -50,7 +55,7 @@ export async function suspendTenant(tenantId: string): Promise<{ success: boolea
 
 export async function activateTenant(tenantId: string): Promise<{ success: boolean }> {
   const { data } = await withStepUp('PLATFORM_TENANT_LIFECYCLE', () => backendApi.patch<{ success: boolean }>(
-    `/platform/tenants/${tenantId}`,
+    at('PlatformTenantsController_updateTenant', tenantId),
     { status: 'active' }
   ));
   return data;
@@ -65,7 +70,7 @@ export interface TenantPrincipal {
 
 export async function fetchTenantPrincipal(tenantId: string): Promise<TenantPrincipal | null> {
   const { data } = await backendApi.get<TenantPrincipal | null>(
-    `/platform/tenants/${tenantId}/principal-user`
+    at('PlatformTenantsController_getTenantPrincipalUser', tenantId)
   );
   return data;
 }
@@ -97,7 +102,7 @@ export async function bulkEmailTenants(
   subject: string,
   body: string
 ): Promise<BulkEmailResult> {
-  const { data } = await backendApi.post<BulkEmailResult>('/platform/bulk/email', {
+  const { data } = await backendApi.post<BulkEmailResult>(at('PlatformBulkController_sendBulkEmail'), {
     tenantIds,
     subject,
     body,
@@ -109,7 +114,7 @@ export async function bulkUpgradeTenantPlan(
   tenantIds: string[],
   tier: string
 ): Promise<{ upgraded: number }> {
-  const { data } = await backendApi.post<{ upgraded: number }>('/platform/bulk/plan', {
+  const { data } = await backendApi.post<{ upgraded: number }>(at('PlatformBulkController_upgradePlan'), {
     tenantIds,
     tier,
   });
@@ -121,7 +126,7 @@ export async function bulkRolloutFeature(
   feature: string,
   enabled: boolean
 ): Promise<{ affected: number }> {
-  const { data } = await backendApi.post<{ affected: number }>('/platform/bulk/feature', {
+  const { data } = await backendApi.post<{ affected: number }>(at('PlatformBulkController_rolloutFeature'), {
     tenantIds,
     feature,
     enabled,
@@ -149,12 +154,12 @@ export async function fetchFilteredAuditLogs(filters: AuditLogFilters): Promise<
 }
 
 export async function fetchAuditLogActions(): Promise<string[]> {
-  const { data } = await backendApi.get<string[]>('/platform/audit-logs/actions');
+  const { data } = await backendApi.get<string[]>(at('PlatformRevenueController_getAuditActions'));
   return data;
 }
 
 export async function fetchAuditLogEntityTypes(): Promise<string[]> {
-  const { data } = await backendApi.get<string[]>('/platform/audit-logs/entity-types');
+  const { data } = await backendApi.get<string[]>(at('PlatformRevenueController_getAuditEntityTypes'));
   return data;
 }
 
@@ -173,7 +178,7 @@ export interface ReportDefinition {
 }
 
 export async function fetchCustomReports(): Promise<ReportDefinition[]> {
-  const { data } = await backendApi.get<ReportDefinition[]>('/platform/custom-reports');
+  const { data } = await backendApi.get<ReportDefinition[]>(at('PlatformInsightsController_getCustomReports'));
   return data;
 }
 

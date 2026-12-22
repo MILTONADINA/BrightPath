@@ -344,6 +344,13 @@ it('qualifications: named approver only, self refused, evidence stays on its pol
     .set('x-test-actor', ids.publisher)
     .query(selector)
     .expect(200);
+  expect(
+    routeResponseMismatches(
+      UniversityQualificationFactsController,
+      'current',
+      current.body,
+    ),
+  ).toEqual([]);
   expect(current.body).toMatchObject({
     state: 'accepted',
     fact: { id: recorded.body.id, policy_id: v1.body.id },

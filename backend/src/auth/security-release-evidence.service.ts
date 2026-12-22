@@ -7,6 +7,7 @@ import {
   requireCapability,
   summariseEvidence,
 } from './security-keys-supply-chain.helper';
+import { newestArtifactInForce } from '../security/release-evidence/release-evidence-in-force.helper';
 import type { AuthenticatedRequest } from './authenticated-request.interface';
 import type {
   SecurityKeysReleaseEvidenceDto,
@@ -45,6 +46,8 @@ export class SecurityReleaseEvidenceService {
       orderBy: [{ captured_at: 'desc' }, { id: 'desc' }],
       take: EVIDENCE_READ_LIMIT,
       select: {
+        id: true,
+        supersedes_id: true,
         artifact_digest: true,
         tree_hash: true,
         catalogue_digest: true,
@@ -54,12 +57,10 @@ export class SecurityReleaseEvidenceService {
         captured_at: true,
       },
     });
-    const summary = summariseEvidence(query.surface, rows);
-    const deployment = rows.find(
-      (r) =>
-        r.kind === 'DEPLOYMENT' &&
-        r.artifact_digest === rows[0].artifact_digest,
-    );
+    // FR-025: only evidence in force; a superseded record is never reported.
+    const current = newestArtifactInForce(rows);
+    const summary = summariseEvidence(query.surface, current);
+    const deployment = current.find((r) => r.kind === 'DEPLOYMENT');
     if (!deployment)
       throw new DomainException(
         ErrorCode.SECURITY_EVIDENCE_MISSING,

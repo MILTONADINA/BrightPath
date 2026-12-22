@@ -18,6 +18,9 @@ jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
 
 const audit = writeAuditWithFact as jest.Mock;
 
+const drafter = { userId: DRAFTER, tenantId: T1 };
+const approver = { userId: APPROVER, tenantId: T1 };
+
 const namedInA = {
   isNamedApprover: jest.fn(
     async (schoolId: string, family: string, personId: string) =>
@@ -62,9 +65,9 @@ async function publishOne(
   over: object,
   key: string,
 ) {
-  const draft = await service.draft(DRAFTER, draftDto(over), `${key}-d`);
+  const draft = await service.draft(drafter, draftDto(over), `${key}-d`);
   return service.publish(
-    APPROVER,
+    approver,
     draft.id,
     { organization_id: SCHOOL_A },
     `${key}-p`,
@@ -99,14 +102,14 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
 
   it('refuses the drafter as publisher', async () => {
     const { service, data, prisma } = setup();
-    const draft = await service.draft(DRAFTER, draftDto(), 'k');
+    const draft = await service.draft(drafter, draftDto(), 'k');
     const everyoneNamed = new SubjectCatalogueService(prisma, {
       isNamedApprover: async () => true,
     });
     expect(
       await code(
         everyoneNamed.publish(
-          DRAFTER,
+          drafter,
           draft.id,
           { organization_id: SCHOOL_A },
           'p',
@@ -118,13 +121,13 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
 
   it('refuses a person nobody named, with the invite prompt, and the default port names nobody', async () => {
     const { service, data, prisma } = setup();
-    const draft = await service.draft(DRAFTER, draftDto(), 'k');
+    const draft = await service.draft(drafter, draftDto(), 'k');
     const closed = new SubjectCatalogueService(
       prisma,
       new NoSubjectCatalogueApprovers(),
     );
     await expect(
-      closed.publish(APPROVER, draft.id, { organization_id: SCHOOL_A }, 'p'),
+      closed.publish(approver, draft.id, { organization_id: SCHOOL_A }, 'p'),
     ).rejects.toMatchObject({
       status: 403,
       response: {
@@ -137,12 +140,12 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
 
   it('refuses a draft based on a version that is no longer current', async () => {
     const { service } = setup();
-    const stale = await service.draft(DRAFTER, draftDto(), 'stale');
+    const stale = await service.draft(drafter, draftDto(), 'stale');
     await publishOne(service, {}, 'k1');
     expect(
       await code(
         service.publish(
-          APPROVER,
+          approver,
           stale.id,
           { organization_id: SCHOOL_A },
           'late',
@@ -153,13 +156,13 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
 
   it('applies a replayed publication once and refuses a second key', async () => {
     const { service, data } = setup();
-    const draft = await service.draft(DRAFTER, draftDto(), 'k');
+    const draft = await service.draft(drafter, draftDto(), 'k');
     const body = { organization_id: SCHOOL_A };
-    const first = await service.publish(APPROVER, draft.id, body, 'p');
-    const again = await service.publish(APPROVER, draft.id, body, 'p');
+    const first = await service.publish(approver, draft.id, body, 'p');
+    const again = await service.publish(approver, draft.id, body, 'p');
     expect(again).toEqual(first);
     expect(data.subject_catalogue_versions).toHaveLength(1);
-    expect(await code(service.publish(APPROVER, draft.id, body, 'other'))).toBe(
+    expect(await code(service.publish(approver, draft.id, body, 'other'))).toBe(
       '409 SUBJECT_CATALOGUE_ALREADY_PUBLISHED',
     );
   });
@@ -168,14 +171,14 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
     const { service } = setup();
     await publishOne(service, {}, 'k1');
     const other = await service.draft(
-      DRAFTER,
+      drafter,
       draftDto({ subject_code: 'ENG' }),
       'k2',
     );
     expect(
       await code(
         service.publish(
-          APPROVER,
+          approver,
           other.id,
           { organization_id: SCHOOL_A },
           'k1-p',
@@ -188,11 +191,11 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
 describe('STRUCT-SUBJ-001 drafts', () => {
   it('applies a replayed draft once and refuses the key with other content', async () => {
     const { service, data } = setup();
-    const first = await service.draft(DRAFTER, draftDto(), 'k');
-    expect(await service.draft(DRAFTER, draftDto(), 'k')).toEqual(first);
+    const first = await service.draft(drafter, draftDto(), 'k');
+    expect(await service.draft(drafter, draftDto(), 'k')).toEqual(first);
     expect(data.subject_catalogue_drafts).toHaveLength(1);
     expect(
-      await code(service.draft(DRAFTER, draftDto({ is_core: false }), 'k')),
+      await code(service.draft(drafter, draftDto({ is_core: false }), 'k')),
     ).toBe('409 SUBJECT_CATALOGUE_KEY_REUSED');
   });
 
@@ -201,7 +204,7 @@ describe('STRUCT-SUBJ-001 drafts', () => {
     async (subject_code) => {
       const { service } = setup();
       expect(
-        await code(service.draft(DRAFTER, draftDto({ subject_code }), 'k')),
+        await code(service.draft(drafter, draftDto({ subject_code }), 'k')),
       ).toBe('422 SUBJECT_CATALOGUE_SUBJECT_UNKNOWN');
     },
   );
@@ -210,15 +213,8 @@ describe('STRUCT-SUBJ-001 drafts', () => {
     const { service } = setup({
       organizations: [{ id: SCHOOL_A, tenant_id: T2, type: 'school' }],
     });
-    expect(await code(service.draft(DRAFTER, draftDto(), 'k'))).toBe(
+    expect(await code(service.draft(drafter, draftDto(), 'k'))).toBe(
       '404 SUBJECT_CATALOGUE_SCHOOL_NOT_FOUND',
-    );
-  });
-
-  it('refuses a caller without a tenant', async () => {
-    const { service } = setup({ profiles: [] });
-    expect(await code(service.draft(DRAFTER, draftDto(), 'k'))).toBe(
-      '403 SUBJECT_CATALOGUE_NO_TENANT',
     );
   });
 });
@@ -247,7 +243,7 @@ describe('STRUCT-SUBJ-004 isolation and paging', () => {
     expect(
       await code(
         service.publish(
-          APPROVER,
+          approver,
           foreignDraft(over).id,
           { organization_id: SCHOOL_A },
           'p',
@@ -293,7 +289,7 @@ describe('STRUCT-SUBJ-004 isolation and paging', () => {
       ],
     });
     await publishOne(service, {}, 'k1');
-    const page = await service.list(DRAFTER, { organization_id: SCHOOL_A });
+    const page = await service.list(drafter, { organization_id: SCHOOL_A });
     expect(page.data).toEqual([
       expect.objectContaining({
         organization_id: SCHOOL_A,
@@ -306,13 +302,13 @@ describe('STRUCT-SUBJ-004 isolation and paging', () => {
   it('pages 101 drafts as 100 and then 1', async () => {
     const { service } = setup();
     for (let i = 0; i < 101; i += 1) {
-      await service.draft(DRAFTER, draftDto(), `k${i}`);
+      await service.draft(drafter, draftDto(), `k${i}`);
     }
-    const first = await service.list(DRAFTER, {
+    const first = await service.list(drafter, {
       organization_id: SCHOOL_A,
       limit: 100,
     });
-    const second = await service.list(DRAFTER, {
+    const second = await service.list(drafter, {
       organization_id: SCHOOL_A,
       limit: 100,
       cursor: first.meta.nextCursor!,
@@ -329,7 +325,7 @@ describe('STRUCT-SUBJ-003 core-subject reader', () => {
 
   it('behaves as before when the school has published nothing, ignoring a draft', async () => {
     const db = setup({ subject_catalog: [...legacy] });
-    await db.service.draft(DRAFTER, draftDto(), 'k');
+    await db.service.draft(drafter, draftDto(), 'k');
     expect(await core(db, SCHOOL_A)).toEqual(['ENG']);
   });
 

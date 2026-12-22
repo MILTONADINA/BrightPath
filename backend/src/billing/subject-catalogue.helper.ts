@@ -5,14 +5,14 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { PrismaService } from '../prisma/prisma.service';
+
+/** The authenticated principal, as the guards publish it. */
+export interface CatalogueActor {
+  userId: string;
+  tenantId: string;
+}
 
 export const refusals = {
-  noTenant: () =>
-    new ForbiddenException({
-      code: 'SUBJECT_CATALOGUE_NO_TENANT',
-      message: 'User not associated with a tenant',
-    }),
   schoolNotFound: () =>
     new NotFoundException({
       code: 'SUBJECT_CATALOGUE_SCHOOL_NOT_FOUND',
@@ -61,18 +61,6 @@ export const refusals = {
       message: 'The subject catalogue changed concurrently; re-read and retry',
     }),
 };
-
-export async function tenantOf(
-  prisma: PrismaService,
-  userId: string,
-): Promise<string> {
-  const profile = await prisma.profiles.findUnique({
-    where: { id: userId },
-    select: { tenant_id: true },
-  });
-  if (!profile?.tenant_id) throw refusals.noTenant();
-  return profile.tenant_id;
-}
 
 /** A unique-key loser of two concurrent writes gets a stable conflict. */
 export async function appendOnce<T>(write: () => Promise<T>): Promise<T> {

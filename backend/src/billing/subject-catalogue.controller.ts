@@ -28,7 +28,10 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
-import { requireActorId } from '../common/require-actor-id';
+import {
+  requireRequestTenantId,
+  requireRequestUserId,
+} from '../common/guards/request-user-id';
 import {
   DraftSubjectCatalogueDto,
   ListSubjectCatalogueDto,
@@ -57,6 +60,11 @@ function assertSchool(req: Request, organizationId: string): void {
   );
 }
 
+const actorOf = (req: Request) => ({
+  userId: requireRequestUserId(req),
+  tenantId: requireRequestTenantId(req),
+});
+
 /** STRUCT-SUBJ-001..004: a school's core-subject designation records. */
 @ApiTags('Subject catalogue')
 @ApiBearerAuth('supabase-jwt')
@@ -79,7 +87,7 @@ export class SubjectCatalogueController {
   draft(@Req() req: Request, @Body() dto: DraftSubjectCatalogueDto) {
     const key = idempotencyKey(req);
     assertSchool(req, dto.organization_id);
-    return this.svc.draft(requireActorId(req.user?.sub), dto, key);
+    return this.svc.draft(actorOf(req), dto, key);
   }
 
   // Authority is the school's named approver, checked in the service; a role
@@ -105,7 +113,7 @@ export class SubjectCatalogueController {
     @Body() dto: SubjectCatalogueSchoolDto,
   ) {
     const key = idempotencyKey(req);
-    return this.svc.publish(requireActorId(req.user?.sub), draftId, dto, key);
+    return this.svc.publish(actorOf(req), draftId, dto, key);
   }
 
   @Get('drafts')
@@ -115,6 +123,6 @@ export class SubjectCatalogueController {
   @ApiForbiddenResponse({ description: 'Not scoped to this school' })
   list(@Req() req: Request, @Query() query: ListSubjectCatalogueDto) {
     assertSchool(req, query.organization_id);
-    return this.svc.list(requireActorId(req.user?.sub), query);
+    return this.svc.list(actorOf(req), query);
   }
 }

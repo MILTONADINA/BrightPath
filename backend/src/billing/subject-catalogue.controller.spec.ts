@@ -15,10 +15,12 @@ import {
   SCHOOL_B,
 } from './subject-catalogue.spec-helper';
 
+const TENANT = 'tenant-1';
+const actor = (userId: string) => ({ userId, tenantId: TENANT });
 const svc = { draft: jest.fn(), publish: jest.fn(), list: jest.fn() };
 const controller = new SubjectCatalogueController(svc as never);
 const request = (sub: string, key?: string) => ({
-  user: { sub },
+  user: { sub, tenant_id: TENANT },
   headers: key === undefined ? {} : { 'idempotency-key': key },
   organizationScope: { tenantWide: false, organizationIds: [SCHOOL_A] },
 });
@@ -45,16 +47,22 @@ describe('STRUCT-SUBJ-004 routes', () => {
       organization_id: SCHOOL_A,
     });
     controller.list(request(DRAFTER), { organization_id: SCHOOL_A });
-    expect(svc.draft).toHaveBeenCalledWith(DRAFTER, body, 'k1');
+    expect(svc.draft).toHaveBeenCalledWith(actor(DRAFTER), body, 'k1');
     expect(svc.publish).toHaveBeenCalledWith(
-      APPROVER,
+      actor(APPROVER),
       'd',
       { organization_id: SCHOOL_A },
       'k2',
     );
-    expect(svc.list).toHaveBeenCalledWith(DRAFTER, {
+    expect(svc.list).toHaveBeenCalledWith(actor(DRAFTER), {
       organization_id: SCHOOL_A,
     });
+  });
+
+  it('refuses a caller without a tenant before the service', () => {
+    const anonymous = { ...request(DRAFTER, 'k'), user: { sub: DRAFTER } };
+    expect(() => controller.draft(anonymous, body)).toThrow('Tenant context');
+    expect(svc.draft).not.toHaveBeenCalled();
   });
 
   it.each([[undefined], ['  '], ['x'.repeat(129)]])(

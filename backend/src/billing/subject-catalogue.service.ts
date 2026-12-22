@@ -16,7 +16,11 @@ import {
   SUBJECT_CATALOGUE_APPROVER_FAMILY,
   type SubjectCatalogueApprovers,
 } from './subject-catalogue.ports';
-import { appendOnce, refusals, tenantOf } from './subject-catalogue.helper';
+import {
+  appendOnce,
+  refusals,
+  type CatalogueActor,
+} from './subject-catalogue.helper';
 import { publishInTransaction } from './subject-catalogue-publish.helper';
 
 /** STRUCT-SUBJ-001..004: a school's append-only core-subject designation. */
@@ -28,8 +32,11 @@ export class SubjectCatalogueService {
     private readonly approvers: SubjectCatalogueApprovers,
   ) {}
 
-  async draft(userId: string, dto: DraftSubjectCatalogueDto, key: string) {
-    const tenantId = await tenantOf(this.prisma, userId);
+  async draft(
+    { userId, tenantId }: CatalogueActor,
+    dto: DraftSubjectCatalogueDto,
+    key: string,
+  ) {
     const scope = {
       tenant_id: tenantId,
       organization_id: dto.organization_id,
@@ -87,12 +94,11 @@ export class SubjectCatalogueService {
   }
 
   async publish(
-    userId: string,
+    { userId, tenantId }: CatalogueActor,
     draftId: string,
     dto: SubjectCatalogueSchoolDto,
     key: string,
   ) {
-    const tenantId = await tenantOf(this.prisma, userId);
     const scope = {
       tenant_id: tenantId,
       organization_id: dto.organization_id,
@@ -116,9 +122,9 @@ export class SubjectCatalogueService {
   }
 
   /** Drafts of one school, newest first, each with its publication if any. */
-  async list(userId: string, query: ListSubjectCatalogueDto) {
+  async list({ tenantId }: CatalogueActor, query: ListSubjectCatalogueDto) {
     const scope = {
-      tenant_id: await tenantOf(this.prisma, userId),
+      tenant_id: tenantId,
       organization_id: query.organization_id,
     };
     const limit = query.limit ?? 25;

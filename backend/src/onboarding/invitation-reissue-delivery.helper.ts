@@ -5,11 +5,19 @@ import { buildInvitationEmailHtml } from './invitation-email.template';
 import type { ReissueSource } from './invitation-reissue.helper';
 import { INVITATION_EXPIRY_HOURS } from './invitation-token.helper';
 
-/** INV-TRUTH-247: invitation links have no built-in portal to fall back to. */
+/**
+ * INV-TRUTH-247: invitation links have no built-in portal to fall back to.
+ * Call it before any write: the refusal is marked as having had no effect, so
+ * the caller's Idempotency-Key is released and the same request can run once
+ * the setting exists.
+ */
 export function requirePortalUrl(configService: ConfigService): string {
   const url = configService.get<string>('FRONTEND_URL')?.trim();
   if (!url) {
-    throw new ServiceUnavailableException('FRONTEND_NOT_CONFIGURED');
+    throw Object.assign(
+      new ServiceUnavailableException('FRONTEND_NOT_CONFIGURED'),
+      { provenNoEffect: true as const },
+    );
   }
   return url;
 }

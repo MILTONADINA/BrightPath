@@ -1,3 +1,4 @@
+import { isProvenNoEffect } from '../common/errors/proven-no-effect-conflict.exception';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { InvitationReissueService } from './invitation-reissue.service';
 import { InvitationsManagementService } from './invitations-management.service';
@@ -356,6 +357,14 @@ describe('Feature 96 FR-009 (BP-INVITATION-REVOKE-001): re-send is revoke plus r
       expect(email.sendEmail).not.toHaveBeenCalled();
     },
   );
+
+  it('INV-TRUTH-247: the refusal is proven to have no effect, so its Idempotency-Key is released', async () => {
+    const { service } = reissuePrisma({ portalUrl: null });
+    const refusal: unknown = await service
+      .reissue(actor, INVITATION, revokeBody)
+      .catch((error: unknown) => error);
+    expect(isProvenNoEffect(refusal)).toBe(true);
+  });
 
   it('INV-TRUTH-247: the refusal reaches the caller as 503 with the stable code', async () => {
     const { service } = reissuePrisma({ portalUrl: null });

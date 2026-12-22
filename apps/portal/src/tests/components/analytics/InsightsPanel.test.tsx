@@ -69,6 +69,26 @@ describe('InsightsPanel', () => {
     expect(screen.queryByText('Add more student data to unlock AI insights')).not.toBeInTheDocument();
   });
 
+  // The app's query client retries a 503; a refusal is an answer, not a glitch.
+  it.each(['GEMINI_NOT_CONFIGURED', 'GEMINI_UNAVAILABLE'])(
+    'asks once and shows %s at once, even where the query client retries',
+    async (code) => {
+      h.get.mockRejectedValue(refusal(code));
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: 3, retryDelay: 60000 } } });
+      render(<QueryClientProvider client={qc}><InsightsPanel /></QueryClientProvider>);
+      expect(await screen.findByRole('alert')).toHaveTextContent('AI insights are');
+      expect(h.get).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('keeps the query client retries for any other failure', async () => {
+    h.get.mockRejectedValue(new Error('gateway'));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: 2, retryDelay: 0 } } });
+    render(<QueryClientProvider client={qc}><InsightsPanel /></QueryClientProvider>);
+    expect(await screen.findByText('Failed to load insights')).toBeInTheDocument();
+    expect(h.get).toHaveBeenCalledTimes(3);
+  });
+
   it('offers no retry when no AI account is set up', async () => {
     h.get.mockRejectedValue(refusal('GEMINI_NOT_CONFIGURED'));
     wrap();

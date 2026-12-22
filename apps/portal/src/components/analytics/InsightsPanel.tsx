@@ -53,6 +53,13 @@ export function InsightsPanel() {
       return res.data;
     },
     staleTime: 3600000,
+    // A refusal is the answer; every other failure keeps the client's own retry rule.
+    retry: (failureCount, failure) => {
+      if (insightsRefusal(failure)) return false;
+      const inherited = queryClient.getDefaultOptions().queries?.retry ?? 3;
+      if (typeof inherited === 'function') return inherited(failureCount, failure);
+      return typeof inherited === 'number' ? failureCount < inherited : inherited;
+    },
   });
 
   const handleRefresh = async () => {

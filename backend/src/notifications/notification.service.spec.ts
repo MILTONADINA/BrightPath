@@ -2338,7 +2338,7 @@ describe('NotificationService', () => {
         'FCM push disabled (no Firebase credentials)',
       );
       log.mockRestore();
-      // A disabled push channel rejects instead of reporting a false 'sent'.
+      // A disabled push channel returns the typed non-delivery outcome.
       await expect(
         pushService.sendPushNotification({
           id: 'n1',
@@ -2351,7 +2351,7 @@ describe('NotificationService', () => {
           read: false,
           createdAt: new Date(),
         }),
-      ).rejects.toThrow('Push channel unavailable (FCM not configured)');
+      ).resolves.toBe('PUSH_NOT_CONFIGURED');
     });
   });
 
@@ -3652,7 +3652,7 @@ describe('NotificationService', () => {
         data: {
           status: 'failed',
           sent_at: null,
-          error: 'push: Push channel unavailable (FCM not configured)',
+          error: 'push: PUSH_NOT_CONFIGURED',
         },
       });
     });

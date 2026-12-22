@@ -638,6 +638,33 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 
 ---
 
+## Academic structure record lifecycles (2026-12-22)
+
+Added for audit items J084, J086, J094 and J115. Every operation below stays refused in a release runtime until the ADR-007 catalogue admits it. No value is seeded or defaulted, and no existing row is rewritten or imported.
+
+### Subject core designation (J115)
+
+School data (`tenant_id` plus the school `organization_id`). The canonical subject identity stays `subjects.code`; this record only says whether a school treats that subject as core. It is not a second subject store.
+
+- **STRUCT-SUBJ-001 (draft)**: A staff member holding the subject-configuration capability and scoped to the school drafts one record: subject code, core or not core, and the version it is based on (`0` when none is published). Drafts are append-only. The write carries `Idempotency-Key`: the same key with the same content returns the first draft; with other content it answers `409 SUBJECT_CATALOGUE_KEY_REUSED`. An unknown or inactive subject answers `422 SUBJECT_CATALOGUE_SUBJECT_UNKNOWN`; a school outside the tenant answers `404 SUBJECT_CATALOGUE_SCHOOL_NOT_FOUND`.
+- **STRUCT-SUBJ-002 (publish and supersede)**: Only a person the school named for the family `subject_catalogue` publishes, never the drafter. The naming port refuses by default. The drafter answers `403 SUBJECT_CATALOGUE_SELF_PUBLISH_REFUSED`; a person nobody named answers `403 SUBJECT_CATALOGUE_APPROVER_REQUIRED` with the prompt to invite and name an approver, so a one-person school is refused on this step only. A draft based on a version that is no longer current answers `409 SUBJECT_CATALOGUE_STALE_BASE`; a draft already published under another key answers `409 SUBJECT_CATALOGUE_ALREADY_PUBLISHED`. A later publication of the same code supersedes by a higher version. The database refuses any update or delete of a draft or a publication (removal of a whole tenant excepted), and refuses a publication whose publisher is its drafter.
+- **STRUCT-SUBJ-003 (reader)**: Core-subject auto-enrolment reads, for the learner's tenant and school, the highest published version of each subject code. A code with no published version for that school keeps the designation it has today (`subject_catalog`). A draft is never read.
+- **STRUCT-SUBJ-004 (routes)**: Every input is a validated DTO; the draft list is keyset paginated at 100 rows at most; a replayed write is applied once.
+
+### Academic period used by course enrolment (J094)
+
+School data. The canonical academic-period record already exists and belongs to [feature-88](feature-88-tertiary-registration.md) FR-002 (`tertiary_academic_period_versions`, append-only writer). `semesters` is legacy and gets no writer.
+
+- **STRUCT-TERM-001 (reader)**: When a course enrolment names a term that is not a legacy semester of the tenant, it is bound to that academic-period version only if the version belongs to the learner's school and is the version in force for its period key on the school-local transaction date. A superseded, future or other-school version binds nothing, which is today's behaviour. Listing by a period version of the learner's school returns the enrolments bound to it.
+- **STRUCT-TERM-002 (binding is permanent)**: An enrolment keeps the period version it was made under: the database refuses to change or clear a set binding, and refuses any update or delete of a period version (removal of a whole tenant excepted). Where an active enrolment of the same course exists without that binding, the request answers `409 ENROLMENT_ALREADY_ACTIVE` and writes nothing.
+
+### Not built here
+
+- **J084 academic programmes**: programme versions are written by `backend/src/university/university-programme-draft.service.ts` (`tertiary_programme_versions`), while institution rules reference `academic_programs.id` under a foreign key and a leaf trigger. Which identity is canonical for existing references is an open decision; no second programme store is created.
+- **J086 course enrolments**: registrations are written by the feature-88 aggregate (`tertiary_course_reservations`, offering ids). The timetable reader still matches legacy section ids. Mapping the two identities is held for the supervisor.
+
+---
+
 ## Release Status
 
 | Requirement | Register profile | FIRST_SCHOOL_PORTAL_V1 status |

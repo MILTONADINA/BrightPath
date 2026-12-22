@@ -168,6 +168,7 @@ export class SubscriptionActivationService {
         select: { id: true, offer_id: true },
       });
       if (!row) return 'ignored' as const;
+      await lockTenantRow(tx, cb.tenant_id);
       const won = await tx.tenant_subscription_terms.updateMany({
         where: {
           id: row.id,

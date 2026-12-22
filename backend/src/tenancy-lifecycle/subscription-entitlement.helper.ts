@@ -16,6 +16,7 @@ interface ActivatedSubscription {
   view: ActivatedSubscriptionView;
   fromStatus: string | null;
   tenantFromStatus: string | null;
+  tenantLifecycle: { fromStatus: string; toStatus: string };
 }
 
 /**
@@ -57,7 +58,9 @@ export function requireEntitlementEnd(
 /**
  * Create or set the tenant's one tenant_subscription row (tenant_id is
  * unique) as active until the entitlement end, in the caller's transaction,
- * after the tenant row lock. Returns the prior status for the audit fact.
+ * after the tenant row lock. Only pending tenants advance to active; all other
+ * lifecycle states and restrictions stay intact. Returns both prior statuses
+ * for the same transactional activation audit fact.
  * plan_id is left as it is: no document maps an offer's plan_code to a
  * plan_catalog row.
  */
@@ -69,7 +72,7 @@ export async function setTenantSubscriptionFromTerms(
 ): Promise<ActivatedSubscription> {
   const tenant = await tx.tenants.findUniqueOrThrow({
     where: { id: tenantId },
-    select: { subscription_status: true },
+    select: { status: true, subscription_status: true },
   });
   const prior = await tx.tenant_subscription.findUnique({
     where: { tenant_id: tenantId },
@@ -99,12 +102,19 @@ export async function setTenantSubscriptionFromTerms(
       });
   await tx.tenants.update({
     where: { id: tenantId },
-    data: { subscription_status: 'active' },
+    data: {
+      subscription_status: 'active',
+      ...(tenant.status === 'pending' ? { status: 'active' } : {}),
+    },
   });
   return {
     view,
     fromStatus: prior?.status ?? null,
     tenantFromStatus: tenant.subscription_status,
+    tenantLifecycle: {
+      fromStatus: tenant.status,
+      toStatus: tenant.status === 'pending' ? 'active' : tenant.status,
+    },
   };
 }
 
@@ -158,6 +168,10 @@ export function subscriptionFact(
     from_status: sub.fromStatus,
     to_status: sub.view.status,
     current_period_end: sub.view.current_period_end?.toISOString() ?? null,
+    tenant_status: {
+      from_status: sub.tenantLifecycle.fromStatus,
+      to_status: sub.tenantLifecycle.toStatus,
+    },
     tenant_subscription_status: {
       from_status: sub.tenantFromStatus,
       to_status: 'active',

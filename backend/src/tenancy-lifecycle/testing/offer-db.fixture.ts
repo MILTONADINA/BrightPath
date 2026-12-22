@@ -75,7 +75,8 @@ export function makeOfferDb(
     id,
     country_code: 'KE',
     currency: 'KES',
-    status: 'active',
+    // Match writeProvisioningAggregate: admission stays closed until activation.
+    status: 'pending',
     subscription_status: 'pending',
   }));
   /** tenant_subscription rows, one per tenant_id (the table's unique key). */

@@ -1002,8 +1002,7 @@ if ! require_jest_floor \
 fi
 
 # INV-MONEY-371 (SEC-119): a settlement names only a current staff member of its
-# own tenant and school, and persists nothing for any other holder. Workers, not
-# --runInBand: an open handle ends with its worker instead of holding the gate.
+# own tenant and school, and persists nothing for any other holder.
 SETTLEMENT_CUSTODY_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$SETTLEMENT_CUSTODY_POSTGRES_DATABASE"
 SETTLEMENT_CUSTODY_JEST_OUT=$(cd backend && \
   SEC119_POSTGRES_URL="$SETTLEMENT_CUSTODY_POSTGRES_URL" \
@@ -1011,7 +1010,7 @@ SETTLEMENT_CUSTODY_JEST_OUT=$(cd backend && \
   DIRECT_URL="$SETTLEMENT_CUSTODY_POSTGRES_URL" \
   ./node_modules/.bin/jest \
     --config ./test/jest-integration.json \
-    --maxWorkers=2 \
+    --runInBand \
     --runTestsByPath "$SETTLEMENT_CUSTODY_JEST_TEST_FILE" \
     --colors=false 2>&1)
 SETTLEMENT_CUSTODY_JEST_STATUS=$?

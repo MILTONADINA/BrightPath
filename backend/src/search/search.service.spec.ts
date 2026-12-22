@@ -76,10 +76,6 @@ describe('SearchService', () => {
     } else process.env.VERCEL_ENV = originalRuntimeEnvironment.vercelEnv;
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('INDEXES', () => {
     it('should have predefined index names', () => {
       expect(service.INDEXES.STUDENTS).toBe('students');
@@ -405,10 +401,30 @@ describe('SearchService', () => {
     });
   });
 
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('constructor handles missing config (L30 arm1)', () => {
-      expect(service).toBeDefined();
+  // ── Missing configuration ──
+  describe('missing Meilisearch configuration', () => {
+    it('onModuleInit falls back to the local default host and sends no API key', async () => {
+      // Neither key configured: ConfigService answers only the default.
+      const unconfigured = (_key: string, defaultValue?: string) =>
+        defaultValue;
+      mockConfigService.get
+        .mockImplementationOnce(unconfigured)
+        .mockImplementationOnce(unconfigured);
+      // A restricted runtime withholds index bootstrap, so no network call.
+      const previous = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        await service.onModuleInit();
+      } finally {
+        process.env.NODE_ENV = previous;
+      }
+
+      expect(mockConfigService.get).toHaveBeenCalledWith(
+        'MEILISEARCH_HOST',
+        'http://localhost:7700',
+      );
+      expect(service.getClient().config.host).toBe('http://localhost:7700');
+      expect(service.getClient().config.apiKey).toBeUndefined();
     });
   });
 });

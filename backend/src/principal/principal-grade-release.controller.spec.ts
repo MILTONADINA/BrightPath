@@ -44,10 +44,6 @@ describe('PrincipalGradeReleaseController', () => {
   const req = { user: { sub: 'user-1' }, organizationScope } as any;
   const termId = '11111111-1111-1111-1111-111111111111';
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('admits the advertised academic deputy grade-release workflow', () => {
     for (const handler of [
       PrincipalGradeReleaseController.prototype.currentTerm,

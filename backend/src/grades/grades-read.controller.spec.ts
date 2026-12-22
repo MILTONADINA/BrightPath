@@ -4,7 +4,7 @@ import { GradesReadController } from './grades-read.controller';
 import { GradesService } from './grades.service';
 import { GradesStudentReportService } from './grades-student-report.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { ForbiddenException } from '@nestjs/common';
@@ -53,10 +53,6 @@ describe('GradesReadController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   // ============ findAll ============
@@ -220,26 +216,23 @@ describe('GradesReadController', () => {
   });
 
   // ============ EDGE CASES — empty user object ============
-
-  it('findAll — empty user object', async () => {
-    try {
-      await Promise.resolve(controller.findAll({} as any, { user: {} } as any));
-    } catch (_) {}
-  });
-
-  it('findByStudent — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByStudent('id', {} as any, { user: {} } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('calculateAverage — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.calculateAverage('id', 'sub', 'term', { user: {} } as any),
-      );
-    } catch (_) {}
+  // A user object with neither subject nor tenant (SupabaseGuard populated
+  // nothing usable) is refused before any service read.
+  const emptyUser = {
+    user: {},
+    authorizedRoles: ['teacher'],
+  } as Partial<RoleScopedRequest> as RoleScopedRequest;
+  it.each<[string, () => unknown]>([
+    ['findAll', () => controller.findAll({}, emptyUser)],
+    ['findByStudent', () => controller.findByStudent('id', {}, emptyUser)],
+    [
+      'calculateAverage',
+      () => controller.calculateAverage('id', 'sub', 'term', emptyUser),
+    ],
+  ])('%s — empty user object is 403 Tenant context required', (_r, call) => {
+    expect(call).toThrow(new ForbiddenException('Tenant context required'));
+    for (const fn of Object.values(mockGradesService)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
   });
 });

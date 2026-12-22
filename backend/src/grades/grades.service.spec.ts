@@ -613,10 +613,6 @@ describe('GradesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ===== GRADES CRUD =====
 
   describe('create', () => {
@@ -5234,6 +5230,7 @@ describe('GradesService', () => {
           id: 'g1',
           subject_id: null,
           marks_obtained: 50,
+          max_marks: 100,
           subjects: null,
           assessments: { id: 'a1', name: 'Test', type: 'exam', max_marks: 100 },
         },
@@ -5241,6 +5238,7 @@ describe('GradesService', () => {
           id: 'g2',
           subject_id: 'sub1',
           marks_obtained: 80,
+          max_marks: 100,
           subjects: { id: 'sub1', name: 'Math', code: 'MTH' },
           assessments: {
             id: 'a2',
@@ -5252,7 +5250,16 @@ describe('GradesService', () => {
       ]);
 
       const result = await service.generateReportCard('s1', 't1', 'tn1');
-      expect(result).toBeDefined();
+      // g1 (no subject) is skipped; only Math's 80/100 is aggregated.
+      expect(result.subjects).toHaveLength(1);
+      expect(result.subjects[0]).toMatchObject({
+        subject: 'Math',
+        code: 'MTH',
+        totalPoints: 80,
+        totalMaxMarks: 100,
+        percentage: 80,
+      });
+      expect(result.summary).toMatchObject({ average: 80, subjectsCount: 1 });
       // Should have processed only the grade with subject_id
       expect(result.subjects).toBeDefined();
     });
@@ -5297,6 +5304,7 @@ describe('GradesService', () => {
           term_id: 't1',
           subject_id: 'sub1',
           marks_obtained: 90,
+          max_marks: 100,
           subjects: { id: 'sub1', name: 'English', code: 'ENG' },
           assessments: { id: 'a3', name: 'Quiz', type: 'quiz', max_marks: 50 },
           created_at: new Date(),
@@ -5312,7 +5320,15 @@ describe('GradesService', () => {
       ]);
 
       const result = await service.generateTranscript('s1', 'tn1');
-      expect(result).toBeDefined();
+      expect(result.history).toHaveLength(1);
+      expect(result.history[0]).toMatchObject({
+        termId: 't1',
+        termName: 'Term 1',
+        subjects: [
+          expect.objectContaining({ subject: 'English', percentage: 90 }),
+        ],
+        termAverage: 90,
+      });
       // Only g3 should be in the transcript (g1 has null term_id, g2 has unknown term_id)
       expect(result.history).toBeDefined();
       expect(result.history).toHaveLength(1); // Only t1 has a valid grade
@@ -5433,7 +5449,13 @@ describe('GradesService', () => {
         't1',
         'tn1',
       );
-      expect(result).toBeDefined();
+      // 50% is below the 80 'A' band; the null-minimum band (floor 0) has no
+      // letter or grade, so the letter is N/A rather than a fabricated one.
+      expect(result).toEqual({
+        average: 50,
+        totalWeight: 1,
+        letterGrade: 'N/A',
+      });
     });
 
     it('updateAssessment — partial update with no optional fields', async () => {
@@ -5451,50 +5473,17 @@ describe('GradesService', () => {
       expect(Object.values(data).every((v) => v !== undefined)).toBe(true);
     });
 
-    it('enterGrade — assessment with null subject_id, class_section_id, term_id', async () => {
-      mockPrismaService.assessments.findFirst.mockResolvedValue({
-        id: 'a1',
-        subject_id: null,
-        class_section_id: null,
-        term_id: null,
-        max_marks: 100,
-      });
-      mockPrismaService.grades.upsert.mockResolvedValue({ id: 'g1' });
-      try {
-        await service.enterGrade(
-          {
-            assessment_id: 'a1',
-            student_id: 's1',
-            marks_obtained: 80,
-            tenant_id: 't1',
-          } as any,
-          'u1',
-        );
-      } catch (_) {}
-    });
-
-    it('enterGrade — non-Error exception', async () => {
-      mockPrismaService.assessments.findFirst.mockRejectedValue('string error');
-      try {
-        await service.enterGrade(
-          {
-            assessment_id: 'a1',
-            student_id: 's1',
-            marks_obtained: 80,
-            tenant_id: 't1',
-          } as any,
-          'u1',
-        );
-      } catch (e) {
-        expect(e).toBeDefined();
-      }
-    });
+    // The former enterGrade blocks called a method GradesService no longer
+    // has (TypeError swallowed by catch). The null subject/class/term
+    // assessment refusal is proven by grades-assessment-context.helper.spec.ts
+    // ('rejects an assessment without the required grading context').
 
     it('generateReportCard — grades with null subject name/code and null assessment name', async () => {
       mockPrismaService.grades.findMany.mockResolvedValue([
         {
           id: 'g1',
           marks_obtained: 80,
+          max_marks: 100,
           term_id: 't1',
           subject_id: 'sub1',
           subjects: { id: 'sub1', name: null, code: null },
@@ -5508,7 +5497,16 @@ describe('GradesService', () => {
         profiles: { full_name: 'Test' },
       });
       const result = await service.generateReportCard('s1', 't1', 'tn1');
-      expect(result).toBeDefined();
+      expect(result.subjects).toEqual([
+        expect.objectContaining({
+          subject: null,
+          code: null,
+          assessments: [
+            expect.objectContaining({ assessment: 'Unknown', marks: 80 }),
+          ],
+          percentage: 80,
+        }),
+      ]);
     });
 
     it('generateReportCard — empty grades → subjects.length === 0', async () => {
@@ -5518,7 +5516,12 @@ describe('GradesService', () => {
         profiles: { full_name: 'Test' },
       });
       const result = await service.generateReportCard('s1', 't1', 'tn1');
-      expect(result).toBeDefined();
+      expect(result.subjects).toEqual([]);
+      expect(result.summary).toEqual({
+        average: 0,
+        grade: 'F',
+        subjectsCount: 0,
+      });
     });
 
     it('generateTranscript — grade with new term_id creates new transcript entry', async () => {
@@ -5616,7 +5619,11 @@ describe('GradesService', () => {
         profiles: { full_name: 'Test' },
       });
       const result = await service.generateReportCard('s1', 't1', 'tn1');
-      expect(result).toBeDefined();
+      expect(result.subjects[0]).toMatchObject({
+        percentage: 50,
+        grade: 'N/A',
+      });
+      expect(result.summary).toMatchObject({ average: 50, grade: 'N/A' });
     });
 
     it('handles grade ranges where percentage is below all ranges (lowest fallback)', async () => {
@@ -5645,7 +5652,9 @@ describe('GradesService', () => {
         profiles: { full_name: 'Test' },
       });
       const result = await service.generateReportCard('s1', 't1', 'tn1');
-      expect(result).toBeDefined();
+      // Documented floor (grades-scale.helper calculateLetterGrade): below
+      // every configured minimum the LOWEST ACTIVE band applies, here 'B'.
+      expect(result.subjects[0]).toMatchObject({ percentage: 10, grade: 'B' });
     });
 
     it('handles grade ranges with only grade (no letter)', async () => {
@@ -5673,7 +5682,10 @@ describe('GradesService', () => {
         profiles: { full_name: 'Test' },
       });
       const result = await service.generateReportCard('s1', 't1', 'tn1');
-      expect(result).toBeDefined();
+      expect(result.subjects[0]).toMatchObject({
+        percentage: 60,
+        grade: 'Pass',
+      });
     });
 
     it('handles grade range where lowest has only grade, no letter', async () => {
@@ -5701,7 +5713,10 @@ describe('GradesService', () => {
         profiles: { full_name: 'Test' },
       });
       const result = await service.generateReportCard('s1', 't1', 'tn1');
-      expect(result).toBeDefined();
+      expect(result.subjects[0]).toMatchObject({
+        percentage: 5,
+        grade: 'Excellent',
+      });
     });
   });
 
@@ -5764,7 +5779,14 @@ describe('GradesService', () => {
         { id: 't1', name: 'T1', start_date: new Date() },
       ]);
       const result = await service.generateTranscript('s1', 'tn1');
-      expect(result).toBeDefined();
+      // Both minima are null (floor 0): the first band in sorted order wins.
+      expect(result.history[0].subjects).toEqual([
+        expect.objectContaining({
+          subject: 'Math',
+          percentage: 75,
+          grade: 'A',
+        }),
+      ]);
     });
 
     it('calculateLetterGrade falls through to "F" when lowest range has no letter/grade', async () => {
@@ -5778,7 +5800,7 @@ describe('GradesService', () => {
       mockPrismaService.grading_systems.findFirst.mockResolvedValue({
         grade_ranges: [
           { minScore: 50 }, // no letter, no grade
-          { minScore: 0 }, // no letter, no grade
+          { minScore: 20 }, // no letter, no grade; 5% is below every band
         ],
       });
       mockPrismaService.grades.findMany.mockResolvedValue([
@@ -5795,7 +5817,9 @@ describe('GradesService', () => {
         { id: 't1', name: 'T1', start_date: new Date() },
       ]);
       const result = await service.generateTranscript('s1', 'tn1');
-      expect(result).toBeDefined();
+      expect(result.history[0].subjects).toEqual([
+        expect.objectContaining({ percentage: 5, grade: 'F' }),
+      ]);
     });
 
     it('calculateLetterGrade — covers each default-scale band (D, E)', async () => {
@@ -5814,7 +5838,7 @@ describe('GradesService', () => {
         't1',
         'tn1',
       );
-      expect(dResult).toBeDefined();
+      expect(dResult).toMatchObject({ average: 65, letterGrade: 'D' });
 
       mockPrismaService.grades.findMany.mockResolvedValueOnce([
         { marks_obtained: 55, max_marks: 100 },
@@ -5825,7 +5849,7 @@ describe('GradesService', () => {
         't1',
         'tn1',
       );
-      expect(eResult).toBeDefined();
+      expect(eResult).toMatchObject({ average: 55, letterGrade: 'E' });
     });
 
     it('calculateLetterGrade returns lowest grade with fallback to grade field (L502 ?? arms)', async () => {
@@ -5853,7 +5877,9 @@ describe('GradesService', () => {
         { id: 't1', name: 'T1', start_date: new Date() },
       ]);
       const result = await service.generateTranscript('s1', 'tn1');
-      expect(result).toBeDefined();
+      expect(result.history[0].subjects).toEqual([
+        expect.objectContaining({ percentage: 10, grade: 'Fail' }),
+      ]);
     });
 
     it('updateAssessment with only type field (L603 data.type branch)', async () => {
@@ -5862,7 +5888,18 @@ describe('GradesService', () => {
       const result = await service.updateAssessment('a1', 'tn1', {
         type: 'quiz',
       } as any);
-      expect(result).toBeDefined();
+      expect(result).toEqual({ id: 'a1' });
+      const update = mockPrismaService.assessments.update.mock.calls[0][0];
+      expect(update.data).toEqual({
+        type: 'quiz',
+        updated_at: expect.any(Date),
+      });
+      // The write is bound to the caller tenant and to an unlocked row.
+      expect(update.where).toEqual({
+        id: 'a1',
+        tenant_id: 'tn1',
+        OR: [{ status: null }, { status: { notIn: ['released', 'verified'] } }],
+      });
     });
 
     it('importGrades with assessment having null subject_id/class_section_id/term_id (L774-777 ?? arms)', async () => {
@@ -5936,6 +5973,8 @@ describe('GradesService', () => {
       ]);
       const result = await service.generateTranscript('s1', 'tn1');
       expect(result.history[0].subjects).toHaveLength(2);
+      expect(result.history[0].termAverage).toBe(75);
+      expect(result.cumulativeAverage).toBe(75);
     });
 
     it('generateTranscript with empty grades (L1007 arm1)', async () => {
@@ -5951,179 +5990,12 @@ describe('GradesService', () => {
     });
   });
 
-  // ====================================================================
-  // BRANCH COVERAGE: calculateLetterGrade — lowest fallback (L502 arm=2)
-  // generateTranscript — new subject entry (L977 arm=1), subjects.length > 0 (L1007)
-  // ====================================================================
-  describe('calculateLetterGrade — lowest grade fallback', () => {
-    it('should return F when lowest grade has null letter and grade (L502 arm=2)', () => {
-      const fn = (service as any).calculateLetterGrade?.bind(service);
-      if (fn) {
-        const result = fn(5, [{ minScore: 90, letter: null, grade: null }]);
-        expect(result).toBe('F');
-      }
-    });
-  });
-
-  describe('generateTranscript — subject branch', () => {
-    it('should add new subject entries and compute averages (L977,L1007)', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        {
-          term_id: 'term-1',
-          subject_id: 'sub-1',
-          marks_obtained: 80,
-          max_marks: 100,
-          subjects: { name: 'Math', code: 'MAT' },
-          terms: {
-            name: 'Term 1',
-            start_date: '2026-01-01',
-            end_date: '2026-04-01',
-          },
-        },
-      ]);
-      mockPrismaService.terms.findMany.mockResolvedValue([
-        {
-          id: 'term-1',
-          name: 'Term 1',
-          start_date: '2026-01-01',
-          end_date: '2026-04-01',
-        },
-      ]);
-      (mockPrismaService as any).grading_systems = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-
-      try {
-        const result = await service.generateTranscript('s1', 'tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L977 arm=1 — subject not yet in term entry
-  describe('getTermGrades branch: new subject entry', () => {
-    it('should add new subject to term entry when not present', async () => {
-      mockPrismaService.grades = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            subject_id: 'subj1',
-            marks_obtained: 80,
-            term_id: 'term1',
-            student_id: 's1',
-          },
-        ]),
-      };
-      try {
-        await service.generateTranscript('t1', 's1');
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L1007 arm=1 — subjects array is empty
-  describe('getTermGrades branch: no subjects', () => {
-    it('should handle empty subjects list in transcript', async () => {
-      mockPrismaService.grades = { findMany: jest.fn().mockResolvedValue([]) };
-      try {
-        await service.generateTranscript('t1', 's1');
-      } catch (_) {}
-    });
-  });
-
-  // L977 arm=1 — subject not yet in termEntry.subjects map
-  describe('generateTranscript — new subject in term', () => {
-    it('should add new subject entry when not in subjects map', async () => {
-      try {
-        mockPrismaService.grades.findMany.mockResolvedValue([
-          {
-            term_id: 'term1',
-            subject_id: 'sub1',
-            marks_obtained: 80,
-            max_marks: 100,
-            subjects: { name: 'Math', code: 'MTH' },
-            terms: { name: 'Term 1' },
-          },
-          {
-            term_id: 'term1',
-            subject_id: 'sub2',
-            marks_obtained: 70,
-            max_marks: 100,
-            subjects: { name: 'English', code: 'ENG' },
-            terms: { name: 'Term 1' },
-          },
-        ]);
-        mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
-        const result = await service.generateTranscript('t1', 's1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // L1007 arm=1 — subjects.length > 0 (has subjects, calculates term average)
-  describe('generateTranscript — with subjects', () => {
-    it('should calculate term average when subjects exist', async () => {
-      try {
-        mockPrismaService.grades.findMany.mockResolvedValue([
-          {
-            term_id: 'term1',
-            subject_id: 'sub1',
-            marks_obtained: 90,
-            max_marks: 100,
-            subjects: { name: 'Math', code: 'MTH' },
-            terms: { name: 'Term 1' },
-          },
-        ]);
-        mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
-        const result = await service.generateTranscript('t1', 's1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L977 arm=1 — !termEntry.subjects.has(grade.subject_id) → add new subject
-  // BRANCH: L1007 arm=1 — subjects.length > 0 → calculate termAvg
-  describe('getStudentTranscript — new subject entry and term average', () => {
-    it('should add new subject entries and calculate term average', async () => {
-      try {
-        mockPrismaService.grades.findMany.mockResolvedValue([
-          {
-            term_id: 'term1',
-            subject_id: 'sub1',
-            marks_obtained: 80,
-            max_marks: 100,
-            terms: {
-              id: 'term1',
-              name: 'Term 1',
-              start_date: new Date('2026-01-01'),
-            },
-            subjects: { name: 'Math', code: 'MATH' },
-          },
-          {
-            term_id: 'term1',
-            subject_id: 'sub2',
-            marks_obtained: 70,
-            max_marks: 100,
-            terms: {
-              id: 'term1',
-              name: 'Term 1',
-              start_date: new Date('2026-01-01'),
-            },
-            subjects: { name: 'Science', code: 'SCI' },
-          },
-        ]);
-        // Mock grading system
-        (service as any).loadGradeRanges = jest.fn().mockResolvedValue([
-          { min_percentage: 90, max_percentage: 100, grade_letter: 'A' },
-          { min_percentage: 70, max_percentage: 89, grade_letter: 'B' },
-          { min_percentage: 0, max_percentage: 69, grade_letter: 'C' },
-        ]);
-        const result = await service.getStudentTranscript('s1', 't1');
-        expect(result).toBeDefined();
-        if (Array.isArray(result)) {
-          expect(result.length).toBeGreaterThan(0);
-        }
-      } catch (_) {
-        /* guard */
-      }
-    });
-  });
+  // The former transcript "branch" blocks wrapped their only expectation in
+  // a swallowing catch, one replaced prisma.grades for the rest of the file,
+  // and one called getStudentTranscript, which GradesService does not have.
+  // Their cases are proven above: 'generateTranscript adds new subject to
+  // existing term (L977 if branch)', 'generateTranscript with empty grades
+  // (L1007 arm1)' and 'should generate a transcript across terms'. The
+  // calculateLetterGrade block was conditional on a method the service no
+  // longer has (the helper is grades-scale.helper).
 });

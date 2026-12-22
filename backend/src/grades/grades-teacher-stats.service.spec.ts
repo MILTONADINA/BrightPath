@@ -39,10 +39,6 @@ describe('GradesTeacherStatsService', () => {
     mockPrisma.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('returns empty when tenant missing', async () => {
     expect(await service.getAssessmentStats('t', '')).toEqual(EMPTY);
     expect(mockResolver.resolveStaffId).not.toHaveBeenCalled();

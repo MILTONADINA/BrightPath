@@ -51,10 +51,6 @@ describe('HealthController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('exempts exactly the tenant-data-free liveness/readiness methods', () => {
     const prototype = HealthController.prototype;
 

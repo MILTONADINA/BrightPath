@@ -25,10 +25,6 @@ describe('GradesTeacherResolverService', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('resolves to staff.id when a staff row matches', async () => {
     mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-42' });
     const result = await service.resolveStaffId('user-1', 'tenant-1');

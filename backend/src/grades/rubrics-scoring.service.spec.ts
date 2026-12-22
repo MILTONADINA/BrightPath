@@ -84,10 +84,6 @@ describe('RubricsScoringService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('listScores', () => {
     it('returns scores joined with criteria and level, tenant-scoped', async () => {
       prisma.assignment_submissions.findFirst.mockResolvedValue(

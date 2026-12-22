@@ -201,10 +201,6 @@ describe('FilesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // =========================================================================
   // requestUploadUrl
   // =========================================================================
@@ -1092,137 +1088,11 @@ describe('FilesService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('requestUploadUrl — branch edge cases', async () => {
-    try {
-      await service.requestUploadUrl();
-    } catch (_) {}
-  });
-
-  it('getFile — branch edge cases', async () => {
-    try {
-      await service.getFile();
-    } catch (_) {}
-  });
-
-  it('deleteFile — branch edge cases', async () => {
-    try {
-      await service.deleteFile();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('getPublicUrl with null publicUrl (L190 ?? arm)', async () => {
-      try {
-        (await service.getPublicUrl?.('bucket', 'path')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: uploadFile — publicUrl null (L190 arm=1)
-  // ====================================================================
-  describe('uploadFile — null publicUrl', () => {
-    it('should use empty string when publicUrl is null (L190)', async () => {
-      const mockClient = {
-        storage: {
-          from: jest.fn().mockReturnValue({
-            upload: jest.fn().mockResolvedValue({
-              data: { path: 'test/file.txt' },
-              error: null,
-            }),
-            getPublicUrl: jest
-              .fn()
-              .mockReturnValue({ data: { publicUrl: null } }),
-          }),
-        },
-      };
-      (mockSupabaseService as any).getClient = jest
-        .fn()
-        .mockReturnValue(mockClient);
-
-      try {
-        await service.uploadFile({
-          path: 'test/file.txt',
-          file: Buffer.from('test'),
-          contentType: 'text/plain',
-          tenantId: 'tn1',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L190 arm=1 — publicUrl is null -> empty string
-  describe('getPublicUrl branch: null urlData', () => {
-    it('should default publicUrl to empty string when urlData is null', async () => {
-      try {
-        await service.getPublicUrl('bucket', 'path/to/file');
-      } catch (_) {}
-    });
-  });
-
-  // L190 arm=1 — urlData.publicUrl is null, falls back to ?? ''
-  describe('confirmUpload — null publicUrl', () => {
-    it('should use empty string when getPublicUrl returns null publicUrl', async () => {
-      try {
-        mockSupabaseService.getClient.mockReturnValue({
-          storage: {
-            from: jest.fn().mockReturnValue({
-              createSignedUploadUrl: jest.fn().mockResolvedValue({
-                data: { signedUrl: 'url', token: 'tok' },
-                error: null,
-              }),
-              createSignedUrl: jest
-                .fn()
-                .mockResolvedValue({ data: { signedUrl: 'url' }, error: null }),
-              remove: jest.fn().mockResolvedValue({ data: null, error: null }),
-              getPublicUrl: jest
-                .fn()
-                .mockReturnValue({ data: { publicUrl: null } }),
-            }),
-          },
-        });
-        await service.confirmUpload(
-          { path: 'uploads/test.pdf', category: 'document' } as any,
-          'tenant-1',
-          'user-1',
-          'test.pdf',
-          'application/pdf',
-          1024,
-        );
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L190 arm=1 — urlData?.publicUrl ?? '' when publicUrl is undefined
-  describe('confirmUpload — null publicUrl fallback', () => {
-    it('should use empty string when publicUrl is undefined', async () => {
-      try {
-        const mockClient = {
-          storage: {
-            from: jest.fn().mockReturnValue({
-              getPublicUrl: jest
-                .fn()
-                .mockReturnValue({ data: { publicUrl: undefined } }),
-            }),
-          },
-        };
-        (service as any).supabaseService = { getClient: () => mockClient };
-        await service.confirmUpload(
-          { path: 'test/file.pdf' } as any,
-          't1',
-          'u1',
-          'file.pdf',
-          'application/pdf',
-          1024,
-        );
-      } catch (_) {
-        /* guard */
-      }
-    });
-  });
+  // The former no-argument "branch edge cases" blocks and five publicUrl
+  // blocks swallowed every outcome: getPublicUrl and uploadFile no longer
+  // exist, and one block replaced the Supabase service for the rest of the
+  // file. A confirmation's empty url and absent signedUrl are proven by
+  // 'should register file metadata after successful upload' above.
 
   // ====================================================================
   // BRANCH COVERAGE: FilesStorageService real arms (files-storage.service.ts)

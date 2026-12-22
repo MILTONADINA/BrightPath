@@ -41,10 +41,6 @@ describe('GradesAssessmentDetailService', () => {
     );
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('enriches the assessment with related names and stats', async () => {
     mockPrismaService.assessments.findFirst.mockResolvedValue({
       id: 'a1',

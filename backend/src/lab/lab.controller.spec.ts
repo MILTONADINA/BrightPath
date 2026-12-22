@@ -4,12 +4,16 @@ import { LabController } from './lab.controller';
 import { LabInventoryController } from './lab-inventory.controller';
 import { LabService } from './lab.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import type { CreateEquipmentDto, CreateMaintenanceDto } from './dto/lab.dto';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('LabController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: LabController & LabInventoryController;
   let service: typeof mockService;
+  let labController: LabController;
+  let inventoryController: LabInventoryController;
 
   const mockService = {
     createEquipment: jest.fn(),
@@ -57,13 +61,11 @@ describe('LabController', () => {
       }
     }
     service = mockService;
+    labController = _baseCtrl;
+    inventoryController = _invCtrl;
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
 
   describe('equipment CRUD', () => {
     it('should create equipment', () => {
@@ -868,422 +870,89 @@ describe('LabController', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // ========== TENANTLESS CALLER FAILS CLOSED ==========
+  // Every route resolves the tenant through requireTenantId BEFORE touching
+  // the service: a caller with no user, an empty user, or falsy tenant/sub
+  // strings is refused with 403 and no service (service_role Prisma) call.
 
-  it('createEquipment — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createEquipment({} as any, {} as any));
-    } catch (_) {}
-  });
+  const id = '00000000-0000-0000-0000-000000000001';
+  const equipmentDto: CreateEquipmentDto = {
+    name: 'Microscope',
+    asset_code: 'M-1',
+  };
+  const maintenanceDto: CreateMaintenanceDto = {
+    equipment_id: id,
+    type: 'preventive',
+    scheduled_date: '2026-12-18',
+  };
+  const tenantlessRequests: Array<[string, RoleScopedRequest]> = [
+    // SupabaseGuard did not populate `user` (the shape the type forbids but
+    // a misconfigured route would deliver at runtime).
+    [
+      'user absent',
+      {
+        organizationScope: tenantWideScope,
+      } as Partial<RoleScopedRequest> as RoleScopedRequest,
+    ],
+    [
+      'falsy tenant/sub',
+      {
+        user: { sub: '', userId: '', tenant_id: '' },
+        organizationScope: tenantWideScope,
+      } as RoleScopedRequest,
+    ],
+    [
+      'user empty (no tenant_id claim)',
+      {
+        user: { sub: 'u1', userId: 'u1' },
+        organizationScope: tenantWideScope,
+      } as RoleScopedRequest,
+    ],
+  ];
+  const routes: Array<
+    [keyof typeof mockService, (r: RoleScopedRequest) => unknown]
+  > = [
+    ['createEquipment', (r) => labController.createEquipment(equipmentDto, r)],
+    ['findAllEquipment', (r) => labController.findAllEquipment(r)],
+    ['findEquipmentById', (r) => labController.findEquipment(id, r)],
+    [
+      'updateEquipment',
+      (r) => labController.updateEquipment(id, { name: 'x' }, r),
+    ],
+    [
+      'updateEquipmentStatus',
+      (r) => labController.updateEquipmentStatus(id, { status: 'retired' }, r),
+    ],
+    ['deleteEquipment', (r) => labController.deleteEquipment(id, r)],
+    [
+      'createMaintenance',
+      (r) => inventoryController.createMaintenance(maintenanceDto, r),
+    ],
+    ['findAllMaintenance', (r) => inventoryController.findAllMaintenance(r)],
+    [
+      'completeMaintenance',
+      (r) => inventoryController.completeMaintenance(id, r),
+    ],
+    [
+      'createChemical',
+      (r) => inventoryController.createChemical({ name: 'NaCl' }, r),
+    ],
+    ['findAllChemicals', (r) => inventoryController.findAllChemicals(r)],
+    [
+      'updateChemical',
+      (r) => inventoryController.updateChemical(id, { quantity: 1 }, r),
+    ],
+    ['getStats', (r) => inventoryController.getStats(r)],
+  ];
 
-  it('createEquipment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createEquipment(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findAllEquipment — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAllEquipment(
-          {} as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findAllEquipment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAllEquipment(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findEquipment — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findEquipment(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findEquipment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findEquipment('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('updateEquipment — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateEquipment(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('updateEquipment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateEquipment(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('updateEquipmentStatus — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateEquipmentStatus(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('updateEquipmentStatus — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateEquipmentStatus(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('deleteEquipment — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteEquipment(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('deleteEquipment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteEquipment('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('createMaintenance — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createMaintenance({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('createMaintenance — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createMaintenance(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findAllMaintenance — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAllMaintenance(
-          {} as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findAllMaintenance — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAllMaintenance(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('completeMaintenance — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.completeMaintenance(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('completeMaintenance — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.completeMaintenance('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  it('createChemical — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createChemical({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('createChemical — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createChemical(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findAllChemicals — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAllChemicals(
-          {} as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findAllChemicals — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAllChemicals(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('updateChemical — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateChemical(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('updateChemical — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateChemical(
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('getStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getStats({} as any));
-    } catch (_) {}
-  });
-
-  it('getStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
-  });
-
-  // ========== NULL INPUT BRANCH COVERAGE ==========
-
-  it('createEquipment null req', async () => {
-    try {
-      await controller.createEquipment({} as any, {} as any);
-    } catch {}
-  });
-  it('createEquipment user empty', async () => {
-    try {
-      await controller.createEquipment({} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('findAllEquipment null req', async () => {
-    try {
-      await controller.findAllEquipment({} as any);
-    } catch {}
-  });
-  it('findAllEquipment user empty', async () => {
-    try {
-      await controller.findAllEquipment({ user: {} } as any);
-    } catch {}
-  });
-  it('findEquipment null req', async () => {
-    try {
-      await controller.findEquipment('id1', {} as any);
-    } catch {}
-  });
-  it('findEquipment user empty', async () => {
-    try {
-      await controller.findEquipment('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('updateEquipment null req', async () => {
-    try {
-      await controller.updateEquipment('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('updateEquipment user empty', async () => {
-    try {
-      await controller.updateEquipment('id1', {} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('updateEquipmentStatus null req', async () => {
-    try {
-      await controller.updateEquipmentStatus('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('updateEquipmentStatus user empty', async () => {
-    try {
-      await controller.updateEquipmentStatus(
-        'id1',
-        {} as any,
-        { user: {} } as any,
-      );
-    } catch {}
-  });
-  it('deleteEquipment null req', async () => {
-    try {
-      await controller.deleteEquipment('id1', {} as any);
-    } catch {}
-  });
-  it('deleteEquipment user empty', async () => {
-    try {
-      await controller.deleteEquipment('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('createMaintenance null req', async () => {
-    try {
-      await controller.createMaintenance({} as any, {} as any);
-    } catch {}
-  });
-  it('createMaintenance user empty', async () => {
-    try {
-      await controller.createMaintenance({} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('findAllMaintenance null req', async () => {
-    try {
-      await controller.findAllMaintenance({} as any);
-    } catch {}
-  });
-  it('findAllMaintenance user empty', async () => {
-    try {
-      await controller.findAllMaintenance({ user: {} } as any);
-    } catch {}
-  });
-  it('completeMaintenance null req', async () => {
-    try {
-      await controller.completeMaintenance('id1', {} as any);
-    } catch {}
-  });
-  it('completeMaintenance user empty', async () => {
-    try {
-      await controller.completeMaintenance('id1', { user: {} } as any);
-    } catch {}
-  });
-  it('createChemical null req', async () => {
-    try {
-      await controller.createChemical({} as any, {} as any);
-    } catch {}
-  });
-  it('createChemical user empty', async () => {
-    try {
-      await controller.createChemical({} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('findAllChemicals null req', async () => {
-    try {
-      await controller.findAllChemicals({} as any);
-    } catch {}
-  });
-  it('findAllChemicals user empty', async () => {
-    try {
-      await controller.findAllChemicals({ user: {} } as any);
-    } catch {}
-  });
-  it('updateChemical null req', async () => {
-    try {
-      await controller.updateChemical('id1', {} as any, {} as any);
-    } catch {}
-  });
-  it('updateChemical user empty', async () => {
-    try {
-      await controller.updateChemical('id1', {} as any, { user: {} } as any);
-    } catch {}
-  });
-  it('getStats null req', async () => {
-    try {
-      await controller.getStats({} as any);
-    } catch {}
-  });
-  it('getStats user empty', async () => {
-    try {
-      await controller.getStats({ user: {} } as any);
-    } catch {}
+  describe.each(tenantlessRequests)('caller: %s', (_label, tenantless) => {
+    it.each(routes)(
+      '%s is refused with 403 Tenant context required and never reaches the service',
+      (serviceMethod, call) => {
+        expect(() => call(tenantless)).toThrow(ForbiddenException);
+        expect(() => call(tenantless)).toThrow('Tenant context required');
+        expect(service[serviceMethod]).not.toHaveBeenCalled();
+      },
+    );
   });
 });

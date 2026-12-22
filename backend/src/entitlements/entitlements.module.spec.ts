@@ -1,10 +1,6 @@
 import { EntitlementsModule } from './entitlements.module';
 
 describe('EntitlementsModule', () => {
-  it('should be defined', () => {
-    expect(EntitlementsModule).toBeDefined();
-  });
-
   it('should be instantiable', () => {
     const instance = new EntitlementsModule();
     expect(instance).toBeInstanceOf(EntitlementsModule);

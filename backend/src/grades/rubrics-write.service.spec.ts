@@ -34,10 +34,6 @@ describe('RubricsWriteService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('create', () => {
     it('persists the rubric with nested criteria and levels, mapping points/sort_order', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });

@@ -771,6 +771,54 @@ describe('AttendanceService', () => {
       expect(result).toEqual([]);
     });
 
+    it('restores the all-existing batch without creating or upserting a new pair', async () => {
+      allowEntryRefs();
+      const existing = {
+        id: 'existing-1',
+        attendance_record_id: 'rec-1',
+        student_id: 's1',
+        status: 'present',
+      };
+      const updated = { ...existing, notes: 'restored-note' };
+      const entries = {
+        findMany: jest.fn().mockResolvedValue([existing]),
+        update: jest.fn().mockResolvedValue(updated),
+        upsert: jest.fn(),
+        createMany: jest.fn(),
+      };
+      mockPrismaService.$transaction.mockImplementation((fn) =>
+        fn(withAttendanceVersion({ attendance_entries: entries })),
+      );
+      const result = await service.bulkUpsertEntries(
+        [
+          {
+            attendance_record_id: 'rec-1',
+            student_id: 's1',
+            status: 'present',
+            notes: 'restored-note',
+            tenant_id: 'tenant-1',
+          },
+        ],
+        'tenant-1',
+      );
+      expect(result).toEqual([updated]);
+      expect(entries.update).toHaveBeenCalledTimes(1);
+      expect(entries.update).toHaveBeenCalledWith({
+        where: {
+          id: 'existing-1',
+          tenant_id: 'tenant-1',
+          organization_id: 'organization-1',
+        },
+        data: {
+          status: 'present',
+          notes: 'restored-note',
+          arrival_time: undefined,
+        },
+      });
+      expect(entries.upsert).not.toHaveBeenCalled();
+      expect(entries.createMany).not.toHaveBeenCalled();
+    });
+
     it('should partition into updates and creates', async () => {
       allowEntryRefs();
       // R9-11: new entries are written via per-pair upsert on the
@@ -1731,6 +1779,63 @@ describe('AttendanceService', () => {
   );
 
   // ===== BRANCH: findAllRecords — no startDate/endDate (ternary false arms) =====
+
+  describe('restored no-actor stats characterizations (not an authorization approval)', () => {
+    it('getSchoolStats — branch edge cases', async () => {
+      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([]);
+      const result = await Reflect.apply(service.getSchoolStats, service, []);
+      expect(result).toEqual(
+        expect.objectContaining({ total: 0, attendanceRate: null }),
+      );
+      expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+        where: { id: undefined },
+        select: { tenant_id: true, organization_id: true, school_id: true },
+      });
+      expect(groupByWhere().attendance_records).toEqual({
+        tenant_id: 'tenant-1',
+        organization_id: 'organization-1',
+        classes: { organization_id: 'organization-1' },
+      });
+    });
+
+    it('getTeacherStats — branch edge cases', async () => {
+      const result = await Reflect.apply(service.getTeacherStats, service, []);
+      expect(result).toEqual({
+        totalSessions: 0,
+        pendingSessions: 0,
+        markedSessions: 0,
+        attendanceRate: 0,
+      });
+      expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+        where: { id: undefined },
+        select: { tenant_id: true },
+      });
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      const query: Prisma.Sql = mockPrismaService.$queryRaw.mock.calls[0][0];
+      expect(query.values.slice(0, 2)).toEqual(['tenant-1', undefined]);
+    });
+
+    it('getTrends — branch edge cases', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
+      const result = await Reflect.apply(service.getTrends, service, []);
+      expect(result).toHaveLength(7);
+      for (const day of result) {
+        expect(day).toEqual({
+          date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+          displayDate: expect.stringMatching(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/),
+          attendanceRate: null,
+          present: 0,
+          absent: 0,
+        });
+      }
+      expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+        where: { id: undefined },
+        select: { tenant_id: true, organization_id: true, school_id: true },
+      });
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('findAllRecords — no date filters', () => {
     it('calls without startDate or endDate', async () => {
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);

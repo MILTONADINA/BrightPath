@@ -210,6 +210,12 @@ describe('feature 33 governed records on the whole migration chain', () => {
         parameters: { entries: {}, required_provider_features: [] },
         evidence_max_age_seconds: age,
       });
+      // Bound from the second version on: with a pool of one connection, a
+      // publication that read the bound row inside its transaction would hang.
+      if (version === 2) {
+        process.env.SECURITY_PROFILE_ID = 'custody.test';
+        process.env.SECURITY_PROFILE_VERSION = '1';
+      }
       const done = await service.publish(approverId, draft.id, publication());
       expect(done.version).toBe(version);
     }

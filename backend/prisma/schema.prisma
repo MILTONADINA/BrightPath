@@ -27387,6 +27387,7 @@ model tertiary_policy_versions {
 
   @@unique([tenant_id, organization_id, id], map: "tertiary_policy_versions_scope_key")
   @@unique([tenant_id, organization_id, policy_kind, version_no], map: "tertiary_policy_versions_kind_version_key")
+  @@unique([tenant_id, organization_id, id, policy_kind, version_no], map: "attendance_policy_exact_key")
   @@unique([tenant_id, intent_id], map: "tertiary_policy_versions_intent_key")
   @@schema("public")
 }
@@ -29767,5 +29768,59 @@ model course_attendance_receipts {
   @@unique([tenant_id, organization_id, id])
   @@unique([tenant_id, organization_id, operation, intent_id], map: "course_attendance_receipts_intent_key")
   @@unique([tenant_id, organization_id, operation, idempotency_key], map: "course_attendance_receipts_idempotency_key")
+  @@schema("public")
+}
+
+/// A1-A4 attendance-only publication provenance; immutable and deny-direct in SQL.
+model attendance_policy_publications {
+  policy_id       String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  version         Int
+  actor_id        String   @db.Uuid
+  subject_id      String   @db.Uuid
+  reason          String
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  evidence        Json
+  intent_id       String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, policy_id, family, version])
+  @@unique([tenant_id, organization_id, intent_id])
+  @@schema("public")
+}
+
+model course_session_policy_pins {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  session_id      String   @db.Uuid
+  family          String
+  policy_id       String   @db.Uuid
+  policy_version  Int
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, session_id, family])
+  @@schema("public")
+}
+
+model course_attendance_source_pins {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  offering_id         String   @db.Uuid
+  period_id           String   @db.Uuid
+  version             Int      @default(1)
+  timetable_period_id String   @db.Uuid
+  calendar_version_id String   @db.Uuid
+  actor_id            String   @db.Uuid
+  reason              String
+  intent_id           String
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, offering_id, period_id, version])
+  @@unique([tenant_id, organization_id, intent_id])
   @@schema("public")
 }

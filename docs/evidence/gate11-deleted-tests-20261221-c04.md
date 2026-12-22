@@ -1,0 +1,53 @@
+# Gate [11] deleted-test audit — continuation c04
+
+Status: PARTIAL for the six assigned files only. No parent-audit completion, floor change, release approval or canonical backend receipt is claimed.
+
+Original declarations: 6743a871c1. Launch tree: 0ff3060c91. Work order is the supplied g11-list-c04.txt, not a newly sorted list. Missing declarations are matched by describe path/title/occurrence using the existing audit AST probe; every missing declaration receives a reviewed disposition. The JSON includes all original, launch and current declarations, not just old catch hits.
+
+Reviewed 1/6; FOLDED 0; RENAMED 1; DELETED WITH REASON 2; DELETED WITHOUT REASON 2; restored 2. Deleted-without-reason is the launch finding count; every such row below is restored. Current unexplained deletions: 0.
+
+## backend/src/communication/communication.service.spec.ts
+
+Declarations base → launch → after: 31 → 27 → 29.
+
+| Original line/title | Classification | Surviving test and reason |
+| --- | --- | --- |
+| 88: should be defined | DELETED WITH REASON | backend/src/communication/communication.service.spec.ts:117 — should return messages for a user. The successful getMessages call asserts a returned message count and service invocation, so it also proves service construction without retaining a definition-only assertion. |
+| 526: should handle empty tenant | DELETED WITH REASON | backend/src/communication/communication.service.spec.ts:117 — should return messages for a user. Despite its title the old body only checked getMessages existence and never passed an empty tenant; the surviving successful invocation already proves that method exists. |
+| 595: createAnnouncement — branch edge cases | DELETED WITHOUT REASON → RESTORED | backend/src/communication/communication.service.spec.ts:88 — createAnnouncement — branch edge cases. The omitted-argument call had no surviving assertion; restored with a TypeError rejection and no announcement-create side effect. |
+| 603: update with empty body (L77 && arm) | DELETED WITHOUT REASON → RESTORED | backend/src/communication/communication.service.spec.ts:96 — update with empty body (L77 && arm). The optional update call did not reach a real method; restored the intended empty-body branch on updateMessage with exact scoped lookup, empty patch, and returned-record assertions. |
+| 614: should spread body when provided (L77) | RENAMED | backend/src/communication/communication.service.spec.ts:615 — updateMessage checks sender and tenant ownership, then writes only the provided body. The same body-provided updateMessage call now asserts the returned record and scoped ownership lookup plus patch. |
+
+## Verification
+
+Each source-side comparison uses the identical single-spec selector and module-wide production collection, against launch and current trees. No non-test line changes. Baseline and passing current runs are each executed once. coverageThreshold={} is the brief's diagnostic collection recipe; tracked thresholds/config are unchanged.
+
+- backend/src/communication/communication.service.spec.ts: Tests:       29 passed, 29 total; focused statement coverage 2.75% → 2.75%.
+  Base command: cd "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/base/backend" && nice -n 10 node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/communication/communication.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/0-base.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/0-base-cov" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=communication/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+  Current command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/backend" && nice -n 10 node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/communication/communication.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/0-head.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/0-head-cov" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=communication/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+  Current last line: Test results written to: ../../../../../.hermes/cache/scratch/g11-c04-NJUEUp/0-head.json
+- cd backend && nice -n 10 pnpm exec eslint src/communication/communication.service.spec.ts --max-warnings=0
+  G11 ESLINT communication PASS
+- node scripts/check-backend-jest-mount-scope.mjs
+  PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)
+- node --test scripts/script-tests-registered.test.mjs
+  ℹ pass 15
+
+Detector after: not measured yet. Production ratchet floor remains unchanged; the requested count command is a measurement, not a gate pass.
+
+## Twenty folded-row mutation sample
+
+null
+
+## Follow-ups
+
+[]
+
+## LESSONS
+
+[]
+
+## Unrun / limits
+
+- Whole-module batteries and repo-contract selectors: this lane explicitly permits single spec runs only; percentages below are identical focused-selector module collection, not whole-module coverage.
+- Canonical whole-backend 99/99/99/81 receipt, full CI, Docker, product build/typecheck, hosted systems, migrations and generation: outside this test-only lane.

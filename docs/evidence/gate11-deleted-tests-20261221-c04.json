@@ -1,0 +1,891 @@
+{
+  "verdict": "PARTIAL",
+  "scope": "Assigned continuation c04 only; not completion of the 139-file parent audit.",
+  "base": "6743a871c1",
+  "launch": "0ff3060c91",
+  "files_done": [
+    "backend/src/communication/communication.service.spec.ts"
+  ],
+  "files_left": [
+    "backend/src/users/users.service.spec.ts",
+    "backend/src/academic/grade-levels.service.spec.ts",
+    "backend/src/academic/courses.service.spec.ts",
+    "backend/src/activities/activities-sports-facade.spec.ts",
+    "backend/src/assignments/assignments.service.spec.ts"
+  ],
+  "folded": 0,
+  "renamed": 1,
+  "deleted_with_reason": 2,
+  "deleted_without_reason": 2,
+  "restored": {
+    "count": 2,
+    "files": [
+      "backend/src/communication/communication.service.spec.ts"
+    ],
+    "tests": [
+      {
+        "file": "backend/src/communication/communication.service.spec.ts",
+        "title": "createAnnouncement — branch edge cases",
+        "line": 88
+      },
+      {
+        "file": "backend/src/communication/communication.service.spec.ts",
+        "title": "update with empty body (L77 && arm)",
+        "line": 96
+      }
+    ]
+  },
+  "detector_count_after": null,
+  "folded_sample": null,
+  "commits": [],
+  "tests": [
+    {
+      "file": "backend/src/communication/communication.service.spec.ts",
+      "side": "base",
+      "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/base/backend\" && nice -n 10 node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/communication/communication.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/0-base.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/0-base-cov\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=communication/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Test results written to: ../../0-base.json",
+      "tests_line": "Tests:       27 passed, 27 total",
+      "coverage": {
+        "lines": {
+          "total": 6819,
+          "covered": 191,
+          "skipped": 0,
+          "pct": 2.8
+        },
+        "statements": {
+          "total": 7466,
+          "covered": 206,
+          "skipped": 0,
+          "pct": 2.75
+        },
+        "functions": {
+          "total": 1191,
+          "covered": 21,
+          "skipped": 0,
+          "pct": 1.76
+        },
+        "branches": {
+          "total": 5046,
+          "covered": 77,
+          "skipped": 0,
+          "pct": 1.52
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "executed": [
+        "CommunicationService getMessages should return messages for a user",
+        "CommunicationService getMessages should pass pagination parameters",
+        "CommunicationService sendMessage should delegate to messagesService.create",
+        "CommunicationService sendMessage should use defaults for optional fields",
+        "CommunicationService getMessage should delegate to messagesService.findOne",
+        "CommunicationService updateMessage should update message when caller is sender",
+        "CommunicationService updateMessage should throw ForbiddenException when message not found or not sender",
+        "CommunicationService deleteMessage delegates participant-aware sender/recipient deletion",
+        "CommunicationService getAnnouncements passes the authenticated userId + audience filter and gates drafts for non-staff",
+        "CommunicationService getAnnouncements lets staff (admin) see unpublished drafts",
+        "CommunicationService getAnnouncements returns empty result when userId or tenant is missing",
+        "CommunicationService createAnnouncement should delegate to announcementsService.create",
+        "CommunicationService createAnnouncement should publish the announcement (not leave it a silent draft)",
+        "CommunicationService createAnnouncement should use default target_audience and priority",
+        "CommunicationService createAnnouncement should map class_id to target_class_id and parse expires_at",
+        "CommunicationService createAnnouncement should omit target_class_id/expires_at when not provided",
+        "CommunicationService getNotifications should delegate to notificationService.getUserNotifications",
+        "CommunicationService markNotificationsRead marks the batch in ONE scoped updateMany (no per-id N+1)",
+        "CommunicationService markNotificationsRead caps the batch at 500 ids before the updateMany",
+        "CommunicationService sendBroadcast delegates to the broadcast dispatch service (real delivery)",
+        "CommunicationService getBroadcasts uses only ADMIN/PRINCIPAL role rows to scope school broadcast history",
+        "CommunicationService getAnnouncement gates drafts for a non-staff caller (includeUnpublished=false)",
+        "CommunicationService getAnnouncement lets staff fetch a draft by id (includeUnpublished=true)",
+        "CommunicationService updateAnnouncement should delegate",
+        "CommunicationService updateAnnouncement should delegate publish/unpublish via is_published",
+        "CommunicationService deleteAnnouncement should delegate",
+        "CommunicationService updateMessage — body provided updateMessage checks sender and tenant ownership, then writes only the provided body"
+      ]
+    },
+    {
+      "file": "backend/src/communication/communication.service.spec.ts",
+      "side": "head",
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/backend\" && nice -n 10 node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/communication/communication.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/0-head.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/0-head-cov\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=communication/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Test results written to: ../../../../../.hermes/cache/scratch/g11-c04-NJUEUp/0-head.json",
+      "tests_line": "Tests:       29 passed, 29 total",
+      "coverage": {
+        "lines": {
+          "total": 6819,
+          "covered": 191,
+          "skipped": 0,
+          "pct": 2.8
+        },
+        "statements": {
+          "total": 7466,
+          "covered": 206,
+          "skipped": 0,
+          "pct": 2.75
+        },
+        "functions": {
+          "total": 1191,
+          "covered": 21,
+          "skipped": 0,
+          "pct": 1.76
+        },
+        "branches": {
+          "total": 5046,
+          "covered": 77,
+          "skipped": 0,
+          "pct": 1.52
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "executed": [
+        "CommunicationService createAnnouncement — branch edge cases",
+        "CommunicationService branch coverage — fallback arms update with empty body (L77 && arm)",
+        "CommunicationService getMessages should return messages for a user",
+        "CommunicationService getMessages should pass pagination parameters",
+        "CommunicationService sendMessage should delegate to messagesService.create",
+        "CommunicationService sendMessage should use defaults for optional fields",
+        "CommunicationService getMessage should delegate to messagesService.findOne",
+        "CommunicationService updateMessage should update message when caller is sender",
+        "CommunicationService updateMessage should throw ForbiddenException when message not found or not sender",
+        "CommunicationService deleteMessage delegates participant-aware sender/recipient deletion",
+        "CommunicationService getAnnouncements passes the authenticated userId + audience filter and gates drafts for non-staff",
+        "CommunicationService getAnnouncements lets staff (admin) see unpublished drafts",
+        "CommunicationService getAnnouncements returns empty result when userId or tenant is missing",
+        "CommunicationService createAnnouncement should delegate to announcementsService.create",
+        "CommunicationService createAnnouncement should publish the announcement (not leave it a silent draft)",
+        "CommunicationService createAnnouncement should use default target_audience and priority",
+        "CommunicationService createAnnouncement should map class_id to target_class_id and parse expires_at",
+        "CommunicationService createAnnouncement should omit target_class_id/expires_at when not provided",
+        "CommunicationService getNotifications should delegate to notificationService.getUserNotifications",
+        "CommunicationService markNotificationsRead marks the batch in ONE scoped updateMany (no per-id N+1)",
+        "CommunicationService markNotificationsRead caps the batch at 500 ids before the updateMany",
+        "CommunicationService sendBroadcast delegates to the broadcast dispatch service (real delivery)",
+        "CommunicationService getBroadcasts uses only ADMIN/PRINCIPAL role rows to scope school broadcast history",
+        "CommunicationService getAnnouncement gates drafts for a non-staff caller (includeUnpublished=false)",
+        "CommunicationService getAnnouncement lets staff fetch a draft by id (includeUnpublished=true)",
+        "CommunicationService updateAnnouncement should delegate",
+        "CommunicationService updateAnnouncement should delegate publish/unpublish via is_published",
+        "CommunicationService deleteAnnouncement should delegate",
+        "CommunicationService updateMessage — body provided updateMessage checks sender and tenant ownership, then writes only the provided body"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "cd backend && nice -n 10 pnpm exec eslint src/communication/communication.service.spec.ts --max-warnings=0",
+      "line": "G11 ESLINT communication PASS",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "line": "ℹ pass 15",
+      "exit": 0
+    }
+  ],
+  "follow_ups": [],
+  "unrun": [
+    "Whole-module batteries and repo-contract selectors: this lane explicitly permits single spec runs only; percentages below are identical focused-selector module collection, not whole-module coverage.",
+    "Canonical whole-backend 99/99/99/81 receipt, full CI, Docker, product build/typecheck, hosted systems, migrations and generation: outside this test-only lane."
+  ],
+  "files": [
+    {
+      "file": "backend/src/communication/communication.service.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "CommunicationService > should be defined",
+          "line": 88,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return messages for a user",
+          "path": "CommunicationService > getMessages > should return messages for a user",
+          "line": 93,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should pass pagination parameters",
+          "path": "CommunicationService > getMessages > should pass pagination parameters",
+          "line": 106,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to messagesService.create",
+          "path": "CommunicationService > sendMessage > should delegate to messagesService.create",
+          "line": 131,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should use defaults for optional fields",
+          "path": "CommunicationService > sendMessage > should use defaults for optional fields",
+          "line": 156,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to messagesService.findOne",
+          "path": "CommunicationService > getMessage > should delegate to messagesService.findOne",
+          "line": 180,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update message when caller is sender",
+          "path": "CommunicationService > updateMessage > should update message when caller is sender",
+          "line": 195,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when message not found or not sender",
+          "path": "CommunicationService > updateMessage > should throw ForbiddenException when message not found or not sender",
+          "line": 218,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "delegates participant-aware sender/recipient deletion",
+          "path": "CommunicationService > deleteMessage > delegates participant-aware sender/recipient deletion",
+          "line": 233,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "passes the authenticated userId + audience filter and gates drafts for non-staff",
+          "path": "CommunicationService > getAnnouncements > passes the authenticated userId + audience filter and gates drafts for non-staff",
+          "line": 254,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "lets staff (admin) see unpublished drafts",
+          "path": "CommunicationService > getAnnouncements > lets staff (admin) see unpublished drafts",
+          "line": 282,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "returns empty result when userId or tenant is missing",
+          "path": "CommunicationService > getAnnouncements > returns empty result when userId or tenant is missing",
+          "line": 300,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to announcementsService.create",
+          "path": "CommunicationService > createAnnouncement > should delegate to announcementsService.create",
+          "line": 312,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should publish the announcement (not leave it a silent draft)",
+          "path": "CommunicationService > createAnnouncement > should publish the announcement (not leave it a silent draft)",
+          "line": 340,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should use default target_audience and priority",
+          "path": "CommunicationService > createAnnouncement > should use default target_audience and priority",
+          "line": 355,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should map class_id to target_class_id and parse expires_at",
+          "path": "CommunicationService > createAnnouncement > should map class_id to target_class_id and parse expires_at",
+          "line": 375,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should omit target_class_id/expires_at when not provided",
+          "path": "CommunicationService > createAnnouncement > should omit target_class_id/expires_at when not provided",
+          "line": 395,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to notificationService.getUserNotifications",
+          "path": "CommunicationService > getNotifications > should delegate to notificationService.getUserNotifications",
+          "line": 415,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "marks the batch in ONE scoped updateMany (no per-id N+1)",
+          "path": "CommunicationService > markNotificationsRead > marks the batch in ONE scoped updateMany (no per-id N+1)",
+          "line": 433,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "caps the batch at 500 ids before the updateMany",
+          "path": "CommunicationService > markNotificationsRead > caps the batch at 500 ids before the updateMany",
+          "line": 455,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "delegates to the broadcast dispatch service (real delivery)",
+          "path": "CommunicationService > sendBroadcast > delegates to the broadcast dispatch service (real delivery)",
+          "line": 470,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "uses only ADMIN/PRINCIPAL role rows to scope school broadcast history",
+          "path": "CommunicationService > getBroadcasts > uses only ADMIN/PRINCIPAL role rows to scope school broadcast history",
+          "line": 490,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should handle empty tenant",
+          "path": "CommunicationService > findAll edge case > should handle empty tenant",
+          "line": 526,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "gates drafts for a non-staff caller (includeUnpublished=false)",
+          "path": "CommunicationService > getAnnouncement > gates drafts for a non-staff caller (includeUnpublished=false)",
+          "line": 532,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "lets staff fetch a draft by id (includeUnpublished=true)",
+          "path": "CommunicationService > getAnnouncement > lets staff fetch a draft by id (includeUnpublished=true)",
+          "line": 547,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate",
+          "path": "CommunicationService > updateAnnouncement > should delegate",
+          "line": 560,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate publish/unpublish via is_published",
+          "path": "CommunicationService > updateAnnouncement > should delegate publish/unpublish via is_published",
+          "line": 570,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate",
+          "path": "CommunicationService > deleteAnnouncement > should delegate",
+          "line": 582,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "createAnnouncement — branch edge cases",
+          "path": "CommunicationService > createAnnouncement — branch edge cases",
+          "line": 595,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "update with empty body (L77 && arm)",
+          "path": "CommunicationService > branch coverage — fallback arms > update with empty body (L77 && arm)",
+          "line": 603,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should spread body when provided (L77)",
+          "path": "CommunicationService > updateMessage — body provided > should spread body when provided (L77)",
+          "line": 614,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "initial": [
+        {
+          "title": "should return messages for a user",
+          "path": "CommunicationService > getMessages > should return messages for a user",
+          "line": 89,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should pass pagination parameters",
+          "path": "CommunicationService > getMessages > should pass pagination parameters",
+          "line": 102,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to messagesService.create",
+          "path": "CommunicationService > sendMessage > should delegate to messagesService.create",
+          "line": 127,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should use defaults for optional fields",
+          "path": "CommunicationService > sendMessage > should use defaults for optional fields",
+          "line": 152,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to messagesService.findOne",
+          "path": "CommunicationService > getMessage > should delegate to messagesService.findOne",
+          "line": 176,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update message when caller is sender",
+          "path": "CommunicationService > updateMessage > should update message when caller is sender",
+          "line": 191,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when message not found or not sender",
+          "path": "CommunicationService > updateMessage > should throw ForbiddenException when message not found or not sender",
+          "line": 214,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "delegates participant-aware sender/recipient deletion",
+          "path": "CommunicationService > deleteMessage > delegates participant-aware sender/recipient deletion",
+          "line": 229,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "passes the authenticated userId + audience filter and gates drafts for non-staff",
+          "path": "CommunicationService > getAnnouncements > passes the authenticated userId + audience filter and gates drafts for non-staff",
+          "line": 250,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "lets staff (admin) see unpublished drafts",
+          "path": "CommunicationService > getAnnouncements > lets staff (admin) see unpublished drafts",
+          "line": 278,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "returns empty result when userId or tenant is missing",
+          "path": "CommunicationService > getAnnouncements > returns empty result when userId or tenant is missing",
+          "line": 296,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to announcementsService.create",
+          "path": "CommunicationService > createAnnouncement > should delegate to announcementsService.create",
+          "line": 308,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should publish the announcement (not leave it a silent draft)",
+          "path": "CommunicationService > createAnnouncement > should publish the announcement (not leave it a silent draft)",
+          "line": 336,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should use default target_audience and priority",
+          "path": "CommunicationService > createAnnouncement > should use default target_audience and priority",
+          "line": 351,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should map class_id to target_class_id and parse expires_at",
+          "path": "CommunicationService > createAnnouncement > should map class_id to target_class_id and parse expires_at",
+          "line": 371,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should omit target_class_id/expires_at when not provided",
+          "path": "CommunicationService > createAnnouncement > should omit target_class_id/expires_at when not provided",
+          "line": 391,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to notificationService.getUserNotifications",
+          "path": "CommunicationService > getNotifications > should delegate to notificationService.getUserNotifications",
+          "line": 411,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "marks the batch in ONE scoped updateMany (no per-id N+1)",
+          "path": "CommunicationService > markNotificationsRead > marks the batch in ONE scoped updateMany (no per-id N+1)",
+          "line": 429,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "caps the batch at 500 ids before the updateMany",
+          "path": "CommunicationService > markNotificationsRead > caps the batch at 500 ids before the updateMany",
+          "line": 451,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "delegates to the broadcast dispatch service (real delivery)",
+          "path": "CommunicationService > sendBroadcast > delegates to the broadcast dispatch service (real delivery)",
+          "line": 466,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "uses only ADMIN/PRINCIPAL role rows to scope school broadcast history",
+          "path": "CommunicationService > getBroadcasts > uses only ADMIN/PRINCIPAL role rows to scope school broadcast history",
+          "line": 486,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "gates drafts for a non-staff caller (includeUnpublished=false)",
+          "path": "CommunicationService > getAnnouncement > gates drafts for a non-staff caller (includeUnpublished=false)",
+          "line": 522,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "lets staff fetch a draft by id (includeUnpublished=true)",
+          "path": "CommunicationService > getAnnouncement > lets staff fetch a draft by id (includeUnpublished=true)",
+          "line": 537,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate",
+          "path": "CommunicationService > updateAnnouncement > should delegate",
+          "line": 550,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate publish/unpublish via is_published",
+          "path": "CommunicationService > updateAnnouncement > should delegate publish/unpublish via is_published",
+          "line": 560,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate",
+          "path": "CommunicationService > deleteAnnouncement > should delegate",
+          "line": 572,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "updateMessage checks sender and tenant ownership, then writes only the provided body",
+          "path": "CommunicationService > updateMessage — body provided > updateMessage checks sender and tenant ownership, then writes only the provided body",
+          "line": 587,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "createAnnouncement — branch edge cases",
+          "path": "CommunicationService > createAnnouncement — branch edge cases",
+          "line": 88,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "update with empty body (L77 && arm)",
+          "path": "CommunicationService > branch coverage — fallback arms > update with empty body (L77 && arm)",
+          "line": 96,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return messages for a user",
+          "path": "CommunicationService > getMessages > should return messages for a user",
+          "line": 117,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should pass pagination parameters",
+          "path": "CommunicationService > getMessages > should pass pagination parameters",
+          "line": 130,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to messagesService.create",
+          "path": "CommunicationService > sendMessage > should delegate to messagesService.create",
+          "line": 155,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should use defaults for optional fields",
+          "path": "CommunicationService > sendMessage > should use defaults for optional fields",
+          "line": 180,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to messagesService.findOne",
+          "path": "CommunicationService > getMessage > should delegate to messagesService.findOne",
+          "line": 204,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update message when caller is sender",
+          "path": "CommunicationService > updateMessage > should update message when caller is sender",
+          "line": 219,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when message not found or not sender",
+          "path": "CommunicationService > updateMessage > should throw ForbiddenException when message not found or not sender",
+          "line": 242,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "delegates participant-aware sender/recipient deletion",
+          "path": "CommunicationService > deleteMessage > delegates participant-aware sender/recipient deletion",
+          "line": 257,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "passes the authenticated userId + audience filter and gates drafts for non-staff",
+          "path": "CommunicationService > getAnnouncements > passes the authenticated userId + audience filter and gates drafts for non-staff",
+          "line": 278,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "lets staff (admin) see unpublished drafts",
+          "path": "CommunicationService > getAnnouncements > lets staff (admin) see unpublished drafts",
+          "line": 306,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "returns empty result when userId or tenant is missing",
+          "path": "CommunicationService > getAnnouncements > returns empty result when userId or tenant is missing",
+          "line": 324,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to announcementsService.create",
+          "path": "CommunicationService > createAnnouncement > should delegate to announcementsService.create",
+          "line": 336,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should publish the announcement (not leave it a silent draft)",
+          "path": "CommunicationService > createAnnouncement > should publish the announcement (not leave it a silent draft)",
+          "line": 364,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should use default target_audience and priority",
+          "path": "CommunicationService > createAnnouncement > should use default target_audience and priority",
+          "line": 379,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should map class_id to target_class_id and parse expires_at",
+          "path": "CommunicationService > createAnnouncement > should map class_id to target_class_id and parse expires_at",
+          "line": 399,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should omit target_class_id/expires_at when not provided",
+          "path": "CommunicationService > createAnnouncement > should omit target_class_id/expires_at when not provided",
+          "line": 419,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate to notificationService.getUserNotifications",
+          "path": "CommunicationService > getNotifications > should delegate to notificationService.getUserNotifications",
+          "line": 439,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "marks the batch in ONE scoped updateMany (no per-id N+1)",
+          "path": "CommunicationService > markNotificationsRead > marks the batch in ONE scoped updateMany (no per-id N+1)",
+          "line": 457,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "caps the batch at 500 ids before the updateMany",
+          "path": "CommunicationService > markNotificationsRead > caps the batch at 500 ids before the updateMany",
+          "line": 479,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "delegates to the broadcast dispatch service (real delivery)",
+          "path": "CommunicationService > sendBroadcast > delegates to the broadcast dispatch service (real delivery)",
+          "line": 494,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "uses only ADMIN/PRINCIPAL role rows to scope school broadcast history",
+          "path": "CommunicationService > getBroadcasts > uses only ADMIN/PRINCIPAL role rows to scope school broadcast history",
+          "line": 514,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "gates drafts for a non-staff caller (includeUnpublished=false)",
+          "path": "CommunicationService > getAnnouncement > gates drafts for a non-staff caller (includeUnpublished=false)",
+          "line": 550,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "lets staff fetch a draft by id (includeUnpublished=true)",
+          "path": "CommunicationService > getAnnouncement > lets staff fetch a draft by id (includeUnpublished=true)",
+          "line": 565,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate",
+          "path": "CommunicationService > updateAnnouncement > should delegate",
+          "line": 578,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate publish/unpublish via is_published",
+          "path": "CommunicationService > updateAnnouncement > should delegate publish/unpublish via is_published",
+          "line": 588,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delegate",
+          "path": "CommunicationService > deleteAnnouncement > should delegate",
+          "line": 600,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "updateMessage checks sender and tenant ownership, then writes only the provided body",
+          "path": "CommunicationService > updateMessage — body provided > updateMessage checks sender and tenant ownership, then writes only the provided body",
+          "line": 615,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "dispositions": [
+        {
+          "old_line": 88,
+          "status": "DELETED WITH REASON",
+          "target": "should return messages for a user",
+          "reason": "The successful getMessages call asserts a returned message count and service invocation, so it also proves service construction without retaining a definition-only assertion.",
+          "old_title": "should be defined",
+          "old_path": "CommunicationService > should be defined",
+          "surviving_file": "backend/src/communication/communication.service.spec.ts",
+          "surviving_line": 117,
+          "surviving_path": "CommunicationService > getMessages > should return messages for a user"
+        },
+        {
+          "old_line": 526,
+          "status": "DELETED WITH REASON",
+          "target": "should return messages for a user",
+          "reason": "Despite its title the old body only checked getMessages existence and never passed an empty tenant; the surviving successful invocation already proves that method exists.",
+          "old_title": "should handle empty tenant",
+          "old_path": "CommunicationService > findAll edge case > should handle empty tenant",
+          "surviving_file": "backend/src/communication/communication.service.spec.ts",
+          "surviving_line": 117,
+          "surviving_path": "CommunicationService > getMessages > should return messages for a user"
+        },
+        {
+          "old_line": 595,
+          "status": "DELETED WITHOUT REASON",
+          "target": "createAnnouncement — branch edge cases",
+          "restored": true,
+          "reason": "The omitted-argument call had no surviving assertion; restored with a TypeError rejection and no announcement-create side effect.",
+          "old_title": "createAnnouncement — branch edge cases",
+          "old_path": "CommunicationService > createAnnouncement — branch edge cases",
+          "surviving_file": "backend/src/communication/communication.service.spec.ts",
+          "surviving_line": 88,
+          "surviving_path": "CommunicationService > createAnnouncement — branch edge cases"
+        },
+        {
+          "old_line": 603,
+          "status": "DELETED WITHOUT REASON",
+          "target": "update with empty body (L77 && arm)",
+          "restored": true,
+          "reason": "The optional update call did not reach a real method; restored the intended empty-body branch on updateMessage with exact scoped lookup, empty patch, and returned-record assertions.",
+          "old_title": "update with empty body (L77 && arm)",
+          "old_path": "CommunicationService > branch coverage — fallback arms > update with empty body (L77 && arm)",
+          "surviving_file": "backend/src/communication/communication.service.spec.ts",
+          "surviving_line": 96,
+          "surviving_path": "CommunicationService > branch coverage — fallback arms > update with empty body (L77 && arm)"
+        },
+        {
+          "old_line": 614,
+          "status": "RENAMED",
+          "target": "updateMessage checks sender and tenant ownership, then writes only the provided body",
+          "reason": "The same body-provided updateMessage call now asserts the returned record and scoped ownership lookup plus patch.",
+          "old_title": "should spread body when provided (L77)",
+          "old_path": "CommunicationService > updateMessage — body provided > should spread body when provided (L77)",
+          "surviving_file": "backend/src/communication/communication.service.spec.ts",
+          "surviving_line": 615,
+          "surviving_path": "CommunicationService > updateMessage — body provided > updateMessage checks sender and tenant ownership, then writes only the provided body"
+        }
+      ],
+      "counts": {
+        "base": 31,
+        "launch": 27,
+        "after": 29,
+        "gone": 5
+      }
+    }
+  ],
+  "lessons": []
+}

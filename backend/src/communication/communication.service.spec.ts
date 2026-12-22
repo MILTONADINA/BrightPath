@@ -85,6 +85,34 @@ describe('CommunicationService', () => {
     jest.clearAllMocks();
   });
 
+  it('createAnnouncement — branch edge cases', async () => {
+    await expect(
+      Reflect.apply(service.createAnnouncement, service, []),
+    ).rejects.toThrow(TypeError);
+    expect(mockAnnouncementsService.create).not.toHaveBeenCalled();
+  });
+
+  describe('branch coverage — fallback arms', () => {
+    it('update with empty body (L77 && arm)', async () => {
+      const messages = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'a1' }),
+        update: jest.fn().mockResolvedValue({ id: 'a1', body: 'Unchanged' }),
+      };
+      Object.assign(mockPrismaService, { messages });
+
+      await expect(
+        service.updateMessage('a1', { body: '' }, 'tenant-1', 'u1'),
+      ).resolves.toEqual({ id: 'a1', body: 'Unchanged' });
+      expect(messages.findFirst).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 'tenant-1', sender_id: 'u1' },
+      });
+      expect(messages.update).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 'tenant-1', sender_id: 'u1' },
+        data: {},
+      });
+    });
+  });
+
   describe('getMessages', () => {
     it('should return messages for a user', async () => {
       const mockMessages = [

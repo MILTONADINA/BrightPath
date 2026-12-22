@@ -6,6 +6,8 @@
  * "deleted". The server enforces the grant and the purpose-bound step-up.
  */
 import { useEffect, useState, type FormEvent } from 'react';
+import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
+import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -72,18 +74,24 @@ export default function TenantRestrictionDialog({
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const draft = { kind, effective, reason, confirmation };
+  const markSaved = useUnsavedDraft(draft, saving);
+  const leave = useGuardedLeave();
+  const close = () => { if (!saving) void leave(onClose); };
   // LB-06-F08: restrict and lift need a fresh PLATFORM_TENANT_LIFECYCLE step-up.
   const { runWithStepUp } = useStepUp();
 
   useEffect(() => {
     if (!open) return;
     setKind('restrict');
-    setEffective(nowLocalInput());
+    const initialEffective = nowLocalInput();
+    setEffective(initialEffective);
+    markSaved({ kind: 'restrict', effective: initialEffective, reason: '', confirmation: '' });
     setReason('');
     setConfirmation('');
     setError(null);
     setIntentId(newIntentId());
-  }, [open, mode]);
+  }, [open, mode, markSaved]);
 
   const effectiveIso = localInputToIso(effective);
   const reasonOk = reason.trim().length >= 3 && reason.trim().length <= 500;
@@ -116,6 +124,7 @@ export default function TenantRestrictionDialog({
           { headers: { 'Idempotency-Key': intentId } },
         ),
       );
+      markSaved(draft);
       onDone(response.data);
     } catch (err) {
       // Input is preserved so the same intent can be retried.
@@ -132,7 +141,7 @@ export default function TenantRestrictionDialog({
       : 'From the effective time, the school can work normally again. A lift scheduled before the restriction starts cancels it.';
 
   return (
-    <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="tenant-restriction-title" fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={close} aria-labelledby="tenant-restriction-title" fullWidth maxWidth="sm">
       <form onSubmit={(event) => void handleSubmit(event)} noValidate>
         <DialogTitle id="tenant-restriction-title">{title}</DialogTitle>
         <DialogContent>
@@ -194,7 +203,7 @@ export default function TenantRestrictionDialog({
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button onClick={close} disabled={saving}>Cancel</Button>
           <Button
             type="submit"
             variant="contained"

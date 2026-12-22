@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 
 /**
@@ -11,5 +11,5 @@ export function useUnsavedDraft<T>(values: T, unresolved = false) {
   const snapshot = JSON.stringify(values);
   const [baseline, setBaseline] = useState(snapshot);
   useUnsavedInputGuard(unresolved || snapshot !== baseline, snapshot);
-  return (saved: T) => setBaseline(JSON.stringify(saved));
+  return useCallback((saved: T) => setBaseline(JSON.stringify(saved)), []);
 }

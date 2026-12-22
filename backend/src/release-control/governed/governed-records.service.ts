@@ -15,12 +15,7 @@ import {
   governedView,
   requestDigest,
 } from './governed-records.helper';
-import {
-  DraftRow,
-  GovernedScope,
-  governedStore,
-  inForceUnder,
-} from './governed.stores';
+import { GovernedScope, governedStore } from './governed.stores';
 
 export type { GovernedPage, GovernedView } from './governed-records.helper';
 
@@ -118,26 +113,5 @@ export class GovernedRecords {
       items,
       nextCursor: rows.length > limit ? items[items.length - 1].id : null,
     };
-  }
-
-  /** GR-04: the published version of one key at `now`, or null. */
-  inForce(
-    scope: GovernedScope,
-    family: string,
-    recordKey: string,
-    now: Date = new Date(),
-  ): Promise<DraftRow | null> {
-    const store = governedStore(this.prisma, scope);
-    return store.latestPublished(family, recordKey, now);
-  }
-
-  /** GR-04 for every key that starts with `prefix`. */
-  inForceUnder(
-    scope: GovernedScope,
-    family: string,
-    prefix: string,
-    now: Date = new Date(),
-  ): Promise<DraftRow[]> {
-    return inForceUnder(this.prisma, scope, family, prefix, now);
   }
 }

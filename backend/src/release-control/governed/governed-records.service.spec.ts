@@ -1,0 +1,93 @@
+/** GR-01/GR-03: races, store failures and reading past one page. */
+import { randomUUID } from 'crypto';
+import type { PrismaService } from '../../prisma/prisma.service';
+import { GovernedRecords } from './governed-records.service';
+import { inForceUnder } from './governed.stores';
+import { governedMemory } from './testing/governed-memory.spec-helper';
+
+function setup() {
+  const db = governedMemory({});
+  const prisma = db as unknown as PrismaService;
+  return { db, prisma, records: new GovernedRecords(prisma) };
+}
+
+const draft = (records: GovernedRecords, recordKey = 'k') =>
+  records.draft({
+    scope: 'platform',
+    family: 'f',
+    recordKey,
+    content: { a: [1], b: null },
+    actorId: 'drafter',
+    intentId: randomUUID(),
+  });
+
+const publish = (records: GovernedRecords, draftId: string) =>
+  records.publish({
+    scope: 'platform',
+    family: 'f',
+    draftId,
+    actorId: 'approver',
+    intentId: randomUUID(),
+  });
+
+describe('GR-01 races and failures', () => {
+  it('two drafts of one version: one wins, one is told the record moved', async () => {
+    const s = setup();
+    const results = await Promise.allSettled([
+      draft(s.records),
+      draft(s.records),
+    ]);
+    expect(results.map((r) => r.status)).toEqual(['fulfilled', 'rejected']);
+    expect((results[1] as PromiseRejectedResult).reason).toMatchObject({
+      response: { code: 'GOVERNED_VERSION_CONFLICT' },
+    });
+  });
+
+  it('two publications of one draft: one publication', async () => {
+    const s = setup();
+    const { id } = await draft(s.records);
+    const results = await Promise.allSettled([
+      publish(s.records, id),
+      publish(s.records, id),
+    ]);
+    expect(results.map((r) => r.status)).toEqual(['fulfilled', 'rejected']);
+    expect(s.db.platform_record_publications.rows).toHaveLength(1);
+  });
+
+  it('a store failure is passed on, never reported as a conflict', async () => {
+    const s = setup();
+    const { id } = await draft(s.records);
+    const down = () => Promise.reject(new Error('store down'));
+    s.db.platform_record_drafts.create = down;
+    s.db.platform_record_publications.create = down;
+    await expect(draft(s.records, 'other')).rejects.toThrow('store down');
+    await expect(publish(s.records, id)).rejects.toThrow('store down');
+  });
+});
+
+describe('GR-04 reading past one page', () => {
+  it('returns every key in force', async () => {
+    const s = setup();
+    for (let i = 0; i < 501; i += 1) {
+      const id = randomUUID();
+      s.db.platform_record_drafts.rows.push({
+        id,
+        family: 'f',
+        record_key: `p|${String(i).padStart(4, '0')}`,
+        version: 1,
+      });
+      s.db.platform_record_publications.rows.push({
+        draft_id: id,
+        published_at: new Date(0),
+      });
+    }
+    const rows = await inForceUnder(
+      s.prisma,
+      'platform',
+      'f',
+      'p|',
+      new Date(),
+    );
+    expect(rows).toHaveLength(501);
+  });
+});

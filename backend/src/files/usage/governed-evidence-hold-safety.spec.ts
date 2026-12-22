@@ -155,6 +155,15 @@ describe('GR-07 hold against cleanup', () => {
     expect(s.db.evidence_holds.rows).toEqual([]);
   });
 
+  it('refuses a hold when the row is gone at the lock', async () => {
+    const s = setup();
+    const draft = await s.draft();
+    s.db.$queryRaw = () => Promise.resolve([]);
+    expect(await code(s.publish(draft.id))).toBe(
+      'EVIDENCE_HOLD_TARGET_UNKNOWN',
+    );
+  });
+
   it('refuses a hold on a file already purged', async () => {
     const s = setup();
     const draft = await s.draft();

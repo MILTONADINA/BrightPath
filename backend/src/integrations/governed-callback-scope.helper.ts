@@ -29,9 +29,10 @@ export async function assertCallbackRouteAdmissible(
         select: { id: true },
       });
   if (!scope) throw refusal('CALLBACK_ACCOUNT_SCOPE_UNKNOWN');
-  // The route key is global: no tenant predicate, on purpose.
+  // The route key is global, so look for any OTHER tenant holding it.
   const legacy = await db.provider_callback_accounts.findFirst({
     where: {
+      tenant_id: { not: content.tenantId },
       provider_operation: content.providerOperation,
       provider_account_ref: content.providerAccountRef,
       environment: content.environment,

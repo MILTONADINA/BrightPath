@@ -880,6 +880,39 @@ server/browser key-pair and public capability projection are proven by
 `backend/src/finance/subscription-stripe-payment.service.spec.ts`, and
 `backend/src/platform/platform-public-settings.service.spec.ts`.
 
+### INV-TRUTH-247 — An absent provider or deployment setting MUST refuse, never stand in
+
+NEW-CLAUSE (config refusal, 2026-12-22).
+
+**Applies to:** backend features that consume a provider account, endpoint, sender,
+portal address, relying-party identity or trusted internal route from deployment
+or tenant settings.
+
+**Normative:** When a setting a feature consumes is absent, empty or only
+whitespace, the feature MUST refuse with a stable code before reserving an
+operation or making any external provider request (a tenant-scoped database read
+that answers without the provider is allowed first), or the process MUST refuse to
+boot where the surface cannot work without the setting. No built-in default value,
+sender address, sandbox endpoint, public build alias or rule-based answer
+presented as the provider's MUST stand in. A sandbox is used only when a setting
+says so explicitly; declarations of the environment that disagree MUST refuse. A
+release-restricted runtime MUST NOT simulate a delivery or fall back to a
+simulator.
+
+**Falsified by:** a provider query going to a sandbox host because the environment
+was omitted; a mail sent from a compiled-in address; a preview deployment
+reporting a mock SMS as sent; or AI insights built from rules returned because no
+AI account is configured.
+
+**Why:** the deployment wiring list (2026-12-22) found backend paths that turned a
+missing account or address into a plausible request, a default identity or
+rule-based output.
+
+**Enforced by:** `backend/src/finance/payment-provider-query.service.spec.ts`,
+`backend/src/supabase/supabase.service.spec.ts`,
+`backend/src/communication/email/email-sender.service.spec.ts` and
+`backend/src/analytics/insights.service.spec.ts`.
+
 ### INV-TRUTH-026 — Integer measurements MUST remain exact
 
 **Applies to:** backend, portal, flutter, edge

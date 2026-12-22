@@ -134,6 +134,16 @@ export class GovernedFakeDb {
         const [row] = find(args);
         return Promise.resolve(row ? { ...row } : null);
       },
+      findUnique: (args: Args = {}) => {
+        log('findUnique', args);
+        // A compound unique selector nests its columns under one key.
+        const where = Object.values(args.where ?? {}).reduce<Row>(
+          (flat, value) => ({ ...flat, ...(value as Row) }),
+          {},
+        );
+        const row = this.rows(table).find((r) => matches(r, where));
+        return Promise.resolve(row ? { ...row } : null);
+      },
       findMany: (args: Args = {}) => {
         log('findMany', args);
         return Promise.resolve(

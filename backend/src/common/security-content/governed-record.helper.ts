@@ -1,4 +1,5 @@
 import { HttpException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
@@ -187,4 +188,72 @@ export function governedPage<T extends { id: string }>(
 
 export function unknownCursor(): HttpException {
   return versionRefusal('INVALID', 'Unknown page cursor', { field: 'cursor' });
+}
+
+export interface PageQuery {
+  limit?: number;
+  cursor?: string;
+}
+
+/**
+ * One keyset page in `field desc, id desc` order. `cursorRow` and `rows` must
+ * both carry the caller's scope: a cursor from elsewhere is simply unknown.
+ */
+export async function pageByField<
+  K extends string,
+  V extends Date | number,
+  T extends { id: string },
+>(
+  query: PageQuery,
+  field: K,
+  cursorRow: (id: string) => Promise<({ id: string } & Record<K, V>) | null>,
+  rows: (
+    after: ReturnType<typeof keysetAfter<K, V>> | Record<string, never>,
+    orderBy: Array<Record<string, 'desc'>>,
+    take: number,
+  ) => Promise<T[]>,
+) {
+  const limit = governedPageLimit(query.limit);
+  let after: ReturnType<typeof keysetAfter<K, V>> | Record<string, never> = {};
+  if (query.cursor) {
+    const row = await cursorRow(query.cursor);
+    if (!row) throw unknownCursor();
+    after = keysetAfter(field, row[field], row.id);
+  }
+  const found = await rows(
+    after,
+    [{ [field]: 'desc' }, { id: 'desc' }],
+    limit + 1,
+  );
+  return governedPage(found, limit);
+}
+
+/** Control-plane audit fact, written in the transaction of the effect. */
+export async function auditPlatformRecord(
+  tx: Pick<Prisma.TransactionClient, 'control_plane_audit_facts'>,
+  actorId: string,
+  action: string,
+  resourceType: string,
+  resourceId: string,
+): Promise<void> {
+  await tx.control_plane_audit_facts.create({
+    data: {
+      action,
+      resource_type: resourceType,
+      resource_id: resourceId,
+      outcome_code: 'succeeded',
+      actor_id: actorId,
+      details: {},
+    },
+  });
+}
+
+/** A platform draft whose intent id belongs to another request. */
+export function intentConflict(): Promise<never> {
+  return Promise.reject(
+    new DomainException(
+      ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+      'This intent id was already used for a different request',
+    ),
+  );
 }

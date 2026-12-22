@@ -1,11 +1,10 @@
 import type { Prisma } from '@prisma/client';
-import {
-  governedPage,
-  governedPageLimit,
-  keysetAfter,
-  unknownCursor,
-} from '../common/security-content/governed-record.helper';
 import type { SecurityActor } from './security-operations.helper';
+
+export {
+  pageByField,
+  type PageQuery,
+} from '../common/security-content/governed-record.helper';
 
 /** The tenant AND leaf-school predicate every governed query carries. */
 export function schoolScope(actor: SecurityActor) {
@@ -32,42 +31,4 @@ export async function auditGovernedRecord(
       status: 'success',
     },
   });
-}
-
-export interface PageQuery {
-  limit?: number;
-  cursor?: string;
-}
-
-/**
- * One keyset page in `field desc, id desc` order. `cursorRow` and `rows` must
- * both carry the caller's scope: a cursor from elsewhere is simply unknown.
- */
-export async function pageByField<
-  K extends string,
-  V extends Date | number,
-  T extends { id: string },
->(
-  query: PageQuery,
-  field: K,
-  cursorRow: (id: string) => Promise<({ id: string } & Record<K, V>) | null>,
-  rows: (
-    after: ReturnType<typeof keysetAfter<K, V>> | Record<string, never>,
-    orderBy: Array<Record<string, 'desc'>>,
-    take: number,
-  ) => Promise<T[]>,
-) {
-  const limit = governedPageLimit(query.limit);
-  let after: ReturnType<typeof keysetAfter<K, V>> | Record<string, never> = {};
-  if (query.cursor) {
-    const row = await cursorRow(query.cursor);
-    if (!row) throw unknownCursor();
-    after = keysetAfter(field, row[field], row.id);
-  }
-  const found = await rows(
-    after,
-    [{ [field]: 'desc' }, { id: 'desc' }],
-    limit + 1,
-  );
-  return governedPage(found, limit);
 }

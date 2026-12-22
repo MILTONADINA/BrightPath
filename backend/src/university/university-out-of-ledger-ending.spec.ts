@@ -199,6 +199,95 @@ it.each(['end', 'revoke'] as const)(
   },
 );
 
+/** The holder left: no role row, an archived profile and a closed staff row. */
+function departed() {
+  const f = fixture();
+  f.db.tables.user_roles = [];
+  Object.assign(
+    f.db.tables.profiles.find((row) => row.id === holder)!,
+    {
+      status: 'inactive',
+      archived_at: start,
+    },
+  );
+  Object.assign(f.db.tables.staff[0], { deleted_at: start });
+  return f;
+}
+
+it.each(['end', 'revoke'] as const)(
+  '%s: a holder who has left the school can still be ended, outside the ledger',
+  async (action) => {
+    const f = departed();
+    await expect(
+      f.service.decide(approver(), command(action)),
+    ).resolves.toMatchObject({
+      action,
+      resource_id: action === 'end' ? panelId : grantId,
+    });
+  },
+);
+
+it.each(['end', 'revoke'] as const)(
+  '%s: a holder who has left the school can still be ended from a ledger origin',
+  async (action) => {
+    const f = departed();
+    const resourceId = action === 'end' ? panelId : grantId;
+    f.db.tables.research_governance_decisions = [
+      {
+        id: 'origin',
+        tenant_id: ids.tenant,
+        organization_id: ids.school,
+        subject_user_id: holder,
+        project_id: action === 'end' ? projectId : null,
+        capability: action === 'end' ? null : 'research.ethics.approve',
+        action: action === 'end' ? 'appoint' : 'issue',
+        resource_id: resourceId,
+        valid_from: start,
+        valid_to: to,
+      },
+    ];
+    await expect(
+      f.service.decide(approver(), {
+        ...command(action),
+        resourceId: undefined,
+        supersedesId: 'origin',
+      }),
+    ).resolves.toMatchObject({ supersedes_id: 'origin' });
+  },
+);
+
+it.each(['appoint', 'issue'] as const)(
+  '%s: a new decision still needs the person to hold a role in the school',
+  async (action) => {
+    const f = departed();
+    await expect(
+      f.service.decide(approver(), {
+        ...command(action === 'appoint' ? 'end' : 'revoke'),
+        action,
+        resourceId: undefined,
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'RESEARCH_GOVERNANCE_SUBJECT_NOT_FOUND' },
+    });
+    expect(f.db.tables.research_governance_decisions ?? []).toHaveLength(0);
+  },
+);
+
+it('a panel row is ended only for the person whose staff record it names', async () => {
+  for (const mismatch of [
+    { user_id: ids.author },
+    { tenant_id: ids.foreign },
+  ]) {
+    const f = departed();
+    Object.assign(f.db.tables.staff[0], mismatch);
+    await expect(
+      f.service.decide(approver(), command('end')),
+    ).rejects.toMatchObject({
+      response: { code: 'RESEARCH_GOVERNANCE_BASE_CONFLICT' },
+    });
+  }
+});
+
 it('the route body carries resource_id into the command the service receives', () => {
   expect(
     researchDecisionCommand(

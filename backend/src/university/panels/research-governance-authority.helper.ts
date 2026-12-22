@@ -33,19 +33,26 @@ export async function requireGovernanceApprover(
   return grant.id;
 }
 
+/** A new decision needs the person to be in the school. An ending does not:
+ * someone who has left must still be endable, and the ending is bound to them
+ * by the row or the ledger origin it names (research-governance-write.helper).
+ */
 export async function requireGovernanceSubject(
   tx: Prisma.TransactionClient,
   tenantId: string,
   c: ResearchGovernanceCommand,
 ) {
-  const member = await tx.user_roles.findFirst({
-    where: {
-      tenant_id: tenantId,
-      organization_id: c.organizationId,
-      user_id: c.subjectUserId,
-    },
-    select: { id: true },
-  });
+  const ending = c.action === 'end' || c.action === 'revoke';
+  const member =
+    ending ||
+    (await tx.user_roles.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: c.organizationId,
+        user_id: c.subjectUserId,
+      },
+      select: { id: true },
+    }));
   if (!member) {
     throw new NotFoundException({
       code: 'RESEARCH_GOVERNANCE_SUBJECT_NOT_FOUND',
@@ -67,19 +74,21 @@ export async function requireGovernanceSubject(
     },
     select: { id: true },
   });
-  const staff = await tx.staff.findFirst({
-    where: {
-      tenant_id: tenantId,
-      organization_id: c.organizationId,
-      user_id: c.subjectUserId,
-      deleted_at: null,
-    },
-    select: { id: true },
-  });
-  if (!project || !staff) {
+  const staff = ending
+    ? null
+    : await tx.staff.findFirst({
+        where: {
+          tenant_id: tenantId,
+          organization_id: c.organizationId,
+          user_id: c.subjectUserId,
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+  if (!project || (!ending && !staff)) {
     throw new NotFoundException({
       code: 'RESEARCH_GOVERNANCE_SUBJECT_NOT_FOUND',
     });
   }
-  return staff.id;
+  return staff?.id ?? null;
 }

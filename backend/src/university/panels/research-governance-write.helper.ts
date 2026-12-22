@@ -10,7 +10,6 @@ async function outOfLedgerResource(
   tenantId: string,
   c: ResearchGovernanceCommand,
   resourceId: string,
-  staffId: string | null,
 ) {
   const scope = {
     id: resourceId,
@@ -18,11 +17,24 @@ async function outOfLedgerResource(
     organization_id: c.organizationId,
   };
   let row: { id: string } | null = null;
-  if (c.action === 'end' && c.projectId && staffId) {
-    row = await tx.research_panel_members.findFirst({
-      where: { ...scope, project_id: c.projectId, staff_id: staffId },
-      select: { id: true },
+  if (c.action === 'end' && c.projectId) {
+    const seat = await tx.research_panel_members.findFirst({
+      where: { ...scope, project_id: c.projectId },
+      select: { id: true, staff_id: true },
     });
+    // The named person must be the one the row seats. Their staff record may
+    // be closed or moved since: the school predicate is on the row itself.
+    const holder =
+      seat &&
+      (await tx.staff.findFirst({
+        where: {
+          id: seat.staff_id,
+          tenant_id: tenantId,
+          user_id: c.subjectUserId,
+        },
+        select: { id: true },
+      }));
+    row = holder ? seat : null;
   } else if (c.action === 'revoke' && c.capability) {
     row = await tx.research_capability_grants.findFirst({
       where: { ...scope, user_id: c.subjectUserId, capability: c.capability },
@@ -76,7 +88,7 @@ export async function governanceResource(
     return previous.resource_id;
   }
   if (c.resourceId) {
-    return outOfLedgerResource(tx, tenantId, c, c.resourceId, staffId);
+    return outOfLedgerResource(tx, tenantId, c, c.resourceId);
   }
   if (c.action === 'appoint' && c.projectId && staffId) {
     return (

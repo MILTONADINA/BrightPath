@@ -1,0 +1,527 @@
+{
+  "verdict": "PARTIAL",
+  "scope": "Continuation c03: exactly the six assigned files, in supplied order. Not completion of the 139-file programme.",
+  "base": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
+  "launch": "0ff3060c915a2bd9f4fa8607d38c026a0973b78b",
+  "branch": "test/gate11-deleted-tests-c03-20261222",
+  "files_done": [
+    "backend/src/grades/assessments/assessments.controller.spec.ts"
+  ],
+  "files_left": [
+    "backend/src/parents/parents.service.spec.ts",
+    "backend/src/messages/messages.controller.spec.ts",
+    "backend/src/activities/activities.controller.spec.ts",
+    "backend/src/supabase/supabase.service.spec.ts",
+    "backend/src/assignments/assignments.controller.spec.ts"
+  ],
+  "folded": 6,
+  "renamed": 1,
+  "deleted_with_reason": 1,
+  "deleted_without_reason": 0,
+  "restored": {
+    "count": 0,
+    "files": []
+  },
+  "detector_count_after": null,
+  "folded_sample": {
+    "held": 0,
+    "requested": 20,
+    "rule": null,
+    "samples": []
+  },
+  "commits": [],
+  "tests": [
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/grades/assessments/assessments.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile=\"$G11_C03_SCRATCH/grades.json\"",
+      "last_line": "Tests:       17 passed, 17 total",
+      "exit": 0
+    }
+  ],
+  "checks": [],
+  "coverage": {},
+  "follow_ups": [],
+  "unrun": [
+    "Whole backend suite, full CI, Docker, production, contract generation (outside this lane)."
+  ],
+  "files": [
+    {
+      "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+      "counts": {
+        "base": 18,
+        "launch": 12,
+        "current": 12
+      },
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "GradesAssessmentsController > should be defined",
+          "occurrence": 0,
+          "line": 45,
+          "direct": true
+        },
+        {
+          "title": "should delegate to gradesService.createAssessment",
+          "path": "GradesAssessmentsController > create > should delegate to gradesService.createAssessment",
+          "occurrence": 0,
+          "line": 55,
+          "direct": true
+        },
+        {
+          "title": "should list assessments with filters",
+          "path": "GradesAssessmentsController > findAll > should list assessments with filters",
+          "occurrence": 0,
+          "line": 68,
+          "direct": true
+        },
+        {
+          "title": "should return assessment by id",
+          "path": "GradesAssessmentsController > findOne > should return assessment by id",
+          "occurrence": 0,
+          "line": 88,
+          "direct": true
+        },
+        {
+          "title": "should update assessment",
+          "path": "GradesAssessmentsController > update > should update assessment",
+          "occurrence": 0,
+          "line": 104,
+          "direct": true
+        },
+        {
+          "title": "threads the caller (sub + roles) for object-level auth",
+          "path": "GradesAssessmentsController > update > threads the caller (sub + roles) for object-level auth",
+          "occurrence": 0,
+          "line": 117,
+          "direct": true
+        },
+        {
+          "title": "should delete assessment",
+          "path": "GradesAssessmentsController > remove > should delete assessment",
+          "occurrence": 0,
+          "line": 134,
+          "direct": true
+        },
+        {
+          "title": "should return statistics",
+          "path": "GradesAssessmentsController > getStatistics > should return statistics",
+          "occurrence": 0,
+          "line": 147,
+          "direct": true
+        },
+        {
+          "title": "should update status",
+          "path": "GradesAssessmentsController > updateStatus > should update status",
+          "occurrence": 0,
+          "line": 163,
+          "direct": true
+        },
+        {
+          "title": "threads the caller (sub + roles) for object-level auth",
+          "path": "GradesAssessmentsController > updateStatus > threads the caller (sub + roles) for object-level auth",
+          "occurrence": 0,
+          "line": 175,
+          "direct": true
+        },
+        {
+          "title": "forwards only route-authorized roles to assessment operations",
+          "path": "GradesAssessmentsController > forwards only route-authorized roles to assessment operations",
+          "occurrence": 0,
+          "line": 195,
+          "direct": true
+        },
+        {
+          "title": "create \u2014 falsy tenant/sub",
+          "path": "GradesAssessmentsController > create \u2014 falsy tenant/sub",
+          "occurrence": 0,
+          "line": 235,
+          "direct": true
+        },
+        {
+          "title": "findAll \u2014 falsy tenant/sub",
+          "path": "GradesAssessmentsController > findAll \u2014 falsy tenant/sub",
+          "occurrence": 0,
+          "line": 246,
+          "direct": true
+        },
+        {
+          "title": "findOne \u2014 falsy tenant/sub",
+          "path": "GradesAssessmentsController > findOne \u2014 falsy tenant/sub",
+          "occurrence": 0,
+          "line": 259,
+          "direct": true
+        },
+        {
+          "title": "update \u2014 falsy tenant/sub",
+          "path": "GradesAssessmentsController > update \u2014 falsy tenant/sub",
+          "occurrence": 0,
+          "line": 269,
+          "direct": true
+        },
+        {
+          "title": "remove \u2014 falsy tenant/sub",
+          "path": "GradesAssessmentsController > remove \u2014 falsy tenant/sub",
+          "occurrence": 0,
+          "line": 281,
+          "direct": true
+        },
+        {
+          "title": "getStatistics \u2014 falsy tenant/sub",
+          "path": "GradesAssessmentsController > getStatistics \u2014 falsy tenant/sub",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "updateStatus \u2014 falsy tenant/sub",
+          "path": "GradesAssessmentsController > updateStatus \u2014 falsy tenant/sub",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should delegate to gradesService.createAssessment",
+          "path": "GradesAssessmentsController > create > should delegate to gradesService.createAssessment",
+          "occurrence": 0,
+          "line": 56,
+          "direct": true
+        },
+        {
+          "title": "should list assessments with filters",
+          "path": "GradesAssessmentsController > findAll > should list assessments with filters",
+          "occurrence": 0,
+          "line": 69,
+          "direct": true
+        },
+        {
+          "title": "should return assessment by id",
+          "path": "GradesAssessmentsController > findOne > should return assessment by id",
+          "occurrence": 0,
+          "line": 89,
+          "direct": true
+        },
+        {
+          "title": "should update assessment",
+          "path": "GradesAssessmentsController > update > should update assessment",
+          "occurrence": 0,
+          "line": 105,
+          "direct": true
+        },
+        {
+          "title": "threads the caller (sub + roles) for object-level auth",
+          "path": "GradesAssessmentsController > update > threads the caller (sub + roles) for object-level auth",
+          "occurrence": 0,
+          "line": 118,
+          "direct": true
+        },
+        {
+          "title": "should delete assessment",
+          "path": "GradesAssessmentsController > remove > should delete assessment",
+          "occurrence": 0,
+          "line": 135,
+          "direct": true
+        },
+        {
+          "title": "should return statistics",
+          "path": "GradesAssessmentsController > getStatistics > should return statistics",
+          "occurrence": 0,
+          "line": 148,
+          "direct": true
+        },
+        {
+          "title": "should update status",
+          "path": "GradesAssessmentsController > updateStatus > should update status",
+          "occurrence": 0,
+          "line": 164,
+          "direct": true
+        },
+        {
+          "title": "threads the caller (sub + roles) for object-level auth",
+          "path": "GradesAssessmentsController > updateStatus > threads the caller (sub + roles) for object-level auth",
+          "occurrence": 0,
+          "line": 176,
+          "direct": true
+        },
+        {
+          "title": "forwards only route-authorized roles to assessment operations",
+          "path": "GradesAssessmentsController > forwards only route-authorized roles to assessment operations",
+          "occurrence": 0,
+          "line": 196,
+          "direct": true
+        },
+        {
+          "title": "%s \u2014 falsy tenant/sub is 403 Tenant context required and never reaches the service",
+          "path": "GradesAssessmentsController > %s \u2014 falsy tenant/sub is 403 Tenant context required and never reaches the service",
+          "occurrence": 0,
+          "line": 264,
+          "direct": false
+        },
+        {
+          "title": "create \u2014 falsy tenant/sub forwards only the subject; the service derives the tenant",
+          "path": "GradesAssessmentsController > create \u2014 falsy tenant/sub forwards only the subject; the service derives the tenant",
+          "occurrence": 0,
+          "line": 274,
+          "direct": true
+        }
+      ],
+      "current": [
+        {
+          "title": "should delegate to gradesService.createAssessment",
+          "path": "GradesAssessmentsController > create > should delegate to gradesService.createAssessment",
+          "occurrence": 0,
+          "line": 56,
+          "direct": true
+        },
+        {
+          "title": "should list assessments with filters",
+          "path": "GradesAssessmentsController > findAll > should list assessments with filters",
+          "occurrence": 0,
+          "line": 69,
+          "direct": true
+        },
+        {
+          "title": "should return assessment by id",
+          "path": "GradesAssessmentsController > findOne > should return assessment by id",
+          "occurrence": 0,
+          "line": 89,
+          "direct": true
+        },
+        {
+          "title": "should update assessment",
+          "path": "GradesAssessmentsController > update > should update assessment",
+          "occurrence": 0,
+          "line": 105,
+          "direct": true
+        },
+        {
+          "title": "threads the caller (sub + roles) for object-level auth",
+          "path": "GradesAssessmentsController > update > threads the caller (sub + roles) for object-level auth",
+          "occurrence": 0,
+          "line": 118,
+          "direct": true
+        },
+        {
+          "title": "should delete assessment",
+          "path": "GradesAssessmentsController > remove > should delete assessment",
+          "occurrence": 0,
+          "line": 135,
+          "direct": true
+        },
+        {
+          "title": "should return statistics",
+          "path": "GradesAssessmentsController > getStatistics > should return statistics",
+          "occurrence": 0,
+          "line": 148,
+          "direct": true
+        },
+        {
+          "title": "should update status",
+          "path": "GradesAssessmentsController > updateStatus > should update status",
+          "occurrence": 0,
+          "line": 164,
+          "direct": true
+        },
+        {
+          "title": "threads the caller (sub + roles) for object-level auth",
+          "path": "GradesAssessmentsController > updateStatus > threads the caller (sub + roles) for object-level auth",
+          "occurrence": 0,
+          "line": 176,
+          "direct": true
+        },
+        {
+          "title": "forwards only route-authorized roles to assessment operations",
+          "path": "GradesAssessmentsController > forwards only route-authorized roles to assessment operations",
+          "occurrence": 0,
+          "line": 196,
+          "direct": true
+        },
+        {
+          "title": "%s \u2014 falsy tenant/sub is 403 Tenant context required and never reaches the service",
+          "path": "GradesAssessmentsController > %s \u2014 falsy tenant/sub is 403 Tenant context required and never reaches the service",
+          "occurrence": 0,
+          "line": 264,
+          "direct": false
+        },
+        {
+          "title": "create \u2014 falsy tenant/sub forwards only the subject; the service derives the tenant",
+          "path": "GradesAssessmentsController > create \u2014 falsy tenant/sub forwards only the subject; the service derives the tenant",
+          "occurrence": 0,
+          "line": 274,
+          "direct": true
+        }
+      ],
+      "dispositions": [
+        {
+          "old": {
+            "title": "should be defined",
+            "path": "GradesAssessmentsController > should be defined",
+            "occurrence": 0,
+            "line": 45,
+            "direct": true,
+            "calls": [],
+            "assertions": [
+              "expect(controller).toBeDefined()"
+            ]
+          },
+          "status": "DELETED WITH REASON",
+          "reason": "Construction is exercised by the surviving create delegation test, which calls the injected controller and asserts the returned assessment and exact service arguments.",
+          "current": {
+            "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+            "line": 56,
+            "title": "GradesAssessmentsController > create > should delegate to gradesService.createAssessment"
+          }
+        },
+        {
+          "old": {
+            "title": "create \u2014 falsy tenant/sub",
+            "path": "GradesAssessmentsController > create \u2014 falsy tenant/sub",
+            "occurrence": 0,
+            "line": 235,
+            "direct": true,
+            "calls": [
+              "controller.create(\n          {} as any,\n          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,\n        )"
+            ],
+            "assertions": []
+          },
+          "status": "RENAMED",
+          "reason": "The renamed test still invokes create with falsy claims and now asserts the typed service refusal and exact empty-subject delegation instead of swallowing an error.",
+          "current": {
+            "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+            "line": 274,
+            "title": "GradesAssessmentsController > create \u2014 falsy tenant/sub forwards only the subject; the service derives the tenant"
+          }
+        },
+        {
+          "old": {
+            "title": "findAll \u2014 falsy tenant/sub",
+            "path": "GradesAssessmentsController > findAll \u2014 falsy tenant/sub",
+            "occurrence": 0,
+            "line": 246,
+            "direct": true,
+            "calls": [
+              "controller.findAll(\n          undefined as any,\n          undefined as any,\n          undefined as any,\n          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,\n        )"
+            ],
+            "assertions": []
+          },
+          "status": "FOLDED",
+          "reason": "The tenantRoutes row invokes the same handler with falsy identity using its current DTO signature and asserts ForbiddenException plus zero service calls; the original findAll extra positional arguments were not its real signature.",
+          "current": {
+            "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+            "line": 264,
+            "title": "GradesAssessmentsController > %s \u2014 falsy tenant/sub is 403 Tenant context required and never reaches the service",
+            "row": "findAllAssessments"
+          }
+        },
+        {
+          "old": {
+            "title": "findOne \u2014 falsy tenant/sub",
+            "path": "GradesAssessmentsController > findOne \u2014 falsy tenant/sub",
+            "occurrence": 0,
+            "line": 259,
+            "direct": true,
+            "calls": [
+              "controller.findOne('param1', {\n          user: { sub: '', tenant_id: '', id: '', tenantId: '' },\n        } as any)"
+            ],
+            "assertions": []
+          },
+          "status": "FOLDED",
+          "reason": "The tenantRoutes row invokes the same handler with falsy identity and asserts ForbiddenException plus zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+            "line": 264,
+            "title": "GradesAssessmentsController > %s \u2014 falsy tenant/sub is 403 Tenant context required and never reaches the service",
+            "row": "findAssessmentById"
+          }
+        },
+        {
+          "old": {
+            "title": "update \u2014 falsy tenant/sub",
+            "path": "GradesAssessmentsController > update \u2014 falsy tenant/sub",
+            "occurrence": 0,
+            "line": 269,
+            "direct": true,
+            "calls": [
+              "controller.update(\n          'param1',\n          {} as any,\n          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,\n        )"
+            ],
+            "assertions": []
+          },
+          "status": "FOLDED",
+          "reason": "The tenantRoutes row invokes the same handler with falsy identity and asserts ForbiddenException plus zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+            "line": 264,
+            "title": "GradesAssessmentsController > %s \u2014 falsy tenant/sub is 403 Tenant context required and never reaches the service",
+            "row": "updateAssessment"
+          }
+        },
+        {
+          "old": {
+            "title": "remove \u2014 falsy tenant/sub",
+            "path": "GradesAssessmentsController > remove \u2014 falsy tenant/sub",
+            "occurrence": 0,
+            "line": 281,
+            "direct": true,
+            "calls": [
+              "controller.remove('param1', {\n          user: { sub: '', tenant_id: '', id: '', tenantId: '' },\n        } as any)"
+            ],
+            "assertions": []
+          },
+          "status": "FOLDED",
+          "reason": "The tenantRoutes row invokes the same handler with falsy identity and asserts ForbiddenException plus zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+            "line": 264,
+            "title": "GradesAssessmentsController > %s \u2014 falsy tenant/sub is 403 Tenant context required and never reaches the service",
+            "row": "deleteAssessment"
+          }
+        },
+        {
+          "old": {
+            "title": "getStatistics \u2014 falsy tenant/sub",
+            "path": "GradesAssessmentsController > getStatistics \u2014 falsy tenant/sub",
+            "occurrence": 0,
+            "line": 291,
+            "direct": true,
+            "calls": [
+              "controller.getStatistics('param1', {\n          user: { sub: '', tenant_id: '', id: '', tenantId: '' },\n        } as any)"
+            ],
+            "assertions": []
+          },
+          "status": "FOLDED",
+          "reason": "The tenantRoutes row invokes the same handler with falsy identity and asserts ForbiddenException plus zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+            "line": 264,
+            "title": "GradesAssessmentsController > %s \u2014 falsy tenant/sub is 403 Tenant context required and never reaches the service",
+            "row": "getAssessmentStatistics"
+          }
+        },
+        {
+          "old": {
+            "title": "updateStatus \u2014 falsy tenant/sub",
+            "path": "GradesAssessmentsController > updateStatus \u2014 falsy tenant/sub",
+            "occurrence": 0,
+            "line": 301,
+            "direct": true,
+            "calls": [
+              "controller.updateStatus(\n          'param1',\n          {} as any,\n          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,\n        )"
+            ],
+            "assertions": []
+          },
+          "status": "FOLDED",
+          "reason": "The tenantRoutes row invokes the same handler with falsy identity and asserts ForbiddenException plus zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/grades/assessments/assessments.controller.spec.ts",
+            "line": 264,
+            "title": "GradesAssessmentsController > %s \u2014 falsy tenant/sub is 403 Tenant context required and never reaches the service",
+            "row": "updateAssessmentStatus"
+          }
+        }
+      ]
+    }
+  ],
+  "lessons": [
+    "Paginated JSON was initially parsed as complete | read every page before parsing | scratch report.py:read_all, not a repository defect | reject empty intermediate pages and let JSON reject truncated input | full six-file inventory now parses; the initial truncated parse raised JSONDecodeError."
+  ]
+}

@@ -16,10 +16,10 @@
     "backend/src/institution/services/jss.service.spec.ts",
     "backend/src/alumni/alumni-contributions.controller.spec.ts",
     "backend/src/boarding/boarding-mess.controller.spec.ts",
-    "backend/src/communication/communication.controller.spec.ts"
+    "backend/src/communication/communication.controller.spec.ts",
+    "backend/src/financial/financial.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/financial/financial.controller.spec.ts",
     "backend/src/logs/logs.controller.spec.ts",
     "backend/src/parents/parents.controller.spec.ts",
     "backend/src/settings/settings.service.spec.ts",
@@ -28,7 +28,7 @@
   ],
   "folded": 17,
   "renamed": 7,
-  "deleted_with_reason": 44,
+  "deleted_with_reason": 45,
   "deleted_without_reason": 15,
   "restored": {
     "count": 15,
@@ -59,7 +59,8 @@
     "8bb82c4da9",
     "8581b3ba91",
     "ed6f4280d3",
-    "2e24311903"
+    "2e24311903",
+    "619f4dd73f"
   ],
   "tests": [
     {
@@ -137,6 +138,10 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/communication/communication.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-14.json",
       "last_line": "Tests:       41 passed, 41 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/financial/financial.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-15.json",
+      "last_line": "Tests:       61 passed, 61 total"
     }
   ],
   "follow_ups": [],
@@ -17715,6 +17720,1321 @@
             "line": 107
           },
           "reason": "The deleted construction check is superseded by a real message read asserting exact tenant, actor, query and returned envelope."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/financial/financial.controller.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "FinancialController > should be defined",
+          "occurrence": 0,
+          "line": 81,
+          "direct": true
+        },
+        {
+          "title": "should delegate to service",
+          "path": "FinancialController > createFeeStructure > should delegate to service",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "should throw when user not found",
+          "path": "FinancialController > createFeeStructure > should throw when user not found",
+          "occurrence": 0,
+          "line": 125,
+          "direct": true
+        },
+        {
+          "title": "should list fee structures",
+          "path": "FinancialController > findAllFeeStructures > should list fee structures",
+          "occurrence": 0,
+          "line": 132,
+          "direct": true
+        },
+        {
+          "title": "records a manual settlement instead of writing the legacy payment row",
+          "path": "FinancialController > recordPayment > records a manual settlement instead of writing the legacy payment row",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "refuses a missing server-side admission before reaching the service",
+          "path": "FinancialController > initiateMpesaPayment > refuses a missing server-side admission before reaching the service",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        },
+        {
+          "title": "gates the legacy M-Pesa initiation route",
+          "path": "FinancialController > initiateMpesaPayment > gates the legacy M-Pesa initiation route",
+          "occurrence": 0,
+          "line": 179,
+          "direct": true
+        },
+        {
+          "title": "should initiate M-Pesa STK push",
+          "path": "FinancialController > initiateMpesaPayment > should initiate M-Pesa STK push",
+          "occurrence": 0,
+          "line": 190,
+          "direct": true
+        },
+        {
+          "title": "passes only route-authorized roles to the family ownership check",
+          "path": "FinancialController > initiateMpesaPayment > passes only route-authorized roles to the family ownership check",
+          "occurrence": 0,
+          "line": 202,
+          "direct": true
+        },
+        {
+          "title": "retains bursar scope when bursar actually authorized the route",
+          "path": "FinancialController > initiateMpesaPayment > retains bursar scope when bursar actually authorized the route",
+          "occurrence": 0,
+          "line": 226,
+          "direct": true
+        },
+        {
+          "title": "should check M-Pesa status",
+          "path": "FinancialController > checkMpesaStatus > should check M-Pesa status",
+          "occurrence": 0,
+          "line": 252,
+          "direct": true
+        },
+        {
+          "title": "forwards undefined family-scope for a STAFF (bursar) caller",
+          "path": "FinancialController > checkMpesaStatus > forwards undefined family-scope for a STAFF (bursar) caller",
+          "occurrence": 0,
+          "line": 267,
+          "direct": true
+        },
+        {
+          "title": "forwards the sub as family-scope for a PARENT caller",
+          "path": "FinancialController > checkMpesaStatus > forwards the sub as family-scope for a PARENT caller",
+          "occurrence": 0,
+          "line": 284,
+          "direct": true
+        },
+        {
+          "title": "should return fee statistics",
+          "path": "FinancialController > getFeeStats > should return fee statistics",
+          "occurrence": 0,
+          "line": 303,
+          "direct": true
+        },
+        {
+          "title": "should list payments",
+          "path": "FinancialController > findAllPayments > should list payments",
+          "occurrence": 0,
+          "line": 311,
+          "direct": true
+        },
+        {
+          "title": "should call service",
+          "path": "FinancialController > findAllFeeStructures > should call service",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "forwards the CALLER tenant, never one from the request body",
+          "path": "FinancialController > updateFeeStructure > forwards the CALLER tenant, never one from the request body",
+          "occurrence": 0,
+          "line": 330,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 rather than using a wildcard or empty tenant when the JWT has none",
+          "path": "FinancialController > updateFeeStructure > rejects with 403 rather than using a wildcard or empty tenant when the JWT has none",
+          "occurrence": 0,
+          "line": 350,
+          "direct": true
+        },
+        {
+          "title": "forwards the caller tenant and the path id",
+          "path": "FinancialController > deleteFeeStructure > forwards the caller tenant and the path id",
+          "occurrence": 0,
+          "line": 359,
+          "direct": true
+        },
+        {
+          "title": "clamps a PARENT caller to their own children (R55-01)",
+          "path": "FinancialController > getReceipt > clamps a PARENT caller to their own children (R55-01)",
+          "occurrence": 0,
+          "line": 376,
+          "direct": true
+        },
+        {
+          "title": "staff caller passes undefined parent scope (sees all)",
+          "path": "FinancialController > getReceipt > staff caller passes undefined parent scope (sees all)",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "parent caller is scoped to their own sub (R55-01 IDOR fix)",
+          "path": "FinancialController > getReceipt > parent caller is scoped to their own sub (R55-01 IDOR fix)",
+          "occurrence": 0,
+          "line": 414,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user.sub is undefined",
+          "path": "FinancialController > branch coverage — createFeeStructure without sub > should throw NotFoundException when user.sub is undefined",
+          "occurrence": 0,
+          "line": 436,
+          "direct": true
+        },
+        {
+          "title": "should throw when user is undefined",
+          "path": "FinancialController > branch coverage — createFeeStructure without sub > should throw when user is undefined",
+          "occurrence": 0,
+          "line": 446,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user.sub is undefined",
+          "path": "FinancialController > branch coverage — findAllFeeStructures without sub > should throw NotFoundException when user.sub is undefined",
+          "occurrence": 0,
+          "line": 461,
+          "direct": true
+        },
+        {
+          "title": "passes the JWT caller and the body to the settlement delegation",
+          "path": "FinancialController > branch coverage — recordPayment > passes the JWT caller and the body to the settlement delegation",
+          "occurrence": 0,
+          "line": 473,
+          "direct": true
+        },
+        {
+          "title": "should call service with JWT tenant and empty filters",
+          "path": "FinancialController > branch coverage — findAllPayments > should call service with JWT tenant and empty filters",
+          "occurrence": 0,
+          "line": 495,
+          "direct": true
+        },
+        {
+          "title": "should call service with the JWT tenant",
+          "path": "FinancialController > branch coverage — getFeeStats > should call service with the JWT tenant",
+          "occurrence": 0,
+          "line": 510,
+          "direct": true
+        },
+        {
+          "title": "should call service",
+          "path": "FinancialController > branch coverage — initiateMpesaPayment > should call service",
+          "occurrence": 0,
+          "line": 526,
+          "direct": true
+        },
+        {
+          "title": "should use tenant_id when present",
+          "path": "FinancialController > branch coverage — checkMpesaStatus tenant scoping > should use tenant_id when present",
+          "occurrence": 0,
+          "line": 549,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 (never falls back to the user id) when tenant_id is undefined",
+          "path": "FinancialController > branch coverage — checkMpesaStatus tenant scoping > rejects with 403 (never falls back to the user id) when tenant_id is undefined",
+          "occurrence": 0,
+          "line": 562,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 when tenant_id is an empty string",
+          "path": "FinancialController > branch coverage — checkMpesaStatus tenant scoping > rejects with 403 when tenant_id is an empty string",
+          "occurrence": 0,
+          "line": 573,
+          "direct": true
+        },
+        {
+          "title": "createFeeStructure — user absent",
+          "path": "FinancialController > createFeeStructure — user absent",
+          "occurrence": 0,
+          "line": 587,
+          "direct": true
+        },
+        {
+          "title": "findAllFeeStructures — user absent",
+          "path": "FinancialController > findAllFeeStructures — user absent",
+          "occurrence": 0,
+          "line": 595,
+          "direct": true
+        },
+        {
+          "title": "updateFeeStructure — falsy tenant/sub",
+          "path": "FinancialController > updateFeeStructure — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 601,
+          "direct": true
+        },
+        {
+          "title": "deleteFeeStructure — falsy tenant/sub",
+          "path": "FinancialController > deleteFeeStructure — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 613,
+          "direct": true
+        },
+        {
+          "title": "getFeeStats — falsy tenant/sub",
+          "path": "FinancialController > getFeeStats — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 624,
+          "direct": true
+        },
+        {
+          "title": "recordPayment — falsy tenant/sub",
+          "path": "FinancialController > recordPayment — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 634,
+          "direct": true
+        },
+        {
+          "title": "findAllPayments — falsy tenant/sub",
+          "path": "FinancialController > findAllPayments — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 645,
+          "direct": true
+        },
+        {
+          "title": "getReceipt — falsy tenant/sub",
+          "path": "FinancialController > getReceipt — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 656,
+          "direct": true
+        },
+        {
+          "title": "initiateMpesaPayment — falsy tenant/sub",
+          "path": "FinancialController > initiateMpesaPayment — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 667,
+          "direct": true
+        },
+        {
+          "title": "checkMpesaStatus — falsy tenant/sub",
+          "path": "FinancialController > checkMpesaStatus — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 678,
+          "direct": true
+        },
+        {
+          "title": "createFeeStructure null req",
+          "path": "FinancialController > createFeeStructure null req",
+          "occurrence": 0,
+          "line": 691,
+          "direct": true
+        },
+        {
+          "title": "createFeeStructure user empty",
+          "path": "FinancialController > createFeeStructure user empty",
+          "occurrence": 0,
+          "line": 696,
+          "direct": true
+        },
+        {
+          "title": "findAllFeeStructures null req",
+          "path": "FinancialController > findAllFeeStructures null req",
+          "occurrence": 0,
+          "line": 701,
+          "direct": true
+        },
+        {
+          "title": "findAllFeeStructures user empty",
+          "path": "FinancialController > findAllFeeStructures user empty",
+          "occurrence": 0,
+          "line": 706,
+          "direct": true
+        },
+        {
+          "title": "updateFeeStructure null req",
+          "path": "FinancialController > updateFeeStructure null req",
+          "occurrence": 0,
+          "line": 711,
+          "direct": true
+        },
+        {
+          "title": "updateFeeStructure user empty",
+          "path": "FinancialController > updateFeeStructure user empty",
+          "occurrence": 0,
+          "line": 716,
+          "direct": true
+        },
+        {
+          "title": "deleteFeeStructure null req",
+          "path": "FinancialController > deleteFeeStructure null req",
+          "occurrence": 0,
+          "line": 725,
+          "direct": true
+        },
+        {
+          "title": "deleteFeeStructure user empty",
+          "path": "FinancialController > deleteFeeStructure user empty",
+          "occurrence": 0,
+          "line": 730,
+          "direct": true
+        },
+        {
+          "title": "getFeeStats null req",
+          "path": "FinancialController > getFeeStats null req",
+          "occurrence": 0,
+          "line": 735,
+          "direct": true
+        },
+        {
+          "title": "getFeeStats user empty",
+          "path": "FinancialController > getFeeStats user empty",
+          "occurrence": 0,
+          "line": 740,
+          "direct": true
+        },
+        {
+          "title": "findAllPayments null req",
+          "path": "FinancialController > findAllPayments null req",
+          "occurrence": 0,
+          "line": 745,
+          "direct": true
+        },
+        {
+          "title": "findAllPayments user empty",
+          "path": "FinancialController > findAllPayments user empty",
+          "occurrence": 0,
+          "line": 750,
+          "direct": true
+        },
+        {
+          "title": "recordPayment null req",
+          "path": "FinancialController > recordPayment null req",
+          "occurrence": 0,
+          "line": 755,
+          "direct": true
+        },
+        {
+          "title": "recordPayment user empty",
+          "path": "FinancialController > recordPayment user empty",
+          "occurrence": 0,
+          "line": 760,
+          "direct": true
+        },
+        {
+          "title": "initiateMpesaPayment null req",
+          "path": "FinancialController > initiateMpesaPayment null req",
+          "occurrence": 0,
+          "line": 765,
+          "direct": true
+        },
+        {
+          "title": "initiateMpesaPayment user empty",
+          "path": "FinancialController > initiateMpesaPayment user empty",
+          "occurrence": 0,
+          "line": 770,
+          "direct": true
+        },
+        {
+          "title": "checkMpesaStatus null req",
+          "path": "FinancialController > checkMpesaStatus null req",
+          "occurrence": 0,
+          "line": 775,
+          "direct": true
+        },
+        {
+          "title": "checkMpesaStatus user empty",
+          "path": "FinancialController > checkMpesaStatus user empty",
+          "occurrence": 0,
+          "line": 780,
+          "direct": true
+        },
+        {
+          "title": "getReceipt null req",
+          "path": "FinancialController > getReceipt null req",
+          "occurrence": 0,
+          "line": 785,
+          "direct": true
+        },
+        {
+          "title": "getReceipt user empty",
+          "path": "FinancialController > getReceipt user empty",
+          "occurrence": 0,
+          "line": 790,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should delegate to service",
+          "path": "FinancialController > createFeeStructure > should delegate to service",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "should throw when user not found",
+          "path": "FinancialController > createFeeStructure > should throw when user not found",
+          "occurrence": 0,
+          "line": 125,
+          "direct": true
+        },
+        {
+          "title": "should list fee structures",
+          "path": "FinancialController > findAllFeeStructures > should list fee structures",
+          "occurrence": 0,
+          "line": 132,
+          "direct": true
+        },
+        {
+          "title": "records a manual settlement instead of writing the legacy payment row",
+          "path": "FinancialController > recordPayment > records a manual settlement instead of writing the legacy payment row",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "refuses a missing server-side admission before reaching the service",
+          "path": "FinancialController > initiateMpesaPayment > refuses a missing server-side admission before reaching the service",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        },
+        {
+          "title": "gates the legacy M-Pesa initiation route",
+          "path": "FinancialController > initiateMpesaPayment > gates the legacy M-Pesa initiation route",
+          "occurrence": 0,
+          "line": 179,
+          "direct": true
+        },
+        {
+          "title": "should initiate M-Pesa STK push",
+          "path": "FinancialController > initiateMpesaPayment > should initiate M-Pesa STK push",
+          "occurrence": 0,
+          "line": 190,
+          "direct": true
+        },
+        {
+          "title": "passes only route-authorized roles to the family ownership check",
+          "path": "FinancialController > initiateMpesaPayment > passes only route-authorized roles to the family ownership check",
+          "occurrence": 0,
+          "line": 202,
+          "direct": true
+        },
+        {
+          "title": "retains bursar scope when bursar actually authorized the route",
+          "path": "FinancialController > initiateMpesaPayment > retains bursar scope when bursar actually authorized the route",
+          "occurrence": 0,
+          "line": 226,
+          "direct": true
+        },
+        {
+          "title": "should check M-Pesa status",
+          "path": "FinancialController > checkMpesaStatus > should check M-Pesa status",
+          "occurrence": 0,
+          "line": 252,
+          "direct": true
+        },
+        {
+          "title": "forwards undefined family-scope for a STAFF (bursar) caller",
+          "path": "FinancialController > checkMpesaStatus > forwards undefined family-scope for a STAFF (bursar) caller",
+          "occurrence": 0,
+          "line": 267,
+          "direct": true
+        },
+        {
+          "title": "forwards the sub as family-scope for a PARENT caller",
+          "path": "FinancialController > checkMpesaStatus > forwards the sub as family-scope for a PARENT caller",
+          "occurrence": 0,
+          "line": 284,
+          "direct": true
+        },
+        {
+          "title": "should return fee statistics",
+          "path": "FinancialController > getFeeStats > should return fee statistics",
+          "occurrence": 0,
+          "line": 303,
+          "direct": true
+        },
+        {
+          "title": "should list payments",
+          "path": "FinancialController > findAllPayments > should list payments",
+          "occurrence": 0,
+          "line": 311,
+          "direct": true
+        },
+        {
+          "title": "should call service",
+          "path": "FinancialController > findAllFeeStructures > should call service",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "forwards the CALLER tenant, never one from the request body",
+          "path": "FinancialController > updateFeeStructure > forwards the CALLER tenant, never one from the request body",
+          "occurrence": 0,
+          "line": 330,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 rather than using a wildcard or empty tenant when the JWT has none",
+          "path": "FinancialController > updateFeeStructure > rejects with 403 rather than using a wildcard or empty tenant when the JWT has none",
+          "occurrence": 0,
+          "line": 350,
+          "direct": true
+        },
+        {
+          "title": "forwards the caller tenant and the path id",
+          "path": "FinancialController > deleteFeeStructure > forwards the caller tenant and the path id",
+          "occurrence": 0,
+          "line": 359,
+          "direct": true
+        },
+        {
+          "title": "clamps a PARENT caller to their own children (R55-01)",
+          "path": "FinancialController > getReceipt > clamps a PARENT caller to their own children (R55-01)",
+          "occurrence": 0,
+          "line": 376,
+          "direct": true
+        },
+        {
+          "title": "staff caller passes undefined parent scope (sees all)",
+          "path": "FinancialController > getReceipt > staff caller passes undefined parent scope (sees all)",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "parent caller is scoped to their own sub (R55-01 IDOR fix)",
+          "path": "FinancialController > getReceipt > parent caller is scoped to their own sub (R55-01 IDOR fix)",
+          "occurrence": 0,
+          "line": 414,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user.sub is undefined",
+          "path": "FinancialController > branch coverage — createFeeStructure without sub > should throw NotFoundException when user.sub is undefined",
+          "occurrence": 0,
+          "line": 436,
+          "direct": true
+        },
+        {
+          "title": "should throw when user is undefined",
+          "path": "FinancialController > branch coverage — createFeeStructure without sub > should throw when user is undefined",
+          "occurrence": 0,
+          "line": 446,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user.sub is undefined",
+          "path": "FinancialController > branch coverage — findAllFeeStructures without sub > should throw NotFoundException when user.sub is undefined",
+          "occurrence": 0,
+          "line": 461,
+          "direct": true
+        },
+        {
+          "title": "passes the JWT caller and the body to the settlement delegation",
+          "path": "FinancialController > branch coverage — recordPayment > passes the JWT caller and the body to the settlement delegation",
+          "occurrence": 0,
+          "line": 473,
+          "direct": true
+        },
+        {
+          "title": "should call service with JWT tenant and empty filters",
+          "path": "FinancialController > branch coverage — findAllPayments > should call service with JWT tenant and empty filters",
+          "occurrence": 0,
+          "line": 495,
+          "direct": true
+        },
+        {
+          "title": "should call service with the JWT tenant",
+          "path": "FinancialController > branch coverage — getFeeStats > should call service with the JWT tenant",
+          "occurrence": 0,
+          "line": 510,
+          "direct": true
+        },
+        {
+          "title": "should call service",
+          "path": "FinancialController > branch coverage — initiateMpesaPayment > should call service",
+          "occurrence": 0,
+          "line": 526,
+          "direct": true
+        },
+        {
+          "title": "should use tenant_id when present",
+          "path": "FinancialController > branch coverage — checkMpesaStatus tenant scoping > should use tenant_id when present",
+          "occurrence": 0,
+          "line": 549,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 (never falls back to the user id) when tenant_id is undefined",
+          "path": "FinancialController > branch coverage — checkMpesaStatus tenant scoping > rejects with 403 (never falls back to the user id) when tenant_id is undefined",
+          "occurrence": 0,
+          "line": 562,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 when tenant_id is an empty string",
+          "path": "FinancialController > branch coverage — checkMpesaStatus tenant scoping > rejects with 403 when tenant_id is an empty string",
+          "occurrence": 0,
+          "line": 573,
+          "direct": true
+        },
+        {
+          "title": "createFeeStructure — user absent",
+          "path": "FinancialController > createFeeStructure — user absent",
+          "occurrence": 0,
+          "line": 602,
+          "direct": true
+        },
+        {
+          "title": "findAllFeeStructures — user absent",
+          "path": "FinancialController > findAllFeeStructures — user absent",
+          "occurrence": 0,
+          "line": 609,
+          "direct": true
+        },
+        {
+          "title": "updateFeeStructure — falsy tenant/sub",
+          "path": "FinancialController > updateFeeStructure — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 616,
+          "direct": true
+        },
+        {
+          "title": "deleteFeeStructure — falsy tenant/sub",
+          "path": "FinancialController > deleteFeeStructure — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 626,
+          "direct": true
+        },
+        {
+          "title": "getFeeStats — falsy tenant/sub",
+          "path": "FinancialController > getFeeStats — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 635,
+          "direct": true
+        },
+        {
+          "title": "recordPayment — falsy tenant/sub",
+          "path": "FinancialController > recordPayment — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 643,
+          "direct": true
+        },
+        {
+          "title": "findAllPayments — falsy tenant/sub",
+          "path": "FinancialController > findAllPayments — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 654,
+          "direct": true
+        },
+        {
+          "title": "getReceipt — falsy tenant/sub",
+          "path": "FinancialController > getReceipt — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 663,
+          "direct": true
+        },
+        {
+          "title": "initiateMpesaPayment — falsy tenant/sub",
+          "path": "FinancialController > initiateMpesaPayment — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 672,
+          "direct": true
+        },
+        {
+          "title": "checkMpesaStatus — falsy tenant/sub",
+          "path": "FinancialController > checkMpesaStatus — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 681,
+          "direct": true
+        },
+        {
+          "title": "createFeeStructure null req",
+          "path": "FinancialController > createFeeStructure null req",
+          "occurrence": 0,
+          "line": 692,
+          "direct": true
+        },
+        {
+          "title": "createFeeStructure user empty",
+          "path": "FinancialController > createFeeStructure user empty",
+          "occurrence": 0,
+          "line": 698,
+          "direct": true
+        },
+        {
+          "title": "findAllFeeStructures null req",
+          "path": "FinancialController > findAllFeeStructures null req",
+          "occurrence": 0,
+          "line": 704,
+          "direct": true
+        },
+        {
+          "title": "findAllFeeStructures user empty",
+          "path": "FinancialController > findAllFeeStructures user empty",
+          "occurrence": 0,
+          "line": 710,
+          "direct": true
+        },
+        {
+          "title": "updateFeeStructure null req",
+          "path": "FinancialController > updateFeeStructure null req",
+          "occurrence": 0,
+          "line": 716,
+          "direct": true
+        },
+        {
+          "title": "updateFeeStructure user empty",
+          "path": "FinancialController > updateFeeStructure user empty",
+          "occurrence": 0,
+          "line": 722,
+          "direct": true
+        },
+        {
+          "title": "deleteFeeStructure null req",
+          "path": "FinancialController > deleteFeeStructure null req",
+          "occurrence": 0,
+          "line": 727,
+          "direct": true
+        },
+        {
+          "title": "deleteFeeStructure user empty",
+          "path": "FinancialController > deleteFeeStructure user empty",
+          "occurrence": 0,
+          "line": 733,
+          "direct": true
+        },
+        {
+          "title": "getFeeStats null req",
+          "path": "FinancialController > getFeeStats null req",
+          "occurrence": 0,
+          "line": 738,
+          "direct": true
+        },
+        {
+          "title": "getFeeStats user empty",
+          "path": "FinancialController > getFeeStats user empty",
+          "occurrence": 0,
+          "line": 744,
+          "direct": true
+        },
+        {
+          "title": "findAllPayments null req",
+          "path": "FinancialController > findAllPayments null req",
+          "occurrence": 0,
+          "line": 749,
+          "direct": true
+        },
+        {
+          "title": "findAllPayments user empty",
+          "path": "FinancialController > findAllPayments user empty",
+          "occurrence": 0,
+          "line": 755,
+          "direct": true
+        },
+        {
+          "title": "recordPayment null req",
+          "path": "FinancialController > recordPayment null req",
+          "occurrence": 0,
+          "line": 760,
+          "direct": true
+        },
+        {
+          "title": "recordPayment user empty",
+          "path": "FinancialController > recordPayment user empty",
+          "occurrence": 0,
+          "line": 766,
+          "direct": true
+        },
+        {
+          "title": "initiateMpesaPayment null req",
+          "path": "FinancialController > initiateMpesaPayment null req",
+          "occurrence": 0,
+          "line": 772,
+          "direct": true
+        },
+        {
+          "title": "initiateMpesaPayment user empty",
+          "path": "FinancialController > initiateMpesaPayment user empty",
+          "occurrence": 0,
+          "line": 778,
+          "direct": true
+        },
+        {
+          "title": "checkMpesaStatus null req",
+          "path": "FinancialController > checkMpesaStatus null req",
+          "occurrence": 0,
+          "line": 783,
+          "direct": true
+        },
+        {
+          "title": "checkMpesaStatus user empty",
+          "path": "FinancialController > checkMpesaStatus user empty",
+          "occurrence": 0,
+          "line": 789,
+          "direct": true
+        },
+        {
+          "title": "getReceipt null req",
+          "path": "FinancialController > getReceipt null req",
+          "occurrence": 0,
+          "line": 794,
+          "direct": true
+        },
+        {
+          "title": "getReceipt user empty",
+          "path": "FinancialController > getReceipt user empty",
+          "occurrence": 0,
+          "line": 800,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should delegate to service",
+          "path": "FinancialController > createFeeStructure > should delegate to service",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "should throw when user not found",
+          "path": "FinancialController > createFeeStructure > should throw when user not found",
+          "occurrence": 0,
+          "line": 125,
+          "direct": true
+        },
+        {
+          "title": "should list fee structures",
+          "path": "FinancialController > findAllFeeStructures > should list fee structures",
+          "occurrence": 0,
+          "line": 132,
+          "direct": true
+        },
+        {
+          "title": "records a manual settlement instead of writing the legacy payment row",
+          "path": "FinancialController > recordPayment > records a manual settlement instead of writing the legacy payment row",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "refuses a missing server-side admission before reaching the service",
+          "path": "FinancialController > initiateMpesaPayment > refuses a missing server-side admission before reaching the service",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        },
+        {
+          "title": "gates the legacy M-Pesa initiation route",
+          "path": "FinancialController > initiateMpesaPayment > gates the legacy M-Pesa initiation route",
+          "occurrence": 0,
+          "line": 179,
+          "direct": true
+        },
+        {
+          "title": "should initiate M-Pesa STK push",
+          "path": "FinancialController > initiateMpesaPayment > should initiate M-Pesa STK push",
+          "occurrence": 0,
+          "line": 190,
+          "direct": true
+        },
+        {
+          "title": "passes only route-authorized roles to the family ownership check",
+          "path": "FinancialController > initiateMpesaPayment > passes only route-authorized roles to the family ownership check",
+          "occurrence": 0,
+          "line": 202,
+          "direct": true
+        },
+        {
+          "title": "retains bursar scope when bursar actually authorized the route",
+          "path": "FinancialController > initiateMpesaPayment > retains bursar scope when bursar actually authorized the route",
+          "occurrence": 0,
+          "line": 226,
+          "direct": true
+        },
+        {
+          "title": "should check M-Pesa status",
+          "path": "FinancialController > checkMpesaStatus > should check M-Pesa status",
+          "occurrence": 0,
+          "line": 252,
+          "direct": true
+        },
+        {
+          "title": "forwards undefined family-scope for a STAFF (bursar) caller",
+          "path": "FinancialController > checkMpesaStatus > forwards undefined family-scope for a STAFF (bursar) caller",
+          "occurrence": 0,
+          "line": 267,
+          "direct": true
+        },
+        {
+          "title": "forwards the sub as family-scope for a PARENT caller",
+          "path": "FinancialController > checkMpesaStatus > forwards the sub as family-scope for a PARENT caller",
+          "occurrence": 0,
+          "line": 284,
+          "direct": true
+        },
+        {
+          "title": "should return fee statistics",
+          "path": "FinancialController > getFeeStats > should return fee statistics",
+          "occurrence": 0,
+          "line": 303,
+          "direct": true
+        },
+        {
+          "title": "should list payments",
+          "path": "FinancialController > findAllPayments > should list payments",
+          "occurrence": 0,
+          "line": 311,
+          "direct": true
+        },
+        {
+          "title": "should call service",
+          "path": "FinancialController > findAllFeeStructures > should call service",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "forwards the CALLER tenant, never one from the request body",
+          "path": "FinancialController > updateFeeStructure > forwards the CALLER tenant, never one from the request body",
+          "occurrence": 0,
+          "line": 330,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 rather than using a wildcard or empty tenant when the JWT has none",
+          "path": "FinancialController > updateFeeStructure > rejects with 403 rather than using a wildcard or empty tenant when the JWT has none",
+          "occurrence": 0,
+          "line": 350,
+          "direct": true
+        },
+        {
+          "title": "forwards the caller tenant and the path id",
+          "path": "FinancialController > deleteFeeStructure > forwards the caller tenant and the path id",
+          "occurrence": 0,
+          "line": 359,
+          "direct": true
+        },
+        {
+          "title": "clamps a PARENT caller to their own children (R55-01)",
+          "path": "FinancialController > getReceipt > clamps a PARENT caller to their own children (R55-01)",
+          "occurrence": 0,
+          "line": 376,
+          "direct": true
+        },
+        {
+          "title": "staff caller passes undefined parent scope (sees all)",
+          "path": "FinancialController > getReceipt > staff caller passes undefined parent scope (sees all)",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "parent caller is scoped to their own sub (R55-01 IDOR fix)",
+          "path": "FinancialController > getReceipt > parent caller is scoped to their own sub (R55-01 IDOR fix)",
+          "occurrence": 0,
+          "line": 414,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user.sub is undefined",
+          "path": "FinancialController > branch coverage — createFeeStructure without sub > should throw NotFoundException when user.sub is undefined",
+          "occurrence": 0,
+          "line": 436,
+          "direct": true
+        },
+        {
+          "title": "should throw when user is undefined",
+          "path": "FinancialController > branch coverage — createFeeStructure without sub > should throw when user is undefined",
+          "occurrence": 0,
+          "line": 446,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when user.sub is undefined",
+          "path": "FinancialController > branch coverage — findAllFeeStructures without sub > should throw NotFoundException when user.sub is undefined",
+          "occurrence": 0,
+          "line": 461,
+          "direct": true
+        },
+        {
+          "title": "passes the JWT caller and the body to the settlement delegation",
+          "path": "FinancialController > branch coverage — recordPayment > passes the JWT caller and the body to the settlement delegation",
+          "occurrence": 0,
+          "line": 473,
+          "direct": true
+        },
+        {
+          "title": "should call service with JWT tenant and empty filters",
+          "path": "FinancialController > branch coverage — findAllPayments > should call service with JWT tenant and empty filters",
+          "occurrence": 0,
+          "line": 495,
+          "direct": true
+        },
+        {
+          "title": "should call service with the JWT tenant",
+          "path": "FinancialController > branch coverage — getFeeStats > should call service with the JWT tenant",
+          "occurrence": 0,
+          "line": 510,
+          "direct": true
+        },
+        {
+          "title": "should call service",
+          "path": "FinancialController > branch coverage — initiateMpesaPayment > should call service",
+          "occurrence": 0,
+          "line": 526,
+          "direct": true
+        },
+        {
+          "title": "should use tenant_id when present",
+          "path": "FinancialController > branch coverage — checkMpesaStatus tenant scoping > should use tenant_id when present",
+          "occurrence": 0,
+          "line": 549,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 (never falls back to the user id) when tenant_id is undefined",
+          "path": "FinancialController > branch coverage — checkMpesaStatus tenant scoping > rejects with 403 (never falls back to the user id) when tenant_id is undefined",
+          "occurrence": 0,
+          "line": 562,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 when tenant_id is an empty string",
+          "path": "FinancialController > branch coverage — checkMpesaStatus tenant scoping > rejects with 403 when tenant_id is an empty string",
+          "occurrence": 0,
+          "line": 573,
+          "direct": true
+        },
+        {
+          "title": "createFeeStructure — user absent",
+          "path": "FinancialController > createFeeStructure — user absent",
+          "occurrence": 0,
+          "line": 602,
+          "direct": true
+        },
+        {
+          "title": "findAllFeeStructures — user absent",
+          "path": "FinancialController > findAllFeeStructures — user absent",
+          "occurrence": 0,
+          "line": 609,
+          "direct": true
+        },
+        {
+          "title": "updateFeeStructure — falsy tenant/sub",
+          "path": "FinancialController > updateFeeStructure — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 616,
+          "direct": true
+        },
+        {
+          "title": "deleteFeeStructure — falsy tenant/sub",
+          "path": "FinancialController > deleteFeeStructure — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 626,
+          "direct": true
+        },
+        {
+          "title": "getFeeStats — falsy tenant/sub",
+          "path": "FinancialController > getFeeStats — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 635,
+          "direct": true
+        },
+        {
+          "title": "recordPayment — falsy tenant/sub",
+          "path": "FinancialController > recordPayment — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 643,
+          "direct": true
+        },
+        {
+          "title": "findAllPayments — falsy tenant/sub",
+          "path": "FinancialController > findAllPayments — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 654,
+          "direct": true
+        },
+        {
+          "title": "getReceipt — falsy tenant/sub",
+          "path": "FinancialController > getReceipt — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 663,
+          "direct": true
+        },
+        {
+          "title": "initiateMpesaPayment — falsy tenant/sub",
+          "path": "FinancialController > initiateMpesaPayment — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 672,
+          "direct": true
+        },
+        {
+          "title": "checkMpesaStatus — falsy tenant/sub",
+          "path": "FinancialController > checkMpesaStatus — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 681,
+          "direct": true
+        },
+        {
+          "title": "createFeeStructure null req",
+          "path": "FinancialController > createFeeStructure null req",
+          "occurrence": 0,
+          "line": 692,
+          "direct": true
+        },
+        {
+          "title": "createFeeStructure user empty",
+          "path": "FinancialController > createFeeStructure user empty",
+          "occurrence": 0,
+          "line": 698,
+          "direct": true
+        },
+        {
+          "title": "findAllFeeStructures null req",
+          "path": "FinancialController > findAllFeeStructures null req",
+          "occurrence": 0,
+          "line": 704,
+          "direct": true
+        },
+        {
+          "title": "findAllFeeStructures user empty",
+          "path": "FinancialController > findAllFeeStructures user empty",
+          "occurrence": 0,
+          "line": 710,
+          "direct": true
+        },
+        {
+          "title": "updateFeeStructure null req",
+          "path": "FinancialController > updateFeeStructure null req",
+          "occurrence": 0,
+          "line": 716,
+          "direct": true
+        },
+        {
+          "title": "updateFeeStructure user empty",
+          "path": "FinancialController > updateFeeStructure user empty",
+          "occurrence": 0,
+          "line": 722,
+          "direct": true
+        },
+        {
+          "title": "deleteFeeStructure null req",
+          "path": "FinancialController > deleteFeeStructure null req",
+          "occurrence": 0,
+          "line": 727,
+          "direct": true
+        },
+        {
+          "title": "deleteFeeStructure user empty",
+          "path": "FinancialController > deleteFeeStructure user empty",
+          "occurrence": 0,
+          "line": 733,
+          "direct": true
+        },
+        {
+          "title": "getFeeStats null req",
+          "path": "FinancialController > getFeeStats null req",
+          "occurrence": 0,
+          "line": 738,
+          "direct": true
+        },
+        {
+          "title": "getFeeStats user empty",
+          "path": "FinancialController > getFeeStats user empty",
+          "occurrence": 0,
+          "line": 744,
+          "direct": true
+        },
+        {
+          "title": "findAllPayments null req",
+          "path": "FinancialController > findAllPayments null req",
+          "occurrence": 0,
+          "line": 749,
+          "direct": true
+        },
+        {
+          "title": "findAllPayments user empty",
+          "path": "FinancialController > findAllPayments user empty",
+          "occurrence": 0,
+          "line": 755,
+          "direct": true
+        },
+        {
+          "title": "recordPayment null req",
+          "path": "FinancialController > recordPayment null req",
+          "occurrence": 0,
+          "line": 760,
+          "direct": true
+        },
+        {
+          "title": "recordPayment user empty",
+          "path": "FinancialController > recordPayment user empty",
+          "occurrence": 0,
+          "line": 766,
+          "direct": true
+        },
+        {
+          "title": "initiateMpesaPayment null req",
+          "path": "FinancialController > initiateMpesaPayment null req",
+          "occurrence": 0,
+          "line": 772,
+          "direct": true
+        },
+        {
+          "title": "initiateMpesaPayment user empty",
+          "path": "FinancialController > initiateMpesaPayment user empty",
+          "occurrence": 0,
+          "line": 778,
+          "direct": true
+        },
+        {
+          "title": "checkMpesaStatus null req",
+          "path": "FinancialController > checkMpesaStatus null req",
+          "occurrence": 0,
+          "line": 783,
+          "direct": true
+        },
+        {
+          "title": "checkMpesaStatus user empty",
+          "path": "FinancialController > checkMpesaStatus user empty",
+          "occurrence": 0,
+          "line": 789,
+          "direct": true
+        },
+        {
+          "title": "getReceipt null req",
+          "path": "FinancialController > getReceipt null req",
+          "occurrence": 0,
+          "line": 794,
+          "direct": true
+        },
+        {
+          "title": "getReceipt user empty",
+          "path": "FinancialController > getReceipt user empty",
+          "occurrence": 0,
+          "line": 800,
+          "direct": true
+        }
+      ],
+      "rewritten": 30,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "FinancialController > should be defined",
+          "occurrence": 0,
+          "line": 81,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/financial/financial.controller.spec.ts",
+            "title": "should delegate to service",
+            "path": "FinancialController > createFeeStructure > should delegate to service",
+            "line": 108
+          },
+          "reason": "The deleted construction check is superseded by fee creation asserting exact tenant/school delegation and returned id."
         }
       ]
     }

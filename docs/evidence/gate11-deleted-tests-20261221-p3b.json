@@ -13,10 +13,10 @@
     "backend/src/boarding/boarding.service.spec.ts",
     "backend/src/grades/grades-read.controller.spec.ts",
     "backend/src/academic/terms.service.spec.ts",
-    "backend/src/classes/classes.service.spec.ts"
+    "backend/src/classes/classes.service.spec.ts",
+    "backend/src/search/indexers/student.indexer.spec.ts"
   ],
   "files_left": [
-    "backend/src/search/indexers/student.indexer.spec.ts",
     "backend/src/auth/roles.controller.spec.ts",
     "backend/src/calendar/calendar.controller.spec.ts",
     "backend/src/feature-flags/feature-flag.guard.spec.ts",
@@ -28,7 +28,7 @@
   ],
   "folded": 23,
   "renamed": 8,
-  "deleted_with_reason": 43,
+  "deleted_with_reason": 45,
   "deleted_without_reason": 8,
   "restored": {
     "count": 8,
@@ -264,6 +264,18 @@
         "Ran all test suites within paths \"src/classes/classes.service.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-10.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/search/indexers/student.indexer.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/search/indexers/student.indexer.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       9 passed, 9 total",
+        "Time:        4.76 s",
+        "Ran all test suites within paths \"src/search/indexers/student.indexer.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-11.log"
     }
   ],
   "checks": [
@@ -13466,6 +13478,267 @@
             "line": 1235,
             "direct": true,
             "file": "backend/src/classes/classes.service.spec.ts"
+          }
+        }
+      ]
+    },
+    {
+      "rank": 12,
+      "file": "backend/src/search/indexers/student.indexer.spec.ts",
+      "status": "DONE",
+      "base_declarations": 11,
+      "launch_declarations": 9,
+      "after_declarations": 9,
+      "retained_unchanged": 9,
+      "retained_changed": 0,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "StudentIndexer > should be defined",
+          "occurrence": 0,
+          "line": 42,
+          "direct": true
+        },
+        {
+          "title": "should call searchService.indexDocuments with transformed student data",
+          "path": "StudentIndexer > indexStudent > should call searchService.indexDocuments with transformed student data",
+          "occurrence": 0,
+          "line": 47,
+          "direct": true
+        },
+        {
+          "title": "should default email to empty string when guardian_email missing",
+          "path": "StudentIndexer > indexStudent > should default email to empty string when guardian_email missing",
+          "occurrence": 0,
+          "line": 66,
+          "direct": true
+        },
+        {
+          "title": "should default current_status to \"active\" when missing",
+          "path": "StudentIndexer > indexStudent > should default current_status to \"active\" when missing",
+          "occurrence": 0,
+          "line": 75,
+          "direct": true
+        },
+        {
+          "title": "should index multiple students",
+          "path": "StudentIndexer > indexStudents > should index multiple students",
+          "occurrence": 0,
+          "line": 86,
+          "direct": true
+        },
+        {
+          "title": "should return early for null input without calling searchService",
+          "path": "StudentIndexer > indexStudents > should return early for null input without calling searchService",
+          "occurrence": 0,
+          "line": 101,
+          "direct": true
+        },
+        {
+          "title": "should return early for undefined input",
+          "path": "StudentIndexer > indexStudents > should return early for undefined input",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true
+        },
+        {
+          "title": "should return early for non-array input",
+          "path": "StudentIndexer > indexStudents > should return early for non-array input",
+          "occurrence": 0,
+          "line": 113,
+          "direct": true
+        },
+        {
+          "title": "should handle empty array",
+          "path": "StudentIndexer > indexStudents > should handle empty array",
+          "occurrence": 0,
+          "line": 119,
+          "direct": true
+        },
+        {
+          "title": "should call searchService.deleteDocuments with student ID",
+          "path": "StudentIndexer > removeStudent > should call searchService.deleteDocuments with student ID",
+          "occurrence": 0,
+          "line": 127,
+          "direct": true
+        },
+        {
+          "title": "indexStudents — branch edge cases",
+          "path": "StudentIndexer > indexStudents — branch edge cases",
+          "occurrence": 0,
+          "line": 138,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should call searchService.indexDocuments with transformed student data",
+          "path": "StudentIndexer > indexStudent > should call searchService.indexDocuments with transformed student data",
+          "occurrence": 0,
+          "line": 43,
+          "direct": true
+        },
+        {
+          "title": "should default email to empty string when guardian_email missing",
+          "path": "StudentIndexer > indexStudent > should default email to empty string when guardian_email missing",
+          "occurrence": 0,
+          "line": 62,
+          "direct": true
+        },
+        {
+          "title": "should default current_status to \"active\" when missing",
+          "path": "StudentIndexer > indexStudent > should default current_status to \"active\" when missing",
+          "occurrence": 0,
+          "line": 71,
+          "direct": true
+        },
+        {
+          "title": "should index multiple students",
+          "path": "StudentIndexer > indexStudents > should index multiple students",
+          "occurrence": 0,
+          "line": 82,
+          "direct": true
+        },
+        {
+          "title": "should return early for null input without calling searchService",
+          "path": "StudentIndexer > indexStudents > should return early for null input without calling searchService",
+          "occurrence": 0,
+          "line": 97,
+          "direct": true
+        },
+        {
+          "title": "should return early for undefined input",
+          "path": "StudentIndexer > indexStudents > should return early for undefined input",
+          "occurrence": 0,
+          "line": 103,
+          "direct": true
+        },
+        {
+          "title": "should return early for non-array input",
+          "path": "StudentIndexer > indexStudents > should return early for non-array input",
+          "occurrence": 0,
+          "line": 109,
+          "direct": true
+        },
+        {
+          "title": "should handle empty array",
+          "path": "StudentIndexer > indexStudents > should handle empty array",
+          "occurrence": 0,
+          "line": 115,
+          "direct": true
+        },
+        {
+          "title": "should call searchService.deleteDocuments with student ID",
+          "path": "StudentIndexer > removeStudent > should call searchService.deleteDocuments with student ID",
+          "occurrence": 0,
+          "line": 123,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should call searchService.indexDocuments with transformed student data",
+          "path": "StudentIndexer > indexStudent > should call searchService.indexDocuments with transformed student data",
+          "occurrence": 0,
+          "line": 43,
+          "direct": true
+        },
+        {
+          "title": "should default email to empty string when guardian_email missing",
+          "path": "StudentIndexer > indexStudent > should default email to empty string when guardian_email missing",
+          "occurrence": 0,
+          "line": 62,
+          "direct": true
+        },
+        {
+          "title": "should default current_status to \"active\" when missing",
+          "path": "StudentIndexer > indexStudent > should default current_status to \"active\" when missing",
+          "occurrence": 0,
+          "line": 71,
+          "direct": true
+        },
+        {
+          "title": "should index multiple students",
+          "path": "StudentIndexer > indexStudents > should index multiple students",
+          "occurrence": 0,
+          "line": 82,
+          "direct": true
+        },
+        {
+          "title": "should return early for null input without calling searchService",
+          "path": "StudentIndexer > indexStudents > should return early for null input without calling searchService",
+          "occurrence": 0,
+          "line": 97,
+          "direct": true
+        },
+        {
+          "title": "should return early for undefined input",
+          "path": "StudentIndexer > indexStudents > should return early for undefined input",
+          "occurrence": 0,
+          "line": 103,
+          "direct": true
+        },
+        {
+          "title": "should return early for non-array input",
+          "path": "StudentIndexer > indexStudents > should return early for non-array input",
+          "occurrence": 0,
+          "line": 109,
+          "direct": true
+        },
+        {
+          "title": "should handle empty array",
+          "path": "StudentIndexer > indexStudents > should handle empty array",
+          "occurrence": 0,
+          "line": 115,
+          "direct": true
+        },
+        {
+          "title": "should call searchService.deleteDocuments with student ID",
+          "path": "StudentIndexer > removeStudent > should call searchService.deleteDocuments with student ID",
+          "occurrence": 0,
+          "line": 123,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should call searchService.indexDocuments with transformed student data",
+          "reason": "Construction-only presence is subsumed by actual transformed document/index delegation.",
+          "old": {
+            "title": "should be defined",
+            "path": "StudentIndexer > should be defined",
+            "occurrence": 0,
+            "line": 42,
+            "direct": true
+          },
+          "target": {
+            "title": "should call searchService.indexDocuments with transformed student data",
+            "path": "StudentIndexer > indexStudent > should call searchService.indexDocuments with transformed student data",
+            "occurrence": 0,
+            "line": 43,
+            "direct": true,
+            "file": "backend/src/search/indexers/student.indexer.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should return early for undefined input",
+          "reason": "Omitting the only argument supplies undefined, exactly the value in the named existing test. StudentIndexer checks the value and not arguments.length; the assertion proves no indexDocuments call.",
+          "old": {
+            "title": "indexStudents — branch edge cases",
+            "path": "StudentIndexer > indexStudents — branch edge cases",
+            "occurrence": 0,
+            "line": 138,
+            "direct": true
+          },
+          "target": {
+            "title": "should return early for undefined input",
+            "path": "StudentIndexer > indexStudents > should return early for undefined input",
+            "occurrence": 0,
+            "line": 103,
+            "direct": true,
+            "file": "backend/src/search/indexers/student.indexer.spec.ts"
           }
         }
       ]

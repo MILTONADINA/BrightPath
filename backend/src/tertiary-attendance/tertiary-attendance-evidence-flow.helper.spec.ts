@@ -5,7 +5,6 @@ import {
   DisabledTertiaryAttendanceEvidenceStore,
   PER_READER_THROTTLE,
   PER_SESSION_THROTTLE,
-  TERTIARY_ATTENDANCE_EVIDENCE_STORE_PROVIDER,
   TertiaryAttendanceEvidenceStore,
   assertBiometricActivation,
   buildQrChallenge,
@@ -25,6 +24,8 @@ import {
   type EvidenceActor,
   type QrIssueContext,
 } from './tertiary-attendance-evidence-flow.helper';
+import { database } from './tertiary-attendance-prisma-components.spec-helper';
+import { attendanceEvidenceStoreFor } from './tertiary-attendance-runtime.helper';
 
 jest.mock('../common/capabilities/tertiary-attendance.capabilities', () => ({
   holdsTertiaryAttendanceCapability: (roles: readonly string[]) =>
@@ -168,12 +169,12 @@ describe('evidence flow helper', () => {
   });
 
   describe('disabled evidence store', () => {
-    it('is the default provider and refuses every method', async () => {
-      expect(TERTIARY_ATTENDANCE_EVIDENCE_STORE_PROVIDER).toEqual({
-        provide: TertiaryAttendanceEvidenceStore,
-        useClass: DisabledTertiaryAttendanceEvidenceStore,
+    it('is the provider a release runtime gets and refuses every method', async () => {
+      const store = attendanceEvidenceStoreFor(database(), {
+        NODE_ENV: 'production',
       });
-      const store = new DisabledTertiaryAttendanceEvidenceStore();
+      expect(store).toBeInstanceOf(DisabledTertiaryAttendanceEvidenceStore);
+      expect(store).toBeInstanceOf(TertiaryAttendanceEvidenceStore);
       for (const call of [
         store.qrIssueContext(),
         store.appendQrResponse(),

@@ -46,8 +46,15 @@ export interface AttendancePolicyPublication {
   body: Prisma.InputJsonObject;
 }
 
-export function policyUnavailable(message: string): never {
-  throw new DomainException(ErrorCode.TERTIARY_POLICY_MISSING, message);
+export function policyUnavailable(
+  message: string,
+  details?: Record<string, string>,
+): never {
+  throw new DomainException(
+    ErrorCode.TERTIARY_POLICY_MISSING,
+    message,
+    details,
+  );
 }
 
 /** Validate shape only. No transition or value is supplied by the platform. */

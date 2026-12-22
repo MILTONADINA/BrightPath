@@ -27,8 +27,15 @@ export class PrismaTertiaryAttendancePolicies {
     scope: TertiaryAttendanceScope,
     input: AttendancePolicyPublication,
   ) {
+    const prompt = {
+      family: input.family,
+      organizationId: scope.organizationId,
+    };
     if (input.actorId === input.subjectId)
-      policyUnavailable('Self approval is not permitted');
+      policyUnavailable('Self approval is not permitted', {
+        action: 'ask_another_approver',
+        ...prompt,
+      });
     if (
       !(await this.approvers.isNamedApprover(
         scope.organizationId,
@@ -36,7 +43,10 @@ export class PrismaTertiaryAttendancePolicies {
         input.actorId,
       ))
     )
-      policyUnavailable('Invite and name an approver for this policy family');
+      policyUnavailable('Invite and name an approver for this policy family', {
+        action: 'invite_and_name_approver',
+        ...prompt,
+      });
     if (
       !ATTENDANCE_POLICY_FAMILIES.includes(input.family) ||
       !Number.isSafeInteger(input.version) ||

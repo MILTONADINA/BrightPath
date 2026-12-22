@@ -267,11 +267,6 @@ export class DisabledTertiaryAttendanceEvidenceStore extends TertiaryAttendanceE
   }
 }
 
-export const TERTIARY_ATTENDANCE_EVIDENCE_STORE_PROVIDER = {
-  provide: TertiaryAttendanceEvidenceStore,
-  useClass: DisabledTertiaryAttendanceEvidenceStore,
-};
-
 // ---- QR ----
 
 /** Same intent => same challenge id, so a replay after response loss cannot mint a second code. */

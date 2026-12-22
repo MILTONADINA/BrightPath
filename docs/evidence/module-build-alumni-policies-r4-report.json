@@ -180,7 +180,8 @@
   },
   "inherited_reds": [
     "release-catalogue-rows-views.spec.ts row 41 and release-catalogue-list-paging.census.spec.ts (four attendance routes): no file under backend/src/attendance, finance, release-catalogue or common differs between a58aefcd1d and HEAD. Not re-run on the base.",
-    "surface-repo-conformance.repo-contract.test.ts FR-011 dart digest: packages/, backend/openapi.json and scripts/ are unchanged since a58aefcd1d. Not re-run on the base."
+    "surface-repo-conformance.repo-contract.test.ts FR-011 dart digest: packages/, backend/openapi.json and scripts/ are unchanged since a58aefcd1d. Not re-run on the base.",
+    "semgrep-invariants-ratchet.sh: FAIL, 2 new brightpath-portal-export-owner findings in apps/portal/src/pages/platform/BackupRestoreConfirmation.test.tsx:23 and BackupRestoreTransport.test.tsx:20; apps/ is unchanged since a58aefcd1d. Not re-run on the base."
   ],
   "not_run": [
     "scripts/run-r124-finance-postgres-regression.sh (needs Docker, forbidden): the assembly owner must run it",

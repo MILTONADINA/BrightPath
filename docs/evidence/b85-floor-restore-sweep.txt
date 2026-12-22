@@ -12,433 +12,433 @@ backend/src/medical-records/medical-records.controller.spec.ts | L30 MedicalReco
 backend/src/students/students.controller.spec.ts | L53 PrismaService
 
 ## Every list site
-backend/src/academic-versions/FR-038.no-silent-booking-change.spec.ts:112 | [ ...Object.values(timetableEntries), ...Object.values(timetables), ] | L74 untouchable()
-backend/src/academic/report-cards/report-cards.controller.spec.ts:490 | BAGS | L490 (): Record<string, object> => ({ prisma, refusalReports, refusalQueue, })
-backend/src/activities/activities-events.behaviour.spec.ts:63 | NON_SCHEDULE_TABLES | L33 [ 'activity_participation_records', 'activity_recognitions', 'activity_media_publications'
-backend/src/activities/activities-events.behaviour.spec.ts:64 | ['create', 'update', 'updateMany'] as const | declared as a parameter or import
-backend/src/activities/activities-sessions.helpers.spec.ts:238 | Object.values(facts.port) | L157 programmableFacts()
-backend/src/activities/activities.controller.spec.ts:228 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:385 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:547 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:780 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:795 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:822 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:833 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:843 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:854 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:864 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:879 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:889 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:900 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:910 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:920 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:930 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:958 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:973 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:988 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:998 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1008 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1022 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1036 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1052 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1062 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1079 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1089 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1099 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1109 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1119 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1129 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1139 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1160 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1171 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:1600 | Object.values(mockActivitiesService) | L73 { createActivity: jest.fn(), findAllActivities: jest.fn(), findActivityById: jest.fn(), up
-backend/src/activities/activities.controller.spec.ts:2742 | Object.values(facts.port) | L2495 d4ProgrammableFacts()
-backend/src/ai/ai.controller.spec.ts:245 | BAGS | L245 (): Record<string, object> => ({ aiService: aiServiceMock, })
-backend/src/alumni/alumni-contributions.controller.spec.ts:180 | [mockAlumniService, mockStatsService] | L25 { addContribution: jest.fn(), findContributions: jest.fn().mockResolvedValue([]), getAlumn
-backend/src/alumni/alumni-contributions.controller.spec.ts:181 | Object.values(m) | declared as a parameter or import
-backend/src/alumni/alumni-contributions.controller.spec.ts:192 | [mockAlumniService, mockStatsService] | L25 { addContribution: jest.fn(), findContributions: jest.fn().mockResolvedValue([]), getAlumn
-backend/src/alumni/alumni-contributions.controller.spec.ts:193 | Object.values(m) | declared as a parameter or import
-backend/src/alumni/alumni-contributions.controller.spec.ts:202 | [mockAlumniService, mockStatsService] | L25 { addContribution: jest.fn(), findContributions: jest.fn().mockResolvedValue([]), getAlumn
-backend/src/alumni/alumni-contributions.controller.spec.ts:203 | Object.values(m) | declared as a parameter or import
-backend/src/alumni/alumni-contributions.controller.spec.ts:239 | [mockAlumniService, mockStatsService] | L25 { addContribution: jest.fn(), findContributions: jest.fn().mockResolvedValue([]), getAlumn
-backend/src/alumni/alumni-contributions.controller.spec.ts:240 | Object.values(m) | declared as a parameter or import
-backend/src/alumni/alumni-contributions.controller.spec.ts:248 | [mockAlumniService, mockStatsService] | L25 { addContribution: jest.fn(), findContributions: jest.fn().mockResolvedValue([]), getAlumn
-backend/src/alumni/alumni-contributions.controller.spec.ts:249 | Object.values(m) | declared as a parameter or import
-backend/src/alumni/alumni-contributions.controller.spec.ts:261 | [mockAlumniService, mockStatsService] | L25 { addContribution: jest.fn(), findContributions: jest.fn().mockResolvedValue([]), getAlumn
-backend/src/alumni/alumni-contributions.controller.spec.ts:262 | Object.values(m) | declared as a parameter or import
-backend/src/alumni/alumni-contributions.controller.spec.ts:323 | [mockAlumniService, mockStatsService] | L25 { addContribution: jest.fn(), findContributions: jest.fn().mockResolvedValue([]), getAlumn
-backend/src/alumni/alumni-contributions.controller.spec.ts:324 | Object.values(m) | declared as a parameter or import
-backend/src/alumni/alumni-contributions.controller.spec.ts:358 | [mockAlumniService, mockStatsService] | L25 { addContribution: jest.fn(), findContributions: jest.fn().mockResolvedValue([]), getAlumn
-backend/src/alumni/alumni-contributions.controller.spec.ts:359 | Object.values(m) | declared as a parameter or import
-backend/src/alumni/alumni-employment.controller.spec.ts:64 | Object.values(mockAlumniService) | L21 { addEmployment: jest.fn(), updateEmployment: jest.fn(), deleteEmployment: jest.fn(), }
-backend/src/alumni/alumni-employment.controller.spec.ts:91 | Object.values(mockAlumniService) | L21 { addEmployment: jest.fn(), updateEmployment: jest.fn(), deleteEmployment: jest.fn(), }
-backend/src/alumni/alumni-employment.controller.spec.ts:112 | Object.values(mockAlumniService) | L21 { addEmployment: jest.fn(), updateEmployment: jest.fn(), deleteEmployment: jest.fn(), }
-backend/src/alumni/alumni-event-participation-proof.spec.ts:172 | Object.values(w.disclosure) | L178 world()
-backend/src/alumni/alumni-event-publication-proof.spec.ts:292 | cases | L221 [ ['stale authority', {}, [], ErrorCode.ALUMNI_CAPABILITY_MISSING], [ 'other capability', 
-backend/src/alumni/alumni-event-thanks-proof.spec.ts:349 | stale | L307 [ ['author revoked', { authorCaps: [] }, ErrorCode.ALUMNI_VERSION_STALE], [ 'recipient lef
-backend/src/alumni/alumni-event-thanks.helper.spec.ts:225 | cases | L205 [ [ { events: { communicationConsent: async () => null } }, {}, ErrorCode.ALUMNI_CONSENT_M
-backend/src/alumni/alumni-event-thanks.helper.spec.ts:288 | [ 'alumni_event_registrations', 'alumni_event_ops_check_ins', 'alumni_ | declared as a parameter or import
-backend/src/alumni/alumni-event-thanks.helper.spec.ts:423 | cases | L205 [ [ { events: { communicationConsent: async () => null } }, {}, ErrorCode.ALUMNI_CONSENT_M
-backend/src/alumni/alumni-jobs-community.req-rows.spec.ts:521 | [withdrawn, gone] | L510 arrange( dispatch(), consent({ withdrawn_at: new Date('2026-11-10T11:00:00Z') }), )
-backend/src/alumni/alumni-jobs-community.req-rows.spec.ts:731 | [ ['owner_principal_id', 'owner'], ['privacy_notice_ref', 'privacy_not | declared as a parameter or import
-backend/src/alumni/alumni-jobs-community.rows.spec.ts:218 | [ [{ flagEnabled: async () => false }, 'RELEASE.OPERATION.DISABLED'],  | declared as a parameter or import
-backend/src/alumni/alumni-mentorship-measures.service.spec.ts:215 | [ { ...INVENTORY, kill_switch: true }, { ...INVENTORY, approved_at: nu | L48 { id: 'inv-1', measure_kinds: ['MEETING', 'CONNECTION'], approved_at: PAST, effective_from
-backend/src/alumni/alumni-mentorship-review.service.spec.ts:163 | [ { suitability: 'UNSUITABLE' }, { disclosure: 'INCOMPLETE' }, { conse | declared as a parameter or import
-backend/src/alumni/alumni-newsletter.helper.spec.ts:72 | [setup(false), setup(true, false)] | declared as a parameter or import
-backend/src/alumni/alumni-onboarding-proof.spec.ts:192 | [ { verified: false, channelConsented: true }, { verified: true, chann | declared as a parameter or import
-backend/src/alumni/alumni-onboarding-proof.spec.ts:244 | Object.keys(expected) as (keyof typeof expected)[] | L238 { DECLINED: 'DECLINED', EXPIRED: 'EXPIRED', BOUNCED: 'BOUNCED', WITHDRAWN: 'WITHDRAWN', } 
-backend/src/alumni/alumni-onboarding-proof.spec.ts:270 | [prisma.alumni, prisma.students] | L38 { alumni: { create: jest.fn(), update: jest.fn() }, students: { update: jest.fn(), updateM
-backend/src/alumni/alumni-onboarding-proof.spec.ts:271 | Object.values(table) | declared as a parameter or import
-backend/src/alumni/alumni-onboarding.spec.ts:185 | [ 'DECLINED', 'EXPIRED', 'BOUNCED', 'WITHDRAWN', ] as const | declared as a parameter or import
-backend/src/alumni/alumni.controller.spec.ts:147 | Object.values(mockAlumniService) | L52 { createAlumni: jest.fn(), findAllAlumni: jest.fn(), findAlumniById: jest.fn(), updateAlum
-backend/src/alumni/alumni.controller.spec.ts:269 | Object.values(mockAlumniService) | L52 { createAlumni: jest.fn(), findAllAlumni: jest.fn(), findAlumniById: jest.fn(), updateAlum
-backend/src/alumni/alumni.controller.spec.ts:328 | Object.values(mockAlumniService) | L52 { createAlumni: jest.fn(), findAllAlumni: jest.fn(), findAlumniById: jest.fn(), updateAlum
-backend/src/alumni/alumni.controller.spec.ts:336 | Object.values(mockAlumniService) | L52 { createAlumni: jest.fn(), findAllAlumni: jest.fn(), findAlumniById: jest.fn(), updateAlum
-backend/src/alumni/alumni.controller.spec.ts:345 | Object.values(mockAlumniService) | L52 { createAlumni: jest.fn(), findAllAlumni: jest.fn(), findAlumniById: jest.fn(), updateAlum
-backend/src/alumni/alumni.controller.spec.ts:354 | Object.values(mockAlumniService) | L52 { createAlumni: jest.fn(), findAllAlumni: jest.fn(), findAlumniById: jest.fn(), updateAlum
-backend/src/alumni/alumni.controller.spec.ts:419 | handlers | L393 [ [ 'findAllAlumni', (r) => controller.findAllAlumni(r, new AlumniListQueryDto()), ], ['fi
-backend/src/alumni/alumni.controller.spec.ts:420 | [ ['user absent', absent], ['falsy tenant/sub', falsy], ] as const | declared as a parameter or import
-backend/src/alumni/alumni.service.spec.ts:2114 | [ambiguous, stale] | L2074 offerWorld(withdrawn)
-backend/src/analytics/advanced-engagement-risk.helper.spec.ts:346 | Object.values(writes) | L284 { risk_alerts: { create: jest.fn(), createMany: jest.fn(), upsert: jest.fn(), }, student_r
-backend/src/analytics/advanced-engagement-risk.helper.spec.ts:347 | Object.values(table) | declared as a parameter or import
-backend/src/assessments/assessments.controller.spec.ts:321 | Object.values(mockAssessmentsService) | L48 { create: jest.fn(), findAll: jest.fn(), findOne: jest.fn(), getStatistics: jest.fn(), fin
-backend/src/assessments/lms-quiz-fr007-fr008-us715.spec.ts:354 | [ 'create', 'update', 'updateMany', 'delete', 'deleteMany', 'upsert',  | declared as a parameter or import
-backend/src/assessments/lms-quiz-model-rows.spec.ts:731 | [ 'NEVER', 'AFTER_WINDOW_CLOSE', 'AFTER_RESULT_RELEASE', ] | declared as a parameter or import
-backend/src/assets/assets.controller.spec.ts:401 | BAGS | L401 (): Record<string, object> => ({ mockAssetsService })
-backend/src/assets/assets.service.spec.ts:2653 | [ 'asset_disposals', 'asset_disposal_approvals', 'asset_disposal_evide | declared as a parameter or import
-backend/src/assets/journeys/asj-fr-016-alerts.spec.ts:566 | [teacher, bursar, wrongSchool, noTenant] | L552 await makeDb({ roles: [{ role: 'teacher', organization_id: SCHOOL }], })
-backend/src/assets/journeys/asj-test-fixtures.spec-helper.ts:101 | [ 'create', 'createMany', 'update', 'updateMany', 'delete', 'deleteMan | declared as a parameter or import
-backend/src/assignments/journey/lms-assignment-journey-fr-002.spec.ts:54 | [ 'assignment_versions', 'assignment_publications', ] as const | declared as a parameter or import
-backend/src/assignments/journey/lms-assignment-journey-fr-003-retry.spec.ts:89 | [ ['DELIVERED', 'SMS'], ['PROVIDER_ACCEPTED', 'EMAIL'], ['PENDING', 'I | declared as a parameter or import
-backend/src/assignments/journey/lms-assignment-journey-proof-0653.spec.ts:202 | [ 'assignment_versions', 'assignment_publications', 'assignment_audien | declared as a parameter or import
-backend/src/assignments/journey/lms-assignment-journey-proof-0655.spec.ts:343 | [ ['ACCEPTED', 'PROVIDER_ACCEPTED'], ['DELIVERED', 'DELIVERED'], ['FAI | declared as a parameter or import
-backend/src/assignments/journey/lms-assignment-journey-proof-0656.spec.ts:477 | [noGrant, stale, foreign] | L462 reviewSetup()
-backend/src/attendance/FR-003.tertiary-notice-dispatch.spec.ts:60 | [ 'attendance_eligibility_decisions', 'attendance_decision_appeals', ' | declared as a parameter or import
-backend/src/attendance/FR-007.stale-roster.spec.ts:211 | Object.values(guardianSinks) | L88 { notifications: { create: jest.fn(), createMany: jest.fn() }, messages: { create: jest.fn
-backend/src/attendance/FR-010.BP-ATTENDANCE-CORRECT-001.spec.ts:175 | [ prisma.attendance_commits, prisma.attendance_commit_marks, prisma.at | L85 { audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) }, ...auditFactsFak
-backend/src/attendance/attendance-7.markable-classes-scope.INV-TRUTH-006.spec.ts:51 | [[], [{ id: 'c-1' }]] | declared as a parameter or import
-backend/src/attendance/attendance-capture-no-oracle.FR-002.spec.ts:258 | [a, b] | L251 world()
-backend/src/attendance/attendance-capture-no-oracle.FR-002.spec.ts:266 | [ (w: ReturnType<typeof world>, id: string) => w.records.updateRecord( | declared as a parameter or import
-backend/src/attendance/attendance-configured-read-scope.INV-TENANCY-013.spec.ts:109 | COHORT_REFUSALS | L37 [ ATTENDANCE_CLASS_SCOPE_UNRESOLVED, ATTENDANCE_SCHOOL_SCOPE_DENIED, ATTENDANCE_COHORT_NOT
-backend/src/attendance/attendance-register-target-no-oracle.F-5.spec.ts:179 | [REGISTER, SIBLING_REGISTER, MISSING] | L32 'd0000000-0000-4000-8000-000000000001'
-backend/src/attendance/attendance.service.spec.ts:1769 | [ mockPrismaService.attendance_records, mockPrismaService.attendance_e | L34 { // FR-002: the caller holds the capture grant in organization-1 (the // organizations mo
-backend/src/attendance/attendance.service.spec.ts:1773 | Object.values(table) | declared as a parameter or import
-backend/src/attendance/feature-86-row-proofs.spec.ts:1248 | ['attendance_sessions', 'students'] as const | declared as a parameter or import
-backend/src/audit/bp-audit-export-001-proof-b.spec.ts:279 | cases | L246 [ [ 'expired', { expires_at: new Date(Date.now() - 1) }, {}, 'AUDIT.SNAPSHOT.EXPIRED', ], 
-backend/src/audit/bp-audit-export-001-proof-b.spec.ts:474 | routes | L434 [ [ 'GET /settings/audit-logs', SettingsAdminController.prototype, 'findAuditLogs', ], [ '
-backend/src/audit/bp-audit-export-001-proof-b.spec.ts:509 | requests | L484 options.scope === 'tenant' ? [ { user: { sub: 'ops-1', tenant_id: TEST_TENANT, impersonati
-backend/src/audit/feature-78-audit-export-lifecycle.spec.ts:229 | cases | L200 [ [ { expires_at: new Date(Date.now() - 1) }, {}, 0, 'AUDIT.SNAPSHOT.EXPIRED', ], [{ reque
-backend/src/audit/g42-audit-school-cursor.spec.ts:243 | [ `c1.${Buffer.from(JSON.stringify({ k: 'foreign-row' })).toString('ba | declared as a parameter or import
-backend/src/audit/security-audit-fr-008.spec.ts:280 | Object.values(h.prisma.audit_logs) | L227 harness()
-backend/src/auth-ceremonies/fr-013-ceremony-values-row.spec.ts:404 | [ {}, { ...BFF_APPROVED_ENV, BFF_RECOVERY_LINK_SECONDS: '' }, { ...BFF | L111 { BFF_RECOVERY_LINK_SECONDS: '1800', BFF_INVITATION_EXPIRY_SECONDS: '259200', BFF_SETUP_LI
-backend/src/auth-ceremonies/fr-013-ceremony-values-row.spec.ts:455 | [ ['BFF_RECOVERY_LINK_SECONDS', String(31 * 86400)], ['BFF_RECOVERY_LI | declared as a parameter or import
-backend/src/auth-ceremonies/native-mfa-portal-channel.INV-SEC-275.http.spec.ts:128 | Object.values(service) | L61 { enrol: jest.fn().mockResolvedValue({ ok: true }), listFactors: jest.fn().mockResolvedVal
-backend/src/auth/adr007-preprincipal-refresh-unclassified.spec.ts:68 | ['load', 'claimRefresh'] as const | declared as a parameter or import
-backend/src/auth/bff-session-lifecycle.timing.spec.ts:103 | [ 'unknown', 'wrong', 'locked', 'revoked', 'expired', ] | L172 harness([])
-backend/src/auth/impersonation-lifecycle.helper.cov.spec.ts:52 | [new Date(Date.now() - 1000), null] | declared as a parameter or import
-backend/src/auth/principal-capabilities.grant-rows.spec.ts:361 | [roles.create, roles.createMany, roles.upsert] | L359 prisma.user_roles as Record<string, jest.Mock>
-backend/src/auth/public-surface-signup-remaining.G25.spec.ts:63 | [true, false] | declared as a parameter or import
-backend/src/auth/role-grants/role-grants-elevation.spec.ts:78 | [ null, { ...valid, purpose: 'FACTOR_CHANGE' }, { ...valid, expires_at | declared as a parameter or import
-backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts:161 | [1, 3, 100, 101, 250] | declared as a parameter or import
-backend/src/auth/web-ceremonies/fr-006-session-creation-gate.spec.ts:184 | [OTHER, null] | L25 '44444444-4444-4444-8444-444444444444'
-backend/src/auth/web-ceremonies/fr-006-session-creation-gate.spec.ts:285 | [ { presentedHandle: true }, { authorizationPresent: true }, { originA | declared as a parameter or import
-backend/src/auth/web-ceremonies/gotrue-ceremony-provider.spec.ts:201 | [ reply({ id: USER }), userRead('not-an-email'), userRead(42), ] | declared as a parameter or import
-backend/src/auth/web-ceremonies/invitation-setup.attack.spec.ts:154 | REFUSALS | L127 [ 'unknown', 'expired', 'consumed', 'revoked', 'wrong contact', ]
-backend/src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts:147 | [ t.createPending, t.activate, t.abandon, t.reserve, t.endAssuranceOnF | L181 build()
-backend/src/auth/web-ceremonies/recovery-invitation-opacity.http.spec.ts:172 | ['unknown', 'known', 'locked', 'ambiguous'] | declared as a parameter or import
-backend/src/auth/web-ceremonies/recovery-invitation-opacity.http.spec.ts:221 | invalidClasses | L28 [ 'unknown', 'wrong-purpose', 'wrong-origin', 'revoked', 'expired', 'used', 'exhausted', ]
-backend/src/auth/web-ceremonies/recovery-invitation-opacity.http.spec.ts:274 | [ 'unknown', 'wrong-contact', 'consumed', 'revoked', 'expired', ] | declared as a parameter or import
-backend/src/auth/web-credentials/fr-008-unsafe-cookie-request-policy.spec.ts:133 | ['POST', 'PUT', 'PATCH', 'DELETE'] | declared as a parameter or import
-backend/src/auth/web-credentials/fr-008-unsafe-cookie-request-policy.spec.ts:194 | [ { origin: 'https://evil.example' }, { 'sec-fetch-site': 'cross-site' | declared as a parameter or import
-backend/src/auth/web-credentials/fr-008-unsafe-cookie-request-policy.spec.ts:368 | [ { origin: 'https://evil.example' }, { 'sec-fetch-site': 'cross-site' | declared as a parameter or import
-backend/src/backup/backup-restore.service.spec.ts:117 | RESTORABLE | L11 ['departments', 'academic_years', 'terms', 'subjects']
-backend/src/backup/backup-restore.service.spec.ts:140 | RESTORABLE | L11 ['departments', 'academic_years', 'terms', 'subjects']
-backend/src/backup/backup-restore.service.spec.ts:286 | RESTORABLE | L11 ['departments', 'academic_years', 'terms', 'subjects']
-backend/src/backup/backup.service.spec.ts:440 | tables.filter((t) => t !== table) | L420 [ 'departments', 'academic_years', 'terms', 'subjects', ] as const
-backend/src/boarding/boarding-allocations.controller.spec.ts:102 | Object.values(mockBoardingService) | L16 { allocateBed: jest.fn(), endBedAllocation: jest.fn(), findBedAllocations: jest.fn(), tran
-backend/src/boarding/boarding-allocations.controller.spec.ts:145 | Object.values(mockBoardingService) | L16 { allocateBed: jest.fn(), endBedAllocation: jest.fn(), findBedAllocations: jest.fn(), tran
-backend/src/boarding/boarding-catering.controller.spec.ts:112 | Object.values(service) | declared as a parameter or import
-backend/src/boarding/boarding-catering.controller.spec.ts:119 | Object.values(service) | declared as a parameter or import
-backend/src/boarding/boarding-catering.controller.spec.ts:167 | Object.values(service) | declared as a parameter or import
-backend/src/boarding/boarding-catering.controller.spec.ts:174 | Object.values(service) | declared as a parameter or import
-backend/src/boarding/boarding-catering.controller.spec.ts:262 | Object.values(service) | declared as a parameter or import
-backend/src/boarding/boarding-catering.controller.spec.ts:269 | Object.values(service) | declared as a parameter or import
-backend/src/boarding/boarding-catering.controller.spec.ts:297 | Object.values(service) | declared as a parameter or import
-backend/src/boarding/boarding-catering.controller.spec.ts:304 | Object.values(service) | declared as a parameter or import
-backend/src/boarding/boarding-exeat-mess.controller.spec.ts:122 | Object.values(mockBoardingService) | L23 { createExeatRequest: jest.fn(), findExeatRequests: jest.fn(), }
-backend/src/boarding/boarding-exeat-mess.controller.spec.ts:175 | Object.values(mockBoardingService) | L23 { createExeatRequest: jest.fn(), findExeatRequests: jest.fn(), }
-backend/src/boarding/boarding-exeat-mess.controller.spec.ts:206 | Object.values(mockBoardingService) | L23 { createExeatRequest: jest.fn(), findExeatRequests: jest.fn(), }
-backend/src/boarding/boarding-mess.controller.spec.ts:55 | Object.values(mockBoardingService) | L17 { createMessBill: jest.fn(), findMessBills: jest.fn(), updateMessBill: jest.fn(), getBoard
-backend/src/boarding/boarding-mess.controller.spec.ts:82 | Object.values(mockBoardingService) | L17 { createMessBill: jest.fn(), findMessBills: jest.fn(), updateMessBill: jest.fn(), getBoard
-backend/src/boarding/boarding-mess.controller.spec.ts:95 | Object.values(mockBoardingService) | L17 { createMessBill: jest.fn(), findMessBills: jest.fn(), updateMessBill: jest.fn(), getBoard
-backend/src/boarding/boarding-mess.controller.spec.ts:125 | Object.values(mockBoardingService) | L17 { createMessBill: jest.fn(), findMessBills: jest.fn(), updateMessBill: jest.fn(), getBoard
-backend/src/boarding/boarding-mess.controller.spec.ts:150 | Object.values(mockBoardingService) | L17 { createMessBill: jest.fn(), findMessBills: jest.fn(), updateMessBill: jest.fn(), getBoard
-backend/src/boarding/boarding-mess.controller.spec.ts:176 | Object.values(mockBoardingService) | L17 { createMessBill: jest.fn(), findMessBills: jest.fn(), updateMessBill: jest.fn(), getBoard
-backend/src/boarding/boarding-rooms.controller.spec.ts:125 | Object.values(mockBoardingService) | L17 { createRoom: jest.fn(), findAllRooms: jest.fn(), updateRoom: jest.fn(), deleteRoom: jest.
-backend/src/boarding/boarding-rooms.controller.spec.ts:133 | Object.values(mockBoardingService) | L17 { createRoom: jest.fn(), findAllRooms: jest.fn(), updateRoom: jest.fn(), deleteRoom: jest.
-backend/src/boarding/boarding-rooms.controller.spec.ts:141 | Object.values(mockBoardingService) | L17 { createRoom: jest.fn(), findAllRooms: jest.fn(), updateRoom: jest.fn(), deleteRoom: jest.
-backend/src/boarding/boarding-rooms.controller.spec.ts:149 | Object.values(mockBoardingService) | L17 { createRoom: jest.fn(), findAllRooms: jest.fn(), updateRoom: jest.fn(), deleteRoom: jest.
-backend/src/boarding/boarding-rooms.controller.spec.ts:163 | Object.values(mockBoardingService) | L17 { createRoom: jest.fn(), findAllRooms: jest.fn(), updateRoom: jest.fn(), deleteRoom: jest.
-backend/src/boarding/boarding-warden.controller.spec.ts:128 | [service, allocations] | declared as a parameter or import
-backend/src/boarding/boarding-warden.controller.spec.ts:129 | Object.values(m) | declared as a parameter or import
-backend/src/boarding/boarding-warden.controller.spec.ts:265 | [service, allocations] | declared as a parameter or import
-backend/src/boarding/boarding-warden.controller.spec.ts:266 | Object.values(m) | declared as a parameter or import
-backend/src/boarding/boarding-warden.controller.spec.ts:274 | [service, allocations] | declared as a parameter or import
-backend/src/boarding/boarding-warden.controller.spec.ts:275 | Object.values(m) | declared as a parameter or import
-backend/src/boarding/boarding-warden.controller.spec.ts:283 | [service, allocations] | declared as a parameter or import
-backend/src/boarding/boarding-warden.controller.spec.ts:284 | Object.values(m) | declared as a parameter or import
-backend/src/boarding/boarding-warden.controller.spec.ts:292 | [service, allocations] | declared as a parameter or import
-backend/src/boarding/boarding-warden.controller.spec.ts:293 | Object.values(m) | declared as a parameter or import
-backend/src/boarding/boarding.controller.spec.ts:102 | Object.values(mockBoardingService) | L18 { createDormitory: jest.fn(), findAllDormitories: jest.fn(), findDormitoryById: jest.fn(),
-backend/src/boarding/boarding.controller.spec.ts:184 | Object.values(mockBoardingService) | L18 { createDormitory: jest.fn(), findAllDormitories: jest.fn(), findDormitoryById: jest.fn(),
-backend/src/boarding/boarding.controller.spec.ts:192 | Object.values(mockBoardingService) | L18 { createDormitory: jest.fn(), findAllDormitories: jest.fn(), findDormitoryById: jest.fn(),
-backend/src/boarding/boarding.controller.spec.ts:216 | Object.values(mockBoardingService) | L18 { createDormitory: jest.fn(), findAllDormitories: jest.fn(), findDormitoryById: jest.fn(),
-backend/src/boarding/boarding.controller.spec.ts:225 | Object.values(mockBoardingService) | L18 { createDormitory: jest.fn(), findAllDormitories: jest.fn(), findDormitoryById: jest.fn(),
-backend/src/boarding/boarding.controller.spec.ts:233 | Object.values(mockBoardingService) | L18 { createDormitory: jest.fn(), findAllDormitories: jest.fn(), findDormitoryById: jest.fn(),
-backend/src/boarding/boarding.controller.spec.ts:249 | [ ...Object.values(mockBoardingService), ...Object.values(mockPrisma). | L18 { createDormitory: jest.fn(), findAllDormitories: jest.fn(), findDormitoryById: jest.fn(),
-backend/src/clinic-visits/clinic-visits.controller.spec.ts:202 | [service, audit] | declared as a parameter or import
-backend/src/clinic-visits/clinic-visits.controller.spec.ts:203 | Object.values(m) | declared as a parameter or import
-backend/src/clinic-visits/clinical-detail.US-07.2.spec.ts:280 | [ [SCOPE_B, TENANT, ENCOUNTER], [SCOPE_A, OTHER_TENANT, ENCOUNTER], [S | L34 { tenantWide: false, organizationIds: [SCHOOL_B] }
-backend/src/clinic-visits/clinical-detail.US-07.4.spec.ts:238 | [ [SCOPE_B, TENANT, ORDER_V2], [SCOPE_A, OTHER_TENANT, ORDER_V2], [SCO | L33 { tenantWide: false, organizationIds: [SCHOOL_B] }
-backend/src/common/deployment-cron-routes.spec.ts:130 | [undefined, '', ' '] | declared as a parameter or import
-backend/src/common/graph-activities-acceptance.spec.ts:381 | Object.values(facts.port) | L93 programmableFacts()
-backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts:344 | [ 'event_inventory_ref', 'denominator_rule', 'nonresponse_rule', ] as  | declared as a parameter or import
-backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts:472 | ['PRECISE', 'CITY'] as const | declared as a parameter or import
-backend/src/common/graph-counseling-acceptance.spec.ts:775 | [ w.db.counseling_case_note_versions, w.db.counseling_safeguarding_hol | L417 world()
-backend/src/common/graph-institution-model-acceptance.spec.ts:1525 | [flat.prisma, parented.prisma] | L1472 build('flat', false)
-backend/src/common/graph-lms-analytics-recognition-acceptance.spec.ts:454 | [ tables.risk_alerts, tables.notifications, tables.grades, tables.atte | L141 Object.fromEntries( TABLES.map((name) => [name, new MemoryTable(name, writes)]), ) as Reco
-backend/src/common/graph-lms-video-provider-acceptance.spec.ts:710 | Object.values(attendance) | L533 { create: jest.fn(), createMany: jest.fn(), update: jest.fn(), updateMany: jest.fn(), upse
-backend/src/common/graph-transport-acceptance.spec.ts:2227 | spies | L2102 [ jest.spyOn(globalThis, 'fetch').mockResolvedValue({} as Response), jest.spyOn(http, 'req
-backend/src/common/guards/machine-routes.http.spec.ts:528 | ['{', '{}', '{"channel":"not-a-channel"}'] | declared as a parameter or import
-backend/src/common/guards/release-operation.guard.spec.ts:270 | [new Set<string>(), null] | declared as a parameter or import
-backend/src/common/guards/sec-098-report-only.http.spec.ts:246 | domainCalls | L107 [read, pdf, databaseRead, roleRead]
-backend/src/common/guards/sec-098-report-only.http.spec.ts:272 | domainCalls | L107 [read, pdf, databaseRead, roleRead]
-backend/src/common/interceptors/idempotency.interceptor.spec.ts:512 | [ { ...baseInputs, body: { ...baseInputs.body, amount: '2.00' } }, { . | L456 { userId: 'actor-a', body: { amount: '1.00', metadata: { b: 2, a: 1 } }, query: { mode: 'a
-backend/src/common/interceptors/idempotency.interceptor.spec.ts:1729 | [digestOtherAmount, digestOtherSubject] | L1664 computeEffectDigest(otherAmount)
-backend/src/communication/communication.controller.spec.ts:646 | BAGS | L646 (): Record<string, object> => ({ mockCommunicationService, mockPrincipalService, })
-backend/src/communication/email/email-resend-transport.helper.spec.ts:246 | [undefined, '', ' '] | declared as a parameter or import
-backend/src/communication/email/system-email/production-mail-admission.spec.ts:53 | [ 'ACCOUNT_SETUP_LINK', 'PASSWORD_RECOVERY_LINK', 'ONBOARDING_VERIFICA | declared as a parameter or import
-backend/src/communication/email/system-email/resolvers/account-setup-link.resolver.spec.ts:225 | [ { consumed_at: new Date(NOW) }, { invalidated_at: new Date(NOW) }, { | declared as a parameter or import
-backend/src/communication/email/system-email/resolvers/password-recovery-link.resolver.spec.ts:228 | [ { consumed_at: new Date(NOW) }, { invalidated_at: new Date(NOW) }, { | declared as a parameter or import
-backend/src/communication/sms/sms.controller.spec.ts:269 | BAGS | L269 (): Record<string, object> => ({ mockSmsService })
-backend/src/content/documents-manager.controller.spec.ts:193 | [ 'quarantined', 'rejected', 'reserved', 'odd', ] | declared as a parameter or import
-backend/src/counseling/FR-005.safeguarding-expiry.spec.ts:149 | [null, FUTURE] | declared as a parameter or import
-backend/src/counseling/counseling-sessions.w008.spec.ts:395 | ['update', 'updateMany', 'delete', 'deleteMany'] | declared as a parameter or import
-backend/src/counseling/counseling.controller.spec.ts:488 | ['update', 'updateMany', 'delete', 'deleteMany'] | declared as a parameter or import
-backend/src/departments/FR-001.family-outcome-requires-admission.spec.ts:223 | Object.values(prisma) | L178 writeSpies()
-backend/src/departments/FR-003.release-profile-absence.spec.ts:187 | Object.values(service) | L117 { create: jest.fn(), createBulk: jest.fn(), findAll: jest.fn(), findOne: jest.fn(), update
-backend/src/departments/FR-003.release-profile-absence.spec.ts:204 | Object.values(service) | L117 { create: jest.fn(), createBulk: jest.fn(), findAll: jest.fn(), findOne: jest.fn(), update
-backend/src/departments/FR-003.release-profile-absence.spec.ts:229 | Object.values(service) | L117 { create: jest.fn(), createBulk: jest.fn(), findAll: jest.fn(), findOne: jest.fn(), update
-backend/src/departments/departments.controller.spec.ts:275 | BAGS | L275 (): Record<string, object> => ({ refusalService })
-backend/src/disciplinary/conduct/conduct-appeal.route.spec.ts:304 | [ hearingRow({ decision: 'dismissed' }), hearingRow({ is_final: false  | L37 (overrides: Record<string, unknown> = {}) => ({ id: HEARING_ID, incident_id: INCIDENT_ID, 
-backend/src/disciplinary/conduct/feature60-proof-hearing.spec.ts:386 | [ [{ conflict: { conflict_declared: true } }, {}, 'CONFLICT_DECLARED'] | declared as a parameter or import
-backend/src/disciplinary/conduct/feature60-proof-hearing.spec.ts:1076 | [ [{ conflict_declared: true }, {}, 'REVIEWER_CONFLICT'], [null, {}, ' | declared as a parameter or import
-backend/src/disciplinary/conduct/feature60-proof-intake.spec.ts:145 | ['criminal', 'Police', 'external_outcome'] | declared as a parameter or import
-backend/src/disciplinary/conduct/feature60-proof-policy-retention.spec.ts:330 | [noCap, self, inactive] | L306 buildRun({ capability: false })
-backend/src/disciplinary/conduct/feature60-proof-records.spec.ts:136 | [ { action: 'permanent_exclusion' }, { review_by: later(72).toISOStrin | declared as a parameter or import
-backend/src/disciplinary/disciplinary-authorization.spec.ts:360 | [ { decision: 'restorative_conference', notes: 'Imposed.' }, { decisio | declared as a parameter or import
-backend/src/disciplinary/disciplinary-hearings.service.spec.ts:687 | [ [[f60Notice, f60Present('advocate')], 'NOTICE_MISSING'], [[f60Presen | L510 { receipt_kind: 'notice_delivered', party_role: null, accessible: true, delivered_on: new 
-backend/src/disciplinary/disciplinary-hearings.service.spec.ts:790 | [ null, { ...f60Notice, accessible: false }, { ...f60Notice, delivered | declared as a parameter or import
-backend/src/disciplinary/disciplinary-hearings.service.spec.ts:862 | [ [{ conflict: { conflict_declared: true } }, {}, 'CONFLICT_DECLARED'] | declared as a parameter or import
-backend/src/disciplinary/disciplinary-hearings.service.spec.ts:983 | [ [{ conflict_declared: true }, false], [null, false], [{ conflict_dec | declared as a parameter or import
-backend/src/disciplinary/disciplinary-hearings.service.spec.ts:1044 | ['updateMany', 'update', 'delete'] as const | declared as a parameter or import
-backend/src/disciplinary/disciplinary-incidents.service.spec.ts:440 | ['criminal', 'Police', 'external_outcome'] | declared as a parameter or import
-backend/src/disciplinary/disciplinary-incidents.service.spec.ts:619 | [ measure.prisma.conduct_allegations, measure.prisma.conduct_evidence_ | L607 f60MeasureService()
-backend/src/disciplinary/disciplinary-incidents.service.spec.ts:623 | Object.values(table) | declared as a parameter or import
-backend/src/disciplinary/disciplinary.service.spec.ts:2494 | cases | L2461 [ // missing permission: no current executor conflict check [ { sanction: f60Stored(), exe
-backend/src/disciplinary/disciplinary.service.spec.ts:2507 | [valid] | L2446 f60World({ sanction: f60Stored() })
-backend/src/domain-persistence/US-14.4.lifecycle-edge-matrix.spec.ts:219 | [ h.store.update, h.store.updateMany, h.store.delete, h.store.deleteMa | L207 harness(rows)
-backend/src/enrollments/enrollment-write-scope.guard.spec.ts:229 | counts | L13 []
-backend/src/enrollments/enrollment-write-scope.guard.spec.ts:247 | counts | L13 []
-backend/src/enrollments/enrollment-write-scope.guard.spec.ts:258 | counts | L13 []
-backend/src/enrollments/enrollments-controller-scope.spec.ts:171 | SVC | L27 [ 'findAll', 'getStats', 'checkExisting', 'create', 'update', 'transfer', 'complete', 'del
-backend/src/enrollments/enrollments.controller.spec.ts:1217 | [...Object.values(exits), ...Object.values(enrollments)] | L103 { withdraw: jest.fn(), read: jest.fn() }
-backend/src/enrollments/enrollments.service.spec.ts:3418 | prismaMockFns(mockPrismaService) | declared as a parameter or import
-backend/src/enrollments/enrolment-batch/feature96-FR-007.bulk-prerequisite.spec.ts:127 | [first, refused, last] | L68 itemTx()
-backend/src/enrollments/enrolment-exit.bp-progression-withdraw-001.spec.ts:295 | [ { allegation: 'theft' }, { reason_code: 'INVOLUNTARY_EXCLUSION' }, { | declared as a parameter or import
-backend/src/enrollments/learner-batch/learner-number-commit-scope.INV-TENANCY-097.spec.ts:92 | [[learner(TENANT, OTHER_SCHOOL)], []] | declared as a parameter or import
-backend/src/enrolment-create/FR-021.BP-ENROLMENT-CREATE-001.spec.ts:221 | [stale, crossSchool, noPrereq] | L197 makeTx()
-backend/src/entitlements/entitlements.controller.spec.ts:744 | serviceMethods | L726 [ 'getTenantEntitlements', 'checkQuotaAvailable', 'incrementUsageRequired', 'getCurrentUsa
-backend/src/export/cohort-export-proof-52-fr-011-fr-017.spec.ts:199 | [ { ...liveGrant, expires_at: new Date(Date.now() - 1) }, { ...liveGra | L169 { id: 'r1', export_id: 'e1', requester_id: ME, purpose: 'ADMINISTRATIVE_REPORT', artifact_
-backend/src/export/cohort-export-sources.cov.spec.ts:181 | [ null, { ...header, status: 'DRAFT' }, { ...header, organization_id:  | declared as a parameter or import
-backend/src/export/export-grades-query-validation.spec.ts:138 | [ ['studentId', 'student_id'], ['termId', 'term_id'], ] as const | declared as a parameter or import
-backend/src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts:90 | Object.values(effects) | L22 { setTenantOverride: jest.fn().mockResolvedValue({ success: true }), removeOverride: jest.
-backend/src/files/feature-26-us-26-6-fr-011.row-proof.spec.ts:229 | invalid | L208 [ disabledFileProxyProfileSource, { current: async () => ({ declaration: { profileId: '', 
-backend/src/files/files.service.spec.ts:1771 | ['update', 'updateMany', 'delete', 'deleteMany'] | declared as a parameter or import
-backend/src/finance-adjustments/aid-intake.service.cov.spec.ts:164 | Object.values(tx.aid_decisions) | L25 { aid_policies: { findFirst: jest.fn(), create: jest.fn() }, aid_applications: { create: j
-backend/src/finance-adjustments/rows/FR-028.spec.ts:662 | writes | declared as a parameter or import
-backend/src/finance-adjustments/rows/FR-028.spec.ts:732 | writes | declared as a parameter or import
-backend/src/finance-adjustments/rows/requirement-proofs.spec.ts:264 | ['refund', 'credit', 'reversal'] as const | declared as a parameter or import
-backend/src/finance-collection/g42-finance-list-semantics.spec.ts:536 | [ { status: 'draft', cursor }, { cursor }, { status: 'published', acad | declared as a parameter or import
-backend/src/finance-collection/g42-finance-list-semantics.spec.ts:562 | [ ['t2', scope], ['t1', other], ['t1', wide], ] as const | declared as a parameter or import
-backend/src/finance-collection/g42-finance-list-semantics.spec.ts:656 | [ `${v}.${forgedKey}.${tag}`, `${cursor.split('.').slice(0, 2).join('. | declared as a parameter or import
-backend/src/finance-collection/g42-finance-list-semantics.spec.ts:690 | [fee, adj, items] | L214 table([])
-backend/src/finance-collection/proof/f19-money-ledger-fee.proof.spec.ts:469 | [stale, currency, cohort, inUse] | L427 fees()
-backend/src/finance-collection/proof/f19-money-ledger-fee.proof.spec.ts:662 | [ store.tx.invoices.update, store.tx.invoices.updateMany, store.tx.pay | L85 ledgerStore()
-backend/src/finance-collection/proof/f19-provider-obligation.proof.spec.ts:473 | cases | L468 [ ['missing_currency', context({ currency: null }), tx()], ['stale_enrollment', context(),
-backend/src/finance-collection/provider/provider-reconcile-evidence.spec.ts:95 | [ [row({ state: 'settled' }), [{ kind: 'failed' }]], [ row({ evidence_ | L9 (over: Partial<ReconcileIntentRow> = {}): ReconcileIntentRow => ({ id: 'pi1', tenant_id: '
-backend/src/finance/finance-gateway-payments.controller.spec.ts:470 | f75Routes | L363 [ { handler: 'mpesa' as const, provider: 'mpesa', config: { business_shortcode: '174379', 
-backend/src/finance/finance-payments-attack.spec.ts:161 | Object.values(prisma) | L147 untouchedClient()
-backend/src/finance/finance-payments-attack.spec.ts:164 | Object.values(m) | declared as a parameter or import
-backend/src/finance/finance-students.statement-grants.spec.ts:198 | [ { role: 'finance_preparer', status: 'REVOKED' }, { role: 'school_adm | declared as a parameter or import
-backend/src/finance/list-filter-validation.spec.ts:166 | ['complete', 'pending,,processed'] | declared as a parameter or import
-backend/src/finance/payment-edit-disposition.helper.spec.ts:194 | bodies | L184 [ { payment_method: 'mpesa' }, { payment_reference: 'PAYREF-9' }, { receipt_number: 'RCPT-
-backend/src/finance/refund-approval-separation.fr-027.spec.ts:363 | [over, decided, self] | L233 prismaWith(pending, { linked, allocated: '300.01' })
-backend/src/financial/financial.controller.spec.ts:594 | [ ...Object.values(mockFinancialService), ...Object.values(mockSettlem | L22 { createInvoice: jest.fn(), findInvoices: jest.fn(), getInvoice: jest.fn(), updateInvoice:
-backend/src/financial/financial.service.spec.ts:2726 | prismaMockFns(mockPrismaService) | declared as a parameter or import
-backend/src/grades/assessments/assessments.controller.spec.ts:268 | Object.values(mockGradesService) | L13 { findAllAssessments: jest.fn(), findAssessmentById: jest.fn(), createAssessment: jest.fn(
-backend/src/grades/grades-academic-standing.service.spec.ts:696 | [0.5, 1.9, 3.9] | declared as a parameter or import
-backend/src/grades/grades-read.controller.spec.ts:234 | Object.values(mockGradesService) | L15 { findAll: jest.fn(), findByStudent: jest.fn(), calculateStudentAverage: jest.fn(), }
-backend/src/grades/grades-tenant-required.spec.ts:77 | [...Object.values(svc), ...Object.values(own)] | L59 spies( 'publish', 'publishBulk', 'publishByAssessments', 'setupGradingSystems', )
-backend/src/grades/grades-tenant-required.spec.ts:97 | [ ...Object.values(stats), ...Object.values(perf), ...Object.values(re | L83 spies('getAssessmentStats')
-backend/src/grades/grades-tenant-required.spec.ts:114 | Object.values(service) | L107 spies('getScale', 'getEffectiveScale', 'upsertBand')
-backend/src/grades/grades-write-authority.FR-004.spec.ts:450 | [ ['BP-GRADE-WITHDRAW-001', 'CORRECT'], ['BP-GRADE-CORRECT-001', 'WITH | declared as a parameter or import
-backend/src/grades/grades-write-authority.FR-004.spec.ts:511 | Object.values(w.service) | L381 world({ grants: [grant(route.holder, ORG_A)] })
-backend/src/grades/grades.controller.spec.ts:533 | Object.values(mockGradesService) | L23 { create: jest.fn(), createBulk: jest.fn(), upsert: jest.fn(), bulkUpsert: jest.fn(), find
-backend/src/grades/learner-grade-channel.F-1.spec.ts:708 | [['parent'], ['student'], ['parent', 'student']] | declared as a parameter or import
-backend/src/grades/learner-grade-channel.F-1.spec.ts:709 | [ [T1, OWN], [T1, OTHER], [T1, SIBLING_SCHOOL], [T2, OTHER_TENANT], ] | L179 'tenant-1'
-backend/src/guardians/guardians-links-race.spec.ts:107 | [a, b, c] | L95 fake({ inner: { students: null } })
-backend/src/guardians/guardians.controller.spec.ts:773 | BAGS | L773 (): Record<string, object> => ({ mockGuardiansService, })
-backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:344 | [ delegation({ end_date: yesterday }), delegation({ is_active: false } | declared as a parameter or import
-backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:366 | [ { grants: [grant('hod-user', ORG_A, { effective_to: yesterday })] }, | declared as a parameter or import
-backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:379 | ['teacher', 'finance_approver', 'platform_operator'] | declared as a parameter or import
-backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:510 | ['dept-B', 'dept-N', 'dept-T', 'dept-missing'] | declared as a parameter or import
-backend/src/identity/f21-row-proofs-fr-025-fr-026.spec.ts:504 | INVITATION_REFUSAL_REASONS | declared as a parameter or import
-backend/src/identity/identity-BP-INVITATION-US-21.2-US-21.3-proof.spec.ts:451 | cases | L436 [ // Inviter's grant ended before acceptance. [ pending(), session, { effective_to: new Da
-backend/src/identity/identity-BP-INVITATION-US-21.2-US-21.3-proof.spec.ts:478 | [sameSubject, another] | L469 harness()
-backend/src/identity/identity-FR-021-FR-024-US-21.9-payer-items.spec.ts:490 | Object.values(writes) | L479 { guardians: { update: jest.fn(), delete: jest.fn() }, student_guardians: { update: jest.f
-backend/src/identity/identity-FR-021-FR-024-US-21.9-payer-items.spec.ts:491 | Object.values(model) | declared as a parameter or import
-backend/src/identity/identity-FR-021-P-02-payer-self-obligations.spec.ts:359 | [ EMPTY_RELEASE_ADMISSION, admitting('BP-GUARDIAN-LINK-001'), ] | declared as a parameter or import
-backend/src/identity/identity-feature-21-invitation-rows.spec.ts:408 | cases | L397 [ [pending({ expires_at: NOW }), session, {}], [pending({ state: 'revoked' }), session, {}
-backend/src/identity/identity-invitation-accept-user-mirror.helper.spec.ts:128 | [ null, { email: null, full_name: 'A', phone: null }, ] | declared as a parameter or import
-backend/src/identity/invitation-capture-delivery.adapter.spec.ts:144 | spies | L124 ( ['log', 'error', 'warn', 'debug', 'verbose', 'fatal'] as const ).flatMap((method) => [ j
-backend/src/immunizations/immunizations.controller.spec.ts:110 | [service, audit] | declared as a parameter or import
-backend/src/immunizations/immunizations.controller.spec.ts:111 | Object.values(m) | declared as a parameter or import
-backend/src/import/bulk-import-controller-bindings.spec.ts:83 | Object.values(service) | L22 { organizations: jest.fn(), validate: jest.fn(), create: jest.fn(), get: jest.fn(), errors
-backend/src/import/bulk-import-controller-bindings.spec.ts:94 | Object.values(service) | L22 { organizations: jest.fn(), validate: jest.fn(), create: jest.fn(), get: jest.fn(), errors
-backend/src/institution/institution-level-admission.spec.ts:82 | ['GET', 'POST', 'PATCH', 'DELETE'] | declared as a parameter or import
-backend/src/institution/institution-level-admission.spec.ts:83 | [ '/api/v1/institution/pre-primary/stats', '/api/v1/institution/second | declared as a parameter or import
-backend/src/institution/institution-stats.controller.spec.ts:101 | [ 'juniorSecondaryStats', 'prePrimaryStats', 'primaryStats', 'secondar | declared as a parameter or import
-backend/src/institution/institution.controller.spec.ts:3810 | BAGS | L3810 (): Record<string, object> => ({ mockPrePrimaryService, mockPrimaryService, mockJssService
-backend/src/institution/services/jss-assessments.service.spec.ts:88 | [null, { tenant_id: null }] | declared as a parameter or import
-backend/src/integrations/integrations-messaging-test.service.spec.ts:534 | [ [expiredPricing, 'evidence_expired'], [unsupportedPurpose, 'purpose_ | L524 fakeDecisions([ smsDecision( {}, { pricing: { valid_to: new Date('2026-10-31T00:00:00Z') }
-backend/src/integrations/integrations-test.service.spec.ts:413 | ['********', '<consumer-secret>', 'changeme'] | declared as a parameter or import
-backend/src/integrations/integrations.controller.spec.ts:343 | Object.values(mockIntegrationsService) | L232 { saveCredentials: jest.fn(), testConnection: jest.fn(), }
-backend/src/integrations/integrations.controller.spec.ts:1039 | Object.values(attendance) | L876 { create: jest.fn(), createMany: jest.fn(), update: jest.fn(), updateMany: jest.fn(), upse
-backend/src/integrations/integrations.service.spec.ts:1631 | Object.values(db.attendance) | L1519 v72CallbackDb()
-backend/src/integrations/lms-video-webhook.controller.spec.ts:510 | Object.values(t.attendance) | L210 build(null)
-backend/src/integrations/lms-video-webhook.controller.spec.ts:521 | Object.values(t.attendance) | L210 build(null)
-backend/src/integrations/lms-video-webhook.controller.spec.ts:560 | Object.values(t.attendance) | L210 build(null)
-backend/src/lab/lab.controller.spec.ts:284 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:296 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:380 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:393 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:410 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:422 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:438 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:450 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:482 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:495 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:507 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:556 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:568 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:589 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:599 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:609 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:620 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:635 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:645 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:659 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:669 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:679 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:690 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:700 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:711 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/lab/lab.controller.spec.ts:721 | Object.values(mockService) | L18 { createEquipment: jest.fn(), findAllEquipment: jest.fn(), findEquipmentById: jest.fn(), u
-backend/src/library/library.service.spec.ts:993 | [ mockPrismaService.library_books, mockPrismaService.library_borrowing | L55 { // R76: borrowBook/returnBook resolve the tenant-local calendar date for the // @db.Date
-backend/src/library/library.service.spec.ts:997 | Object.values(table) | declared as a parameter or import
-backend/src/lms/feature-66-rows.spec.ts:401 | [ { course_id: undefined }, { class_id: CLASS, subject_id: SUBJECT },  | declared as a parameter or import
-backend/src/lms/feature-66-rows.spec.ts:459 | [ { category: 'not-a-category' }, { description: 'x'.repeat(51) }, { d | declared as a parameter or import
-backend/src/lms/feature-66-rows.spec.ts:495 | [ 'https://evil.example.net/lesson', 'https://learn.example.org/lesson | declared as a parameter or import
-backend/src/lms/feature-66-rows.spec.ts:563 | [ { external_url: undefined }, { external_url: ' ' }, { file_url: COUR | declared as a parameter or import
-backend/src/lms/feature-66-rows.spec.ts:712 | [draftPublish, wrongBase] | L699 publication('draft', 1)
-backend/src/lms/lms-assignment-model.controller.spec.ts:161 | Object.values(services) | L38 { publish: { publish: jest.fn().mockResolvedValue({ ok: 'publish' }) }, extend: { extend: 
-backend/src/lms/lms-assignment-model.controller.spec.ts:162 | Object.values(service) | declared as a parameter or import
-backend/src/lms/lms-material-draft.service.spec.ts:66 | ['reviewed', 'published', 'withdrawn'] | declared as a parameter or import
-backend/src/lms/lms-materials-create.service.spec.ts:771 | omissions | L763 [ ['minor_protection', { minor_protection_ref: null }, V72_HOST], ['retention', { retentio
-backend/src/lms/lms-offline-lease.service.spec.ts:166 | [revoked, expired, foreign, noPolicy] | L128 harness({ lease: leaseRow({ revoked_at: new Date() }) })
-backend/src/lms/lms-offline-preload.service.spec.ts:153 | cases | L129 [ [{ byte_bound: undefined }, ErrorCode.LMS_OFFLINE_PRELOAD_BOUND_MISSING], [{ expires_at:
-backend/src/lms/video-participation/fr-003-lms-video-participation.spec.ts:181 | Object.values(t.attendance) | L114 build()
-backend/src/lms/video-participation/us-72.3-lms-video-participation.spec.ts:270 | Object.values(t.attendance) | L242 build(false)
-backend/src/lms/video-participation/us-72.3-lms-video-participation.spec.ts:309 | Object.values(t.attendance) | L242 build(false)
-backend/src/lms/video-participation/us-72.3-lms-video-participation.spec.ts:367 | Object.values(t.attendance) | L242 build(false)
-backend/src/locale-policy/locale-policy.FR-016.boundary.spec.ts:40 | SAFEGUARDING_DOMAINS | declared as a parameter or import
-backend/src/masterpiece-coverage-closure.spec.ts:630 | [ [], [{ id: 'grade-1', subjects: { department_id: null } }], ] | declared as a parameter or import
-backend/src/medical-records/medical-records.controller.spec.ts:419 | cases | L373 [ [ 'create', (r) => controller.create(new CreateMedicalRecordDto(), r), mockMedRecordsSer
-backend/src/messages/message-versions/fr-014-message-retract.spec.ts:204 | [ prisma.conversation_messages.delete, prisma.conversation_messages.de | L50 { message, versions, conversation_messages: { findFirst: jest .fn() .mockImplementation(()
-backend/src/messages/messages.controller.spec.ts:107 | Object.values(mockService) | L17 { sendMessage: jest.fn(), listMessages: jest.fn(), listConversations: jest.fn(), getConver
-backend/src/offline/offline-journey-descriptor.spec.ts:119 | Object.values(prisma) | declared as a parameter or import
-backend/src/offline/offline-packs.service.spec.ts:389 | [ schoolPrisma('UG', 'primary_day'), schoolPrisma('KE', 'university'), | declared as a parameter or import
-backend/src/offline/offline-packs.service.spec.ts:424 | [ { profile_id: KENYA_PROFILE, profile_generation: 2 }, { profile_id:  | declared as a parameter or import
-backend/src/offline/offline-preload.controller.spec.ts:264 | [ tenantPrisma('UG', 'primary_day'), tenantPrisma('KE', 'university'), | declared as a parameter or import
-backend/src/offline/offline-recovery.helper.spec.ts:249 | OFFLINE_RECOVERY_OPERATIONS | declared as a parameter or import
-backend/src/onboarding/feature96-FR-009.invitation-legacy-preview-masked.spec.ts:307 | [...cases, otherTenant] | L289 [ service(null), service(row({ expires_at: new Date(Date.now() - 1000) })), service(row({ 
-backend/src/onboarding/onboarding.controller.spec.ts:346 | BAGS | L346 (): Record<string, object> => ({ mockService, mockPrisma, })
-backend/src/parents/parents.controller.spec.ts:397 | [ ...Object.values(mockParentsService), ...Object.values(mockPrisma).f | L14 { getParentChildren: jest.fn(), getParentLinkedStudents: jest.fn(), getParentChildrenActiv
-backend/src/queues/job-payload-admission.spec.ts:271 | Object.values(p) | L200 { email: proc(), sms: proc(), report: proc(), import: proc() }
-backend/src/record-boundaries/finance/FR-019.BP-DEBT-WRITEOFF-001.spec.ts:173 | [ tx.invoices.update, tx.invoices.updateMany, tx.payments.update, tx.p | L139 { finance_writeoffs: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn().moc
-backend/src/record-boundaries/finance/FR-019.spec.ts:306 | [ tx.invoices.update, tx.invoices.updateMany, tx.payments.update, tx.p | L282 mockTx()
-backend/src/record-boundaries/finance/FR-034.BP-STATEMENT-VIEW-001.spec.ts:192 | [ tx.payments.update, tx.payments.updateMany, tx.invoices.update, tx.i | L136 mockTx()
-backend/src/release-authority/adr007-cohort-change.spec.ts:738 | [ session({ idempotency_key: 'other' }), session({ evidence_digest: sh | L693 (o: Partial<OperatorSession> = {}): OperatorSession => ({ principal: 'operator-1', owner: 
-backend/src/release-authority/release-authority-control.controller.spec.ts:453 | [ { evidence_digest: sha256Digest('other') }, { idempotency_key: 'othe | declared as a parameter or import
-backend/src/release-authority/scheduled-control-plane.practice.spec.ts:587 | CRON_JOBS | declared as a parameter or import
-backend/src/release-control/release-control-capability.fr-015.spec.ts:105 | Object.values(service) | L38 serviceMock()
-backend/src/security/security.controller.spec.ts:777 | BAGS | L777 (): Record<string, object> => ({ mockSecurityService, mockBackupCodesService, mockSettings
-backend/src/settings/settings.controller.spec.ts:721 | Object.values(mockSettingsService) | L17 { findAISettings: jest.fn(), upsertAISettings: jest.fn(), findAISettingsDetailed: jest.fn(
-backend/src/staff/bp-employment-account-boundary-001.spec.ts:62 | Object.values(tx.user_roles) | L80 makeTx()
-backend/src/staff/bp-employment-account-boundary-001.spec.ts:64 | Object.values(tx.user_sessions) | L80 makeTx()
-backend/src/staff/bp-employment-data-purpose-001.spec.ts:134 | STAFF_DATA_PARTITIONS.filter((x) => x !== 'contact') | declared as a parameter or import
-backend/src/staff/employment-case-role.service.spec.ts:192 | [ [SUBJECT_USER, 'investigator'], [COMPLAINANT_USER, 'finding_officer' | L22 '66666666-6666-4666-8666-666666666666'
-backend/src/staff/employment-decision.service.spec.ts:538 | blocked | L528 [ [ { roles: [{ role: 'admin', organization_id: 'other-school' }] }, {}, 'decider_authorit
-backend/src/staff/employment-exit-custody.service.spec.ts:102 | ['disputed_debt', 'missing_asset'] as const | declared as a parameter or import
-backend/src/staff/employment-exit-custody.service.spec.ts:206 | ['disputed_debt', 'missing_asset'] as const | declared as a parameter or import
-backend/src/staff/employment-investigation.service.spec.ts:349 | [conflicted, unrouted, noRole] | L334 buildOpen({ complainant: INVESTIGATOR })
-backend/src/staff/employment-restoration-remedy.service.spec.ts:173 | Object.values(tx.user_roles) | L43 { employment_restorations: { create: jest .fn() .mockImplementation(({ data }) => Promise.
-backend/src/staff/recruitment/recruitment-requisition.spec.ts:230 | [ { purpose: null }, { essential_criteria: [] }, { location: null }, { | declared as a parameter or import
-backend/src/staff/work-leave/requirement-rows.FR-001-009.spec.ts:501 | cases | L457 [ [ 'untrusted_replay', { ports: { qr: { binding: async () => ({ boundDeviceId: 'KIOSK-1',
-backend/src/staff/work-leave/requirement-rows.FR-010-015.spec.ts:412 | [loserBalance, loserVersion] | L391 decider('0')
-backend/src/staff/work-leave/requirement-rows.FR-010-015.spec.ts:867 | [f, old] | L42 fakeDeps({ ports: { conflicts: { isConflicted: async () => conflicted } }, })
-backend/src/students/students.controller.spec.ts:384 | BAGS | L384 (): Record<string, object> => ({ mockStudentsService, })
-backend/src/subscriptions/subscription.service.spec.ts:750 | Object.values(forbidden) | L738 { tenants: { delete: jest.fn(), deleteMany: jest.fn() }, users: { delete: jest.fn(), delet
-backend/src/subscriptions/subscription.service.spec.ts:751 | Object.values(delegate) | declared as a parameter or import
-backend/src/sync/sync-feature-57-preload-rows.spec.ts:256 | [ 'schema_version', 'queue_bound', 'revocation_policy', 'reset_behavio | declared as a parameter or import
-backend/src/sync/sync-grade-draft-grant.FR-004.spec.ts:528 | [ [NO_GRANT, ['teacher']], [LABEL, PRIVILEGED], [REVOKED, ['teacher']] | L120 'u-no-grant'
-backend/src/sync/typed-operation-intake.spec.ts:366 | [ { entitlement_valid: false }, { provider_gate_open: false }, { relat | declared as a parameter or import
-backend/src/teacher/teacher-save-grades-draft-grant.FR-004.spec.ts:181 | ['as-B', 'as-T', 'as-N', 'as-none'] | declared as a parameter or import
-backend/src/teacher/teacher-save-grades-draft-grant.FR-004.spec.ts:206 | cases | L198 [ [[grant('teacher-user', 'org-A', { effective_to: yesterday })], []], [[grant('teacher-us
-backend/src/tenancy-lifecycle/authority-generation.guard.cov.spec.ts:75 | [a, b, c] | L69 guardWith()
-backend/src/tenancy-lifecycle/session-elevation-step-up.BP-TENANT-RESTRICT-001.spec.ts:326 | cases | L315 [ {}, { now: T0 + WINDOW, grant: ['PLATFORM_TENANT_LIFECYCLE'] }, { grant: ['PLATFORM_ROLE
-backend/src/tenancy-lifecycle/tenancy-lifecycle-controllers.cov.spec.ts:61 | Object.values(offers) | L38 svc('listForOperator', 'createDraft', 'approve')
-backend/src/tertiary-attendance/tertiary-attendance-evidence-wiring.spec.ts:187 | allStoreMocks(s) | L112 (s: ReturnType<typeof stores>) => [ ...Object.values(s.store), ...Object.values(s.evidence
-backend/src/tertiary-attendance/tertiary-attendance-evidence-wiring.spec.ts:203 | allStoreMocks(s) | L112 (s: ReturnType<typeof stores>) => [ ...Object.values(s.store), ...Object.values(s.evidence
-backend/src/tertiary-attendance/tertiary-attendance-evidence-wiring.spec.ts:470 | allStoreMocks(s) | L112 (s: ReturnType<typeof stores>) => [ ...Object.values(s.store), ...Object.values(s.evidence
-backend/src/tertiary-attendance/tertiary-attendance-sessions-wiring.spec.ts:239 | Object.values(store) | L72 {}
-backend/src/transport/transport-drivers.controller.spec.ts:189 | Object.values(mockTransportService) | L13 { createDriver: jest.fn(), findAllDrivers: jest.fn(), findDriverById: jest.fn(), updateDri
-backend/src/transport/transport-incidents.service.spec.ts:289 | ['update', 'delete', 'deleteMany'] as const | declared as a parameter or import
-backend/src/transport/transport-incidents.service.spec.ts:321 | outbound | L147 [ jest.spyOn(globalThis, 'fetch').mockResolvedValue({} as Response), jest.spyOn(http, 'req
-backend/src/transport/transport-incidents.service.spec.ts:430 | outbound | L147 [ jest.spyOn(globalThis, 'fetch').mockResolvedValue({} as Response), jest.spyOn(http, 'req
-backend/src/transport/transport-route-stops.controller.spec.ts:154 | Object.values(mockTransportService) | L12 { addRouteStop: jest.fn(), updateRouteStop: jest.fn(), deleteRouteStop: jest.fn(), reorder
-backend/src/transport/transport-routes.controller.spec.ts:338 | [ ...Object.values(mockTransportService), ...Object.values(mockPrisma) | L16 { createRoute: jest.fn(), findAllRoutes: jest.fn(), findAssignedRoutePage: jest.fn(), find
-backend/src/transport/transport-routes.service.spec.ts:1036 | [ 'update', 'updateMany', 'delete', 'deleteMany', ] as const | declared as a parameter or import
-backend/src/transport/transport-routes.service.spec.ts:1196 | ['update', 'updateMany', 'delete', 'deleteMany'] as const | declared as a parameter or import
-backend/src/transport/transport-routes.service.spec.ts:1349 | Object.values(assignmentsTouched) | L1307 { create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), delete: jest.fn(), deleteMa
-backend/src/transport/transport-trips.service.spec.ts:1278 | [ 'update', 'updateMany', 'delete', 'deleteMany', ] as const | declared as a parameter or import
-backend/src/transport/transport-trips.service.spec.ts:1428 | ['update', 'updateMany', 'delete', 'deleteMany'] as const | declared as a parameter or import
-backend/src/transport/transport.controller.spec.ts:355 | [ ...Object.values(mockTransportService), ...Object.values(mockPrisma) | L23 { createVehicle: jest.fn(), findAllVehicles: jest.fn(), findVehicleById: jest.fn(), update
-backend/src/tvet/tvet-placement-fr-rows-92.spec.ts:295 | [stale, changed] | L261 pending()
-backend/src/tvet/tvet.service.spec.ts:171 | [ 'competency_units', 'competency_assessments', 'programs', 'students' | declared as a parameter or import
-backend/src/tvet/tvet.service.spec.ts:178 | Object.values(mockPrismaService[model]) | L26 { competency_units: { findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn(), cr
-backend/src/university/university-research-drafts.service.spec.ts:197 | ['suspended', 'revoked'] | declared as a parameter or import
-backend/src/university/university-research-grants.FR-024.spec.ts:501 | watched | L493 spies()
-backend/src/university/university.controller.spec.ts:2242 | BAGS | L2242 (): Record<string, object> => ({ mockUniversityService, })
-backend/src/users/users.controller.spec.ts:608 | Object.values(mockUsersService) | L25 { create: jest.fn(), findAll: jest.fn(), findOne: jest.fn(), update: jest.fn(), remove: je
+backend/src/academic-versions/FR-038.no-silent-booking-change.spec.ts:112 | NON-EMPTY | [ ...Object.values(timetableEntries), ...Object.values(timetables), ]
+backend/src/academic/report-cards/report-cards.controller.spec.ts:490 | RUNTIME | serviceMockBags()
+backend/src/activities/activities-events.behaviour.spec.ts:63 | NON-EMPTY | NON_SCHEDULE_TABLES
+backend/src/activities/activities-events.behaviour.spec.ts:64 | NON-EMPTY | ['create', 'update', 'updateMany'] as const
+backend/src/activities/activities-sessions.helpers.spec.ts:238 | UNRESOLVED | Object.values(facts.port)
+backend/src/activities/activities.controller.spec.ts:228 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:385 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:547 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:780 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:795 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:822 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:833 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:843 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:854 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:864 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:879 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:889 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:900 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:910 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:920 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:930 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:958 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:973 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:988 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:998 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1008 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1022 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1036 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1052 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1062 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1079 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1089 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1099 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1109 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1119 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1129 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1139 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1160 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1171 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1600 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:2742 | UNRESOLVED | Object.values(facts.port)
+backend/src/ai/ai.controller.spec.ts:245 | RUNTIME | serviceMockBags()
+backend/src/alumni/alumni-contributions.controller.spec.ts:180 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:181 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:192 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:193 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:202 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:203 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:239 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:240 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:248 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:249 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:261 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:262 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:323 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:324 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:358 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:359 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-employment.controller.spec.ts:64 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni-employment.controller.spec.ts:91 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni-employment.controller.spec.ts:112 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni-event-participation-proof.spec.ts:172 | NON-EMPTY | Object.values(w.disclosure)
+backend/src/alumni/alumni-event-publication-proof.spec.ts:292 | NON-EMPTY | cases
+backend/src/alumni/alumni-event-thanks-proof.spec.ts:349 | NON-EMPTY | stale
+backend/src/alumni/alumni-event-thanks.helper.spec.ts:225 | NON-EMPTY | cases
+backend/src/alumni/alumni-event-thanks.helper.spec.ts:288 | NON-EMPTY | [ 'alumni_event_registrations', 'alumni_event_ops_check_ins', 'alumni_
+backend/src/alumni/alumni-event-thanks.helper.spec.ts:423 | NON-EMPTY | cases
+backend/src/alumni/alumni-jobs-community.req-rows.spec.ts:521 | NON-EMPTY | [withdrawn, gone]
+backend/src/alumni/alumni-jobs-community.req-rows.spec.ts:731 | NON-EMPTY | [ ['owner_principal_id', 'owner'], ['privacy_notice_ref', 'privacy_not
+backend/src/alumni/alumni-jobs-community.rows.spec.ts:218 | NON-EMPTY | [ [{ flagEnabled: async () => false }, 'RELEASE.OPERATION.DISABLED'], 
+backend/src/alumni/alumni-mentorship-measures.service.spec.ts:215 | NON-EMPTY | [ { ...INVENTORY, kill_switch: true }, { ...INVENTORY, approved_at: nu
+backend/src/alumni/alumni-mentorship-review.service.spec.ts:163 | NON-EMPTY | [ { suitability: 'UNSUITABLE' }, { disclosure: 'INCOMPLETE' }, { conse
+backend/src/alumni/alumni-newsletter.helper.spec.ts:72 | NON-EMPTY | [setup(false), setup(true, false)]
+backend/src/alumni/alumni-onboarding-proof.spec.ts:192 | NON-EMPTY | [ { verified: false, channelConsented: true }, { verified: true, chann
+backend/src/alumni/alumni-onboarding-proof.spec.ts:244 | NON-EMPTY | Object.keys(expected) as (keyof typeof expected)[]
+backend/src/alumni/alumni-onboarding-proof.spec.ts:270 | NON-EMPTY | [prisma.alumni, prisma.students]
+backend/src/alumni/alumni-onboarding-proof.spec.ts:271 | UNRESOLVED | Object.values(table)
+backend/src/alumni/alumni-onboarding.spec.ts:185 | NON-EMPTY | [ 'DECLINED', 'EXPIRED', 'BOUNCED', 'WITHDRAWN', ] as const
+backend/src/alumni/alumni.controller.spec.ts:147 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:269 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:328 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:336 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:345 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:354 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:419 | UNRESOLVED | handlers
+backend/src/alumni/alumni.controller.spec.ts:420 | NON-EMPTY | [ ['user absent', absent], ['falsy tenant/sub', falsy], ] as const
+backend/src/alumni/alumni.service.spec.ts:2114 | NON-EMPTY | [ambiguous, stale]
+backend/src/analytics/advanced-engagement-risk.helper.spec.ts:346 | NON-EMPTY | Object.values(writes)
+backend/src/analytics/advanced-engagement-risk.helper.spec.ts:347 | UNRESOLVED | Object.values(table)
+backend/src/assessments/assessments.controller.spec.ts:321 | NON-EMPTY | Object.values(mockAssessmentsService)
+backend/src/assessments/lms-quiz-fr007-fr008-us715.spec.ts:354 | NON-EMPTY | [ 'create', 'update', 'updateMany', 'delete', 'deleteMany', 'upsert', 
+backend/src/assessments/lms-quiz-model-rows.spec.ts:731 | NON-EMPTY | [ 'NEVER', 'AFTER_WINDOW_CLOSE', 'AFTER_RESULT_RELEASE', ]
+backend/src/assets/assets.controller.spec.ts:401 | RUNTIME | serviceMockBags()
+backend/src/assets/assets.service.spec.ts:2653 | NON-EMPTY | [ 'asset_disposals', 'asset_disposal_approvals', 'asset_disposal_evide
+backend/src/assets/journeys/asj-fr-016-alerts.spec.ts:566 | NON-EMPTY | [teacher, bursar, wrongSchool, noTenant]
+backend/src/assets/journeys/asj-test-fixtures.spec-helper.ts:101 | NON-EMPTY | [ 'create', 'createMany', 'update', 'updateMany', 'delete', 'deleteMan
+backend/src/assignments/journey/lms-assignment-journey-fr-002.spec.ts:54 | NON-EMPTY | [ 'assignment_versions', 'assignment_publications', ] as const
+backend/src/assignments/journey/lms-assignment-journey-fr-003-retry.spec.ts:89 | NON-EMPTY | [ ['DELIVERED', 'SMS'], ['PROVIDER_ACCEPTED', 'EMAIL'], ['PENDING', 'I
+backend/src/assignments/journey/lms-assignment-journey-proof-0653.spec.ts:202 | NON-EMPTY | [ 'assignment_versions', 'assignment_publications', 'assignment_audien
+backend/src/assignments/journey/lms-assignment-journey-proof-0655.spec.ts:343 | NON-EMPTY | [ ['ACCEPTED', 'PROVIDER_ACCEPTED'], ['DELIVERED', 'DELIVERED'], ['FAI
+backend/src/assignments/journey/lms-assignment-journey-proof-0656.spec.ts:477 | NON-EMPTY | [noGrant, stale, foreign]
+backend/src/attendance/FR-003.tertiary-notice-dispatch.spec.ts:60 | NON-EMPTY | [ 'attendance_eligibility_decisions', 'attendance_decision_appeals', '
+backend/src/attendance/FR-007.stale-roster.spec.ts:211 | NON-EMPTY | Object.values(guardianSinks)
+backend/src/attendance/FR-010.BP-ATTENDANCE-CORRECT-001.spec.ts:175 | NON-EMPTY | [ prisma.attendance_commits, prisma.attendance_commit_marks, prisma.at
+backend/src/attendance/attendance-7.markable-classes-scope.INV-TRUTH-006.spec.ts:51 | NON-EMPTY | [[], [{ id: 'c-1' }]]
+backend/src/attendance/attendance-capture-no-oracle.FR-002.spec.ts:258 | NON-EMPTY | [a, b]
+backend/src/attendance/attendance-capture-no-oracle.FR-002.spec.ts:266 | NON-EMPTY | [ (w: ReturnType<typeof world>, id: string) => w.records.updateRecord(
+backend/src/attendance/attendance-configured-read-scope.INV-TENANCY-013.spec.ts:109 | NON-EMPTY | COHORT_REFUSALS
+backend/src/attendance/attendance-register-target-no-oracle.F-5.spec.ts:179 | NON-EMPTY | [REGISTER, SIBLING_REGISTER, MISSING]
+backend/src/attendance/attendance.service.spec.ts:1769 | NON-EMPTY | [ mockPrismaService.attendance_records, mockPrismaService.attendance_e
+backend/src/attendance/attendance.service.spec.ts:1773 | UNRESOLVED | Object.values(table)
+backend/src/attendance/feature-86-row-proofs.spec.ts:1248 | NON-EMPTY | ['attendance_sessions', 'students'] as const
+backend/src/audit/bp-audit-export-001-proof-b.spec.ts:279 | NON-EMPTY | cases
+backend/src/audit/bp-audit-export-001-proof-b.spec.ts:474 | NON-EMPTY | routes
+backend/src/audit/bp-audit-export-001-proof-b.spec.ts:509 | UNRESOLVED | requests
+backend/src/audit/feature-78-audit-export-lifecycle.spec.ts:229 | NON-EMPTY | cases
+backend/src/audit/g42-audit-school-cursor.spec.ts:243 | NON-EMPTY | [ `c1.${Buffer.from(JSON.stringify({ k: 'foreign-row' })).toString('ba
+backend/src/audit/security-audit-fr-008.spec.ts:280 | NON-EMPTY | Object.values(h.prisma.audit_logs)
+backend/src/auth-ceremonies/fr-013-ceremony-values-row.spec.ts:404 | NON-EMPTY | [ {}, { ...BFF_APPROVED_ENV, BFF_RECOVERY_LINK_SECONDS: '' }, { ...BFF
+backend/src/auth-ceremonies/fr-013-ceremony-values-row.spec.ts:455 | NON-EMPTY | [ ['BFF_RECOVERY_LINK_SECONDS', String(31 * 86400)], ['BFF_RECOVERY_LI
+backend/src/auth-ceremonies/native-mfa-portal-channel.INV-SEC-275.http.spec.ts:128 | NON-EMPTY | Object.values(service)
+backend/src/auth/adr007-preprincipal-refresh-unclassified.spec.ts:68 | NON-EMPTY | ['load', 'claimRefresh'] as const
+backend/src/auth/bff-session-lifecycle.timing.spec.ts:103 | NON-EMPTY | [ 'unknown', 'wrong', 'locked', 'revoked', 'expired', ]
+backend/src/auth/impersonation-lifecycle.helper.cov.spec.ts:52 | NON-EMPTY | [new Date(Date.now() - 1000), null]
+backend/src/auth/principal-capabilities.grant-rows.spec.ts:361 | NON-EMPTY | [roles.create, roles.createMany, roles.upsert]
+backend/src/auth/public-surface-signup-remaining.G25.spec.ts:63 | NON-EMPTY | [true, false]
+backend/src/auth/role-grants/role-grants-elevation.spec.ts:78 | NON-EMPTY | [ null, { ...valid, purpose: 'FACTOR_CHANGE' }, { ...valid, expires_at
+backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts:161 | NON-EMPTY | [1, 3, 100, 101, 250]
+backend/src/auth/web-ceremonies/fr-006-session-creation-gate.spec.ts:184 | NON-EMPTY | [OTHER, null]
+backend/src/auth/web-ceremonies/fr-006-session-creation-gate.spec.ts:285 | NON-EMPTY | [ { presentedHandle: true }, { authorizationPresent: true }, { originA
+backend/src/auth/web-ceremonies/gotrue-ceremony-provider.spec.ts:201 | NON-EMPTY | [ reply({ id: USER }), userRead('not-an-email'), userRead(42), ]
+backend/src/auth/web-ceremonies/invitation-setup.attack.spec.ts:154 | NON-EMPTY | REFUSALS
+backend/src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts:147 | NON-EMPTY | [ t.createPending, t.activate, t.abandon, t.reserve, t.endAssuranceOnF
+backend/src/auth/web-ceremonies/recovery-invitation-opacity.http.spec.ts:172 | NON-EMPTY | ['unknown', 'known', 'locked', 'ambiguous']
+backend/src/auth/web-ceremonies/recovery-invitation-opacity.http.spec.ts:221 | NON-EMPTY | invalidClasses
+backend/src/auth/web-ceremonies/recovery-invitation-opacity.http.spec.ts:274 | NON-EMPTY | [ 'unknown', 'wrong-contact', 'consumed', 'revoked', 'expired', ]
+backend/src/auth/web-credentials/fr-008-unsafe-cookie-request-policy.spec.ts:133 | NON-EMPTY | ['POST', 'PUT', 'PATCH', 'DELETE']
+backend/src/auth/web-credentials/fr-008-unsafe-cookie-request-policy.spec.ts:194 | NON-EMPTY | [ { origin: 'https://evil.example' }, { 'sec-fetch-site': 'cross-site'
+backend/src/auth/web-credentials/fr-008-unsafe-cookie-request-policy.spec.ts:368 | NON-EMPTY | [ { origin: 'https://evil.example' }, { 'sec-fetch-site': 'cross-site'
+backend/src/backup/backup-restore.service.spec.ts:117 | NON-EMPTY | RESTORABLE
+backend/src/backup/backup-restore.service.spec.ts:140 | NON-EMPTY | RESTORABLE
+backend/src/backup/backup-restore.service.spec.ts:286 | NON-EMPTY | RESTORABLE
+backend/src/backup/backup.service.spec.ts:440 | NON-EMPTY | tables.filter((t) => t !== table)
+backend/src/boarding/boarding-allocations.controller.spec.ts:102 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-allocations.controller.spec.ts:145 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-catering.controller.spec.ts:112 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:119 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:167 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:174 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:262 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:269 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:297 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:304 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-exeat-mess.controller.spec.ts:122 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-exeat-mess.controller.spec.ts:175 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-exeat-mess.controller.spec.ts:206 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:55 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:82 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:95 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:125 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:150 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:176 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-rooms.controller.spec.ts:125 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-rooms.controller.spec.ts:133 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-rooms.controller.spec.ts:141 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-rooms.controller.spec.ts:149 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-rooms.controller.spec.ts:163 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-warden.controller.spec.ts:128 | NON-EMPTY | [service, allocations]
+backend/src/boarding/boarding-warden.controller.spec.ts:129 | NON-EMPTY | Object.values(m)
+backend/src/boarding/boarding-warden.controller.spec.ts:265 | NON-EMPTY | [service, allocations]
+backend/src/boarding/boarding-warden.controller.spec.ts:266 | NON-EMPTY | Object.values(m)
+backend/src/boarding/boarding-warden.controller.spec.ts:274 | NON-EMPTY | [service, allocations]
+backend/src/boarding/boarding-warden.controller.spec.ts:275 | NON-EMPTY | Object.values(m)
+backend/src/boarding/boarding-warden.controller.spec.ts:283 | NON-EMPTY | [service, allocations]
+backend/src/boarding/boarding-warden.controller.spec.ts:284 | NON-EMPTY | Object.values(m)
+backend/src/boarding/boarding-warden.controller.spec.ts:292 | NON-EMPTY | [service, allocations]
+backend/src/boarding/boarding-warden.controller.spec.ts:293 | NON-EMPTY | Object.values(m)
+backend/src/boarding/boarding.controller.spec.ts:102 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:184 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:192 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:216 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:225 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:233 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:249 | NON-EMPTY | [ ...Object.values(mockBoardingService), ...Object.values(mockPrisma).
+backend/src/clinic-visits/clinic-visits.controller.spec.ts:202 | NON-EMPTY | [service, audit]
+backend/src/clinic-visits/clinic-visits.controller.spec.ts:203 | NON-EMPTY | Object.values(m)
+backend/src/clinic-visits/clinical-detail.US-07.2.spec.ts:280 | NON-EMPTY | [ [SCOPE_B, TENANT, ENCOUNTER], [SCOPE_A, OTHER_TENANT, ENCOUNTER], [S
+backend/src/clinic-visits/clinical-detail.US-07.4.spec.ts:238 | NON-EMPTY | [ [SCOPE_B, TENANT, ORDER_V2], [SCOPE_A, OTHER_TENANT, ORDER_V2], [SCO
+backend/src/common/deployment-cron-routes.spec.ts:130 | NON-EMPTY | [undefined, '', ' ']
+backend/src/common/graph-activities-acceptance.spec.ts:381 | UNRESOLVED | Object.values(facts.port)
+backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts:344 | NON-EMPTY | [ 'event_inventory_ref', 'denominator_rule', 'nonresponse_rule', ] as 
+backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts:472 | NON-EMPTY | ['PRECISE', 'CITY'] as const
+backend/src/common/graph-counseling-acceptance.spec.ts:775 | NON-EMPTY | [ w.db.counseling_case_note_versions, w.db.counseling_safeguarding_hol
+backend/src/common/graph-institution-model-acceptance.spec.ts:1525 | NON-EMPTY | [flat.prisma, parented.prisma]
+backend/src/common/graph-lms-analytics-recognition-acceptance.spec.ts:454 | NON-EMPTY | [ tables.risk_alerts, tables.notifications, tables.grades, tables.atte
+backend/src/common/graph-lms-video-provider-acceptance.spec.ts:710 | NON-EMPTY | Object.values(attendance)
+backend/src/common/graph-transport-acceptance.spec.ts:2227 | NON-EMPTY | spies
+backend/src/common/guards/machine-routes.http.spec.ts:528 | NON-EMPTY | ['{', '{}', '{"channel":"not-a-channel"}']
+backend/src/common/guards/release-operation.guard.spec.ts:270 | NON-EMPTY | [new Set<string>(), null]
+backend/src/common/guards/sec-098-report-only.http.spec.ts:246 | NON-EMPTY | domainCalls
+backend/src/common/guards/sec-098-report-only.http.spec.ts:272 | NON-EMPTY | domainCalls
+backend/src/common/interceptors/idempotency.interceptor.spec.ts:512 | NON-EMPTY | [ { ...baseInputs, body: { ...baseInputs.body, amount: '2.00' } }, { .
+backend/src/common/interceptors/idempotency.interceptor.spec.ts:1729 | NON-EMPTY | [digestOtherAmount, digestOtherSubject]
+backend/src/communication/communication.controller.spec.ts:646 | RUNTIME | serviceMockBags()
+backend/src/communication/email/email-resend-transport.helper.spec.ts:246 | NON-EMPTY | [undefined, '', ' ']
+backend/src/communication/email/system-email/production-mail-admission.spec.ts:53 | NON-EMPTY | [ 'ACCOUNT_SETUP_LINK', 'PASSWORD_RECOVERY_LINK', 'ONBOARDING_VERIFICA
+backend/src/communication/email/system-email/resolvers/account-setup-link.resolver.spec.ts:225 | NON-EMPTY | [ { consumed_at: new Date(NOW) }, { invalidated_at: new Date(NOW) }, {
+backend/src/communication/email/system-email/resolvers/password-recovery-link.resolver.spec.ts:228 | NON-EMPTY | [ { consumed_at: new Date(NOW) }, { invalidated_at: new Date(NOW) }, {
+backend/src/communication/sms/sms.controller.spec.ts:269 | RUNTIME | serviceMockBags()
+backend/src/content/documents-manager.controller.spec.ts:193 | NON-EMPTY | [ 'quarantined', 'rejected', 'reserved', 'odd', ]
+backend/src/counseling/FR-005.safeguarding-expiry.spec.ts:149 | NON-EMPTY | [null, FUTURE]
+backend/src/counseling/counseling-sessions.w008.spec.ts:395 | NON-EMPTY | ['update', 'updateMany', 'delete', 'deleteMany']
+backend/src/counseling/counseling.controller.spec.ts:488 | NON-EMPTY | ['update', 'updateMany', 'delete', 'deleteMany']
+backend/src/departments/FR-001.family-outcome-requires-admission.spec.ts:223 | NON-EMPTY | Object.values(prisma)
+backend/src/departments/FR-003.release-profile-absence.spec.ts:187 | NON-EMPTY | Object.values(service)
+backend/src/departments/FR-003.release-profile-absence.spec.ts:204 | NON-EMPTY | Object.values(service)
+backend/src/departments/FR-003.release-profile-absence.spec.ts:229 | NON-EMPTY | Object.values(service)
+backend/src/departments/departments.controller.spec.ts:275 | RUNTIME | serviceMockBags()
+backend/src/disciplinary/conduct/conduct-appeal.route.spec.ts:304 | NON-EMPTY | [ hearingRow({ decision: 'dismissed' }), hearingRow({ is_final: false 
+backend/src/disciplinary/conduct/feature60-proof-hearing.spec.ts:386 | NON-EMPTY | [ [{ conflict: { conflict_declared: true } }, {}, 'CONFLICT_DECLARED']
+backend/src/disciplinary/conduct/feature60-proof-hearing.spec.ts:1076 | NON-EMPTY | [ [{ conflict_declared: true }, {}, 'REVIEWER_CONFLICT'], [null, {}, '
+backend/src/disciplinary/conduct/feature60-proof-intake.spec.ts:145 | NON-EMPTY | ['criminal', 'Police', 'external_outcome']
+backend/src/disciplinary/conduct/feature60-proof-policy-retention.spec.ts:330 | NON-EMPTY | [noCap, self, inactive]
+backend/src/disciplinary/conduct/feature60-proof-records.spec.ts:136 | NON-EMPTY | [ { action: 'permanent_exclusion' }, { review_by: later(72).toISOStrin
+backend/src/disciplinary/disciplinary-authorization.spec.ts:360 | NON-EMPTY | [ { decision: 'restorative_conference', notes: 'Imposed.' }, { decisio
+backend/src/disciplinary/disciplinary-hearings.service.spec.ts:687 | NON-EMPTY | [ [[f60Notice, f60Present('advocate')], 'NOTICE_MISSING'], [[f60Presen
+backend/src/disciplinary/disciplinary-hearings.service.spec.ts:790 | NON-EMPTY | [ null, { ...f60Notice, accessible: false }, { ...f60Notice, delivered
+backend/src/disciplinary/disciplinary-hearings.service.spec.ts:862 | NON-EMPTY | [ [{ conflict: { conflict_declared: true } }, {}, 'CONFLICT_DECLARED']
+backend/src/disciplinary/disciplinary-hearings.service.spec.ts:983 | NON-EMPTY | [ [{ conflict_declared: true }, false], [null, false], [{ conflict_dec
+backend/src/disciplinary/disciplinary-hearings.service.spec.ts:1044 | NON-EMPTY | ['updateMany', 'update', 'delete'] as const
+backend/src/disciplinary/disciplinary-incidents.service.spec.ts:440 | NON-EMPTY | ['criminal', 'Police', 'external_outcome']
+backend/src/disciplinary/disciplinary-incidents.service.spec.ts:619 | NON-EMPTY | [ measure.prisma.conduct_allegations, measure.prisma.conduct_evidence_
+backend/src/disciplinary/disciplinary-incidents.service.spec.ts:623 | UNRESOLVED | Object.values(table)
+backend/src/disciplinary/disciplinary.service.spec.ts:2494 | NON-EMPTY | cases
+backend/src/disciplinary/disciplinary.service.spec.ts:2507 | NON-EMPTY | [valid]
+backend/src/domain-persistence/US-14.4.lifecycle-edge-matrix.spec.ts:219 | NON-EMPTY | [ h.store.update, h.store.updateMany, h.store.delete, h.store.deleteMa
+backend/src/enrollments/enrollment-write-scope.guard.spec.ts:229 | POPULATED-LATER | counts
+backend/src/enrollments/enrollment-write-scope.guard.spec.ts:247 | POPULATED-LATER | counts
+backend/src/enrollments/enrollment-write-scope.guard.spec.ts:258 | POPULATED-LATER | counts
+backend/src/enrollments/enrollments-controller-scope.spec.ts:171 | NON-EMPTY | SVC
+backend/src/enrollments/enrollments.controller.spec.ts:1217 | NON-EMPTY | [...Object.values(exits), ...Object.values(enrollments)]
+backend/src/enrollments/enrollments.service.spec.ts:3418 | EMPTY | prismaMockFns(mockPrismaService)
+backend/src/enrollments/enrolment-batch/feature96-FR-007.bulk-prerequisite.spec.ts:127 | NON-EMPTY | [first, refused, last]
+backend/src/enrollments/enrolment-exit.bp-progression-withdraw-001.spec.ts:295 | NON-EMPTY | [ { allegation: 'theft' }, { reason_code: 'INVOLUNTARY_EXCLUSION' }, {
+backend/src/enrollments/learner-batch/learner-number-commit-scope.INV-TENANCY-097.spec.ts:92 | NON-EMPTY | [[learner(TENANT, OTHER_SCHOOL)], []]
+backend/src/enrolment-create/FR-021.BP-ENROLMENT-CREATE-001.spec.ts:221 | NON-EMPTY | [stale, crossSchool, noPrereq]
+backend/src/entitlements/entitlements.controller.spec.ts:744 | NON-EMPTY | serviceMethods
+backend/src/export/cohort-export-proof-52-fr-011-fr-017.spec.ts:199 | NON-EMPTY | [ { ...liveGrant, expires_at: new Date(Date.now() - 1) }, { ...liveGra
+backend/src/export/cohort-export-sources.cov.spec.ts:181 | NON-EMPTY | [ null, { ...header, status: 'DRAFT' }, { ...header, organization_id: 
+backend/src/export/export-grades-query-validation.spec.ts:138 | NON-EMPTY | [ ['studentId', 'student_id'], ['termId', 'term_id'], ] as const
+backend/src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts:90 | NON-EMPTY | Object.values(effects)
+backend/src/files/feature-26-us-26-6-fr-011.row-proof.spec.ts:229 | NON-EMPTY | invalid
+backend/src/files/files.service.spec.ts:1771 | NON-EMPTY | ['update', 'updateMany', 'delete', 'deleteMany']
+backend/src/finance-adjustments/aid-intake.service.cov.spec.ts:164 | NON-EMPTY | Object.values(tx.aid_decisions)
+backend/src/finance-adjustments/rows/FR-028.spec.ts:662 | UNRESOLVED | writes
+backend/src/finance-adjustments/rows/FR-028.spec.ts:732 | UNRESOLVED | writes
+backend/src/finance-adjustments/rows/requirement-proofs.spec.ts:264 | NON-EMPTY | ['refund', 'credit', 'reversal'] as const
+backend/src/finance-collection/g42-finance-list-semantics.spec.ts:536 | NON-EMPTY | [ { status: 'draft', cursor }, { cursor }, { status: 'published', acad
+backend/src/finance-collection/g42-finance-list-semantics.spec.ts:562 | NON-EMPTY | [ ['t2', scope], ['t1', other], ['t1', wide], ] as const
+backend/src/finance-collection/g42-finance-list-semantics.spec.ts:656 | NON-EMPTY | [ `${v}.${forgedKey}.${tag}`, `${cursor.split('.').slice(0, 2).join('.
+backend/src/finance-collection/g42-finance-list-semantics.spec.ts:690 | NON-EMPTY | [fee, adj, items]
+backend/src/finance-collection/proof/f19-money-ledger-fee.proof.spec.ts:469 | NON-EMPTY | [stale, currency, cohort, inUse]
+backend/src/finance-collection/proof/f19-money-ledger-fee.proof.spec.ts:662 | NON-EMPTY | [ store.tx.invoices.update, store.tx.invoices.updateMany, store.tx.pay
+backend/src/finance-collection/proof/f19-provider-obligation.proof.spec.ts:473 | NON-EMPTY | cases
+backend/src/finance-collection/provider/provider-reconcile-evidence.spec.ts:95 | NON-EMPTY | [ [row({ state: 'settled' }), [{ kind: 'failed' }]], [ row({ evidence_
+backend/src/finance/finance-gateway-payments.controller.spec.ts:470 | NON-EMPTY | f75Routes
+backend/src/finance/finance-payments-attack.spec.ts:161 | NON-EMPTY | Object.values(prisma)
+backend/src/finance/finance-payments-attack.spec.ts:164 | UNRESOLVED | Object.values(m)
+backend/src/finance/finance-students.statement-grants.spec.ts:198 | NON-EMPTY | [ { role: 'finance_preparer', status: 'REVOKED' }, { role: 'school_adm
+backend/src/finance/list-filter-validation.spec.ts:166 | NON-EMPTY | ['complete', 'pending,,processed']
+backend/src/finance/payment-edit-disposition.helper.spec.ts:194 | NON-EMPTY | bodies
+backend/src/finance/refund-approval-separation.fr-027.spec.ts:363 | NON-EMPTY | [over, decided, self]
+backend/src/financial/financial.controller.spec.ts:594 | NON-EMPTY | [ ...Object.values(mockFinancialService), ...Object.values(mockSettlem
+backend/src/financial/financial.service.spec.ts:2726 | EMPTY | prismaMockFns(mockPrismaService)
+backend/src/grades/assessments/assessments.controller.spec.ts:268 | NON-EMPTY | Object.values(mockGradesService)
+backend/src/grades/grades-academic-standing.service.spec.ts:696 | NON-EMPTY | [0.5, 1.9, 3.9]
+backend/src/grades/grades-read.controller.spec.ts:234 | NON-EMPTY | Object.values(mockGradesService)
+backend/src/grades/grades-tenant-required.spec.ts:77 | UNRESOLVED | [...Object.values(svc), ...Object.values(own)]
+backend/src/grades/grades-tenant-required.spec.ts:97 | UNRESOLVED | [ ...Object.values(stats), ...Object.values(perf), ...Object.values(re
+backend/src/grades/grades-tenant-required.spec.ts:114 | UNRESOLVED | Object.values(service)
+backend/src/grades/grades-write-authority.FR-004.spec.ts:450 | NON-EMPTY | [ ['BP-GRADE-WITHDRAW-001', 'CORRECT'], ['BP-GRADE-CORRECT-001', 'WITH
+backend/src/grades/grades-write-authority.FR-004.spec.ts:511 | NON-EMPTY | Object.values(w.service)
+backend/src/grades/grades.controller.spec.ts:533 | NON-EMPTY | Object.values(mockGradesService)
+backend/src/grades/learner-grade-channel.F-1.spec.ts:708 | NON-EMPTY | [['parent'], ['student'], ['parent', 'student']]
+backend/src/grades/learner-grade-channel.F-1.spec.ts:709 | NON-EMPTY | [ [T1, OWN], [T1, OTHER], [T1, SIBLING_SCHOOL], [T2, OTHER_TENANT], ]
+backend/src/guardians/guardians-links-race.spec.ts:107 | NON-EMPTY | [a, b, c]
+backend/src/guardians/guardians.controller.spec.ts:773 | RUNTIME | serviceMockBags()
+backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:344 | NON-EMPTY | [ delegation({ end_date: yesterday }), delegation({ is_active: false }
+backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:366 | NON-EMPTY | [ { grants: [grant('hod-user', ORG_A, { effective_to: yesterday })] },
+backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:379 | NON-EMPTY | ['teacher', 'finance_approver', 'platform_operator']
+backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:510 | NON-EMPTY | ['dept-B', 'dept-N', 'dept-T', 'dept-missing']
+backend/src/identity/f21-row-proofs-fr-025-fr-026.spec.ts:504 | UNRESOLVED | INVITATION_REFUSAL_REASONS
+backend/src/identity/identity-BP-INVITATION-US-21.2-US-21.3-proof.spec.ts:451 | NON-EMPTY | cases
+backend/src/identity/identity-BP-INVITATION-US-21.2-US-21.3-proof.spec.ts:478 | NON-EMPTY | [sameSubject, another]
+backend/src/identity/identity-FR-021-FR-024-US-21.9-payer-items.spec.ts:490 | NON-EMPTY | Object.values(writes)
+backend/src/identity/identity-FR-021-FR-024-US-21.9-payer-items.spec.ts:491 | UNRESOLVED | Object.values(model)
+backend/src/identity/identity-FR-021-P-02-payer-self-obligations.spec.ts:359 | NON-EMPTY | [ EMPTY_RELEASE_ADMISSION, admitting('BP-GUARDIAN-LINK-001'), ]
+backend/src/identity/identity-feature-21-invitation-rows.spec.ts:408 | NON-EMPTY | cases
+backend/src/identity/identity-invitation-accept-user-mirror.helper.spec.ts:128 | NON-EMPTY | [ null, { email: null, full_name: 'A', phone: null }, ]
+backend/src/identity/invitation-capture-delivery.adapter.spec.ts:144 | NON-EMPTY | spies
+backend/src/immunizations/immunizations.controller.spec.ts:110 | NON-EMPTY | [service, audit]
+backend/src/immunizations/immunizations.controller.spec.ts:111 | NON-EMPTY | Object.values(m)
+backend/src/import/bulk-import-controller-bindings.spec.ts:83 | NON-EMPTY | Object.values(service)
+backend/src/import/bulk-import-controller-bindings.spec.ts:94 | NON-EMPTY | Object.values(service)
+backend/src/institution/institution-level-admission.spec.ts:82 | NON-EMPTY | ['GET', 'POST', 'PATCH', 'DELETE']
+backend/src/institution/institution-level-admission.spec.ts:83 | NON-EMPTY | [ '/api/v1/institution/pre-primary/stats', '/api/v1/institution/second
+backend/src/institution/institution-stats.controller.spec.ts:101 | NON-EMPTY | [ 'juniorSecondaryStats', 'prePrimaryStats', 'primaryStats', 'secondar
+backend/src/institution/institution.controller.spec.ts:3810 | RUNTIME | serviceMockBags()
+backend/src/institution/services/jss-assessments.service.spec.ts:88 | NON-EMPTY | [null, { tenant_id: null }]
+backend/src/integrations/integrations-messaging-test.service.spec.ts:534 | NON-EMPTY | [ [expiredPricing, 'evidence_expired'], [unsupportedPurpose, 'purpose_
+backend/src/integrations/integrations-test.service.spec.ts:413 | NON-EMPTY | ['********', '<consumer-secret>', 'changeme']
+backend/src/integrations/integrations.controller.spec.ts:343 | NON-EMPTY | Object.values(mockIntegrationsService)
+backend/src/integrations/integrations.controller.spec.ts:1039 | NON-EMPTY | Object.values(attendance)
+backend/src/integrations/integrations.service.spec.ts:1631 | NON-EMPTY | Object.values(db.attendance)
+backend/src/integrations/lms-video-webhook.controller.spec.ts:510 | UNRESOLVED | Object.values(t.attendance)
+backend/src/integrations/lms-video-webhook.controller.spec.ts:521 | UNRESOLVED | Object.values(t.attendance)
+backend/src/integrations/lms-video-webhook.controller.spec.ts:560 | UNRESOLVED | Object.values(t.attendance)
+backend/src/lab/lab.controller.spec.ts:284 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:296 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:380 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:393 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:410 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:422 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:438 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:450 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:482 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:495 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:507 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:556 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:568 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:589 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:599 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:609 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:620 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:635 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:645 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:659 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:669 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:679 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:690 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:700 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:711 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:721 | NON-EMPTY | Object.values(mockService)
+backend/src/library/library.service.spec.ts:993 | NON-EMPTY | [ mockPrismaService.library_books, mockPrismaService.library_borrowing
+backend/src/library/library.service.spec.ts:997 | NON-EMPTY | Object.values(table)
+backend/src/lms/feature-66-rows.spec.ts:401 | NON-EMPTY | [ { course_id: undefined }, { class_id: CLASS, subject_id: SUBJECT }, 
+backend/src/lms/feature-66-rows.spec.ts:459 | NON-EMPTY | [ { category: 'not-a-category' }, { description: 'x'.repeat(51) }, { d
+backend/src/lms/feature-66-rows.spec.ts:495 | NON-EMPTY | [ 'https://evil.example.net/lesson', 'https://learn.example.org/lesson
+backend/src/lms/feature-66-rows.spec.ts:563 | NON-EMPTY | [ { external_url: undefined }, { external_url: ' ' }, { file_url: COUR
+backend/src/lms/feature-66-rows.spec.ts:712 | NON-EMPTY | [draftPublish, wrongBase]
+backend/src/lms/lms-assignment-model.controller.spec.ts:161 | NON-EMPTY | Object.values(services)
+backend/src/lms/lms-assignment-model.controller.spec.ts:162 | UNRESOLVED | Object.values(service)
+backend/src/lms/lms-material-draft.service.spec.ts:66 | NON-EMPTY | ['reviewed', 'published', 'withdrawn']
+backend/src/lms/lms-materials-create.service.spec.ts:771 | NON-EMPTY | omissions
+backend/src/lms/lms-offline-lease.service.spec.ts:166 | NON-EMPTY | [revoked, expired, foreign, noPolicy]
+backend/src/lms/lms-offline-preload.service.spec.ts:153 | NON-EMPTY | cases
+backend/src/lms/video-participation/fr-003-lms-video-participation.spec.ts:181 | NON-EMPTY | Object.values(t.attendance)
+backend/src/lms/video-participation/us-72.3-lms-video-participation.spec.ts:270 | UNRESOLVED | Object.values(t.attendance)
+backend/src/lms/video-participation/us-72.3-lms-video-participation.spec.ts:309 | UNRESOLVED | Object.values(t.attendance)
+backend/src/lms/video-participation/us-72.3-lms-video-participation.spec.ts:367 | UNRESOLVED | Object.values(t.attendance)
+backend/src/locale-policy/locale-policy.FR-016.boundary.spec.ts:40 | UNRESOLVED | SAFEGUARDING_DOMAINS
+backend/src/masterpiece-coverage-closure.spec.ts:630 | NON-EMPTY | [ [], [{ id: 'grade-1', subjects: { department_id: null } }], ]
+backend/src/medical-records/medical-records.controller.spec.ts:419 | NON-EMPTY | cases
+backend/src/messages/message-versions/fr-014-message-retract.spec.ts:204 | NON-EMPTY | [ prisma.conversation_messages.delete, prisma.conversation_messages.de
+backend/src/messages/messages.controller.spec.ts:107 | NON-EMPTY | Object.values(mockService)
+backend/src/offline/offline-journey-descriptor.spec.ts:119 | NON-EMPTY | Object.values(prisma)
+backend/src/offline/offline-packs.service.spec.ts:389 | NON-EMPTY | [ schoolPrisma('UG', 'primary_day'), schoolPrisma('KE', 'university'),
+backend/src/offline/offline-packs.service.spec.ts:424 | NON-EMPTY | [ { profile_id: KENYA_PROFILE, profile_generation: 2 }, { profile_id: 
+backend/src/offline/offline-preload.controller.spec.ts:264 | NON-EMPTY | [ tenantPrisma('UG', 'primary_day'), tenantPrisma('KE', 'university'),
+backend/src/offline/offline-recovery.helper.spec.ts:249 | UNRESOLVED | OFFLINE_RECOVERY_OPERATIONS
+backend/src/onboarding/feature96-FR-009.invitation-legacy-preview-masked.spec.ts:307 | NON-EMPTY | [...cases, otherTenant]
+backend/src/onboarding/onboarding.controller.spec.ts:346 | RUNTIME | serviceMockBags()
+backend/src/parents/parents.controller.spec.ts:397 | NON-EMPTY | [ ...Object.values(mockParentsService), ...Object.values(mockPrisma).f
+backend/src/queues/job-payload-admission.spec.ts:271 | NON-EMPTY | Object.values(p)
+backend/src/record-boundaries/finance/FR-019.BP-DEBT-WRITEOFF-001.spec.ts:173 | NON-EMPTY | [ tx.invoices.update, tx.invoices.updateMany, tx.payments.update, tx.p
+backend/src/record-boundaries/finance/FR-019.spec.ts:306 | NON-EMPTY | [ tx.invoices.update, tx.invoices.updateMany, tx.payments.update, tx.p
+backend/src/record-boundaries/finance/FR-034.BP-STATEMENT-VIEW-001.spec.ts:192 | NON-EMPTY | [ tx.payments.update, tx.payments.updateMany, tx.invoices.update, tx.i
+backend/src/release-authority/adr007-cohort-change.spec.ts:738 | NON-EMPTY | [ session({ idempotency_key: 'other' }), session({ evidence_digest: sh
+backend/src/release-authority/release-authority-control.controller.spec.ts:453 | NON-EMPTY | [ { evidence_digest: sha256Digest('other') }, { idempotency_key: 'othe
+backend/src/release-authority/scheduled-control-plane.practice.spec.ts:587 | UNRESOLVED | CRON_JOBS
+backend/src/release-control/release-control-capability.fr-015.spec.ts:105 | NON-EMPTY | Object.values(service)
+backend/src/security/security.controller.spec.ts:777 | RUNTIME | serviceMockBags()
+backend/src/settings/settings.controller.spec.ts:721 | NON-EMPTY | Object.values(mockSettingsService)
+backend/src/staff/bp-employment-account-boundary-001.spec.ts:62 | NON-EMPTY | Object.values(tx.user_roles)
+backend/src/staff/bp-employment-account-boundary-001.spec.ts:64 | NON-EMPTY | Object.values(tx.user_sessions)
+backend/src/staff/bp-employment-data-purpose-001.spec.ts:134 | UNRESOLVED | STAFF_DATA_PARTITIONS.filter((x) => x !== 'contact')
+backend/src/staff/employment-case-role.service.spec.ts:192 | NON-EMPTY | [ [SUBJECT_USER, 'investigator'], [COMPLAINANT_USER, 'finding_officer'
+backend/src/staff/employment-decision.service.spec.ts:538 | NON-EMPTY | blocked
+backend/src/staff/employment-exit-custody.service.spec.ts:102 | NON-EMPTY | ['disputed_debt', 'missing_asset'] as const
+backend/src/staff/employment-exit-custody.service.spec.ts:206 | NON-EMPTY | ['disputed_debt', 'missing_asset'] as const
+backend/src/staff/employment-investigation.service.spec.ts:349 | NON-EMPTY | [conflicted, unrouted, noRole]
+backend/src/staff/employment-restoration-remedy.service.spec.ts:173 | NON-EMPTY | Object.values(tx.user_roles)
+backend/src/staff/recruitment/recruitment-requisition.spec.ts:230 | NON-EMPTY | [ { purpose: null }, { essential_criteria: [] }, { location: null }, {
+backend/src/staff/work-leave/requirement-rows.FR-001-009.spec.ts:501 | NON-EMPTY | cases
+backend/src/staff/work-leave/requirement-rows.FR-010-015.spec.ts:412 | NON-EMPTY | [loserBalance, loserVersion]
+backend/src/staff/work-leave/requirement-rows.FR-010-015.spec.ts:867 | NON-EMPTY | [f, old]
+backend/src/students/students.controller.spec.ts:384 | RUNTIME | serviceMockBags()
+backend/src/subscriptions/subscription.service.spec.ts:750 | NON-EMPTY | Object.values(forbidden)
+backend/src/subscriptions/subscription.service.spec.ts:751 | UNRESOLVED | Object.values(delegate)
+backend/src/sync/sync-feature-57-preload-rows.spec.ts:256 | NON-EMPTY | [ 'schema_version', 'queue_bound', 'revocation_policy', 'reset_behavio
+backend/src/sync/sync-grade-draft-grant.FR-004.spec.ts:528 | NON-EMPTY | [ [NO_GRANT, ['teacher']], [LABEL, PRIVILEGED], [REVOKED, ['teacher']]
+backend/src/sync/typed-operation-intake.spec.ts:366 | NON-EMPTY | [ { entitlement_valid: false }, { provider_gate_open: false }, { relat
+backend/src/teacher/teacher-save-grades-draft-grant.FR-004.spec.ts:181 | NON-EMPTY | ['as-B', 'as-T', 'as-N', 'as-none']
+backend/src/teacher/teacher-save-grades-draft-grant.FR-004.spec.ts:206 | NON-EMPTY | cases
+backend/src/tenancy-lifecycle/authority-generation.guard.cov.spec.ts:75 | NON-EMPTY | [a, b, c]
+backend/src/tenancy-lifecycle/session-elevation-step-up.BP-TENANT-RESTRICT-001.spec.ts:326 | NON-EMPTY | cases
+backend/src/tenancy-lifecycle/tenancy-lifecycle-controllers.cov.spec.ts:61 | UNRESOLVED | Object.values(offers)
+backend/src/tertiary-attendance/tertiary-attendance-evidence-wiring.spec.ts:187 | NON-EMPTY | allStoreMocks(s)
+backend/src/tertiary-attendance/tertiary-attendance-evidence-wiring.spec.ts:203 | NON-EMPTY | allStoreMocks(s)
+backend/src/tertiary-attendance/tertiary-attendance-evidence-wiring.spec.ts:470 | NON-EMPTY | allStoreMocks(s)
+backend/src/tertiary-attendance/tertiary-attendance-sessions-wiring.spec.ts:239 | POPULATED-LATER | Object.values(store)
+backend/src/transport/transport-drivers.controller.spec.ts:189 | NON-EMPTY | Object.values(mockTransportService)
+backend/src/transport/transport-incidents.service.spec.ts:289 | NON-EMPTY | ['update', 'delete', 'deleteMany'] as const
+backend/src/transport/transport-incidents.service.spec.ts:321 | NON-EMPTY | outbound
+backend/src/transport/transport-incidents.service.spec.ts:430 | NON-EMPTY | outbound
+backend/src/transport/transport-route-stops.controller.spec.ts:154 | NON-EMPTY | Object.values(mockTransportService)
+backend/src/transport/transport-routes.controller.spec.ts:338 | NON-EMPTY | [ ...Object.values(mockTransportService), ...Object.values(mockPrisma)
+backend/src/transport/transport-routes.service.spec.ts:1036 | NON-EMPTY | [ 'update', 'updateMany', 'delete', 'deleteMany', ] as const
+backend/src/transport/transport-routes.service.spec.ts:1196 | NON-EMPTY | ['update', 'updateMany', 'delete', 'deleteMany'] as const
+backend/src/transport/transport-routes.service.spec.ts:1349 | NON-EMPTY | Object.values(assignmentsTouched)
+backend/src/transport/transport-trips.service.spec.ts:1278 | NON-EMPTY | [ 'update', 'updateMany', 'delete', 'deleteMany', ] as const
+backend/src/transport/transport-trips.service.spec.ts:1428 | NON-EMPTY | ['update', 'updateMany', 'delete', 'deleteMany'] as const
+backend/src/transport/transport.controller.spec.ts:355 | NON-EMPTY | [ ...Object.values(mockTransportService), ...Object.values(mockPrisma)
+backend/src/tvet/tvet-placement-fr-rows-92.spec.ts:295 | NON-EMPTY | [stale, changed]
+backend/src/tvet/tvet.service.spec.ts:171 | NON-EMPTY | [ 'competency_units', 'competency_assessments', 'programs', 'students'
+backend/src/tvet/tvet.service.spec.ts:178 | UNRESOLVED | Object.values(mockPrismaService[model])
+backend/src/university/university-research-drafts.service.spec.ts:197 | NON-EMPTY | ['suspended', 'revoked']
+backend/src/university/university-research-grants.FR-024.spec.ts:501 | NON-EMPTY | watched
+backend/src/university/university.controller.spec.ts:2242 | RUNTIME | serviceMockBags()
+backend/src/users/users.controller.spec.ts:608 | NON-EMPTY | Object.values(mockUsersService)

@@ -19,7 +19,152 @@ const walk = (dir) =>
 
 const NOT_CALLED = /not\s*\.\s*toHaveBeenCalled|toHaveBeenCalledTimes\(0\)/;
 const BARE =
-  /provide:\s*([A-Za-z0-9_]*(?:Service|Facade))\s*,\s*useValue:\s*\{\s*\}/;
+  /provide:\s*([A-Za-z0-9_]*(?:Service|Facade))\s*,\s*useValue:\s*\{\s*\}/g;
+// Verdict for one list expression: NON-EMPTY, POPULATED-LATER (starts empty,
+// filled by push or assignment), EMPTY or UNRESOLVED.
+function judge(sf, expr) {
+  const all = [];
+  const collect = (n) => {
+    all.push(n);
+    ts.forEachChild(n, collect);
+  };
+  collect(sf);
+  const named = (name) =>
+    all.filter(
+      (n) =>
+        (ts.isVariableDeclaration(n) || ts.isFunctionDeclaration(n)) &&
+        n.name &&
+        ts.isIdentifier(n.name) &&
+        n.name.text === name,
+    );
+  const worst = (list) =>
+    ['EMPTY', 'UNRESOLVED', 'POPULATED-LATER', 'NON-EMPTY'].find((v) =>
+      list.includes(v),
+    ) || 'UNRESOLVED';
+  const unwrap = (e) =>
+    e &&
+    (ts.isAsExpression(e) ||
+      ts.isParenthesizedExpression(e) ||
+      ts.isNonNullExpression(e) ||
+      ts.isAwaitExpression(e) ||
+      (ts.isSatisfiesExpression && ts.isSatisfiesExpression(e)))
+      ? unwrap(e.expression)
+      : e;
+  const returns = (fn) => {
+    if (!fn.body) return [];
+    if (!ts.isBlock(fn.body)) return [fn.body];
+    const out = [];
+    const visit = (n) => {
+      if (ts.isReturnStatement(n) && n.expression) out.push(n.expression);
+      if (!ts.isFunctionLike(n)) ts.forEachChild(n, visit);
+    };
+    ts.forEachChild(fn.body, visit);
+    return out;
+  };
+  const functionsNamed = (name) =>
+    named(name)
+      .map((d) => (ts.isFunctionDeclaration(d) ? d : unwrap(d.initializer)))
+      .filter((f) => f && ts.isFunctionLike(f));
+  // Every expression that can be the value of `e`, followed to a literal.
+  const values = (e, depth) => {
+    e = unwrap(e);
+    if (!e || depth > 6) return [];
+    if (ts.isIdentifier(e)) {
+      const out = named(e.text).flatMap((d) =>
+        ts.isVariableDeclaration(d) && d.initializer
+          ? values(d.initializer, depth + 1)
+          : [],
+      );
+      for (const n of all)
+        if (
+          ts.isBinaryExpression(n) &&
+          n.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+          ts.isIdentifier(n.left) &&
+          n.left.text === e.text
+        )
+          out.push(...values(n.right, depth + 1));
+      return out;
+    }
+    if (ts.isCallExpression(e) && ts.isIdentifier(e.expression))
+      return functionsNamed(e.expression.text).flatMap((f) =>
+        returns(f).flatMap((r) => values(r, depth + 1)),
+      );
+    if (ts.isPropertyAccessExpression(e))
+      return values(e.expression, depth + 1).flatMap((v) => {
+        if (!ts.isObjectLiteralExpression(v)) return [];
+        const p = v.properties.find(
+          (q) => q.name && q.name.getText() === e.name.text,
+        );
+        if (!p) return [];
+        if (ts.isPropertyAssignment(p)) return values(p.initializer, depth + 1);
+        if (ts.isShorthandPropertyAssignment(p))
+          return values(p.name, depth + 1);
+        return [];
+      });
+    return [e];
+  };
+  const filled = (name) =>
+    new RegExp(
+      `\\b${name}(\\.push\\(|\\[[^\\]]+\\]\\s*=|\\.[A-Za-z_]+\\s*=[^=])`,
+    ).test(sf.text) || new RegExp(`Object\\.assign\\(${name}\\b`).test(sf.text);
+  const verdict = (e, depth) => {
+    e = unwrap(e);
+    if (!e || depth > 6) return 'UNRESOLVED';
+    if (ts.isArrayLiteralExpression(e) || ts.isObjectLiteralExpression(e)) {
+      const members = ts.isArrayLiteralExpression(e) ? e.elements : e.properties;
+      const own = members.filter(
+        (m) => !ts.isSpreadElement(m) && !ts.isSpreadAssignment(m),
+      );
+      if (own.length) return 'NON-EMPTY';
+      if (!members.length) return 'EMPTY';
+      const spread = members.map((m) => verdict(m.expression, depth + 1));
+      return spread.includes('NON-EMPTY') ? 'NON-EMPTY' : worst(spread);
+    }
+    if (ts.isCallExpression(e)) {
+      const callee = e.expression;
+      if (ts.isPropertyAccessExpression(callee)) {
+        const owner = callee.expression.getText();
+        if (owner === 'Object') return verdict(e.arguments[0], depth + 1);
+        if (['map', 'filter', 'slice', 'flatMap'].includes(callee.name.text))
+          return verdict(callee.expression, depth + 1);
+      }
+    }
+    if (ts.isIdentifier(e)) {
+      const found = values(e, depth).map((v) => verdict(v, depth + 1));
+      if (found.length) {
+        const out = worst(found);
+        return out === 'EMPTY' && filled(e.text) ? 'POPULATED-LATER' : out;
+      }
+      // A callback parameter of `list.forEach(...)`: judge the list's members.
+      let n = e;
+      while (n.parent) {
+        n = n.parent;
+        if (
+          ts.isFunctionLike(n) &&
+          n.parameters.some((p) => p.name.getText() === e.text) &&
+          ts.isCallExpression(n.parent) &&
+          ts.isPropertyAccessExpression(n.parent.expression)
+        ) {
+          const list = values(n.parent.expression.expression, depth + 1);
+          const members = list.flatMap((l) =>
+            ts.isArrayLiteralExpression(l) ? [...l.elements] : [],
+          );
+          return members.length
+            ? worst(members.map((m) => verdict(m, depth + 1)))
+            : 'UNRESOLVED';
+        }
+      }
+      return 'UNRESOLVED';
+    }
+    const found = values(e, depth);
+    if (found.length && found[0] !== e)
+      return worst(found.map((v) => verdict(v, depth + 1)));
+    return 'UNRESOLVED';
+  };
+  return verdict(expr, 0);
+}
+
+const tally = {};
 const rows = [];
 const bare = [];
 let scanned = 0;
@@ -50,26 +195,25 @@ for (const file of walk(path.join(root, 'backend/src')).sort()) {
   visit(sf);
   const rel = path.relative(root, file);
   const lineOf = (n) => sf.getLineAndCharacterOfPosition(n.getStart()).line + 1;
-  const describeName = (name) => {
-    const d = decls.get(name);
-    if (!d || !d.initializer) return 'declared as a parameter or import';
-    return `L${lineOf(d)} ${d.initializer.getText().replace(/\s+/g, ' ').slice(0, 90)}`;
-  };
   const before = rows.length;
   const bags = decls.get('serviceMockBags');
-  if (bags)
-    rows.push(`${rel}:${lineOf(bags)} | BAGS | ${describeName('serviceMockBags')}`);
+  const count = (v) => (tally[v] = (tally[v] || 0) + 1);
+  if (bags) {
+    // Checked at run time: the helper asserts non-empty, or the list is used
+    // for a positive "these calls happened" comparison that empty would fail.
+    count('BAGS');
+    rows.push(`${rel}:${lineOf(bags)} | RUNTIME | serviceMockBags()`);
+  }
   for (const [node, expr] of found) {
-    const names = expr.getText().match(/[A-Za-z_][A-Za-z0-9_]*/g) || [];
-    const base = names[0] === 'Object' ? names[2] : names[0];
     const list = expr.getText().replace(/\s+/g, ' ').slice(0, 70);
-    rows.push(`${rel}:${lineOf(node)} | ${list} | ${describeName(base)}`);
+    const v = judge(sf, expr);
+    count(v);
+    rows.push(`${rel}:${lineOf(node)} | ${v} | ${list}`);
   }
   if (rows.length === before) continue;
-  const hits = source.split('\n').flatMap((line, i) => {
-    const m = line.match(BARE);
-    return m ? [`L${i + 1} ${m[1]}`] : [];
-  });
+  const hits = [...source.matchAll(BARE)].map(
+    (m) => `L${source.slice(0, m.index).split('\n').length} ${m[1]}`,
+  );
   if (hits.length) bare.push(`${rel} | ${hits.join(', ')}`);
 }
 const files = [...new Set(rows.map((r) => r.split(':')[0]))];
@@ -89,3 +233,5 @@ fs.writeFileSync(
 console.log(
   `scanned ${scanned}; files ${files.length}; sites ${rows.length}; bare-service files ${bare.length}`,
 );
+console.log(JSON.stringify(tally));
+console.log(rows.filter((r) => /\| (EMPTY|UNRESOLVED) \|/.test(r)).join('\n'));

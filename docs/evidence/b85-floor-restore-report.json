@@ -1,133 +1,41 @@
 {
   "verdict": "DONE",
   "branch": "fix/b85-floor-restore-20261222",
+  "out_of_lane": [
+    "~/Library/Application Support/BrightPath/roadmap/agent-lessons.jsonl: append the three lines under lessons (outside the one checkout this job may change)",
+    "scripts/: a gate that fails when a 'not called' list check sits beside a bare {} service double or an empty list; docs/evidence/b85-floor-restore-sweep.cjs is a starting point"
+  ],
   "blocks": [
-    {
-      "unit": "AiService.getSettings (ai-settings.store.ts)",
-      "input": "no arguments",
-      "outcome": "403 'Tenant context required'; no Prisma call",
-      "test": "backend/src/ai/ai.service.spec.ts :: getSettings — branch edge cases",
-      "repair": "backend/src/ai/ai-settings.store.ts getSettings and updateSettings call requireTenantId first (ensureSettings reads through getSettings)"
-    },
-    {
-      "unit": "CoursesService.findAll",
-      "input": "no arguments",
-      "outcome": "403 'User not found or not associated with a tenant'; no Prisma call",
-      "test": "backend/src/academic/courses.service.spec.ts :: findAll — branch edge cases",
-      "repair": "backend/src/academic/courses-page.helper.ts listCoursesPage skips the profile lookup when there is no caller id"
-    },
-    {
-      "unit": "GradeLevelsService.create",
-      "input": "no arguments",
-      "outcome": "403 'User not found or not associated with a tenant'; no Prisma call",
-      "test": "backend/src/academic/grade-levels.service.spec.ts :: create — branch edge cases",
-      "repair": "backend/src/academic/grade-levels.service.ts create, same guard"
-    },
-    {
-      "unit": "GradeLevelsService.findAll",
-      "input": "no arguments",
-      "outcome": "403 'User not found or not associated with a tenant'; no Prisma call",
-      "test": "backend/src/academic/grade-levels.service.spec.ts :: findAll — branch edge cases",
-      "repair": "backend/src/academic/grade-levels.service.ts findAll, same guard"
-    },
-    {
-      "unit": "ProgramsService.findAll",
-      "input": "no arguments",
-      "outcome": "400 'User not found or not associated with a tenant'; no Prisma call",
-      "test": "backend/src/academic/programs.service.spec.ts :: findAll — branch edge cases",
-      "repair": "backend/src/academic/programs.service.ts findAll, same guard"
-    },
-    {
-      "unit": "TermsService.update",
-      "input": "no arguments; also id and patch with no tenant id",
-      "outcome": "403 'Tenant context required'; no Prisma call",
-      "test": "backend/src/academic/terms.service.spec.ts :: update with no arguments rejects the missing patch before any lookup or write; update with no tenant id refuses ... before any query; findOne/remove with no tenant id refuses before any query",
-      "repair": "backend/src/academic/terms.service.ts update and findOne call requireTenantId first"
-    },
-    {
-      "unit": "AssetsService.getStats",
-      "input": "no arguments",
-      "outcome": "400 'User tenant not found'; no Prisma call",
-      "test": "backend/src/assets/assets.service.spec.ts :: getStats — branch edge cases",
-      "repair": "backend/src/assets/asset-categories.service.ts getUserTenant skips the lookup when there is no user id"
-    },
-    {
-      "unit": "ClassesService.getStudentCount",
-      "input": "no arguments; no tenant id; no section id",
-      "outcome": "403 'Tenant context required' (404 'Class section not found' for no section id); no Prisma call",
-      "test": "backend/src/classes/classes.service.spec.ts :: getStudentCount with no arguments rejects a missing section before counting; getStudentCount with no tenant id|section id refuses before any query",
-      "repair": "backend/src/classes/class-organization-access.helper.ts assertClassSectionInOrganizationScope guards both ids"
-    },
-    {
-      "unit": "TeacherClassesService (coordinator addition)",
-      "input": "getMyClasses, getStaffIdOrNull, getStaffRecord with no tenant id or user id; getClassRoster with no arguments",
-      "outcome": "403 'Tenant context required' or 401 'Authenticated actor required'; no Prisma call",
-      "test": "backend/src/teacher/teacher-classes.service.spec.ts :: %s refuses a missing tenant id or user id before any query; backend/src/teacher/teacher.service.spec.ts :: getClassRoster — branch edge cases",
-      "repair": "backend/src/teacher/teacher-classes.service.ts guards getStaffIdOrNull, getStaffRecord, getClassEnrollments; getClassRoster now reuses getClassEnrollments (identical query) to stay under 200 lines"
-    },
-    {
-      "unit": "StaffAssignmentsController.getAssignments (coordinator addition)",
-      "input": "{ user: { sub: null, tenant_id: null } }",
-      "outcome": "403 'Tenant context required'; no service call",
-      "test": "backend/src/staff/staff.controller.spec.ts :: getAssignments with null sub and null tenant_id",
-      "repair": "none needed"
-    }
+    {"unit":"AiService.getSettings","input":"no arguments","outcome":"403 'Tenant context required'; no Prisma call","test":"backend/src/ai/ai.service.spec.ts :: getSettings — branch edge cases","repair":"backend/src/ai/ai-settings.store.ts:198 (getSettings) and :256 (updateSettings); ensureSettings reads through getSettings"},
+    {"unit":"CoursesService.findAll","input":"no arguments","outcome":"403 'User not found or not associated with a tenant'; no Prisma call","test":"backend/src/academic/courses.service.spec.ts :: findAll — branch edge cases","repair":"backend/src/academic/courses-page.helper.ts:24"},
+    {"unit":"GradeLevelsService.create","input":"no arguments","outcome":"403 'User not found or not associated with a tenant'; no Prisma call","test":"backend/src/academic/grade-levels.service.spec.ts :: create — branch edge cases","repair":"backend/src/academic/grade-levels.service.ts:41"},
+    {"unit":"GradeLevelsService.findAll","input":"no arguments","outcome":"403 'User not found or not associated with a tenant'; no Prisma call","test":"backend/src/academic/grade-levels.service.spec.ts :: findAll — branch edge cases","repair":"backend/src/academic/grade-levels.service.ts:80"},
+    {"unit":"ProgramsService.findAll","input":"no arguments","outcome":"400 'User not found or not associated with a tenant'; no Prisma call","test":"backend/src/academic/programs.service.spec.ts :: findAll — branch edge cases","repair":"backend/src/academic/programs.service.ts:55"},
+    {"unit":"TermsService.update","input":"no arguments; also id and patch with no tenant id","outcome":"403 'Tenant context required'; no Prisma call","test":"backend/src/academic/terms.service.spec.ts :: update with no arguments ...; update with no tenant id refuses ...; findOne/remove with no tenant id refuses before any query","repair":"backend/src/academic/terms.service.ts:67 (findOne, covers remove) and :78 (update)"},
+    {"unit":"AssetsService.getStats","input":"no arguments","outcome":"400 'User tenant not found'; no Prisma call","test":"backend/src/assets/assets.service.spec.ts :: getStats — branch edge cases","repair":"backend/src/assets/asset-categories.service.ts:26 (getUserTenant)"},
+    {"unit":"ClassesService.getStudentCount","input":"no arguments; no tenant id; no section id","outcome":"403 'Tenant context required', or 404 'Class section not found' for no section id; no Prisma call","test":"backend/src/classes/classes.service.spec.ts :: getStudentCount with no arguments ...; getStudentCount with no tenant id|section id refuses before any query","repair":"backend/src/classes/class-organization-access.helper.ts:68 and :70"},
+    {"unit":"TeacherClassesService (coordinator addition)","input":"getMyClasses, getStaffIdOrNull, getStaffRecord with no tenant id or user id; getClassRoster with no arguments","outcome":"403 'Tenant context required' or 401 'Authenticated actor required'; no Prisma call","test":"backend/src/teacher/teacher-classes.service.spec.ts :: %s refuses a missing tenant id or user id before any query; backend/src/teacher/teacher.service.spec.ts :: getClassRoster — branch edge cases","repair":"backend/src/teacher/teacher-classes.service.ts:46-47, :56-57, :175; getClassRoster reuses getClassEnrollments (identical query) to stay under 200 lines"},
+    {"unit":"StaffAssignmentsController.getAssignments (coordinator addition)","input":"{ user: { sub: null, tenant_id: null } }","outcome":"403 'Tenant context required'; no service call","test":"backend/src/staff/staff.controller.spec.ts :: getAssignments with null sub and null tenant_id","repair":"none needed"}
   ],
   "spec_map": [
-    {
-      "criterion": "AC1",
-      "clause": "INV-VERIFY-013, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-      "test": "the block tests listed above",
-      "red": "AiService getSettings: 'Received promise resolved instead of rejected ... \"id\": \"foreign\"'; programs and assets: 'Received: [\"profiles.findUnique\"]'; staff (mutant null -> ''): 'Expected constructor: ForbiddenException ... Received value: \"resolved\"' (1 failed, 51 passed)",
-      "green": "nine changed service specs: Tests: 394 passed, 394 total; staff.controller.spec.ts: 52 passed, 52 total; assertion-free spec blocks: 175 (baseline 175) PASS",
-      "code": "see blocks"
-    },
-    {
-      "criterion": "AC2",
-      "clause": "INV-TENANCY-001 and INV-TENANCY-012, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
-      "test": "terms, classes, teacher-classes and ai refusal tests",
-      "red": "classes: 'Resolved to value: 31' (no tenant) and 'Resolved to value: 1' (no section); teacher: 'Resolved to value: \"foreign-staff\"'; terms: 'Resolved to value: {\"id\": \"t-1\"}' for a patch with no tenant; roster: 'Resolved to value: []'; courses and grade levels: 'Received number of calls: 1 ... \"where\": {\"id\": undefined}'",
-      "green": "Tests: 394 passed, 394 total; covering specs: Test Suites: 55 passed, Tests: 681 passed",
-      "code": "see blocks"
-    },
-    {
-      "criterion": "AC3",
-      "clause": "INV-VERIFY-013",
-      "test": "backend/src/departments/departments.controller.spec.ts refusal tests; backend/src/enrollments/enrollments.controller.spec.ts expectRefusedWithoutServiceCall",
-      "red": "departments: list empty, 12 failed 'Expected: > 0 Received: 0'; mutant create: '\"method\": \"refusalService.getStats\"' (2 failed). enrollments: empty double, 60 failed 'Expected: > 0'; mutant bulkEnrollStudents: 'Expected number of calls: 0 Received number of calls: 1' (7 failed)",
-      "green": "Test Suites: 2 passed; Tests: 218 passed, 218 total",
-      "code": "spec only"
-    },
-    {
-      "criterion": "AC4",
-      "clause": "INV-VERIFY-013",
-      "test": "backend/src/academic/report-cards/report-cards.controller.spec.ts expectRefusedBeforeAnyService",
-      "red": "mutant generateBulkReportCards enqueues before refusing: '\"method\": \"refusalQueue.generateBulkReportCards\"' (2 failed, 16 passed)",
-      "green": "eight list-helper specs: Test Suites: 8 passed; Tests: 736 passed, 736 total",
-      "code": "spec only"
-    },
-    {
-      "criterion": "AC5",
-      "clause": "INV-TENANCY-001",
-      "test": "backend/src/backup/backup-restore.service.spec.ts :: envelope with no top-level tenantId (2 tests)",
-      "red": "mutant row.tenant_id = raw.tenant_id ?? tenantId: '+ \"tenant_id\": \"other\"'; mutant deleteMany where {}: '+ \"where\": Object {}'",
-      "green": "Tests: 30 passed, 30 total",
-      "code": "no product change; only the first test is mutation-proved, the foreign-parent refusal test was not mutated"
-    }
+    {"criterion":"AC1","clause":"INV-VERIFY-013, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md","test":"the block tests above","red":"ai getSettings: 'Received promise resolved instead of rejected ... \"id\": \"foreign\"'; programs and assets: 'Received: [\"profiles.findUnique\"]'; staff (mutant null -> ''): 'Expected constructor: ForbiddenException ... Received value: \"resolved\"' (1 failed, 51 passed)","green":"nine changed service specs 'Tests: 394 passed, 394 total'; staff.controller.spec 'Tests: 52 passed, 52 total'; assertion-free 'spec blocks: 175 (baseline 175) PASS'","code":"the eight repair locations in blocks; staff: none"},
+    {"criterion":"AC2","clause":"INV-TENANCY-001; related INV-TENANCY-012 (uses its requireTenantId and requireActorId helpers)","test":"terms, classes, teacher and ai refusal tests; courses, grade levels, programs, assets block tests","red":"classes, tenant guard removed: 'Resolved to value: 1' (committed 'no tenant id' row); classes before the section guard: 'Resolved to value: 1' (no section id); teacher: 'Resolved to value: \"foreign-staff\"'; terms: 'Resolved to value: {\"id\": \"t-1\"}'; roster: 'Resolved to value: []'; courses and grade levels: 'Received number of calls: 1 ... \"where\": {\"id\": undefined}'","green":"'Tests: 394 passed, 394 total'; covering specs 'Test Suites: 55 passed', 'Tests: 681 passed'","code":"backend/src/ai/ai-settings.store.ts:198,256; backend/src/academic/courses-page.helper.ts:24; backend/src/academic/grade-levels.service.ts:41,80; backend/src/academic/programs.service.ts:55; backend/src/academic/terms.service.ts:67,78; backend/src/assets/asset-categories.service.ts:26; backend/src/classes/class-organization-access.helper.ts:68,70; backend/src/teacher/teacher-classes.service.ts:46,56,175"},
+    {"criterion":"AC3","clause":"INV-VERIFY-013","test":"departments.controller.spec refusal tests; enrollments.controller.spec expectRefusedWithoutServiceCall","red":"departments list empty: 12 failed 'Expected: > 0 Received: 0'; mutant create: '\"method\": \"refusalService.getStats\"' (2 failed). enrollments empty double: 60 failed 'Expected: > 0'; mutant bulkEnrollStudents: 'Expected number of calls: 0 Received number of calls: 1' (7 failed)","green":"'Test Suites: 2 passed', 'Tests: 218 passed, 218 total'","code":"backend/src/departments/departments.controller.spec.ts; backend/src/enrollments/enrollments.controller.spec.ts"},
+    {"criterion":"AC4","clause":"INV-VERIFY-013","test":"report-cards.controller.spec expectRefusedBeforeAnyService","red":"mutant generateBulkReportCards enqueues before refusing: '\"method\": \"refusalQueue.generateBulkReportCards\"' (2 failed, 16 passed)","green":"eight list-helper specs 'Test Suites: 8 passed', 'Tests: 736 passed, 736 total'","code":"backend/src/academic/report-cards/report-cards.controller.spec.ts"},
+    {"criterion":"AC5","clause":"INV-TENANCY-001","test":"backend/src/backup/backup-restore.service.spec.ts :: envelope with no top-level tenantId (2 tests)","red":"mutant row.tenant_id = raw.tenant_id ?? tenantId: '+ \"tenant_id\": \"other\"'; mutant deleteMany where {}: '+ \"where\": Object {}'","green":"'Tests: 30 passed, 30 total'","code":"no product change; only the first test is mutation-proved, the foreign-parent test was not mutated"}
   ],
-  "backup_answer": "An envelope with no top-level tenantId passes BackupRestoreService validation and is restored under the caller's tenant. Deletes, counts, locks, parent checks and rows all use the caller's tenant; no path to another tenant's rows was found. Over HTTP the DTO requires tenantId (restore-backup.dto.ts:78-81).",
+  "backup_answer": "An envelope with no top-level tenantId passes validation and is restored under the caller's tenant: deletes, counts, locks, parent checks and rows use it, and no path to another tenant's rows was found. This holds only when the caller tenant is present: BackupRestoreService.restoreData has no guard of its own, so an undefined tenantId would reach deleteMany at backup-restore.service.ts:126 unfiltered. The controller refuses that first (backup.controller.ts:93, requireTenantId). Reported, not changed. Over HTTP the DTO also requires envelope tenantId (restore-backup.dto.ts:78-81).",
   "sweep": {
     "script": "docs/evidence/b85-floor-restore-sweep.cjs",
-    "files_checked_list": "docs/evidence/b85-floor-restore-sweep.txt (233 files, 430 list sites, of 7353 spec files scanned)",
+    "files_checked": "docs/evidence/b85-floor-restore-sweep.txt: 233 files, 430 list sites with a verdict each, from 7353 spec files",
+    "verdicts": "381 NON-EMPTY; 4 POPULATED-LATER; 12 helper bags (run-time assert or positive call comparison); 33 EMPTY/UNRESOLVED hand-checked, all populated (docs/evidence/b85-floor-restore-sweep-residue.txt)",
     "files_repaired": [
-      "backend/src/departments/departments.controller.spec.ts (empty list, and bare {} service)",
+      "backend/src/departments/departments.controller.spec.ts (empty list; bare {} service)",
       "backend/src/enrollments/enrollments.controller.spec.ts (list missed the service called)",
       "backend/src/academic/report-cards/report-cards.controller.spec.ts (list missed both services called)"
     ],
-    "non_empty_guard_added": [
-      "ai, communication, guardians, institution, security, students, university controller specs"
-    ],
-    "reviewed_bare_service_files_left_as_is": "assessments, enrollments-controller-scope, students (bare Prisma used only by guards); sms and medical-records (re-wired to real doubles in a later beforeEach); entitlements (mocks assigned onto the object); sec-098 (bare QueueService beside its listed call spies; not changed); enrollments (bare Prisma for a guard)",
+    "non_empty_guard_added": "ai, communication, guardians, institution, security, students, university controller specs",
+    "bare_service_files_left": "assessments, enrollments, enrollments-controller-scope, students (bare Prisma for guards only); sms and medical-records (re-wired to real doubles in a later beforeEach); entitlements (mocks assigned onto the object); sec-098 (bare QueueService; its call list was not changed)",
     "limit": "static check; a partly filled double that omits a called method is not detected"
   },
   "existing_assertions_changed": [
@@ -137,13 +45,19 @@
     "teacher.service.spec getTimetable, getMyClasses, getTeacherCourses, getAnalyticsPerformance: NotFoundException from a mocked null became 403 and no staff lookup",
     "teacher.service.spec getClassRoster: resolves [] with tenant_id undefined became 403 and no query"
   ],
+  "coverage": {
+    "command": "jest over the nine changed service specs, --coverage, collect only the eight changed product files, --coverageThreshold={}",
+    "summary": "Statements 97.8% (312/319), Branches 91.11% (164/180), Functions 98.3% (58/59), Lines 98.28% (287/292)",
+    "uncovered_added_lines": [],
+    "uncovered_other_lines": "programs.service.ts:153; ai-settings.store.ts:178,181; asset-categories.service.ts:70,100,137,177"
+  },
   "checks": [
     "backend tsc --noEmit --incremental false (16 GB): exit 0",
     "sh scripts/assertion-free-spec-ratchet.sh: 175 (baseline 175) PASS",
     "check-tenancy-invariants: 114 current / 114 recorded identities",
     "check-backend-jest-mount-scope: PASS 7071 specs",
     "security-inventories --check: current",
-    "eslint on changed files: clean"
+    "eslint on changed backend files: clean"
   ],
   "commits": [
     "ad0f20b679 AC1, AC2",
@@ -151,23 +65,24 @@
     "bc23ed7265 AC3",
     "6b3d233304 AC4",
     "285bb6886a AC5",
-    "evidence commit (this file and the sweep)"
+    "b0e63df5da evidence",
+    "one later evidence commit (sweep verdicts, this report)"
   ],
   "not_done": [
-    "Module coverage comparison not run: it is a folder-wide jest run, which this round forbids",
+    "Module coverage base-versus-head comparison (folder-wide runs, which this round forbids)",
     "Real Prisma behaviour for an undefined filter or unique key was not executed; refusal tests use doubles",
-    "Tenant-taking methods outside the named units (for example courses, grade-levels and programs findOne/update/remove, teacher getCurrentTerm) were not examined for the same shape",
-    "No new spec clause: existing INV-TENANCY-001/012 and INV-VERIFY-013 cover the behaviour"
+    "Same-file twins still pass an id-less caller to profiles.findUnique: courses.create, programs.create, programs.getEnrollmentCounts, terms.findAll. They are not among the removed blocks' units; programs.service.ts is also at 199 of 200 lines, so guarding it there needs a split",
+    "Other tenant-taking methods (for example courses, grade-levels and programs findOne/update/remove, teacher getCurrentTerm) were not examined",
+    "No new spec clause: INV-TENANCY-001 and INV-VERIFY-013 cover the behaviour"
   ],
   "surprises": [
     "Five of the eight blocks had already been re-added by earlier commits, several asserting the unguarded behaviour",
-    "Mutation proofs edited controllers outside the lanes temporarily (departments, enrollments-bulk, report-cards, staff-assignments); all restored, git diff shows no change to them",
-    "The god-file hook refused two edits (teacher service at 198 lines; a multi-line departments mutant at 150). The first was solved by removing the duplicate query, the second by a same-length one-line mutant"
+    "Mutation proofs edited product files outside the lanes temporarily (departments, enrollments-bulk, report-cards, staff-assignments controllers); all restored",
+    "The god-file hook refused two edits (teacher service at 198 lines; a multi-line mutant in the 150-line departments controller). The first was solved by removing the duplicate query, the second by a mutant on the existing line, which stays within the cap"
   ],
   "lessons": [
-    "Appended to roadmap/agent-lessons.jsonl: not done by this job (file outside the permitted checkout); the three lines are below for the orchestrator",
-    "doubles built from getOwnPropertyNames missed inherited methods | walk the prototype chain | QueueService extends PgQueueService | mutation proof per list | mutant showed TypeError, then the named call",
-    "a populated list still could not fail | list the doubles of every service the handler calls | hand-written lists beside bare {} providers | sweep script --bare section; wanted as a gate under scripts/ (not this lane) | flags enrollments and report-cards",
-    "leftover mockResolvedValueOnce(null) broke an unrelated later test | removed with the stale tests | jest.clearAllMocks keeps once-queues | none added | 118 of 118 after removal"
+    {"at":"2026-12-22 11:55 CST","agent":"b85 floor restore","anomaly":"doubles built from a class's own property names missed every inherited method (QueueService extends PgQueueService)","instance_fix":"walk the prototype chain","tool_cause":"Object.getOwnPropertyNames covers one prototype","class_check":"mutation proof for every repaired list","proof":"mutant gave TypeError 'is not a function', then after the fix named refusalQueue.generateBulkReportCards"},
+    {"at":"2026-12-22 12:00 CST","agent":"b85 floor restore","anomaly":"a populated 'not called' list still could not fail: it omitted the service the handler calls","instance_fix":"doubles for every called service, listed","tool_cause":"hand-written lists beside bare {} providers","class_check":"sweep script bare-service section; gate wanted under scripts/ (out of lane)","proof":"flags report-cards and enrollments shapes; mutants red"},
+    {"at":"2026-12-22 11:53 CST","agent":"b85 floor restore","anomaly":"a guard added without its import passed transpile-only jest load and failed with ReferenceError","instance_fix":"added the import; reran, and later reran the red line with the guard removed","tool_cause":"ts-jest does not type check","class_check":"backend tsc at the end (run, exit 0)","proof":"'ReferenceError: requireTenantId is not defined', then green"}
   ]
 }

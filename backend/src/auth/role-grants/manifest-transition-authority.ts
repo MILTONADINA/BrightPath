@@ -5,6 +5,8 @@
  * so only a caller of this check reaches the manifest table.
  */
 import { Injectable } from '@nestjs/common';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 
@@ -32,5 +34,14 @@ export class ManifestTransitionAuthority {
     const capability = 'release.manifest.transition';
     const question = { capability, personId, drafterId };
     return (await this.sources.decide(question)).granted;
+  }
+
+  /** FR-057: the route's refusal; anything but `true` is a refusal. */
+  async assertTransition(personId: string, manifestId: string): Promise<void> {
+    if ((await this.transitionGranted(personId, manifestId)) === true) return;
+    throw new DomainException(
+      ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED,
+      'This operation is not granted to the caller.',
+    );
   }
 }

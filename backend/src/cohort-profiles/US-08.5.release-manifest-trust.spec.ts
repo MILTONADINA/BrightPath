@@ -225,6 +225,11 @@ function harness(
     admission,
     transitions,
     new ReleaseControlReadService(prisma as never),
+    // Feature 30 FR-057: this spec's grant list stands in for the drafter check.
+    {
+      assertTransition: (actor: string) =>
+        access.requirePlatform(actor, 'release.manifest.transition'),
+    } as never,
   );
   return { prisma, controller, admission, source };
 }

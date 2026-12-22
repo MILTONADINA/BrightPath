@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ManifestTransitionAuthority } from '../auth/role-grants/manifest-transition-authority';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { ReleaseControlReadService } from './release-control-read.service';
 import { ReleaseManifestAdmissionService } from './release-manifest-admission.service';
@@ -36,9 +37,7 @@ import {
   ReleaseManifestPageView,
   ReleaseManifestView,
 } from './dto/cohort-profiles-response.dto';
-
 type IdentityRequest = { user?: { sub?: string | null } };
-
 const VERIFY_REFUSALS =
   'RELEASE.KEY.UNKNOWN, RELEASE.KEY.REVOKED, RELEASE.KEY.EXPIRED, RELEASE.SIGNATURE.INVALID, ' +
   'RELEASE.QUORUM.INSUFFICIENT, RELEASE.SEQUENCE.REPLAY, RELEASE.ENV.MISMATCH, ' +
@@ -63,6 +62,7 @@ export class CohortProfileReleaseControlController {
     private readonly admission: ReleaseManifestAdmissionService,
     private readonly transitions: ReleaseManifestTransitionService,
     private readonly reads: ReleaseControlReadService,
+    private readonly drafters: ManifestTransitionAuthority,
   ) {}
 
   @Post('manifests')
@@ -104,7 +104,7 @@ export class CohortProfileReleaseControlController {
     @Body() dto: CohortProfilesTransitionDto,
   ) {
     const actorId = requestGrantPrincipalId(req);
-    await this.access.requirePlatform(actorId, 'release.manifest.transition');
+    await this.drafters.assertTransition(actorId, params.id);
     return this.transitions.transition(actorId, params.id, dto);
   }
 

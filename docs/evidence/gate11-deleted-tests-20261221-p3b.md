@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 13 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 14 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 23; RENAMED 8; DELETED WITH REASON 46; DELETED WITHOUT REASON 8; restored declarations 8. Detector after: None.
+Totals: FOLDED 23; RENAMED 8; DELETED WITH REASON 48; DELETED WITHOUT REASON 8; restored declarations 8. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -326,6 +326,17 @@ Base → launch → after declarations: 55 → 54 → 54; retained unchanged/cha
   DELETED WITH REASON. Construction-only presence is subsumed by exact returned effective-role rows and actor/tenant/school-scoped database arguments.
   Current backend/src/auth/roles.controller.spec.ts:108: RolesController > getEffectiveRoles > returns effective roles scoped to the caller tenant.
 
+## 14. backend/src/calendar/calendar.controller.spec.ts
+
+Base → launch → after declarations: 22 → 21 → 21; retained unchanged/changed 20/0.
+
+- Base :98 CalendarController > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by the real event result and tenant/actor-stamped delegated write.
+  Current backend/src/calendar/calendar.controller.spec.ts:124: CalendarController > createEvent > should create a calendar event.
+- Base :488 CalendarController > createEvent branch: no sub, uses id > should use user.id when user.sub is undefined (occurrence 0)
+  DELETED WITH REASON. The old block reversed DTO/user arguments and claimed a nested user.id fallback absent from the implementation already at the audit base. The named valid-signature test asserts UnauthorizedException, exact subject-profile lookup and no event write. It does not claim user.id is accepted.
+  Current backend/src/calendar/calendar.controller.spec.ts:489: CalendarController > createEvent tenant resolution > refuses a subject with no tenant profile with 401 and writes nothing.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -427,6 +438,10 @@ Tests:       9 passed, 9 total
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/auth/roles.controller.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/auth/roles.controller.spec.ts".
 Tests:       55 passed, 55 total
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/calendar/calendar.controller.spec.ts" "--maxWorkers=2" "--colors=false"
+Exit 0; Ran all test suites within paths "src/calendar/calendar.controller.spec.ts".
+Tests:       21 passed, 21 total
 
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
@@ -735,7 +750,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/calendar/calendar.controller.spec.ts
 - backend/src/feature-flags/feature-flag.guard.spec.ts
 - backend/src/institution/institution.controller.spec.ts
 - backend/src/onboarding/onboarding.service.spec.ts
@@ -757,4 +771,6 @@ Terminal TMPDIR resolved to the macOS system temporary directory, unlike the run
 File-tool pagination truncated long JSON source strings, causing JSONDecodeError. | Encode multiline source as arrays before reading the scratch inventory; reject truncated_lines and use next_offset. | read_file truncates long individual lines. | fullread refuses truncated_lines; JSON parse succeeds only for complete source arrays. | read inventory backend/src/finance/payments.service.spec.ts 16
 
 ESLint reported three Prettier line-wrap errors in restored invoice tests. | Applied the reported wrapping without changing assertions. | New multiline calls were authored without package formatting validation. | Per-package ESLint on each changed spec before its file-boundary commit. | G11_ESLINT invoices.service.spec.ts PASS
+
+Commit fe0422de71 accidentally says 60 role tests; this session actually ran 55. | The result JSON records the genuine Tests:       55 passed, 55 total; this explicit correction does not rewrite history. | A commit message count was hard-coded before examining its completed test output. | Subsequent commit messages omit numeric claims unless derived from the executed result. | Tests:       55 passed, 55 total
 

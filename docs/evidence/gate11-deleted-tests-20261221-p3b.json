@@ -15,10 +15,10 @@
     "backend/src/academic/terms.service.spec.ts",
     "backend/src/classes/classes.service.spec.ts",
     "backend/src/search/indexers/student.indexer.spec.ts",
-    "backend/src/auth/roles.controller.spec.ts"
+    "backend/src/auth/roles.controller.spec.ts",
+    "backend/src/calendar/calendar.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/calendar/calendar.controller.spec.ts",
     "backend/src/feature-flags/feature-flag.guard.spec.ts",
     "backend/src/institution/institution.controller.spec.ts",
     "backend/src/onboarding/onboarding.service.spec.ts",
@@ -28,7 +28,7 @@
   ],
   "folded": 23,
   "renamed": 8,
-  "deleted_with_reason": 46,
+  "deleted_with_reason": 48,
   "deleted_without_reason": 8,
   "restored": {
     "count": 8,
@@ -288,6 +288,18 @@
         "Ran all test suites within paths \"src/auth/roles.controller.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-12.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/calendar/calendar.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/calendar/calendar.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       21 passed, 21 total",
+        "Time:        4.504 s",
+        "Ran all test suites within paths \"src/calendar/calendar.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-13.log"
     }
   ],
   "checks": [
@@ -14933,6 +14945,512 @@
           }
         }
       ]
+    },
+    {
+      "rank": 14,
+      "file": "backend/src/calendar/calendar.controller.spec.ts",
+      "status": "DONE",
+      "base_declarations": 22,
+      "launch_declarations": 21,
+      "after_declarations": 21,
+      "retained_unchanged": 20,
+      "retained_changed": 0,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "CalendarController > should be defined",
+          "occurrence": 0,
+          "line": 98,
+          "direct": true
+        },
+        {
+          "title": "should throw UnauthorizedException when user has no tenant",
+          "path": "CalendarController > tenant resolution > should throw UnauthorizedException when user has no tenant",
+          "occurrence": 0,
+          "line": 105,
+          "direct": true
+        },
+        {
+          "title": "should throw UnauthorizedException when profile not found",
+          "path": "CalendarController > tenant resolution > should throw UnauthorizedException when profile not found",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "should create a calendar event",
+          "path": "CalendarController > createEvent > should create a calendar event",
+          "occurrence": 0,
+          "line": 125,
+          "direct": true
+        },
+        {
+          "title": "should default type to event when not provided",
+          "path": "CalendarController > createEvent > should default type to event when not provided",
+          "occurrence": 0,
+          "line": 147,
+          "direct": true
+        },
+        {
+          "title": "should include created_by in metadata",
+          "path": "CalendarController > createEvent > should include created_by in metadata",
+          "occurrence": 0,
+          "line": 161,
+          "direct": true
+        },
+        {
+          "title": "preserves the tenant day of offset-bearing @db.Date inputs",
+          "path": "CalendarController > createEvent > preserves the tenant day of offset-bearing @db.Date inputs",
+          "occurrence": 0,
+          "line": 181,
+          "direct": true
+        },
+        {
+          "title": "should fetch events with date range and type filter",
+          "path": "CalendarController > getEvents > should fetch events with date range and type filter",
+          "occurrence": 0,
+          "line": 198,
+          "direct": true
+        },
+        {
+          "title": "should default to current month when no dates provided",
+          "path": "CalendarController > getEvents > should default to current month when no dates provided",
+          "occurrence": 0,
+          "line": 214,
+          "direct": true
+        },
+        {
+          "title": "should fetch upcoming events with limit",
+          "path": "CalendarController > getUpcomingEvents > should fetch upcoming events with limit",
+          "occurrence": 0,
+          "line": 227,
+          "direct": true
+        },
+        {
+          "title": "should update a calendar event",
+          "path": "CalendarController > updateEvent > should update a calendar event",
+          "occurrence": 0,
+          "line": 239,
+          "direct": true
+        },
+        {
+          "title": "should coerce string start/end dates into Date objects for the service",
+          "path": "CalendarController > updateEvent > should coerce string start/end dates into Date objects for the service",
+          "occurrence": 0,
+          "line": 262,
+          "direct": true
+        },
+        {
+          "title": "should leave an omitted date undefined (no NaN Date)",
+          "path": "CalendarController > updateEvent > should leave an omitted date undefined (no NaN Date)",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "should delete a calendar event and return success",
+          "path": "CalendarController > deleteEvent > should delete a calendar event and return success",
+          "occurrence": 0,
+          "line": 292,
+          "direct": true
+        },
+        {
+          "title": "should generate iCal file and set headers",
+          "path": "CalendarController > exportToICal > should generate iCal file and set headers",
+          "occurrence": 0,
+          "line": 310,
+          "direct": true
+        },
+        {
+          "title": "normalizes inclusive export bounds to tenant calendar days",
+          "path": "CalendarController > exportToICal > normalizes inclusive export bounds to tenant calendar days",
+          "occurrence": 0,
+          "line": 338,
+          "direct": true
+        },
+        {
+          "title": "should create academic year calendar with terms",
+          "path": "CalendarController > createAcademicYearCalendar > should create academic year calendar with terms",
+          "occurrence": 0,
+          "line": 364,
+          "direct": true
+        },
+        {
+          "title": "should handle empty terms array",
+          "path": "CalendarController > createAcademicYearCalendar > should handle empty terms array",
+          "occurrence": 0,
+          "line": 397,
+          "direct": true
+        },
+        {
+          "title": "preserves each tenant calendar day in academic term inputs",
+          "path": "CalendarController > createAcademicYearCalendar > preserves each tenant calendar day in academic term inputs",
+          "occurrence": 0,
+          "line": 419,
+          "direct": true
+        },
+        {
+          "title": "should check for scheduling conflicts",
+          "path": "CalendarController > checkConflicts > should check for scheduling conflicts",
+          "occurrence": 0,
+          "line": 448,
+          "direct": true
+        },
+        {
+          "title": "checks conflicts against the whole tenant calendar day",
+          "path": "CalendarController > checkConflicts > checks conflicts against the whole tenant calendar day",
+          "occurrence": 0,
+          "line": 470,
+          "direct": true
+        },
+        {
+          "title": "should use user.id when user.sub is undefined",
+          "path": "CalendarController > createEvent branch: no sub, uses id > should use user.id when user.sub is undefined",
+          "occurrence": 0,
+          "line": 488,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should throw UnauthorizedException when user has no tenant",
+          "path": "CalendarController > tenant resolution > should throw UnauthorizedException when user has no tenant",
+          "occurrence": 0,
+          "line": 104,
+          "direct": true
+        },
+        {
+          "title": "should throw UnauthorizedException when profile not found",
+          "path": "CalendarController > tenant resolution > should throw UnauthorizedException when profile not found",
+          "occurrence": 0,
+          "line": 113,
+          "direct": true
+        },
+        {
+          "title": "should create a calendar event",
+          "path": "CalendarController > createEvent > should create a calendar event",
+          "occurrence": 0,
+          "line": 124,
+          "direct": true
+        },
+        {
+          "title": "should default type to event when not provided",
+          "path": "CalendarController > createEvent > should default type to event when not provided",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "should include created_by in metadata",
+          "path": "CalendarController > createEvent > should include created_by in metadata",
+          "occurrence": 0,
+          "line": 160,
+          "direct": true
+        },
+        {
+          "title": "preserves the tenant day of offset-bearing @db.Date inputs",
+          "path": "CalendarController > createEvent > preserves the tenant day of offset-bearing @db.Date inputs",
+          "occurrence": 0,
+          "line": 180,
+          "direct": true
+        },
+        {
+          "title": "should fetch events with date range and type filter",
+          "path": "CalendarController > getEvents > should fetch events with date range and type filter",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "should default to current month when no dates provided",
+          "path": "CalendarController > getEvents > should default to current month when no dates provided",
+          "occurrence": 0,
+          "line": 213,
+          "direct": true
+        },
+        {
+          "title": "should fetch upcoming events with limit",
+          "path": "CalendarController > getUpcomingEvents > should fetch upcoming events with limit",
+          "occurrence": 0,
+          "line": 226,
+          "direct": true
+        },
+        {
+          "title": "should update a calendar event",
+          "path": "CalendarController > updateEvent > should update a calendar event",
+          "occurrence": 0,
+          "line": 238,
+          "direct": true
+        },
+        {
+          "title": "should coerce string start/end dates into Date objects for the service",
+          "path": "CalendarController > updateEvent > should coerce string start/end dates into Date objects for the service",
+          "occurrence": 0,
+          "line": 261,
+          "direct": true
+        },
+        {
+          "title": "should leave an omitted date undefined (no NaN Date)",
+          "path": "CalendarController > updateEvent > should leave an omitted date undefined (no NaN Date)",
+          "occurrence": 0,
+          "line": 277,
+          "direct": true
+        },
+        {
+          "title": "should delete a calendar event and return success",
+          "path": "CalendarController > deleteEvent > should delete a calendar event and return success",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "should generate iCal file and set headers",
+          "path": "CalendarController > exportToICal > should generate iCal file and set headers",
+          "occurrence": 0,
+          "line": 309,
+          "direct": true
+        },
+        {
+          "title": "normalizes inclusive export bounds to tenant calendar days",
+          "path": "CalendarController > exportToICal > normalizes inclusive export bounds to tenant calendar days",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "should create academic year calendar with terms",
+          "path": "CalendarController > createAcademicYearCalendar > should create academic year calendar with terms",
+          "occurrence": 0,
+          "line": 363,
+          "direct": true
+        },
+        {
+          "title": "should handle empty terms array",
+          "path": "CalendarController > createAcademicYearCalendar > should handle empty terms array",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "preserves each tenant calendar day in academic term inputs",
+          "path": "CalendarController > createAcademicYearCalendar > preserves each tenant calendar day in academic term inputs",
+          "occurrence": 0,
+          "line": 418,
+          "direct": true
+        },
+        {
+          "title": "should check for scheduling conflicts",
+          "path": "CalendarController > checkConflicts > should check for scheduling conflicts",
+          "occurrence": 0,
+          "line": 447,
+          "direct": true
+        },
+        {
+          "title": "checks conflicts against the whole tenant calendar day",
+          "path": "CalendarController > checkConflicts > checks conflicts against the whole tenant calendar day",
+          "occurrence": 0,
+          "line": 469,
+          "direct": true
+        },
+        {
+          "title": "refuses a subject with no tenant profile with 401 and writes nothing",
+          "path": "CalendarController > createEvent tenant resolution > refuses a subject with no tenant profile with 401 and writes nothing",
+          "occurrence": 0,
+          "line": 489,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should throw UnauthorizedException when user has no tenant",
+          "path": "CalendarController > tenant resolution > should throw UnauthorizedException when user has no tenant",
+          "occurrence": 0,
+          "line": 104,
+          "direct": true
+        },
+        {
+          "title": "should throw UnauthorizedException when profile not found",
+          "path": "CalendarController > tenant resolution > should throw UnauthorizedException when profile not found",
+          "occurrence": 0,
+          "line": 113,
+          "direct": true
+        },
+        {
+          "title": "should create a calendar event",
+          "path": "CalendarController > createEvent > should create a calendar event",
+          "occurrence": 0,
+          "line": 124,
+          "direct": true
+        },
+        {
+          "title": "should default type to event when not provided",
+          "path": "CalendarController > createEvent > should default type to event when not provided",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "should include created_by in metadata",
+          "path": "CalendarController > createEvent > should include created_by in metadata",
+          "occurrence": 0,
+          "line": 160,
+          "direct": true
+        },
+        {
+          "title": "preserves the tenant day of offset-bearing @db.Date inputs",
+          "path": "CalendarController > createEvent > preserves the tenant day of offset-bearing @db.Date inputs",
+          "occurrence": 0,
+          "line": 180,
+          "direct": true
+        },
+        {
+          "title": "should fetch events with date range and type filter",
+          "path": "CalendarController > getEvents > should fetch events with date range and type filter",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "should default to current month when no dates provided",
+          "path": "CalendarController > getEvents > should default to current month when no dates provided",
+          "occurrence": 0,
+          "line": 213,
+          "direct": true
+        },
+        {
+          "title": "should fetch upcoming events with limit",
+          "path": "CalendarController > getUpcomingEvents > should fetch upcoming events with limit",
+          "occurrence": 0,
+          "line": 226,
+          "direct": true
+        },
+        {
+          "title": "should update a calendar event",
+          "path": "CalendarController > updateEvent > should update a calendar event",
+          "occurrence": 0,
+          "line": 238,
+          "direct": true
+        },
+        {
+          "title": "should coerce string start/end dates into Date objects for the service",
+          "path": "CalendarController > updateEvent > should coerce string start/end dates into Date objects for the service",
+          "occurrence": 0,
+          "line": 261,
+          "direct": true
+        },
+        {
+          "title": "should leave an omitted date undefined (no NaN Date)",
+          "path": "CalendarController > updateEvent > should leave an omitted date undefined (no NaN Date)",
+          "occurrence": 0,
+          "line": 277,
+          "direct": true
+        },
+        {
+          "title": "should delete a calendar event and return success",
+          "path": "CalendarController > deleteEvent > should delete a calendar event and return success",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "should generate iCal file and set headers",
+          "path": "CalendarController > exportToICal > should generate iCal file and set headers",
+          "occurrence": 0,
+          "line": 309,
+          "direct": true
+        },
+        {
+          "title": "normalizes inclusive export bounds to tenant calendar days",
+          "path": "CalendarController > exportToICal > normalizes inclusive export bounds to tenant calendar days",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "should create academic year calendar with terms",
+          "path": "CalendarController > createAcademicYearCalendar > should create academic year calendar with terms",
+          "occurrence": 0,
+          "line": 363,
+          "direct": true
+        },
+        {
+          "title": "should handle empty terms array",
+          "path": "CalendarController > createAcademicYearCalendar > should handle empty terms array",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "preserves each tenant calendar day in academic term inputs",
+          "path": "CalendarController > createAcademicYearCalendar > preserves each tenant calendar day in academic term inputs",
+          "occurrence": 0,
+          "line": 418,
+          "direct": true
+        },
+        {
+          "title": "should check for scheduling conflicts",
+          "path": "CalendarController > checkConflicts > should check for scheduling conflicts",
+          "occurrence": 0,
+          "line": 447,
+          "direct": true
+        },
+        {
+          "title": "checks conflicts against the whole tenant calendar day",
+          "path": "CalendarController > checkConflicts > checks conflicts against the whole tenant calendar day",
+          "occurrence": 0,
+          "line": 469,
+          "direct": true
+        },
+        {
+          "title": "refuses a subject with no tenant profile with 401 and writes nothing",
+          "path": "CalendarController > createEvent tenant resolution > refuses a subject with no tenant profile with 401 and writes nothing",
+          "occurrence": 0,
+          "line": 489,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should create a calendar event",
+          "reason": "Construction-only presence is subsumed by the real event result and tenant/actor-stamped delegated write.",
+          "old": {
+            "title": "should be defined",
+            "path": "CalendarController > should be defined",
+            "occurrence": 0,
+            "line": 98,
+            "direct": true
+          },
+          "target": {
+            "title": "should create a calendar event",
+            "path": "CalendarController > createEvent > should create a calendar event",
+            "occurrence": 0,
+            "line": 124,
+            "direct": true,
+            "file": "backend/src/calendar/calendar.controller.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "refuses a subject with no tenant profile with 401 and writes nothing",
+          "reason": "The old block reversed DTO/user arguments and claimed a nested user.id fallback absent from the implementation already at the audit base. The named valid-signature test asserts UnauthorizedException, exact subject-profile lookup and no event write. It does not claim user.id is accepted.",
+          "old": {
+            "title": "should use user.id when user.sub is undefined",
+            "path": "CalendarController > createEvent branch: no sub, uses id > should use user.id when user.sub is undefined",
+            "occurrence": 0,
+            "line": 488,
+            "direct": true
+          },
+          "target": {
+            "title": "refuses a subject with no tenant profile with 401 and writes nothing",
+            "path": "CalendarController > createEvent tenant resolution > refuses a subject with no tenant profile with 401 and writes nothing",
+            "occurrence": 0,
+            "line": 489,
+            "direct": true,
+            "file": "backend/src/calendar/calendar.controller.spec.ts"
+          }
+        }
+      ]
     }
   ],
   "lessons": [
@@ -14956,6 +15474,13 @@
       "tool_cause": "New multiline calls were authored without package formatting validation.",
       "class_check": "Per-package ESLint on each changed spec before its file-boundary commit.",
       "proof": "G11_ESLINT invoices.service.spec.ts PASS"
+    },
+    {
+      "anomaly": "Commit fe0422de71 accidentally says 60 role tests; this session actually ran 55.",
+      "instance_fix": "The result JSON records the genuine Tests:       55 passed, 55 total; this explicit correction does not rewrite history.",
+      "tool_cause": "A commit message count was hard-coded before examining its completed test output.",
+      "class_check": "Subsequent commit messages omit numeric claims unless derived from the executed result.",
+      "proof": "Tests:       55 passed, 55 total"
     }
   ],
   "coverage": [

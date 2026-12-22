@@ -12,6 +12,7 @@ import {
   PlatformPaymentJournalLedger,
   type PlatformPaymentJournalEntry,
 } from './platform-payment-ledger';
+import { strippingPool } from './platform-payment-pool.spec-helper';
 
 class SqlSimulator implements PlatformPaymentPool {
   calls: { sql: string; values?: unknown[] }[] = [];
@@ -167,6 +168,43 @@ describe('PostgreSQL journal transaction and scope transport', () => {
       ).rejects.toThrow('raw');
       expect(sql.calls.at(-1)?.sql).toBe('ROLLBACK');
     }
+  });
+  it.each([
+    ['surfaces both fields', undefined, 'PLATFORM_PAYMENT_REPLAY_CONFLICT'],
+    ['strips the code', 'code' as const, 'driver refusal'],
+    ['strips the constraint', 'constraint' as const, 'driver refusal'],
+  ])('AC4 a pool that %s', async (_, dropped, outcome) => {
+    const sql = new SqlSimulator();
+    const query = sql.query.bind(sql);
+    jest.spyOn(sql, 'query').mockImplementation((text, values) =>
+      text.startsWith('INSERT') && String(values?.[6]).includes('"observed"')
+        ? Promise.reject(
+            Object.assign(new Error('driver refusal'), {
+              code: '23505',
+              constraint: 'platform_payment_one_settlement_per_event',
+            }),
+          )
+        : query(text, values),
+    );
+    const ledger = new PlatformPaymentJournalLedger(
+      new PostgresPlatformPaymentJournal(
+        dropped ? strippingPool(sql, dropped) : sql,
+      ),
+      runtime,
+    );
+    await ledger.reserve(expected, 'stripe', stripeCustody.merchant);
+    await ledger.claim(expected);
+    await ledger.bind(expected, {
+      providerRef: 'pi_test1',
+      merchantRequestId: '',
+    });
+    await expect(
+      ledger.append(expected, {
+        status: 'paid',
+        eventId: 'evt-reused',
+        fingerprint: 'body-1',
+      }),
+    ).rejects.toThrow(outcome);
   });
   it('locates only the exact authenticated provider, merchant and two references', async () => {
     const sql = new SqlSimulator(),

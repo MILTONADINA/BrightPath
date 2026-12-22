@@ -2022,6 +2022,12 @@ nothing of the other scope is read, changed or returned.
 A provider outcome received while a payment is held MUST be kept as the
 provider's reported outcome on the unclear record; it MUST NOT make the payment
 read as paid or failed.
+A provider's reported amount MUST match only as an exact safe integer equal to
+the stored minor units, and the card callback age limit MUST be measured in
+whole milliseconds. Each platform payment table MUST carry row-level security
+policies that let only the service role read and append and that restrict every
+client role, whatever it is later granted. The journal's SQL pool MUST surface
+the driver's `code` and `constraint` on a rejected query.
 
 **Falsified by:** a callback or redirect alone making a payment paid; a payment
 paid for a reference the server did not receive in its own initiation reply; an

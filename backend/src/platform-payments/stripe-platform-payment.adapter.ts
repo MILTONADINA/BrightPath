@@ -15,6 +15,8 @@ import {
   refuse,
   text,
   validateExpected,
+  isExactUnits,
+  withinFiveMinutes,
 } from './platform-payment-helper';
 
 export interface StripePlatformCustody {
@@ -87,7 +89,7 @@ export class StripePlatformPaymentAdapter implements PlatformPaymentProvider {
     if (
       timestamps.length !== 1 ||
       !/^[0-9]{1,12}$/.test(stamp) ||
-      Math.abs(this.runtime.now().getTime() / 1000 - Number(stamp)) > 300
+      !withinFiveMinutes(this.runtime.now(), stamp)
     )
       return refuse('PLATFORM_PAYMENT_UNVERIFIED');
     const digest = createHmac('sha256', this.custody!.webhookSecret)
@@ -142,7 +144,7 @@ export class StripePlatformPaymentAdapter implements PlatformPaymentProvider {
     if (
       intent.id !== binding.providerRef ||
       intent.livemode !== false ||
-      intent.amount !== Number(expected.amountMinor) ||
+      !isExactUnits(intent.amount, expected.amountMinor) ||
       intent.currency !== expected.currency.toLowerCase() ||
       metadata.tenant_id !== expected.tenantId ||
       metadata.invoice_id !== expected.invoiceId ||
@@ -159,7 +161,7 @@ export class StripePlatformPaymentAdapter implements PlatformPaymentProvider {
     expected: PlatformPaymentExpected,
   ) {
     if (intent.status === 'succeeded') {
-      if (intent.amount_received !== Number(expected.amountMinor))
+      if (!isExactUnits(intent.amount_received, expected.amountMinor))
         return refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
       return 'paid' as const;
     }

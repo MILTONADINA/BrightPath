@@ -42,6 +42,21 @@ export function equal(left: string, right: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/** A provider number matches stored minor units only as an exact safe integer. */
+export function isExactUnits(value: unknown, units: string): boolean {
+  return (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    BigInt(value) === BigInt(units)
+  );
+}
+
+/** Card callback age, either direction, in whole milliseconds. */
+export function withinFiveMinutes(now: Date, seconds: string): boolean {
+  const age = BigInt(now.getTime()) - BigInt(seconds) * 1000n;
+  return age >= -300000n && age <= 300000n;
+}
+
 /** Every field of the journalled terms must match; key order is irrelevant. */
 export function sameExpected(
   journalled: PlatformPaymentExpected,

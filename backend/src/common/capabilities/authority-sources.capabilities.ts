@@ -27,6 +27,16 @@ export interface AuthoritySourceEntry {
   approves?: true;
 }
 
+const ownerOfCallerTenant: AuthoritySourceEntry = {
+  holder: 'TENANT_OWNER',
+  scope: 'TENANT',
+  routeBindsCallerTenant: true,
+};
+const ownerOfNamedTenant: AuthoritySourceEntry = {
+  holder: 'TENANT_OWNER',
+  scope: 'TENANT',
+};
+
 export const AUTHORITY_SOURCES: Readonly<
   Partial<Record<SourcedCapability, AuthoritySourceEntry>>
 > = Object.freeze({
@@ -66,6 +76,21 @@ export const AUTHORITY_SOURCES: Readonly<
   },
   'release.manifest.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'release.cohort.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  // The routes of these take the tenant from the verified principal.
+  'school.rename': ownerOfCallerTenant,
+  'school.create': ownerOfCallerTenant,
+  'school.archive': ownerOfCallerTenant,
+  'school.move': ownerOfCallerTenant,
+  'staff.school.transfer': ownerOfCallerTenant,
+  'tenant.slug.claim': ownerOfCallerTenant,
+  'tenant.domain.claim': ownerOfCallerTenant,
+  // These routes name the tenant in the path without binding it (FR-045).
+  'tenant.cancel': ownerOfNamedTenant,
+  'tenant.lifecycle.read': ownerOfNamedTenant,
+  // Authority only; the effect stays refused (FR-048).
+  'tenant.delete': ownerOfNamedTenant,
+  'saas.suspend': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  'saas.trial.start': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
 });
 
 export function authoritySourceOf(

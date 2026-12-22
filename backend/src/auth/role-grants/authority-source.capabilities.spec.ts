@@ -48,7 +48,23 @@ const RELEASE: Row[] = [
   ['release.cohort.read', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
-const ROWS: Row[] = [...RESEARCH, ...PROFILE, ...OPS, ...RELEASE];
+const LIFECYCLE: Row[] = [
+  ['school.rename', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  ['school.create', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  ['school.archive', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  ['school.move', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  ['staff.school.transfer', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  ['tenant.slug.claim', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  ['tenant.domain.claim', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  // Their routes name the tenant in the path and do not bind it (FR-045).
+  ['tenant.cancel', 'TENANT_OWNER', 'TENANT', 'NO_TARGET_TENANT'],
+  ['tenant.lifecycle.read', 'TENANT_OWNER', 'TENANT', 'NO_TARGET_TENANT'],
+  ['tenant.delete', 'TENANT_OWNER', 'TENANT', 'NO_TARGET_TENANT'],
+  ['saas.suspend', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['saas.trial.start', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+];
+
+const ROWS: Row[] = [...RESEARCH, ...PROFILE, ...OPS, ...RELEASE, ...LIFECYCLE];
 
 beforeAll(() => {
   jest.useFakeTimers({ now: NOW });
@@ -141,4 +157,51 @@ describe.each(ROWS)('AS-AC5 %s', (capability, _holder, _scope, port) => {
         code: world.refusalCode(capability),
       });
   });
+});
+
+describe('AS-AC3 / FR-045 tenant owner through the grant port', () => {
+  it.each(['school.create', 'school.rename'] as const)(
+    '%s is refused to the owner of another tenant',
+    async (capability) => {
+      const world = authorityWorld();
+      world.grant(capability);
+      // The caller's verified tenant is t2; the record names them for t1.
+      world.state.profiles[0].tenant_id = 't2';
+      await expect(world.throughPort(capability, HOLDER)).rejects.toMatchObject(
+        { code: 'LIFECYCLE.OPERATION.NOT_GRANTED' },
+      );
+    },
+  );
+
+  it('refuses a caller whose profile is no longer live', async () => {
+    const world = authorityWorld();
+    world.grant('school.create');
+    world.state.profiles[0].status = 'suspended';
+    await expect(
+      world.throughPort('school.create', HOLDER),
+    ).rejects.toMatchObject({ code: 'LIFECYCLE.OPERATION.NOT_GRANTED' });
+  });
+
+  it.each(['tenant.cancel', 'tenant.delete', 'tenant.lifecycle.read'])(
+    '%s admits the owner once the target tenant is supplied',
+    async (capability) => {
+      const world = authorityWorld();
+      world.grant(capability as SourcedCapability);
+      await expect(world.ask(capability, HOLDER)).resolves.toEqual({
+        granted: true,
+      });
+    },
+  );
+
+  it.each(['administrator', OPERATOR_PERSON, 'owner-of-t2'])(
+    'refuses %s where the record names someone else',
+    async (personId) => {
+      const world = authorityWorld();
+      world.grant('school.create');
+      await expect(world.ask('school.create', personId)).resolves.toEqual({
+        granted: false,
+        reason: 'NOT_TENANT_OWNER',
+      });
+    },
+  );
 });

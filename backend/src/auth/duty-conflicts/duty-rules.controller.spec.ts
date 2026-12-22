@@ -42,10 +42,7 @@ const handlersOf = (controller: (typeof CONTROLLERS)[number]) =>
   Object.getOwnPropertyNames(controller.prototype)
     // The class itself carries the controller prefix; it is not a route.
     .filter((name) => name !== 'constructor')
-    .map(
-      (name) =>
-        (controller.prototype as unknown as Record<string, Handler>)[name],
-    )
+    .map((name) => Reflect.get(controller.prototype, name) as Handler)
     .filter((fn) => Reflect.getMetadata(PATH_METADATA, fn) !== undefined);
 
 const contextOf = (

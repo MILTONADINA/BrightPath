@@ -31,12 +31,12 @@ export const RULE: DutyPair = {
 
 type Row = Record<string, unknown>;
 
-export function matches(row: Row, where: Row): boolean {
+export function matches(row: object, where: Row): boolean {
   return Object.entries(where).every(([key, want]) => {
     if (key === 'AND')
       return (want as Row[]).every((part) => matches(row, part));
     if (key === 'OR') return (want as Row[]).some((part) => matches(row, part));
-    const have = row[key];
+    const have: unknown = Reflect.get(row, key);
     if (want === null || typeof want !== 'object' || want instanceof Date)
       return have === want;
     const test = want as { lte?: Date; gt?: Date | string; in?: unknown[] };
@@ -80,20 +80,20 @@ export function database(
   const grants: GrantRecord[] = [...grantors(), ...(input.held ?? [])];
   const events: Row[] = [];
   const calls: string[] = [];
-  const find = (rows: Row[], where: Row) =>
+  const find = <T extends object>(rows: T[], where: Row): T[] =>
     rows.filter((row) => matches(row, where));
   const db = {
     ...deliveryPrisma(),
     access_grants: {
       findMany: jest.fn(({ where, take }: { where: Row; take: number }) => {
         calls.push('grants');
-        const hits = find(grants as unknown as Row[], where).sort((a, b) =>
-          String(a.id).localeCompare(String(b.id)),
+        const hits = find(grants, where).sort((a, b) =>
+          a.id.localeCompare(b.id),
         );
         return Promise.resolve(hits.slice(0, take));
       }),
       findFirst: jest.fn(({ where }: { where: Row }) =>
-        Promise.resolve(find(grants as unknown as Row[], where)[0] ?? null),
+        Promise.resolve(find(grants, where)[0] ?? null),
       ),
       create: jest.fn(({ data }: { data: GrantRecord }) => {
         const row = { ...data, id: randomUUID(), created_at: new Date() };
@@ -101,7 +101,7 @@ export function database(
         return Promise.resolve(row);
       }),
       updateMany: jest.fn(({ where, data }: { where: Row; data: Row }) => {
-        const hits = find(grants as unknown as Row[], where);
+        const hits = find(grants, where);
         hits.forEach((row) => Object.assign(row, data));
         return Promise.resolve({ count: hits.length });
       }),

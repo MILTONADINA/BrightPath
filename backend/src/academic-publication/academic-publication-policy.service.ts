@@ -69,6 +69,20 @@ async function audit(
 export class AcademicPublicationPolicyService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Never substitutes template values for a school's signed policy. */
+  async current(actor: AcademicPolicyActor) {
+    const policy = await this.prisma.academic_publication_policies.findFirst({
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: actor.organizationId,
+        signed_at: { not: null },
+        superseded_at: null,
+      },
+      orderBy: { version: 'desc' },
+    });
+    return { policy };
+  }
+
   /** D3/LB-07: prefill only. Never persists or signs a school policy. */
   template() {
     return {

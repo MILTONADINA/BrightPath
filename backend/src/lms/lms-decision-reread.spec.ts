@@ -45,6 +45,9 @@ function world() {
   const table = (name: string) => ({
     findFirst: (query: { where: Record<string, unknown> }) => {
       calls.push(name);
+      // A drafter is re-read inside the actor's own tenant only.
+      if (name === 'profiles' && query.where.tenant_id !== 'tenant')
+        return Promise.resolve(null);
       if (name.endsWith('_decisions'))
         return Promise.resolve(
           query.where.intent_id ? state.prior : state.latest,

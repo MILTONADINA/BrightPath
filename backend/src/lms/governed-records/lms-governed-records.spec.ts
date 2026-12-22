@@ -236,6 +236,58 @@ describe('who may draft and publish', () => {
   });
 });
 
+describe('refusals before anything is written', () => {
+  it('refuses an incomplete record, a foreign action and an unknown school', async () => {
+    const s = services();
+    const bad = [
+      [
+        'discussion-holds',
+        {
+          ...holdDraft(),
+          payload: { contributionId: 'c', holdRef: ' ' },
+        },
+      ],
+      [
+        'offline-quiz-proofs',
+        {
+          ...proofDraft(),
+          payload: {
+            profileId: 'p',
+            proofKind: 'trust_me',
+            receiptRef: 'r',
+          },
+        },
+      ],
+      ['discussion-holds', { ...holdDraft(), action: 'approve' as const }],
+    ] as const;
+    for (const [family, input] of bad)
+      await expect(
+        s.service.draft(drafter, family, input),
+      ).rejects.toMatchObject(refused('LMS.GOVERNED.INVALID_RECORD'));
+    await expect(
+      s.service.draft(
+        { ...drafter, schoolId: 'unknown' },
+        'discussion-holds',
+        holdDraft(),
+      ),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(s.tables.lms_governed_records.rows).toHaveLength(0);
+  });
+
+  it('refuses a release when the placed hold no longer stands', async () => {
+    const s = services();
+    await publish(s, 'discussion-holds', holdDraft());
+    s.tables.lms_discussion_holds.rows[0].released_at = new Date();
+    await expect(
+      publish(
+        s,
+        'discussion-holds',
+        holdDraft({ intentId: 'r', baseVersion: 1, action: 'release' }),
+      ),
+    ).rejects.toMatchObject(refused('LMS.GOVERNED.NOTHING_IN_FORCE'));
+  });
+});
+
 describe('governed retention plans', () => {
   it('lifecycle sentinel retention: publication creates the approved plan and its items', async () => {
     const s = services();

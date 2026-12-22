@@ -139,6 +139,19 @@ describe('governed record requests', () => {
   });
 });
 
+describe('governed publication window', () => {
+  it('reads an end date as a date', async () => {
+    await expect(
+      new BrightPathValidationPipe().transform(
+        { schoolId: id, intentId: 'p', effectiveUntil: '2999-01-01' },
+        { type: 'body', metatype: LmsGovernedPublishDto },
+      ),
+    ).resolves.toMatchObject({
+      effectiveUntil: new Date('2999-01-01T00:00:00Z'),
+    });
+  });
+});
+
 describe('governed authority binding', () => {
   it('authority sentinel: the issuer refuses every governed family until it lists it', async () => {
     const named = new NamedApproverService(asPrisma({}), {

@@ -1,0 +1,149 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "Module wiring, approver binding and routes for AC1-AC8 are built and tested. Release-catalogue pins and generated contracts are left to their owners (G5.5 counts are red until then), most readers named in the part evidence files are not wired, and there is no list route or screen.",
+  "attention": [
+    "Behaviour change (commit 254527bf59): a research panel row or capability grant with no governance decision record no longer authorizes. Existing legacy rows were not mapped or imported. The supervisor should decide on this before merge.",
+    "The draft-authority rule uses TERTIARY_STRUCTURE_ROLES (admin, registrar, vice_chancellor, deputy_vice_chancellor). Owners, principals and TVET registrars cannot draft.",
+    "Governance routes now refuse student, parent, vendor and platform_admin roles, including reads of published policies."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "features/feature-87-tertiary-examination.md, features/feature-88-tertiary-registration.md (module registration)",
+      "test": "backend/src/university/university-lifecycles.wiring.spec.ts :: UniversityModule imports the lifecycle providers and the shared approver module is instantiated exactly once",
+      "red": "mutation (import removed): 1 failed; Expected value: [Function UniversityLifecyclesModule]",
+      "green": "Test Suites: 288 passed; Tests: 2716 passed (run that includes this spec)",
+      "code": "backend/src/university/university-lifecycles.module.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "features/feature-87, feature-88; standing answer A2 (school-named approver, nobody approves own work)",
+      "test": "university-lifecycles-http.spec.ts (research and registration), university-governance-http.spec.ts (panels, capabilities, qualifications)",
+      "red": "mutation (binding removed, each of the four modules): expected 403 \"Forbidden\", got 200 \"OK\"",
+      "green": "Tests: 2716 passed, 2716 total",
+      "code": "backend/src/university/university-named-approver.adapters.ts, backend/src/approver-grants/named-approver-check.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-TENANCY-002 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+      "test": "university-governance-http.spec.ts :: another tenant's row under the same school id is never returned; per-route tenant and sibling-school cases in both HTTP specs",
+      "red": "mutation (tenant predicate removed from panel exact, panel current and qualification reads): 1 failed, 6 skipped",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/university/dto, panels/research-governance-query.service.ts, qualifications/university-qualification-reads.service.ts",
+      "note": "No route returns a list, so the 100-item cap has nothing to apply to."
+    },
+    {
+      "criterion": "AC4",
+      "clause": "standing answer A6 (refused until catalogued)",
+      "test": "both HTTP specs :: the real release guard refuses every handler",
+      "red": "mutation (ReleaseOperationGuard removed from the harness): 2 failed; Expected: 404",
+      "green": "Tests: 2716 passed, 2716 total",
+      "code": "no catalogue entry added"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "standing answer A4 (work in flight stays on its version)",
+      "test": "university-governance-http.spec.ts :: newer publication (research, registration), qualifications, research issue (panel decisions)",
+      "red": "mutation (exact read returns the latest) in each of the four modules: 1 failed, 5 skipped",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "services listed under AC3; examination-policies.service.ts bound; registration-policies/policy-read.helper.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "brief AC6",
+      "test": "git status is empty after the last commit",
+      "red": "not applicable: a disposition criterion",
+      "green": "every inherited file is committed; none dropped",
+      "code": "commits 9e827c4e60..6769844c98"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "INV-TENANCY-002 (the proposing role row must be effective in the target school)",
+      "test": "backend/src/university/university-policy-proposer.spec.ts :: the service refuses a draft from ... ; accepts a draft from ...",
+      "red": "Received promise resolved instead of rejected (student, parent, lecturer, administrator of another school)",
+      "green": "Tests: 211 passed, 211 total",
+      "code": "university-governance-roles.ts requirePolicyProposer, registration-policies/policy-authority.helper.ts"
+    },
+    {
+      "criterion": "AC8",
+      "clause": "INV-TENANCY-002",
+      "test": "university-policy-proposer.spec.ts :: only proposer roles reach the draft route; no route admits a student or a parent; refuse over HTTP",
+      "red": "12 failed, 3 passed, 15 total (before the fix)",
+      "green": "Tests: 211 passed, 211 total",
+      "code": "the five controllers, examination-policies.service.ts"
+    }
+  ],
+  "sweep_for_AC7_AC8_shapes": [
+    "Registration requirePolicyAuthority returned early for draft: fixed.",
+    "Research ExaminationPoliciesService.transition skipped authority for draft: fixed.",
+    "All five new controllers admitted every role: class roles now exclude student, parent, vendor, platform_admin; both draft routes are limited to proposer roles.",
+    "Panel, qualification, publish and withdraw paths have no early return: each needs a school-named grant. A conflict self-declaration needs actor equal to the subject staff member."
+  ],
+  "helpers_cited": [
+    "scopeFromRoleRowsForCapabilities and scopeCoversOrganization, backend/src/common/organization-scope.helper.ts",
+    "TERTIARY_STRUCTURE_ROLES, backend/src/university/university-tertiary-roles.ts"
+  ],
+  "bound_ports": [
+    "PolicyApproverPort -> ResearchPolicyNamedApprover",
+    "QualificationApproverPort -> QualificationNamedApprover",
+    "panels and registration policies call requireSchoolNamedApprover inside their transaction"
+  ],
+  "routes": {
+    "base": "/university/governance",
+    "research-policies": ["POST :family/drafts", "POST :family/publications", "POST :family/withdrawals", "GET :family/current", "GET :family/versions/:id"],
+    "registration-policies": ["POST :family/drafts", "POST :family/publications", "POST :family/withdrawals", "GET :family/current", "GET :family/versions/:id"],
+    "research-decisions": ["POST appointments", "POST endings", "POST capability-issues", "POST capability-revocations", "GET current", "GET versions/:id"],
+    "qualifications": ["POST :family/policies", "GET :family/policies/current", "GET :family/policies/versions/:id", "POST :family/facts", "GET :family/facts/current", "GET :family/facts/versions/:id"],
+    "note": "Panels and qualifications have no draft state in their schema. Qualification revocation and correction are facts with a state."
+  },
+  "readers_wired": [
+    "university-research-capability.service.ts holdsCapability",
+    "university-research-review.helper.ts findLivePanelRow"
+  ],
+  "readers_left": [
+    "Qualification consumers (supervisor facts, examiner appointment, supervision read, catalogue reads, offering publication, registration sources, prerequisite evaluation): not wired in this round",
+    "Registration-policy consumers (lecturer assignment, offering publication, registration draft, section allocation, browse, waitlist, course draft, registration sources, late override): not wired in this round",
+    "Research-policy consumers (decision, defence, examiner, review receipt, supervisor facts, capstone): not wired in this round",
+    "Authority-status availability projection (panels): not wired; ResearchGovernanceAvailabilityService still says issuing is not available although the routes now exist"
+  ],
+  "catalogue_entries_needed": [
+    "The 22 routes above, each with its typed release binding",
+    "Issuer catalogue (backend/src/auth/role-grants/first-school-role.catalogue.ts) for the new approver families"
+  ],
+  "regeneration_needed": [
+    "backend/operation-catalogue.json (generate-operation-catalogue.mjs --check: STALE)",
+    "openapi.json, TypeScript projection, Dart SDKs",
+    "G5.5 census pins: compiled bindings 3241 -> 3263, denied 3070 -> 3092, emergency-disable refused 3236 -> 3258",
+    "docs/security/inventories: regenerated and committed here"
+  ],
+  "coverage": {
+    "selector_head": "src/university src/approver-grants (plus the projection route-wide spec)",
+    "head": "statements 98.97, branches 87.51, functions 99.78, lines 99.25",
+    "base_3879f87089": "statements 98.94, branches 87.81, functions 99.83, lines 99.24 (base selector also ran release-catalogue and G5.5, which can only raise base figures)",
+    "uncovered_changed_lines": "one swagger type arrow at dto/university-governance.dto.ts:189 before the last test; that test now calls the response-shape check that reaches it, coverage not re-run"
+  },
+  "tests": {
+    "jest src/university src/approver-grants + projection": "Tests: 2716 passed, 2716 total",
+    "tsc --noEmit --incremental false": "exit 0",
+    "eslint src/university src/approver-grants": "only 2 'not found by the project service' errors on .mjs files; backend lint:ci covers *.ts only",
+    "node --test preflight_g3_4_*": "pass 319, fail 0",
+    "node --test qualification-persistence.test.mjs": "pass 9, fail 0",
+    "check-release-catalogue.mjs": "entries=176 failures=0 unmapped_new=0",
+    "check-backend-jest-mount-scope.mjs": "PASS: 7083 backend jest specs",
+    "check-tenancy-invariants.mjs": "114 current / 114 recorded identities"
+  },
+  "inherited_red": [
+    "release-catalogue-list-paging.census.spec.ts (attendance NO_MODE): same failure on base 3879f87089",
+    "release-catalogue-rows-views.spec.ts row 41: same failure on base",
+    "k14-reconciliation-freshness.test.mjs: CHECK DRIFT; none of its input files differ from the base"
+  ],
+  "disclosures": [
+    "A prettier glob reformatted unrelated delegation specs; their committed content was written back before any commit (git show HEAD:<file> > <file>).",
+    "A helper script and commit message file in the shared $TMPDIR were overwritten by another job; helpers moved to this session's scratch folder. Commit subjects were checked."
+  ],
+  "follow_ups": [
+    "Wire the readers listed above.",
+    "Retire or update ResearchGovernanceAvailabilityService.",
+    "Write the school-effective proposer rule as its own invariant clause (PLATFORM_INVARIANTS_SPEC.md is outside this lane)."
+  ]
+}

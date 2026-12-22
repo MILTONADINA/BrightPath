@@ -1,4 +1,8 @@
-# BrightPath — AI & Contributor Operating Rules
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## BrightPath — AI & Contributor Operating Rules
 
 > This file governs Claude Code sessions and human contributions to the BrightPath codebase.
 > Codex and Hermes workers do not load it: they read `AGENTS.md` (root and area files).
@@ -208,6 +212,28 @@ pnpm --filter @brightpath/portal test # Frontend unit tests (Vitest)
 pnpm --filter backend test           # Backend tests (Jest)
 cd apps/flutter && flutter test       # Flutter unit/widget tests
 
+# One test file, or one test by name (extra arguments go to the test runner)
+pnpm --filter backend test src/path/to/file.spec.ts
+pnpm --filter backend test src/path/to/file.spec.ts -t "test name"
+pnpm --filter @brightpath/portal test src/path/to/file.test.tsx
+pnpm --filter @brightpath/portal test src/path/to/file.test.tsx -t "test name"
+cd apps/flutter && flutter test test/path/to/file_test.dart --plain-name "test name"
+
+# Other suites
+pnpm --filter backend test:integration     # *.integration.spec.ts (left out of `test`)
+pnpm --filter backend test:e2e
+pnpm --filter @brightpath/portal test:e2e  # Playwright
+pnpm --filter marketing test:contracts
+pnpm --filter @brightpath/shared test
+
+# Lint, typecheck, build (the :ci forms only check; plain `lint` rewrites files)
+pnpm --filter backend lint:ci
+pnpm --filter backend build                # nest build type-checks; jest does not
+pnpm --filter @brightpath/portal lint:ci
+pnpm --filter @brightpath/portal typecheck
+pnpm --filter marketing lint:ci
+pnpm --filter marketing typecheck
+
 # API documentation
 pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.json)
 ```
@@ -224,6 +250,22 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 > Run prettier only on the files you edited; backend `format` and `lint --fix` rewrite every file.
 > pnpm overrides live in two places that must stay byte-identical (`pnpm-workspace.yaml`
 > explains; gates 7/7c enforce it).
+
+### After changing a controller, DTO or another contract source
+
+The gates check every generated file for freshness. The generators, in dependency order:
+
+```bash
+node scripts/check-openapi-freshness.mjs                         # is backend/openapi.json stale?
+node scripts/generate-operation-catalogue.mjs                    # operation catalogue
+node scripts/shared-ts-projection.mjs --write                    # packages/shared projection
+bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write  # packages/dart-sdk contract APIs
+bash scripts/mobile-dart-sdk.sh --write                          # packages/dart-sdk/mobile
+```
+
+Export `backend/openapi.json` the way `scripts/check-openapi-freshness.mjs` does, so the bytes
+match the gate's own export. Run the generators and never edit their output; a second run must
+change nothing.
 
 ---
 

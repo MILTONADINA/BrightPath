@@ -5207,9 +5207,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   //   by common/monitoring/sentry-seeded-canary.fr-010.spec.ts. Row 44 (not
   //   row 46) is the analogue: rows 44 and 54 are the two "System effects" no
   //   role holds (auth/role-grants/first-school-role.catalogue.ts:257-260;
-  //   P2 map lines 487 and 537). Row 46 BP-OPS-SIGNAL-001 is a role-held,
-  //   platform-scoped read (platform_operator, ops.signal.read) whose P2 map
-  //   status is still NONE, so it offers no pattern to copy.
+  //   P2 map lines 487 and 537). Row 46's exact platform read is now mapped
+  //   below; inventory approval is not included and remains unlisted.
 
   // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits
   ...legacySync(
@@ -5565,6 +5564,167 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'time, route class, ceiling and window only; no identifiers or hashes',
     effect_time_revalidation: ['PROFILE'],
     semantic_digest: 'sem.v1:security.lockouts.read',
+  },
+  // School shell prerequisites: own reads, like web_session_status, never a
+  // boot exemption. Tenantless callers need a separately reviewed scope model.
+  {
+    catalogue_operation_id: 'identity.self.roles.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/auth/roles',
+    client_versions: [],
+    requirement_id: 'BP-SESSION-CREATE-001',
+    acceptance_ids: ['BP-SESSION-CREATE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'PRINCIPAL_AUTHORITY_METADATA',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'own-principal', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose:
+      'resolve the current school session principal authority for the shell',
+    resource_scope:
+      'authenticated subject only; roles in the session tenant or own global rows, and current grant schools in that tenant',
+    duty_separation: 'read-only; no role or grant is issued or changed',
+    projection:
+      'own role names, opaque authorityVersion and grant_schools only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:identity.self.roles.read',
+  },
+  {
+    catalogue_operation_id: 'identity.self.password_status.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/users/me/password-status',
+    client_versions: [],
+    requirement_id: 'BP-SESSION-CREATE-001',
+    acceptance_ids: ['BP-SESSION-CREATE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'PRINCIPAL_AUTHENTICATION_METADATA',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'own-principal', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'repeat the read; password rotation remains a separate ceremony',
+    purpose: 'show the current school principal password-change gate',
+    resource_scope:
+      'profile id equals the authenticated subject; no caller-selected id',
+    duty_separation: 'read-only; cannot clear the password-change requirement',
+    projection:
+      'one must_change_password boolean; no password or provider token',
+    effect_time_revalidation: ['PROFILE'],
+    semantic_digest: 'sem.v1:identity.self.password_status.read',
+  },
+  // List A rows 2 and 46 use the existing manifest-gated operator publication
+  // model of activation, not CONTROL_PLANE boot authority or a school profile.
+  {
+    catalogue_operation_id: 'platform.tenant.restrict',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/platform/tenants/:tenantId/restrictions',
+    client_versions: [],
+    requirement_id: 'BP-TENANT-RESTRICT-001',
+    acceptance_ids: ['BP-TENANT-RESTRICT-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_TENANT_LIFECYCLE_METADATA',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      'purpose-bound-step-up',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'atomic-tenant-restriction-event-and-audit',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'reconcile the same intent; preserve all tenant records',
+    purpose: 'record a reasoned effective-time containment restriction',
+    resource_scope:
+      'server deployment publication; target tenant is a resource, never the selection scope',
+    duty_separation:
+      'live tenant.restrict grant and PLATFORM_TENANT_LIFECYCLE elevation; no cancellation',
+    projection: 'restriction state, effective time and replay outcome only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.tenant.restrict',
+  },
+  {
+    catalogue_operation_id: 'platform.tenant.restriction_lift',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
+    client_versions: [],
+    requirement_id: 'BP-TENANT-RESTRICT-001',
+    acceptance_ids: ['BP-TENANT-RESTRICT-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_TENANT_LIFECYCLE_METADATA',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      'purpose-bound-step-up',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'atomic-tenant-restriction-event-and-audit',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'reconcile the same lift intent; never delete restriction history',
+    purpose: 'append a reasoned effective-time lift of one restriction',
+    resource_scope:
+      'server deployment publication; restriction must belong to the target tenant',
+    duty_separation:
+      'distinct live tenant.restrict.lift grant and PLATFORM_TENANT_LIFECYCLE elevation',
+    projection: 'restriction state, effective time and replay outcome only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.tenant.restriction_lift',
+  },
+  {
+    catalogue_operation_id: 'operations.signal.journey.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/ops/signals/:journey',
+    client_versions: [],
+    requirement_id: 'BP-OPS-SIGNAL-001',
+    acceptance_ids: ['BP-OPS-SIGNAL-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'REDACTED_OPERATIONAL_SIGNALS',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'bff-intake',
+      'live-platform-grant',
+      'approved-signal-inventory',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'repeat the read; UNKNOWN and MISSING remain alerting states',
+    purpose: 'read redacted outcome and drop counts for one approved journey',
+    resource_scope:
+      'server deployment publication; bounded approved OPERATIONS inventory and unexpired aggregate events only',
+    duty_separation:
+      'live ops.signal.read grant; never approves an inventory or reads school content',
+    projection: 'bounded redacted counts and explicit missing-signal state',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:operations.signal.journey.read',
   },
 ];
 

@@ -16,6 +16,13 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'identity.self.roles.read': 'GET /api/v1/auth/roles',
+  'identity.self.password_status.read': 'GET /api/v1/users/me/password-status',
+  'platform.tenant.restrict':
+    'POST /api/v1/platform/tenants/:tenantId/restrictions',
+  'platform.tenant.restriction_lift':
+    'POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift',
+  'operations.signal.journey.read': 'GET /api/v1/ops/signals/:journey',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
   'platform.tenant.activation_offers_read':

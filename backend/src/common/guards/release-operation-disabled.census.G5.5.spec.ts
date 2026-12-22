@@ -75,7 +75,9 @@ const COMPILED_BINDINGS = 3240;
 // attendance policy list, current; configured-session list, read, roster,
 // commit read): 150 -> 162, compiled total unchanged. Listing is not enabling.
 // Composed measurement: the quarantine binding adds one, still unadmitted.
-const TYPED_CATALOGUE_BINDINGS = 163;
+// Catalogue owner pass 1: two school-own reads and three manifest-gated
+// operator bindings; no new controller or boot exemption.
+const TYPED_CATALOGUE_BINDINGS = 168;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

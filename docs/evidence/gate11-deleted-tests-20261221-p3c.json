@@ -21,14 +21,13 @@
     "backend/src/logs/logs.controller.spec.ts",
     "backend/src/parents/parents.controller.spec.ts",
     "backend/src/settings/settings.service.spec.ts",
-    "backend/src/transport/transport-routes.controller.spec.ts"
-  ],
-  "files_left": [
+    "backend/src/transport/transport-routes.controller.spec.ts",
     "backend/src/library/library-fines.controller.spec.ts"
   ],
-  "folded": 17,
+  "files_left": [],
+  "folded": 20,
   "renamed": 9,
-  "deleted_with_reason": 50,
+  "deleted_with_reason": 51,
   "deleted_without_reason": 15,
   "restored": {
     "count": 15,
@@ -40,7 +39,7 @@
       "backend/src/enrollments/enrollments.service.spec.ts"
     ]
   },
-  "detector_count_after": null,
+  "detector_count_after": 175,
   "folded_sample": {
     "rule": "First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.",
     "held": 0,
@@ -64,7 +63,8 @@
     "d960d6deb3",
     "925e1b5d23",
     "58b2021f35",
-    "0e5ec39336"
+    "0e5ec39336",
+    "87dcf36350"
   ],
   "tests": [
     {
@@ -162,6 +162,14 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/transport/transport-routes.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-19.json",
       "last_line": "Tests:       27 passed, 27 total"
+    },
+    {
+      "command": "python3 scripts/count-assertion-free-specs.py backend/src 800 0",
+      "last_line": "175"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/library/library-fines.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-20.json",
+      "last_line": "Tests:       11 passed, 11 total"
     }
   ],
   "follow_ups": [],
@@ -21945,6 +21953,273 @@
             "line": 70
           },
           "reason": "The construction-only check is superseded by a real route create asserting the complete server-stamped organization/tenant payload and actor id."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/library/library-fines.controller.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "LibraryFinesController > should be defined",
+          "occurrence": 0,
+          "line": 39,
+          "direct": true
+        },
+        {
+          "title": "should list fines with filters",
+          "path": "LibraryFinesController > fines > should list fines with filters",
+          "occurrence": 0,
+          "line": 46,
+          "direct": true
+        },
+        {
+          "title": "rejects a fine status outside the same enum OpenAPI publishes (FR-002)",
+          "path": "LibraryFinesController > fines > rejects a fine status outside the same enum OpenAPI publishes (FR-002)",
+          "occurrence": 0,
+          "line": 59,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "LibraryFinesController > branch: findFines with no tenant_id > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 91,
+          "direct": true
+        },
+        {
+          "title": "findFines rejects with 403 and never calls the service when req.user is undefined",
+          "path": "LibraryFinesController > findFines rejects with 403 and never calls the service when req.user is undefined",
+          "occurrence": 0,
+          "line": 100,
+          "direct": true
+        },
+        {
+          "title": "should pass studentId and status to findFines",
+          "path": "LibraryFinesController > should pass studentId and status to findFines",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "findFines — user absent",
+          "path": "LibraryFinesController > findFines — user absent",
+          "occurrence": 0,
+          "line": 118,
+          "direct": true
+        },
+        {
+          "title": "findFines — falsy tenant/sub",
+          "path": "LibraryFinesController > findFines — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 123,
+          "direct": true
+        },
+        {
+          "title": "findFines null",
+          "path": "LibraryFinesController > findFines null",
+          "occurrence": 0,
+          "line": 128,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should list fines with filters",
+          "path": "LibraryFinesController > fines > should list fines with filters",
+          "occurrence": 0,
+          "line": 71,
+          "direct": true
+        },
+        {
+          "title": "rejects a fine status outside the same enum OpenAPI publishes (FR-002)",
+          "path": "LibraryFinesController > fines > rejects a fine status outside the same enum OpenAPI publishes (FR-002)",
+          "occurrence": 0,
+          "line": 84,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "LibraryFinesController > branch: findFines with no tenant_id > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 116,
+          "direct": true
+        },
+        {
+          "title": "findFines rejects with 403 and never calls the service when req.user is undefined",
+          "path": "LibraryFinesController > findFines rejects with 403 and never calls the service when req.user is undefined",
+          "occurrence": 0,
+          "line": 125,
+          "direct": true
+        },
+        {
+          "title": "should pass studentId and status to findFines",
+          "path": "LibraryFinesController > should pass studentId and status to findFines",
+          "occurrence": 0,
+          "line": 133,
+          "direct": true
+        },
+        {
+          "title": "%s is refused and never reaches the service",
+          "path": "LibraryFinesController > request with %s > %s is refused and never reaches the service",
+          "occurrence": 0,
+          "line": 173,
+          "direct": false
+        },
+        {
+          "title": "%s is refused with 401 when the tenant is present but the actor is not",
+          "path": "LibraryFinesController > %s is refused with 401 when the tenant is present but the actor is not",
+          "occurrence": 0,
+          "line": 185,
+          "direct": false
+        },
+        {
+          "title": "BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value",
+          "path": "Library D3 server primitive > BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value",
+          "occurrence": 0,
+          "line": 240,
+          "direct": true
+        },
+        {
+          "title": "BP-LIBRARY-FINE-ASSESS-AC-001 a loss record cannot directly mutate balance",
+          "path": "Library D3 server primitive > BP-LIBRARY-FINE-ASSESS-AC-001 a loss record cannot directly mutate balance",
+          "occurrence": 0,
+          "line": 351,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should list fines with filters",
+          "path": "LibraryFinesController > fines > should list fines with filters",
+          "occurrence": 0,
+          "line": 71,
+          "direct": true
+        },
+        {
+          "title": "rejects a fine status outside the same enum OpenAPI publishes (FR-002)",
+          "path": "LibraryFinesController > fines > rejects a fine status outside the same enum OpenAPI publishes (FR-002)",
+          "occurrence": 0,
+          "line": 84,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "LibraryFinesController > branch: findFines with no tenant_id > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 116,
+          "direct": true
+        },
+        {
+          "title": "findFines rejects with 403 and never calls the service when req.user is undefined",
+          "path": "LibraryFinesController > findFines rejects with 403 and never calls the service when req.user is undefined",
+          "occurrence": 0,
+          "line": 125,
+          "direct": true
+        },
+        {
+          "title": "should pass studentId and status to findFines",
+          "path": "LibraryFinesController > should pass studentId and status to findFines",
+          "occurrence": 0,
+          "line": 133,
+          "direct": true
+        },
+        {
+          "title": "%s is refused and never reaches the service",
+          "path": "LibraryFinesController > request with %s > %s is refused and never reaches the service",
+          "occurrence": 0,
+          "line": 173,
+          "direct": false
+        },
+        {
+          "title": "%s is refused with 401 when the tenant is present but the actor is not",
+          "path": "LibraryFinesController > %s is refused with 401 when the tenant is present but the actor is not",
+          "occurrence": 0,
+          "line": 185,
+          "direct": false
+        },
+        {
+          "title": "BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value",
+          "path": "Library D3 server primitive > BP-LIBRARY-FINE-APPEAL-AC-001 a timely appeal preserves disputed value",
+          "occurrence": 0,
+          "line": 240,
+          "direct": true
+        },
+        {
+          "title": "BP-LIBRARY-FINE-ASSESS-AC-001 a loss record cannot directly mutate balance",
+          "path": "Library D3 server primitive > BP-LIBRARY-FINE-ASSESS-AC-001 a loss record cannot directly mutate balance",
+          "occurrence": 0,
+          "line": 351,
+          "direct": true
+        }
+      ],
+      "rewritten": 0,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "LibraryFinesController > should be defined",
+          "occurrence": 0,
+          "line": 39,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/library/library-fines.controller.spec.ts",
+            "title": "should list fines with filters",
+            "path": "LibraryFinesController > fines > should list fines with filters",
+            "line": 71
+          },
+          "reason": "Presence-only controller check is superseded by an actual fine list with exact tenant, actor, filters and returned [] assertions."
+        },
+        {
+          "title": "findFines — user absent",
+          "path": "LibraryFinesController > findFines — user absent",
+          "occurrence": 0,
+          "line": 118,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/library/library-fines.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "LibraryFinesController > request with %s > %s is refused and never reaches the service",
+            "line": 173,
+            "row": "findFines / user absent",
+            "runtime_title": "LibraryFinesController request with user absent findFines is refused and never reaches the service"
+          },
+          "reason": "The explicit CLAIMLESS × identityRoutes row invokes findFines with the same absent/falsy user shape and asserts ForbiddenException plus no delegate. The old null title also passed an absent user, not a literal null request."
+        },
+        {
+          "title": "findFines — falsy tenant/sub",
+          "path": "LibraryFinesController > findFines — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 123,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/library/library-fines.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "LibraryFinesController > request with %s > %s is refused and never reaches the service",
+            "line": 173,
+            "row": "findFines / falsy tenant/sub",
+            "runtime_title": "LibraryFinesController request with falsy tenant/sub findFines is refused and never reaches the service"
+          },
+          "reason": "The explicit CLAIMLESS × identityRoutes row invokes findFines with the same absent/falsy user shape and asserts ForbiddenException plus no delegate. The old null title also passed an absent user, not a literal null request."
+        },
+        {
+          "title": "findFines null",
+          "path": "LibraryFinesController > findFines null",
+          "occurrence": 0,
+          "line": 128,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/library/library-fines.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "LibraryFinesController > request with %s > %s is refused and never reaches the service",
+            "line": 173,
+            "row": "findFines / user absent",
+            "runtime_title": "LibraryFinesController request with user absent findFines is refused and never reaches the service"
+          },
+          "reason": "The explicit CLAIMLESS × identityRoutes row invokes findFines with the same absent/falsy user shape and asserts ForbiddenException plus no delegate. The old null title also passed an absent user, not a literal null request."
         }
       ]
     }

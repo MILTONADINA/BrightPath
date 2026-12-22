@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 19 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 20 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 17; RENAMED 9; DELETED WITH REASON 50; DELETED WITHOUT REASON 15; restored scenarios 15.
+FOLDED 20; RENAMED 9; DELETED WITH REASON 51; DELETED WITHOUT REASON 15; restored scenarios 15.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -249,8 +249,19 @@ Declarations base / launch / after: 28 / 27 / 27; rewritten retained callbacks: 
 - Base :69 TransportRoutesController > should be defined (occurrence 0): DELETED WITH REASON. The construction-only check is superseded by a real route create asserting the complete server-stamped organization/tenant payload and actor id.
   Current backend/src/transport/transport-routes.controller.spec.ts:70: TransportRoutesController > createRoute > should call service with tenant_id + server-resolved organization_id.
 
+### backend/src/library/library-fines.controller.spec.ts
+Declarations base / launch / after: 9 / 9 / 9; rewritten retained callbacks: 0.
+- Base :39 LibraryFinesController > should be defined (occurrence 0): DELETED WITH REASON. Presence-only controller check is superseded by an actual fine list with exact tenant, actor, filters and returned [] assertions.
+  Current backend/src/library/library-fines.controller.spec.ts:71: LibraryFinesController > fines > should list fines with filters.
+- Base :118 LibraryFinesController > findFines — user absent (occurrence 0): FOLDED. The explicit CLAIMLESS × identityRoutes row invokes findFines with the same absent/falsy user shape and asserts ForbiddenException plus no delegate. The old null title also passed an absent user, not a literal null request.
+  Current backend/src/library/library-fines.controller.spec.ts:173: LibraryFinesController request with user absent findFines is refused and never reaches the service.
+- Base :123 LibraryFinesController > findFines — falsy tenant/sub (occurrence 0): FOLDED. The explicit CLAIMLESS × identityRoutes row invokes findFines with the same absent/falsy user shape and asserts ForbiddenException plus no delegate. The old null title also passed an absent user, not a literal null request.
+  Current backend/src/library/library-fines.controller.spec.ts:173: LibraryFinesController request with falsy tenant/sub findFines is refused and never reaches the service.
+- Base :128 LibraryFinesController > findFines null (occurrence 0): FOLDED. The explicit CLAIMLESS × identityRoutes row invokes findFines with the same absent/falsy user shape and asserts ForbiddenException plus no delegate. The old null title also passed an absent user, not a literal null request.
+  Current backend/src/library/library-fines.controller.spec.ts:173: LibraryFinesController request with user absent findFines is refused and never reaches the service.
+
 ## Verification
-Detector count after: None (ceiling 175; floor unchanged).
+Detector count after: 175 (ceiling 175; floor unchanged).
 
     nice -n 10 pnpm --filter backend exec jest src/alumni/alumni.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-1.json
     Tests:       38 passed, 38 total
@@ -324,12 +335,17 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/transport/transport-routes.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-19.json
     Tests:       27 passed, 27 total
 
+    python3 scripts/count-assertion-free-specs.py backend/src 800 0
+    175
+
+    nice -n 10 pnpm --filter backend exec jest src/library/library-fines.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-20.json
+    Tests:       11 passed, 11 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/library/library-fines.controller.spec.ts
 
 ## Follow-ups
 []

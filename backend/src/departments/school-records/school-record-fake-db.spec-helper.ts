@@ -64,6 +64,7 @@ export function fakeDb() {
       const value = row[key];
       if (cond === null) return value === null || value === undefined;
       if (!isRow(cond)) return value === cond;
+      if (Array.isArray(cond.notIn)) return !cond.notIn.includes(value);
       // The one relation predicate read: a staff row's memberships.
       const some = cond.some;
       if (isRow(some)) {
@@ -123,8 +124,17 @@ export function fakeDb() {
     return {
       findMany: (args?: Args) => Promise.resolve(select(args)),
       findFirst: (args?: Args) => Promise.resolve(select(args)[0] ?? null),
+      findUnique: (args?: Args) => Promise.resolve(select(args)[0] ?? null),
       count: (args?: Args) => Promise.resolve(select(args).length),
       create: (args: Args) => new Promise((done) => done(insert(args))),
+      createMany: (args: { data: Row[] }) =>
+        new Promise((done) => {
+          const fresh = args.data.filter(
+            (data) => !rows(name).some((r) => r.id === data.id),
+          );
+          fresh.forEach((data) => insert({ data }));
+          done({ count: fresh.length });
+        }),
     };
   };
 

@@ -37,6 +37,9 @@ export const W = {
   classA: uuid(61),
   classB: uuid(62),
   year: uuid(71),
+  studentA: uuid(81),
+  studentB: uuid(82),
+  milestoneLegacy: uuid(91),
 } as const;
 
 export const actor = (userId: string, tenantId: string = W.tenant) =>
@@ -187,6 +190,44 @@ export async function seedWorld(prisma: PrismaService) {
       tenant_id: W.tenant,
       staff_id: W.member,
       subject_id: W.subjectLegacy,
+    },
+  });
+  // Milestones: the drafter teaches at school A; one learner per school and
+  // one definition that already existed before the lifecycle.
+  await prisma.profiles.create({
+    data: { id: W.drafterUser, tenant_id: W.tenant },
+  });
+  await prisma.user_roles.create({
+    data: {
+      user_id: W.drafterUser,
+      tenant_id: W.tenant,
+      organization_id: W.schoolA,
+      role: 'teacher',
+    },
+  });
+  for (const [id, organization_id] of [
+    [W.studentA, W.schoolA],
+    [W.studentB, W.schoolB],
+  ]) {
+    await prisma.students.create({
+      data: {
+        id,
+        tenant_id: W.tenant,
+        organization_id,
+        admission_number: id.slice(-2),
+        first_name: 'Synthetic',
+        last_name: 'Learner',
+      },
+    });
+  }
+  await prisma.developmental_milestones.create({
+    data: {
+      id: W.milestoneLegacy,
+      tenant_id: W.tenant,
+      domain: 'existing',
+      milestone_name: 'Existing definition',
+      age_range_months_min: 1,
+      age_range_months_max: 2,
     },
   });
 }

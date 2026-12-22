@@ -12,6 +12,7 @@ import {
   PortalMilestoneProgressDto,
   PortalReadingAssessmentDto,
 } from '../dto/portal-compat.dto';
+import { assertMilestoneRecordable } from './milestone-definitions/milestone-definition.readers';
 
 /**
  * Portal-Compat Service
@@ -130,6 +131,12 @@ export class PortalCompatService {
       select: { id: true },
     });
     if (!milestone) throw new NotFoundException('Milestone not found');
+    await assertMilestoneRecordable(
+      this.prisma,
+      tenantId,
+      dto.milestoneId,
+      studentId,
+    );
     // observed_date is @db.Date — a full `new Date()` instant truncates to the
     // UTC calendar date, off-by-one near tenant-local midnight. Store the
     // tenant-local calendar date instead.

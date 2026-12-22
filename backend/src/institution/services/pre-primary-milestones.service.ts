@@ -10,6 +10,11 @@ import {
   assertLearnerWritable,
   learnerReadScopeWhere,
 } from './institution-learner-scope.helper';
+import {
+  assertMilestoneRecordable,
+  listMilestoneDefinitions,
+  withDefinitionsInForce,
+} from './milestone-definitions/milestone-definition.readers';
 
 @Injectable()
 export class PrePrimaryMilestonesService {
@@ -21,11 +26,13 @@ export class PrePrimaryMilestonesService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    return this.prisma.developmental_milestones.findMany({
-      where: { tenant_id: profile.tenant_id, domain: domain || undefined },
-      orderBy: { age_range_months_min: 'asc' },
-      take: 100,
-    });
+    // feature-62 SR-006: governed definitions show the version in force.
+    return listMilestoneDefinitions(
+      this.prisma,
+      profile.tenant_id,
+      userId,
+      domain,
+    );
   }
 
   async getMilestoneProgress(userId: string, studentId: string) {
@@ -41,12 +48,13 @@ export class PrePrimaryMilestonesService {
       userId,
       studentId,
     );
-    return this.prisma.child_milestone_progress.findMany({
+    const progress = await this.prisma.child_milestone_progress.findMany({
       where: { ...scope, student_id: studentId },
       include: { developmental_milestones: true },
       orderBy: { observed_date: 'desc' },
       take: 100,
     });
+    return withDefinitionsInForce(this.prisma, profile.tenant_id, progress);
   }
 
   async recordMilestoneProgress(
@@ -86,6 +94,12 @@ export class PrePrimaryMilestonesService {
       select: { id: true },
     });
     if (!milestone) throw new NotFoundException('Milestone not found');
+    await assertMilestoneRecordable(
+      this.prisma,
+      profile.tenant_id,
+      data.milestone_id,
+      data.student_id,
+    );
 
     const existing = await this.prisma.child_milestone_progress.findFirst({
       where: {

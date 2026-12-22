@@ -1,0 +1,85 @@
+/** feature-62 SR-002, SR-003, SR-007 at the milestone definition routes. */
+import { Test } from '@nestjs/testing';
+import type { Request } from 'express';
+import { SupabaseGuard } from '../../../auth/supabase.guard';
+import {
+  releaseAnswer,
+  validate,
+} from '../../../departments/school-records/school-record-route.spec-helper';
+import {
+  W,
+  uuid,
+} from '../../../departments/school-records/school-record-world.spec-helper';
+import { PrismaModule } from '../../../prisma/prisma.module';
+import { PrismaService } from '../../../prisma/prisma.service';
+import { MilestoneDefinitionController } from './milestone-definition.controller';
+import { MilestoneDefinitionDraftDto } from './milestone-definition.dto';
+import { MilestoneDefinitionModule } from './milestone-definition.module';
+
+const draft = {
+  school_id: W.schoolA,
+  intent_id: uuid(500),
+  effective_from: '2026-01-01T00:00:00.000Z',
+  reason: 'Review',
+  domain: 'synthetic',
+  milestone_name: 'Synthetic wording',
+  age_range_months_min: 1,
+  age_range_months_max: 2,
+  indicators: ['one'],
+};
+
+describe('milestone definition routes', () => {
+  it('SR-AC5 refuses malformed input and unknown fields through the DTO', async () => {
+    await expect(
+      validate(MilestoneDefinitionDraftDto, draft),
+    ).resolves.toMatchObject(draft);
+    for (const bad of [
+      { ...draft, domain: '' },
+      { ...draft, age_range_months_min: -1 },
+      { ...draft, indicators: 'one' },
+      { ...draft, milestone_id: 'first' },
+      { ...draft, retention_days: 30 },
+    ]) {
+      await expect(validate(MilestoneDefinitionDraftDto, bad)).rejects.toThrow(
+        'Bad Request',
+      );
+    }
+  });
+
+  it('SR-AC5 is refused in a release runtime on every route', async () => {
+    for (const handler of ['draft', 'publish', 'list']) {
+      await expect(
+        releaseAnswer(MilestoneDefinitionController, handler),
+      ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
+    }
+  });
+
+  it('SR-AC2 takes the actor from the principal and binds only refusing ports', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [MilestoneDefinitionModule, PrismaModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    const controller = moduleRef.get(MilestoneDefinitionController);
+    const req = {
+      user: { sub: W.drafterUser, tenant_id: W.tenant },
+    } as Request;
+    const body = Object.assign(new MilestoneDefinitionDraftDto(), draft);
+    await expect(controller.draft(body, req)).rejects.toMatchObject({
+      response: { code: 'SCHOOL_RECORD.DRAFT_NOT_ALLOWED' },
+    });
+    await expect(
+      controller.publish(uuid(501), body, req),
+    ).rejects.toMatchObject({
+      response: { code: 'SCHOOL_RECORD.APPROVER_NOT_NAMED' },
+    });
+    await expect(
+      controller.list({ school_id: W.schoolA }, req),
+    ).rejects.toMatchObject({
+      response: { code: 'SCHOOL_RECORD.READ_NOT_ALLOWED' },
+    });
+  });
+});

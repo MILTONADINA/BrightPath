@@ -35,6 +35,7 @@ import {
 } from "@/lib/api/backup";
 
 import Box from "@mui/material/Box";
+import { BackupRestoreDialog } from './BackupRestoreDialog';
 import {
   BackupStatsGrid,
   BackupHistoryTable,
@@ -51,6 +52,7 @@ export default function BackupRestoreConsole() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isCreatingBackup, setIsCreatingBackup] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
+  const [pendingRestore, setPendingRestore] = useState<BackupExport | null>(null);
 
   // Backup history is persisted in the durable platform_settings store.
   const { data: savedBackups, isLoading, error } = usePlatformSettingsValue<BackupRecord[]>("backup_history");
@@ -106,8 +108,21 @@ export default function BackupRestoreConsole() {
       if (!parsed?.tables || !parsed?.metadata) {
         throw new Error("Invalid backup file");
       }
-      // TODO(feature 81 FR-003): replace with the typed-confirmation dialog.
-      await restoreBackup(parsed, RESTORE_CONFIRMATION);
+      setPendingRestore(parsed);
+    } catch {
+      toast({ title: "Restore failed", description: "Could not restore from the selected file.", variant: "destructive" });
+    } finally {
+      setIsRestoring(false);
+    }
+  };
+
+  const handleConfirmedRestore = async (confirmation: typeof RESTORE_CONFIRMATION) => {
+    if (!pendingRestore || isRestoring || confirmation !== RESTORE_CONFIRMATION) return;
+    const parsed = pendingRestore;
+    setIsRestoring(true);
+    try {
+      await restoreBackup(parsed, confirmation);
+      setPendingRestore(null);
       toast({
         title: "Restore complete",
         description: `Restored ${parsed.metadata.totalRecords} records from backup.`,
@@ -167,7 +182,7 @@ export default function BackupRestoreConsole() {
               hidden
               onChange={(e) => { void handleRestoreFile(e); /* handleRestoreFile catches its own errors */ }}
             />
-            <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isRestoring || isCreatingBackup}>
+            <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isRestoring || isCreatingBackup || pendingRestore !== null}>
               {isRestoring ? (
                 <CircularProgress size={16} sx={{ mr: 1 }} />
               ) : (
@@ -175,7 +190,7 @@ export default function BackupRestoreConsole() {
               )}
               Restore from File
             </Button>
-            <Button onClick={() => { void handleCreateBackup(); /* handleCreateBackup catches its own errors */ }} disabled={isCreatingBackup || isRestoring}>
+            <Button onClick={() => { void handleCreateBackup(); /* handleCreateBackup catches its own errors */ }} disabled={isCreatingBackup || isRestoring || pendingRestore !== null}>
               {isCreatingBackup ? (
                 <CircularProgress size={16} sx={{ mr: 1 }} />
               ) : (
@@ -207,9 +222,16 @@ export default function BackupRestoreConsole() {
         <BackupHistoryTable
           backups={backups}
           onExport={() => { void handleCreateBackup(); /* handleCreateBackup catches its own errors */ }}
-          busy={isCreatingBackup || isRestoring}
+          busy={isCreatingBackup || isRestoring || pendingRestore !== null}
         />
       </Box>
+      <BackupRestoreDialog
+        open={pendingRestore !== null}
+        selectedBackup={null}
+        busy={isRestoring}
+        onOpenChange={(next) => { if (!next && !isRestoring) setPendingRestore(null); }}
+        onRestore={(confirmation) => { void handleConfirmedRestore(confirmation); }}
+      />
     </DashboardLayout>
   );
 }

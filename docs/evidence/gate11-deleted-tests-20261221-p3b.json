@@ -1,0 +1,2101 @@
+{
+  "verdict": "PARTIAL",
+  "base": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
+  "launch_head": "e0d561a051",
+  "files_done": [
+    "backend/src/finance/payments.service.spec.ts"
+  ],
+  "files_left": [
+    "backend/src/medical-records/medical-records.controller.spec.ts",
+    "backend/src/finance/invoices.service.spec.ts",
+    "backend/src/assessments/assessments.service.spec.ts",
+    "backend/src/staff/staff.service.spec.ts",
+    "backend/src/timetable/timetable-entries.controller.spec.ts",
+    "backend/src/institution/services/primary.service.spec.ts",
+    "backend/src/boarding/boarding.service.spec.ts",
+    "backend/src/grades/grades-read.controller.spec.ts",
+    "backend/src/academic/terms.service.spec.ts",
+    "backend/src/classes/classes.service.spec.ts",
+    "backend/src/search/indexers/student.indexer.spec.ts",
+    "backend/src/auth/roles.controller.spec.ts",
+    "backend/src/calendar/calendar.controller.spec.ts",
+    "backend/src/feature-flags/feature-flag.guard.spec.ts",
+    "backend/src/institution/institution.controller.spec.ts",
+    "backend/src/onboarding/onboarding.service.spec.ts",
+    "backend/src/search/search.controller.spec.ts",
+    "backend/src/teacher/teacher.controller.spec.ts",
+    "backend/src/tvet/tvet.controller.spec.ts"
+  ],
+  "folded": 0,
+  "renamed": 4,
+  "deleted_with_reason": 12,
+  "deleted_without_reason": 0,
+  "restored": {
+    "count": 0,
+    "files": []
+  },
+  "detector_count_after": null,
+  "folded_sample": {
+    "rule": "First twenty FOLDED declarations in supplied file order, then original declaration line; each scenario gets a scratch production wrong-return mutation.",
+    "held": []
+  },
+  "commits": [
+    {
+      "ref": "commit containing this file-boundary evidence",
+      "resolve_command": "git log --format=%H e0d561a051..HEAD -- docs/evidence/gate11-deleted-tests-20261221-p3b.json"
+    }
+  ],
+  "tests": [
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/payments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/finance/payments.service.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       77 passed, 77 total",
+        "Time:        3.029 s",
+        "Ran all test suites within paths \"src/finance/payments.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-0.log"
+    }
+  ],
+  "checks": [],
+  "follow_ups": [],
+  "unrun": [],
+  "files": [
+    {
+      "rank": 1,
+      "file": "backend/src/finance/payments.service.spec.ts",
+      "status": "DONE",
+      "base_declarations": 88,
+      "launch_declarations": 76,
+      "after_declarations": 76,
+      "retained_unchanged": 71,
+      "retained_changed": 1,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "PaymentsService > should be defined",
+          "occurrence": 0,
+          "line": 142,
+          "direct": true
+        },
+        {
+          "title": "create throws ForbiddenException when user has no tenant",
+          "path": "PaymentsService > create throws ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 147,
+          "direct": true
+        },
+        {
+          "title": "create rejects duplicate payment_reference (idempotency)",
+          "path": "PaymentsService > create rejects duplicate payment_reference (idempotency)",
+          "occurrence": 0,
+          "line": 154,
+          "direct": true
+        },
+        {
+          "title": "create succeeds with unique reference",
+          "path": "PaymentsService > create succeeds with unique reference",
+          "occurrence": 0,
+          "line": 162,
+          "direct": true
+        },
+        {
+          "title": "findAll scopes to tenant",
+          "path": "PaymentsService > findAll scopes to tenant",
+          "occurrence": 0,
+          "line": 182,
+          "direct": true
+        },
+        {
+          "title": "findAll returns an empty generation-bound page when user has no tenant",
+          "path": "PaymentsService > findAll returns an empty generation-bound page when user has no tenant",
+          "occurrence": 0,
+          "line": 196,
+          "direct": true
+        },
+        {
+          "title": "findAll filters by comma-separated status",
+          "path": "PaymentsService > findAll filters by comma-separated status",
+          "occurrence": 0,
+          "line": 211,
+          "direct": true
+        },
+        {
+          "title": "findAll 409s a same-count continuation after a live %s",
+          "path": "PaymentsService > findAll 409s a same-count continuation after a live %s",
+          "occurrence": 0,
+          "line": 224,
+          "direct": false
+        },
+        {
+          "title": "reconcile throws NotFoundException for missing payment",
+          "path": "PaymentsService > reconcile throws NotFoundException for missing payment",
+          "occurrence": 0,
+          "line": 274,
+          "direct": true
+        },
+        {
+          "title": "reconcile returns idempotent response for already-completed payment",
+          "path": "PaymentsService > reconcile returns idempotent response for already-completed payment",
+          "occurrence": 0,
+          "line": 282,
+          "direct": true
+        },
+        {
+          "title": "reconcile throws BadRequestException for payment without invoice",
+          "path": "PaymentsService > reconcile throws BadRequestException for payment without invoice",
+          "occurrence": 0,
+          "line": 298,
+          "direct": true
+        },
+        {
+          "title": "reconcile updates payment and invoice correctly",
+          "path": "PaymentsService > reconcile updates payment and invoice correctly",
+          "occurrence": 0,
+          "line": 310,
+          "direct": true
+        },
+        {
+          "title": "reconcile is idempotent on a lost compare-and-set (no double-credit)",
+          "path": "PaymentsService > reconcile is idempotent on a lost compare-and-set (no double-credit)",
+          "occurrence": 0,
+          "line": 364,
+          "direct": true
+        },
+        {
+          "title": "verifyReceiptUniqueness returns true when no duplicate",
+          "path": "PaymentsService > verifyReceiptUniqueness returns true when no duplicate",
+          "occurrence": 0,
+          "line": 392,
+          "direct": true
+        },
+        {
+          "title": "verifyReceiptUniqueness returns false when duplicate exists",
+          "path": "PaymentsService > verifyReceiptUniqueness returns false when duplicate exists",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "should set invoice to paid when fully paid",
+          "path": "PaymentsService > reconcile — invoice status transitions > should set invoice to paid when fully paid",
+          "occurrence": 0,
+          "line": 408,
+          "direct": true
+        },
+        {
+          "title": "should set invoice to partial when not fully paid",
+          "path": "PaymentsService > reconcile — invoice status transitions > should set invoice to partial when not fully paid",
+          "occurrence": 0,
+          "line": 442,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "PaymentsService > reconcile — invoice status transitions > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 475,
+          "direct": true
+        },
+        {
+          "title": "should reject overpayment when amount exceeds outstanding balance",
+          "path": "PaymentsService > create — overpayment and receipt guards > should reject overpayment when amount exceeds outstanding balance",
+          "occurrence": 0,
+          "line": 488,
+          "direct": true
+        },
+        {
+          "title": "should reject duplicate receipt_number",
+          "path": "PaymentsService > create — overpayment and receipt guards > should reject duplicate receipt_number",
+          "occurrence": 0,
+          "line": 503,
+          "direct": true
+        },
+        {
+          "title": "should allow payment when invoice not found throws NotFoundException",
+          "path": "PaymentsService > create — overpayment and receipt guards > should allow payment when invoice not found throws NotFoundException",
+          "occurrence": 0,
+          "line": 518,
+          "direct": true
+        },
+        {
+          "title": "should return payment by id scoped to tenant",
+          "path": "PaymentsService > findOne > should return payment by id scoped to tenant",
+          "occurrence": 0,
+          "line": 532,
+          "direct": true
+        },
+        {
+          "title": "should return null when user has no tenant",
+          "path": "PaymentsService > findOne > should return null when user has no tenant",
+          "occurrence": 0,
+          "line": 550,
+          "direct": true
+        },
+        {
+          "title": "R121 rejects a future payment_date before applying the patch",
+          "path": "PaymentsService > update > R121 rejects a future payment_date before applying the patch",
+          "occurrence": 0,
+          "line": 563,
+          "direct": true
+        },
+        {
+          "title": "rejects an offset-less PATCH date before server timezone can reinterpret it",
+          "path": "PaymentsService > update > rejects an offset-less PATCH date before server timezone can reinterpret it",
+          "occurrence": 0,
+          "line": 584,
+          "direct": true
+        },
+        {
+          "title": "should update payment scoped to tenant",
+          "path": "PaymentsService > update > should update payment scoped to tenant",
+          "occurrence": 0,
+          "line": 595,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenant",
+          "path": "PaymentsService > update > should throw ForbiddenException when no tenant",
+          "occurrence": 0,
+          "line": 615,
+          "direct": true
+        },
+        {
+          "title": "reverses the invoice credit when a completed payment is voided",
+          "path": "PaymentsService > update > reverses the invoice credit when a completed payment is voided",
+          "occurrence": 0,
+          "line": 626,
+          "direct": true
+        },
+        {
+          "title": "reverses old and re-applies new credit when a completed payment amount is corrected",
+          "path": "PaymentsService > update > reverses old and re-applies new credit when a completed payment amount is corrected",
+          "occurrence": 0,
+          "line": 656,
+          "direct": true
+        },
+        {
+          "title": "validates a re-pointed invoice belongs to the caller tenant (404 on miss)",
+          "path": "PaymentsService > update > validates a re-pointed invoice belongs to the caller tenant (404 on miss)",
+          "occurrence": 0,
+          "line": 684,
+          "direct": true
+        },
+        {
+          "title": "throws NotFoundException when the payment does not exist in tenant",
+          "path": "PaymentsService > update > throws NotFoundException when the payment does not exist in tenant",
+          "occurrence": 0,
+          "line": 701,
+          "direct": true
+        },
+        {
+          "title": "should return recent payments",
+          "path": "PaymentsService > findRecent > should return recent payments",
+          "occurrence": 0,
+          "line": 715,
+          "direct": true
+        },
+        {
+          "title": "should return empty when no tenant",
+          "path": "PaymentsService > findRecent > should return empty when no tenant",
+          "occurrence": 0,
+          "line": 733,
+          "direct": true
+        },
+        {
+          "title": "R9-17: clamps an oversized limit to 100",
+          "path": "PaymentsService > findRecent > R9-17: clamps an oversized limit to 100",
+          "occurrence": 0,
+          "line": 741,
+          "direct": true
+        },
+        {
+          "title": "R9-17: falls back to 10 for a non-positive limit",
+          "path": "PaymentsService > findRecent > R9-17: falls back to 10 for a non-positive limit",
+          "occurrence": 0,
+          "line": 752,
+          "direct": true
+        },
+        {
+          "title": "returns completed review cash in the manual unmatched queue",
+          "path": "PaymentsService > findUnmatched > returns completed review cash in the manual unmatched queue",
+          "occurrence": 0,
+          "line": 768,
+          "direct": true
+        },
+        {
+          "title": "should return empty when no tenant",
+          "path": "PaymentsService > findUnmatched > should return empty when no tenant",
+          "occurrence": 0,
+          "line": 794,
+          "direct": true
+        },
+        {
+          "title": "should group payments by method",
+          "path": "PaymentsService > getPaymentsByMethod > should group payments by method",
+          "occurrence": 0,
+          "line": 807,
+          "direct": true
+        },
+        {
+          "title": "should return empty when no tenant",
+          "path": "PaymentsService > getPaymentsByMethod > should return empty when no tenant",
+          "occurrence": 0,
+          "line": 821,
+          "direct": true
+        },
+        {
+          "title": "should handle date range filters",
+          "path": "PaymentsService > getPaymentsByMethod > should handle date range filters",
+          "occurrence": 0,
+          "line": 829,
+          "direct": true
+        },
+        {
+          "title": "should handle null amount sum",
+          "path": "PaymentsService > getPaymentsByMethod > should handle null amount sum",
+          "occurrence": 0,
+          "line": 847,
+          "direct": true
+        },
+        {
+          "title": "should filter by single status",
+          "path": "PaymentsService > findAll — filter branches > should filter by single status",
+          "occurrence": 0,
+          "line": 863,
+          "direct": true
+        },
+        {
+          "title": "should filter by comma-separated method",
+          "path": "PaymentsService > findAll — filter branches > should filter by comma-separated method",
+          "occurrence": 0,
+          "line": 876,
+          "direct": true
+        },
+        {
+          "title": "should filter by single method",
+          "path": "PaymentsService > findAll — filter branches > should filter by single method",
+          "occurrence": 0,
+          "line": 891,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId",
+          "path": "PaymentsService > findAll — filter branches > should filter by studentId",
+          "occurrence": 0,
+          "line": 904,
+          "direct": true
+        },
+        {
+          "title": "should filter by an inclusive created_at date range",
+          "path": "PaymentsService > findAll — filter branches > should filter by an inclusive created_at date range",
+          "occurrence": 0,
+          "line": 917,
+          "direct": true
+        },
+        {
+          "title": "should omit created_at when no date bounds are supplied",
+          "path": "PaymentsService > findAll — filter branches > should omit created_at when no date bounds are supplied",
+          "occurrence": 0,
+          "line": 941,
+          "direct": true
+        },
+        {
+          "title": "FR-009: refuses a plan with no linked invoice instead of guessing a currency",
+          "path": "PaymentsService > createPaymentPlan > FR-009: refuses a plan with no linked invoice instead of guessing a currency",
+          "occurrence": 0,
+          "line": 970,
+          "direct": true
+        },
+        {
+          "title": "FR-009: stores the invoice currency, read under tenant and student predicates",
+          "path": "PaymentsService > createPaymentPlan > FR-009: stores the invoice currency, read under tenant and student predicates",
+          "occurrence": 0,
+          "line": 984,
+          "direct": true
+        },
+        {
+          "title": "should create payment plan with monthly installments",
+          "path": "PaymentsService > createPaymentPlan > should create payment plan with monthly installments",
+          "occurrence": 0,
+          "line": 1028,
+          "direct": true
+        },
+        {
+          "title": "R79: returns the existing active plan on a duplicate submit (no double-bill)",
+          "path": "PaymentsService > createPaymentPlan > R79: returns the existing active plan on a duplicate submit (no double-bill)",
+          "occurrence": 0,
+          "line": 1062,
+          "direct": true
+        },
+        {
+          "title": "keeps month-end installment dates in the intended calendar month",
+          "path": "PaymentsService > createPaymentPlan > keeps month-end installment dates in the intended calendar month",
+          "occurrence": 0,
+          "line": 1098,
+          "direct": true
+        },
+        {
+          "title": "should handle uneven installment amounts (last gets remainder)",
+          "path": "PaymentsService > createPaymentPlan > should handle uneven installment amounts (last gets remainder)",
+          "occurrence": 0,
+          "line": 1122,
+          "direct": true
+        },
+        {
+          "title": "should create weekly installments",
+          "path": "PaymentsService > createPaymentPlan > should create weekly installments",
+          "occurrence": 0,
+          "line": 1153,
+          "direct": true
+        },
+        {
+          "title": "should create termly installments",
+          "path": "PaymentsService > createPaymentPlan > should create termly installments",
+          "occurrence": 0,
+          "line": 1172,
+          "direct": true
+        },
+        {
+          "title": "R9-13: stamps tenant_id on every installment row",
+          "path": "PaymentsService > createPaymentPlan > R9-13: stamps tenant_id on every installment row",
+          "occurrence": 0,
+          "line": 1191,
+          "direct": true
+        },
+        {
+          "title": "R9-13 guard: rejects a student that is not in the caller tenant",
+          "path": "PaymentsService > createPaymentPlan > R9-13 guard: rejects a student that is not in the caller tenant",
+          "occurrence": 0,
+          "line": 1213,
+          "direct": true
+        },
+        {
+          "title": "should fall through frequency ladder for unknown values (line 58 falsy arm)",
+          "path": "PaymentsService > createPaymentPlan > should fall through frequency ladder for unknown values (line 58 falsy arm)",
+          "occurrence": 0,
+          "line": 1241,
+          "direct": true
+        },
+        {
+          "title": "getPaymentsByMethod — branch edge cases",
+          "path": "PaymentsService > getPaymentsByMethod — branch edge cases",
+          "occurrence": 0,
+          "line": 1265,
+          "direct": true
+        },
+        {
+          "title": "recordPayment handles null amount_paid and total_amount on invoice",
+          "path": "PaymentsService > payments — null field fallbacks > recordPayment handles null amount_paid and total_amount on invoice",
+          "occurrence": 0,
+          "line": 1273,
+          "direct": true
+        },
+        {
+          "title": "recordPayment handles overpayment (amount > outstanding)",
+          "path": "PaymentsService > payments — null field fallbacks > recordPayment handles overpayment (amount > outstanding)",
+          "occurrence": 0,
+          "line": 1300,
+          "direct": true
+        },
+        {
+          "title": "recordPayment handles existing receipt_number",
+          "path": "PaymentsService > payments — null field fallbacks > recordPayment handles existing receipt_number",
+          "occurrence": 0,
+          "line": 1326,
+          "direct": true
+        },
+        {
+          "title": "recordPayment handles payment_reference provided",
+          "path": "PaymentsService > payments — null field fallbacks > recordPayment handles payment_reference provided",
+          "occurrence": 0,
+          "line": 1353,
+          "direct": true
+        },
+        {
+          "title": "createPaymentPlan handles termly frequency",
+          "path": "PaymentsService > payments — null field fallbacks > createPaymentPlan handles termly frequency",
+          "occurrence": 0,
+          "line": 1381,
+          "direct": true
+        },
+        {
+          "title": "create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms)",
+          "path": "PaymentsService > branch coverage — fallback arms > create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms)",
+          "occurrence": 0,
+          "line": 1407,
+          "direct": true
+        },
+        {
+          "title": "create overpayment guard throws when amount > outstanding (L37 if arm1)",
+          "path": "PaymentsService > branch coverage — fallback arms > create overpayment guard throws when amount > outstanding (L37 if arm1)",
+          "occurrence": 0,
+          "line": 1428,
+          "direct": true
+        },
+        {
+          "title": "create throws on duplicate receipt_number (L49 if arm1)",
+          "path": "PaymentsService > branch coverage — fallback arms > create throws on duplicate receipt_number (L49 if arm1)",
+          "occurrence": 0,
+          "line": 1446,
+          "direct": true
+        },
+        {
+          "title": "create throws on duplicate payment_reference (L55 if arm1)",
+          "path": "PaymentsService > branch coverage — fallback arms > create throws on duplicate payment_reference (L55 if arm1)",
+          "occurrence": 0,
+          "line": 1459,
+          "direct": true
+        },
+        {
+          "title": "confirmPayment with amount_paid=0 and total_amount=0 (L312,L314 || arms)",
+          "path": "PaymentsService > branch coverage — fallback arms > confirmPayment with amount_paid=0 and total_amount=0 (L312,L314 || arms)",
+          "occurrence": 0,
+          "line": 1475,
+          "direct": true
+        },
+        {
+          "title": "createPaymentPlan with frequency=termly (L402 else-if arm1)",
+          "path": "PaymentsService > branch coverage — fallback arms > createPaymentPlan with frequency=termly (L402 else-if arm1)",
+          "occurrence": 0,
+          "line": 1491,
+          "direct": true
+        },
+        {
+          "title": "should handle null amount_paid and total_amount (L312,L314)",
+          "path": "PaymentsService > confirmPayment — null amount fallbacks > should handle null amount_paid and total_amount (L312,L314)",
+          "occurrence": 0,
+          "line": 1523,
+          "direct": true
+        },
+        {
+          "title": "should handle null amount_paid and total_amount on invoice",
+          "path": "PaymentsService > reconcile branch: null invoice amounts (L312/314) > should handle null amount_paid and total_amount on invoice",
+          "occurrence": 0,
+          "line": 1551,
+          "direct": true
+        },
+        {
+          "title": "should handle termly payment frequency",
+          "path": "PaymentsService > createPaymentPlan branch: termly frequency (L402) > should handle termly payment frequency",
+          "occurrence": 0,
+          "line": 1573,
+          "direct": true
+        },
+        {
+          "title": "should create installments with 4-month intervals for termly",
+          "path": "PaymentsService > createPaymentPlan — termly frequency > should create installments with 4-month intervals for termly",
+          "occurrence": 0,
+          "line": 1593,
+          "direct": true
+        },
+        {
+          "title": "should space installments 4 months apart for termly frequency",
+          "path": "PaymentsService > createPaymentPlan — termly frequency > should space installments 4 months apart for termly frequency",
+          "occurrence": 0,
+          "line": 1615,
+          "direct": true
+        },
+        {
+          "title": "findPaymentPlans maps installments_count→installments, scoped by tenant",
+          "path": "PaymentsService > payment plans > findPaymentPlans maps installments_count→installments, scoped by tenant",
+          "occurrence": 0,
+          "line": 1651,
+          "direct": true
+        },
+        {
+          "title": "findPaymentPlans returns [] without a tenant",
+          "path": "PaymentsService > payment plans > findPaymentPlans returns [] without a tenant",
+          "occurrence": 0,
+          "line": 1706,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a linked invoice belongs to another student",
+          "path": "PaymentsService > payment plans > fails closed when a linked invoice belongs to another student",
+          "occurrence": 0,
+          "line": 1712,
+          "direct": true
+        },
+        {
+          "title": "fails closed instead of fabricating an omitted installment schedule",
+          "path": "PaymentsService > payment plans > fails closed instead of fabricating an omitted installment schedule",
+          "occurrence": 0,
+          "line": 1746,
+          "direct": true
+        },
+        {
+          "title": "repairs a fully-paid active plan before returning its summary status",
+          "path": "PaymentsService > payment plans > repairs a fully-paid active plan before returning its summary status",
+          "occurrence": 0,
+          "line": 1770,
+          "direct": true
+        },
+        {
+          "title": "findByInvoice queries payments by invoice_id",
+          "path": "PaymentsService > read-cluster additions > findByInvoice queries payments by invoice_id",
+          "occurrence": 0,
+          "line": 1820,
+          "direct": true
+        },
+        {
+          "title": "findByInvoice returns [] without a tenant",
+          "path": "PaymentsService > read-cluster additions > findByInvoice returns [] without a tenant",
+          "occurrence": 0,
+          "line": 1834,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds dedupes + queries invoice_id IN",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds dedupes + queries invoice_id IN",
+          "occurrence": 0,
+          "line": 1839,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds short-circuits an empty list (no tenant lookup)",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds short-circuits an empty list (no tenant lookup)",
+          "occurrence": 0,
+          "line": 1852,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds: staff role applies NO student filter",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds: staff role applies NO student filter",
+          "occurrence": 0,
+          "line": 1858,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds: student/parent caller is scoped to own+child student_ids (IDOR guard)",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds: student/parent caller is scoped to own+child student_ids (IDOR guard)",
+          "occurrence": 0,
+          "line": 1869,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds: student/parent with NO accessible students returns [] (never queries payments)",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds: student/parent with NO accessible students returns [] (never queries payments)",
+          "occurrence": 0,
+          "line": 1881,
+          "direct": true
+        },
+        {
+          "title": "returns the unbounded aggregate of COMPLETED payments, tenant-scoped",
+          "path": "PaymentsService > sumCompletedForStudent > returns the unbounded aggregate of COMPLETED payments, tenant-scoped",
+          "occurrence": 0,
+          "line": 1895,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "create throws ForbiddenException when user has no tenant",
+          "path": "PaymentsService > create throws ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 143,
+          "direct": true
+        },
+        {
+          "title": "create rejects duplicate payment_reference (idempotency)",
+          "path": "PaymentsService > create rejects duplicate payment_reference (idempotency)",
+          "occurrence": 0,
+          "line": 150,
+          "direct": true
+        },
+        {
+          "title": "create succeeds with unique reference",
+          "path": "PaymentsService > create succeeds with unique reference",
+          "occurrence": 0,
+          "line": 158,
+          "direct": true
+        },
+        {
+          "title": "findAll scopes to tenant",
+          "path": "PaymentsService > findAll scopes to tenant",
+          "occurrence": 0,
+          "line": 178,
+          "direct": true
+        },
+        {
+          "title": "findAll returns an empty generation-bound page when user has no tenant",
+          "path": "PaymentsService > findAll returns an empty generation-bound page when user has no tenant",
+          "occurrence": 0,
+          "line": 192,
+          "direct": true
+        },
+        {
+          "title": "findAll filters by comma-separated status",
+          "path": "PaymentsService > findAll filters by comma-separated status",
+          "occurrence": 0,
+          "line": 207,
+          "direct": true
+        },
+        {
+          "title": "findAll 409s a same-count continuation after a live %s",
+          "path": "PaymentsService > findAll 409s a same-count continuation after a live %s",
+          "occurrence": 0,
+          "line": 220,
+          "direct": false
+        },
+        {
+          "title": "reconcile throws NotFoundException for missing payment",
+          "path": "PaymentsService > reconcile throws NotFoundException for missing payment",
+          "occurrence": 0,
+          "line": 270,
+          "direct": true
+        },
+        {
+          "title": "reconcile returns idempotent response for already-completed payment",
+          "path": "PaymentsService > reconcile returns idempotent response for already-completed payment",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "reconcile throws BadRequestException for payment without invoice",
+          "path": "PaymentsService > reconcile throws BadRequestException for payment without invoice",
+          "occurrence": 0,
+          "line": 294,
+          "direct": true
+        },
+        {
+          "title": "reconcile updates payment and invoice correctly",
+          "path": "PaymentsService > reconcile updates payment and invoice correctly",
+          "occurrence": 0,
+          "line": 306,
+          "direct": true
+        },
+        {
+          "title": "reconcile is idempotent on a lost compare-and-set (no double-credit)",
+          "path": "PaymentsService > reconcile is idempotent on a lost compare-and-set (no double-credit)",
+          "occurrence": 0,
+          "line": 360,
+          "direct": true
+        },
+        {
+          "title": "verifyReceiptUniqueness returns true when no duplicate",
+          "path": "PaymentsService > verifyReceiptUniqueness returns true when no duplicate",
+          "occurrence": 0,
+          "line": 388,
+          "direct": true
+        },
+        {
+          "title": "verifyReceiptUniqueness returns false when duplicate exists",
+          "path": "PaymentsService > verifyReceiptUniqueness returns false when duplicate exists",
+          "occurrence": 0,
+          "line": 394,
+          "direct": true
+        },
+        {
+          "title": "should set invoice to paid when fully paid",
+          "path": "PaymentsService > reconcile — invoice status transitions > should set invoice to paid when fully paid",
+          "occurrence": 0,
+          "line": 404,
+          "direct": true
+        },
+        {
+          "title": "should set invoice to partial when not fully paid",
+          "path": "PaymentsService > reconcile — invoice status transitions > should set invoice to partial when not fully paid",
+          "occurrence": 0,
+          "line": 438,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "PaymentsService > reconcile — invoice status transitions > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 471,
+          "direct": true
+        },
+        {
+          "title": "should reject overpayment when amount exceeds outstanding balance",
+          "path": "PaymentsService > create — overpayment and receipt guards > should reject overpayment when amount exceeds outstanding balance",
+          "occurrence": 0,
+          "line": 484,
+          "direct": true
+        },
+        {
+          "title": "should reject duplicate receipt_number",
+          "path": "PaymentsService > create — overpayment and receipt guards > should reject duplicate receipt_number",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "should allow payment when invoice not found throws NotFoundException",
+          "path": "PaymentsService > create — overpayment and receipt guards > should allow payment when invoice not found throws NotFoundException",
+          "occurrence": 0,
+          "line": 514,
+          "direct": true
+        },
+        {
+          "title": "should return payment by id scoped to tenant",
+          "path": "PaymentsService > findOne > should return payment by id scoped to tenant",
+          "occurrence": 0,
+          "line": 528,
+          "direct": true
+        },
+        {
+          "title": "should refuse detail when user has no tenant",
+          "path": "PaymentsService > findOne > should refuse detail when user has no tenant",
+          "occurrence": 0,
+          "line": 546,
+          "direct": true
+        },
+        {
+          "title": "R121 rejects a future payment_date before applying the patch",
+          "path": "PaymentsService > update > R121 rejects a future payment_date before applying the patch",
+          "occurrence": 0,
+          "line": 560,
+          "direct": true
+        },
+        {
+          "title": "rejects an offset-less PATCH date before server timezone can reinterpret it",
+          "path": "PaymentsService > update > rejects an offset-less PATCH date before server timezone can reinterpret it",
+          "occurrence": 0,
+          "line": 581,
+          "direct": true
+        },
+        {
+          "title": "should update payment scoped to tenant",
+          "path": "PaymentsService > update > should update payment scoped to tenant",
+          "occurrence": 0,
+          "line": 592,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenant",
+          "path": "PaymentsService > update > should throw ForbiddenException when no tenant",
+          "occurrence": 0,
+          "line": 612,
+          "direct": true
+        },
+        {
+          "title": "reverses the invoice credit when a completed payment is voided",
+          "path": "PaymentsService > update > reverses the invoice credit when a completed payment is voided",
+          "occurrence": 0,
+          "line": 623,
+          "direct": true
+        },
+        {
+          "title": "reverses old and re-applies new credit when a completed payment amount is corrected",
+          "path": "PaymentsService > update > reverses old and re-applies new credit when a completed payment amount is corrected",
+          "occurrence": 0,
+          "line": 653,
+          "direct": true
+        },
+        {
+          "title": "validates a re-pointed invoice belongs to the caller tenant (404 on miss)",
+          "path": "PaymentsService > update > validates a re-pointed invoice belongs to the caller tenant (404 on miss)",
+          "occurrence": 0,
+          "line": 681,
+          "direct": true
+        },
+        {
+          "title": "throws NotFoundException when the payment does not exist in tenant",
+          "path": "PaymentsService > update > throws NotFoundException when the payment does not exist in tenant",
+          "occurrence": 0,
+          "line": 698,
+          "direct": true
+        },
+        {
+          "title": "should return recent payments",
+          "path": "PaymentsService > findRecent > should return recent payments",
+          "occurrence": 0,
+          "line": 712,
+          "direct": true
+        },
+        {
+          "title": "should return empty when no tenant",
+          "path": "PaymentsService > findRecent > should return empty when no tenant",
+          "occurrence": 0,
+          "line": 730,
+          "direct": true
+        },
+        {
+          "title": "R9-17: clamps an oversized limit to 100",
+          "path": "PaymentsService > findRecent > R9-17: clamps an oversized limit to 100",
+          "occurrence": 0,
+          "line": 738,
+          "direct": true
+        },
+        {
+          "title": "R9-17: falls back to 10 for a non-positive limit",
+          "path": "PaymentsService > findRecent > R9-17: falls back to 10 for a non-positive limit",
+          "occurrence": 0,
+          "line": 749,
+          "direct": true
+        },
+        {
+          "title": "returns completed review cash in the manual unmatched queue",
+          "path": "PaymentsService > findUnmatched > returns completed review cash in the manual unmatched queue",
+          "occurrence": 0,
+          "line": 765,
+          "direct": true
+        },
+        {
+          "title": "should return empty when no tenant",
+          "path": "PaymentsService > findUnmatched > should return empty when no tenant",
+          "occurrence": 0,
+          "line": 791,
+          "direct": true
+        },
+        {
+          "title": "should group payments by method",
+          "path": "PaymentsService > getPaymentsByMethod > should group payments by method",
+          "occurrence": 0,
+          "line": 804,
+          "direct": true
+        },
+        {
+          "title": "should return empty when no tenant",
+          "path": "PaymentsService > getPaymentsByMethod > should return empty when no tenant",
+          "occurrence": 0,
+          "line": 818,
+          "direct": true
+        },
+        {
+          "title": "should handle date range filters",
+          "path": "PaymentsService > getPaymentsByMethod > should handle date range filters",
+          "occurrence": 0,
+          "line": 826,
+          "direct": true
+        },
+        {
+          "title": "should handle null amount sum",
+          "path": "PaymentsService > getPaymentsByMethod > should handle null amount sum",
+          "occurrence": 0,
+          "line": 844,
+          "direct": true
+        },
+        {
+          "title": "should filter by single status",
+          "path": "PaymentsService > findAll — filter branches > should filter by single status",
+          "occurrence": 0,
+          "line": 860,
+          "direct": true
+        },
+        {
+          "title": "should filter by comma-separated method",
+          "path": "PaymentsService > findAll — filter branches > should filter by comma-separated method",
+          "occurrence": 0,
+          "line": 873,
+          "direct": true
+        },
+        {
+          "title": "should filter by single method",
+          "path": "PaymentsService > findAll — filter branches > should filter by single method",
+          "occurrence": 0,
+          "line": 888,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId",
+          "path": "PaymentsService > findAll — filter branches > should filter by studentId",
+          "occurrence": 0,
+          "line": 901,
+          "direct": true
+        },
+        {
+          "title": "should filter by an inclusive created_at date range",
+          "path": "PaymentsService > findAll — filter branches > should filter by an inclusive created_at date range",
+          "occurrence": 0,
+          "line": 914,
+          "direct": true
+        },
+        {
+          "title": "should omit created_at when no date bounds are supplied",
+          "path": "PaymentsService > findAll — filter branches > should omit created_at when no date bounds are supplied",
+          "occurrence": 0,
+          "line": 938,
+          "direct": true
+        },
+        {
+          "title": "FR-009: refuses a plan with no linked invoice instead of guessing a currency",
+          "path": "PaymentsService > createPaymentPlan > FR-009: refuses a plan with no linked invoice instead of guessing a currency",
+          "occurrence": 0,
+          "line": 967,
+          "direct": true
+        },
+        {
+          "title": "FR-009: stores the invoice currency, read under tenant and student predicates",
+          "path": "PaymentsService > createPaymentPlan > FR-009: stores the invoice currency, read under tenant and student predicates",
+          "occurrence": 0,
+          "line": 981,
+          "direct": true
+        },
+        {
+          "title": "should create payment plan with monthly installments",
+          "path": "PaymentsService > createPaymentPlan > should create payment plan with monthly installments",
+          "occurrence": 0,
+          "line": 1025,
+          "direct": true
+        },
+        {
+          "title": "R79: returns the existing active plan on a duplicate submit (no double-bill)",
+          "path": "PaymentsService > createPaymentPlan > R79: returns the existing active plan on a duplicate submit (no double-bill)",
+          "occurrence": 0,
+          "line": 1059,
+          "direct": true
+        },
+        {
+          "title": "keeps month-end installment dates in the intended calendar month",
+          "path": "PaymentsService > createPaymentPlan > keeps month-end installment dates in the intended calendar month",
+          "occurrence": 0,
+          "line": 1095,
+          "direct": true
+        },
+        {
+          "title": "should handle uneven installment amounts (last gets remainder)",
+          "path": "PaymentsService > createPaymentPlan > should handle uneven installment amounts (last gets remainder)",
+          "occurrence": 0,
+          "line": 1119,
+          "direct": true
+        },
+        {
+          "title": "should create weekly installments",
+          "path": "PaymentsService > createPaymentPlan > should create weekly installments",
+          "occurrence": 0,
+          "line": 1150,
+          "direct": true
+        },
+        {
+          "title": "should create termly installments",
+          "path": "PaymentsService > createPaymentPlan > should create termly installments",
+          "occurrence": 0,
+          "line": 1169,
+          "direct": true
+        },
+        {
+          "title": "R9-13: stamps tenant_id on every installment row",
+          "path": "PaymentsService > createPaymentPlan > R9-13: stamps tenant_id on every installment row",
+          "occurrence": 0,
+          "line": 1203,
+          "direct": true
+        },
+        {
+          "title": "R9-13 guard: rejects a student that is not in the caller tenant",
+          "path": "PaymentsService > createPaymentPlan > R9-13 guard: rejects a student that is not in the caller tenant",
+          "occurrence": 0,
+          "line": 1225,
+          "direct": true
+        },
+        {
+          "title": "should fall through frequency ladder for unknown values (line 58 falsy arm)",
+          "path": "PaymentsService > createPaymentPlan > should fall through frequency ladder for unknown values (line 58 falsy arm)",
+          "occurrence": 0,
+          "line": 1253,
+          "direct": true
+        },
+        {
+          "title": "getPaymentsByMethod — forwards the caller id verbatim to the tenant lookup (undefined here; Prisma refuses an undefined unique key at runtime)",
+          "path": "PaymentsService > getPaymentsByMethod — forwards the caller id verbatim to the tenant lookup (undefined here; Prisma refuses an undefined unique key at runtime)",
+          "occurrence": 0,
+          "line": 1277,
+          "direct": true
+        },
+        {
+          "title": "create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms): a zero payment is written in the caller tenant with the invoice currency",
+          "path": "PaymentsService > branch coverage — fallback arms > create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms): a zero payment is written in the caller tenant with the invoice currency",
+          "occurrence": 0,
+          "line": 1290,
+          "direct": true
+        },
+        {
+          "title": "create overpayment guard throws when amount > outstanding (L37 if arm1)",
+          "path": "PaymentsService > branch coverage — fallback arms > create overpayment guard throws when amount > outstanding (L37 if arm1)",
+          "occurrence": 0,
+          "line": 1322,
+          "direct": true
+        },
+        {
+          "title": "create throws on duplicate receipt_number (L49 if arm1)",
+          "path": "PaymentsService > branch coverage — fallback arms > create throws on duplicate receipt_number (L49 if arm1)",
+          "occurrence": 0,
+          "line": 1340,
+          "direct": true
+        },
+        {
+          "title": "create throws on duplicate payment_reference (L55 if arm1)",
+          "path": "PaymentsService > branch coverage — fallback arms > create throws on duplicate payment_reference (L55 if arm1)",
+          "occurrence": 0,
+          "line": 1353,
+          "direct": true
+        },
+        {
+          "title": "reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+          "path": "PaymentsService > reconcile branch: null invoice amounts (L312/314) > reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+          "occurrence": 0,
+          "line": 1373,
+          "direct": true
+        },
+        {
+          "title": "findPaymentPlans maps installments_count→installments, scoped by tenant",
+          "path": "PaymentsService > payment plans > findPaymentPlans maps installments_count→installments, scoped by tenant",
+          "occurrence": 0,
+          "line": 1438,
+          "direct": true
+        },
+        {
+          "title": "findPaymentPlans returns [] without a tenant",
+          "path": "PaymentsService > payment plans > findPaymentPlans returns [] without a tenant",
+          "occurrence": 0,
+          "line": 1493,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a linked invoice belongs to another student",
+          "path": "PaymentsService > payment plans > fails closed when a linked invoice belongs to another student",
+          "occurrence": 0,
+          "line": 1499,
+          "direct": true
+        },
+        {
+          "title": "fails closed instead of fabricating an omitted installment schedule",
+          "path": "PaymentsService > payment plans > fails closed instead of fabricating an omitted installment schedule",
+          "occurrence": 0,
+          "line": 1533,
+          "direct": true
+        },
+        {
+          "title": "repairs a fully-paid active plan before returning its summary status",
+          "path": "PaymentsService > payment plans > repairs a fully-paid active plan before returning its summary status",
+          "occurrence": 0,
+          "line": 1557,
+          "direct": true
+        },
+        {
+          "title": "findByInvoice queries payments by invoice_id",
+          "path": "PaymentsService > read-cluster additions > findByInvoice queries payments by invoice_id",
+          "occurrence": 0,
+          "line": 1607,
+          "direct": true
+        },
+        {
+          "title": "findByInvoice returns [] without a tenant",
+          "path": "PaymentsService > read-cluster additions > findByInvoice returns [] without a tenant",
+          "occurrence": 0,
+          "line": 1621,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds dedupes + queries invoice_id IN",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds dedupes + queries invoice_id IN",
+          "occurrence": 0,
+          "line": 1626,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds short-circuits an empty list (no tenant lookup)",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds short-circuits an empty list (no tenant lookup)",
+          "occurrence": 0,
+          "line": 1639,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds: staff role applies NO student filter",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds: staff role applies NO student filter",
+          "occurrence": 0,
+          "line": 1645,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds: student/parent caller is scoped to own+child student_ids (IDOR guard)",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds: student/parent caller is scoped to own+child student_ids (IDOR guard)",
+          "occurrence": 0,
+          "line": 1656,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds: student/parent with NO accessible students returns [] (never queries payments)",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds: student/parent with NO accessible students returns [] (never queries payments)",
+          "occurrence": 0,
+          "line": 1668,
+          "direct": true
+        },
+        {
+          "title": "returns the unbounded aggregate of COMPLETED payments, tenant-scoped",
+          "path": "PaymentsService > sumCompletedForStudent > returns the unbounded aggregate of COMPLETED payments, tenant-scoped",
+          "occurrence": 0,
+          "line": 1682,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "create throws ForbiddenException when user has no tenant",
+          "path": "PaymentsService > create throws ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 143,
+          "direct": true
+        },
+        {
+          "title": "create rejects duplicate payment_reference (idempotency)",
+          "path": "PaymentsService > create rejects duplicate payment_reference (idempotency)",
+          "occurrence": 0,
+          "line": 150,
+          "direct": true
+        },
+        {
+          "title": "create succeeds with unique reference",
+          "path": "PaymentsService > create succeeds with unique reference",
+          "occurrence": 0,
+          "line": 158,
+          "direct": true
+        },
+        {
+          "title": "findAll scopes to tenant",
+          "path": "PaymentsService > findAll scopes to tenant",
+          "occurrence": 0,
+          "line": 178,
+          "direct": true
+        },
+        {
+          "title": "findAll returns an empty generation-bound page when user has no tenant",
+          "path": "PaymentsService > findAll returns an empty generation-bound page when user has no tenant",
+          "occurrence": 0,
+          "line": 192,
+          "direct": true
+        },
+        {
+          "title": "findAll filters by comma-separated status",
+          "path": "PaymentsService > findAll filters by comma-separated status",
+          "occurrence": 0,
+          "line": 207,
+          "direct": true
+        },
+        {
+          "title": "findAll 409s a same-count continuation after a live %s",
+          "path": "PaymentsService > findAll 409s a same-count continuation after a live %s",
+          "occurrence": 0,
+          "line": 220,
+          "direct": false
+        },
+        {
+          "title": "reconcile throws NotFoundException for missing payment",
+          "path": "PaymentsService > reconcile throws NotFoundException for missing payment",
+          "occurrence": 0,
+          "line": 270,
+          "direct": true
+        },
+        {
+          "title": "reconcile returns idempotent response for already-completed payment",
+          "path": "PaymentsService > reconcile returns idempotent response for already-completed payment",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "reconcile throws BadRequestException for payment without invoice",
+          "path": "PaymentsService > reconcile throws BadRequestException for payment without invoice",
+          "occurrence": 0,
+          "line": 294,
+          "direct": true
+        },
+        {
+          "title": "reconcile updates payment and invoice correctly",
+          "path": "PaymentsService > reconcile updates payment and invoice correctly",
+          "occurrence": 0,
+          "line": 306,
+          "direct": true
+        },
+        {
+          "title": "reconcile is idempotent on a lost compare-and-set (no double-credit)",
+          "path": "PaymentsService > reconcile is idempotent on a lost compare-and-set (no double-credit)",
+          "occurrence": 0,
+          "line": 360,
+          "direct": true
+        },
+        {
+          "title": "verifyReceiptUniqueness returns true when no duplicate",
+          "path": "PaymentsService > verifyReceiptUniqueness returns true when no duplicate",
+          "occurrence": 0,
+          "line": 388,
+          "direct": true
+        },
+        {
+          "title": "verifyReceiptUniqueness returns false when duplicate exists",
+          "path": "PaymentsService > verifyReceiptUniqueness returns false when duplicate exists",
+          "occurrence": 0,
+          "line": 394,
+          "direct": true
+        },
+        {
+          "title": "should set invoice to paid when fully paid",
+          "path": "PaymentsService > reconcile — invoice status transitions > should set invoice to paid when fully paid",
+          "occurrence": 0,
+          "line": 404,
+          "direct": true
+        },
+        {
+          "title": "should set invoice to partial when not fully paid",
+          "path": "PaymentsService > reconcile — invoice status transitions > should set invoice to partial when not fully paid",
+          "occurrence": 0,
+          "line": 438,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "PaymentsService > reconcile — invoice status transitions > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 471,
+          "direct": true
+        },
+        {
+          "title": "should reject overpayment when amount exceeds outstanding balance",
+          "path": "PaymentsService > create — overpayment and receipt guards > should reject overpayment when amount exceeds outstanding balance",
+          "occurrence": 0,
+          "line": 484,
+          "direct": true
+        },
+        {
+          "title": "should reject duplicate receipt_number",
+          "path": "PaymentsService > create — overpayment and receipt guards > should reject duplicate receipt_number",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "should allow payment when invoice not found throws NotFoundException",
+          "path": "PaymentsService > create — overpayment and receipt guards > should allow payment when invoice not found throws NotFoundException",
+          "occurrence": 0,
+          "line": 514,
+          "direct": true
+        },
+        {
+          "title": "should return payment by id scoped to tenant",
+          "path": "PaymentsService > findOne > should return payment by id scoped to tenant",
+          "occurrence": 0,
+          "line": 528,
+          "direct": true
+        },
+        {
+          "title": "should refuse detail when user has no tenant",
+          "path": "PaymentsService > findOne > should refuse detail when user has no tenant",
+          "occurrence": 0,
+          "line": 546,
+          "direct": true
+        },
+        {
+          "title": "R121 rejects a future payment_date before applying the patch",
+          "path": "PaymentsService > update > R121 rejects a future payment_date before applying the patch",
+          "occurrence": 0,
+          "line": 560,
+          "direct": true
+        },
+        {
+          "title": "rejects an offset-less PATCH date before server timezone can reinterpret it",
+          "path": "PaymentsService > update > rejects an offset-less PATCH date before server timezone can reinterpret it",
+          "occurrence": 0,
+          "line": 581,
+          "direct": true
+        },
+        {
+          "title": "should update payment scoped to tenant",
+          "path": "PaymentsService > update > should update payment scoped to tenant",
+          "occurrence": 0,
+          "line": 592,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenant",
+          "path": "PaymentsService > update > should throw ForbiddenException when no tenant",
+          "occurrence": 0,
+          "line": 612,
+          "direct": true
+        },
+        {
+          "title": "reverses the invoice credit when a completed payment is voided",
+          "path": "PaymentsService > update > reverses the invoice credit when a completed payment is voided",
+          "occurrence": 0,
+          "line": 623,
+          "direct": true
+        },
+        {
+          "title": "reverses old and re-applies new credit when a completed payment amount is corrected",
+          "path": "PaymentsService > update > reverses old and re-applies new credit when a completed payment amount is corrected",
+          "occurrence": 0,
+          "line": 653,
+          "direct": true
+        },
+        {
+          "title": "validates a re-pointed invoice belongs to the caller tenant (404 on miss)",
+          "path": "PaymentsService > update > validates a re-pointed invoice belongs to the caller tenant (404 on miss)",
+          "occurrence": 0,
+          "line": 681,
+          "direct": true
+        },
+        {
+          "title": "throws NotFoundException when the payment does not exist in tenant",
+          "path": "PaymentsService > update > throws NotFoundException when the payment does not exist in tenant",
+          "occurrence": 0,
+          "line": 698,
+          "direct": true
+        },
+        {
+          "title": "should return recent payments",
+          "path": "PaymentsService > findRecent > should return recent payments",
+          "occurrence": 0,
+          "line": 712,
+          "direct": true
+        },
+        {
+          "title": "should return empty when no tenant",
+          "path": "PaymentsService > findRecent > should return empty when no tenant",
+          "occurrence": 0,
+          "line": 730,
+          "direct": true
+        },
+        {
+          "title": "R9-17: clamps an oversized limit to 100",
+          "path": "PaymentsService > findRecent > R9-17: clamps an oversized limit to 100",
+          "occurrence": 0,
+          "line": 738,
+          "direct": true
+        },
+        {
+          "title": "R9-17: falls back to 10 for a non-positive limit",
+          "path": "PaymentsService > findRecent > R9-17: falls back to 10 for a non-positive limit",
+          "occurrence": 0,
+          "line": 749,
+          "direct": true
+        },
+        {
+          "title": "returns completed review cash in the manual unmatched queue",
+          "path": "PaymentsService > findUnmatched > returns completed review cash in the manual unmatched queue",
+          "occurrence": 0,
+          "line": 765,
+          "direct": true
+        },
+        {
+          "title": "should return empty when no tenant",
+          "path": "PaymentsService > findUnmatched > should return empty when no tenant",
+          "occurrence": 0,
+          "line": 791,
+          "direct": true
+        },
+        {
+          "title": "should group payments by method",
+          "path": "PaymentsService > getPaymentsByMethod > should group payments by method",
+          "occurrence": 0,
+          "line": 804,
+          "direct": true
+        },
+        {
+          "title": "should return empty when no tenant",
+          "path": "PaymentsService > getPaymentsByMethod > should return empty when no tenant",
+          "occurrence": 0,
+          "line": 818,
+          "direct": true
+        },
+        {
+          "title": "should handle date range filters",
+          "path": "PaymentsService > getPaymentsByMethod > should handle date range filters",
+          "occurrence": 0,
+          "line": 826,
+          "direct": true
+        },
+        {
+          "title": "should handle null amount sum",
+          "path": "PaymentsService > getPaymentsByMethod > should handle null amount sum",
+          "occurrence": 0,
+          "line": 844,
+          "direct": true
+        },
+        {
+          "title": "should filter by single status",
+          "path": "PaymentsService > findAll — filter branches > should filter by single status",
+          "occurrence": 0,
+          "line": 860,
+          "direct": true
+        },
+        {
+          "title": "should filter by comma-separated method",
+          "path": "PaymentsService > findAll — filter branches > should filter by comma-separated method",
+          "occurrence": 0,
+          "line": 873,
+          "direct": true
+        },
+        {
+          "title": "should filter by single method",
+          "path": "PaymentsService > findAll — filter branches > should filter by single method",
+          "occurrence": 0,
+          "line": 888,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId",
+          "path": "PaymentsService > findAll — filter branches > should filter by studentId",
+          "occurrence": 0,
+          "line": 901,
+          "direct": true
+        },
+        {
+          "title": "should filter by an inclusive created_at date range",
+          "path": "PaymentsService > findAll — filter branches > should filter by an inclusive created_at date range",
+          "occurrence": 0,
+          "line": 914,
+          "direct": true
+        },
+        {
+          "title": "should omit created_at when no date bounds are supplied",
+          "path": "PaymentsService > findAll — filter branches > should omit created_at when no date bounds are supplied",
+          "occurrence": 0,
+          "line": 938,
+          "direct": true
+        },
+        {
+          "title": "FR-009: refuses a plan with no linked invoice instead of guessing a currency",
+          "path": "PaymentsService > createPaymentPlan > FR-009: refuses a plan with no linked invoice instead of guessing a currency",
+          "occurrence": 0,
+          "line": 967,
+          "direct": true
+        },
+        {
+          "title": "FR-009: stores the invoice currency, read under tenant and student predicates",
+          "path": "PaymentsService > createPaymentPlan > FR-009: stores the invoice currency, read under tenant and student predicates",
+          "occurrence": 0,
+          "line": 981,
+          "direct": true
+        },
+        {
+          "title": "should create payment plan with monthly installments",
+          "path": "PaymentsService > createPaymentPlan > should create payment plan with monthly installments",
+          "occurrence": 0,
+          "line": 1025,
+          "direct": true
+        },
+        {
+          "title": "R79: returns the existing active plan on a duplicate submit (no double-bill)",
+          "path": "PaymentsService > createPaymentPlan > R79: returns the existing active plan on a duplicate submit (no double-bill)",
+          "occurrence": 0,
+          "line": 1059,
+          "direct": true
+        },
+        {
+          "title": "keeps month-end installment dates in the intended calendar month",
+          "path": "PaymentsService > createPaymentPlan > keeps month-end installment dates in the intended calendar month",
+          "occurrence": 0,
+          "line": 1095,
+          "direct": true
+        },
+        {
+          "title": "should handle uneven installment amounts (last gets remainder)",
+          "path": "PaymentsService > createPaymentPlan > should handle uneven installment amounts (last gets remainder)",
+          "occurrence": 0,
+          "line": 1119,
+          "direct": true
+        },
+        {
+          "title": "should create weekly installments",
+          "path": "PaymentsService > createPaymentPlan > should create weekly installments",
+          "occurrence": 0,
+          "line": 1150,
+          "direct": true
+        },
+        {
+          "title": "should create termly installments",
+          "path": "PaymentsService > createPaymentPlan > should create termly installments",
+          "occurrence": 0,
+          "line": 1169,
+          "direct": true
+        },
+        {
+          "title": "R9-13: stamps tenant_id on every installment row",
+          "path": "PaymentsService > createPaymentPlan > R9-13: stamps tenant_id on every installment row",
+          "occurrence": 0,
+          "line": 1203,
+          "direct": true
+        },
+        {
+          "title": "R9-13 guard: rejects a student that is not in the caller tenant",
+          "path": "PaymentsService > createPaymentPlan > R9-13 guard: rejects a student that is not in the caller tenant",
+          "occurrence": 0,
+          "line": 1225,
+          "direct": true
+        },
+        {
+          "title": "should fall through frequency ladder for unknown values (line 58 falsy arm)",
+          "path": "PaymentsService > createPaymentPlan > should fall through frequency ladder for unknown values (line 58 falsy arm)",
+          "occurrence": 0,
+          "line": 1253,
+          "direct": true
+        },
+        {
+          "title": "getPaymentsByMethod — forwards the caller id verbatim to the tenant lookup (undefined here; Prisma refuses an undefined unique key at runtime)",
+          "path": "PaymentsService > getPaymentsByMethod — forwards the caller id verbatim to the tenant lookup (undefined here; Prisma refuses an undefined unique key at runtime)",
+          "occurrence": 0,
+          "line": 1277,
+          "direct": true
+        },
+        {
+          "title": "create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms): a zero payment is written in the caller tenant with the invoice currency",
+          "path": "PaymentsService > branch coverage — fallback arms > create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms): a zero payment is written in the caller tenant with the invoice currency",
+          "occurrence": 0,
+          "line": 1290,
+          "direct": true
+        },
+        {
+          "title": "create overpayment guard throws when amount > outstanding (L37 if arm1)",
+          "path": "PaymentsService > branch coverage — fallback arms > create overpayment guard throws when amount > outstanding (L37 if arm1)",
+          "occurrence": 0,
+          "line": 1322,
+          "direct": true
+        },
+        {
+          "title": "create throws on duplicate receipt_number (L49 if arm1)",
+          "path": "PaymentsService > branch coverage — fallback arms > create throws on duplicate receipt_number (L49 if arm1)",
+          "occurrence": 0,
+          "line": 1340,
+          "direct": true
+        },
+        {
+          "title": "create throws on duplicate payment_reference (L55 if arm1)",
+          "path": "PaymentsService > branch coverage — fallback arms > create throws on duplicate payment_reference (L55 if arm1)",
+          "occurrence": 0,
+          "line": 1353,
+          "direct": true
+        },
+        {
+          "title": "reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+          "path": "PaymentsService > reconcile branch: null invoice amounts (L312/314) > reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+          "occurrence": 0,
+          "line": 1373,
+          "direct": true
+        },
+        {
+          "title": "findPaymentPlans maps installments_count→installments, scoped by tenant",
+          "path": "PaymentsService > payment plans > findPaymentPlans maps installments_count→installments, scoped by tenant",
+          "occurrence": 0,
+          "line": 1438,
+          "direct": true
+        },
+        {
+          "title": "findPaymentPlans returns [] without a tenant",
+          "path": "PaymentsService > payment plans > findPaymentPlans returns [] without a tenant",
+          "occurrence": 0,
+          "line": 1493,
+          "direct": true
+        },
+        {
+          "title": "fails closed when a linked invoice belongs to another student",
+          "path": "PaymentsService > payment plans > fails closed when a linked invoice belongs to another student",
+          "occurrence": 0,
+          "line": 1499,
+          "direct": true
+        },
+        {
+          "title": "fails closed instead of fabricating an omitted installment schedule",
+          "path": "PaymentsService > payment plans > fails closed instead of fabricating an omitted installment schedule",
+          "occurrence": 0,
+          "line": 1533,
+          "direct": true
+        },
+        {
+          "title": "repairs a fully-paid active plan before returning its summary status",
+          "path": "PaymentsService > payment plans > repairs a fully-paid active plan before returning its summary status",
+          "occurrence": 0,
+          "line": 1557,
+          "direct": true
+        },
+        {
+          "title": "findByInvoice queries payments by invoice_id",
+          "path": "PaymentsService > read-cluster additions > findByInvoice queries payments by invoice_id",
+          "occurrence": 0,
+          "line": 1607,
+          "direct": true
+        },
+        {
+          "title": "findByInvoice returns [] without a tenant",
+          "path": "PaymentsService > read-cluster additions > findByInvoice returns [] without a tenant",
+          "occurrence": 0,
+          "line": 1621,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds dedupes + queries invoice_id IN",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds dedupes + queries invoice_id IN",
+          "occurrence": 0,
+          "line": 1626,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds short-circuits an empty list (no tenant lookup)",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds short-circuits an empty list (no tenant lookup)",
+          "occurrence": 0,
+          "line": 1639,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds: staff role applies NO student filter",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds: staff role applies NO student filter",
+          "occurrence": 0,
+          "line": 1645,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds: student/parent caller is scoped to own+child student_ids (IDOR guard)",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds: student/parent caller is scoped to own+child student_ids (IDOR guard)",
+          "occurrence": 0,
+          "line": 1656,
+          "direct": true
+        },
+        {
+          "title": "findByInvoiceIds: student/parent with NO accessible students returns [] (never queries payments)",
+          "path": "PaymentsService > read-cluster additions > findByInvoiceIds: student/parent with NO accessible students returns [] (never queries payments)",
+          "occurrence": 0,
+          "line": 1668,
+          "direct": true
+        },
+        {
+          "title": "returns the unbounded aggregate of COMPLETED payments, tenant-scoped",
+          "path": "PaymentsService > sumCompletedForStudent > returns the unbounded aggregate of COMPLETED payments, tenant-scoped",
+          "occurrence": 0,
+          "line": 1682,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "create succeeds with unique reference",
+          "reason": "Construction-only presence is subsumed by a live create result tenant_id and exact tenant-stamped write assertion.",
+          "old": {
+            "title": "should be defined",
+            "path": "PaymentsService > should be defined",
+            "occurrence": 0,
+            "line": 142,
+            "direct": true
+          },
+          "target": {
+            "title": "create succeeds with unique reference",
+            "path": "PaymentsService > create succeeds with unique reference",
+            "occurrence": 0,
+            "line": 158,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "RENAMED",
+          "target_title": "should refuse detail when user has no tenant",
+          "reason": "Same findOne(null-tenant) invocation now asserts opaque 404 Payment not found instead of obsolete null result; 69eb014964 updates this contract.",
+          "old": {
+            "title": "should return null when user has no tenant",
+            "path": "PaymentsService > findOne > should return null when user has no tenant",
+            "occurrence": 0,
+            "line": 550,
+            "direct": true
+          },
+          "target": {
+            "title": "should refuse detail when user has no tenant",
+            "path": "PaymentsService > findOne > should refuse detail when user has no tenant",
+            "occurrence": 0,
+            "line": 546,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "RENAMED",
+          "target_title": "getPaymentsByMethod — forwards the caller id verbatim to the tenant lookup (undefined here; Prisma refuses an undefined unique key at runtime)",
+          "reason": "Same omitted-argument call now asserts the aggregate projection and exact undefined-id tenant lookup; this mock test does not prove Prisma accepts undefined.",
+          "old": {
+            "title": "getPaymentsByMethod — branch edge cases",
+            "path": "PaymentsService > getPaymentsByMethod — branch edge cases",
+            "occurrence": 0,
+            "line": 1265,
+            "direct": true
+          },
+          "target": {
+            "title": "getPaymentsByMethod — forwards the caller id verbatim to the tenant lookup (undefined here; Prisma refuses an undefined unique key at runtime)",
+            "path": "PaymentsService > getPaymentsByMethod — forwards the caller id verbatim to the tenant lookup (undefined here; Prisma refuses an undefined unique key at runtime)",
+            "occurrence": 0,
+            "line": 1277,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms): a zero payment is written in the caller tenant with the invoice currency",
+          "reason": "recordPayment has no method implementation in PaymentsService at audit base or launch; removed in f22010800a. The named real create API tests the intended boundary, not the swallowed TypeError from a fictitious method. No method retirement is claimed.",
+          "old": {
+            "title": "recordPayment handles null amount_paid and total_amount on invoice",
+            "path": "PaymentsService > payments — null field fallbacks > recordPayment handles null amount_paid and total_amount on invoice",
+            "occurrence": 0,
+            "line": 1273,
+            "direct": true
+          },
+          "target": {
+            "title": "create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms): a zero payment is written in the caller tenant with the invoice currency",
+            "path": "PaymentsService > branch coverage — fallback arms > create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms): a zero payment is written in the caller tenant with the invoice currency",
+            "occurrence": 0,
+            "line": 1290,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "create overpayment guard throws when amount > outstanding (L37 if arm1)",
+          "reason": "recordPayment has no method implementation in PaymentsService at audit base or launch; removed in f22010800a. The named real create API tests the intended boundary, not the swallowed TypeError from a fictitious method. No method retirement is claimed.",
+          "old": {
+            "title": "recordPayment handles overpayment (amount > outstanding)",
+            "path": "PaymentsService > payments — null field fallbacks > recordPayment handles overpayment (amount > outstanding)",
+            "occurrence": 0,
+            "line": 1300,
+            "direct": true
+          },
+          "target": {
+            "title": "create overpayment guard throws when amount > outstanding (L37 if arm1)",
+            "path": "PaymentsService > branch coverage — fallback arms > create overpayment guard throws when amount > outstanding (L37 if arm1)",
+            "occurrence": 0,
+            "line": 1322,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "create throws on duplicate receipt_number (L49 if arm1)",
+          "reason": "recordPayment has no method implementation in PaymentsService at audit base or launch; removed in f22010800a. The named real create API tests the intended boundary, not the swallowed TypeError from a fictitious method. No method retirement is claimed.",
+          "old": {
+            "title": "recordPayment handles existing receipt_number",
+            "path": "PaymentsService > payments — null field fallbacks > recordPayment handles existing receipt_number",
+            "occurrence": 0,
+            "line": 1326,
+            "direct": true
+          },
+          "target": {
+            "title": "create throws on duplicate receipt_number (L49 if arm1)",
+            "path": "PaymentsService > branch coverage — fallback arms > create throws on duplicate receipt_number (L49 if arm1)",
+            "occurrence": 0,
+            "line": 1340,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "create throws on duplicate payment_reference (L55 if arm1)",
+          "reason": "recordPayment has no method implementation in PaymentsService at audit base or launch; removed in f22010800a. The named real create API tests the intended boundary, not the swallowed TypeError from a fictitious method. No method retirement is claimed.",
+          "old": {
+            "title": "recordPayment handles payment_reference provided",
+            "path": "PaymentsService > payments — null field fallbacks > recordPayment handles payment_reference provided",
+            "occurrence": 0,
+            "line": 1353,
+            "direct": true
+          },
+          "target": {
+            "title": "create throws on duplicate payment_reference (L55 if arm1)",
+            "path": "PaymentsService > branch coverage — fallback arms > create throws on duplicate payment_reference (L55 if arm1)",
+            "occurrence": 0,
+            "line": 1353,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should create termly installments",
+          "reason": "The live termly plan test asserts exact four-month due dates, split amounts, tenant stamps and end date. Old reversed-signature or unlinked-invoice fixtures could fail before schedule creation; their intended frequency behavior is covered by this valid linked plan, not their malformed argument bytes.",
+          "old": {
+            "title": "createPaymentPlan handles termly frequency",
+            "path": "PaymentsService > payments — null field fallbacks > createPaymentPlan handles termly frequency",
+            "occurrence": 0,
+            "line": 1381,
+            "direct": true
+          },
+          "target": {
+            "title": "should create termly installments",
+            "path": "PaymentsService > createPaymentPlan > should create termly installments",
+            "occurrence": 0,
+            "line": 1169,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "RENAMED",
+          "target_title": "create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms): a zero payment is written in the caller tenant with the invoice currency",
+          "reason": "Same zero create fixture remains and now asserts the payment write fields as well as the inherited presence assertion.",
+          "old": {
+            "title": "create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms)",
+            "path": "PaymentsService > branch coverage — fallback arms > create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms)",
+            "occurrence": 0,
+            "line": 1407,
+            "direct": true
+          },
+          "target": {
+            "title": "create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms): a zero payment is written in the caller tenant with the invoice currency",
+            "path": "PaymentsService > branch coverage — fallback arms > create with invoice.amount_paid=null and total_amount=null (L34,L35 ?? arms): a zero payment is written in the caller tenant with the invoice currency",
+            "occurrence": 0,
+            "line": 1290,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+          "reason": "confirmPayment has no method implementation in PaymentsService at audit base or launch; removed in f22010800a. The real reconcile assertion checks credit and balance; not equivalent to the nonexistent call or non-schema null payment amount.",
+          "old": {
+            "title": "confirmPayment with amount_paid=0 and total_amount=0 (L312,L314 || arms)",
+            "path": "PaymentsService > branch coverage — fallback arms > confirmPayment with amount_paid=0 and total_amount=0 (L312,L314 || arms)",
+            "occurrence": 0,
+            "line": 1475,
+            "direct": true
+          },
+          "target": {
+            "title": "reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+            "path": "PaymentsService > reconcile branch: null invoice amounts (L312/314) > reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+            "occurrence": 0,
+            "line": 1373,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should create termly installments",
+          "reason": "The live termly plan test asserts exact four-month due dates, split amounts, tenant stamps and end date. Old reversed-signature or unlinked-invoice fixtures could fail before schedule creation; their intended frequency behavior is covered by this valid linked plan, not their malformed argument bytes.",
+          "old": {
+            "title": "createPaymentPlan with frequency=termly (L402 else-if arm1)",
+            "path": "PaymentsService > branch coverage — fallback arms > createPaymentPlan with frequency=termly (L402 else-if arm1)",
+            "occurrence": 0,
+            "line": 1491,
+            "direct": true
+          },
+          "target": {
+            "title": "should create termly installments",
+            "path": "PaymentsService > createPaymentPlan > should create termly installments",
+            "occurrence": 0,
+            "line": 1169,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+          "reason": "confirmPayment has no method implementation in PaymentsService at audit base or launch; removed in f22010800a. The real reconcile assertion checks credit and balance; not equivalent to the nonexistent call or non-schema null payment amount.",
+          "old": {
+            "title": "should handle null amount_paid and total_amount (L312,L314)",
+            "path": "PaymentsService > confirmPayment — null amount fallbacks > should handle null amount_paid and total_amount (L312,L314)",
+            "occurrence": 0,
+            "line": 1523,
+            "direct": true
+          },
+          "target": {
+            "title": "reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+            "path": "PaymentsService > reconcile branch: null invoice amounts (L312/314) > reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+            "occurrence": 0,
+            "line": 1373,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "RENAMED",
+          "target_title": "reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+          "reason": "Same reconcile entry point now checks atomic credit, partial status, 300 balance, audit and exact success. Invalid null payment amount/total are replaced by schema-conforming amounts; only amount_paid is nullable.",
+          "old": {
+            "title": "should handle null amount_paid and total_amount on invoice",
+            "path": "PaymentsService > reconcile branch: null invoice amounts (L312/314) > should handle null amount_paid and total_amount on invoice",
+            "occurrence": 0,
+            "line": 1551,
+            "direct": true
+          },
+          "target": {
+            "title": "reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+            "path": "PaymentsService > reconcile branch: null invoice amounts (L312/314) > reconciles a pending payment whose invoice amount_paid is null: credits 200 atomically and recomputes partial from the re-read (schema: amount_paid is the only nullable amount)",
+            "occurrence": 0,
+            "line": 1373,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should create termly installments",
+          "reason": "The live termly plan test asserts exact four-month due dates, split amounts, tenant stamps and end date. Old reversed-signature or unlinked-invoice fixtures could fail before schedule creation; their intended frequency behavior is covered by this valid linked plan, not their malformed argument bytes.",
+          "old": {
+            "title": "should handle termly payment frequency",
+            "path": "PaymentsService > createPaymentPlan branch: termly frequency (L402) > should handle termly payment frequency",
+            "occurrence": 0,
+            "line": 1573,
+            "direct": true
+          },
+          "target": {
+            "title": "should create termly installments",
+            "path": "PaymentsService > createPaymentPlan > should create termly installments",
+            "occurrence": 0,
+            "line": 1169,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should create termly installments",
+          "reason": "The live termly plan test asserts exact four-month due dates, split amounts, tenant stamps and end date. Old reversed-signature or unlinked-invoice fixtures could fail before schedule creation; their intended frequency behavior is covered by this valid linked plan, not their malformed argument bytes.",
+          "old": {
+            "title": "should create installments with 4-month intervals for termly",
+            "path": "PaymentsService > createPaymentPlan — termly frequency > should create installments with 4-month intervals for termly",
+            "occurrence": 0,
+            "line": 1593,
+            "direct": true
+          },
+          "target": {
+            "title": "should create termly installments",
+            "path": "PaymentsService > createPaymentPlan > should create termly installments",
+            "occurrence": 0,
+            "line": 1169,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should create termly installments",
+          "reason": "The live termly plan test asserts exact four-month due dates, split amounts, tenant stamps and end date. Old reversed-signature or unlinked-invoice fixtures could fail before schedule creation; their intended frequency behavior is covered by this valid linked plan, not their malformed argument bytes.",
+          "old": {
+            "title": "should space installments 4 months apart for termly frequency",
+            "path": "PaymentsService > createPaymentPlan — termly frequency > should space installments 4 months apart for termly frequency",
+            "occurrence": 0,
+            "line": 1615,
+            "direct": true
+          },
+          "target": {
+            "title": "should create termly installments",
+            "path": "PaymentsService > createPaymentPlan > should create termly installments",
+            "occurrence": 0,
+            "line": 1169,
+            "direct": true,
+            "file": "backend/src/finance/payments.service.spec.ts"
+          }
+        }
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "anomaly": "Terminal TMPDIR resolved to the macOS system temporary directory, unlike the runtime description.",
+      "instance_fix": "Moved the two owned inventory artifacts into the Hermes scratch directory and removed the empty old directory.",
+      "tool_cause": "Terminal initialization does not export the documented TMPDIR.",
+      "class_check": "Explicit export TMPDIR=/Users/milton/.hermes/cache/scratch; use absolute scratch outputs.",
+      "proof": "G11_SCRATCH /Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg"
+    },
+    {
+      "anomaly": "File-tool pagination truncated long JSON source strings, causing JSONDecodeError.",
+      "instance_fix": "Encode multiline source as arrays before reading the scratch inventory; reject truncated_lines and use next_offset.",
+      "tool_cause": "read_file truncates long individual lines.",
+      "class_check": "fullread refuses truncated_lines; JSON parse succeeds only for complete source arrays.",
+      "proof": "read inventory backend/src/finance/payments.service.spec.ts 16"
+    }
+  ]
+}

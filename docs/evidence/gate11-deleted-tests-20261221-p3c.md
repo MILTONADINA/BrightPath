@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 15 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 16 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 17; RENAMED 7; DELETED WITH REASON 45; DELETED WITHOUT REASON 15; restored scenarios 15.
+FOLDED 17; RENAMED 9; DELETED WITH REASON 47; DELETED WITHOUT REASON 15; restored scenarios 15.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -223,6 +223,17 @@ Declarations base / launch / after: 62 / 61 / 61; rewritten retained callbacks: 
 - Base :81 FinancialController > should be defined (occurrence 0): DELETED WITH REASON. The deleted construction check is superseded by fee creation asserting exact tenant/school delegation and returned id.
   Current backend/src/financial/financial.controller.spec.ts:108: FinancialController > createFeeStructure > should delegate to service.
 
+### backend/src/logs/logs.controller.spec.ts
+Declarations base / launch / after: 12 / 11 / 11; rewritten retained callbacks: 0.
+- Base :45 LogsController > should be defined (occurrence 0): DELETED WITH REASON. Presence-only controller check is superseded by a real logError call asserting success and persistence.
+  Current backend/src/logs/logs.controller.spec.ts:48: LogsController > logError > should log error to database.
+- Base :197 LogsController > logError — falsy tenant/sub (occurrence 0): RENAMED. The missing-tenant logError scenario now asserts its exact success/note envelope and no persistence. The diagnostic payload is nonempty rather than the old empty object.
+  Current backend/src/logs/logs.controller.spec.ts:197: LogsController > logError — falsy tenant/sub degrades to a console log and persists nothing.
+- Base :208 LogsController > logError — error handler non-Error (occurrence 0): DELETED WITH REASON. The old declaration contained only a comment and called no code. Its intended non-Error persistence fault is now actually injected and asserted as a typed 503 with the exact error response.
+  Current backend/src/logs/logs.controller.spec.ts:208: LogsController > logError — a non-Error persistence fault is still 503 ERROR_LOG_PERSISTENCE_FAILED.
+- Base :212 LogsController > logDebug — falsy tenant/sub (occurrence 0): RENAMED. The same falsy identity logDebug path now asserts exact success, one console call with the frontend message shape, and no database call. Tagged message replaces the empty payload.
+  Current backend/src/logs/logs.controller.spec.ts:220: LogsController > logDebug — falsy tenant/sub logs to stdout only, never the database.
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
@@ -286,12 +297,14 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/financial/financial.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-15.json
     Tests:       61 passed, 61 total
 
+    nice -n 10 pnpm --filter backend exec jest src/logs/logs.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-16.json
+    Tests:       15 passed, 15 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/logs/logs.controller.spec.ts
 backend/src/parents/parents.controller.spec.ts
 backend/src/settings/settings.service.spec.ts
 backend/src/transport/transport-routes.controller.spec.ts

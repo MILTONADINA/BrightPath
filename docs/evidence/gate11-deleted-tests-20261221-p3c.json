@@ -17,18 +17,18 @@
     "backend/src/alumni/alumni-contributions.controller.spec.ts",
     "backend/src/boarding/boarding-mess.controller.spec.ts",
     "backend/src/communication/communication.controller.spec.ts",
-    "backend/src/financial/financial.controller.spec.ts"
+    "backend/src/financial/financial.controller.spec.ts",
+    "backend/src/logs/logs.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/logs/logs.controller.spec.ts",
     "backend/src/parents/parents.controller.spec.ts",
     "backend/src/settings/settings.service.spec.ts",
     "backend/src/transport/transport-routes.controller.spec.ts",
     "backend/src/library/library-fines.controller.spec.ts"
   ],
   "folded": 17,
-  "renamed": 7,
-  "deleted_with_reason": 45,
+  "renamed": 9,
+  "deleted_with_reason": 47,
   "deleted_without_reason": 15,
   "restored": {
     "count": 15,
@@ -60,7 +60,8 @@
     "8581b3ba91",
     "ed6f4280d3",
     "2e24311903",
-    "619f4dd73f"
+    "619f4dd73f",
+    "d960d6deb3"
   ],
   "tests": [
     {
@@ -142,6 +143,10 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/financial/financial.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-15.json",
       "last_line": "Tests:       61 passed, 61 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/logs/logs.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-16.json",
+      "last_line": "Tests:       15 passed, 15 total"
     }
   ],
   "follow_ups": [],
@@ -19035,6 +19040,316 @@
             "line": 108
           },
           "reason": "The deleted construction check is superseded by fee creation asserting exact tenant/school delegation and returned id."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/logs/logs.controller.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "LogsController > should be defined",
+          "occurrence": 0,
+          "line": 45,
+          "direct": true
+        },
+        {
+          "title": "should log error to database",
+          "path": "LogsController > logError > should log error to database",
+          "occurrence": 0,
+          "line": 52,
+          "direct": true
+        },
+        {
+          "title": "surfaces a persistence failure instead of returning a success envelope",
+          "path": "LogsController > logError > surfaces a persistence failure instead of returning a success envelope",
+          "occurrence": 0,
+          "line": 64,
+          "direct": true
+        },
+        {
+          "title": "accepts the real client payload (error_type/stack_trace/metadata)",
+          "path": "LogsController > logError > accepts the real client payload (error_type/stack_trace/metadata)",
+          "occurrence": 0,
+          "line": 77,
+          "direct": true
+        },
+        {
+          "title": "skips the insert + notes when there is no tenant context",
+          "path": "LogsController > logError > skips the insert + notes when there is no tenant context",
+          "occurrence": 0,
+          "line": 91,
+          "direct": true
+        },
+        {
+          "title": "accepts an unauthenticated (pre-login) report with no req.user",
+          "path": "LogsController > logError > accepts an unauthenticated (pre-login) report with no req.user",
+          "occurrence": 0,
+          "line": 103,
+          "direct": true
+        },
+        {
+          "title": "preserves the accepted %s level",
+          "path": "LogsController > logDebug > preserves the accepted %s level",
+          "occurrence": 0,
+          "line": 123,
+          "direct": false
+        },
+        {
+          "title": "redacts token-like values and PII before the %s level writes them to the logger (INV-SEC-056)",
+          "path": "LogsController > logDebug > redacts token-like values and PII before the %s level writes them to the logger (INV-SEC-056)",
+          "occurrence": 0,
+          "line": 151,
+          "direct": false
+        },
+        {
+          "title": "should default to debug when no level specified",
+          "path": "LogsController > logDebug > should default to debug when no level specified",
+          "occurrence": 0,
+          "line": 187,
+          "direct": true
+        },
+        {
+          "title": "logError — falsy tenant/sub",
+          "path": "LogsController > logError — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "logError — error handler non-Error",
+          "path": "LogsController > logError — error handler non-Error",
+          "occurrence": 0,
+          "line": 208,
+          "direct": true
+        },
+        {
+          "title": "logDebug — falsy tenant/sub",
+          "path": "LogsController > logDebug — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 212,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should log error to database",
+          "path": "LogsController > logError > should log error to database",
+          "occurrence": 0,
+          "line": 48,
+          "direct": true
+        },
+        {
+          "title": "surfaces a persistence failure instead of returning a success envelope",
+          "path": "LogsController > logError > surfaces a persistence failure instead of returning a success envelope",
+          "occurrence": 0,
+          "line": 60,
+          "direct": true
+        },
+        {
+          "title": "accepts the real client payload (error_type/stack_trace/metadata)",
+          "path": "LogsController > logError > accepts the real client payload (error_type/stack_trace/metadata)",
+          "occurrence": 0,
+          "line": 73,
+          "direct": true
+        },
+        {
+          "title": "skips the insert + notes when there is no tenant context",
+          "path": "LogsController > logError > skips the insert + notes when there is no tenant context",
+          "occurrence": 0,
+          "line": 87,
+          "direct": true
+        },
+        {
+          "title": "accepts an unauthenticated (pre-login) report with no req.user",
+          "path": "LogsController > logError > accepts an unauthenticated (pre-login) report with no req.user",
+          "occurrence": 0,
+          "line": 99,
+          "direct": true
+        },
+        {
+          "title": "preserves the accepted %s level",
+          "path": "LogsController > logDebug > preserves the accepted %s level",
+          "occurrence": 0,
+          "line": 119,
+          "direct": false
+        },
+        {
+          "title": "redacts token-like values and PII before the %s level writes them to the logger (INV-SEC-056)",
+          "path": "LogsController > logDebug > redacts token-like values and PII before the %s level writes them to the logger (INV-SEC-056)",
+          "occurrence": 0,
+          "line": 147,
+          "direct": false
+        },
+        {
+          "title": "should default to debug when no level specified",
+          "path": "LogsController > logDebug > should default to debug when no level specified",
+          "occurrence": 0,
+          "line": 183,
+          "direct": true
+        },
+        {
+          "title": "logError — falsy tenant/sub degrades to a console log and persists nothing",
+          "path": "LogsController > logError — falsy tenant/sub degrades to a console log and persists nothing",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "logError — a non-Error persistence fault is still 503 ERROR_LOG_PERSISTENCE_FAILED",
+          "path": "LogsController > logError — a non-Error persistence fault is still 503 ERROR_LOG_PERSISTENCE_FAILED",
+          "occurrence": 0,
+          "line": 208,
+          "direct": true
+        },
+        {
+          "title": "logDebug — falsy tenant/sub logs to stdout only, never the database",
+          "path": "LogsController > logDebug — falsy tenant/sub logs to stdout only, never the database",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should log error to database",
+          "path": "LogsController > logError > should log error to database",
+          "occurrence": 0,
+          "line": 48,
+          "direct": true
+        },
+        {
+          "title": "surfaces a persistence failure instead of returning a success envelope",
+          "path": "LogsController > logError > surfaces a persistence failure instead of returning a success envelope",
+          "occurrence": 0,
+          "line": 60,
+          "direct": true
+        },
+        {
+          "title": "accepts the real client payload (error_type/stack_trace/metadata)",
+          "path": "LogsController > logError > accepts the real client payload (error_type/stack_trace/metadata)",
+          "occurrence": 0,
+          "line": 73,
+          "direct": true
+        },
+        {
+          "title": "skips the insert + notes when there is no tenant context",
+          "path": "LogsController > logError > skips the insert + notes when there is no tenant context",
+          "occurrence": 0,
+          "line": 87,
+          "direct": true
+        },
+        {
+          "title": "accepts an unauthenticated (pre-login) report with no req.user",
+          "path": "LogsController > logError > accepts an unauthenticated (pre-login) report with no req.user",
+          "occurrence": 0,
+          "line": 99,
+          "direct": true
+        },
+        {
+          "title": "preserves the accepted %s level",
+          "path": "LogsController > logDebug > preserves the accepted %s level",
+          "occurrence": 0,
+          "line": 119,
+          "direct": false
+        },
+        {
+          "title": "redacts token-like values and PII before the %s level writes them to the logger (INV-SEC-056)",
+          "path": "LogsController > logDebug > redacts token-like values and PII before the %s level writes them to the logger (INV-SEC-056)",
+          "occurrence": 0,
+          "line": 147,
+          "direct": false
+        },
+        {
+          "title": "should default to debug when no level specified",
+          "path": "LogsController > logDebug > should default to debug when no level specified",
+          "occurrence": 0,
+          "line": 183,
+          "direct": true
+        },
+        {
+          "title": "logError — falsy tenant/sub degrades to a console log and persists nothing",
+          "path": "LogsController > logError — falsy tenant/sub degrades to a console log and persists nothing",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "logError — a non-Error persistence fault is still 503 ERROR_LOG_PERSISTENCE_FAILED",
+          "path": "LogsController > logError — a non-Error persistence fault is still 503 ERROR_LOG_PERSISTENCE_FAILED",
+          "occurrence": 0,
+          "line": 208,
+          "direct": true
+        },
+        {
+          "title": "logDebug — falsy tenant/sub logs to stdout only, never the database",
+          "path": "LogsController > logDebug — falsy tenant/sub logs to stdout only, never the database",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        }
+      ],
+      "rewritten": 0,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "LogsController > should be defined",
+          "occurrence": 0,
+          "line": 45,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/logs/logs.controller.spec.ts",
+            "title": "should log error to database",
+            "path": "LogsController > logError > should log error to database",
+            "line": 48
+          },
+          "reason": "Presence-only controller check is superseded by a real logError call asserting success and persistence."
+        },
+        {
+          "title": "logError — falsy tenant/sub",
+          "path": "LogsController > logError — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true,
+          "classification": "RENAMED",
+          "target": {
+            "file": "backend/src/logs/logs.controller.spec.ts",
+            "title": "logError — falsy tenant/sub degrades to a console log and persists nothing",
+            "path": "LogsController > logError — falsy tenant/sub degrades to a console log and persists nothing",
+            "line": 197
+          },
+          "reason": "The missing-tenant logError scenario now asserts its exact success/note envelope and no persistence. The diagnostic payload is nonempty rather than the old empty object."
+        },
+        {
+          "title": "logError — error handler non-Error",
+          "path": "LogsController > logError — error handler non-Error",
+          "occurrence": 0,
+          "line": 208,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/logs/logs.controller.spec.ts",
+            "title": "logError — a non-Error persistence fault is still 503 ERROR_LOG_PERSISTENCE_FAILED",
+            "path": "LogsController > logError — a non-Error persistence fault is still 503 ERROR_LOG_PERSISTENCE_FAILED",
+            "line": 208
+          },
+          "reason": "The old declaration contained only a comment and called no code. Its intended non-Error persistence fault is now actually injected and asserted as a typed 503 with the exact error response."
+        },
+        {
+          "title": "logDebug — falsy tenant/sub",
+          "path": "LogsController > logDebug — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 212,
+          "direct": true,
+          "classification": "RENAMED",
+          "target": {
+            "file": "backend/src/logs/logs.controller.spec.ts",
+            "title": "logDebug — falsy tenant/sub logs to stdout only, never the database",
+            "path": "LogsController > logDebug — falsy tenant/sub logs to stdout only, never the database",
+            "line": 220
+          },
+          "reason": "The same falsy identity logDebug path now asserts exact success, one console call with the frontend message shape, and no database call. Tagged message replaces the empty payload."
         }
       ]
     }

@@ -31,7 +31,7 @@ import {
 import { SecurityProfileLifecycleService } from './security-profile-lifecycle.service';
 
 /**
- * Platform control-plane routes (feature 33 FR-019). Every one is checked
+ * Platform control-plane routes (feature 33 FR-031). Every one is checked
  * against the platform operator port, which refuses until it is bound.
  */
 @ApiTags('PlatformSecurityProfiles')

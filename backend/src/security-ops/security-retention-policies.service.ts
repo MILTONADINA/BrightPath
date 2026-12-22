@@ -42,7 +42,7 @@ export interface RetentionPolicyDraftInput {
   period_days: number;
 }
 
-/** Feature 33 FR-018: the lifecycle of the retention policies. */
+/** Feature 33 FR-030: the lifecycle of the retention policies. */
 @Injectable()
 export class SecurityRetentionPoliciesService {
   constructor(
@@ -115,6 +115,7 @@ export class SecurityRetentionPoliciesService {
       draftId,
       body,
       new Date(),
+      (tx) => this.access.requirePublisher(actor, FAMILY, tx),
     );
   }
 

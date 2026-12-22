@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   applyOnce,
@@ -60,6 +61,7 @@ export function publishRetentionPolicy(
   draftId: string,
   body: { intent_id: string; reason: string },
   now: Date,
+  authorize: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
   const scope = schoolScope(actor);
   const digest = intentDigest('retention-policy.publish', {
@@ -83,6 +85,7 @@ export function publishRetentionPolicy(
     },
     effect: () =>
       prisma.$transaction(async (tx) => {
+        await authorize(tx);
         const draft = await tx.security_retention_policy_drafts.findFirst({
           where: { ...scope, id: draftId },
         });

@@ -32,7 +32,7 @@ import {
 import { RedirectAllowlistLifecycleService } from './redirect-allowlist-lifecycle.service';
 
 /**
- * Platform control-plane routes (feature 33 FR-020). Every one is checked
+ * Platform control-plane routes (feature 33 FR-032). Every one is checked
  * against the platform operator port, which refuses until it is bound.
  */
 @ApiTags('PlatformRedirectAllowlist')

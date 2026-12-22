@@ -33,7 +33,7 @@ function build(named: string[] = ['approver', 'drafter']) {
   const approvers: SchoolApproverPort = {
     isNamedApprover: jest.fn((_school, family, person) =>
       Promise.resolve(
-        family === 'security.entry_procedure' && named.includes(person),
+        family === 'security.entry_procedures' && named.includes(person),
       ),
     ),
   };
@@ -57,7 +57,7 @@ function build(named: string[] = ['approver', 'drafter']) {
   return { db, service, publish };
 }
 
-describe('feature 33 FR-016/FR-017 visitor entry procedure lifecycle', () => {
+describe('feature 33 FR-028/FR-029 visitor entry procedure lifecycle', () => {
   it('AC2 drafts, publishes and supersedes; the reader takes each published version', async () => {
     const { db, service, publish } = build();
     const first = await publish(1);
@@ -105,7 +105,7 @@ describe('feature 33 FR-016/FR-017 visitor entry procedure lifecycle', () => {
       code: 'SECURITY.VERSION.SELF_APPROVAL',
       status: 403,
       details: {
-        family: 'security.entry_procedure',
+        family: 'security.entry_procedures',
         next_step: 'INVITE_AND_NAME_APPROVER',
       },
     });
@@ -265,11 +265,9 @@ describe('feature 33 FR-016/FR-017 visitor entry procedure lifecycle', () => {
   it('answers a publication that loses the version race as stale', async () => {
     const { db, service } = build();
     const draft = await service.draft(DRAFTER, content(1));
-    jest
-      .spyOn(db.client as never as { $transaction(): never }, '$transaction')
-      .mockImplementationOnce(() => {
-        throw Object.assign(new Error('lost'), { code: 'P2002' });
-      });
+    jest.spyOn(db.client, '$transaction').mockImplementationOnce(() => {
+      throw Object.assign(new Error('lost'), { code: 'P2002' });
+    });
     expect(
       await refusalOf(
         service.publish(APPROVER, draft.id, {

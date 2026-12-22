@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { SecurityRoundAssignmentLifecycleService } from './security-round-assignment-lifecycle.service';
 import { SecurityRoundObservationsService } from './security-round-observations.service';
 import {
@@ -53,8 +54,8 @@ function fixture() {
   return {
     db,
     source,
-    service: new SecurityRoundAssignmentLifecycleService(db as never, source),
-    rounds: new SecurityRoundObservationsService(db as never),
+    service: new SecurityRoundAssignmentLifecycleService(asPrisma(db), source),
+    rounds: new SecurityRoundObservationsService(asPrisma(db)),
   };
 }
 const code = (value: string) => ({ response: { code: value } });
@@ -76,8 +77,9 @@ describe('J130 additive school-appointed round authority', () => {
     });
     expect(source.isNamedApprover).toHaveBeenCalledWith(
       ACTOR.schoolId,
-      'security_round_assignments',
+      'security.round_assignments',
       ACTOR.userId,
+      expect.objectContaining({ $executeRaw: expect.any(Function) }),
     );
     await expect(
       service.issue(ACTOR, { ...issue, evidenceReference: 'changed' }, NOW),
@@ -209,7 +211,7 @@ describe('J130 additive school-appointed round authority', () => {
   it('refuses absent or revoked approvers, self decisions and foreign or missing principals', async () => {
     const { service, source, db } = fixture();
     await expect(
-      new SecurityRoundAssignmentLifecycleService(db as never).issue(
+      new SecurityRoundAssignmentLifecycleService(asPrisma(db)).issue(
         ACTOR,
         issue,
         NOW,

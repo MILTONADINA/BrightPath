@@ -54,7 +54,7 @@ function build(port: PlatformOperatorPort = operators) {
   return { db, service, reader, approve, publish };
 }
 
-describe('feature 33 FR-019 security profile version lifecycle', () => {
+describe('feature 33 FR-031security profile version lifecycle', () => {
   const env = { ...process.env };
   afterEach(() => {
     process.env = { ...env };
@@ -318,11 +318,9 @@ describe('feature 33 FR-019 security profile version lifecycle', () => {
     ] as const) {
       expect(await refusalOf(approve(n, id))).toMatchObject({ code });
     }
-    jest
-      .spyOn(db.client as never as { $transaction(): never }, '$transaction')
-      .mockImplementationOnce(() => {
-        throw Object.assign(new Error('lost'), { code: 'P2002' });
-      });
+    jest.spyOn(db.client, '$transaction').mockImplementationOnce(() => {
+      throw Object.assign(new Error('lost'), { code: 'P2002' });
+    });
     expect(await refusalOf(approve(7, older.id))).toMatchObject({
       code: 'SECURITY.VERSION.STALE',
     });

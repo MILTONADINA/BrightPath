@@ -1,5 +1,5 @@
 /**
- * Feature 33 FR-016..FR-020 on a real PostgreSQL (PGlite) holding the whole
+ * Feature 33 FR-028..FR-032 on a real PostgreSQL (PGlite) holding the whole
  * committed migration chain, driven through the real Prisma client: the
  * lifecycles, the append-only guards, the database checks, row security and
  * the client-role grants. Nothing is faked but the two approver ports.

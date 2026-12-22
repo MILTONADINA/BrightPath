@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { SecurityGovernedConfigurationService } from './security-governed-configuration.service';
 import { FacilitySafetyDecisionService } from './facility-safety-decision.service';
 import {
@@ -291,7 +292,8 @@ describe('J133 separately authorized append-only safety decisions', () => {
     await expect(
       f.safety.record(
         ACTOR,
-        { ...decision, decision: 'complete' as never },
+        // A value outside the declared union, as an untyped caller would send.
+        Object.assign({ ...decision }, { decision: 'complete' }),
         NOW,
       ),
     ).rejects.toMatchObject(response('SECURITY_LIFECYCLE_INVALID'));
@@ -358,12 +360,12 @@ describe('current, independently appointed school authority', () => {
     expect(f.db.rows('facility_work_order_safety_decisions')).toHaveLength(1);
   });
 
-  it('fails visibly without a bound authority source and refuses undecided lifecycles', async () => {
+  it('fails visibly without a bound authority source', async () => {
     const f = lifecycleFixture();
     const configuration = new SecurityGovernedConfigurationService(
-      f.db as never,
+      asPrisma(f.db),
     );
-    const safety = new FacilitySafetyDecisionService(f.db as never);
+    const safety = new FacilitySafetyDecisionService(asPrisma(f.db));
     await expect(
       configuration.publishWorkOrderType(ACTOR, publication, NOW),
     ).rejects.toMatchObject(
@@ -372,23 +374,6 @@ describe('current, independently appointed school authority', () => {
     await expect(safety.record(ACTOR, decision, NOW)).rejects.toMatchObject(
       response('SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE'),
     );
-    for (const [operation, code] of [
-      [
-        () => configuration.publishVisitorProcedure(),
-        'SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE',
-      ],
-      [
-        () => configuration.publishRetentionPolicy(),
-        'SECURITY_RETENTION_POLICY_OWNER_DECISION_REQUIRED',
-      ],
-    ] as const) {
-      try {
-        operation();
-        throw new Error('expected refusal');
-      } catch (error) {
-        expect(error).toMatchObject(response(code));
-      }
-    }
     expect(f.db.writtenTables()).toEqual([]);
   });
 });

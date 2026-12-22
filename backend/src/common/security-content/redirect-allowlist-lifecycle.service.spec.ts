@@ -57,7 +57,7 @@ function build(port: PlatformOperatorPort = operators) {
   return { db, service, reader, approve, publish, allowed };
 }
 
-describe('feature 33 FR-020 redirect allowlist lifecycle', () => {
+describe('feature 33 FR-032redirect allowlist lifecycle', () => {
   it('AC3 with no version in force behaves as today: the legacy rows, else nothing', async () => {
     const { service, allowed } = build();
     expect(await allowed('https://legacy.example.org/reset')).toBe(true);
@@ -192,11 +192,9 @@ describe('feature 33 FR-020 redirect allowlist lifecycle', () => {
       expect(await refusalOf(approve(n, id))).toMatchObject({ code });
     }
     expect(db.rows('redirect_allowlist_version_publications')).toHaveLength(1);
-    jest
-      .spyOn(db.client as never as { $transaction(): never }, '$transaction')
-      .mockImplementationOnce(() => {
-        throw Object.assign(new Error('lost'), { code: 'P2002' });
-      });
+    jest.spyOn(db.client, '$transaction').mockImplementationOnce(() => {
+      throw Object.assign(new Error('lost'), { code: 'P2002' });
+    });
     expect(await refusalOf(approve(7, older.id))).toMatchObject({
       code: 'SECURITY.VERSION.STALE',
     });

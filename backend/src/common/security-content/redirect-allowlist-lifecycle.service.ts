@@ -29,7 +29,7 @@ export interface RedirectVersionDraftInput {
 }
 
 /**
- * Feature 33 FR-020: the lifecycle of the redirect allowlist versions
+ * Feature 33 FR-032: the lifecycle of the redirect allowlist versions
  * (platform control-plane, no tenant). Only an approved publication adds an
  * origin.
  */

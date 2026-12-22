@@ -19,7 +19,7 @@ import {
 } from './security-entry-procedure-publish.helper';
 import { latestVisitorProcedure } from './security-visitor-entries.helper';
 
-const FAMILY = 'security.entry_procedure';
+const FAMILY = 'security.entry_procedures';
 const CAPABILITY = ['security.visitor.record'] as const;
 
 export interface EntryProcedureDraftInput {
@@ -30,7 +30,7 @@ export interface EntryProcedureDraftInput {
   day_boundary_minutes: number;
 }
 
-/** Feature 33 FR-017: the lifecycle of the visitor entry procedure. */
+/** Feature 33 FR-029: the lifecycle of the visitor entry procedure. */
 @Injectable()
 export class SecurityEntryProceduresService {
   constructor(
@@ -90,7 +90,14 @@ export class SecurityEntryProceduresService {
     body: { intent_id: string; reason: string },
   ) {
     await this.access.requirePublisher(actor, FAMILY);
-    return publishEntryProcedure(this.prisma, actor, draftId, body, new Date());
+    return publishEntryProcedure(
+      this.prisma,
+      actor,
+      draftId,
+      body,
+      new Date(),
+      (tx) => this.access.requirePublisher(actor, FAMILY, tx),
+    );
   }
 
   async listDrafts(actor: SecurityActor, query: PageQuery) {

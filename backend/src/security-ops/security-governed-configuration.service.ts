@@ -18,7 +18,6 @@ import {
   lifecycleAuditChanges,
   lifecycleConflict,
   lifecycleScope,
-  lifecycleUnavailable,
   requireLifecycleAuthority,
   requireLifecycleReplay,
   SECURITY_LIFECYCLE_AUTHORITY,
@@ -134,17 +133,5 @@ export class SecurityGovernedConfigurationService {
     });
     const page = securityPage(rows, limit);
     return { ...page, data: page.data.map(typeView) };
-  }
-
-  publishVisitorProcedure(): never {
-    return lifecycleUnavailable(
-      'SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE',
-    );
-  }
-
-  publishRetentionPolicy(): never {
-    return lifecycleUnavailable(
-      'SECURITY_RETENTION_POLICY_OWNER_DECISION_REQUIRED',
-    );
   }
 }

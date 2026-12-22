@@ -3,7 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import type { RedirectSurface } from './redirect-allowlist.helper';
 
 /**
- * Feature 33 FR-020: the published version of a surface in force at a time.
+ * Feature 33 FR-032: the published version of a surface in force at a time.
  * Drafts are never read on their own. A publication whose draft cannot be read
  * allows nothing, never the older legacy list.
  */

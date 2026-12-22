@@ -30,7 +30,7 @@ const body = {
   evidence_max_age_seconds: 60,
 };
 
-describe('feature 33 FR-019 security profile routes', () => {
+describe('feature 33 FR-031security profile routes', () => {
   let app: INestApplication;
   let db: GovernedFakeDb;
   let user = DRAFTER;

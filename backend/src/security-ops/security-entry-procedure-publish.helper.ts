@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   applyOnce,
@@ -11,7 +12,7 @@ import {
 } from './security-operations.helper';
 import { auditGovernedRecord, schoolScope } from './security-governance.helper';
 
-const FAMILY = 'security.entry_procedure';
+const FAMILY = 'security.entry_procedures';
 
 export function entryProcedureStale() {
   return versionRefusal(
@@ -42,7 +43,8 @@ export async function latestEntryProcedureVersion(
 /**
  * Publish one draft: append the security_entry_procedures row the readers take
  * and the publication fact, in one transaction. The caller has already been
- * checked against the school's named approvers.
+ * checked against the school's named approvers; `authorize` checks again on
+ * this transaction, before anything is read or written.
  */
 export function publishEntryProcedure(
   prisma: PrismaService,
@@ -50,6 +52,7 @@ export function publishEntryProcedure(
   draftId: string,
   body: { intent_id: string; reason: string },
   now: Date,
+  authorize: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
   const scope = schoolScope(actor);
   const digest = intentDigest('entry-procedure.publish', {
@@ -75,6 +78,7 @@ export function publishEntryProcedure(
     },
     effect: () =>
       prisma.$transaction(async (tx) => {
+        await authorize(tx);
         const draft = await tx.security_entry_procedure_drafts.findFirst({
           where: { ...scope, id: draftId },
         });

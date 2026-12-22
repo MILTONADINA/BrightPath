@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import {
   SecurityOpsFakeDb,
   actorOf,
@@ -90,11 +91,11 @@ export function lifecycleFixture() {
     ),
   };
   const configuration = new SecurityGovernedConfigurationService(
-    db as never,
+    asPrisma(db),
     authority,
   );
-  const safety = new FacilitySafetyDecisionService(db as never, authority);
-  const orders = new FacilityWorkOrdersService(db as never);
+  const safety = new FacilitySafetyDecisionService(asPrisma(db), authority);
+  const orders = new FacilityWorkOrdersService(asPrisma(db));
   const createOrder = () =>
     orders.create(
       ACTOR,

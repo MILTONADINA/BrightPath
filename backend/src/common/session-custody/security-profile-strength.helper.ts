@@ -1,5 +1,5 @@
 /**
- * Feature 33 FR-019: is a new security profile version weaker than one in
+ * Feature 33 FR-031: is a new security profile version weaker than one in
  * force? Only the orderings the existing code defines are compared: which
  * values an entry admits (valueSatisfiesRule), which provider features are
  * required, and how old activation evidence may be (isEvidenceStale). No

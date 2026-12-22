@@ -1,0 +1,118 @@
+{
+  "note": "Names only. Every catalogue entry below is to be catalogued DISABLED. Nothing here enables, admits or activates an operation.",
+  "approver_grants": {
+    "commit": "97bfc55314",
+    "app_module_imports": [],
+    "kept_at_batch_version": [
+      "docs/security/inventories/crypto-inventory.json (the branch regenerated it for backend/src/approver-grants/approver-grants-lifecycle.helper.ts; the merge brought the change and a following commit restored the batch bytes)"
+    ],
+    "owed_by_the_adapter_owner": [
+      "No HTTP route issues or revokes a nomination, so in a running system nobody can be named yet",
+      "APPROVER_* refusal codes are not in the shared error registry (not added here: the adapter is joined by other waves too)",
+      "Exit and erasure adapters still update a nomination row in place (see docs/evidence/approver-grants-r3-report.json, adapters)"
+    ]
+  },
+  "security_operations": {
+    "app_module_imports": [
+      { "module": "SecurityGovernanceModule", "path": "./security-ops/security-governance.module" },
+      { "module": "SecurityProfileLifecycleModule", "path": "./common/session-custody/security-profile-lifecycle.module" },
+      { "module": "RedirectAllowlistLifecycleModule", "path": "./common/security-content/redirect-allowlist-lifecycle.module" }
+    ],
+    "catalogue_entries_disabled": [
+      "POST /api/v1/security-ops/entry-procedures/drafts",
+      "POST /api/v1/security-ops/entry-procedures/drafts/:draftId/publish",
+      "GET /api/v1/security-ops/entry-procedures/drafts",
+      "GET /api/v1/security-ops/entry-procedures/versions",
+      "GET /api/v1/security-ops/entry-procedures/in-force",
+      "POST /api/v1/security-ops/retention-policies/drafts",
+      "POST /api/v1/security-ops/retention-policies/drafts/:draftId/publish",
+      "GET /api/v1/security-ops/retention-policies/drafts",
+      "GET /api/v1/security-ops/retention-policies/versions",
+      "GET /api/v1/security-ops/retention-policies/in-force",
+      "POST /api/v1/platform/security-profiles/drafts",
+      "POST /api/v1/platform/security-profiles/drafts/:draftId/publish",
+      "GET /api/v1/platform/security-profiles/drafts",
+      "GET /api/v1/platform/security-profiles/versions",
+      "GET /api/v1/platform/security-profiles/in-force",
+      "POST /api/v1/platform/redirect-allowlist/drafts",
+      "POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish",
+      "GET /api/v1/platform/redirect-allowlist/drafts",
+      "GET /api/v1/platform/redirect-allowlist/versions",
+      "GET /api/v1/platform/redirect-allowlist/in-force"
+    ],
+    "allowlist_tables": [
+      "scripts/migration-rls-control-plane-allowlist.json (PLATFORM_CONTROL_PLANE) and the size and digest pin in scripts/check-migration-rls.mjs: redirect_allowlist_version_drafts, redirect_allowlist_version_publications, security_profile_version_drafts, security_profile_version_publications"
+    ],
+    "persistence_contract_registrations": [
+      "redirect_allowlist_version_drafts (closed class, needs an independent review)",
+      "redirect_allowlist_version_publications (closed class, needs an independent review)",
+      "security_profile_version_drafts (closed class, needs an independent review)",
+      "security_profile_version_publications (closed class, needs an independent review)"
+    ],
+    "json_column_registrations": ["security_profile_version_drafts.parameters"],
+    "census_pins_in_files": [
+      "supabase/migrations/tests/preflight-g3-4.helper.mjs (table census)",
+      "scripts/run-preflight-g3-4-postgres.mjs (table census)"
+    ]
+  },
+  "security_audit": {
+    "app_module_imports": [],
+    "app_module_note": "SecurityOpsModule and AuditModule are already imported",
+    "catalogue_entries_disabled": [
+      "POST /api/v1/security-ops/work-order-types",
+      "GET /api/v1/security-ops/work-order-types",
+      "POST /api/v1/security-ops/work-orders/:id/safety-decisions",
+      "GET /api/v1/security-ops/work-orders/:id/safety-decisions",
+      "POST /api/v1/security-ops/round-appointments",
+      "GET /api/v1/security-ops/round-appointments",
+      "POST /api/v1/security-ops/round-appointments/:id/revoke",
+      "POST /api/v1/security-ops/round-appointments/:id/reassign",
+      "POST /api/v1/audit/operation-evidence/publications",
+      "GET /api/v1/audit/operation-evidence/publications"
+    ],
+    "catalogue_entries_withdrawn": [
+      "POST /api/v1/security-ops/entry-procedures (refusing route removed)",
+      "POST /api/v1/security-ops/retention-policies (refusing route removed)"
+    ],
+    "allowlist_tables": [],
+    "persistence_contract_registrations": [],
+    "json_column_registrations": [],
+    "capability_ids": "safety decisions and round appointment (common/capabilities)",
+    "migration_review": [
+      "20261222123000: security_round_assignment_revocations and operation_evidence_publications declare no restore path or forward recovery note"
+    ]
+  },
+  "sync_offline": {
+    "app_module_imports": [],
+    "app_module_note": "ReportCardDeliveryModule is imported by the already imported RecordBoundariesReportCardIssuesModule",
+    "catalogue_entries_disabled": [
+      "POST /api/v1/report-cards/deliveries/policy-drafts",
+      "GET /api/v1/report-cards/deliveries/policy-drafts",
+      "POST /api/v1/report-cards/deliveries/policy-versions",
+      "GET /api/v1/report-cards/deliveries/policy-versions",
+      "POST /api/v1/report-cards/deliveries/observations",
+      "GET /api/v1/report-cards/deliveries/observations",
+      "POST /api/v1/offline/boundaries",
+      "POST /api/v1/sync/retained-reports"
+    ],
+    "allowlist_tables": [],
+    "persistence_contract_registrations": [],
+    "json_column_registrations": [],
+    "capability_ids": "a delivery capability; the routes reuse the report-card issue and read grants",
+    "migration_review": [
+      "20261222125000: report_card_delivery_policy_versions declares no restore path or forward recovery note",
+      "20261222125100: report_card_delivery_policy_drafts declares no restore path or forward recovery note"
+    ]
+  },
+  "approver_families_missing_from_the_closed_list": [
+    "retention policy publication (port family security.retention_policy)",
+    "operation evidence collection (port family operation_evidence_collection)",
+    "report-card delivery (port family report_card_delivery)"
+  ],
+  "regenerate_after_joining": [
+    "backend/operation-catalogue.json",
+    "backend/openapi.json and the TypeScript and Dart client projections (new routes, new error registry rows)",
+    "release-operation-disabled.census.G5.5.spec.ts counts",
+    "docs/security/inventories/crypto-inventory.json"
+  ]
+}

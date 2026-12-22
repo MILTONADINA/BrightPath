@@ -2,6 +2,7 @@ import {
   GovernedFakeDb,
   refusalOf,
 } from '../common/security-content/governed-fake-db.spec-helper';
+import type { SecurityOperationsCapability } from '../common/capabilities/security-operations.capabilities';
 import { REFUSING_SCHOOL_APPROVERS } from '../common/security-content/governed-record.helper';
 import type { SchoolApproverPort } from '../common/security-content/governed-record.helper';
 import { SecurityGovernanceAccess } from './security-governance-access.service';
@@ -39,7 +40,7 @@ const named: SchoolApproverPort = {
 
 function build(
   approvers: SchoolApproverPort = named,
-  held: string[] = [
+  held: SecurityOperationsCapability[] = [
     'security.incident.review',
     'security.visitor.record',
     'security.round.record',
@@ -48,7 +49,7 @@ function build(
   const db = new GovernedFakeDb();
   const grants: SecurityCapabilityGrantSource = {
     grantedCapabilities: (_tenant, user) =>
-      Promise.resolve(user === 'drafter' ? (held as never) : []),
+      Promise.resolve(user === 'drafter' ? held : []),
   };
   const service = new SecurityRetentionPoliciesService(
     db.client,
@@ -72,7 +73,7 @@ const inForce = (db: GovernedFakeDb, retentionClass?: string) =>
     retentionClass,
   );
 
-describe('feature 33 FR-016/FR-018 retention policy lifecycle', () => {
+describe('feature 33 FR-028/FR-030 retention policy lifecycle', () => {
   it('AC2 publishes and supersedes; the newest publication is in force', async () => {
     const { db, publish } = build();
     expect((await publish(1)).version).toBe(1);
@@ -238,11 +239,9 @@ describe('feature 33 FR-016/FR-018 retention policy lifecycle', () => {
   it('answers a publication that loses the version race as stale', async () => {
     const { db, service } = build();
     const draft = await service.draft(DRAFTER, content(1));
-    jest
-      .spyOn(db.client as never as { $transaction(): never }, '$transaction')
-      .mockImplementationOnce(() => {
-        throw Object.assign(new Error('lost'), { code: 'P2002' });
-      });
+    jest.spyOn(db.client, '$transaction').mockImplementationOnce(() => {
+      throw Object.assign(new Error('lost'), { code: 'P2002' });
+    });
     expect(
       await refusalOf(
         service.publish(APPROVER, draft.id, {

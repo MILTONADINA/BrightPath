@@ -4,7 +4,9 @@
  * records every call so a spec can assert the predicates of each query. The
  * real constraints and triggers are proven by the repo-contract test.
  */
+import type { PrismaService } from '../../prisma/prisma.service';
 import { matches } from '../../security-ops/security-ops-fake-db.spec-helper';
+import { asPrisma } from '../testing/prisma-double.spec-helper';
 
 type Row = Record<string, unknown>;
 type Args = {
@@ -77,7 +79,7 @@ export class GovernedFakeDb {
   private sequence = 0;
 
   /** The object handed to a service as its PrismaService. */
-  readonly client: never;
+  readonly client: PrismaService;
 
   constructor() {
     const root = {
@@ -94,14 +96,16 @@ export class GovernedFakeDb {
         }
       },
     };
-    this.client = new Proxy(root, {
-      get: (target, property: string) =>
-        property in target
-          ? target[property as keyof typeof target]
-          : property === 'then'
-            ? undefined
-            : this.delegate(property),
-    }) as never;
+    this.client = asPrisma(
+      new Proxy(root, {
+        get: (target, property: string) =>
+          property in target
+            ? target[property as keyof typeof target]
+            : property === 'then'
+              ? undefined
+              : this.delegate(property),
+      }),
+    );
   }
 
   rows(table: string): Row[] {

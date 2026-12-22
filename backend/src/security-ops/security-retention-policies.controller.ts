@@ -34,7 +34,7 @@ import { SecurityActorService } from './security-actor.service';
 import { SecurityRetentionPoliciesService } from './security-retention-policies.service';
 
 /**
- * Retention policy versions (feature 33 FR-018). No period is defaulted; the
+ * Retention policy versions (feature 33 FR-030). No period is defaulted; the
  * school enters it and a named approver publishes it.
  */
 @ApiTags('SecurityOps')

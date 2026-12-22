@@ -8,7 +8,7 @@ import { SecurityProfileLifecycleController } from './security-profile-lifecycle
 import { SecurityProfileLifecycleService } from './security-profile-lifecycle.service';
 import { SecurityProfileVersionService } from './security-profile-version.service';
 
-/** Feature 33 FR-019. The platform operator port refuses until bound. */
+/** Feature 33 FR-031. The platform operator port refuses until bound. */
 @Module({
   imports: [PrismaModule],
   controllers: [SecurityProfileLifecycleController],

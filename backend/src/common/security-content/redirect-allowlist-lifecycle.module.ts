@@ -7,7 +7,7 @@ import {
 import { RedirectAllowlistLifecycleController } from './redirect-allowlist-lifecycle.controller';
 import { RedirectAllowlistLifecycleService } from './redirect-allowlist-lifecycle.service';
 
-/** Feature 33 FR-020. The platform operator port refuses until bound. */
+/** Feature 33 FR-032. The platform operator port refuses until bound. */
 @Module({
   imports: [PrismaModule],
   controllers: [RedirectAllowlistLifecycleController],

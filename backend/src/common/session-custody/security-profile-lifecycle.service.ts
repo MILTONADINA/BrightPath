@@ -31,7 +31,7 @@ export interface SecurityProfileDraftInput {
 }
 
 /**
- * Feature 33 FR-019: the lifecycle of security_profile_versions (platform
+ * Feature 33 FR-031: the lifecycle of security_profile_versions (platform
  * control-plane, no tenant). Publication never re-binds a deployment.
  */
 @Injectable()

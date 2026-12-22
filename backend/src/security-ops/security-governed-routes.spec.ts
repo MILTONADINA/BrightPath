@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import express, { type Request as ExpressRequest } from 'express';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { HttpException, RequestMethod } from '@nestjs/common';
 import { auditRefusedAuthority } from '../audit/integrity/denied-authority-fact.helper';
@@ -51,8 +53,10 @@ const OUTSIDER = '10000000-0000-4000-8000-000000000009';
 const ROUND = '80000000-0000-4000-8000-000000000001';
 const REVOCATION = '90000000-0000-4000-8000-000000000001';
 const code = (value: string) => ({ response: { code: value } });
-const request = (userId = ACTOR.userId) =>
-  ({ user: { sub: userId, tenant_id: ACTOR.tenantId } }) as never;
+const request = (userId = ACTOR.userId): ExpressRequest =>
+  Object.create(express.request, {
+    user: { value: { sub: userId, tenant_id: ACTOR.tenantId } },
+  });
 
 const typeBody = {
   id: TYPE_ID,
@@ -85,26 +89,26 @@ function fixture() {
   seedProfile(f.db, OTHER_OFFICER);
   seedProfile(f.db, OUTSIDER, SCHOOL_B);
   const approvers = { isNamedApprover: jest.fn().mockResolvedValue(true) };
-  const actors = new SecurityActorService(f.db as never);
+  const actors = new SecurityActorService(asPrisma(f.db));
   const assignments = new SecurityRoundAssignmentLifecycleService(
-    f.db as never,
+    asPrisma(f.db),
     approvers,
   );
   return {
     ...f,
     approvers,
     governed: new SecurityGovernedController(
-      f.db as never,
+      asPrisma(f.db),
       actors,
       f.configuration,
     ),
     decisions: new FacilitySafetyDecisionsController(
-      f.db as never,
+      asPrisma(f.db),
       actors,
       f.safety,
     ),
     rounds: new SecurityRoundAssignmentsController(
-      f.db as never,
+      asPrisma(f.db),
       actors,
       assignments,
     ),
@@ -302,7 +306,7 @@ describe('FR-025 governed lifecycle routes', () => {
   it('refuses the assignment list while no approver source exists', async () => {
     const f = fixture();
     await expect(
-      new SecurityRoundAssignmentLifecycleService(f.db as never).list(
+      new SecurityRoundAssignmentLifecycleService(asPrisma(f.db)).list(
         ACTOR,
         {},
       ),
@@ -315,26 +319,11 @@ describe('FR-025 governed lifecycle routes', () => {
     const f = fixture();
     for (const failure of [new Error('boom'), new HttpException('text', 400)])
       await expect(
-        auditRefusedAuthority(f.db as never, ACTOR, 'operation', () =>
+        auditRefusedAuthority(asPrisma(f.db), ACTOR, 'operation', () =>
           Promise.reject(failure),
         ),
       ).rejects.toBe(failure);
     expect(f.db.rows('audit_facts')).toEqual([]);
-  });
-
-  it('answers the counsel-blocked publications with the explicit refusal', () => {
-    const f = fixture();
-    const refusal = (value: string) =>
-      expect.objectContaining({
-        response: { code: value, available: false },
-      });
-    expect(() => f.governed.publishEntryProcedure()).toThrow(
-      refusal('SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE'),
-    );
-    expect(() => f.governed.publishRetentionPolicy()).toThrow(
-      refusal('SECURITY_RETENTION_POLICY_OWNER_DECISION_REQUIRED'),
-    );
-    expect(f.db.writtenTables()).toEqual([]);
   });
 
   it('leaves a denied audit fact with no target for a refused appointment, approver or self decision', async () => {

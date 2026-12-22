@@ -31,7 +31,10 @@ async function main() {
     const prisma = { ...shim(db, state), $transaction: (fn) => db.transaction((connection) => fn(shim(connection, state))) };
     let appointed = true;
     const roundsAuthority = { isNamedApprover: async (...args) => {
-      assert.deepEqual(args, [actor.schoolId, 'security_round_assignments', actor.userId]); return appointed;
+      // Every call here is a write, so each also carries its transaction.
+      assert.equal(args.length, 4);
+      assert.equal(typeof args[3].$executeRaw, 'function');
+      assert.deepEqual(args.slice(0, 3), [actor.schoolId, 'security.round_assignments', actor.userId]); return appointed;
     } };
     const assignments = new SecurityRoundAssignmentLifecycleService(prisma, roundsAuthority);
     const observations = new SecurityRoundObservationsService(prisma);

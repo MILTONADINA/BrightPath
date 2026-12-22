@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayUnique,
   IsArray,
   IsIn,
@@ -42,6 +43,7 @@ export class OperationEvidencePublishDto {
 
   @ApiProperty({ enum: EVIDENCE_KINDS, isArray: true })
   @IsArray()
+  @ArrayMaxSize(EVIDENCE_KINDS.length)
   @ArrayUnique()
   @IsIn(EVIDENCE_KINDS, { each: true })
   declared_evidence_kinds!: EvidenceKind[];

@@ -6,7 +6,7 @@ const lost = () =>
   Promise.reject(Object.assign(new Error('lost'), { code: 'P2002' }));
 const row = { request_digest: 'same' };
 
-describe('feature 33 FR-016 one write is applied once', () => {
+describe('feature 33 FR-028one write is applied once', () => {
   it('AC5 answers the loser of a concurrent twin from the winner', async () => {
     const find = jest
       .fn<Promise<typeof row | null>, []>()

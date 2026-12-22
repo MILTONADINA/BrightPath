@@ -26,7 +26,7 @@ const body = {
   origins: ['https://a.example.org'],
 };
 
-describe('feature 33 FR-020 redirect allowlist routes', () => {
+describe('feature 33 FR-032redirect allowlist routes', () => {
   let app: INestApplication;
   let db: GovernedFakeDb;
   let user = DRAFTER;

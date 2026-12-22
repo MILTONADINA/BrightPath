@@ -67,6 +67,8 @@ export interface NamedApproverDirectory {
   hasNamedApprover?(
     schoolOrInstitutionId: string,
     family: string,
+    personId?: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 
@@ -76,10 +78,12 @@ export async function requireSomeoneNamed(
   schoolId: string,
   family: string,
   code: string,
+  personId?: string,
+  tx?: Prisma.TransactionClient,
 ): Promise<void> {
   if (
     source.hasNamedApprover &&
-    !(await source.hasNamedApprover(schoolId, family))
+    !(await source.hasNamedApprover(schoolId, family, personId, tx))
   )
     throw new ForbiddenException({ code, prompt: 'name_approver', family });
 }

@@ -1,4 +1,6 @@
 import { Logger } from '@nestjs/common';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
+import { ProductionSignalService } from './production-signal.service';
 import { OperationEvidencePublicationService } from './operation-evidence-publication.service';
 import {
   artifactDigest,
@@ -51,12 +53,10 @@ function fixture() {
     currentBinding: () => binding,
     validateEvidence: jest.fn().mockResolvedValue('passed'),
   };
-  const service = new OperationEvidencePublicationService(db as never, source);
-  const signals = { record: jest.fn() };
-  const reader = new ApiProviderObservabilityService(
-    db as never,
-    signals as never,
-  );
+  const service = new OperationEvidencePublicationService(asPrisma(db), source);
+  const signals = new ProductionSignalService();
+  jest.spyOn(signals, 'record');
+  const reader = new ApiProviderObservabilityService(asPrisma(db), signals);
   jest.spyOn(reader, 'currentBinding').mockReturnValue(binding);
   const read = () => reader.listOperationEvidence({}, NOW);
   return { db, service, source, reader, read, signals };
@@ -283,7 +283,7 @@ describe('J140 school-named artifact-bound collection', () => {
   it('refuses unavailable bindings and an artifact mismatch rather than accepting a caller claim', async () => {
     const { db, source } = fixture();
     await expect(
-      new OperationEvidencePublicationService(db as never).record(
+      new OperationEvidencePublicationService(asPrisma(db)).record(
         ACTOR,
         command,
         NOW,
@@ -292,7 +292,7 @@ describe('J140 school-named artifact-bound collection', () => {
       response('OPERATION_EVIDENCE_PUBLICATION_NOT_AVAILABLE'),
     );
     await expect(
-      new OperationEvidencePublicationService(db as never, {
+      new OperationEvidencePublicationService(asPrisma(db), {
         ...source,
         currentBinding: () => null,
       }).record(ACTOR, command, NOW),

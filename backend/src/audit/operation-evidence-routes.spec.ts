@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import express, { type Request as ExpressRequest } from 'express';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { OperationEvidencePublicationsController } from './operation-evidence-publications.controller';
 import { OperationEvidencePublicationService } from './operation-evidence-publication.service';
 import { OperationEvidencePublicationReader } from './operation-evidence-publication-reader.service';
@@ -44,8 +46,10 @@ const body = {
   effective_from: '2020-01-01T00:00:00Z',
   effective_to: '2100-01-01T00:00:00Z',
 };
-const request = (userId = ACTOR.userId) =>
-  ({ user: { sub: userId, tenant_id: ACTOR.tenantId } }) as never;
+const request = (userId = ACTOR.userId): ExpressRequest =>
+  Object.create(express.request, {
+    user: { value: { sub: userId, tenant_id: ACTOR.tenantId } },
+  });
 const code = (value: string) => ({ response: { code: value } });
 
 function fixture(bound = true) {
@@ -63,9 +67,9 @@ function fixture(bound = true) {
     db,
     source,
     controller: new OperationEvidencePublicationsController(
-      db as never,
-      new OperationEvidencePublicationService(db as never, collectors),
-      new OperationEvidencePublicationReader(db as never, collectors),
+      asPrisma(db),
+      new OperationEvidencePublicationService(asPrisma(db), collectors),
+      new OperationEvidencePublicationReader(asPrisma(db), collectors),
     ),
   };
 }

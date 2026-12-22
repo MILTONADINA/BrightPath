@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -189,17 +189,22 @@ describe('feature 33 governed school records over HTTP', () => {
     }
   });
 
-  it('boots the module with ports that refuse and no grant source', async () => {
+  it('boots the module refusing an unnamed request, with no grant source', async () => {
     const module = await Test.createTestingModule({
       imports: [SecurityGovernanceModule],
     })
       .overrideProvider(PrismaService)
       .useValue(db.client)
       .compile();
-    const access = module.get(SecurityGovernanceAccess, { strict: false });
+    // The approver port is request scoped; this request names no tenant.
+    const contextId = ContextIdFactory.create();
+    module.registerRequestByContextId({ user: {} }, contextId);
+    const access = await module.resolve(SecurityGovernanceAccess, contextId, {
+      strict: false,
+    });
     const actor = { userId: APPROVER, tenantId: TENANT, schoolId: SCHOOL_A };
     await expect(
-      access.requirePublisher(actor, 'security.entry_procedure'),
+      access.requirePublisher(actor, 'security.entry_procedures'),
     ).rejects.toMatchObject({ status: 403 });
     await expect(
       access.requireCapability(actor, ['security.visitor.record']),

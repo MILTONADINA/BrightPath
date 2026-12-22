@@ -32,7 +32,7 @@ import { SecurityActorService } from './security-actor.service';
 import { SecurityEntryProceduresService } from './security-entry-procedures.service';
 
 /**
- * Visitor entry procedure versions (feature 33 FR-017). Capability and named
+ * Visitor entry procedure versions (feature 33 FR-029). Capability and named
  * approver are checked in the service; both refuse until a source is bound.
  */
 @ApiTags('SecurityOps')

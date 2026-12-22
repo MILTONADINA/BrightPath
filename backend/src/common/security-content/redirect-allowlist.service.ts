@@ -33,7 +33,7 @@ export class RedirectAllowlistService {
 
   /**
    * With a published version in force for the surface, its exact origins and
-   * nothing else (feature 33 FR-020); with none, the operator rows as before.
+   * nothing else (feature 33 FR-032); with none, the operator rows as before.
    */
   async entriesFor(
     surface: RedirectSurface,

@@ -5,22 +5,24 @@ import { ErrorCode } from '../errors/error-codes';
 import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
 
 /**
- * Shared rules of the governed record lifecycles (feature 33 FR-016..FR-020):
+ * Shared rules of the governed record lifecycles (feature 33 FR-028..FR-032):
  * draft, then publication by a different person through a port that refuses by
  * default; every write applied once per intent id; nothing updated or deleted.
  */
 
 export type SchoolRecordFamily =
-  'security.entry_procedure' | 'security.retention_policy';
+  'security.entry_procedures' | 'security.retention_policy';
 export type PlatformRecordFamily =
   'platform.security_profile' | 'platform.redirect_allowlist';
 
-/** Who the school named to publish a family. Names and rank never grant. */
+/** Who the school named to publish a family. Names and rank never grant.
+ * A writer passes its transaction, so a revocation in flight is seen. */
 export interface SchoolApproverPort {
   isNamedApprover(
     schoolId: string,
     family: SchoolRecordFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 export const SCHOOL_APPROVERS = 'SECURITY_SCHOOL_APPROVERS';
@@ -74,8 +76,9 @@ export async function requireNamedApprover(
   schoolId: string,
   family: SchoolRecordFamily,
   personId: string,
+  tx?: Prisma.TransactionClient,
 ): Promise<void> {
-  if (await approvers.isNamedApprover(schoolId, family, personId)) return;
+  if (await approvers.isNamedApprover(schoolId, family, personId, tx)) return;
   throw versionRefusal(
     'APPROVER_REQUIRED',
     'Only a person the school named for this record may publish it',

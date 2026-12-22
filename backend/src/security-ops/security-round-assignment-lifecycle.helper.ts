@@ -18,11 +18,14 @@ import {
 } from './security-operations.helper';
 
 export const SECURITY_ROUND_APPROVERS = 'SECURITY_ROUND_APPROVERS';
+/** The grant family a school names round-assignment approvers under. */
+const ROUND_FAMILY = 'security.round_assignments';
 export interface SecurityRoundApprovers extends NamedApproverDirectory {
   isNamedApprover(
     schoolOrInstitutionId: string,
-    family: 'security_round_assignments',
+    family: typeof ROUND_FAMILY,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 export interface RoundAssignmentIssue {
@@ -80,15 +83,16 @@ export async function requireRoundApprover(
   officerId: string,
 ): Promise<void> {
   if (!source) lifecycleUnavailable('SECURITY_ROUND_APPROVER_NOT_AVAILABLE');
-  await requireRoundSomeoneNamed(source, actor);
+  await requireRoundSomeoneNamed(source, actor, tx);
   if (
     actor.userId === officerId ||
     !(await principalInSchool(tx, actor, actor.userId)) ||
     !(await principalInSchool(tx, actor, officerId)) ||
     !(await source.isNamedApprover(
       actor.schoolId,
-      'security_round_assignments',
+      ROUND_FAMILY,
       actor.userId,
+      tx,
     ))
   ) {
     new Logger('SecurityRoundAssignment').warn('Round appointment denied');
@@ -99,12 +103,15 @@ export async function requireRoundApprover(
 const requireRoundSomeoneNamed = (
   source: SecurityRoundApprovers,
   actor: SecurityActor,
+  tx?: Prisma.TransactionClient,
 ) =>
   requireSomeoneNamed(
     source,
     actor.schoolId,
-    'security_round_assignments',
+    ROUND_FAMILY,
     'SECURITY_ROUND_APPROVER_NOT_NAMED',
+    actor.userId,
+    tx,
   );
 
 /** Reading assignments needs the same named approver, with no subject officer. */
@@ -117,11 +124,7 @@ export async function requireRoundReader(
   await requireRoundSomeoneNamed(source, actor);
   if (
     !(await principalInSchool(prisma, actor, actor.userId)) ||
-    !(await source.isNamedApprover(
-      actor.schoolId,
-      'security_round_assignments',
-      actor.userId,
-    ))
+    !(await source.isNamedApprover(actor.schoolId, ROUND_FAMILY, actor.userId))
   ) {
     new Logger('SecurityRoundAssignment').warn('Round appointment denied');
     throw new ForbiddenException({ code: 'SECURITY_ROUND_APPROVER_REQUIRED' });

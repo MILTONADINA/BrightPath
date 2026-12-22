@@ -24,12 +24,8 @@ import {
 import { SecurityActorService } from './security-actor.service';
 import { SecurityGovernedConfigurationService } from './security-governed-configuration.service';
 import { SecurityOpsCursorQueryDto } from './dto/security-operations.dto';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
-  ProjectedResponse,
-  ProjectResponseOnto,
-} from '../common/validation/response-projection';
-import {
-  NotAvailableView,
   WorkOrderTypePage,
   WorkOrderTypePublishDto,
   WorkOrderTypePublished,
@@ -37,9 +33,8 @@ import {
 import { typeView } from './security-governed-views.helper';
 
 /**
- * Work-order type publication (feature 33 FR-017, FR-025) and the two
- * counsel-blocked publications (FR-021). No appointment source is bound, so the
- * write refuses until one is.
+ * Work-order type publication (feature 33 FR-017, FR-025). No appointment
+ * source is bound, so the write refuses until one is.
  */
 @ApiTags('SecurityOps')
 @ApiBearerAuth('supabase-jwt')
@@ -94,21 +89,5 @@ export class SecurityGovernedController {
       await this.actors.resolve(req.user),
       query,
     );
-  }
-
-  @Post('entry-procedures')
-  @ApiOperation({ summary: 'Not available: waits for the lawful matrix' })
-  @ApiResponse({ status: 503, description: 'Lawful policy not available' })
-  @ProjectResponseOnto(NotAvailableView)
-  publishEntryProcedure(): never {
-    return this.configuration.publishVisitorProcedure();
-  }
-
-  @Post('retention-policies')
-  @ApiOperation({ summary: 'Not available: retention waits for counsel' })
-  @ApiResponse({ status: 503, description: 'Owner decision required' })
-  @ProjectResponseOnto(NotAvailableView)
-  publishRetentionPolicy(): never {
-    return this.configuration.publishRetentionPolicy();
   }
 }

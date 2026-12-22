@@ -1,3 +1,4 @@
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { SecurityGovernedConfigurationService } from './security-governed-configuration.service';
 import { FacilitySafetyDecisionService } from './facility-safety-decision.service';
 import { SecurityRoundAssignmentLifecycleService } from './security-round-assignment-lifecycle.service';
@@ -25,10 +26,10 @@ describe('a school that has named nobody is told so (FR-027, feature 55 FR-018)'
       hasNamedApprover: jest.fn().mockResolvedValue(false),
     };
     const types = new SecurityGovernedConfigurationService(
-      f.db as never,
+      asPrisma(f.db),
       source,
     );
-    const safety = new FacilitySafetyDecisionService(f.db as never, source);
+    const safety = new FacilitySafetyDecisionService(asPrisma(f.db), source);
     await expect(
       types.publishWorkOrderType(ACTOR, publication, NOW),
     ).rejects.toMatchObject(
@@ -46,19 +47,24 @@ describe('a school that has named nobody is told so (FR-027, feature 55 FR-018)'
     expect(source.hasNamedApprover).toHaveBeenCalledWith(
       ACTOR.schoolId,
       'facility.workorder_type.publish',
+      undefined,
+      undefined,
     );
     expect(f.db.writtenTables()).toEqual([]);
   });
 
   it('refuses round assignment issue and list with the family to name someone for', async () => {
     const f = lifecycleFixture();
-    const service = new SecurityRoundAssignmentLifecycleService(f.db as never, {
-      isNamedApprover: jest.fn().mockResolvedValue(false),
-      hasNamedApprover: jest.fn().mockResolvedValue(false),
-    });
+    const service = new SecurityRoundAssignmentLifecycleService(
+      asPrisma(f.db),
+      {
+        isNamedApprover: jest.fn().mockResolvedValue(false),
+        hasNamedApprover: jest.fn().mockResolvedValue(false),
+      },
+    );
     const expected = refusal(
       'SECURITY_ROUND_APPROVER_NOT_NAMED',
-      'security_round_assignments',
+      'security.round_assignments',
     );
     await expect(
       service.issue(
@@ -103,7 +109,7 @@ describe('a school that has named nobody is told so (FR-027, feature 55 FR-018)'
       'operation_evidence_collection',
     );
     await expect(
-      new OperationEvidencePublicationService(f.db as never, source).record(
+      new OperationEvidencePublicationService(asPrisma(f.db), source).record(
         ACTOR,
         {
           id: DECISION_ID,
@@ -124,7 +130,7 @@ describe('a school that has named nobody is told so (FR-027, feature 55 FR-018)'
       ),
     ).rejects.toMatchObject(expected);
     await expect(
-      new OperationEvidencePublicationReader(f.db as never, source).list(
+      new OperationEvidencePublicationReader(asPrisma(f.db), source).list(
         ACTOR,
         {},
       ),

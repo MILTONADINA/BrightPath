@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { SecurityOperationsCapability } from '../common/capabilities/security-operations.capabilities';
 import {
   SCHOOL_APPROVERS,
@@ -56,12 +57,14 @@ export class SecurityGovernanceAccess {
   requirePublisher(
     actor: SecurityActor,
     family: SchoolRecordFamily,
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
     return requireNamedApprover(
       this.approvers,
       actor.schoolId,
       family,
       actor.userId,
+      tx,
     );
   }
 }

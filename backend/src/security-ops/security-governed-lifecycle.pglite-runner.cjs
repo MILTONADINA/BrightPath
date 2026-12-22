@@ -108,8 +108,9 @@ async function main() {
     await db.query("INSERT INTO public.profiles (id, tenant_id, organization_id, full_name, email) VALUES ($1, $2, $3, 'Doer Proof', 'doer@example.test')", [doer, actor.tenantId, actor.schoolId]);
     await orders.assign(actor, id(3), { intent_id: id(4), assignee_id: doer }, now);
     await configuration.publishWorkOrderType(actor, { ...first, id: id(2), expectedVersion: 1, requiredEvidenceKinds: ['certificate'] }, now);
-    await assert.rejects(orders.complete(actor, id(3), { intent_id: id(5), evidence: [] }, now), { code: 'FACILITY.WORK_ORDER.EVIDENCE_REQUIRED' });
-    assert.equal((await orders.complete(actor, id(3), { intent_id: id(5), evidence: [{ kind: 'photo', reference: 'evidence-1' }] }, now)).site_safety, 'not_decided');
+    const worker = { ...actor, userId: doer };
+    await assert.rejects(orders.complete(worker, id(3), { intent_id: id(5), evidence: [] }, now), { code: 'FACILITY.WORK_ORDER.EVIDENCE_REQUIRED' });
+    assert.equal((await orders.complete(worker, id(3), { intent_id: id(5), evidence: [{ kind: 'photo', reference: 'evidence-1' }] }, now)).site_safety, 'not_decided');
     const command = { id: id(6), workOrderId: id(3), decision: 'site_safe', supersedesId: null };
     await safety.record(actor, command, now);
     assert.equal((await safety.record(actor, command, now)).replayed, true);
@@ -138,6 +139,12 @@ async function main() {
     for (const table of ['facility_work_order_types', 'facility_work_order_safety_decisions', 'security_round_assignments']) {
       await db.query("INSERT INTO public.security_round_assignments (tenant_id, organization_id, round_id, officer_id, window_start, window_end, required_checkpoints, completion_rule) VALUES ($1, $2, gen_random_uuid(), $3, now(), now() + interval '1 hour', ARRAY['Gate'], '{}') ON CONFLICT DO NOTHING", [actor.tenantId, actor.schoolId, actor.userId]);
       for (const sql of [`UPDATE public.${table} SET tenant_id = tenant_id`, `DELETE FROM public.${table}`, `TRUNCATE public.${table} CASCADE`]) await assert.rejects(db.exec(sql), /append only/, sql);
+    }
+    // CASCADE reaches guarded child tables, so each table's own truncate guard is
+    // also asserted from the catalogue (pg_trigger.tgtype bit 32 is TRUNCATE).
+    for (const table of ['facility_work_order_types', 'facility_work_order_safety_decisions', 'security_round_assignments']) {
+      const own = await db.query("SELECT count(*) AS n FROM pg_trigger WHERE tgrelid = $1::regclass AND tgfoid = 'public.security_lifecycle_history_guard'::regproc AND tgtype & 32 = 32 AND tgenabled = 'O'", [`public.${table}`]);
+      assert.equal(Number(own.rows[0].n), 1, `truncate guard ${table}`);
     }
     const receipt = "action = 'facility.workorder_type.publish'";
     await assert.rejects(db.exec(`UPDATE public.audit_logs SET changes = '{}' WHERE ${receipt}`), /append only/, 'receipt update');

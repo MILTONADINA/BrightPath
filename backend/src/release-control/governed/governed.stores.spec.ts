@@ -4,9 +4,11 @@
  * either predicate from any query makes its case fail.
  */
 import { randomUUID } from 'crypto';
-import type { PrismaService } from '../../prisma/prisma.service';
 import { governedStore } from './governed.stores';
-import { governedMemory } from './testing/governed-memory.spec-helper';
+import {
+  asPrisma,
+  governedMemory,
+} from './testing/governed-memory.spec-helper';
 
 const own = { tenantId: randomUUID(), organizationId: randomUUID() };
 const otherSchool = { ...own, organizationId: randomUUID() };
@@ -14,7 +16,7 @@ const otherTenant = { ...own, tenantId: randomUUID() };
 const NOW = new Date('2100-01-01T00:00:00Z');
 
 async function seeded() {
-  const prisma = governedMemory({}) as unknown as PrismaService;
+  const prisma = asPrisma(governedMemory({}));
   const store = governedStore(prisma, own);
   const draft = await store.createDraft({
     family: 'f',
@@ -69,7 +71,7 @@ describe('GR-AC4 school store isolation', () => {
   );
 
   it('byIntent reads nothing for another school or tenant', async () => {
-    const prisma = governedMemory({}) as unknown as PrismaService;
+    const prisma = asPrisma(governedMemory({}));
     const intent = randomUUID();
     await governedStore(prisma, own).createDraft({
       family: 'f',

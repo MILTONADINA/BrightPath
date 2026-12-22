@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import request from 'supertest';
 import {
   MemoryTable,
+  asPrisma,
   governedMemory,
 } from './governed/testing/governed-memory.spec-helper';
 import {
@@ -11,7 +12,6 @@ import {
 } from './governed/testing/governed-http.spec-helper';
 import { GovernedRecords } from './governed/governed-records.service';
 import type { PlatformOperatorAuthority } from './governed/governed.ports';
-import type { PrismaService } from '../prisma/prisma.service';
 import {
   CompiledOperation,
   CompiledOperationSource,
@@ -52,7 +52,7 @@ function setup(artifact = new Map([['fixture.read', compiled]])) {
       ['binding'],
     ]),
   });
-  const prisma = db as unknown as PrismaService;
+  const prisma = asPrisma(db);
   const source: CompiledOperationSource = {
     describe: (id) => Promise.resolve(artifact.get(id) ?? null),
   };

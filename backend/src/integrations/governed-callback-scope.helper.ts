@@ -4,9 +4,11 @@ import {
   governedStore,
 } from '../release-control/governed/governed.stores';
 import { refusal } from '../release-control/governed/governed.errors';
+import { storedContent } from '../release-control/governed/governed.content';
 import {
   CALLBACK_ACCOUNT_FAMILY,
   CallbackAccountContent,
+  isCallbackAccountContent,
 } from './governed-callback-routes.helper';
 
 export async function assertCallbackRouteAdmissible(
@@ -47,8 +49,9 @@ export async function assertCallbackRouteAdmissible(
   );
   const holders = [
     legacy?.tenant_id,
-    (current?.content as unknown as CallbackAccountContent | undefined)
-      ?.tenantId,
+    current
+      ? storedContent(current.content, isCallbackAccountContent).tenantId
+      : undefined,
   ];
   if (holders.some((tenant) => tenant && tenant !== content.tenantId))
     throw refusal('CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT');

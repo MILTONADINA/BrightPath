@@ -18,7 +18,9 @@ import {
   CALLBACK_ACCOUNT_FAMILY as FAMILY,
   CallbackAccountContent,
   callbackRouteKey,
+  isCallbackAccountContent,
 } from './governed-callback-routes.helper';
+import { storedContent } from '../release-control/governed/governed.content';
 import { assertCallbackRouteAdmissible } from './governed-callback-scope.helper';
 
 @Injectable()
@@ -67,7 +69,7 @@ export class ProviderCallbackAccountsService {
         await assertCallbackRouteAdmissible(
           tx,
           draft.record_key,
-          draft.content as unknown as CallbackAccountContent,
+          storedContent(draft.content, isCallbackAccountContent),
         );
       },
     );

@@ -6,10 +6,11 @@ import { HttpException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import {
   MemoryTable,
+  asPrisma,
   governedMemory,
 } from '../../release-control/governed/testing/governed-memory.spec-helper';
 import { GovernedRecords } from '../../release-control/governed/governed-records.service';
-import type { PrismaService } from '../../prisma/prisma.service';
+import { SupabaseService } from '../../supabase/supabase.service';
 import { FilesCleanupService } from './files-cleanup.service';
 import { CLEANUP_CLAIM_LEASE_MS } from './files-cleanup.helper';
 import { EvidenceHoldsService } from './governed-evidence-holds.service';
@@ -58,7 +59,7 @@ function setup() {
       return Promise.resolve([file]);
     },
   });
-  const prisma = db as unknown as PrismaService;
+  const prisma = asPrisma(db);
   const service = new EvidenceHoldsService(
     prisma,
     new GovernedRecords(prisma),
@@ -76,11 +77,15 @@ function setup() {
         error: null,
       }),
   };
-  const cleanup = new FilesCleanupService(
-    prisma,
-    { getClient: () => ({ storage: { from: () => bucket } }) } as never,
-    { attach: false, read: false, cleanup: true },
+  const storage: SupabaseService = Object.assign(
+    Object.create(SupabaseService.prototype),
+    { getClient: () => ({ storage: { from: () => bucket } }) },
   );
+  const cleanup = new FilesCleanupService(prisma, storage, {
+    attach: false,
+    read: false,
+    cleanup: true,
+  });
   const draft = (expiresAt?: Date) =>
     service.draft(scope, DRAFTER, randomUUID(), {
       organizationId: SCHOOL,

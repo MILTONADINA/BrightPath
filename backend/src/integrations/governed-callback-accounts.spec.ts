@@ -2,15 +2,18 @@ import { HttpException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import {
   MemoryTable,
+  asPrisma,
   governedMemory,
 } from '../release-control/governed/testing/governed-memory.spec-helper';
-import { PrismaService } from '../prisma/prisma.service';
 import { GovernedRecords } from '../release-control/governed/governed-records.service';
 import { PlatformOperatorAuthority } from '../release-control/governed/governed.ports';
 import { ProviderCallbackAccountsService } from './governed-callback-accounts.service';
 import { governedCallbackRoutes } from './governed-callback-routes.helper';
-import { loadRoutingCandidates } from './provider-callback-routing.helper';
-import { ProviderOperationContract } from './provider-callback-contract.helper';
+import { loadGovernedRoutingCandidates } from './governed-callback-routing.helper';
+import {
+  PROVIDER_CALLBACK_CATALOGUE,
+  ProviderOperationContract,
+} from './provider-callback-contract.helper';
 
 const TENANT_A = randomUUID();
 const TENANT_B = randomUUID();
@@ -36,7 +39,7 @@ function setup(operators: PlatformOperatorAuthority | undefined = named) {
     provider_operation: OPERATION,
   });
   const db = governedMemory(tables);
-  const prisma = db as unknown as PrismaService;
+  const prisma = asPrisma(db);
   const service = new ProviderCallbackAccountsService(
     prisma,
     new GovernedRecords(prisma),
@@ -60,10 +63,11 @@ const keys = {
   resolveKeys: async (_o: string, _a: string, _e: string, refs: string[]) =>
     refs.map((keyId) => ({ keyId, secret: Buffer.from('k') })),
 };
-const contract = {
+const contract: ProviderOperationContract = {
+  ...PROVIDER_CALLBACK_CATALOGUE[0],
   providerOperation: OPERATION,
   maxActiveKeys: 2,
-} as unknown as ProviderOperationContract;
+};
 
 async function code(promise: Promise<unknown>): Promise<string> {
   try {
@@ -83,7 +87,7 @@ async function publish(
 }
 
 const routes = (s: ReturnType<typeof setup>) =>
-  loadRoutingCandidates(
+  loadGovernedRoutingCandidates(
     s.prisma,
     keys,
     contract,

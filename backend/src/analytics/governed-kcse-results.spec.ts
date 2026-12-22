@@ -3,8 +3,11 @@ import { randomUUID } from 'crypto';
 import request from 'supertest';
 import {
   MemoryTable,
+  asPrisma,
   governedMemory,
 } from '../release-control/governed/testing/governed-memory.spec-helper';
+import { GovernedKcseAnalyticsService } from './governed-kcse-analytics.service';
+import { KcseAnalyticsService } from './kcse-analytics.service';
 import {
   governedApp,
   servedInRelease,
@@ -62,7 +65,7 @@ function setup(port: SchoolRecordAuthority | undefined = authority) {
   );
   tables.organizations.rows.push({ id: SCHOOL_A, tenant_id: TENANT });
   const db = governedMemory(tables);
-  const prisma = db as unknown as PrismaService;
+  const prisma = asPrisma(db);
   const service = new KcseResultsService(
     prisma,
     new GovernedRecords(prisma),
@@ -95,20 +98,25 @@ async function publish(s: Setup, over: Partial<DraftKcseResultDto> = {}) {
   return s.service.publish(scopeA, APPROVER, randomUUID(), draft.id);
 }
 
+const contextFor = (
+  tenantId: string,
+  school?: string,
+): AnalyticsAccessContext => ({
+  tenantId,
+  userId: DRAFTER,
+  authorizedRoleRows: [],
+  organizationScope: {
+    tenantWide: !school,
+    organizationIds: school ? [school] : [],
+  },
+});
+
 const read = (s: Setup, school?: string, tenant = TENANT) =>
   scopedKcseRows(
     s.prisma,
     tenant,
     2030,
-    school
-      ? ({
-          tenantId: tenant,
-          organizationScope: {
-            tenantWide: false,
-            organizationIds: [school],
-          },
-        } as AnalyticsAccessContext)
-      : undefined,
+    school ? contextFor(tenant, school) : undefined,
     governedKcseRows(s.prisma),
   );
 
@@ -133,6 +141,22 @@ async function code(promise: Promise<unknown>): Promise<string> {
 }
 
 describe('J116 governed national exam results', () => {
+  it('GR-09 only the governed analytics service reads published results', async () => {
+    const s = setup();
+    await publish(s);
+    const context = contextFor(TENANT);
+    const year = (service: KcseAnalyticsService) =>
+      service.getYear(DRAFTER, 2030, context);
+    expect(await year(new KcseAnalyticsService(s.prisma))).toBeNull();
+    const governed = new GovernedKcseAnalyticsService(
+      s.prisma,
+      governedKcseRows(s.prisma),
+    );
+    expect((await year(governed))?.totalCandidates).toBe(1);
+    const unbound = new GovernedKcseAnalyticsService(s.prisma);
+    expect(await year(unbound)).toBeNull();
+  });
+
   it('GR-AC3 a draft is not read and none in force reads as before', async () => {
     const s = setup();
     s.db.kcse_results.rows.push(legacy(STUDENT_A, 'OLD'));
@@ -218,7 +242,7 @@ describe('J116 governed national exam results', () => {
       KcseResultsController,
       [
         { provide: KcseResultsService, useValue: s.service },
-        { provide: PrismaService, useValue: s.prisma },
+        { provide: PrismaService, useValue: s.db },
       ],
       () => ({
         user: { sub: actor, tenant_id: TENANT },

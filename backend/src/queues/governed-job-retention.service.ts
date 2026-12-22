@@ -10,6 +10,20 @@ import { GovernedRecords } from '../release-control/governed/governed-records.se
 import type { DraftRow } from '../release-control/governed/governed.stores';
 import type { DraftJobRetentionDto } from './dto/governed-job-retention.dto';
 import { GovernedPlatformPolicy } from './governed-platform-policy';
+import {
+  contentGuard,
+  isCount,
+  isText,
+  storedContent,
+} from '../release-control/governed/governed.content';
+
+const isJobRetentionContent = contentGuard<DraftJobRetentionDto>({
+  queue: isText,
+  completedRetentionDays: isCount,
+  terminalRetentionDays: isCount,
+  effectiveAt: isText,
+  reason: isText,
+});
 
 @Injectable()
 export class JobRetentionPoliciesService extends GovernedPlatformPolicy {
@@ -35,7 +49,7 @@ export class JobRetentionPoliciesService extends GovernedPlatformPolicy {
   }
 
   protected async project(tx: Prisma.TransactionClient, draft: DraftRow) {
-    const content = draft.content as unknown as DraftJobRetentionDto;
+    const content = storedContent(draft.content, isJobRetentionContent);
     const last = await tx.job_retention_policies.findFirst({
       where: { queue: content.queue },
       orderBy: { version: 'desc' },

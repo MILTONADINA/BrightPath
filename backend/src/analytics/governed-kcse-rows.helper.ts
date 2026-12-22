@@ -5,6 +5,14 @@
  */
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
+import {
+  contentGuard,
+  isCount,
+  isText,
+  nullable,
+  oneOf,
+  storedContent,
+} from '../release-control/governed/governed.content';
 import type { KcseRow } from './kcse-analytics-scope.helper';
 
 export const EXAM_RESULT_FAMILY = 'national_exam_result';
@@ -19,6 +27,17 @@ export interface ExamResultContent {
   points: number | null;
   stream: string | null;
 }
+
+export const isExamResultContent = contentGuard<ExamResultContent>({
+  action: oneOf('RECORD', 'WITHDRAW'),
+  studentId: isText,
+  subjectId: isText,
+  year: isCount,
+  meanScore: nullable(isCount),
+  grade: nullable(isText),
+  points: nullable(isCount),
+  stream: nullable(isText),
+});
 
 export const examResultKey = (
   year: number,
@@ -67,7 +86,7 @@ export function governedKcseRows(prisma: PrismaService): GovernedKcseRows {
     }
     const rows: KcseRow[] = [];
     for (const row of latest.values()) {
-      const c = row.content as unknown as ExamResultContent;
+      const c = storedContent(row.content, isExamResultContent);
       if (c.action !== 'RECORD') continue;
       rows.push({
         student_id: c.studentId,

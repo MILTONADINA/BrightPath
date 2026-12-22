@@ -2,10 +2,10 @@
 import { randomUUID } from 'crypto';
 import {
   MemoryTable,
+  asPrisma,
   governedMemory,
 } from '../release-control/governed/testing/governed-memory.spec-helper';
 import { GovernedRecords } from '../release-control/governed/governed-records.service';
-import type { PrismaService } from '../prisma/prisma.service';
 import { KcseResultsService } from './governed-kcse-results.service';
 
 const scope = { tenantId: randomUUID(), organizationId: randomUUID() };
@@ -20,7 +20,7 @@ describe('GR-AC4 exam result learner', () => {
       organization_id: scope.organizationId,
       deleted_at: null,
     });
-    const prisma = governedMemory({ students }) as unknown as PrismaService;
+    const prisma = asPrisma(governedMemory({ students }));
     const service = new KcseResultsService(
       prisma,
       new GovernedRecords(prisma),

@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import request from 'supertest';
 import {
   MemoryTable,
+  asPrisma,
   governedMemory,
 } from '../release-control/governed/testing/governed-memory.spec-helper';
 import {
@@ -11,7 +12,6 @@ import {
 } from '../release-control/governed/testing/governed-http.spec-helper';
 import { GovernedRecords } from '../release-control/governed/governed-records.service';
 import type { PlatformOperatorAuthority } from '../release-control/governed/governed.ports';
-import type { PrismaService } from '../prisma/prisma.service';
 import { WebhookRetentionService } from './webhook-retention.service';
 import { currentRetentionPolicy } from './webhook-retention.helper';
 import { WebhookRetentionPoliciesService } from './governed-webhook-retention.service';
@@ -33,7 +33,7 @@ function setup(port: PlatformOperatorAuthority | undefined = named) {
     webhook_deliveries: new MemoryTable(),
     webhook_outbox: new MemoryTable(),
   });
-  const prisma = db as unknown as PrismaService;
+  const prisma = asPrisma(db);
   const service = new WebhookRetentionPoliciesService(
     new GovernedRecords(prisma),
     port,

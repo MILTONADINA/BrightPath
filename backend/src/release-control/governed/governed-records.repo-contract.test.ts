@@ -67,13 +67,12 @@ beforeAll(async () => {
       child.once('exit', () => reject(new Error('PGlite server exited')));
       child.stdout?.on('data', (chunk: Buffer) => {
         buffer += chunk.toString('utf8');
-        if (buffer.includes('\n'))
-          resolve(JSON.parse(buffer.split('\n')[0]) as never);
+        if (buffer.includes('\n')) resolve(JSON.parse(buffer.split('\n')[0]));
       });
     },
   );
   expect(ready.failures).toEqual([]);
-  prisma = new PrismaClient({
+  const client = new PrismaClient({
     adapter: new PrismaPg(
       {
         connectionString: `postgresql://postgres@127.0.0.1:${ready.port}/postgres`,
@@ -81,7 +80,11 @@ beforeAll(async () => {
       },
       { schema: 'public' },
     ),
-  }) as unknown as PrismaService;
+  });
+  prisma = Object.assign(client, {
+    onModuleInit: () => Promise.resolve(),
+    onModuleDestroy: () => Promise.resolve(),
+  });
   records = new GovernedRecords(prisma);
   await prisma.$executeRawUnsafe(
     `INSERT INTO public.tenants (id, name, type, slug, country_code) VALUES ('${TENANT}', 'T', 'school', 't-${TENANT}', 'KE')`,
@@ -162,7 +165,11 @@ describe('GR-AC6 governed tables', () => {
           id: file,
           tenant_id: TENANT,
           organization_id: school,
-        } as never),
+          state: 'RESERVED',
+          server_path: `p/${file}`,
+          purpose: 'document',
+          checksum: 'a'.repeat(64),
+        }),
       );
     await publish('PLACE');
     expect(await blocked()).toBe(true);

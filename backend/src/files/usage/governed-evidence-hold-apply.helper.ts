@@ -4,6 +4,14 @@
  * later version or a release ends the earlier non-legal row by expiring it.
  */
 import { Prisma } from '@prisma/client';
+import {
+  contentGuard,
+  isFlag,
+  isText,
+  nullable,
+  oneOf,
+  storedContent,
+} from '../../release-control/governed/governed.content';
 import { refusal } from '../../release-control/governed/governed.errors';
 import type { SchoolScope } from '../../release-control/governed/governed.ports';
 import {
@@ -25,6 +33,16 @@ export interface EvidenceHoldContent {
   legalHold: boolean;
   expiresAt: string | null;
 }
+
+export const isEvidenceHoldContent = contentGuard<EvidenceHoldContent>({
+  action: oneOf('PLACE', 'RELEASE'),
+  targetType: oneOf('file_object', 'conversation_message'),
+  targetId: isText,
+  holdRef: isText,
+  purpose: isText,
+  legalHold: isFlag,
+  expiresAt: nullable(isText),
+});
 
 /** The target must be a record of this school. */
 export async function assertHoldTarget(
@@ -67,7 +85,9 @@ export async function holdInForce(
     recordKey,
     new Date(),
   );
-  const content = row?.content as unknown as EvidenceHoldContent | undefined;
+  const content = row
+    ? storedContent(row.content, isEvidenceHoldContent)
+    : undefined;
   return row && content?.action === 'PLACE' ? { id: row.id, content } : null;
 }
 
@@ -124,7 +144,7 @@ export async function applyEvidenceHold(
   scope: SchoolScope,
   draft: DraftRow,
 ): Promise<void> {
-  const content = draft.content as unknown as EvidenceHoldContent;
+  const content = storedContent(draft.content, isEvidenceHoldContent);
   const tenant_id = scope.tenantId;
   const organization_id = scope.organizationId;
   await assertHoldTarget(tx, scope, content);

@@ -8,10 +8,12 @@ import { Prisma } from '@prisma/client';
 import {
   MemoryTable,
   Row,
+  asPrisma,
   governedMemory,
 } from '../../release-control/governed/testing/governed-memory.spec-helper';
-import type { PrismaService } from '../../prisma/prisma.service';
+import type { DraftRow } from '../../release-control/governed/governed.stores';
 import {
+  EvidenceHoldContent,
   applyEvidenceHold,
   assertHoldTarget,
 } from './governed-evidence-hold-apply.helper';
@@ -36,14 +38,14 @@ function setup() {
   const db = Object.assign(governedMemory(tables), {
     $queryRaw: () => Promise.resolve([{ state: 'USABLE' }]),
   });
-  return { db, tables, tx: db as unknown as Prisma.TransactionClient };
+  const tx: Prisma.TransactionClient = asPrisma(db);
+  return { db, tables, tx };
 }
 
-const target = (s: ReturnType<typeof setup>, targetType: string) =>
-  assertHoldTarget(s.db as unknown as PrismaService, scope, {
-    targetType: targetType as 'file_object',
-    targetId: ID,
-  });
+const target = (
+  s: ReturnType<typeof setup>,
+  targetType: EvidenceHoldContent['targetType'],
+) => assertHoldTarget(s.tx, scope, { targetType, targetId: ID });
 
 describe('GR-AC4 hold target', () => {
   it.each<[string, Row]>([
@@ -82,19 +84,25 @@ describe('GR-AC4 hold publication queries', () => {
     ['another tenant', { ...own, tenant_id: OTHER }],
     ['another school', { ...own, organization_id: OTHER }],
   ];
-  const draft = (action: string) =>
-    ({
-      id: randomUUID(),
-      record_key: 'k',
-      content: {
-        action,
-        targetType: 'file_object',
-        targetId: ID,
-        legalHold: false,
-        purpose: 'p',
-        expiresAt: null,
-      },
-    }) as never;
+  const draft = (action: string): DraftRow => ({
+    id: randomUUID(),
+    family: 'evidence_hold',
+    record_key: 'k',
+    version: 2,
+    content: {
+      action,
+      targetType: 'file_object',
+      targetId: ID,
+      holdRef: 'case-1',
+      legalHold: false,
+      purpose: 'p',
+      expiresAt: null,
+    },
+    drafted_by: randomUUID(),
+    drafted_at: new Date(),
+    intent_id: randomUUID(),
+    publication: null,
+  });
 
   it.each(elsewhere)(
     'ignores a cleanup claim of %s and never expires its hold',
@@ -115,7 +123,15 @@ describe('GR-AC4 hold publication queries', () => {
           family: 'evidence_hold',
           record_key: 'k',
           version: 1,
-          content: { action: 'PLACE', legalHold: false },
+          content: {
+            action: 'PLACE',
+            targetType: 'file_object',
+            targetId: ID,
+            holdRef: 'case-1',
+            purpose: 'p',
+            legalHold: false,
+            expiresAt: null,
+          },
         },
       });
       await s.db.school_record_publications.create({

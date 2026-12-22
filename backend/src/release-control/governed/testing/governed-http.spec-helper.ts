@@ -11,6 +11,7 @@ import {
   Type,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 import { SupabaseGuard } from '../../../auth/supabase.guard';
 import { RolesGuard } from '../../../auth/roles.guard';
@@ -56,15 +57,15 @@ export async function servedInRelease(
   const saved = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   const guard = new ReleaseAdmissionGuard(new Reflector());
-  const prototype = controller.prototype as Record<string, () => unknown>;
+  const routes = Object.entries(
+    Object.getOwnPropertyDescriptors(controller.prototype),
+  );
   const served: string[] = [];
   try {
-    for (const name of Object.getOwnPropertyNames(prototype)) {
-      if (name === 'constructor') continue;
-      const context = {
-        getHandler: () => prototype[name],
-        getClass: () => controller,
-      } as unknown as ExecutionContext;
+    for (const [name, descriptor] of routes) {
+      const handler: unknown = descriptor.value;
+      if (name === 'constructor' || typeof handler !== 'function') continue;
+      const context = new ExecutionContextHost([], controller, handler);
       try {
         await guard.canActivate(context);
         served.push(name);

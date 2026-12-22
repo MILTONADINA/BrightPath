@@ -1,13 +1,4 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  Optional,
-} from '@nestjs/common';
-import {
-  GOVERNED_KCSE_ROWS,
-  type GovernedKcseRows,
-} from './governed-kcse-rows.helper';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   KCSE_GRADES,
@@ -27,12 +18,7 @@ import { type KcseRow, scopedKcseRows } from './kcse-analytics-scope.helper';
  */
 @Injectable()
 export class KcseAnalyticsService {
-  constructor(
-    private readonly prisma: PrismaService,
-    @Optional()
-    @Inject(GOVERNED_KCSE_ROWS)
-    private readonly governed?: GovernedKcseRows,
-  ) {}
+  constructor(protected readonly prisma: PrismaService) {}
 
   private async resolveTenant(userId: string): Promise<string> {
     const profile = await this.prisma.profiles.findUnique({
@@ -45,12 +31,12 @@ export class KcseAnalyticsService {
     return profile.tenant_id;
   }
 
-  private async rows(
+  protected async rows(
     tenantId: string,
     year: number,
     context?: AnalyticsAccessContext,
   ) {
-    return scopedKcseRows(this.prisma, tenantId, year, context, this.governed);
+    return scopedKcseRows(this.prisma, tenantId, year, context);
   }
 
   async getYear(

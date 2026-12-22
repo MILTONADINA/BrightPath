@@ -10,6 +10,18 @@ import { GovernedRecords } from '../release-control/governed/governed-records.se
 import type { DraftRow } from '../release-control/governed/governed.stores';
 import type { DraftWebhookRetentionDto } from './dto/governed-webhook-retention.dto';
 import { GovernedPlatformPolicy } from './governed-platform-policy';
+import {
+  contentGuard,
+  isCount,
+  isText,
+  storedContent,
+} from '../release-control/governed/governed.content';
+
+const isWebhookRetentionContent = contentGuard<DraftWebhookRetentionDto>({
+  outboxRetentionDays: isCount,
+  historyRetentionDays: isCount,
+  decisionRef: isText,
+});
 
 @Injectable()
 export class WebhookRetentionPoliciesService extends GovernedPlatformPolicy {
@@ -33,7 +45,7 @@ export class WebhookRetentionPoliciesService extends GovernedPlatformPolicy {
   }
 
   protected async project(tx: Prisma.TransactionClient, draft: DraftRow) {
-    const content = draft.content as unknown as DraftWebhookRetentionDto;
+    const content = storedContent(draft.content, isWebhookRetentionContent);
     const last = await tx.webhook_retention_policies.findFirst({
       orderBy: { version: 'desc' },
       select: { version: true },

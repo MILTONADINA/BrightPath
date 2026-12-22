@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import request from 'supertest';
 import {
   MemoryTable,
+  asPrisma,
   governedMemory,
 } from '../release-control/governed/testing/governed-memory.spec-helper';
 import {
@@ -11,7 +12,6 @@ import {
 } from '../release-control/governed/testing/governed-http.spec-helper';
 import { GovernedRecords } from '../release-control/governed/governed-records.service';
 import type { PlatformOperatorAuthority } from '../release-control/governed/governed.ports';
-import type { PrismaService } from '../prisma/prisma.service';
 import { JobRetentionPurgeService } from './job-retention-purge.service';
 import { JobRetentionPoliciesService } from './governed-job-retention.service';
 import { JobRetentionPoliciesController } from './governed-job-retention.controller';
@@ -35,7 +35,7 @@ function setup(port: PlatformOperatorAuthority | undefined = named) {
     { $queryRaw: jest.fn(), $executeRaw: jest.fn() },
   );
   db.job_queue.rows.push({ queue: 'report', status: 'completed' });
-  const prisma = db as unknown as PrismaService;
+  const prisma = asPrisma(db);
   const service = new JobRetentionPoliciesService(
     new GovernedRecords(prisma),
     port,

@@ -8,6 +8,14 @@
  */
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../../prisma/prisma.service';
+
+/** The fake's delegates on a PrismaService shape, as other suites build one. */
+export function asPrisma(fake: object): PrismaService {
+  const shell: unknown = Object.create(PrismaService.prototype);
+  if (!(shell instanceof PrismaService)) throw new Error('not a PrismaService');
+  return Object.assign(shell, fake);
+}
 
 export type Row = Record<string, unknown>;
 

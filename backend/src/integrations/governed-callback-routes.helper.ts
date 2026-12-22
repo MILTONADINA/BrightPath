@@ -4,6 +4,15 @@
  * for the same route included. A draft is never read.
  */
 import type { PrismaService } from '../prisma/prisma.service';
+import {
+  contentGuard,
+  isFlag,
+  isText,
+  isTextList,
+  nullable,
+  oneOf,
+  storedContent,
+} from '../release-control/governed/governed.content';
 import { inForceUnder } from '../release-control/governed/governed.stores';
 
 export const CALLBACK_ACCOUNT_FAMILY = 'provider_callback_account';
@@ -17,6 +26,16 @@ export interface CallbackAccountContent {
   keyRefs: string[];
   enabled: boolean;
 }
+
+export const isCallbackAccountContent = contentGuard<CallbackAccountContent>({
+  providerOperation: isText,
+  environment: oneOf('sandbox', 'production'),
+  providerAccountRef: isText,
+  tenantId: isText,
+  organizationId: nullable(isText),
+  keyRefs: isTextList,
+  enabled: isFlag,
+});
 
 export const callbackRouteKey = (
   operation: string,
@@ -45,6 +64,8 @@ export function governedCallbackRoutes(
       `${providerOperation}|`,
       new Date(),
     );
-    return rows.map((row) => row.content as unknown as CallbackAccountContent);
+    return rows.map((row) =>
+      storedContent(row.content, isCallbackAccountContent),
+    );
   };
 }

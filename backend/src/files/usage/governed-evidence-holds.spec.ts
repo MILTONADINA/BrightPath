@@ -2,11 +2,11 @@ import { HttpException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import {
   MemoryTable,
+  asPrisma,
   governedMemory,
 } from '../../release-control/governed/testing/governed-memory.spec-helper';
 import { GovernedRecords } from '../../release-control/governed/governed-records.service';
 import type { SchoolRecordAuthority } from '../../release-control/governed/governed.ports';
-import type { PrismaService } from '../../prisma/prisma.service';
 import { hasActiveEvidenceHold } from '../../messages/message-versions/message-retract.helper';
 import { hasBlockingHold } from './files-cleanup.helper';
 import { EvidenceHoldsService } from './governed-evidence-holds.service';
@@ -63,7 +63,7 @@ function setup(port: SchoolRecordAuthority | undefined = authority) {
         ),
     },
   );
-  const prisma = db as unknown as PrismaService;
+  const prisma = asPrisma(db);
   const service = new EvidenceHoldsService(
     prisma,
     new GovernedRecords(prisma),
@@ -100,14 +100,15 @@ async function publish(
 
 /** What the cleanup worker asks before it removes a file's bytes. */
 const purgeBlocked = (s: ReturnType<typeof setup>, school = SCHOOL_A) =>
-  hasBlockingHold(
-    s.prisma as never,
-    {
-      id: FILE_A,
-      tenant_id: TENANT,
-      organization_id: school,
-    } as never,
-  );
+  hasBlockingHold(s.prisma, {
+    id: FILE_A,
+    tenant_id: TENANT,
+    organization_id: school,
+    state: 'EXPIRED',
+    server_path: `${TENANT}/${school}/assignment_submission/${FILE_A}`,
+    purpose: 'assignment_submission',
+    checksum: 'c',
+  });
 
 async function code(promise: Promise<unknown>): Promise<string> {
   try {
@@ -136,11 +137,12 @@ describe('J163 governed evidence holds', () => {
     });
     expect(
       await hasActiveEvidenceHold(
-        s.prisma as never,
+        s.prisma,
         TENANT,
         SCHOOL_A,
         MESSAGE,
         randomUUID(),
+        new Date(),
       ),
     ).toBe(true);
   });

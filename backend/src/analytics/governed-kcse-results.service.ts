@@ -23,7 +23,9 @@ import {
   EXAM_RESULT_FAMILY as FAMILY,
   ExamResultContent,
   examResultKey,
+  isExamResultContent,
 } from './governed-kcse-rows.helper';
+import { storedContent } from '../release-control/governed/governed.content';
 
 /** The learner is current in this school; the subject is the tenant's. */
 async function assertSubjectOfResult(
@@ -100,7 +102,7 @@ export class KcseResultsService {
         assertSubjectOfResult(
           tx,
           scope,
-          draft.content as unknown as ExamResultContent,
+          storedContent(draft.content, isExamResultContent),
         ),
     );
   }

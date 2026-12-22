@@ -1,6 +1,5 @@
 /** GR-01/GR-03: races, store failures and reading past one page. */
 import { randomUUID } from 'crypto';
-import type { PrismaService } from '../../prisma/prisma.service';
 import {
   declaredResponseKeys,
   projectResponse,
@@ -9,11 +8,14 @@ import {
 import { GovernedPageDto, GovernedViewDto } from './governed.responses';
 import { GovernedRecords } from './governed-records.service';
 import { inForceUnder } from './governed.stores';
-import { governedMemory } from './testing/governed-memory.spec-helper';
+import {
+  asPrisma,
+  governedMemory,
+} from './testing/governed-memory.spec-helper';
 
 function setup() {
   const db = governedMemory({});
-  const prisma = db as unknown as PrismaService;
+  const prisma = asPrisma(db);
   return { db, prisma, records: new GovernedRecords(prisma) };
 }
 

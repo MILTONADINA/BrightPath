@@ -13,6 +13,10 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { ProviderOperationContract } from './provider-callback-contract.helper';
 import type { ProviderCallbackKeyPort } from './provider-callback-receipt.helper';
 import type { ProviderRoutingCandidate } from './provider-callback-verifier.helper';
+import {
+  type GovernedCallbackRoutes,
+  NO_GOVERNED_CALLBACK_ROUTES,
+} from './governed-callback-routes.helper';
 
 export const MAX_ROUTING_CANDIDATES = 100;
 
@@ -20,8 +24,9 @@ export async function loadRoutingCandidates(
   prisma: Pick<PrismaService, 'provider_callback_accounts'>,
   keys: ProviderCallbackKeyPort,
   contract: ProviderOperationContract,
+  governed: GovernedCallbackRoutes = NO_GOVERNED_CALLBACK_ROUTES,
 ): Promise<ProviderRoutingCandidate[]> {
-  const rows = await prisma.provider_callback_accounts.findMany({
+  const legacy = await prisma.provider_callback_accounts.findMany({
     where: { provider_operation: contract.providerOperation, enabled: true },
     select: {
       tenant_id: true,
@@ -33,6 +38,26 @@ export async function loadRoutingCandidates(
     orderBy: { id: 'asc' },
     take: MAX_ROUTING_CANDIDATES,
   });
+  // Feature 55 GR-05: a published route version decides its route, so its
+  // legacy row is dropped; a published retirement leaves no candidate.
+  const published = await governed(contract.providerOperation);
+  const decided = new Set(
+    published.map((p) => `${p.environment}|${p.providerAccountRef}`),
+  );
+  const rows = [
+    ...published
+      .filter((p) => p.enabled)
+      .map((p) => ({
+        tenant_id: p.tenantId,
+        organization_id: p.organizationId,
+        provider_account_ref: p.providerAccountRef,
+        environment: p.environment,
+        key_refs: p.keyRefs,
+      })),
+    ...legacy.filter(
+      (row) => !decided.has(`${row.environment}|${row.provider_account_ref}`),
+    ),
+  ].slice(0, MAX_ROUTING_CANDIDATES);
   const out: ProviderRoutingCandidate[] = [];
   for (const row of rows) {
     if (row.environment !== 'sandbox' && row.environment !== 'production')

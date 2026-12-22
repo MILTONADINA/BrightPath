@@ -1,0 +1,53 @@
+/**
+ * Refusals of the governed records (feature 55 GR-02/GR-03). The codes are
+ * listed for the shared error registry, which has its own owner.
+ */
+import { HttpException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+
+const REFUSALS = {
+  GOVERNED_OPERATOR_NOT_NAMED: [
+    403,
+    'This operation needs a named platform operator.',
+  ],
+  GOVERNED_DRAFTER_NOT_AUTHORIZED: [
+    403,
+    'You are not authorized to draft this record for this school.',
+  ],
+  GOVERNED_APPROVER_NOT_NAMED: [
+    403,
+    'This school has not named you to approve this record. Invite a second person and name them as approver.',
+  ],
+  GOVERNED_SELF_APPROVAL_REFUSED: [
+    403,
+    'The drafter cannot publish. Invite a second person and name them as approver.',
+  ],
+  GOVERNED_RECORD_NOT_FOUND: [404, 'Record not found.'],
+  GOVERNED_VERSION_CONFLICT: [409, 'The record moved; reload and retry.'],
+  GOVERNED_VERSION_STALE: [409, 'A newer version is already published.'],
+  GOVERNED_ALREADY_PUBLISHED: [409, 'This draft is already published.'],
+  IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST: [
+    409,
+    'This key is already bound to a different request.',
+  ],
+  CALLBACK_OPERATION_UNKNOWN: [422, 'No provider contract has this operation.'],
+  CALLBACK_ACCOUNT_SCOPE_UNKNOWN: [422, 'Unknown tenant or school.'],
+  CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT: [
+    409,
+    'This provider account is bound to another tenant.',
+  ],
+} as const satisfies Record<string, readonly [number, string]>;
+
+export type GovernedCode = keyof typeof REFUSALS;
+
+export function refusal(code: GovernedCode): HttpException {
+  const [status, message] = REFUSALS[code];
+  return new HttpException({ code, message }, status);
+}
+
+export function isDuplicate(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
+}

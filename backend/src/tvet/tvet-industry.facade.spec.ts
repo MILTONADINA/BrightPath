@@ -1148,5 +1148,22 @@ describe('TvetIndustryFacade', () => {
         'Cannot delete partner with 2 active placements',
       );
     });
+
+    it('refuses deleting a partner that only a record version names (FR-019)', async () => {
+      mockPrismaService.attachment_placements.count.mockResolvedValue(0);
+      mockPrismaService.tvet_placement_record_versions.count.mockResolvedValueOnce(
+        1,
+      );
+
+      await expect(facade.deletePartner('ip1', 't1')).rejects.toThrow(
+        'Cannot delete partner with 1 active placements',
+      );
+      expect(
+        mockPrismaService.tvet_placement_record_versions.count,
+      ).toHaveBeenCalledWith({ where: { partner_id: 'ip1', tenant_id: 't1' } });
+      expect(
+        mockPrismaService.industry_partners.deleteMany,
+      ).not.toHaveBeenCalled();
+    });
   });
 });

@@ -79,6 +79,21 @@ describe('J160/J162 server-scoped creator/reviewer handoff', () => {
     ).resolves.toMatchObject({ id: input.intentId });
     expect(downstream).toHaveBeenCalledWith(f.prisma, ctx, input, f.approvers);
     expect(f.prisma.staff.findFirst).not.toHaveBeenCalled();
+    // A route bound to one family hands that family on (FR-022).
+    await f.service.review(
+      ctx.tenantId,
+      ctx.organizationId,
+      input,
+      f.actor,
+      'placement_records',
+    );
+    expect(downstream).toHaveBeenLastCalledWith(
+      f.prisma,
+      ctx,
+      input,
+      f.approvers,
+      'placement_records',
+    );
   });
   it('forwards each bounded read and downstream review through the same resolved context and approver port', async () => {
     const f = fixture();

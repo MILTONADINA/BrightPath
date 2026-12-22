@@ -152,6 +152,23 @@ describe('J161 governed assessor qualifications (feature 91 FR-022, FR-023)', ()
     expect((await grants())[0].valid_until).toBeNull();
   });
 
+  it('AC2: a withdrawal has no end, an unknown action is refused, and a unit-only grant stays unit-only', async () => {
+    const ending = withdrawal();
+    ending.input.effectiveUntil = new Date('2027-01-01T00:00:00Z');
+    const unknown = grant();
+    Object.assign(unknown.input, { action: 'revoke' });
+    for (const bad of [ending, unknown])
+      await expect(db.submit(bad)).rejects.toMatchObject({
+        response: { code: 'PRODUCER.SUBMISSION.INVALID' },
+      });
+    const unitOnly = grant();
+    Object.assign(unitOnly.input, { ruleVersionId: null });
+    await db.publish(unitOnly, uuid(80));
+    expect((await grants())[0].rule_version_id).toBeNull();
+    expect(await qualified()).toBe(true);
+    expect(await qualified(AT, 'unit-2')).toBe(false);
+  });
+
   it('AC3: a rejected request and a future window never qualify; the newest grant has no precedence', async () => {
     await db.submit(grant());
     await reviewProducerRequest(
@@ -254,6 +271,48 @@ describe('J161 governed assessor qualifications (feature 91 FR-022, FR-023)', ()
       });
     },
   );
+
+  it('AC2: the assessor concerned cannot reject a request, and a route of the other family cannot decide it', async () => {
+    await db.submit(grant());
+    const decide = (actorId: string, family?: 'placement_records') =>
+      reviewProducerRequest(
+        db.store,
+        db.as(actorId),
+        {
+          intentId: uuid(80),
+          submissionId: uuid(50),
+          decision: 'reject',
+          reason: 'No',
+          evidenceRef: 'review-evidence',
+        },
+        approveAll,
+        family,
+      );
+    await expect(decide(ASSESSOR_USER)).rejects.toMatchObject({
+      response: { code: 'COMPETENCY.QUALIFICATION.SUBJECT_REFUSED' },
+    });
+    await expect(decide(HOME.actorId, 'placement_records')).rejects.toThrow(
+      'Not found',
+    );
+  });
+
+  it('AC2: a rule version that is not approved cannot be named by a grant', async () => {
+    await db.send(
+      'UPDATE public.competency_rule_versions SET approved_at=NULL WHERE true',
+    );
+    await expect(db.publish(grant(), uuid(80))).rejects.toMatchObject({
+      response: { code: 'COMPETENCY.QUALIFICATION.SOURCE_REQUIRED' },
+    });
+    expect(await grants()).toEqual([]);
+  });
+
+  it('AC4: the grant of one staff member does not qualify another', async () => {
+    await db.publish(grant(), uuid(80));
+    await db.send(
+      `UPDATE public.competency_assessor_qualifications SET staff_id='${uuid(98)}' WHERE true`,
+    );
+    expect(await qualified()).toBe(false);
+  });
 
   it('AC4: a soft-deleted staff member cannot be granted', async () => {
     await db.send('UPDATE public.staff SET deleted_at=now() WHERE true');

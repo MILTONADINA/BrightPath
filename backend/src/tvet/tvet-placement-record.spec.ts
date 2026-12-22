@@ -228,14 +228,81 @@ describe('J085 governed placement records (feature 92 FR-018, FR-019)', () => {
       });
       expect(await ids([HOME.organizationId])).toEqual([legacy.id]);
       expect(legacyWhere()).not.toHaveProperty('AND');
+      // Nor does its version number count as the home stream's base.
+      await db.publish(record(), uuid(80));
+      expect(await ids([HOME.organizationId])).toEqual([
+        R.attachment,
+        legacy.id,
+      ]);
     },
   );
+
+  it('AC4: an attachment that belongs wholly to another tenant is neither published nor listed', async () => {
+    await db.publish(record(), uuid(80));
+    await db.submit(record(uuid(71), { baseVersion: 1 }));
+    for (const name of [
+      'industry_attachments',
+      'students',
+      'student_program_enrollments',
+      'programs',
+      'industry_partners',
+    ])
+      await db.send(
+        `UPDATE public.${name} SET tenant_id='${uuid(91)}' WHERE true`,
+      );
+    findMany.mockResolvedValue([]);
+
+    expect(await ids()).toEqual([]);
+    await expect(review(uuid(71))).rejects.toMatchObject({
+      response: { code: 'PLACEMENT.RECORD.SOURCE_REQUIRED' },
+    });
+  });
+
+  it('AC4: a caller scoped to one school sees only the records of that school', async () => {
+    const other = { tenant_id: HOME.tenantId, organization_id: uuid(92) };
+    await db.insert('programs', { id: uuid(93), ...other });
+    await db.insert('students', {
+      id: uuid(94),
+      ...other,
+      first_name: 'Other',
+      last_name: 'School',
+    });
+    await db.insert('student_program_enrollments', {
+      id: uuid(96),
+      tenant_id: HOME.tenantId,
+      student_id: uuid(94),
+      program_id: uuid(93),
+    });
+    await db.insert('industry_attachments', {
+      id: uuid(97),
+      tenant_id: HOME.tenantId,
+      student_id: uuid(94),
+      enrollment_id: uuid(96),
+      status: 'approved',
+      start_date: '2026-03-01',
+      end_date: '2026-05-01',
+    });
+    await db.insert('tvet_placement_record_versions', {
+      ...other,
+      attachment_id: uuid(97),
+      partner_id: R.partner,
+      version_no: 1,
+      withdrawn: false,
+      effective_from: '2026-01-01T00:00:00Z',
+    });
+    await db.publish(record(), uuid(80));
+    findMany.mockResolvedValue([]);
+
+    expect(await ids([HOME.organizationId])).toEqual([R.attachment]);
+    expect((await ids()).sort()).toEqual([R.attachment, uuid(97)].sort());
+  });
 
   it.each([
     ['industry_attachments', 'tenant_id', uuid(91)],
     ['students', 'tenant_id', uuid(91)],
     ['students', 'organization_id', uuid(92)],
     ['student_program_enrollments', 'tenant_id', uuid(91)],
+    ['student_program_enrollments', 'student_id', uuid(98)],
     ['programs', 'tenant_id', uuid(91)],
     ['programs', 'organization_id', uuid(92)],
     ['industry_partners', 'tenant_id', uuid(91)],

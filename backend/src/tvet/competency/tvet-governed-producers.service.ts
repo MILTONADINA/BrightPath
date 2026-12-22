@@ -62,13 +62,10 @@ export class TvetGovernedProducersService {
     family?: ProducerFamily,
   ) {
     const ctx = await this.context(tenantId, organizationId, actor);
-    return reviewProducerRequest(
-      this.prisma,
-      ctx,
-      input,
-      this.approvers,
-      family,
-    );
+    const handoff = [this.prisma, ctx, input, this.approvers] as const;
+    return family
+      ? reviewProducerRequest(...handoff, family)
+      : reviewProducerRequest(...handoff);
   }
 
   async requests(

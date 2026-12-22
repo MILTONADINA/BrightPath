@@ -29541,3 +29541,66 @@ model webhook_deliveries_legacy {
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }
+
+/// Practice founder candidate; CONTROL_PLANE versioned, immutable policy data.
+model school_signup_policy_versions {
+  version                Int      @id
+  effective_from         DateTime @db.Timestamptz(6)
+  max_schools_per_person  Int
+  max_schools_per_email   Int
+  duplicate_name_action  String
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// CONTROL_PLANE: independently authorized operator decision, not applicant input.
+model school_signup_operator_decisions {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  founder_subject  String   @db.Uuid
+  verified_email   String
+  idempotency_key  String
+  recorded_by      String   @db.Uuid
+  reason           String
+  expires_at       DateTime @db.Timestamptz(6)
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([founder_subject, idempotency_key])
+  @@schema("public")
+}
+
+/// Explicit per-tenant membership; never reparents the person's primary profile.
+model school_signup_memberships {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  founder_subject  String   @db.Uuid
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, founder_subject])
+  @@schema("public")
+}
+
+/// PUBLICATION/PRE_PRINCIPAL candidate: own-subject replay, deny/flag-only global reads.
+model school_signup_commits {
+  id                      String   @id @db.Uuid
+  tenant_id               String   @unique @db.Uuid
+  organization_id         String   @db.Uuid
+  school_id               String   @db.Uuid
+  founder_subject         String   @db.Uuid
+  verified_email          String
+  idempotency_key          String
+  request                 String
+  policy_version          Int
+  decision_id             String?  @unique @db.Uuid
+  normalized_name         String
+  country_code            String   @db.VarChar(2)
+  expected_student_count  Int
+  result                  Json
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([founder_subject, idempotency_key])
+  @@index([verified_email], map: "school_signup_commits_email")
+  @@index([country_code, normalized_name], map: "school_signup_commits_duplicate")
+  @@schema("public")
+}

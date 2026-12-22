@@ -4,7 +4,8 @@ import type {
   PlatformPaymentRuntime,
 } from './platform-payment-contract';
 import type { PlatformPaymentJournalPort } from './platform-payment-ledger';
-import { refuse } from './platform-payment-helper';
+import { PlatformPaymentError, refuse } from './platform-payment-helper';
+import { beforeSend, PlatformPaymentNotSent } from './platform-payment-failure';
 
 /** Share the existing SaaS reservation; never reserve again under a new id. */
 export class PlatformSandboxDispatch {
@@ -19,6 +20,45 @@ export class PlatformSandboxDispatch {
     invoiceId: string,
     expected?: PlatformPaymentExpected,
     callbackDigest?: string,
+  ) {
+    const stored = await beforeSend(() =>
+      this.load(tenantId, invoiceId, expected),
+    );
+    await this.journal
+      .transact(stored, (events) => {
+        if (
+          !events.some((e) => e.kind === 'claimed') ||
+          events.some((e) => e.kind === 'dispatched')
+        )
+          refuse('PROVIDER_OUTCOME_UNKNOWN');
+        return {
+          entries: [
+            {
+              kind: 'dispatched',
+              ...(callbackDigest ? { callbackDigest } : {}),
+              actor: 'server',
+              at: this.runtime.now().toISOString(),
+            },
+          ],
+          value: undefined,
+        };
+      })
+      .catch((error: unknown) => {
+        // Another send may be under way: that outcome is not ours to release.
+        if (
+          error instanceof PlatformPaymentError &&
+          error.code === 'PROVIDER_OUTCOME_UNKNOWN'
+        )
+          throw error;
+        throw new PlatformPaymentNotSent(error);
+      });
+    return stored;
+  }
+
+  private async load(
+    tenantId: string,
+    invoiceId: string,
+    expected?: PlatformPaymentExpected,
   ) {
     if (this.runtime.mode !== 'practice') refuse('PROVIDER_NOT_CONFIGURED');
     if (
@@ -36,24 +76,6 @@ export class PlatformSandboxDispatch {
       )
     )
       refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
-    await this.journal.transact(expected, (events) => {
-      if (
-        !events.some((e) => e.kind === 'claimed') ||
-        events.some((e) => e.kind === 'dispatched')
-      )
-        refuse('PROVIDER_OUTCOME_UNKNOWN');
-      return {
-        entries: [
-          {
-            kind: 'dispatched',
-            ...(callbackDigest ? { callbackDigest } : {}),
-            actor: 'server',
-            at: this.runtime.now().toISOString(),
-          },
-        ],
-        value: undefined,
-      };
-    });
     return stored;
   }
 }

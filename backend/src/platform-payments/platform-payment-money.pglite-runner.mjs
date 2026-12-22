@@ -34,6 +34,144 @@ try {
       assert.equal(transport.posts, 1);
     },
   );
+  const PHONE = '0712345678';
+  const pendingRows = async (scope) =>
+    (
+      await h.db.query(
+        `SELECT count(*)::int AS n FROM public.subscription_payments WHERE tenant_id=$1 AND invoice_id=$2 AND status='pending'`,
+        [scope.tenantId, scope.invoiceId],
+      )
+    ).rows[0].n;
+  /** The released reservation is retired and the invoice is collected again. */
+  const paidAgain = async (scope, collect) => {
+    assert.equal((await row(scope)).status, 'failed');
+    assert.equal(await pendingRows(scope), 0);
+    const retry = await h.platform(scope);
+    await collect(retry);
+    assert.ok((await kinds(retry)).includes('bound'));
+  };
+  const released = async (name, { over, mend, code, reason, sends }) => {
+    await section(name, async () => {
+      const scope = await seed('KE');
+      const transport = h.mpesaStub(over);
+      const service = h.mpesaService(transport);
+      await assert.rejects(
+        service.collect(scope, 'mpesa', PHONE),
+        (error) => error.code === code,
+      );
+      assert.equal(transport.stk, sends);
+      assert.deepEqual(await kinds(scope), [
+        'reserved',
+        'claimed',
+        'dispatched',
+        `released:${reason}`,
+      ]);
+      Object.assign(transport, mend);
+      await paidAgain(scope, (retry) => service.collect(retry, 'mpesa', PHONE));
+      assert.equal(transport.stk, sends + 1);
+    });
+  };
+  await released('an M-Pesa token failure sends nothing and frees the claim', {
+    over: { oauthStatus: 500 },
+    mend: { oauthStatus: 200 },
+    code: 'PROVIDER_REQUEST_NOT_SENT',
+    reason: 'not_sent',
+    sends: 0,
+  });
+  await released('a definitive M-Pesa rejection frees the claim', {
+    over: {
+      stkReply: {
+        status: 200,
+        body: { ResponseCode: '1', ResponseDescription: 'rejected' },
+      },
+    },
+    mend: { stkReply: null },
+    code: 'PROVIDER_REQUEST_REJECTED',
+    reason: 'rejected',
+    sends: 1,
+  });
+  await section('a definitive card rejection frees the claim', async () => {
+    const scope = await seed();
+    const transport = h.stripeStub({
+      reject: {
+        status: 400,
+        body: { error: { type: 'invalid_request_error' } },
+      },
+    });
+    const { service } = h.stripeService(transport);
+    await assert.rejects(
+      service.collect(scope, 'stripe'),
+      (error) => error.code === 'PROVIDER_REQUEST_REJECTED',
+    );
+    assert.equal((await kinds(scope)).at(-1), 'released:rejected');
+    transport.reject = null;
+    await paidAgain(scope, (retry) => service.collect(retry, 'stripe'));
+    assert.equal(transport.posts, 2);
+  });
+  await section('an unknown send outcome keeps the claim', async () => {
+    const kenya = await seed('KE');
+    const lost = h.mpesaStub({ loseStk: true });
+    const mpesa = h.mpesaService(lost);
+    const card = await seed();
+    const unclear = h.stripeStub({
+      reject: { status: 500, body: { error: { type: 'api_error' } } },
+    });
+    const { service } = h.stripeService(unclear);
+    for (const [scope, run] of [
+      [kenya, () => mpesa.collect(kenya, 'mpesa', PHONE)],
+      [card, () => service.collect(card, 'stripe')],
+    ]) {
+      await assert.rejects(
+        run(),
+        (error) => error.code === 'PROVIDER_OUTCOME_UNKNOWN',
+      );
+      assert.equal((await run()).status, 'indeterminate');
+      assert.equal((await row(scope)).status, 'pending');
+      assert.ok(
+        !(await kinds(scope)).some((kind) => kind.startsWith('released')),
+      );
+    }
+    assert.deepEqual([lost.stk, unclear.posts], [1, 1]);
+  });
+  await section(
+    'a terminal provider failure retires the reservation',
+    async () => {
+      const scope = await seed('KE');
+      const transport = h.mpesaStub({ queryCode: '1032' });
+      const service = h.mpesaService(transport);
+      await service.collect(scope, 'mpesa', PHONE);
+      assert.equal(
+        (await service.reconcile(scope, 'mpesa')).status,
+        'failed',
+      );
+      transport.queryCode = '0';
+      await paidAgain(scope, (retry) => service.collect(retry, 'mpesa', PHONE));
+      // Money captured after the failure is quarantined, never dropped.
+      assert.equal(
+        (await service.reconcile(scope, 'mpesa')).status,
+        'quarantined',
+      );
+    },
+  );
+  await section('the database refuses a release without its proof', async () => {
+    const bound = await seed();
+    await h.stripeService(h.stripeStub()).service.collect(bound, 'stripe');
+    const unclaimed = await seed();
+    await h.ledger.reserve(unclaimed, 'stripe', 'acct_test1');
+    for (const [scope, reason] of [
+      [bound, 'not_sent'],
+      [bound, 'rejected'],
+      [bound, 'terminal_failure'],
+      [unclaimed, 'not_sent'],
+    ]) {
+      await assert.rejects(
+        h.ledger.release(scope, reason),
+        (error) =>
+          String(error.code).startsWith('PLATFORM_PAYMENT_RELEASE_REFUSED'),
+      );
+      assert.equal((await row(scope)).status, 'pending');
+    }
+  });
 } finally {
   await h.db.close();
 }

@@ -63,7 +63,19 @@ export interface PlatformPaymentRecord {
   reconciliationRequired?: boolean;
   /** The reference came from a callback, not yet from the initiation reply. */
   referenceUnconfirmed?: boolean;
+  claimed?: boolean;
+  dispatchedAt?: string;
+  /** The attempt was given up and its reservation retired. */
+  released?: PlatformPaymentReleaseReason;
 }
+
+/** Why an attempt that collected nothing was given up. */
+export type PlatformPaymentReleaseReason =
+  | 'not_sent'
+  | 'rejected'
+  | 'stale_quote'
+  | 'terminal_failure'
+  | 'operator_no_intent';
 
 export interface PlatformPaymentProvider {
   readonly id: string;
@@ -108,6 +120,12 @@ export interface PlatformPaymentLedger {
     hint: PlatformPaymentHint,
   ): Promise<PlatformPaymentRecord>;
   claim(scope: PlatformPaymentScope): Promise<boolean>;
+  /** Journals the release and retires the reservation in one transaction. */
+  release(
+    scope: PlatformPaymentScope,
+    reason: PlatformPaymentReleaseReason,
+    operator?: { actorId: string; evidence: string },
+  ): Promise<void>;
   bind(
     scope: PlatformPaymentScope,
     binding: PlatformPaymentBinding,

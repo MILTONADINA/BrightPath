@@ -32,6 +32,8 @@ const SETTLEMENT_INDEX = 'platform_payment_one_settlement_per_event';
 const GUARD_REFUSALS = [
   'PLATFORM_PAYMENT_ALREADY_PROMPTED',
   'PLATFORM_PAYMENT_QUOTE_STALE',
+  'PLATFORM_PAYMENT_ATTEMPT_RELEASED',
+  'PLATFORM_PAYMENT_RELEASE_REFUSED',
 ];
 
 function guardRefusal(error: unknown): string | undefined {
@@ -87,6 +89,8 @@ export class PostgresPlatformPaymentJournal implements PlatformPaymentJournalPor
       if (result.entries.length) {
         if (original?.kind !== 'reserved') refuse('PLATFORM_PAYMENT_NOT_FOUND');
         for (const [index, entry] of result.entries.entries()) {
+          // A contradicted observation frees nothing.
+          if (conflict && entry.kind === 'released') continue;
           const insert = (row: PlatformPaymentJournalEntry) =>
             connection.query(
               `INSERT INTO public.platform_payment_journal

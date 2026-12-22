@@ -7,7 +7,15 @@ type Report = {
   sections: Record<string, string>;
 };
 
-const SECTIONS = ['the finance cleanup never fails a payable platform intent'];
+const SECTIONS = [
+  'the finance cleanup never fails a payable platform intent',
+  'an M-Pesa token failure sends nothing and frees the claim',
+  'a definitive M-Pesa rejection frees the claim',
+  'a definitive card rejection frees the claim',
+  'an unknown send outcome keeps the claim',
+  'a terminal provider failure retires the reservation',
+  'the database refuses a release without its proof',
+];
 
 /** Host-only repository contract: money flows on the replayed chain. */
 describe('platform payment money flows on the replayed schema', () => {
@@ -18,17 +26,14 @@ describe('platform payment money flows on the replayed schema', () => {
       execFileSync(
         process.execPath,
         [
-          '--import',
-          'tsx',
+          require.resolve('tsx/cli'),
+          // The school-finance helpers need the backend's decorator settings.
+          '--tsconfig',
+          join(__dirname, '../../tsconfig.json'),
           join(__dirname, 'platform-payment-money.pglite-runner.mjs'),
         ],
         {
           cwd: join(__dirname, '../../..'),
-          // The school-finance helpers need the backend's decorator settings.
-          env: {
-            ...process.env,
-            TSX_TSCONFIG_PATH: join(__dirname, '../../tsconfig.json'),
-          },
           timeout: 540_000,
           maxBuffer: 4 * 1024 * 1024,
         },

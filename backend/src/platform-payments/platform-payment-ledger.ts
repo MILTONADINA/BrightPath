@@ -5,6 +5,7 @@ import type {
   PlatformPaymentLedger,
   PlatformPaymentObservation,
   PlatformPaymentRecord,
+  PlatformPaymentReleaseReason,
   PlatformPaymentRuntime,
   PlatformPaymentScope,
 } from './platform-payment-contract';
@@ -27,6 +28,11 @@ export type PlatformPaymentJournalEntry = {
   | { kind: 'bound'; binding: PlatformPaymentBinding }
   | { kind: 'observed'; observation: PlatformPaymentObservation }
   | { kind: 'contradicted'; eventId: string; fingerprint: string }
+  | {
+      kind: 'released';
+      reason: PlatformPaymentReleaseReason;
+      operator?: { actorId: string; evidence: string };
+    }
 );
 
 /**
@@ -134,6 +140,21 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
       return {
         entries: [{ ...this.audit('server'), kind: 'claimed' }],
         value: true,
+      };
+    });
+  }
+
+  release(
+    scope: PlatformPaymentScope,
+    reason: PlatformPaymentReleaseReason,
+    operator?: { actorId: string; evidence: string },
+  ) {
+    return this.journal.transact(scope, (events) => {
+      if (this.fold(scope, events).released)
+        return { entries: [], value: undefined };
+      return {
+        entries: [this.releaseEntry(reason, operator)],
+        value: undefined,
       };
     });
   }
@@ -249,26 +270,44 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
         )
       )
         return { entries: [], value: false };
-      return {
-        entries: [
-          {
-            ...this.audit(
-              observation.eventId === 'initiation:unknown' || observation.mpesa
-                ? 'server'
-                : 'provider',
-            ),
-            kind: 'observed',
-            observation: structuredClone(recorded),
-          },
-        ],
-        value: false,
-      };
+      const entries: PlatformPaymentJournalEntry[] = [
+        {
+          ...this.audit(
+            observation.eventId === 'initiation:unknown' || observation.mpesa
+              ? 'server'
+              : 'provider',
+          ),
+          kind: 'observed',
+          observation: structuredClone(recorded),
+        },
+      ];
+      // A terminal provider failure frees the invoice for another attempt.
+      if (
+        recorded.status === 'failed' &&
+        row.status !== 'paid' &&
+        row.status !== 'quarantined' &&
+        !row.released
+      )
+        entries.push(this.releaseEntry('terminal_failure'));
+      return { entries, value: false };
     });
     if (conflict) refuse('PLATFORM_PAYMENT_REPLAY_CONFLICT');
   }
 
   private audit(actor: 'server' | 'provider') {
     return { actor, at: this.runtime.now().toISOString() };
+  }
+
+  private releaseEntry(
+    reason: PlatformPaymentReleaseReason,
+    operator?: { actorId: string; evidence: string },
+  ): PlatformPaymentJournalEntry {
+    return {
+      ...this.audit('server'),
+      kind: 'released',
+      reason,
+      ...(operator ? { operator } : {}),
+    };
   }
 
   private fold(
@@ -287,6 +326,12 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
       refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
     for (const event of events.slice(1)) {
       if (event.kind === 'contradicted') row.status = 'quarantined';
+      if (event.kind === 'claimed') row.claimed = true;
+      if (event.kind === 'dispatched') row.dispatchedAt = event.at;
+      if (event.kind === 'released') {
+        row.released = event.reason;
+        if (row.status !== 'quarantined') row.status = 'failed';
+      }
       if (event.kind === 'bound') {
         row.binding = structuredClone(event.binding);
         if (event.actor === 'provider') row.referenceUnconfirmed = true;

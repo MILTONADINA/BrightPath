@@ -13,6 +13,7 @@ import {
   refuse,
   validateExpected,
 } from './platform-payment-helper';
+import { releaseFor } from './platform-payment-failure';
 
 /** Dormant practice coordinator; registering it alone enables no HTTP route. */
 export class PlatformPaymentService {
@@ -48,25 +49,40 @@ export class PlatformPaymentService {
     // Refusals known with nothing sent never consume the claim.
     await provider.preflight(expected, phone);
     if (!(await this.ledger.claim(scope))) return this.ledger.get(scope);
+    let binding;
     try {
-      const binding = await provider.create(expected, phone);
+      binding = await provider.create(expected, phone);
+    } catch (error) {
+      const release = releaseFor(error);
+      if (!release) return this.hold(scope);
+      await this.ledger.release(scope, release.reason);
+      return refuse(release.code);
+    }
+    // The provider holds a request from here on: nothing below may release.
+    try {
       await this.ledger.bind(scope, binding, 'initiation');
     } catch (error) {
-      await this.ledger.append(scope, {
-        status: 'indeterminate',
-        eventId: 'initiation:unknown',
-        fingerprint: fingerprint('initiation:unknown'),
-      });
-      // Even a definite rejection is conservatively non-repeatable here; the
-      // existing subscription service owns retirement/recovery of its attempt.
-      if (
-        error instanceof PlatformPaymentError &&
-        error.code === 'PLATFORM_PAYMENT_REFERENCE_IN_USE'
-      )
-        throw error;
-      refuse('PROVIDER_OUTCOME_UNKNOWN');
+      return this.hold(scope, error);
     }
     return this.ledger.get(scope);
+  }
+
+  /** An unknown outcome keeps the claim. */
+  private async hold(
+    scope: PlatformPaymentScope,
+    error?: unknown,
+  ): Promise<never> {
+    await this.ledger.append(scope, {
+      status: 'indeterminate',
+      eventId: 'initiation:unknown',
+      fingerprint: fingerprint('initiation:unknown'),
+    });
+    if (
+      error instanceof PlatformPaymentError &&
+      error.code === 'PLATFORM_PAYMENT_REFERENCE_IN_USE'
+    )
+      throw error;
+    return refuse('PROVIDER_OUTCOME_UNKNOWN');
   }
 
   async reconcile(scope: PlatformPaymentScope, providerId: string) {

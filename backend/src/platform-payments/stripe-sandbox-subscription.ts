@@ -22,6 +22,14 @@ import {
   validateExpected,
 } from './platform-payment-helper';
 
+class StripeHttpFailure extends Error {
+  readonly response: { status: number; data: unknown };
+  constructor(status: number, data: unknown) {
+    super('PROVIDER_OUTCOME_UNKNOWN');
+    this.response = { status, data };
+  }
+}
+
 /** Existing subscription provider helper, immutable dedicated custody and journal claim. */
 export class StripeSandboxSubscriptionInitiation implements StripePlatformInitiation {
   private readonly custody: StripePlatformCustody;
@@ -47,7 +55,9 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
           headers: options.headers,
           timeoutMs: options.timeout,
         });
-        if (result.status !== 200) refuse('PROVIDER_OUTCOME_UNKNOWN');
+        // The shared helper alone decides what a definitive rejection is.
+        if (result.status !== 200)
+          throw new StripeHttpFailure(result.status, result.body);
         return { data: result.body };
       },
       get: async (url, options) => {
@@ -133,7 +143,10 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
       stored.paymentId,
       this.http,
       true,
-    );
+    ).catch(() => {
+      // An earlier intent may exist, so no refusal here frees the claim.
+      return refuse('PROVIDER_OUTCOME_UNKNOWN');
+    });
     return { providerRef: intent.id, merchantRequestId: '' };
   }
 

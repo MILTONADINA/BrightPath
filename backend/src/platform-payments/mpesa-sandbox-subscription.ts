@@ -17,6 +17,7 @@ import {
   refuse,
   validateExpected,
 } from './platform-payment-helper';
+import { beforeSend } from './platform-payment-failure';
 
 /** Reuse the existing Daraja subscription request/response and correlation helper. */
 export class MpesaSandboxSubscriptionInitiation implements MpesaPlatformInitiation {
@@ -91,17 +92,20 @@ export class MpesaSandboxSubscriptionInitiation implements MpesaPlatformInitiati
       expected,
       fingerprint(correlation),
     );
-    validateExpected(stored);
-    const amount = BigInt(stored.amountMinor);
-    if (
-      stored.country !== 'KE' ||
-      stored.currency !== 'KES' ||
-      amount % 100n !== 0n ||
-      amount > 1000000000n
-    )
-      refuse('PROVIDER_AMOUNT_INVALID');
-    if (!/^254[17][0-9]{8}$/.test(phone))
-      refuse('PLATFORM_PAYMENT_PHONE_INVALID');
+    const amount = await beforeSend(() => {
+      validateExpected(stored);
+      const units = BigInt(stored.amountMinor);
+      if (
+        stored.country !== 'KE' ||
+        stored.currency !== 'KES' ||
+        units % 100n !== 0n ||
+        units > 1000000000n
+      )
+        refuse('PROVIDER_AMOUNT_INVALID');
+      if (!/^254[17][0-9]{8}$/.test(phone))
+        refuse('PLATFORM_PAYMENT_PHONE_INVALID');
+      return units;
+    });
     const identity = {
       paymentId: stored.paymentId,
       tenantId,

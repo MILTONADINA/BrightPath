@@ -37,7 +37,11 @@ const PROFILE: Row[] = [
   ['profile.locale.admit', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
-const ROWS: Row[] = [...RESEARCH, ...PROFILE];
+const OPS: Row[] = [
+  ['ops.signal_inventory.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+];
+
+const ROWS: Row[] = [...RESEARCH, ...PROFILE, ...OPS];
 
 beforeAll(() => {
   jest.useFakeTimers({ now: NOW });

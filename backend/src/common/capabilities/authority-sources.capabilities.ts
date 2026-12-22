@@ -49,6 +49,11 @@ export const AUTHORITY_SOURCES: Readonly<
     scope: 'PLATFORM',
     approves: true,
   },
+  'ops.signal_inventory.approve': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+  },
 });
 
 export function authoritySourceOf(

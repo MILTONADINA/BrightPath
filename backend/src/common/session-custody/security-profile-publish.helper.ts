@@ -9,7 +9,10 @@ import {
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { weakenedSettings } from './security-profile-strength.helper';
-import { parseSecurityProfileParameters } from './security-profile.helper';
+import {
+  parseSecurityProfileParameters,
+  type SecurityProfileVersion,
+} from './security-profile.helper';
 import { SecurityProfileVersionService } from './security-profile-version.service';
 
 const FAMILY = 'platform.security_profile';
@@ -46,7 +49,7 @@ export function latestProfileRow(
  */
 async function weakenedAgainstInForce(
   db: Pick<PrismaService, 'security_profile_versions'>,
-  reader: SecurityProfileVersionService,
+  bound: SecurityProfileVersion | null,
   profileId: string,
   next: Parameters<typeof weakenedSettings>[0],
 ): Promise<string[]> {
@@ -61,11 +64,7 @@ async function weakenedAgainstInForce(
       evidenceMaxAgeSeconds: latest.evidence_max_age_seconds,
     },
   ];
-  const binding = SecurityProfileVersionService.bindingFromEnv(process.env);
-  if (binding?.profileId === profileId) {
-    const bound = await reader.loadBound(binding);
-    if (bound) baselines.push(bound);
-  }
+  if (bound?.profileId === profileId) baselines.push(bound);
   return [
     ...new Set(baselines.flatMap((current) => weakenedSettings(next, current))),
   ];
@@ -101,8 +100,11 @@ export function publishSecurityProfile(
         ? alreadyPublished()
         : stale();
     },
-    effect: () =>
-      prisma.$transaction(async (tx) => {
+    effect: async () => {
+      // Read before the transaction: the reader uses its own connection.
+      const binding = SecurityProfileVersionService.bindingFromEnv(process.env);
+      const bound = binding ? await reader.loadBound(binding) : null;
+      return prisma.$transaction(async (tx) => {
         const draft = await tx.security_profile_version_drafts.findFirst({
           where: { id: draftId },
         });
@@ -127,7 +129,7 @@ export function publishSecurityProfile(
         }
         const weakened = await weakenedAgainstInForce(
           tx,
-          reader,
+          bound,
           draft.profile_id,
           {
             parameters: parsed.parameters,
@@ -176,6 +178,7 @@ export function publishSecurityProfile(
           publication.id,
         );
         return publication;
-      }),
+      });
+    },
   });
 }

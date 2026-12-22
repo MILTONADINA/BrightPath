@@ -93,6 +93,26 @@ export async function requireRoundApprover(
   }
 }
 
+/** Reading assignments needs the same named approver, with no subject officer. */
+export async function requireRoundReader(
+  source: SecurityRoundApprovers | undefined,
+  prisma: Pick<Prisma.TransactionClient, 'profiles'>,
+  actor: SecurityActor,
+): Promise<void> {
+  if (!source) lifecycleUnavailable('SECURITY_ROUND_APPROVER_NOT_AVAILABLE');
+  if (
+    !(await principalInSchool(prisma, actor, actor.userId)) ||
+    !(await source.isNamedApprover(
+      actor.schoolId,
+      'security_round_assignments',
+      actor.userId,
+    ))
+  ) {
+    new Logger('SecurityRoundAssignment').warn('Round appointment denied');
+    throw new ForbiddenException({ code: 'SECURITY_ROUND_APPROVER_REQUIRED' });
+  }
+}
+
 /** Re-check at sync, including retries captured before the revocation. Never
  * reinterpret old observations or accept a cached assignment as authority.
  * Same refusal pattern as sync-authorization-lease.helper.ts:135.

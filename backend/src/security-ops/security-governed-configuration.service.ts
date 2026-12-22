@@ -3,9 +3,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { parseWorkOrderEvidenceKinds } from '../common/graph-security-operations-policy-helper';
 import {
+  afterSecurityCursor,
   auditSecurityOperation,
+  decodeSecurityCursor,
+  securityPage,
+  securityPageLimit,
   type SecurityActor,
 } from './security-operations.helper';
+import type { SecurityOpsCursorQueryDto } from './dto/security-operations.dto';
+import { typeView } from './security-governed-views.helper';
 import {
   assertLifecycleId,
   invalidLifecycleCommand,
@@ -112,15 +118,27 @@ export class SecurityGovernedConfigurationService {
     );
   }
 
+  /** Every published version of the caller's school, newest first. */
+  async listWorkOrderTypes(
+    actor: SecurityActor,
+    query: SecurityOpsCursorQueryDto,
+  ) {
+    const limit = securityPageLimit(query.limit);
+    const rows = await this.prisma.facility_work_order_types.findMany({
+      where: {
+        ...lifecycleScope(actor),
+        ...afterSecurityCursor(decodeSecurityCursor(query.cursor)),
+      },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+    });
+    const page = securityPage(rows, limit);
+    return { ...page, data: page.data.map(typeView) };
+  }
+
   publishVisitorProcedure(): never {
     return lifecycleUnavailable(
       'SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE',
-    );
-  }
-
-  issueOrRevokeRoundAssignment(): never {
-    return lifecycleUnavailable(
-      'SECURITY_ROUND_ASSIGNMENT_LIFECYCLE_NOT_AVAILABLE',
     );
   }
 

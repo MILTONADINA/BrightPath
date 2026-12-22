@@ -378,10 +378,6 @@ describe('current, independently appointed school authority', () => {
         'SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE',
       ],
       [
-        () => configuration.issueOrRevokeRoundAssignment(),
-        'SECURITY_ROUND_ASSIGNMENT_LIFECYCLE_NOT_AVAILABLE',
-      ],
-      [
         () => configuration.publishRetentionPolicy(),
         'SECURITY_RETENTION_POLICY_OWNER_DECISION_REQUIRED',
       ],

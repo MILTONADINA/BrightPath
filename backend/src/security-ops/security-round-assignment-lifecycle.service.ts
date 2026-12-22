@@ -7,10 +7,16 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import {
+  afterSecurityCursor,
+  decodeSecurityCursor,
   securityIntentDigest,
+  securityPage,
+  securityPageLimit,
   securityRecordNotFound,
   type SecurityActor,
 } from './security-operations.helper';
+import type { SecurityOpsCursorQueryDto } from './dto/security-operations.dto';
+import { assignmentView } from './security-governed-views.helper';
 import {
   invalidLifecycleCommand,
   lifecycleScope,
@@ -18,6 +24,7 @@ import {
 import {
   SECURITY_ROUND_APPROVERS,
   requireRoundApprover,
+  requireRoundReader,
   validateAssignmentIssue,
   type SecurityRoundApprovers,
   type RoundAssignmentIssue,
@@ -35,6 +42,23 @@ export class SecurityRoundAssignmentLifecycleService {
     @Inject(SECURITY_ROUND_APPROVERS)
     private readonly approvers?: SecurityRoundApprovers,
   ) {}
+
+  /** Own-school assignments, for a named approver only. */
+  async list(actor: SecurityActor, query: SecurityOpsCursorQueryDto) {
+    await requireRoundReader(this.approvers, this.prisma, actor);
+    const limit = securityPageLimit(query.limit);
+    const rows = await this.prisma.security_round_assignments.findMany({
+      where: {
+        ...lifecycleScope(actor),
+        ...afterSecurityCursor(decodeSecurityCursor(query.cursor)),
+      },
+      include: { revocation: { select: { id: true } } },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+    });
+    const page = securityPage(rows, limit);
+    return { ...page, data: page.data.map(assignmentView) };
+  }
 
   async issue(
     actor: SecurityActor,

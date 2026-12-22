@@ -8,8 +8,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import {
   auditSecurityOperation,
+  decodeSecurityCursor,
+  securityPage,
+  securityPageLimit,
   type SecurityActor,
 } from './security-operations.helper';
+import type { SecurityOpsCursorQueryDto } from './dto/security-operations.dto';
+import { safetyView } from './security-governed-views.helper';
 import { requireWorkOrder } from './facility-work-orders.helper';
 import {
   assertLifecycleId,
@@ -43,6 +48,37 @@ export class FacilitySafetyDecisionService {
     @Inject(SECURITY_LIFECYCLE_AUTHORITY)
     private readonly authority?: SecurityLifecycleAuthoritySource,
   ) {}
+
+  /** One order's decision history, newest first, inside the caller's school. */
+  async list(
+    actor: SecurityActor,
+    workOrderId: string,
+    query: SecurityOpsCursorQueryDto,
+  ) {
+    await requireWorkOrder(this.prisma, actor, workOrderId);
+    const limit = securityPageLimit(query.limit);
+    const cursor = decodeSecurityCursor(query.cursor);
+    const rows =
+      await this.prisma.facility_work_order_safety_decisions.findMany({
+        where: {
+          ...lifecycleScope(actor),
+          work_order_id: workOrderId,
+          ...(cursor && {
+            OR: [
+              { recorded_at: { lt: cursor.createdAt } },
+              { recorded_at: cursor.createdAt, id: { lt: cursor.id } },
+            ],
+          }),
+        },
+        orderBy: [{ recorded_at: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+      });
+    const page = securityPage(
+      rows.map((row) => ({ ...row, created_at: row.recorded_at })),
+      limit,
+    );
+    return { ...page, data: page.data.map(safetyView) };
+  }
 
   async record(
     actor: SecurityActor,

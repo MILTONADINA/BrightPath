@@ -13,6 +13,9 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ProviderCallbackAccountsService } from '../../integrations/governed-callback-accounts.service';
 import { governedCallbackRoutes } from '../../integrations/governed-callback-routes.helper';
 import { GovernedRecords } from './governed-records.service';
+import { WebhookRetentionPoliciesService } from '../../queues/governed-webhook-retention.service';
+import { JobRetentionPoliciesService } from '../../queues/governed-job-retention.service';
+import { currentRetentionPolicy } from '../../queues/webhook-retention.helper';
 import { hasBlockingHold } from '../../files/usage/files-cleanup.helper';
 import { EvidenceHoldsService } from '../../files/usage/governed-evidence-holds.service';
 
@@ -148,6 +151,38 @@ describe('GR-AC6 governed tables', () => {
       `UPDATE public.school_record_publications SET published_by = drafted_by`,
       /append-only/,
     );
+  });
+
+  it('J198 and J202 publish the policy rows the purges read; none is seeded', async () => {
+    const count = () =>
+      sql<{
+        n: number;
+      }>(`SELECT (SELECT count(*) FROM public.webhook_retention_policies)::int
+        + (SELECT count(*) FROM public.job_retention_policies)::int AS n`);
+    expect((await count())[0].n).toBe(0);
+    const webhooks = new WebhookRetentionPoliciesService(records, operators);
+    const first = await webhooks.draft(DRAFTER, randomUUID(), {
+      outboxRetentionDays: 3,
+      historyRetentionDays: 9,
+      decisionRef: 'synthetic',
+    });
+    await webhooks.publish(APPROVER, randomUUID(), first.id);
+    expect(await currentRetentionPolicy(prisma)).toMatchObject({ version: 1 });
+    const jobs = new JobRetentionPoliciesService(records, operators);
+    const job = await jobs.draft(DRAFTER, randomUUID(), {
+      queue: 'report',
+      completedRetentionDays: 4,
+      terminalRetentionDays: 8,
+      effectiveAt: '2020-01-01T00:00:00Z',
+      reason: 'synthetic',
+    });
+    await jobs.publish(APPROVER, randomUUID(), job.id);
+    expect((await count())[0].n).toBe(2);
+    await refused(
+      `UPDATE public.webhook_retention_policies SET history_retention_days = 1`,
+      /append-only/,
+    );
+    await refused(`DELETE FROM public.job_retention_policies`, /append-only/);
   });
 
   it('J139 routes a published account and the database refuses changes and self-approval', async () => {

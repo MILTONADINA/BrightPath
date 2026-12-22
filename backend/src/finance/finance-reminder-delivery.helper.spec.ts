@@ -19,6 +19,7 @@ function emailEffectDouble(
     reference: 'sandbox-email-ref',
   })),
 ) {
+  process.env.MAIL_FROM ||= 'sender@example.test';
   const boundary = {
     reserve: jest.fn(async () => 'effect-1'),
     initiate,
@@ -197,7 +198,7 @@ describe('deliverInvoiceReminder (R16-06)', () => {
     });
   });
 
-  it('email uses safe from/subject/message defaults when omitted', async () => {
+  it('email uses its explicit sender and safe subject/message defaults when omitted', async () => {
     delete process.env.MAIL_FROM;
     delete process.env.EMAIL_FROM;
     const d = emailEffectDouble();
@@ -208,7 +209,7 @@ describe('deliverInvoiceReminder (R16-06)', () => {
     });
     expect(out).toEqual({ status: 'sent' });
     const arg = d.boundary.initiate.mock.calls[0][2];
-    expect(arg.from).toBe('no-reply@brightpath.africa');
+    expect(arg.from).toBe('sender@example.test');
     expect(typeof arg.subject).toBe('string');
     expect(typeof arg.text).toBe('string');
   });

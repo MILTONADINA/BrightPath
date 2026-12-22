@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { classifyMpesaResultCode } from '../financial/mpesa-result-code';
 import { fromStripeMinorUnit } from './stripe-currency-amount.helper';
 import { providerEgressGet } from '../common/provider-egress-deadline.helper';
@@ -40,13 +41,46 @@ const PROVIDER_TIMEOUT_MS = 8000;
 const text = (config: ProviderConfig, ...keys: string[]): string | null => {
   for (const key of keys) {
     const value = config[key];
-    if (typeof value === 'string' && value.length > 0) return value;
+    if (typeof value === 'string' && value.trim()) return value.trim();
   }
   return null;
 };
 
+function requiredText(config: ProviderConfig, ...names: string[]): string {
+  const value = text(config, ...names);
+  if (!value)
+    throw new ServiceUnavailableException(
+      `PROVIDER_NOT_CONFIGURED: ${names[0]}`,
+    );
+  return value;
+}
+
+/**
+ * INV-TRUTH-247: the environment the settings declare. A stored tenant gateway
+ * carries `merchant_environment` (and `is_sandbox` for M-Pesa); no declaration,
+ * an unknown one or two that disagree refuse rather than select a host.
+ */
+function declaredEnvironment(
+  config: ProviderConfig,
+  label: string,
+  ...keys: string[]
+): 'production' | 'sandbox' {
+  const declared = [...keys, 'merchant_environment']
+    .map((key) => text(config, key))
+    .filter((value): value is string => value !== null);
+  if (typeof config.is_sandbox === 'boolean')
+    declared.push(config.is_sandbox ? 'sandbox' : 'production');
+  const [value, ...others] = declared;
+  if (
+    (value !== 'sandbox' && value !== 'production') ||
+    others.some((other) => other !== value)
+  )
+    throw new ServiceUnavailableException(`PROVIDER_NOT_CONFIGURED: ${label}`);
+  return value;
+}
+
 const production = (config: ProviderConfig): boolean =>
-  config.is_sandbox === false || text(config, 'environment') === 'production';
+  declaredEnvironment(config, 'environment', 'environment') === 'production';
 
 const statusUrl = (base: string, reference: string): string =>
   `${base.replace(/\/$/, '')}/${encodeURIComponent(reference)}`;
@@ -120,13 +154,10 @@ export async function queryMpesaWithConfig(
   checkoutRequestId: string,
   config: ProviderConfig,
 ): Promise<ProviderObservation> {
-  const consumerKey = text(config, 'consumer_key');
-  const consumerSecret = text(config, 'consumer_secret');
-  const shortcode = text(config, 'business_shortcode', 'shortcode');
-  const passkey = text(config, 'passkey');
-  if (!consumerKey || !consumerSecret || !shortcode || !passkey) {
-    return observation('unknown', checkoutRequestId);
-  }
+  const consumerKey = requiredText(config, 'consumer_key');
+  const consumerSecret = requiredText(config, 'consumer_secret');
+  const shortcode = requiredText(config, 'business_shortcode', 'shortcode');
+  const passkey = requiredText(config, 'passkey');
 
   const baseUrl = production(config)
     ? 'https://api.safaricom.co.ke'
@@ -191,8 +222,7 @@ export async function queryStripeWithConfig(
   config: ProviderConfig,
   source: 'tenant' | 'platform' = 'tenant',
 ): Promise<ProviderObservation> {
-  const secretKey = text(config, 'secret_key');
-  if (!secretKey) return observation('unknown', paymentIntentId);
+  const secretKey = requiredText(config, 'secret_key');
   const response = await fetch(
     `https://api.stripe.com/v1/payment_intents/${encodeURIComponent(paymentIntentId)}`,
     {
@@ -253,10 +283,15 @@ export async function queryMtnWithConfig(
   const subscriptionKey = text(config, 'subscription_key');
   const apiUser = text(config, 'api_user');
   const apiKey = text(config, 'api_key');
-  const environment =
-    text(config, 'target_environment', 'environment') ?? 'sandbox';
-  if (!subscriptionKey && !collectionUrl)
-    return observation('unknown', referenceId);
+  const environment = declaredEnvironment(
+    config,
+    'target_environment',
+    'target_environment',
+    'environment',
+  );
+  if (!apiKey || (!collectionUrl && (!subscriptionKey || !apiUser))) {
+    throw new ServiceUnavailableException('PROVIDER_NOT_CONFIGURED: mtn');
+  }
 
   const providerBase =
     environment === 'production'
@@ -344,10 +379,8 @@ export async function queryAirtelWithConfig(
     );
     data = await body(response);
   } else {
-    const clientId = text(config, 'client_id');
-    const clientSecret = text(config, 'client_secret');
-    if (!clientId || !clientSecret)
-      return observation('unknown', transactionId);
+    const clientId = requiredText(config, 'client_id');
+    const clientSecret = requiredText(config, 'client_secret');
     const baseUrl = production(config)
       ? 'https://openapi.airtel.africa'
       : 'https://openapiuat.airtel.africa';

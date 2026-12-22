@@ -46,6 +46,7 @@ describe('payment provider query HTTP helpers', () => {
 
     await expect(
       queryMpesaWithConfig('checkout-1', {
+        environment: 'sandbox',
         consumer_key: 'consumer',
         consumer_secret: 'secret',
         shortcode: '123456',
@@ -59,11 +60,8 @@ describe('payment provider query HTTP helpers', () => {
   });
 
   it('classifies Stripe failures, pending states, and missing configuration', async () => {
-    await expect(queryStripeWithConfig('pi-unconfigured', {})).resolves.toEqual(
-      {
-        status: 'unknown',
-        provider_reference: 'pi-unconfigured',
-      },
+    await expect(queryStripeWithConfig('pi-unconfigured', {})).rejects.toThrow(
+      'PROVIDER_NOT_CONFIGURED: secret_key',
     );
 
     fetchMock.mockResolvedValueOnce(response({ status: 'canceled' }));
@@ -105,6 +103,7 @@ describe('payment provider query HTTP helpers', () => {
       );
     await expect(
       queryMpesaWithConfig('checkout-expected', {
+        environment: 'sandbox',
         consumer_key: 'consumer',
         consumer_secret: 'secret',
         shortcode: '123456',
@@ -231,6 +230,7 @@ describe('payment provider query HTTP helpers', () => {
         api_user: 'api-user',
         api_key: 'api-key',
         subscription_key: 'subscription-key',
+        environment: 'sandbox',
       }),
     ).resolves.toEqual({
       status: 'unknown',
@@ -246,6 +246,7 @@ describe('payment provider query HTTP helpers', () => {
       queryAirtelWithConfig('airtel-1', {
         client_id: 'client',
         client_secret: 'secret',
+        environment: 'sandbox',
       }),
     ).resolves.toEqual({
       status: 'unknown',

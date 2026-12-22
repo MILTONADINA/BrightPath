@@ -13,6 +13,9 @@ import {
   SandboxProviderAdapter,
 } from './provider-sandbox.adapter';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.API_PUBLIC_URL = 'https://api.example.test';
+
 /**
  * PREFLIGHT G3.6 / SECURITY_SPEC section 1.4: signed provider payloads are
  * never silently rewritten before verification. The bootstrap's real
@@ -80,7 +83,7 @@ function bootstrapMiddlewareApp(): express.Express {
 const ORIGINAL_ENV = process.env;
 beforeEach(() => {
   process.env = { ...ORIGINAL_ENV, NODE_ENV: 'production' };
-  delete process.env.TRUST_PROXY_HOPS;
+  process.env.TRUST_PROXY_HOPS = '1';
   delete process.env.SWAGGER_EXPORT;
 });
 afterAll(() => {

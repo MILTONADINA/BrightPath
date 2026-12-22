@@ -16,10 +16,10 @@
     "backend/src/classes/classes.service.spec.ts",
     "backend/src/search/indexers/student.indexer.spec.ts",
     "backend/src/auth/roles.controller.spec.ts",
-    "backend/src/calendar/calendar.controller.spec.ts"
+    "backend/src/calendar/calendar.controller.spec.ts",
+    "backend/src/feature-flags/feature-flag.guard.spec.ts"
   ],
   "files_left": [
-    "backend/src/feature-flags/feature-flag.guard.spec.ts",
     "backend/src/institution/institution.controller.spec.ts",
     "backend/src/onboarding/onboarding.service.spec.ts",
     "backend/src/search/search.controller.spec.ts",
@@ -28,16 +28,17 @@
   ],
   "folded": 23,
   "renamed": 8,
-  "deleted_with_reason": 48,
-  "deleted_without_reason": 8,
+  "deleted_with_reason": 49,
+  "deleted_without_reason": 9,
   "restored": {
-    "count": 8,
-    "runtime_cases": 9,
+    "count": 9,
+    "runtime_cases": 10,
     "files": [
       "backend/src/finance/invoices.service.spec.ts",
       "backend/src/assessments/assessments.service.spec.ts",
       "backend/src/academic/terms.service.spec.ts",
-      "backend/src/classes/classes.service.spec.ts"
+      "backend/src/classes/classes.service.spec.ts",
+      "backend/src/feature-flags/feature-flag.guard.spec.ts"
     ],
     "definition": "Count is original unexplained declarations repaired; runtime_cases separately counts parameterized test cases."
   },
@@ -300,6 +301,38 @@
         "Ran all test suites within paths \"src/calendar/calendar.controller.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-13.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/feature-flags/feature-flag.guard.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-14\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=feature-flags/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/feature-flags/feature-flag.guard.spec.ts\".",
+      "summary": [
+        "Statements   : 19.72% ( 43/218 )",
+        "Branches     : 20.61% ( 27/131 )",
+        "Functions    : 4.16% ( 2/48 )",
+        "Lines        : 18.04% ( 35/194 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       9 passed, 9 total",
+        "Time:        3.373 s",
+        "Ran all test suites within paths \"src/feature-flags/feature-flag.guard.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-14.log"
+    },
+    {
+      "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/feature-flags/feature-flag.guard.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-14\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=feature-flags/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/feature-flags/feature-flag.guard.spec.ts\".",
+      "summary": [
+        "Statements   : 19.72% ( 43/218 )",
+        "Branches     : 20.61% ( 27/131 )",
+        "Functions    : 4.16% ( 2/48 )",
+        "Lines        : 18.04% ( 35/194 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       8 passed, 8 total",
+        "Time:        4.043 s",
+        "Ran all test suites within paths \"src/feature-flags/feature-flag.guard.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-14.log"
     }
   ],
   "checks": [
@@ -322,6 +355,11 @@
       "command": "pnpm --filter backend exec eslint src/classes/classes.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT classes.service.spec.ts PASS\\n'",
       "exit": 0,
       "last_line": "G11_ESLINT classes.service.spec.ts PASS"
+    },
+    {
+      "command": "pnpm --filter backend exec eslint src/feature-flags/feature-flag.guard.spec.ts --max-warnings=0 && printf 'G11_ESLINT feature-flag.guard.spec.ts PASS\\n'",
+      "exit": 0,
+      "last_line": "G11_ESLINT feature-flag.guard.spec.ts PASS"
     }
   ],
   "follow_ups": [],
@@ -15451,6 +15489,246 @@
           }
         }
       ]
+    },
+    {
+      "rank": 15,
+      "file": "backend/src/feature-flags/feature-flag.guard.spec.ts",
+      "status": "DONE",
+      "base_declarations": 9,
+      "launch_declarations": 8,
+      "after_declarations": 9,
+      "retained_unchanged": 6,
+      "retained_changed": 1,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "FeatureFlagGuard > should be defined",
+          "occurrence": 0,
+          "line": 41,
+          "direct": true
+        },
+        {
+          "title": "should allow request through (default open)",
+          "path": "FeatureFlagGuard > when no @FeatureFlag decorator is present > should allow request through (default open)",
+          "occurrence": 0,
+          "line": 46,
+          "direct": true
+        },
+        {
+          "title": "should allow request through",
+          "path": "FeatureFlagGuard > when feature flag is enabled > should allow request through",
+          "occurrence": 0,
+          "line": 61,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException",
+          "path": "FeatureFlagGuard > when feature flag is disabled > should throw ForbiddenException",
+          "occurrence": 0,
+          "line": 82,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined as tenantId to service",
+          "path": "FeatureFlagGuard > when user has no tenant_id > should pass undefined as tenantId to service",
+          "occurrence": 0,
+          "line": 101,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined tenantId",
+          "path": "FeatureFlagGuard > when request has no user at all > should pass undefined tenantId",
+          "occurrence": 0,
+          "line": 118,
+          "direct": true
+        },
+        {
+          "title": "canActivate — branch edge cases",
+          "path": "FeatureFlagGuard > canActivate — branch edge cases",
+          "occurrence": 0,
+          "line": 136,
+          "direct": true
+        },
+        {
+          "title": "should show unknown in error when tenantId is undefined",
+          "path": "FeatureFlagGuard > canActivate branch: undefined tenantId > should show unknown in error when tenantId is undefined",
+          "occurrence": 0,
+          "line": 144,
+          "direct": true
+        },
+        {
+          "title": "should log unknown tenant when tenantId is null",
+          "path": "FeatureFlagGuard > canActivate — disabled feature with null tenantId > should log unknown tenant when tenantId is null",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should allow request through (default open)",
+          "path": "FeatureFlagGuard > when no @FeatureFlag decorator is present > should allow request through (default open)",
+          "occurrence": 0,
+          "line": 43,
+          "direct": true
+        },
+        {
+          "title": "should allow request through",
+          "path": "FeatureFlagGuard > when feature flag is enabled > should allow request through",
+          "occurrence": 0,
+          "line": 58,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException",
+          "path": "FeatureFlagGuard > when feature flag is disabled > should throw ForbiddenException",
+          "occurrence": 0,
+          "line": 79,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined as tenantId to service",
+          "path": "FeatureFlagGuard > when user has no tenant_id > should pass undefined as tenantId to service",
+          "occurrence": 0,
+          "line": 98,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined tenantId",
+          "path": "FeatureFlagGuard > when request has no user at all > should pass undefined tenantId",
+          "occurrence": 0,
+          "line": 115,
+          "direct": true
+        },
+        {
+          "title": "canActivate — a context without handler metadata fails closed before any flag lookup",
+          "path": "FeatureFlagGuard > canActivate — a context without handler metadata fails closed before any flag lookup",
+          "occurrence": 0,
+          "line": 133,
+          "direct": true
+        },
+        {
+          "title": "should show unknown in error when tenantId is undefined",
+          "path": "FeatureFlagGuard > canActivate branch: undefined tenantId > should show unknown in error when tenantId is undefined",
+          "occurrence": 0,
+          "line": 142,
+          "direct": true
+        },
+        {
+          "title": "should log unknown tenant when tenantId is null",
+          "path": "FeatureFlagGuard > canActivate — disabled feature with null tenantId > should log unknown tenant when tenantId is null",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should allow request through (default open)",
+          "path": "FeatureFlagGuard > when no @FeatureFlag decorator is present > should allow request through (default open)",
+          "occurrence": 0,
+          "line": 43,
+          "direct": true
+        },
+        {
+          "title": "should allow request through",
+          "path": "FeatureFlagGuard > when feature flag is enabled > should allow request through",
+          "occurrence": 0,
+          "line": 58,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException",
+          "path": "FeatureFlagGuard > when feature flag is disabled > should throw ForbiddenException",
+          "occurrence": 0,
+          "line": 79,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined as tenantId to service",
+          "path": "FeatureFlagGuard > when user has no tenant_id > should pass undefined as tenantId to service",
+          "occurrence": 0,
+          "line": 98,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined tenantId",
+          "path": "FeatureFlagGuard > when request has no user at all > should pass undefined tenantId",
+          "occurrence": 0,
+          "line": 115,
+          "direct": true
+        },
+        {
+          "title": "canActivate with no arguments rejects before metadata or flag lookup",
+          "path": "FeatureFlagGuard > canActivate with no arguments rejects before metadata or flag lookup",
+          "occurrence": 0,
+          "line": 133,
+          "direct": true
+        },
+        {
+          "title": "canActivate — a context without handler metadata fails closed before any flag lookup",
+          "path": "FeatureFlagGuard > canActivate — a context without handler metadata fails closed before any flag lookup",
+          "occurrence": 0,
+          "line": 143,
+          "direct": true
+        },
+        {
+          "title": "should show unknown in error when tenantId is undefined",
+          "path": "FeatureFlagGuard > canActivate branch: undefined tenantId > should show unknown in error when tenantId is undefined",
+          "occurrence": 0,
+          "line": 152,
+          "direct": true
+        },
+        {
+          "title": "should log unknown tenant when tenantId is null",
+          "path": "FeatureFlagGuard > canActivate — disabled feature with null tenantId > should log unknown tenant when tenantId is null",
+          "occurrence": 0,
+          "line": 178,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should allow request through (default open)",
+          "reason": "Construction-only presence is subsumed by the actual undecorated-context allow result.",
+          "old": {
+            "title": "should be defined",
+            "path": "FeatureFlagGuard > should be defined",
+            "occurrence": 0,
+            "line": 41,
+            "direct": true
+          },
+          "target": {
+            "title": "should allow request through (default open)",
+            "path": "FeatureFlagGuard > when no @FeatureFlag decorator is present > should allow request through (default open)",
+            "occurrence": 0,
+            "line": 43,
+            "direct": true,
+            "file": "backend/src/feature-flags/feature-flag.guard.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITHOUT REASON",
+          "target_title": "canActivate with no arguments rejects before metadata or flag lookup",
+          "reason": "RESTORED the genuinely omitted execution context, distinct from the existing empty-object context. Assert TypeError before reflector metadata or feature lookup.",
+          "old": {
+            "title": "canActivate — branch edge cases",
+            "path": "FeatureFlagGuard > canActivate — branch edge cases",
+            "occurrence": 0,
+            "line": 136,
+            "direct": true
+          },
+          "target": {
+            "title": "canActivate with no arguments rejects before metadata or flag lookup",
+            "path": "FeatureFlagGuard > canActivate with no arguments rejects before metadata or flag lookup",
+            "occurrence": 0,
+            "line": 133,
+            "direct": true,
+            "file": "backend/src/feature-flags/feature-flag.guard.spec.ts"
+          }
+        }
+      ]
     }
   ],
   "lessons": [
@@ -15766,6 +16044,77 @@
       },
       "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/classes/classes.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-10\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=classes/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/classes/classes.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-10\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=classes/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "uncovered_changed_non_test_lines": []
+    },
+    {
+      "spec": "backend/src/feature-flags/feature-flag.guard.spec.ts",
+      "selection": "Identical single-spec selector; feature-flags/**/*.ts collected. Diagnostic only, no non-test changes.",
+      "base": {
+        "lines": {
+          "total": 194,
+          "covered": 35,
+          "skipped": 0,
+          "pct": 18.04
+        },
+        "statements": {
+          "total": 218,
+          "covered": 43,
+          "skipped": 0,
+          "pct": 19.72
+        },
+        "functions": {
+          "total": 48,
+          "covered": 2,
+          "skipped": 0,
+          "pct": 4.16
+        },
+        "branches": {
+          "total": 131,
+          "covered": 27,
+          "skipped": 0,
+          "pct": 20.61
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "current": {
+        "lines": {
+          "total": 194,
+          "covered": 35,
+          "skipped": 0,
+          "pct": 18.04
+        },
+        "statements": {
+          "total": 218,
+          "covered": 43,
+          "skipped": 0,
+          "pct": 19.72
+        },
+        "functions": {
+          "total": 48,
+          "covered": 2,
+          "skipped": 0,
+          "pct": 4.16
+        },
+        "branches": {
+          "total": 131,
+          "covered": 27,
+          "skipped": 0,
+          "pct": 20.61
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/feature-flags/feature-flag.guard.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-14\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=feature-flags/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/feature-flags/feature-flag.guard.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-14\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=feature-flags/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "uncovered_changed_non_test_lines": []
     }
   ]

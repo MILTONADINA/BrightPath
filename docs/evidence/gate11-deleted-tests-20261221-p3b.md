@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 14 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 15 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 23; RENAMED 8; DELETED WITH REASON 48; DELETED WITHOUT REASON 8; restored declarations 8. Detector after: None.
+Totals: FOLDED 23; RENAMED 8; DELETED WITH REASON 49; DELETED WITHOUT REASON 9; restored declarations 9. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -337,6 +337,17 @@ Base → launch → after declarations: 22 → 21 → 21; retained unchanged/cha
   DELETED WITH REASON. The old block reversed DTO/user arguments and claimed a nested user.id fallback absent from the implementation already at the audit base. The named valid-signature test asserts UnauthorizedException, exact subject-profile lookup and no event write. It does not claim user.id is accepted.
   Current backend/src/calendar/calendar.controller.spec.ts:489: CalendarController > createEvent tenant resolution > refuses a subject with no tenant profile with 401 and writes nothing.
 
+## 15. backend/src/feature-flags/feature-flag.guard.spec.ts
+
+Base → launch → after declarations: 9 → 8 → 9; retained unchanged/changed 6/1.
+
+- Base :41 FeatureFlagGuard > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by the actual undecorated-context allow result.
+  Current backend/src/feature-flags/feature-flag.guard.spec.ts:43: FeatureFlagGuard > when no @FeatureFlag decorator is present > should allow request through (default open).
+- Base :136 FeatureFlagGuard > canActivate — branch edge cases (occurrence 0)
+  DELETED WITHOUT REASON. RESTORED the genuinely omitted execution context, distinct from the existing empty-object context. Assert TypeError before reflector metadata or feature lookup.
+  Current backend/src/feature-flags/feature-flag.guard.spec.ts:133: FeatureFlagGuard > canActivate with no arguments rejects before metadata or flag lookup.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -443,6 +454,22 @@ Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backe
 Exit 0; Ran all test suites within paths "src/calendar/calendar.controller.spec.ts".
 Tests:       21 passed, 21 total
 
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/feature-flags/feature-flag.guard.spec.ts" "--maxWorkers=2" "--colors=false" "--coverage" "--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-14" "--coverageReporters=json" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=feature-flags/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+Exit 0; Ran all test suites within paths "src/feature-flags/feature-flag.guard.spec.ts".
+Statements   : 19.72% ( 43/218 )
+Branches     : 20.61% ( 27/131 )
+Functions    : 4.16% ( 2/48 )
+Lines        : 18.04% ( 35/194 )
+Tests:       9 passed, 9 total
+
+Command: cd "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/feature-flags/feature-flag.guard.spec.ts" "--maxWorkers=2" "--colors=false" "--coverage" "--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-14" "--coverageReporters=json" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=feature-flags/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+Exit 0; Ran all test suites within paths "src/feature-flags/feature-flag.guard.spec.ts".
+Statements   : 19.72% ( 43/218 )
+Branches     : 20.61% ( 27/131 )
+Functions    : 4.16% ( 2/48 )
+Lines        : 18.04% ( 35/194 )
+Tests:       8 passed, 8 total
+
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
 
@@ -454,6 +481,9 @@ Exit 0; G11_ESLINT terms.service.spec.ts PASS
 
 Command: pnpm --filter backend exec eslint src/classes/classes.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT classes.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT classes.service.spec.ts PASS
+
+Command: pnpm --filter backend exec eslint src/feature-flags/feature-flag.guard.spec.ts --max-warnings=0 && printf 'G11_ESLINT feature-flag.guard.spec.ts PASS\n'
+Exit 0; G11_ESLINT feature-flag.guard.spec.ts PASS
 
 ## Coverage (diagnostic selection)
 
@@ -741,6 +771,77 @@ Exit 0; G11_ESLINT classes.service.spec.ts PASS
     "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/classes/classes.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-10\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=classes/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
     "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/classes/classes.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-10\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=classes/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
     "uncovered_changed_non_test_lines": []
+  },
+  {
+    "spec": "backend/src/feature-flags/feature-flag.guard.spec.ts",
+    "selection": "Identical single-spec selector; feature-flags/**/*.ts collected. Diagnostic only, no non-test changes.",
+    "base": {
+      "lines": {
+        "total": 194,
+        "covered": 35,
+        "skipped": 0,
+        "pct": 18.04
+      },
+      "statements": {
+        "total": 218,
+        "covered": 43,
+        "skipped": 0,
+        "pct": 19.72
+      },
+      "functions": {
+        "total": 48,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 4.16
+      },
+      "branches": {
+        "total": 131,
+        "covered": 27,
+        "skipped": 0,
+        "pct": 20.61
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "current": {
+      "lines": {
+        "total": 194,
+        "covered": 35,
+        "skipped": 0,
+        "pct": 18.04
+      },
+      "statements": {
+        "total": 218,
+        "covered": 43,
+        "skipped": 0,
+        "pct": 19.72
+      },
+      "functions": {
+        "total": 48,
+        "covered": 2,
+        "skipped": 0,
+        "pct": 4.16
+      },
+      "branches": {
+        "total": 131,
+        "covered": 27,
+        "skipped": 0,
+        "pct": 20.61
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/feature-flags/feature-flag.guard.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-14\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=feature-flags/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+    "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/feature-flags/feature-flag.guard.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-14\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=feature-flags/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+    "uncovered_changed_non_test_lines": []
   }
 ]
 
@@ -750,7 +851,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/feature-flags/feature-flag.guard.spec.ts
 - backend/src/institution/institution.controller.spec.ts
 - backend/src/onboarding/onboarding.service.spec.ts
 - backend/src/search/search.controller.spec.ts

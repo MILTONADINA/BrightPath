@@ -15,6 +15,11 @@ import {
   LEARNER_RECORD_AUTHORITY,
   type LearnerRecordAuthorityPort,
 } from './learner-record-authority.port';
+import { undeclaredResponseKeys } from '../../common/validation/response-projection';
+import {
+  LearnerRecordListDto,
+  LearnerRecordVersionViewDto,
+} from './dto/learner-record-response.dto';
 import { LearnerRecordListService } from './learner-record-list.service';
 import { memoryPrisma } from './learner-record-memory.spec-helper';
 import { LearnerRecordPublicationService } from './learner-record-publication.service';
@@ -115,6 +120,18 @@ describe('LR-AC-4 learner record routes', () => {
       .send(good)
       .expect(201);
     expect(again.body).toEqual(first.body);
+    // FR-006: the declared response DTOs drop nothing the routes answer.
+    const listed = await t.http
+      .get(
+        `/learner-records/student-achievement/versions?school_id=${t.world.school}`,
+      )
+      .expect(200);
+    expect(undeclaredResponseKeys(LearnerRecordListDto, listed.body)).toEqual(
+      [],
+    );
+    expect(
+      undeclaredResponseKeys(LearnerRecordVersionViewDto, first.body),
+    ).toEqual([]);
     expect(t.tables.learner_record_versions.rows).toHaveLength(1);
     await t.app.close();
   });

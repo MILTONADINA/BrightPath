@@ -15,7 +15,6 @@ import {
   ApiForbiddenResponse,
   ApiOperation,
   ApiParam,
-  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -23,6 +22,7 @@ import { EffectCardinality } from '../../activities/activities-operations';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { requireActorId } from '../../common/require-actor-id';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import {
   AchievementDraftDto,
   CertificateDraftDto,
@@ -76,21 +76,21 @@ export class LearnerRecordController {
 
   @Post('student-achievement/versions')
   @ApiOperation({ summary: 'Draft a version of a student achievement' })
-  @ApiResponse({ status: 201, type: LearnerRecordVersionViewDto })
+  @ProjectedResponse(LearnerRecordVersionViewDto, { created: true })
   draftAchievement(@Body() dto: AchievementDraftDto, @Req() req: Request) {
     return this.records.draft(...caller(req), 'student-achievement', dto);
   }
 
   @Post('student-certificate/versions')
   @ApiOperation({ summary: 'Draft a version of a school certificate' })
-  @ApiResponse({ status: 201, type: LearnerRecordVersionViewDto })
+  @ProjectedResponse(LearnerRecordVersionViewDto, { created: true })
   draftCertificate(@Body() dto: CertificateDraftDto, @Req() req: Request) {
     return this.records.draft(...caller(req), 'student-certificate', dto);
   }
 
   @Post('sports-team-membership/versions')
   @ApiOperation({ summary: 'Draft a version of a sports team membership' })
-  @ApiResponse({ status: 201, type: LearnerRecordVersionViewDto })
+  @ProjectedResponse(LearnerRecordVersionViewDto, { created: true })
   draftMembership(@Body() dto: MembershipDraftDto, @Req() req: Request) {
     return this.records.draft(...caller(req), 'sports-team-membership', dto);
   }
@@ -98,7 +98,7 @@ export class LearnerRecordController {
   @Post(':family/versions/:versionId/publication')
   @ApiOperation({ summary: 'Publish a drafted version as a second person' })
   @ApiParam({ name: 'family', enum: LEARNER_RECORD_FAMILIES })
-  @ApiResponse({ status: 201, type: LearnerRecordPublicationViewDto })
+  @ProjectedResponse(LearnerRecordPublicationViewDto, { created: true })
   publish(
     @Param('family', FAMILY) family: LearnerRecordFamily,
     @Param('versionId', ParseUUIDPipe) versionId: string,
@@ -111,7 +111,7 @@ export class LearnerRecordController {
   @Get(':family/versions')
   @ApiOperation({ summary: 'List the versions held by one school' })
   @ApiParam({ name: 'family', enum: LEARNER_RECORD_FAMILIES })
-  @ApiResponse({ status: 200, type: LearnerRecordListDto })
+  @ProjectedResponse(LearnerRecordListDto)
   list(
     @Param('family', FAMILY) family: LearnerRecordFamily,
     @Query() query: LearnerRecordListQueryDto,

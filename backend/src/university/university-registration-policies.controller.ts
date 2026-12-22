@@ -1,5 +1,7 @@
-import { ProjectResponseOnto } from '../common/validation/response-projection';
-import { ApiUniversityLifecycleSuccess } from './university-lifecycle.docs';
+import {
+  ApiUniversityLifecycleSuccess,
+  ApiUniversityRead,
+} from './university-lifecycle.docs';
 import {
   Body,
   Controller,
@@ -28,12 +30,10 @@ import {
   lifecycleActor,
   registrationPolicyView,
 } from './university-lifecycle-http.helper';
-import { ApiTertiaryReadOk } from './university-tertiary-http.helper';
 
 @ApiTags('University registration policy lifecycles')
 @ApiBearerAuth('supabase-jwt')
 @Controller('university/governance/registration-policies')
-@ProjectResponseOnto(UniversityLifecycleView)
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(...Object.values(UserRole))
 export class UniversityRegistrationPoliciesController {
@@ -97,7 +97,7 @@ export class UniversityRegistrationPoliciesController {
   @ApiOperation({
     summary: 'Read a current governed policy for a new evaluation',
   })
-  @ApiTertiaryReadOk(
+  @ApiUniversityRead(
     UniversityLifecycleView,
     'Current published policy',
     409,
@@ -118,7 +118,7 @@ export class UniversityRegistrationPoliciesController {
   }
   @Get(':family/versions/:id')
   @ApiOperation({ summary: 'Read an exact immutable policy publication' })
-  @ApiTertiaryReadOk(
+  @ApiUniversityRead(
     UniversityLifecycleView,
     'Exact published policy',
     409,

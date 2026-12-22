@@ -2797,6 +2797,7 @@ node scripts/vendor-backend-jest-inputs.mjs --check
 (cd backend && npx jest --runTestsByPath \
   src/university/university-lifecycles.wiring.spec.ts \
   src/university/university-lifecycles-http.spec.ts \
+  src/university/university-governance-http.spec.ts \
   src/university/university-governance-readers.spec.ts \
   src/university/panels/research-governance.service.spec.ts \
   src/university/panels/research-governance-availability.service.spec.ts \

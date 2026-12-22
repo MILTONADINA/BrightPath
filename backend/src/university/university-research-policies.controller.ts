@@ -1,5 +1,7 @@
-import { ProjectResponseOnto } from '../common/validation/response-projection';
-import { ApiUniversityLifecycleSuccess } from './university-lifecycle.docs';
+import {
+  ApiUniversityLifecycleSuccess,
+  ApiUniversityRead,
+} from './university-lifecycle.docs';
 import {
   Body,
   Controller,
@@ -28,12 +30,10 @@ import {
   researchPolicyCommand,
   researchPolicyView,
 } from './university-lifecycle-http.helper';
-import { ApiTertiaryReadOk } from './university-tertiary-http.helper';
 
 @ApiTags('University research policy lifecycles')
 @ApiBearerAuth('supabase-jwt')
 @Controller('university/governance/research-policies')
-@ProjectResponseOnto(UniversityLifecycleView)
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(...Object.values(UserRole))
 export class UniversityResearchPoliciesController {
@@ -82,7 +82,7 @@ export class UniversityResearchPoliciesController {
   @ApiOperation({
     summary: 'Read the current institution publication for a new evaluation',
   })
-  @ApiTertiaryReadOk(UniversityLifecycleView, 'Current published policy', 422)
+  @ApiUniversityRead(UniversityLifecycleView, 'Current published policy', 422)
   async current(
     @Param() params: ResearchPolicyParamsDto,
     @Query() dto: ResearchPolicyQueryDto,
@@ -101,7 +101,7 @@ export class UniversityResearchPoliciesController {
   @ApiOperation({
     summary: 'Read an exact immutable research policy publication',
   })
-  @ApiTertiaryReadOk(UniversityLifecycleView, 'Exact published policy', 422)
+  @ApiUniversityRead(UniversityLifecycleView, 'Exact published policy', 422)
   async version(
     @Param() params: ResearchPolicyVersionParamsDto,
     @Query() dto: ResearchPolicyQueryDto,

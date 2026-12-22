@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { APP_GUARD } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { Type } from '@nestjs/common';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { UniversityLifecyclesModule } from './university-lifecycles.module';
@@ -53,6 +54,8 @@ function predicate(row: Row, where: Row): boolean {
       const result = value.map((part: Row) => predicate(row, part));
       return name === 'AND' ? result.every(Boolean) : result.some(Boolean);
     }
+    if (value && typeof value === 'object' && 'is' in value)
+      return predicate(row[name] as Row, value.is as Row);
     if (value && typeof value === 'object' && 'equals' in value)
       return JSON.stringify(row[name]) === JSON.stringify(value.equals);
     return matches(row, { [name]: value });
@@ -185,7 +188,10 @@ export function lifecycleDatabase() {
   }
   return { tables, prisma: asPrisma(db), nominate, query };
 }
-export async function lifecycleApp(release = false) {
+export async function lifecycleApp(
+  release = false,
+  extraControllers: Type<unknown>[] = [],
+) {
   const db = lifecycleDatabase();
   const admission = { admittedOperationIds: jest.fn() };
   const module = await Test.createTestingModule({
@@ -193,6 +199,7 @@ export async function lifecycleApp(release = false) {
     controllers: [
       UniversityResearchPoliciesController,
       UniversityRegistrationPoliciesController,
+      ...extraControllers,
     ],
     providers: release
       ? [

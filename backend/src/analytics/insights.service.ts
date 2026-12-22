@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { InsightsGeminiService } from './insights-gemini.service';
@@ -40,6 +44,9 @@ export class InsightsService {
   }
 
   async getInsights(tenantId: string): Promise<Insight[]> {
+    if (!this.config.get<string>('GEMINI_API_KEY')?.trim()) {
+      throw new ServiceUnavailableException('GEMINI_NOT_CONFIGURED');
+    }
     const cached = this.cache.get(tenantId);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.insights;
@@ -60,6 +67,11 @@ export class InsightsService {
       });
       return insights;
     } catch (error) {
+      if (
+        error instanceof ServiceUnavailableException &&
+        error.message === 'GEMINI_NOT_CONFIGURED'
+      )
+        throw error;
       this.logger.error(
         `Failed to generate insights for tenant ${tenantId}: ${String(error)}`,
       );

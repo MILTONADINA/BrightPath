@@ -121,10 +121,11 @@ describe('InsightsService', () => {
   };
 
   const mockConfigService = {
-    get: jest.fn().mockReturnValue(null),
+    get: jest.fn().mockReturnValue('test-key'),
   };
 
   beforeEach(async () => {
+    mockConfigService.get.mockReturnValue('test-key');
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InsightsService,
@@ -194,8 +195,10 @@ describe('InsightsService', () => {
       // Mock gatherTenantData dependencies
       seedGatherMocks({ studentCount: 100 });
 
-      // No GEMINI_API_KEY => falls back to buildFallbackFromData
-      mockConfigService.get.mockReturnValue(null);
+      mockConfigService.get.mockReturnValue('test-key');
+      jest
+        .spyOn(service['geminiService'], 'callGemini')
+        .mockResolvedValueOnce([]);
 
       const result = await service.getInsights('tenant-1');
 
@@ -257,7 +260,10 @@ describe('InsightsService', () => {
 
     it('should cache results after successful generation', async () => {
       seedGatherMocks({ studentCount: 100 });
-      mockConfigService.get.mockReturnValue(null); // no API key => fallback
+      mockConfigService.get.mockReturnValue('test-key');
+      jest
+        .spyOn(service['geminiService'], 'callGemini')
+        .mockResolvedValueOnce([]);
 
       await service.getInsights('tenant-cache-test');
 

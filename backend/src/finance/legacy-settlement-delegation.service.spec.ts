@@ -175,6 +175,7 @@ describe('LegacySettlementDelegationService', () => {
         custody_holder_id: ACTOR,
         custody_evidence_ref: 'legacy:POST /finance/payments:RCP-1',
       }),
+      'actor_user_id',
     );
     expect(prisma.payments.create).not.toHaveBeenCalled();
     expect(prisma.payments.update).not.toHaveBeenCalled();

@@ -65,6 +65,7 @@ const MODELS = [
   'aid_credits',
   'aid_appeals',
   'aid_appeal_decisions',
+  'staff',
   'students',
   'student_guardians',
   'guardians',
@@ -94,6 +95,16 @@ export function prismaMock(): PrismaMock {
     };
   }
   Object.assign(m, financeFenceFixture(principal()));
+  m.staff.findMany.mockResolvedValue([
+    {
+      id: PREPARER,
+      user_id: PREPARER,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      deleted_at: null,
+      employment_status: 'active',
+    },
+  ]);
   m.$transaction = jest.fn((fn: (tx: PrismaMock) => unknown) => fn(m));
   return m;
 }

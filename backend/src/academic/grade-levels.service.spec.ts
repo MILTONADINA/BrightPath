@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { GradeLevelsService } from './grade-levels.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { LIVE_CASCADE_CHILDREN } from './live-cascade-children.helper';
@@ -83,6 +84,35 @@ describe('GradeLevelsService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('create — branch edge cases', async () => {
+    mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+    await expect(Reflect.apply(service.create, service, [])).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+      where: { id: undefined },
+      select: { tenant_id: true },
+    });
+    expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.grade_levels.create).not.toHaveBeenCalled();
+  });
+
+  it('findAll — branch edge cases', async () => {
+    mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+    await expect(Reflect.apply(service.findAll, service, [])).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+      where: { id: undefined },
+      select: { tenant_id: true },
+    });
+    expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.grade_levels.findMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.grade_levels.count).not.toHaveBeenCalled();
   });
 
   describe('findAll', () => {

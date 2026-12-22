@@ -978,6 +978,25 @@ describe('ActivitiesSportsFacadeService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  it('getHousePointsLeaderboard — branch edge cases', async () => {
+    mockPrismaService.house_points.groupBy.mockResolvedValue([]);
+    mockPrismaService.houses.findMany.mockResolvedValue([]);
+
+    await expect(
+      facade.getHousePointsLeaderboard('tenant-1', 'user-1'),
+    ).resolves.toEqual([]);
+    expect(mockPrismaService.house_points.groupBy).toHaveBeenCalledWith({
+      by: ['house_id'],
+      where: { tenant_id: 'tenant-1' },
+      _sum: { points: true },
+    });
+    expect(mockPrismaService.houses.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-1' },
+      orderBy: { id: 'asc' },
+      take: 100,
+    });
+  });
+
   // L387 arm=1 — totalPoints is null/undefined in leaderboard sort
   describe('getLeaderboard — null totalPoints in sort', () => {
     it('should handle houses with null totalPoints via ?? 0 fallback', async () => {
@@ -996,6 +1015,10 @@ describe('ActivitiesSportsFacadeService', () => {
         'user-1',
       );
       expect(Array.isArray(result)).toBe(true);
+      expect(result).toEqual([
+        { house: { id: 'h1', name: 'House A' }, totalPoints: 0 },
+        { house: { id: 'h2', name: 'House B' }, totalPoints: 0 },
+      ]);
     });
   });
 
@@ -1021,6 +1044,11 @@ describe('ActivitiesSportsFacadeService', () => {
         (r: any) => r.house?.id === 'h2' || r.house === 'h2',
       );
       if (h2) expect(h2.totalPoints).toBe(0);
+      expect(result).toEqual([
+        { house: { id: 'h1', name: 'Alpha' }, totalPoints: 50 },
+        { house: { id: 'h2', name: 'Beta' }, totalPoints: 0 },
+        { house: { id: 'h3', name: 'Gamma' }, totalPoints: 0 },
+      ]);
     });
   });
 });

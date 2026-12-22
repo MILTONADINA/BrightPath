@@ -3592,6 +3592,71 @@ describe('NotificationService', () => {
     });
   });
 
+  it('getPreferences — branch edge cases', async () => {
+    const row = { id: 'prefs-1', tenant_id: null, push_enabled: true };
+    mockPrismaService.notification_preferences.upsert.mockResolvedValueOnce(
+      row,
+    );
+    await expect(
+      Reflect.apply(service.getPreferences, service, []),
+    ).resolves.toEqual(row);
+    expect(
+      mockPrismaService.notification_preferences.upsert,
+    ).toHaveBeenCalledWith({
+      where: { user_id: undefined },
+      update: {},
+      create: {
+        user_id: undefined,
+        tenant_id: null,
+        email_enabled: true,
+        sms_enabled: false,
+        push_enabled: true,
+        whatsapp_enabled: false,
+        grade_notifications: true,
+        attendance_notifications: true,
+        fee_notifications: true,
+        announcement_notifications: true,
+      },
+    });
+    expect(
+      mockPrismaService.notification_preferences.findFirst,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('should use 0 when hour/minute parts not found (L194,L195)', () => {
+    const parts = jest
+      .spyOn(Intl.DateTimeFormat.prototype, 'formatToParts')
+      .mockReturnValue([]);
+    try {
+      expect(deliveryService.isInQuietHours('00:00', '00:01', 'UTC')).toBe(
+        true,
+      );
+      expect(deliveryService.isInQuietHours('00:01', '01:00', 'UTC')).toBe(
+        false,
+      );
+      expect(parts).toHaveBeenCalledTimes(2);
+    } finally {
+      parts.mockRestore();
+    }
+  });
+
+  it('should handle timezone with missing hour/minute formatToParts', () => {
+    const parts = jest
+      .spyOn(Intl.DateTimeFormat.prototype, 'formatToParts')
+      .mockReturnValue([{ type: 'minute', value: '30' }]);
+    try {
+      expect(deliveryService.isInQuietHours('00:30', '00:31', 'UTC')).toBe(
+        true,
+      );
+      expect(deliveryService.isInQuietHours('00:00', '00:30', 'UTC')).toBe(
+        false,
+      );
+      expect(parts).toHaveBeenCalledTimes(2);
+    } finally {
+      parts.mockRestore();
+    }
+  });
+
   // ===== BRANCH: sendNotification — null type, null quiet_hours, channels[0] fallback =====
   describe('sendNotification — null/fallback branches', () => {
     it('handles notification.type=null (typeMap fallback ?? "")', async () => {

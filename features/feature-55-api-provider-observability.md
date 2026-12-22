@@ -118,7 +118,12 @@ and which version a reader may use. It enables, admits and activates nothing.
   that school. Publishing writes the `evidence_holds` row the purge and retraction paths already
   read. A tenant-wide hold cannot be drafted through the school routes. A release is its own
   drafted and published version and is applied through the table's one permitted change (expiry);
-  a legal hold is not released (`EVIDENCE_HOLD_LEGAL_NOT_RELEASABLE`).
+  a legal hold is not released (`EVIDENCE_HOLD_LEGAL_NOT_RELEASABLE`). A placement is checked
+  again inside the publication, before any hold in force is touched: an expiry not after the
+  database time is refused (`EVIDENCE_HOLD_EXPIRY_PAST`); a file is locked with the cleanup row
+  lock, a purged file is refused (`EVIDENCE_HOLD_TARGET_PURGED`) and a file with a live cleanup
+  claim is refused for retry (`EVIDENCE_HOLD_CLEANUP_RUNNING`). Cleanup starts no provider delete
+  once half of its claim lease has passed.
 - **GR-08 Operation catalogue entries** are platform records. The request names only the operation
   id; every other column comes from the compiled release artifact through a port whose default
   refuses (`CATALOGUE_OPERATION_NOT_COMPILED`). An entry is immutable and admits nothing by

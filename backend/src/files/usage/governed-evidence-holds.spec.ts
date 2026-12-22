@@ -51,7 +51,18 @@ function setup(port: SchoolRecordAuthority | undefined = authority) {
     tenant_id: TENANT,
     organization_id: SCHOOL_A,
   });
-  const db = governedMemory(tables);
+  // The row lock and database clock the publication reads.
+  const db = Object.assign(
+    governedMemory({ ...tables, file_cleanup_attempts: new MemoryTable() }),
+    {
+      $queryRaw: (strings: TemplateStringsArray, id: string) =>
+        Promise.resolve(
+          strings.join('?').includes('clock_timestamp')
+            ? [{ at: new Date() }]
+            : tables.file_objects.rows.filter((row) => row.id === id),
+        ),
+    },
+  );
   const prisma = db as unknown as PrismaService;
   const service = new EvidenceHoldsService(
     prisma,

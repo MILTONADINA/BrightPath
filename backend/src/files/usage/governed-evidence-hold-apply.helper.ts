@@ -11,6 +11,8 @@ import {
   type GovernedDb,
   governedStore,
 } from '../../release-control/governed/governed.stores';
+import { FILE_STATE } from './files-use-states';
+import { lockFileObjectState } from './files-use-scope.helper';
 
 export const EVIDENCE_HOLD_FAMILY = 'evidence_hold';
 
@@ -77,6 +79,46 @@ export function assertReleasable(
     throw refusal('EVIDENCE_HOLD_LEGAL_NOT_RELEASABLE');
 }
 
+/**
+ * A placement is checked again at publication, before the hold in force is
+ * touched. A file is locked with cleanup's own row lock: cleanup inserts its
+ * claim first and re-reads holds under that lock, so either this sees the claim
+ * or cleanup waits and then sees the hold.
+ */
+async function assertStillPlaceable(
+  tx: Prisma.TransactionClient,
+  scope: SchoolScope,
+  content: EvidenceHoldContent,
+): Promise<void> {
+  if (content.targetType === 'file_object') {
+    const file = {
+      id: content.targetId,
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+    };
+    const locked = await lockFileObjectState(tx, file);
+    if (!locked) throw refusal('EVIDENCE_HOLD_TARGET_UNKNOWN');
+    if (locked.state === FILE_STATE.PURGED)
+      throw refusal('EVIDENCE_HOLD_TARGET_PURGED');
+    const claim = await tx.file_cleanup_attempts.findFirst({
+      where: {
+        object_id: file.id,
+        tenant_id: file.tenant_id,
+        organization_id: file.organization_id,
+        outcome: 'CLAIMED',
+      },
+      select: { id: true },
+    });
+    if (claim) throw refusal('EVIDENCE_HOLD_CLEANUP_RUNNING');
+  }
+  if (!content.expiresAt) return;
+  // The database clock, read after any wait for the lock.
+  const [clock] = await tx.$queryRaw<{ at: Date }[]>`
+    SELECT clock_timestamp() AS at`;
+  if (new Date(content.expiresAt) <= clock.at)
+    throw refusal('EVIDENCE_HOLD_EXPIRY_PAST');
+}
+
 export async function applyEvidenceHold(
   tx: Prisma.TransactionClient,
   scope: SchoolScope,
@@ -86,6 +128,8 @@ export async function applyEvidenceHold(
   const tenant_id = scope.tenantId;
   const organization_id = scope.organizationId;
   await assertHoldTarget(tx, scope, content);
+  if (content.action === 'PLACE')
+    await assertStillPlaceable(tx, scope, content);
   const current = await holdInForce(tx, scope, draft.record_key);
   if (content.action === 'RELEASE') assertReleasable(current);
   if (current) {

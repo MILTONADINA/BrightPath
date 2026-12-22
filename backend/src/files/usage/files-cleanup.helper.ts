@@ -62,6 +62,17 @@ export interface CleanupClaim {
   /** The claimed object's own scope; every write to the claim carries it. */
   tenantId: string;
   organizationId: string;
+  /** When the lease this worker took lapses (epoch ms). */
+  leaseExpiresAt: number;
+}
+
+/**
+ * Feature 55 GR-07: a hold publication refuses a file while its claim is live.
+ * A claim recovered after its lease no longer counts, so a slow worker must not
+ * start the provider delete unless half of the lease is still ahead of it.
+ */
+export function claimStillCoversDelete(claim: CleanupClaim): boolean {
+  return claim.leaseExpiresAt - Date.now() > CLEANUP_CLAIM_LEASE_MS / 2;
 }
 
 /**
@@ -119,6 +130,7 @@ export async function claimCandidate(
   candidate: CleanupCandidate,
 ): Promise<CleanupClaim | null> {
   const claimToken = randomUUID();
+  const leaseExpiresAt = Date.now() + CLEANUP_CLAIM_LEASE_MS;
   try {
     const row = await prisma.file_cleanup_attempts.create({
       data: {
@@ -129,7 +141,7 @@ export async function claimCandidate(
         outcome: 'CLAIMED',
         observed_state: candidate.state,
         observed_checksum: candidate.checksum,
-        lease_expires_at: new Date(Date.now() + CLEANUP_CLAIM_LEASE_MS),
+        lease_expires_at: new Date(leaseExpiresAt),
       },
       select: { id: true },
     });
@@ -138,6 +150,7 @@ export async function claimCandidate(
       claimToken,
       tenantId: candidate.tenant_id,
       organizationId: candidate.organization_id,
+      leaseExpiresAt,
     };
   } catch (e) {
     if (isUniqueViolation(e)) return null;

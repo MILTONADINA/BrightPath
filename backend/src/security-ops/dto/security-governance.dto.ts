@@ -143,6 +143,11 @@ export class GovernedPublicationView {
   @ApiProperty() published_at!: Date;
 }
 
+export class RetentionPublicationView extends GovernedPublicationView {
+  @ApiProperty() record_kind!: string;
+  @ApiProperty() retention_class!: string;
+}
+
 export class EntryProcedureVersionView {
   @ApiProperty() id!: string;
   @ApiProperty() version!: number;

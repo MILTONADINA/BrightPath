@@ -123,6 +123,7 @@ export class SecurityProfileVersionRowView {
   @ApiProperty() evidence_max_age_seconds!: number;
   @ApiProperty() approved_by!: string;
   @ApiProperty() approved_at!: Date;
+  @ApiProperty({ type: String, nullable: true }) supersedes!: string | null;
 }
 
 class ProfilePageDto {

@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { ProjectResponseOnto } from '../validation/response-projection';
 import {
   RedirectDraftPage,
   RedirectDraftView,
@@ -42,6 +43,7 @@ export class RedirectAllowlistLifecycleController {
   constructor(private readonly allowlist: RedirectAllowlistLifecycleService) {}
 
   @Post('drafts')
+  @ProjectResponseOnto(RedirectDraftView)
   @ApiOperation({ summary: 'Draft the list of exact origins of a surface' })
   @ApiResponse({ status: 201, type: RedirectDraftView })
   @ApiResponse({ status: 403, description: 'Not a platform operator' })
@@ -50,6 +52,7 @@ export class RedirectAllowlistLifecycleController {
   }
 
   @Post('drafts/:draftId/publish')
+  @ProjectResponseOnto(RedirectVersionView)
   @ApiOperation({ summary: 'Approve a draft as a different operator' })
   @ApiResponse({ status: 201, type: RedirectVersionView })
   @ApiResponse({ status: 403, description: 'Not an approver, or the drafter' })
@@ -63,6 +66,7 @@ export class RedirectAllowlistLifecycleController {
   }
 
   @Get('drafts')
+  @ProjectResponseOnto(RedirectDraftPage)
   @ApiOperation({ summary: 'List the drafts of one surface' })
   @ApiResponse({ status: 200, type: RedirectDraftPage })
   drafts(@Query() query: RedirectPageQueryDto, @Request() req: ExpressRequest) {
@@ -71,6 +75,7 @@ export class RedirectAllowlistLifecycleController {
   }
 
   @Get('versions')
+  @ProjectResponseOnto(RedirectVersionPage)
   @ApiOperation({ summary: 'List the published versions of one surface' })
   @ApiResponse({ status: 200, type: RedirectVersionPage })
   versions(
@@ -82,6 +87,7 @@ export class RedirectAllowlistLifecycleController {
   }
 
   @Get('in-force')
+  @ProjectResponseOnto(RedirectInForceView)
   @ApiOperation({ summary: 'The published origins the reader uses now' })
   @ApiResponse({ status: 200, type: RedirectInForceView })
   inForce(

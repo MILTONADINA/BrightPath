@@ -12,17 +12,20 @@ import { SecurityGovernanceAccess } from './security-governance-access.service';
 import { SecurityRetentionPoliciesController } from './security-retention-policies.controller';
 import { SecurityRetentionPoliciesService } from './security-retention-policies.service';
 
+/** Absent from a release-restricted runtime, like the rest of the family. */
+export const SECURITY_GOVERNANCE_CONTROLLERS = familyControllersInBuild(
+  'BP-DEPT-SECURITY-001',
+  [SecurityEntryProceduresController, SecurityRetentionPoliciesController],
+);
+
 /**
- * Feature 33 FR-017/FR-018. Part of the security department family, so a
- * release-restricted runtime registers no controller. No capability grant
- * source is bound and the approver port refuses (OWNER-GRANT-001).
+ * Feature 33 FR-017/FR-018. Part of the security department family. No
+ * capability grant source is bound and the approver port refuses
+ * (OWNER-GRANT-001).
  */
 @Module({
   imports: [PrismaModule],
-  controllers: familyControllersInBuild('BP-DEPT-SECURITY-001', [
-    SecurityEntryProceduresController,
-    SecurityRetentionPoliciesController,
-  ]),
+  controllers: [...SECURITY_GOVERNANCE_CONTROLLERS],
   providers: [
     { provide: SCHOOL_APPROVERS, useValue: REFUSING_SCHOOL_APPROVERS },
     SecurityActorService,

@@ -17,10 +17,11 @@ import {
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   GovernedPageQueryDto,
   GovernedPublicationDto,
-  GovernedPublicationView,
+  RetentionPublicationView,
   RetentionInForceQueryDto,
   RetentionPolicyDraftDto,
   RetentionPolicyDraftPage,
@@ -47,6 +48,7 @@ export class SecurityRetentionPoliciesController {
   ) {}
 
   @Post('drafts')
+  @ProjectResponseOnto(RetentionPolicyDraftView)
   @ApiOperation({ summary: 'Draft a retention policy version' })
   @ApiResponse({ status: 201, type: RetentionPolicyDraftView })
   @ApiResponse({ status: 403, description: 'Capability required' })
@@ -58,8 +60,9 @@ export class SecurityRetentionPoliciesController {
   }
 
   @Post('drafts/:draftId/publish')
+  @ProjectResponseOnto(RetentionPublicationView)
   @ApiOperation({ summary: 'Publish a draft as a named approver' })
-  @ApiResponse({ status: 201, type: GovernedPublicationView })
+  @ApiResponse({ status: 201, type: RetentionPublicationView })
   @ApiResponse({
     status: 403,
     description: 'Not a named approver, or the drafter',
@@ -78,6 +81,7 @@ export class SecurityRetentionPoliciesController {
   }
 
   @Get('drafts')
+  @ProjectResponseOnto(RetentionPolicyDraftPage)
   @ApiOperation({ summary: "List the school's retention policy drafts" })
   @ApiResponse({ status: 200, type: RetentionPolicyDraftPage })
   async drafts(
@@ -88,6 +92,7 @@ export class SecurityRetentionPoliciesController {
   }
 
   @Get('versions')
+  @ProjectResponseOnto(RetentionPolicyVersionPage)
   @ApiOperation({ summary: 'List the published versions of one record kind' })
   @ApiResponse({ status: 200, type: RetentionPolicyVersionPage })
   async versions(
@@ -103,6 +108,7 @@ export class SecurityRetentionPoliciesController {
   }
 
   @Get('in-force')
+  @ProjectResponseOnto(RetentionPolicyInForceView)
   @ApiOperation({ summary: 'The retention policy the readers use now' })
   @ApiResponse({ status: 200, type: RetentionPolicyInForceView })
   async inForce(

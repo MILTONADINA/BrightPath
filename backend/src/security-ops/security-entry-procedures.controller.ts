@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   EntryProcedureDraftDto,
   EntryProcedureDraftPage,
@@ -45,6 +46,7 @@ export class SecurityEntryProceduresController {
   ) {}
 
   @Post('drafts')
+  @ProjectResponseOnto(EntryProcedureDraftView)
   @ApiOperation({ summary: 'Draft a visitor entry procedure version' })
   @ApiResponse({ status: 201, type: EntryProcedureDraftView })
   @ApiResponse({ status: 403, description: 'Capability required' })
@@ -56,6 +58,7 @@ export class SecurityEntryProceduresController {
   }
 
   @Post('drafts/:draftId/publish')
+  @ProjectResponseOnto(GovernedPublicationView)
   @ApiOperation({ summary: 'Publish a draft as a named approver' })
   @ApiResponse({ status: 201, type: GovernedPublicationView })
   @ApiResponse({
@@ -76,6 +79,7 @@ export class SecurityEntryProceduresController {
   }
 
   @Get('drafts')
+  @ProjectResponseOnto(EntryProcedureDraftPage)
   @ApiOperation({ summary: "List the school's procedure drafts" })
   @ApiResponse({ status: 200, type: EntryProcedureDraftPage })
   async drafts(
@@ -89,6 +93,7 @@ export class SecurityEntryProceduresController {
   }
 
   @Get('versions')
+  @ProjectResponseOnto(EntryProcedureVersionPage)
   @ApiOperation({ summary: "List the school's published procedure versions" })
   @ApiResponse({ status: 200, type: EntryProcedureVersionPage })
   async versions(
@@ -102,6 +107,7 @@ export class SecurityEntryProceduresController {
   }
 
   @Get('in-force')
+  @ProjectResponseOnto(EntryProcedureInForceView)
   @ApiOperation({ summary: 'The procedure the visitor register uses now' })
   @ApiResponse({ status: 200, type: EntryProcedureInForceView })
   async inForce(@Request() req: ExpressRequest) {

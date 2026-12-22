@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { ProjectResponseOnto } from '../validation/response-projection';
 import {
   SecurityProfileDraftDto,
   SecurityProfileDraftPage,
@@ -41,6 +42,7 @@ export class SecurityProfileLifecycleController {
   constructor(private readonly profiles: SecurityProfileLifecycleService) {}
 
   @Post('drafts')
+  @ProjectResponseOnto(SecurityProfileDraftView)
   @ApiOperation({ summary: 'Draft a security profile version' })
   @ApiResponse({ status: 201, type: SecurityProfileDraftView })
   @ApiResponse({ status: 403, description: 'Not a platform operator' })
@@ -49,6 +51,7 @@ export class SecurityProfileLifecycleController {
   }
 
   @Post('drafts/:draftId/publish')
+  @ProjectResponseOnto(SecurityProfilePublicationView)
   @ApiOperation({ summary: 'Approve a draft as a different operator' })
   @ApiResponse({ status: 201, type: SecurityProfilePublicationView })
   @ApiResponse({ status: 403, description: 'Not an approver, or the drafter' })
@@ -62,6 +65,7 @@ export class SecurityProfileLifecycleController {
   }
 
   @Get('drafts')
+  @ProjectResponseOnto(SecurityProfileDraftPage)
   @ApiOperation({ summary: 'List the drafts of one profile' })
   @ApiResponse({ status: 200, type: SecurityProfileDraftPage })
   drafts(
@@ -73,6 +77,7 @@ export class SecurityProfileLifecycleController {
   }
 
   @Get('versions')
+  @ProjectResponseOnto(SecurityProfileVersionPage)
   @ApiOperation({ summary: 'List the published versions of one profile' })
   @ApiResponse({ status: 200, type: SecurityProfileVersionPage })
   versions(
@@ -84,6 +89,7 @@ export class SecurityProfileLifecycleController {
   }
 
   @Get('in-force')
+  @ProjectResponseOnto(SecurityProfileInForceView)
   @ApiOperation({ summary: 'The version this deployment is bound to' })
   @ApiResponse({ status: 200, type: SecurityProfileInForceView })
   inForce(@Request() req: ExpressRequest) {

@@ -3,8 +3,11 @@
 -- readiness reader already loads by binding; it never re-binds a deployment.
 -- Additive: two new tables; no row is changed, seeded or imported.
 --
--- Closed catalogue class: PLATFORM_CONTROL_PLANE (no tenant data, no
--- tenant_id; written only by the backend operator path).
+-- No tenant data and no tenant_id; written only by the backend operator path.
+--
+-- Scope classes (feature 14 FR-014; closed catalogue, server-derived scope):
+--   security_profile_version_drafts  CONTROL_PLANE  owner: platform operations (feature 34); drafts, operator routes only
+--   security_profile_version_publications  CONTROL_PLANE  owner: platform operations (feature 34); approvals, operator routes only
 --
 -- Restore path: forward recovery. Reversal is a new migration that drops the
 -- triggers, then the publications table, then the drafts table. Published rows

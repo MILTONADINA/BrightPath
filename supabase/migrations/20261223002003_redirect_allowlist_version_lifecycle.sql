@@ -4,8 +4,11 @@
 -- reader uses them only while a surface has no published version.
 -- Additive: two new tables; nothing is seeded.
 --
--- Closed catalogue class: PLATFORM_CONTROL_PLANE (no tenant data, no
--- tenant_id; written only by the backend operator path).
+-- No tenant data and no tenant_id; written only by the backend operator path.
+--
+-- Scope classes (feature 14 FR-014; closed catalogue, server-derived scope):
+--   redirect_allowlist_version_drafts  CONTROL_PLANE  owner: platform operations (feature 79); drafts, operator routes only
+--   redirect_allowlist_version_publications  CONTROL_PLANE  owner: platform operations (feature 79); approvals, operator routes only
 --
 -- Restore path: forward recovery. Reversal is a new migration that drops the
 -- triggers, then the publications table, then the drafts table; the reader of

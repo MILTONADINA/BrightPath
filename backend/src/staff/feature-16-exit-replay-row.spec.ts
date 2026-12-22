@@ -200,7 +200,7 @@ describe('feature 16 exit replay row (FR-008, idempotent retry)', () => {
     expect(w.exits).toHaveLength(1);
   });
 
-  it('feature 16 FR-008: another tenant\'s exit with the same intent id and reason never supplies this tenant\'s replayed instant', async () => {
+  it("feature 16 FR-008: another tenant's exit with the same intent id and reason never supplies this tenant's replayed instant", async () => {
     const w = world();
     // `@@unique([tenant_id, intent_id])` is per tenant: a foreign row may share
     // the client-chosen intent id. Its later instant must not delay this fence.

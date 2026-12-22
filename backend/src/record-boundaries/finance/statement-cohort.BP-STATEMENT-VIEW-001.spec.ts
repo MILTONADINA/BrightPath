@@ -62,8 +62,12 @@ function fixture(
   };
   const guard = new SchoolCapabilityGuard(new Reflector(), prisma as never);
   const page = jest.fn().mockResolvedValue({ data: [] });
-  const statements: Pick<RecordBoundaryStatementCohortService, 'page'> = { page };
-  const controller = new RecordBoundaryStatementCohortController(statements as never);
+  const statements: Pick<RecordBoundaryStatementCohortService, 'page'> = {
+    page,
+  };
+  const controller = new RecordBoundaryStatementCohortController(
+    statements as never,
+  );
   return { req, guard, labels, page, controller };
 }
 

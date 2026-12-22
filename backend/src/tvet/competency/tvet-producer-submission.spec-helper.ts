@@ -9,6 +9,12 @@ import type {
 export function submissionInput(
   family: ProducerSubmission['family'],
 ): ProducerSubmission {
+  // The fixtures cover the two families of feature 91 FR-017 to FR-021.
+  if (
+    family !== 'competency_rule_versions' &&
+    family !== 'competency_outcome_invalidations'
+  )
+    throw new Error(`no fixture for ${family}`);
   const common = producerDecision();
   return family === 'competency_rule_versions'
     ? {

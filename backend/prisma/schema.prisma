@@ -29559,6 +29559,41 @@ model tvet_producer_submissions {
 }
 
 /// One immutable approval or rejection; publication/invalidation is atomic with approval.
+model competency_assessor_qualification_withdrawals {
+  id               String   @id @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  qualification_id String   @db.Uuid
+  effective_from   DateTime @db.Timestamptz(6)
+  withdrawn_by     String   @db.Uuid
+  reason           String
+  evidence_ref     String
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, qualification_id])
+  @@schema("public")
+}
+
+model tvet_placement_record_versions {
+  id              String    @id @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  attachment_id   String    @db.Uuid
+  partner_id      String    @db.Uuid
+  version_no      Int
+  withdrawn       Boolean
+  effective_from  DateTime  @db.Timestamptz(6)
+  effective_until DateTime? @db.Timestamptz(6)
+  published_by    String    @db.Uuid
+  reason          String
+  evidence_ref    String
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, attachment_id, version_no])
+  @@index([tenant_id, partner_id], map: "tvet_placement_record_versions_partner")
+  @@schema("public")
+}
+
 model tvet_producer_reviews {
   id              String   @id @db.Uuid
   tenant_id       String   @db.Uuid

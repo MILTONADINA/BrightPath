@@ -1,6 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { invalidateCompetencyOutcome } from './tvet-outcome-invalidation.helper';
+import {
+  applyProducerEffect,
+  assertProducerDraft,
+  assertProducerNamedDrafter,
+} from './tvet-producer-effect.helper';
 import {
   auditProducer,
   lockProducer,
@@ -22,7 +26,6 @@ import {
   type ProducerSubmission,
   type ProducerSubmissionRow,
 } from './tvet-producer-submission.types';
-import { publishCompetencyRule } from './tvet-rule-publication.helper';
 
 export async function loadProducerSubmission(
   tx: ProducerTx,
@@ -70,6 +73,7 @@ export async function submitProducerRequest(
       if (prior[0].request_digest !== digest) producerConflict();
       return loadProducerSubmission(tx, ctx, normalized.input.intentId);
     }
+    await assertProducerDraft(tx, ctx, normalized);
     await tx.$executeRaw(Prisma.sql`
       INSERT INTO public.tvet_producer_submissions
         (id,tenant_id,organization_id,family,author_id,payload,request_digest)
@@ -96,6 +100,7 @@ export async function reviewProducerRequest(
   ctx: ProducerContext,
   review: ProducerReview,
   approvers: NamedProducerApprovers = refusingProducerApprovers,
+  expectedFamily?: ProducerFamily,
 ) {
   if (
     !review.reason.trim() ||
@@ -107,6 +112,9 @@ export async function reviewProducerRequest(
   return store.$transaction(async (tx) => {
     await lockProducer(tx, ctx, 'producer_submission');
     const row = await loadProducerSubmission(tx, ctx, review.submissionId);
+    if (expectedFamily && row.family !== expectedFamily)
+      throw new NotFoundException('Not found');
+    await assertProducerNamedDrafter(ctx, row.family, row.author_id, approvers);
     await requireProducerApprover(ctx, row.family, row.author_id, approvers);
     const prior = await tx.$queryRaw<ProducerReviewRow[]>(Prisma.sql`
       SELECT id,submission_id,decision,request_digest FROM public.tvet_producer_reviews
@@ -127,17 +135,11 @@ export async function reviewProducerRequest(
       stored.input.intentId !== row.id
     )
       producerRefusal('PRODUCER.SUBMISSION.INVALID');
+    // The person concerned takes no part in a rejection either.
+    await assertProducerDraft(tx, ctx, stored);
     if (review.decision === 'approve') {
       const atomicStore: ProducerStore = { $transaction: (work) => work(tx) };
-      if (stored.family === 'competency_rule_versions')
-        await publishCompetencyRule(atomicStore, ctx, stored.input, approvers);
-      else
-        await invalidateCompetencyOutcome(
-          atomicStore,
-          ctx,
-          stored.input,
-          approvers,
-        );
+      await applyProducerEffect(atomicStore, ctx, stored, approvers);
     }
     const created = await tx.$queryRaw<ProducerReviewRow[]>(Prisma.sql`
       INSERT INTO public.tvet_producer_reviews

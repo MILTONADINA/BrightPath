@@ -1522,6 +1522,7 @@ pnpm --filter backend exec jest --maxWorkers=3 --runTestsByPath \
   src/export/export-read-only-standing.spec.ts \
   src/school-standing/read-only-write-census.spec.ts \
   src/school-standing/read-only-notices.spec.ts \
+  src/queues/job-gate.standing.spec.ts \
   src/commercial-policies/commercial-policy.spec.ts \
   src/commercial-policies/commercial-policy-readers.spec.ts \
   src/school-standing/read-only-app-module.spec.ts \

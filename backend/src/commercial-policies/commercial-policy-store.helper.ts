@@ -106,6 +106,18 @@ export function pageDrafts(
     LIMIT ${take}`);
 }
 
+/** Serializes publications of one scope until the transaction ends, so a
+ * concurrent publish sees the first one and versions never collide. */
+export async function lockScope(
+  db: TrialSql,
+  family: CommercialPolicyFamily,
+  tenantId: string | null,
+): Promise<void> {
+  await db.query(
+    Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${`commercial-policy:${family}:${tenantId}`}))::text`,
+  );
+}
+
 /** Inserts the next canonical version of the draft's own scope. */
 export async function insertVersion(
   db: TrialSql,
@@ -116,9 +128,6 @@ export async function insertVersion(
 ): Promise<string> {
   const t = draft.terms;
   const scope = inScope(draft.tenant_id);
-  await db.query(
-    Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${`commercial-policy:${draft.family}:${draft.tenant_id}`}))::text`,
-  );
   const insert =
     draft.family === 'cancellation'
       ? Prisma.sql`

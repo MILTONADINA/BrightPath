@@ -5601,7 +5601,9 @@ the account's own session, factor and password ceremonies, and routes explicitly
 read-only (export requests and retrievals, and a future verified-payment reopening). Safe methods and
 those exports MUST keep working for a live tenant, the subscription guard MUST NOT refuse them for
 the absence of a paid subscription, and nothing is deleted. A tenant without a trial record, and a
-runtime that does not admit the practice sign-up, MUST behave exactly as before. The standing read
+runtime that does not admit the practice sign-up, MUST behave exactly as before; the one change for
+them is INV-AUTHZ-558, which takes the plan entitlement off the marked data exports for every school.
+The standing read
 returns only the caller's own school state, days left and trial end.
 
 **Falsified by:** a write route succeeding at or after the trial end; a read or export refused after
@@ -5682,8 +5684,11 @@ with the test that proves it; kept running under INV-AUTHZ-563, with its reason;
 school's records, with the reason. No route may be left undecided. A provider attendance check-in and a
 video participation callback for a read-only school MUST be refused with `SUBSCRIPTION.INACTIVE` after
 the provider is authenticated and before any write, with tenant taken only from the authenticated
-provider account. A queued job of such a school stays blocked for the missing subscription; the report
-export queue is closed for every school (OWNER-EXPORT-001).
+provider account. Where the practice sign-up is admitted and the tenant holds a trial record, the queued
+job gate MUST follow that standing: open while the school may write (in its trial, paid or in grace) and
+closed once it is read-only, whatever status a lapsed subscription row still shows. Every other tenant
+and runtime keeps the subscription rule. The report export queue is closed for every school
+(OWNER-EXPORT-001).
 
 **Falsified by:** a new such route that the census does not name; a listed stop that writes or sends; a
 route listed as unable to change school records that changes one.
@@ -5800,7 +5805,8 @@ in a release runtime; a write accepted while the authority port is unbound.
 **Applies to:** the tenant cancellation schedule and the SaaS subscription lifecycle policy read
 
 **Normative:** A reader MUST ignore drafts, versions not yet effective and versions outside their
-window. A tenant's own effective subscription version MUST win over the platform default however many
+window. The cancellation version in force is the highest approved version effective at that time: a
+request naming an older one is refused, so a published version supersedes. A tenant's own effective subscription version MUST win over the platform default however many
 newer defaults exist. With no version in force the reader behaves as with no policy: cancellation is
 refused with `TENANT.CANCELLATION.POLICY_UNAVAILABLE` and the lifecycle has no policy.
 

@@ -79,6 +79,7 @@ export class CommercialPolicyService {
   ) {
     await this.authority.assert(actorId, family, 'publish');
     return this.db.transaction(async (tx) => {
+      await store.lockScope(tx, family, input.tenant_id);
       const draft = await store.findDraft(tx, family, input.tenant_id, {
         id: draftId,
       });

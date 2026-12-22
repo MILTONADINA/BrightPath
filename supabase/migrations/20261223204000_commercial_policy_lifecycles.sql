@@ -4,7 +4,11 @@
 -- commercial_policy_drafts.tenant_id NULL is the declared platform default of
 -- the subscription family only. Both tables are append-only, RLS-enabled and
 -- closed to browser roles. No term is seeded. Existing rows are untouched.
+-- One existing table changes: tenant_cancellation_policies refuses UPDATE.
 -- Forward recovery: a wrong version is superseded by publishing a new one.
+-- Scope classes:
+--   commercial_policy_drafts        CONTROL_PLANE  owner: platform commercial policy; NULL tenant is the platform default
+--   commercial_policy_publications  CONTROL_PLANE  owner: platform commercial policy
 BEGIN;
 
 CREATE TABLE public.commercial_policy_drafts (

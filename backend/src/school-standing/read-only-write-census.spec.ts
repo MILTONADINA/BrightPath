@@ -123,8 +123,7 @@ const STOPPED = [
   'POST /integrations/:provider/attendance',
   // Participation evidence: refused after the signature, before the write.
   'POST /integrations/video/webhooks/:accountRef',
-  // A tenant job without a paid subscription is blocked by the job gate
-  // (proved below); a trial school holds no paid subscription.
+  // The job gate follows the school standing (queues/job-gate.standing.spec.ts).
   'GET /internal/jobs/drain',
   // Outbound school notices: the held school's rows are not selected.
   'GET /internal/cron/admissions-notice-relay',
@@ -289,6 +288,9 @@ const CONSULTS_STANDING = [
   'attendance/tertiary-notice-dispatch.service.ts',
   'communication/outbox/comm-outbox-worker.service.ts',
   'integrations/lms-video-webhook.service.ts',
+  'queues/job-drain-run.helper.ts',
+  'queues/job-drain.service.ts',
+  'queues/job-gate.helper.ts',
   // Creating a school opens its trial; it holds nothing back.
   'school-signup/school-signup-trial.helper.ts',
 ];

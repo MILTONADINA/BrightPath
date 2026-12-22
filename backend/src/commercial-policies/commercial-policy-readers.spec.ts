@@ -143,6 +143,19 @@ describe('INV-AUTHZ-565 cancellation policy in force', () => {
     });
   });
 
+  it('refuses a superseded version, and keeps it until the later one is effective', async () => {
+    const later = (valid_from: Date) =>
+      cancellation({ id: 'later', version: 2, valid_from });
+    await expect(
+      schedule([cancellation({}), later(day(-1))]),
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.TENANT_CANCELLATION_POLICY_UNAVAILABLE },
+    });
+    await expect(
+      schedule([later(day(1)), cancellation({})]),
+    ).resolves.toMatchObject({ policyId: 'policy' });
+  });
+
   it.each([
     ['a draft', { state: 'draft' }],
     ['not yet effective', { valid_from: day(1) }],

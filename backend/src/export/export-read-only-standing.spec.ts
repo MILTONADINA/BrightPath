@@ -340,6 +340,18 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
     expect(filters).toEqual([]);
   });
 
+  it('asks no plan of a paid tenant that has no trial record', async () => {
+    // A tenant of its own: a refused status is cached between requests.
+    PrincipalGuard.tenant = '11111111-1111-4111-8111-1111111111cc';
+    prisma.tenant_subscription.findUnique.mockResolvedValueOnce({
+      status: 'active',
+      current_period_end: null,
+    });
+    entitlements.getTenantEntitlements.mockClear();
+    await call('get', '/export/students/csv').expect(200);
+    expect(entitlements.getTenantEntitlements).not.toHaveBeenCalled();
+  });
+
   it('never asks the plan about a school data export', async () => {
     entitlements.getTenantEntitlements.mockClear();
     at = now;

@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  SCHOOL_STANDING,
+  type SchoolStanding,
+} from '../school-standing/school-standing.service';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { QueueJob } from './processors/queue-job.interface';
@@ -45,6 +49,9 @@ export class JobDrainService {
     private readonly importProcessor: ImportProcessor,
     private readonly sentry: SentryService,
     private readonly intentAuthority: QueuedIntentAuthorityGate,
+    @Optional()
+    @Inject(SCHOOL_STANDING)
+    private readonly standing?: SchoolStanding,
   ) {}
 
   async drain(
@@ -116,10 +123,10 @@ export class JobDrainService {
   }
 
   private runJob(job: LeasedJob): Promise<Outcome> {
-    const { prisma, logger, sentry, intentAuthority } = this;
+    const { prisma, logger, sentry, intentAuthority, standing } = this;
     const dispatch = (j: LeasedJob, a: AdmittedJob) => this.dispatch(j, a);
     return runDrainJob(
-      { prisma, logger, sentry, intentAuthority, dispatch },
+      { prisma, logger, sentry, intentAuthority, standing, dispatch },
       job,
     );
   }

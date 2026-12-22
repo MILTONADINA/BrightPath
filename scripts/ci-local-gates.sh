@@ -2653,6 +2653,9 @@ hr; echo "[83] Cross-repo backend contract proofs run where their evidence lives
 echo "     The canonical backend receipt mounts only backend/. Assertions that read"
 echo "     supabase/, docs/, apps/ or other repository files run here instead, where"
 echo "     a missing file throws. Floors equal the exact number of moved tests."
+node_test_floor 'university qualification whole-chain persistence (INV-VERIFY-010)' \
+  backend/src/university/qualifications/qualification-persistence.test.mjs 9
+[ $? -ne 0 ] && fail=1
 node_test_floor 'cross-repo migration DDL contracts' \
   scripts/cross-repo-contracts/migration-text-contracts.test.mjs 4
 [ $? -ne 0 ] && fail=1
@@ -2788,6 +2791,20 @@ echo "     __dirname/process.cwd() path a spec can compute and fails on an escap
 echo "     The floor equals the exact number of moved tests."
 echo "     INV-VERIFY-097: vendored backend Jest inputs must match their canonical sources byte-for-byte."
 node scripts/vendor-backend-jest-inputs.mjs --check
+[ $? -ne 0 ] && fail=1
+# INV-VERIFY-010/097: registered runtime bindings, HTTP scope and immediate
+# append-only research ending checks use only the canonical backend mount.
+(cd backend && npx jest --runTestsByPath \
+  src/university/university-lifecycles.wiring.spec.ts \
+  src/university/university-lifecycles-http.spec.ts \
+  src/university/university-governance-readers.spec.ts \
+  src/university/panels/research-governance.service.spec.ts \
+  src/university/panels/research-governance-availability.service.spec.ts \
+  src/university/examination-policies/examination-policies.spec.ts \
+  src/university/examination-policies/policy-validation.spec.ts \
+  src/university/registration-policies/policy-lifecycle.spec.ts \
+  src/university/qualifications/university-qualifications.service.spec.ts \
+  src/approver-grants/approver-grants.spec.ts --maxWorkers=3)
 [ $? -ne 0 ] && fail=1
 node_test_floor 'vendored backend Jest inputs freshness' scripts/vendor-backend-jest-inputs.test.mjs 2
 [ $? -ne 0 ] && fail=1

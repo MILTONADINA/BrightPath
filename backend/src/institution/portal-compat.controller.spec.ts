@@ -29,10 +29,6 @@ describe('PortalCompatController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('saveDailyReport forwards sub, studentId and dto', () => {
     service.saveDailyReport.mockReturnValue({ id: 'dr-1' });
     const req = { user: { sub: 'u-1', tenant_id: 't-1' } } as never;

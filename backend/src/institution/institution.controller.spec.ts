@@ -178,10 +178,6 @@ describe('InstitutionController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== Pre-Primary ==========
   describe('getPrePrimaryAssessments', () => {
     it('should call service with user sub and optional studentId', () => {
@@ -1441,1160 +1437,2000 @@ describe('InstitutionController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getPrePrimaryAssessments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPrePrimaryAssessments(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getPrePrimaryAssessments — falsy tenant/sub — forwards exactly findAll with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getPrePrimaryAssessments, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+        ]),
+      [{ method: 'mockPrePrimaryService.findAll', args: [['', undefined]] }],
+      true,
+    );
   });
 
-  it('createPrePrimaryAssessment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createPrePrimaryAssessment(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("createPrePrimaryAssessment — falsy tenant/sub — forwards exactly create with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.createPrePrimaryAssessment, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockPrePrimaryService.create', args: [['', {}]] }],
+      true,
+    );
   });
 
-  it('getPrePrimaryStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPrePrimaryStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getPrePrimaryStats — falsy tenant/sub — forwards exactly getStats with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getPrePrimaryStats, controller, [
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [{ method: 'mockPrePrimaryService.getStats', args: [['']] }],
+      true,
+    );
   });
 
-  it('getActivePrePrimaryStudents — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getActivePrePrimaryStudents({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getActivePrePrimaryStudents — falsy tenant/sub — forwards exactly getActiveStudents with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getActivePrePrimaryStudents, controller, [
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [{ method: 'mockPrePrimaryService.getActiveStudents', args: [['']] }],
+      true,
+    );
   });
 
-  it('getDevelopmentalMilestones — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDevelopmentalMilestones(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getDevelopmentalMilestones — falsy tenant/sub — forwards exactly getMilestones with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getDevelopmentalMilestones, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockPrePrimaryService.getMilestones',
+          args: [['', undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getChildMilestoneProgress — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getChildMilestoneProgress(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it("getChildMilestoneProgress — falsy tenant/sub — forwards exactly getMilestoneProgress with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getChildMilestoneProgress, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      [
+        {
+          method: 'mockPrePrimaryService.getMilestoneProgress',
+          args: [['', '00000000-0000-0000-0000-000000000001']],
+        },
+      ],
+      true,
+    );
   });
 
-  it('recordMilestoneProgress — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.recordMilestoneProgress(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("recordMilestoneProgress — falsy tenant/sub — forwards exactly recordMilestoneProgress with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.recordMilestoneProgress, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [
+        {
+          method: 'mockPrePrimaryService.recordMilestoneProgress',
+          args: [['', {}]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getDailyActivityReports — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getDailyActivityReports(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getDailyActivityReports — falsy tenant/sub — forwards exactly getDailyReports with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getDailyActivityReports, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockPrePrimaryService.getDailyReports',
+          args: [['', undefined, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('createDailyActivityReport — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createDailyActivityReport(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("createDailyActivityReport — falsy tenant/sub — forwards exactly createDailyReport with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.createDailyActivityReport, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockPrePrimaryService.createDailyReport', args: [['', {}]] }],
+      true,
+    );
   });
 
-  it('recordFeedingLog — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.recordFeedingLog(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("recordFeedingLog — falsy tenant/sub — forwards exactly recordFeedingLog with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.recordFeedingLog, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockPrePrimaryService.recordFeedingLog', args: [['', {}]] }],
+      true,
+    );
   });
 
-  it('getFeedingLogs — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getFeedingLogs(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it("getFeedingLogs — falsy tenant/sub — forwards exactly getFeedingLogs with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getFeedingLogs, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      [
+        {
+          method: 'mockPrePrimaryService.getFeedingLogs',
+          args: [['', '00000000-0000-0000-0000-000000000001', undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('recordNapLog — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.recordNapLog(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("recordNapLog — falsy tenant/sub — forwards exactly recordNapLog with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.recordNapLog, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockPrePrimaryService.recordNapLog', args: [['', {}]] }],
+      true,
+    );
   });
 
-  it('getToiletTrainingLogs — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getToiletTrainingLogs(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it("getToiletTrainingLogs — falsy tenant/sub — forwards exactly getToiletLogs with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getToiletTrainingLogs, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+          undefined,
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockPrePrimaryService.getToiletLogs',
+          args: [
+            ['', '00000000-0000-0000-0000-000000000001', undefined, undefined],
+          ],
+        },
+      ],
+      true,
+    );
   });
 
-  it('recordToiletTrainingLog — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.recordToiletTrainingLog(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("recordToiletTrainingLog — falsy tenant/sub — forwards exactly recordToiletLog with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.recordToiletTrainingLog, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockPrePrimaryService.recordToiletLog', args: [['', {}]] }],
+      true,
+    );
   });
 
-  it('getKCPEModules — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getKCPEModules(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getKCPEModules — falsy tenant/sub — forwards exactly findAllModules with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getKCPEModules, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockPrimaryService.findAllModules',
+          args: [['', undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getKCPEProgress — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getKCPEProgress(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getKCPEProgress — falsy tenant/sub — forwards exactly getProgress with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getKCPEProgress, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+        ]),
+      [{ method: 'mockPrimaryService.getProgress', args: [['', undefined]] }],
+      true,
+    );
   });
 
-  it('updateKCPEProgress — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateKCPEProgress(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("updateKCPEProgress — falsy tenant/sub — forwards exactly updateProgress with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.updateKCPEProgress, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockPrimaryService.updateProgress', args: [['', {}]] }],
+      true,
+    );
   });
 
-  it('getKCPEStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getKCPEStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getKCPEStats — falsy tenant/sub — forwards exactly getStats with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getKCPEStats, controller, [
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [{ method: 'mockPrimaryService.getStats', args: [['', undefined]] }],
+      true,
+    );
   });
 
-  it('getJSSAssessments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getJSSAssessments(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getJSSAssessments — falsy tenant/sub — forwards exactly findAllAssessments with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getJSSAssessments, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockJssService.findAllAssessments',
+          args: [['', undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('createJSSAssessment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createJSSAssessment(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("createJSSAssessment — falsy tenant/sub — forwards exactly createAssessment with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.createJSSAssessment, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockJssService.createAssessment', args: [['', {}]] }],
+      true,
+    );
   });
 
-  it('getSubjectPathways — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getSubjectPathways({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getSubjectPathways — falsy tenant/sub — forwards exactly getSubjectPathways with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getSubjectPathways, controller, [
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [
+        {
+          method: 'mockJssService.getSubjectPathways',
+          args: [['', 1, 25, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getJSSScores — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getJSSScores(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getJSSScores — falsy tenant/sub — forwards exactly getScores with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getJSSScores, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockJssService.getScores',
+          args: [['', undefined, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('recordJSSScore — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.recordJSSScore(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("recordJSSScore — falsy tenant/sub — forwards exactly recordScore with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.recordJSSScore, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockJssService.recordScore', args: [['', {}, undefined]] }],
+      true,
+    );
   });
 
-  it('getCareerActivities — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getCareerActivities(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getCareerActivities — falsy tenant/sub — forwards exactly findAllCareerActivities with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getCareerActivities, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockJssService.findAllCareerActivities',
+          args: [['', undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('createCareerActivity — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createCareerActivity(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("createCareerActivity — falsy tenant/sub — forwards exactly createCareerActivity with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.createCareerActivity, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockJssService.createCareerActivity', args: [['', {}]] }],
+      true,
+    );
   });
 
-  it('getCareerInterests — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getCareerInterests(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getCareerInterests — falsy tenant/sub — forwards exactly getCareerInterests with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getCareerInterests, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockJssService.getCareerInterests',
+          args: [['', undefined, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('recordCareerInterest — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.recordCareerInterest(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("recordCareerInterest — falsy tenant/sub — forwards exactly recordCareerInterest with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.recordCareerInterest, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [
+        {
+          method: 'mockJssService.recordCareerInterest',
+          args: [['', {}, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getFormStreams — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getFormStreams({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getFormStreams — falsy tenant/sub — forwards exactly getFormStreams with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getFormStreams, controller, [
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [{ method: 'mockSecondaryService.getFormStreams', args: [['']] }],
+      true,
+    );
   });
 
-  it('getFormRankings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getFormRankings(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getFormRankings — falsy tenant/sub — forwards exactly getFormRankings with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getFormRankings, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockSecondaryService.getFormRankings',
+          args: [['', undefined, undefined, undefined, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getSubjectCombinations — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getSubjectCombinations({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getSubjectCombinations — falsy tenant/sub — forwards exactly getSubjectCombinations with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getSubjectCombinations, controller, [
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [{ method: 'mockSecondaryService.getSubjectCombinations', args: [['']] }],
+      true,
+    );
   });
 
-  it('createSubjectCombination — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createSubjectCombination(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("createSubjectCombination — falsy tenant/sub — forwards exactly createSubjectCombination with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.createSubjectCombination, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [
+        {
+          method: 'mockSecondaryService.createSubjectCombination',
+          args: [['', {}]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getPrefectBoard — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPrefectBoard({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getPrefectBoard — falsy tenant/sub — forwards exactly getPrefectBoard with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getPrefectBoard, controller, [
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [{ method: 'mockSecondaryService.getPrefectBoard', args: [['']] }],
+      true,
+    );
   });
 
-  it('appointPrefect — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.appointPrefect(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("appointPrefect — falsy tenant/sub — forwards exactly appointPrefect with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.appointPrefect, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockSecondaryService.appointPrefect', args: [['', {}]] }],
+      true,
+    );
   });
 
-  it('removePrefect — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.removePrefect(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it("removePrefect — falsy tenant/sub — forwards exactly removePrefect with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.removePrefect, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      [
+        {
+          method: 'mockSecondaryService.removePrefect',
+          args: [['', '00000000-0000-0000-0000-000000000001']],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getPrefectDutyRoster — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getPrefectDutyRoster({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getPrefectDutyRoster — falsy tenant/sub — forwards exactly getPrefectDutyRoster with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getPrefectDutyRoster, controller, [
+          {
+            user: { sub: '', tenant_id: null, id: null, tenantId: null },
+          },
+        ]),
+      [{ method: 'mockSecondaryService.getPrefectDutyRoster', args: [['']] }],
+      true,
+    );
   });
 
-  it('getReadingLevels — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getReadingLevels(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getReadingLevels — falsy tenant/sub — forwards exactly getReadingLevels with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getReadingLevels, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockPrimaryService.getReadingLevels',
+          args: [['', undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('recordReadingAssessment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.recordReadingAssessment(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("recordReadingAssessment — falsy tenant/sub — forwards exactly recordReadingAssessment with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.recordReadingAssessment, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [
+        {
+          method: 'mockPrimaryService.recordReadingAssessment',
+          args: [['', {}]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getStudentClubs — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStudentClubs(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getStudentClubs — falsy tenant/sub — forwards exactly getClubs with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getStudentClubs, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockJssService.getClubs',
+          args: [['', undefined, 1, 25, undefined, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getClubMemberships — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getClubMemberships(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getClubMemberships — falsy tenant/sub — forwards exactly getClubMemberships with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getClubMemberships, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockJssService.getClubMemberships',
+          args: [['', undefined, undefined, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('joinClub — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.joinClub(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("joinClub — falsy tenant/sub — forwards exactly joinClub with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.joinClub, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockJssService.joinClub', args: [['', {}, undefined]] }],
+      true,
+    );
   });
 
-  it('createClub — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createClub(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("createClub — falsy tenant/sub — forwards exactly createClub with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.createClub, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockJssService.createClub', args: [['', {}, undefined]] }],
+      true,
+    );
   });
 
-  it('updateClub — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateClub(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it("updateClub — falsy tenant/sub — forwards exactly updateClub with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.updateClub, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+          {},
+        ]),
+      [
+        {
+          method: 'mockJssService.updateClub',
+          args: [['', '00000000-0000-0000-0000-000000000001', {}, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('deleteClub — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.deleteClub(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it("deleteClub — falsy tenant/sub — forwards exactly deleteClub with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.deleteClub, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      [
+        {
+          method: 'mockJssService.deleteClub',
+          args: [['', '00000000-0000-0000-0000-000000000001', undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('leaveClub — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.leaveClub(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("leaveClub — falsy tenant/sub — forwards exactly leaveClub with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.leaveClub, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockJssService.leaveClub', args: [['', {}, undefined]] }],
+      true,
+    );
   });
 
-  it('getUniversityApplications — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getUniversityApplications(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getUniversityApplications — falsy tenant/sub — forwards exactly getUniversityApplications with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getUniversityApplications, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockSecondaryService.getUniversityApplications',
+          args: [['', undefined, undefined, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('createUniversityApplication — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createUniversityApplication(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("createUniversityApplication — falsy tenant/sub — forwards exactly createUniversityApplication with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.createUniversityApplication, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [
+        {
+          method: 'mockSecondaryService.createUniversityApplication',
+          args: [['', {}, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('updateUniversityApplication — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.updateUniversityApplication(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it("updateUniversityApplication — falsy tenant/sub — forwards exactly updateUniversityApplication with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.updateUniversityApplication, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+          {},
+        ]),
+      [
+        {
+          method: 'mockSecondaryService.updateUniversityApplication',
+          args: [['', '00000000-0000-0000-0000-000000000001', {}, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('getCareerAssessments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getCareerAssessments(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+  it("getCareerAssessments — falsy tenant/sub — forwards exactly getCareerAssessments with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getCareerAssessments, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
           '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+        ]),
+      [
+        {
+          method: 'mockSecondaryService.getCareerAssessments',
+          args: [['', '00000000-0000-0000-0000-000000000001', undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('createCareerAssessment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createCareerAssessment(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("createCareerAssessment — falsy tenant/sub — forwards exactly createCareerAssessment with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.createCareerAssessment, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [
+        {
+          method: 'mockSecondaryService.createCareerAssessment',
+          args: [['', {}]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('assignPrefectDuty — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.assignPrefectDuty(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("assignPrefectDuty — falsy tenant/sub — forwards exactly assignPrefectDuty with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.assignPrefectDuty, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [{ method: 'mockSecondaryService.assignPrefectDuty', args: [['', {}]] }],
+      true,
+    );
   });
 
-  it('getStudentSubjectRegistrations — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStudentSubjectRegistrations(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-        ),
-      );
-    } catch (_) {}
+  it("getStudentSubjectRegistrations — falsy tenant/sub — forwards exactly getStudentSubjectRegistrations with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getStudentSubjectRegistrations, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          undefined,
+        ]),
+      [
+        {
+          method: 'mockSecondaryService.getStudentSubjectRegistrations',
+          args: [['', undefined, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('registerSubjectCombination — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.registerSubjectCombination(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("registerSubjectCombination — falsy tenant/sub — forwards exactly registerSubjectCombination with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.registerSubjectCombination, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [
+        {
+          method: 'mockSecondaryService.registerSubjectCombination',
+          args: [['', {}, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
-  it('withdrawSubjectCombination — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.withdrawSubjectCombination(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+  it("withdrawSubjectCombination — falsy tenant/sub — forwards exactly withdrawSubjectCombination with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.withdrawSubjectCombination, controller, [
+          { user: { sub: '', tenant_id: null, id: null, tenantId: null } },
+          {},
+        ]),
+      [
+        {
+          method: 'mockSecondaryService.withdrawSubjectCombination',
+          args: [['', {}, undefined]],
+        },
+      ],
+      true,
+    );
   });
 
   // ========== NULL-USER BRANCH COVERAGE ==========
   // Tests with {} as any hit req.user?.x where user is undefined (?.  falsy arm)
   // Tests with { user: {} } as any hit req.user?.x ?? '' where x is undefined (?? falsy arm)
   describe('null-user branch coverage — ?.  and ?? falsy arms', () => {
-    it('getPrePrimaryAssessments with no user', async () => {
-      try {
-        await controller.getPrePrimaryAssessments({} as any);
-      } catch {}
-    });
-    it('getPrePrimaryAssessments with user but no sub', async () => {
-      try {
-        await controller.getPrePrimaryAssessments({ user: {} } as any);
-      } catch {}
-    });
-    it('createPrePrimaryAssessment with no user', async () => {
-      try {
-        await controller.createPrePrimaryAssessment({} as any, {} as any);
-      } catch {}
-    });
-    it('createPrePrimaryAssessment with user but no sub', async () => {
-      try {
-        await controller.createPrePrimaryAssessment(
-          { user: {} } as any,
-          {} as any,
-        );
-      } catch {}
-    });
-    it('getPrePrimaryStats with no user', async () => {
-      try {
-        await controller.getPrePrimaryStats({} as any);
-      } catch {}
-    });
-    it('getPrePrimaryStats with user but no sub', async () => {
-      try {
-        await controller.getPrePrimaryStats({ user: {} } as any);
-      } catch {}
-    });
-    it('getActivePrePrimaryStudents with no user', async () => {
-      try {
-        await controller.getActivePrePrimaryStudents({} as any);
-      } catch {}
-    });
-    it('getActivePrePrimaryStudents with user but no sub', async () => {
-      try {
-        await controller.getActivePrePrimaryStudents({ user: {} } as any);
-      } catch {}
-    });
-    it('getDevelopmentalMilestones with no user', async () => {
-      try {
-        await controller.getDevelopmentalMilestones({} as any);
-      } catch {}
-    });
-    it('getDevelopmentalMilestones with user but no sub', async () => {
-      try {
-        await controller.getDevelopmentalMilestones({ user: {} } as any);
-      } catch {}
-    });
-    it('getChildMilestoneProgress with no user', async () => {
-      try {
-        await controller.getChildMilestoneProgress({} as any, 'sid');
-      } catch {}
-    });
-    it('getChildMilestoneProgress with user but no sub', async () => {
-      try {
-        await controller.getChildMilestoneProgress({ user: {} } as any, 'sid');
-      } catch {}
-    });
-    it('recordMilestoneProgress with no user', async () => {
-      try {
-        await controller.recordMilestoneProgress({} as any, {} as any);
-      } catch {}
-    });
-    it('recordMilestoneProgress with user but no sub', async () => {
-      try {
-        await controller.recordMilestoneProgress(
-          { user: {} } as any,
-          {} as any,
-        );
-      } catch {}
-    });
-    it('getDailyActivityReports with no user', async () => {
-      try {
-        await controller.getDailyActivityReports({} as any);
-      } catch {}
-    });
-    it('getDailyActivityReports with user but no sub', async () => {
-      try {
-        await controller.getDailyActivityReports({ user: {} } as any);
-      } catch {}
-    });
-    it('createDailyActivityReport with no user', async () => {
-      try {
-        await controller.createDailyActivityReport({} as any, {} as any);
-      } catch {}
-    });
-    it('createDailyActivityReport with user but no sub', async () => {
-      try {
-        await controller.createDailyActivityReport(
-          { user: {} } as any,
-          {} as any,
-        );
-      } catch {}
-    });
-    it('recordFeedingLog with no user', async () => {
-      try {
-        await controller.recordFeedingLog({} as any, {} as any);
-      } catch {}
-    });
-    it('recordFeedingLog with user but no sub', async () => {
-      try {
-        await controller.recordFeedingLog({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('getFeedingLogs with no user', async () => {
-      try {
-        await controller.getFeedingLogs({} as any, 'sid');
-      } catch {}
-    });
-    it('getFeedingLogs with user but no sub', async () => {
-      try {
-        await controller.getFeedingLogs({ user: {} } as any, 'sid');
-      } catch {}
-    });
-    it('recordNapLog with no user', async () => {
-      try {
-        await controller.recordNapLog({} as any, {} as any);
-      } catch {}
-    });
-    it('recordNapLog with user but no sub', async () => {
-      try {
-        await controller.recordNapLog({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('getToiletTrainingLogs with no user', async () => {
-      try {
-        await controller.getToiletTrainingLogs({} as any, 'sid');
-      } catch {}
-    });
-    it('getToiletTrainingLogs with user but no sub', async () => {
-      try {
-        await controller.getToiletTrainingLogs({ user: {} } as any, 'sid');
-      } catch {}
-    });
-    it('recordToiletTrainingLog with no user', async () => {
-      try {
-        await controller.recordToiletTrainingLog({} as any, {} as any);
-      } catch {}
-    });
-    it('recordToiletTrainingLog with user but no sub', async () => {
-      try {
-        await controller.recordToiletTrainingLog(
-          { user: {} } as any,
-          {} as any,
-        );
-      } catch {}
-    });
-    it('getKCPEModules with no user', async () => {
-      try {
-        await controller.getKCPEModules({} as any);
-      } catch {}
-    });
-    it('getKCPEModules with user but no sub', async () => {
-      try {
-        await controller.getKCPEModules({ user: {} } as any);
-      } catch {}
-    });
-    it('getKCPEProgress with no user', async () => {
-      try {
-        await controller.getKCPEProgress({} as any);
-      } catch {}
-    });
-    it('getKCPEProgress with user but no sub', async () => {
-      try {
-        await controller.getKCPEProgress({ user: {} } as any);
-      } catch {}
-    });
-    it('updateKCPEProgress with no user', async () => {
-      try {
-        await controller.updateKCPEProgress({} as any, {} as any);
-      } catch {}
-    });
-    it('updateKCPEProgress with user but no sub', async () => {
-      try {
-        await controller.updateKCPEProgress({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('getKCPEStats with no user', async () => {
-      try {
-        await controller.getKCPEStats({} as any);
-      } catch {}
-    });
-    it('getKCPEStats with user but no sub', async () => {
-      try {
-        await controller.getKCPEStats({ user: {} } as any);
-      } catch {}
-    });
-    it('getJSSAssessments with no user', async () => {
-      try {
-        await controller.getJSSAssessments({} as any);
-      } catch {}
-    });
-    it('getJSSAssessments with user but no sub', async () => {
-      try {
-        await controller.getJSSAssessments({ user: {} } as any);
-      } catch {}
-    });
-    it('createJSSAssessment with no user', async () => {
-      try {
-        await controller.createJSSAssessment({} as any, {} as any);
-      } catch {}
-    });
-    it('createJSSAssessment with user but no sub', async () => {
-      try {
-        await controller.createJSSAssessment({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('getSubjectPathways with no user', async () => {
-      try {
-        await controller.getSubjectPathways({} as any);
-      } catch {}
-    });
-    it('getSubjectPathways with user but no sub', async () => {
-      try {
-        await controller.getSubjectPathways({ user: {} } as any);
-      } catch {}
-    });
-    it('getJSSScores with no user', async () => {
-      try {
-        await controller.getJSSScores({} as any);
-      } catch {}
-    });
-    it('getJSSScores with user but no sub', async () => {
-      try {
-        await controller.getJSSScores({ user: {} } as any);
-      } catch {}
-    });
-    it('recordJSSScore with no user', async () => {
-      try {
-        await controller.recordJSSScore({} as any, {} as any);
-      } catch {}
-    });
-    it('recordJSSScore with user but no sub', async () => {
-      try {
-        await controller.recordJSSScore({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('getCareerActivities with no user', async () => {
-      try {
-        await controller.getCareerActivities({} as any);
-      } catch {}
-    });
-    it('getCareerActivities with user but no sub', async () => {
-      try {
-        await controller.getCareerActivities({ user: {} } as any);
-      } catch {}
-    });
-    it('createCareerActivity with no user', async () => {
-      try {
-        await controller.createCareerActivity({} as any, {} as any);
-      } catch {}
-    });
-    it('createCareerActivity with user but no sub', async () => {
-      try {
-        await controller.createCareerActivity({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('getCareerInterests with no user', async () => {
-      try {
-        await controller.getCareerInterests({} as any);
-      } catch {}
-    });
-    it('getCareerInterests with user but no sub', async () => {
-      try {
-        await controller.getCareerInterests({ user: {} } as any);
-      } catch {}
-    });
-    it('recordCareerInterest with no user', async () => {
-      try {
-        await controller.recordCareerInterest({} as any, {} as any);
-      } catch {}
-    });
-    it('recordCareerInterest with user but no sub', async () => {
-      try {
-        await controller.recordCareerInterest({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('getFormStreams with no user', async () => {
-      try {
-        await controller.getFormStreams({} as any);
-      } catch {}
-    });
-    it('getFormStreams with user but no sub', async () => {
-      try {
-        await controller.getFormStreams({ user: {} } as any);
-      } catch {}
-    });
-    it('getFormRankings with no user', async () => {
-      try {
-        await controller.getFormRankings({} as any);
-      } catch {}
-    });
-    it('getFormRankings with user but no sub', async () => {
-      try {
-        await controller.getFormRankings({ user: {} } as any);
-      } catch {}
-    });
-    it('getSubjectCombinations with no user', async () => {
-      try {
-        await controller.getSubjectCombinations({} as any);
-      } catch {}
-    });
-    it('getSubjectCombinations with user but no sub', async () => {
-      try {
-        await controller.getSubjectCombinations({ user: {} } as any);
-      } catch {}
-    });
-    it('createSubjectCombination with no user', async () => {
-      try {
-        await controller.createSubjectCombination({} as any, {} as any);
-      } catch {}
-    });
-    it('createSubjectCombination with user but no sub', async () => {
-      try {
-        await controller.createSubjectCombination(
-          { user: {} } as any,
-          {} as any,
-        );
-      } catch {}
-    });
-    it('getPrefectBoard with no user', async () => {
-      try {
-        await controller.getPrefectBoard({} as any);
-      } catch {}
-    });
-    it('getPrefectBoard with user but no sub', async () => {
-      try {
-        await controller.getPrefectBoard({ user: {} } as any);
-      } catch {}
-    });
-    it('appointPrefect with no user', async () => {
-      try {
-        await controller.appointPrefect({} as any, {} as any);
-      } catch {}
-    });
-    it('appointPrefect with user but no sub', async () => {
-      try {
-        await controller.appointPrefect({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('removePrefect with no user', async () => {
-      try {
-        await controller.removePrefect({} as any, 'pid');
-      } catch {}
-    });
-    it('removePrefect with user but no sub', async () => {
-      try {
-        await controller.removePrefect({ user: {} } as any, 'pid');
-      } catch {}
-    });
-    it('getPrefectDutyRoster with no user', async () => {
-      try {
-        await controller.getPrefectDutyRoster({} as any);
-      } catch {}
-    });
-    it('getPrefectDutyRoster with user but no sub', async () => {
-      try {
-        await controller.getPrefectDutyRoster({ user: {} } as any);
-      } catch {}
-    });
-    it('getReadingLevels with no user', async () => {
-      try {
-        await controller.getReadingLevels({} as any);
-      } catch {}
-    });
-    it('getReadingLevels with user but no sub', async () => {
-      try {
-        await controller.getReadingLevels({ user: {} } as any);
-      } catch {}
-    });
-    it('recordReadingAssessment with no user', async () => {
-      try {
-        await controller.recordReadingAssessment({} as any, {} as any);
-      } catch {}
-    });
-    it('recordReadingAssessment with user but no sub', async () => {
-      try {
-        await controller.recordReadingAssessment(
-          { user: {} } as any,
-          {} as any,
-        );
-      } catch {}
-    });
-    it('getStudentClubs with no user', async () => {
-      try {
-        await controller.getStudentClubs({} as any);
-      } catch {}
-    });
-    it('getStudentClubs with user but no sub', async () => {
-      try {
-        await controller.getStudentClubs({ user: {} } as any);
-      } catch {}
-    });
-    it('getClubMemberships with no user', async () => {
-      try {
-        await controller.getClubMemberships({} as any);
-      } catch {}
-    });
-    it('getClubMemberships with user but no sub', async () => {
-      try {
-        await controller.getClubMemberships({ user: {} } as any);
-      } catch {}
-    });
-    it('joinClub with no user', async () => {
-      try {
-        await controller.joinClub({} as any, {} as any);
-      } catch {}
-    });
-    it('joinClub with user but no sub', async () => {
-      try {
-        await controller.joinClub({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('createClub with no user', async () => {
-      try {
-        await controller.createClub({} as any, {} as any);
-      } catch {}
-    });
-    it('createClub with user but no sub', async () => {
-      try {
-        await controller.createClub({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('updateClub with no user', async () => {
-      try {
-        await controller.updateClub({} as any, 'cid', {} as any);
-      } catch {}
-    });
-    it('updateClub with user but no sub', async () => {
-      try {
-        await controller.updateClub({ user: {} } as any, 'cid', {} as any);
-      } catch {}
-    });
-    it('deleteClub with no user', async () => {
-      try {
-        await controller.deleteClub({} as any, 'cid');
-      } catch {}
-    });
-    it('deleteClub with user but no sub', async () => {
-      try {
-        await controller.deleteClub({ user: {} } as any, 'cid');
-      } catch {}
-    });
-    it('leaveClub with no user', async () => {
-      try {
-        await controller.leaveClub({} as any, {} as any);
-      } catch {}
-    });
-    it('leaveClub with user but no sub', async () => {
-      try {
-        await controller.leaveClub({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('getUniversityApplications with no user', async () => {
-      try {
-        await controller.getUniversityApplications({} as any);
-      } catch {}
-    });
-    it('getUniversityApplications with user but no sub', async () => {
-      try {
-        await controller.getUniversityApplications({ user: {} } as any);
-      } catch {}
-    });
-    it('createUniversityApplication with no user', async () => {
-      try {
-        await controller.createUniversityApplication({} as any, {} as any);
-      } catch {}
-    });
-    it('createUniversityApplication with user but no sub', async () => {
-      try {
-        await controller.createUniversityApplication(
-          { user: {} } as any,
-          {} as any,
-        );
-      } catch {}
-    });
-    it('updateUniversityApplication with no user', async () => {
-      try {
-        await controller.updateUniversityApplication(
-          {} as any,
-          'uid',
-          {} as any,
-        );
-      } catch {}
-    });
-    it('updateUniversityApplication with user but no sub', async () => {
-      try {
-        await controller.updateUniversityApplication(
-          { user: {} } as any,
-          'uid',
-          {} as any,
-        );
-      } catch {}
-    });
-    it('getCareerAssessments with no user', async () => {
-      try {
-        await controller.getCareerAssessments({} as any, 'sid');
-      } catch {}
-    });
-    it('getCareerAssessments with user but no sub', async () => {
-      try {
-        await controller.getCareerAssessments({ user: {} } as any, 'sid');
-      } catch {}
-    });
-    it('createCareerAssessment with no user', async () => {
-      try {
-        await controller.createCareerAssessment({} as any, {} as any);
-      } catch {}
-    });
-    it('createCareerAssessment with user but no sub', async () => {
-      try {
-        await controller.createCareerAssessment({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('assignPrefectDuty with no user', async () => {
-      try {
-        await controller.assignPrefectDuty({} as any, {} as any);
-      } catch {}
-    });
-    it('assignPrefectDuty with user but no sub', async () => {
-      try {
-        await controller.assignPrefectDuty({ user: {} } as any, {} as any);
-      } catch {}
-    });
-    it('getStudentSubjectRegistrations with no user', async () => {
-      try {
-        await controller.getStudentSubjectRegistrations({} as any);
-      } catch {}
-    });
-    it('getStudentSubjectRegistrations with user but no sub', async () => {
-      try {
-        await controller.getStudentSubjectRegistrations({ user: {} } as any);
-      } catch {}
-    });
-    it('registerSubjectCombination with no user', async () => {
-      try {
-        await controller.registerSubjectCombination({} as any, {} as any);
-      } catch {}
-    });
-    it('registerSubjectCombination with user but no sub', async () => {
-      try {
-        await controller.registerSubjectCombination(
-          { user: {} } as any,
-          {} as any,
-        );
-      } catch {}
-    });
-    it('withdrawSubjectCombination with no user', async () => {
-      try {
-        await controller.withdrawSubjectCombination({} as any, {} as any);
-      } catch {}
-    });
-    it('withdrawSubjectCombination with user but no sub', async () => {
-      try {
-        await controller.withdrawSubjectCombination(
-          { user: {} } as any,
-          {} as any,
-        );
-      } catch {}
+    it('getPrePrimaryAssessments with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getPrePrimaryAssessments, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getPrePrimaryAssessments with user but no sub — forwards exactly findAll with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getPrePrimaryAssessments, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.findAll',
+            args: [[undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('createPrePrimaryAssessment with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.createPrePrimaryAssessment, controller, [
+            {},
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("createPrePrimaryAssessment with user but no sub — forwards exactly create with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.createPrePrimaryAssessment, controller, [
+            { user: {} },
+            {},
+          ]),
+        [{ method: 'mockPrePrimaryService.create', args: [[undefined, {}]] }],
+        true,
+      );
+    });
+    it('getPrePrimaryStats with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getPrePrimaryStats, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getPrePrimaryStats with user but no sub — forwards exactly getStats with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getPrePrimaryStats, controller, [
+            { user: {} },
+          ]),
+        [{ method: 'mockPrePrimaryService.getStats', args: [[undefined]] }],
+        true,
+      );
+    });
+    it('getActivePrePrimaryStudents with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getActivePrePrimaryStudents, controller, [
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("getActivePrePrimaryStudents with user but no sub — forwards exactly getActiveStudents with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getActivePrePrimaryStudents, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.getActiveStudents',
+            args: [[undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getDevelopmentalMilestones with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDevelopmentalMilestones, controller, [
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("getDevelopmentalMilestones with user but no sub — forwards exactly getMilestones with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getDevelopmentalMilestones, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.getMilestones',
+            args: [[undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getChildMilestoneProgress with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getChildMilestoneProgress, controller, [
+            {},
+            'sid',
+          ]),
+        TypeError,
+      );
+    });
+    it("getChildMilestoneProgress with user but no sub — forwards exactly getMilestoneProgress with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getChildMilestoneProgress, controller, [
+            { user: {} },
+            'sid',
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.getMilestoneProgress',
+            args: [[undefined, 'sid']],
+          },
+        ],
+        true,
+      );
+    });
+    it('recordMilestoneProgress with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.recordMilestoneProgress, controller, [
+            {},
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("recordMilestoneProgress with user but no sub — forwards exactly recordMilestoneProgress with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.recordMilestoneProgress, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.recordMilestoneProgress',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getDailyActivityReports with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getDailyActivityReports, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getDailyActivityReports with user but no sub — forwards exactly getDailyReports with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getDailyActivityReports, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.getDailyReports',
+            args: [[undefined, undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('createDailyActivityReport with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.createDailyActivityReport, controller, [
+            {},
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("createDailyActivityReport with user but no sub — forwards exactly createDailyReport with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.createDailyActivityReport, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.createDailyReport',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('recordFeedingLog with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.recordFeedingLog, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("recordFeedingLog with user but no sub — forwards exactly recordFeedingLog with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.recordFeedingLog, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.recordFeedingLog',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getFeedingLogs with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getFeedingLogs, controller, [{}, 'sid']),
+        TypeError,
+      );
+    });
+    it("getFeedingLogs with user but no sub — forwards exactly getFeedingLogs with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getFeedingLogs, controller, [
+            { user: {} },
+            'sid',
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.getFeedingLogs',
+            args: [[undefined, 'sid', undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('recordNapLog with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.recordNapLog, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("recordNapLog with user but no sub — forwards exactly recordNapLog with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.recordNapLog, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.recordNapLog',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getToiletTrainingLogs with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getToiletTrainingLogs, controller, [
+            {},
+            'sid',
+          ]),
+        TypeError,
+      );
+    });
+    it("getToiletTrainingLogs with user but no sub — forwards exactly getToiletLogs with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getToiletTrainingLogs, controller, [
+            { user: {} },
+            'sid',
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.getToiletLogs',
+            args: [[undefined, 'sid', undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('recordToiletTrainingLog with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.recordToiletTrainingLog, controller, [
+            {},
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("recordToiletTrainingLog with user but no sub — forwards exactly recordToiletLog with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.recordToiletTrainingLog, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockPrePrimaryService.recordToiletLog',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getKCPEModules with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getKCPEModules, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getKCPEModules with user but no sub — forwards exactly findAllModules with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getKCPEModules, controller, [{ user: {} }]),
+        [
+          {
+            method: 'mockPrimaryService.findAllModules',
+            args: [[undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getKCPEProgress with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getKCPEProgress, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getKCPEProgress with user but no sub — forwards exactly getProgress with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getKCPEProgress, controller, [{ user: {} }]),
+        [
+          {
+            method: 'mockPrimaryService.getProgress',
+            args: [[undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('updateKCPEProgress with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.updateKCPEProgress, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("updateKCPEProgress with user but no sub — forwards exactly updateProgress with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.updateKCPEProgress, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockPrimaryService.updateProgress',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getKCPEStats with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getKCPEStats, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getKCPEStats with user but no sub — forwards exactly getStats with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getKCPEStats, controller, [{ user: {} }]),
+        [
+          {
+            method: 'mockPrimaryService.getStats',
+            args: [[undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getJSSAssessments with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getJSSAssessments, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getJSSAssessments with user but no sub — forwards exactly findAllAssessments with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getJSSAssessments, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockJssService.findAllAssessments',
+            args: [[undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('createJSSAssessment with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.createJSSAssessment, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("createJSSAssessment with user but no sub — forwards exactly createAssessment with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.createJSSAssessment, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockJssService.createAssessment',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getSubjectPathways with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getSubjectPathways, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getSubjectPathways with user but no sub — forwards exactly getSubjectPathways with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getSubjectPathways, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockJssService.getSubjectPathways',
+            args: [[undefined, 1, 25, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getJSSScores with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getJSSScores, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getJSSScores with user but no sub — forwards exactly getScores with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getJSSScores, controller, [{ user: {} }]),
+        [
+          {
+            method: 'mockJssService.getScores',
+            args: [[undefined, undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('recordJSSScore with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.recordJSSScore, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("recordJSSScore with user but no sub — forwards exactly recordScore with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.recordJSSScore, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockJssService.recordScore',
+            args: [[undefined, {}, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getCareerActivities with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getCareerActivities, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getCareerActivities with user but no sub — forwards exactly findAllCareerActivities with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getCareerActivities, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockJssService.findAllCareerActivities',
+            args: [[undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('createCareerActivity with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.createCareerActivity, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("createCareerActivity with user but no sub — forwards exactly createCareerActivity with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.createCareerActivity, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockJssService.createCareerActivity',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getCareerInterests with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getCareerInterests, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getCareerInterests with user but no sub — forwards exactly getCareerInterests with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getCareerInterests, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockJssService.getCareerInterests',
+            args: [[undefined, undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('recordCareerInterest with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.recordCareerInterest, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("recordCareerInterest with user but no sub — forwards exactly recordCareerInterest with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.recordCareerInterest, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockJssService.recordCareerInterest',
+            args: [[undefined, {}, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getFormStreams with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getFormStreams, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getFormStreams with user but no sub — forwards exactly getFormStreams with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getFormStreams, controller, [{ user: {} }]),
+        [
+          {
+            method: 'mockSecondaryService.getFormStreams',
+            args: [[undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getFormRankings with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getFormRankings, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getFormRankings with user but no sub — forwards exactly getFormRankings with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getFormRankings, controller, [{ user: {} }]),
+        [
+          {
+            method: 'mockSecondaryService.getFormRankings',
+            args: [[undefined, undefined, undefined, undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getSubjectCombinations with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getSubjectCombinations, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getSubjectCombinations with user but no sub — forwards exactly getSubjectCombinations with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getSubjectCombinations, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.getSubjectCombinations',
+            args: [[undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('createSubjectCombination with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.createSubjectCombination, controller, [
+            {},
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("createSubjectCombination with user but no sub — forwards exactly createSubjectCombination with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.createSubjectCombination, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.createSubjectCombination',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getPrefectBoard with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getPrefectBoard, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getPrefectBoard with user but no sub — forwards exactly getPrefectBoard with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getPrefectBoard, controller, [{ user: {} }]),
+        [
+          {
+            method: 'mockSecondaryService.getPrefectBoard',
+            args: [[undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('appointPrefect with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.appointPrefect, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("appointPrefect with user but no sub — forwards exactly appointPrefect with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.appointPrefect, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.appointPrefect',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('removePrefect with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.removePrefect, controller, [{}, 'pid']),
+        TypeError,
+      );
+    });
+    it("removePrefect with user but no sub — forwards exactly removePrefect with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.removePrefect, controller, [
+            { user: {} },
+            'pid',
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.removePrefect',
+            args: [[undefined, 'pid']],
+          },
+        ],
+        true,
+      );
+    });
+    it('getPrefectDutyRoster with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getPrefectDutyRoster, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getPrefectDutyRoster with user but no sub — forwards exactly getPrefectDutyRoster with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getPrefectDutyRoster, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.getPrefectDutyRoster',
+            args: [[undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getReadingLevels with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getReadingLevels, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getReadingLevels with user but no sub — forwards exactly getReadingLevels with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getReadingLevels, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockPrimaryService.getReadingLevels',
+            args: [[undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('recordReadingAssessment with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.recordReadingAssessment, controller, [
+            {},
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("recordReadingAssessment with user but no sub — forwards exactly recordReadingAssessment with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.recordReadingAssessment, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockPrimaryService.recordReadingAssessment',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getStudentClubs with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getStudentClubs, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getStudentClubs with user but no sub — forwards exactly getClubs with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getStudentClubs, controller, [{ user: {} }]),
+        [
+          {
+            method: 'mockJssService.getClubs',
+            args: [[undefined, undefined, 1, 25, undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getClubMemberships with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.getClubMemberships, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getClubMemberships with user but no sub — forwards exactly getClubMemberships with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getClubMemberships, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockJssService.getClubMemberships',
+            args: [[undefined, undefined, undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('joinClub with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.joinClub, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("joinClub with user but no sub — forwards exactly joinClub with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.joinClub, controller, [{ user: {} }, {}]),
+        [
+          {
+            method: 'mockJssService.joinClub',
+            args: [[undefined, {}, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('createClub with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.createClub, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("createClub with user but no sub — forwards exactly createClub with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.createClub, controller, [{ user: {} }, {}]),
+        [
+          {
+            method: 'mockJssService.createClub',
+            args: [[undefined, {}, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('updateClub with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.updateClub, controller, [{}, 'cid', {}]),
+        TypeError,
+      );
+    });
+    it("updateClub with user but no sub — forwards exactly updateClub with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.updateClub, controller, [
+            { user: {} },
+            'cid',
+            {},
+          ]),
+        [
+          {
+            method: 'mockJssService.updateClub',
+            args: [[undefined, 'cid', {}, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('deleteClub with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.deleteClub, controller, [{}, 'cid']),
+        TypeError,
+      );
+    });
+    it("deleteClub with user but no sub — forwards exactly deleteClub with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.deleteClub, controller, [
+            { user: {} },
+            'cid',
+          ]),
+        [
+          {
+            method: 'mockJssService.deleteClub',
+            args: [[undefined, 'cid', undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('leaveClub with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.leaveClub, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("leaveClub with user but no sub — forwards exactly leaveClub with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.leaveClub, controller, [{ user: {} }, {}]),
+        [
+          {
+            method: 'mockJssService.leaveClub',
+            args: [[undefined, {}, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getUniversityApplications with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getUniversityApplications, controller, [{}]),
+        TypeError,
+      );
+    });
+    it("getUniversityApplications with user but no sub — forwards exactly getUniversityApplications with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getUniversityApplications, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.getUniversityApplications',
+            args: [[undefined, undefined, undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('createUniversityApplication with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.createUniversityApplication, controller, [
+            {},
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("createUniversityApplication with user but no sub — forwards exactly createUniversityApplication with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.createUniversityApplication, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.createUniversityApplication',
+            args: [[undefined, {}, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('updateUniversityApplication with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.updateUniversityApplication, controller, [
+            {},
+            'uid',
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("updateUniversityApplication with user but no sub — forwards exactly updateUniversityApplication with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.updateUniversityApplication, controller, [
+            { user: {} },
+            'uid',
+            {},
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.updateUniversityApplication',
+            args: [[undefined, 'uid', {}, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getCareerAssessments with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getCareerAssessments, controller, [
+            {},
+            'sid',
+          ]),
+        TypeError,
+      );
+    });
+    it("getCareerAssessments with user but no sub — forwards exactly getCareerAssessments with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getCareerAssessments, controller, [
+            { user: {} },
+            'sid',
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.getCareerAssessments',
+            args: [[undefined, 'sid', undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('createCareerAssessment with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.createCareerAssessment, controller, [
+            {},
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("createCareerAssessment with user but no sub — forwards exactly createCareerAssessment with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.createCareerAssessment, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.createCareerAssessment',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('assignPrefectDuty with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () => Reflect.apply(controller.assignPrefectDuty, controller, [{}, {}]),
+        TypeError,
+      );
+    });
+    it("assignPrefectDuty with user but no sub — forwards exactly assignPrefectDuty with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.assignPrefectDuty, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.assignPrefectDuty',
+            args: [[undefined, {}]],
+          },
+        ],
+        true,
+      );
+    });
+    it('getStudentSubjectRegistrations with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.getStudentSubjectRegistrations, controller, [
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("getStudentSubjectRegistrations with user but no sub — forwards exactly getStudentSubjectRegistrations with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.getStudentSubjectRegistrations, controller, [
+            { user: {} },
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.getStudentSubjectRegistrations',
+            args: [[undefined, undefined, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('registerSubjectCombination with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.registerSubjectCombination, controller, [
+            {},
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("registerSubjectCombination with user but no sub — forwards exactly registerSubjectCombination with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.registerSubjectCombination, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.registerSubjectCombination',
+            args: [[undefined, {}, undefined]],
+          },
+        ],
+        true,
+      );
+    });
+    it('withdrawSubjectCombination with no user — crashes with TypeError before any service call (guards own the refusal)', async () => {
+      await expectRefusedBeforeAnyService(
+        () =>
+          Reflect.apply(controller.withdrawSubjectCombination, controller, [
+            {},
+            {},
+          ]),
+        TypeError,
+      );
+    });
+    it("withdrawSubjectCombination with user but no sub — forwards exactly withdrawSubjectCombination with the request's own values", async () => {
+      await expectDelegatesExactly(
+        () =>
+          Reflect.apply(controller.withdrawSubjectCombination, controller, [
+            { user: {} },
+            {},
+          ]),
+        [
+          {
+            method: 'mockSecondaryService.withdrawSubjectCombination',
+            args: [[undefined, {}, undefined]],
+          },
+        ],
+        true,
+      );
     });
   });
 
@@ -2970,6 +3806,57 @@ describe('InstitutionController', () => {
       ['student'],
     );
   });
+
+  const serviceMockBags = (): Record<string, object> => ({
+    mockPrePrimaryService,
+    mockPrimaryService,
+    mockJssService,
+    mockSecondaryService,
+  });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The malformed request is refused with `error` and no service (hence no Prisma call) runs. */
+  async function expectRefusedBeforeAnyService(
+    call: () => unknown,
+    error: new (...args: never[]) => Error,
+  ): Promise<void> {
+    allServiceMocks().forEach(([, m]) => m.mockClear());
+    await expect(Promise.resolve().then(call)).rejects.toThrow(error);
+    expect(calledServiceMocks()).toEqual([]);
+  }
+  /** The controller forwards exactly these service calls (identity, tenant and arguments unchanged). */
+  async function expectDelegatesExactly(
+    call: () => unknown,
+    expected: { method: string; args: unknown[][] }[],
+    passthrough: boolean,
+  ): Promise<void> {
+    const sentinel = { sentinel: 'service-result' };
+    const mocks = new Map(allServiceMocks());
+    mocks.forEach((m) => m.mockClear());
+    for (const e of expected)
+      mocks.get(e.method)?.mockReturnValueOnce(sentinel);
+    const result = await Promise.resolve().then(call);
+    expect(calledServiceMocks()).toEqual(expected);
+    if (passthrough) expect(result).toBe(sentinel);
+  }
 });
 
 // ── Feature 62 D4 anchor (features/feature-62-institution-model.md) ──────────

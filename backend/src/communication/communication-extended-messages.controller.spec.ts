@@ -43,10 +43,6 @@ describe('CommunicationExtendedMessagesController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('broadcast forwards tenant, sender and dto', () => {
     service.broadcast.mockReturnValue({ dispatched: 5 });
     const req = { user: { tenant_id: 't-1', sub: 'u-1' } } as never;

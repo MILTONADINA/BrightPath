@@ -37,10 +37,6 @@ describe('SecondaryUniversityService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // R5-02 — cross-tenant write IDOR on the bare-id update.
   describe('updateUniversityApplication (R5-02)', () => {
     it('uses route roles instead of an excluded assigned staff role', async () => {

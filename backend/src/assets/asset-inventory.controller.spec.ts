@@ -44,10 +44,6 @@ describe('AssetInventoryController', () => {
 
   const req: { user: { sub: string } } = { user: { sub: 'u1' } };
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('list', () => {
     it('forwards userId to the service', async () => {
       const page = {

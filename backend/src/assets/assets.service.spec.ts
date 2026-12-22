@@ -159,10 +159,6 @@ describe('AssetsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ====================================================================
   // getUserTenant (tested indirectly)
   // ====================================================================
@@ -1680,14 +1676,6 @@ describe('AssetsService', () => {
         take: 201,
       });
     });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getStats — branch edge cases', async () => {
-    try {
-      await service.getStats();
-    } catch (_) {}
   });
 });
 

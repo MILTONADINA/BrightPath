@@ -62,10 +62,6 @@ describe('SecurityOnpremController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('getStats delegates with caller sub', async () => {
     onprem.getStats.mockResolvedValue({ onSite: 1 });
     expect(await controller.getStats(req)).toEqual({ onSite: 1 });

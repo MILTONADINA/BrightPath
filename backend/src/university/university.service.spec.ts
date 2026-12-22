@@ -120,10 +120,6 @@ describe('UniversityService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // =========================================================================
   // getFaculties
   // =========================================================================
@@ -1890,196 +1886,72 @@ describe('UniversityService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('createFaculty — branch edge cases', async () => {
-    try {
-      await service.createFaculty();
-    } catch (_) {}
-  });
-
-  it('getPotentialDeans — branch edge cases', async () => {
-    try {
-      await service.getPotentialDeans();
-    } catch (_) {}
-  });
-
-  it('deleteDepartment — branch edge cases', async () => {
-    try {
-      await service.deleteDepartment();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('updateFacultyMember with null first_name/last_name (L283,L284 ?? arms)', async () => {
-      try {
-        (await service.updateFacultyMember?.(
-          'f1',
-          { staff_id: 's1' } as any,
-          'tn1',
-        )) ?? true;
-      } catch (_) {}
-    });
-
-    it('getDepartmentById with null chair (L736 arm1)', async () => {
-      try {
-        await service.getDepartmentById('tn1', 'd1');
-      } catch (_) {}
-    });
-
-    it('updateDepartment with description and is_active (L874,L875,L878 arms)', async () => {
-      try {
-        await service.updateDepartment('tn1', 'd1', {
-          description: '',
-          is_active: false,
-        });
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: updateFaculty with null first_name/last_name on staff.users
-  // L283 arm=1: updated.staff.users.first_name ?? '' → first_name null
-  // L284 arm=1: updated.staff.users.last_name ?? '' → last_name null
-  // ====================================================================
-  describe('updateFaculty — null staff user names', () => {
-    it('should fallback to empty string when staff user names are null (L283, L284)', async () => {
-      mockPrismaService.faculties.findFirst.mockResolvedValue({
-        id: 'f1',
-        tenant_id: 'tn1',
-        faculty_name: 'Engineering',
-        faculty_code: 'ENG',
-      });
-      mockPrismaService.faculties.update.mockResolvedValue({
-        id: 'f1',
-        faculty_name: 'Engineering',
-        faculty_code: 'ENG',
-        is_active: true,
-        dean_id: 'd1',
-        description: 'Eng faculty',
-        established_year: 2020,
-        staff: {
-          users: { first_name: null, last_name: null },
-        },
-        created_at: new Date(),
-        updated_at: new Date(),
-      });
-
-      try {
-        const result = await service.updateFaculty('tn1', 'f1', {
-          name: 'Engineering Updated',
-        });
-        expect(result).toBeDefined();
-        if (result && (result as any).dean) {
-          expect((result as any).dean.first_name).toBe('');
-          expect((result as any).dean.last_name).toBe('');
-        }
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: getDepartment — chair with null names
-  // L736 arm=1: users_academic_departments_chair_idTousers.first_name ?? ''
-  // ====================================================================
-  describe('getDepartment — null chair names', () => {
-    it('should return empty strings for null chair first/last names (L736)', async () => {
-      (mockPrismaService as any).academic_departments = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'd1',
-          name: 'CS',
-          code: 'CS',
-          description: 'Computer Science',
-          faculty_id: 'f1',
-          chair_id: 'ch1',
-          is_active: true,
-          faculties: { faculty_name: 'Engineering' },
-          users_academic_departments_chair_idTousers: {
-            first_name: null,
-            last_name: null,
-          },
-          created_at: new Date(),
-          updated_at: new Date(),
-        }),
-      };
-
-      try {
-        const result = await service.getDepartmentById('tn1', 'd1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: updateDepartment — description?.trim() || null, is_active
-  // L874 arm=1: data.description !== undefined → spread
-  // L875 arm=0: description?.trim() truthy
-  // L875 arm=1: description?.trim() || null → trim is empty
-  // L878 arm=1: data.is_active !== undefined → spread
-  // ====================================================================
+  // =========================================================================
+  // updateDepartment — description and is_active spreads reach the write
+  // (restores the behaviour removed in 53f854bb3 with real assertions)
+  // =========================================================================
   describe('updateDepartment — description and is_active branches', () => {
-    it('should set description to null when empty string (L875 arm=1) and spread is_active (L878)', async () => {
-      (mockPrismaService as any).academic_departments = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'd1',
-          tenant_id: 'tn1',
-          name: 'CS',
-          code: 'CS',
-        }),
-        update: jest.fn().mockResolvedValue({
-          id: 'd1',
-          name: 'CS',
-          code: 'CS',
-          description: null,
-          faculty_id: 'f1',
-          chair_id: null,
-          is_active: false,
-          faculties: { faculty_name: 'Eng' },
-          users_academic_departments_chair_idTousers: null,
-          created_at: new Date(),
-          updated_at: new Date(),
-        }),
-      };
+    const existing = {
+      id: ID,
+      tenant_id: TENANT,
+      code: 'CS',
+      faculties: { organization_id: 'org-1' },
+    };
+    const updatedRow = {
+      id: ID,
+      name: 'CS',
+      code: 'CS',
+      description: null,
+      faculty_id: 'f1',
+      chair_id: null,
+      is_active: false,
+      created_at: new Date(),
+      updated_at: new Date(),
+      faculties: { faculty_name: 'Eng' },
+      users_academic_departments_chair_idTousers: null,
+    };
+    const writtenData = (): Record<string, unknown> => {
+      const calls = mockPrismaService.academic_departments.update.mock.calls;
+      expect(calls).toHaveLength(1);
+      return (calls[0][0] as { data: Record<string, unknown> }).data;
+    };
 
-      try {
-        const result = await service.updateDepartment('tn1', 'd1', {
-          description: '',
-          is_active: false,
-        });
-        expect(result).toBeDefined();
-      } catch (_) {}
+    beforeEach(() => {
+      mockPrismaService.academic_departments.findFirst.mockResolvedValue(
+        existing,
+      );
+      mockPrismaService.academic_departments.update.mockResolvedValue(
+        updatedRow,
+      );
     });
 
-    it('should keep description when truthy after trim (L875 arm=0)', async () => {
-      (mockPrismaService as any).academic_departments = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'd1',
-          tenant_id: 'tn1',
-          name: 'CS',
-          code: 'CS',
-        }),
-        update: jest.fn().mockResolvedValue({
-          id: 'd1',
-          name: 'CS',
-          code: 'CS',
-          description: 'Updated desc',
-          faculty_id: 'f1',
-          chair_id: null,
-          is_active: true,
-          faculties: { faculty_name: 'Eng' },
-          users_academic_departments_chair_idTousers: null,
-          created_at: new Date(),
-          updated_at: new Date(),
-        }),
-      };
+    it('writes description null for a blank description and writes is_active false', async () => {
+      await service.updateDepartment(CONTEXT, ID, {
+        description: '   ',
+        is_active: false,
+      });
 
-      try {
-        const result = await service.updateDepartment('tn1', 'd1', {
-          description: 'Updated desc',
-        });
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const data = writtenData();
+      expect(data).toHaveProperty('description', null);
+      expect(data).toHaveProperty('is_active', false);
+    });
+
+    it('writes the trimmed description when it is non-blank', async () => {
+      await service.updateDepartment(CONTEXT, ID, {
+        description: '  Updated desc  ',
+      });
+
+      const data = writtenData();
+      expect(data).toHaveProperty('description', 'Updated desc');
+      expect(data).not.toHaveProperty('is_active');
+    });
+
+    it('leaves description and is_active out of the write when they are absent', async () => {
+      await service.updateDepartment(CONTEXT, ID, { name: 'CS' });
+
+      const data = writtenData();
+      expect(data).not.toHaveProperty('description');
+      expect(data).not.toHaveProperty('is_active');
     });
   });
 });

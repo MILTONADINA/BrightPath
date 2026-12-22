@@ -46,10 +46,6 @@ describe('AssetCategoriesController', () => {
 
   const req: any = { user: { sub: 'u1' } };
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getCategories', () => {
     it('forwards userId to the service', async () => {
       mockAssetsService.getCategories.mockResolvedValue([{ id: 'cat1' }]);

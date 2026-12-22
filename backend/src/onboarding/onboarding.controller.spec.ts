@@ -110,10 +110,6 @@ describe('OnboardingController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('GET endpoints', () => {
     it('should get incomplete state', async () => {
       service.getIncompleteState.mockResolvedValue({ step: 2 });
@@ -269,51 +265,121 @@ describe('OnboardingController', () => {
     });
   });
 
-  describe('instance', () => {
-    it('should be defined', () => {
-      expect(controller).toBeDefined();
-    });
-  });
-
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getIncompleteState — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getIncompleteState({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getIncompleteState — falsy tenant/sub — forwards exactly getIncompleteState with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getIncompleteState, controller, [
+          {
+            sub: '',
+            tenant_id: '',
+            id: '',
+            tenantId: '',
+          },
+        ]),
+      [{ method: 'mockService.getIncompleteState', args: [['']] }],
+      true,
+    );
   });
 
-  it('getOnboardingState — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getOnboardingState({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getOnboardingState — falsy tenant/sub — forwards exactly getOnboardingState with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getOnboardingState, controller, [
+          {
+            sub: '',
+            tenant_id: '',
+            id: '',
+            tenantId: '',
+          },
+        ]),
+      [{ method: 'mockService.getOnboardingState', args: [['', undefined]] }],
+      true,
+    );
   });
 
-  it('getOnboardingStatus — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getOnboardingStatus({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getOnboardingStatus — falsy tenant/sub — forwards exactly getOnboardingState with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getOnboardingStatus, controller, [
+          {
+            sub: '',
+            tenant_id: '',
+            id: '',
+            tenantId: '',
+          },
+        ]),
+      [{ method: 'mockService.getOnboardingState', args: [['', undefined]] }],
+      true,
+    );
   });
 
-  it('getProfileStatus — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getProfileStatus({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+  it("getProfileStatus — falsy tenant/sub — forwards exactly findUnique with the request's own values", async () => {
+    await expectDelegatesExactly(
+      () =>
+        Reflect.apply(controller.getProfileStatus, controller, [
+          {
+            sub: '',
+            tenant_id: '',
+            id: '',
+            tenantId: '',
+          },
+        ]),
+      [
+        {
+          method: 'mockPrisma.profiles.findUnique',
+          args: [
+            [
+              {
+                where: { id: '' },
+                select: { tenant_id: true, school_id: true },
+              },
+            ],
+          ],
+        },
+      ],
+      true,
+    );
   });
+
+  const serviceMockBags = (): Record<string, object> => ({
+    mockService,
+    mockPrisma,
+  });
+  const mocksIn = (
+    value: object,
+    path: string,
+    depth: number,
+  ): [string, jest.Mock][] =>
+    Object.entries(value).flatMap(([key, v]): [string, jest.Mock][] =>
+      jest.isMockFunction(v)
+        ? [[path + '.' + key, v]]
+        : v && typeof v === 'object' && depth < 2
+          ? mocksIn(v, path + '.' + key, depth + 1)
+          : [],
+    );
+  const allServiceMocks = (): [string, jest.Mock][] =>
+    Object.entries(serviceMockBags()).flatMap(([bag, value]) =>
+      mocksIn(value, bag, 0),
+    );
+  const calledServiceMocks = (): { method: string; args: unknown[][] }[] =>
+    allServiceMocks()
+      .filter(([, m]) => m.mock.calls.length > 0)
+      .map(([method, m]) => ({ method, args: m.mock.calls }));
+  /** The controller forwards exactly these service calls (identity, tenant and arguments unchanged). */
+  async function expectDelegatesExactly(
+    call: () => unknown,
+    expected: { method: string; args: unknown[][] }[],
+    passthrough: boolean,
+  ): Promise<void> {
+    const sentinel = { sentinel: 'service-result' };
+    const mocks = new Map(allServiceMocks());
+    mocks.forEach((m) => m.mockClear());
+    for (const e of expected)
+      mocks.get(e.method)?.mockReturnValueOnce(sentinel);
+    const result = await Promise.resolve().then(call);
+    expect(calledServiceMocks()).toEqual(expected);
+    if (passthrough) expect(result).toBe(sentinel);
+  }
 });

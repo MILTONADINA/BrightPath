@@ -42,8 +42,6 @@ describe('MaintenanceRequestsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => expect(controller).toBeDefined());
-
   it('stats → service.stats(sub)', () => {
     svc.stats.mockReturnValue('s');
     expect(controller.stats(req('a'))).toBe('s');

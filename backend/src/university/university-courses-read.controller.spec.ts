@@ -29,10 +29,6 @@ describe('UniversityCoursesReadController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('listCourseOfferings forwards sub and mapped filters', () => {
     service.listCourseOfferings.mockReturnValue([]);
     const req = universityTestRequest('t-1', 'u-1') as never;

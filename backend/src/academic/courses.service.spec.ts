@@ -115,10 +115,6 @@ describe('CoursesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('create', () => {
     it('should throw if user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
@@ -578,13 +574,5 @@ describe('CoursesService', () => {
         'Course not found',
       );
     });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('findAll — branch edge cases', async () => {
-    try {
-      await service.findAll();
-    } catch (_) {}
   });
 });

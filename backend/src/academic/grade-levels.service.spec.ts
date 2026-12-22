@@ -85,10 +85,6 @@ describe('GradeLevelsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAll', () => {
     it('should return grade levels scoped by tenant_id', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
@@ -397,19 +393,5 @@ describe('GradeLevelsService', () => {
         service.remove('bad', 'tenant-1', 'actor-1'),
       ).rejects.toThrow('Grade level not found');
     });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('create — branch edge cases', async () => {
-    try {
-      await service.create();
-    } catch (_) {}
-  });
-
-  it('findAll — branch edge cases', async () => {
-    try {
-      await service.findAll();
-    } catch (_) {}
   });
 });

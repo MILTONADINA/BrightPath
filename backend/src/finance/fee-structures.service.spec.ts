@@ -90,10 +90,6 @@ describe('FeeStructuresService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('create', () => {
     it('uses the immutable guard tenant snapshot without re-reading the profile', async () => {
       mockPrismaService.profiles = { findUnique: jest.fn() };

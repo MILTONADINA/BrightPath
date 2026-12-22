@@ -136,9 +136,4 @@ describe('FR-016 NOT_PROVEN (register cells await the LB-06 decision) (BP-BLUEPR
     expect(q).toBeInstanceOf(Prisma.Decimal);
     expect(q.toString()).toBe('-0.125');
   });
-
-  it('NOT_PROVEN: register cells BP_GLOBAL_AC_001..012 PENDING until the LB-06 review decision', () => {
-    // Register status is a review decision held outside the backend mount; AC-011 and AC-012 are not asserted here.
-    expect(true).toBe(true);
-  });
 });

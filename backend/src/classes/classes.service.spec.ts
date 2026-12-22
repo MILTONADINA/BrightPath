@@ -123,10 +123,6 @@ describe('ClassesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // =========================================================================
   // getSubjects
   // =========================================================================
@@ -1232,14 +1228,6 @@ describe('ClassesService', () => {
         (mockPrismaService as any).timetable_entries.findMany,
       ).not.toHaveBeenCalled();
     });
-  });
-
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getStudentCount — branch edge cases', async () => {
-    try {
-      await service.getStudentCount();
-    } catch (_) {}
   });
 
   // ── Branch coverage: uncovered arms ──

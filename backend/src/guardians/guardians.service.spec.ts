@@ -73,10 +73,6 @@ describe('GuardiansService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('create', () => {
     it('should create a guardian with tenant_id and updated_at', async () => {
       const dto = {

@@ -50,10 +50,6 @@ describe('SecondarySubjectCombinationService', () => {
     mockPrisma.guardians.findFirst.mockResolvedValue(null);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getStudentSubjectRegistrations', () => {
     it('scopes to tenant and uses provided studentId', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);

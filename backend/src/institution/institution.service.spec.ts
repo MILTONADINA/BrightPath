@@ -69,10 +69,6 @@ describe('PrePrimaryService', () => {
     mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('findAll scopes to tenant via profile lookup', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.activity_assessments.findMany.mockResolvedValue([]);

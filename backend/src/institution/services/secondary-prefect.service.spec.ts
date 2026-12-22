@@ -40,10 +40,6 @@ describe('SecondaryPrefectService', () => {
     ]);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // R16-01 (sweep): appointPrefect writes a client-supplied student_id;
   // getPrefectBoard's students include join leaks PII, so a foreign-tenant id
   // must 404 before the prefect_board row is created.

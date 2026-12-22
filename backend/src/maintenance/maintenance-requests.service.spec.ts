@@ -51,8 +51,6 @@ describe('MaintenanceRequestsService', () => {
   };
   const noTenant = () => prisma.profiles.findUnique.mockResolvedValue(null);
 
-  it('is defined', () => expect(service).toBeDefined());
-
   describe('stats', () => {
     it('returns zeros when the user has no tenant', async () => {
       noTenant();

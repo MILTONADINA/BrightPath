@@ -101,10 +101,6 @@ describe('OnboardingInvitationAcceptanceService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getInvitationByToken', () => {
     it('returns only the public preview when found', async () => {
       mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({

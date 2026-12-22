@@ -2035,7 +2035,8 @@ leaves the process, and accepted text MUST produce the same provider request
 and the same verdict as the equal number. The quote table MUST carry an index
 that leads with `tenant_id`.
 One reservation MUST be prompted at most once across the platform path and the
-school finance path. A reservation row that already carries a provider reference
+subscription collection path in `backend/src/finance`. A reservation row that
+already carries a provider reference
 the platform journal did not record MUST NOT be quoted or loaded, and the refusal
 is `PLATFORM_PAYMENT_ALREADY_PROMPTED`. In the same transaction that journals a
 dispatch, the reservation row MUST stop reading as unprompted, and in the same
@@ -2046,9 +2047,9 @@ The amount outstanding MUST be checked inside the transaction that records the
 claim and the dispatch, under the finance writers' tenant lock: a quote whose
 amount exceeds the invoice total less its completed payments is refused with
 `PLATFORM_PAYMENT_QUOTE_STALE`, records nothing and sends nothing.
-A request that fails before anything is sent to the provider (a malformed phone
-number, an amount the provider cannot take, a merchant account that cannot be
-read) MUST NOT consume the collection claim: the corrected request sends exactly
+A refusal decided before the claim is taken (a malformed phone number, an
+amount the provider cannot take, a merchant account that cannot be read at that
+point) MUST NOT consume the collection claim: the corrected request sends exactly
 one prompt.
 A provider reference already bound to another payment MUST be refused with
 `PLATFORM_PAYMENT_REFERENCE_IN_USE`, never a raw database error, and the refused
@@ -2088,14 +2089,17 @@ school.
 `backend/src/platform-payments/stripe-platform-recovery.spec.ts`,
 `backend/src/platform-payments/platform-payment-minor-units.spec.ts`,
 `backend/src/platform-payments/platform-payment-postgres.spec.ts`,
+`backend/src/platform-payments/platform-payment.service.spec.ts` (the held part
+capture, the unconsumed claim and the guarded binding),
 `backend/src/finance/subscription-mpesa-provider.helper.spec.ts`,
 `backend/src/finance/subscription-stripe-provider.helper.spec.ts` (the amount
 text) and `backend/src/platform-payments/platform-payment-rls.repo-contract.test.ts`
 (row-level security and the tenant index, on the replayed chain) and
 `backend/src/platform-payments/platform-payment-triggers.repo-contract.test.ts`
 (the database behaviour: the tenant and school predicates of the conflict loop,
-one contradiction fact per payment, one settlement per event id and the paid
-refusals under review).
+one contradiction fact per payment, one settlement per event id, the paid
+refusals under review and mismatch, one prompt per reservation, the outstanding
+check at collection and the reused-reference refusal).
 
 ### INV-MONEY-063 — Cancellation and invoice projections MUST include net ledger allocations
 

@@ -327,6 +327,18 @@ describe('immutable PostgreSQL quote projection', () => {
     });
     await expect(bind()).rejects.toThrow('duplicate key');
   });
+  it('rethrows a rejection that is not an error, after the rollback', async () => {
+    const sql = new SqlSimulator();
+    const query = jest.spyOn(sql, 'query').mockRejectedValueOnce('lost');
+    await expect(
+      new PostgresPlatformPaymentJournal(sql).transact(expected, () => ({
+        entries: [],
+        value: 1,
+      })),
+    ).rejects.toBe('lost');
+    expect(query).toHaveBeenLastCalledWith('ROLLBACK', undefined);
+    expect(sql.release).toHaveBeenCalledTimes(1);
+  });
   it('publishes once and reads back exact values, with all three scope predicates', async () => {
     const sql = new SqlSimulator();
     sql.located = [row];

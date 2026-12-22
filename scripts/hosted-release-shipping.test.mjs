@@ -91,6 +91,9 @@ function fixture() {
 
 function stage() {
   mkdirSync(BUNDLE);
+  for (const file of ['vercel.json', 'apps/marketing/vercel.json', 'backend/vercel.json']) {
+    assert.deepEqual(shipping.readJson(resolve(file)).git, { deploymentEnabled: { main: false } }, file);
+  }
   const config = shipping.readJson(join(BACKEND, 'vercel.json'));
   const include = config.functions['api/index.js'].includeFiles;
   assert.ok(include.startsWith('{') && include.endsWith('}'));

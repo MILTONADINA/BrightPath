@@ -1,0 +1,86 @@
+{
+  "verdict": "DONE",
+  "commits": ["Resolve the single containing commit with git log -1 --format=%H"],
+  "files": ["vercel.json", "apps/marketing/vercel.json", "backend/vercel.json", "scripts/hosted-release-shipping.test.mjs", "docs/evidence/vercel-main-deploy-off-20261222.json"],
+  "discovery_command": "git grep -n \"vercel.json\"",
+  "readers": [
+    {"file": "scripts/build-provenance.mjs", "what_it_checks": "All four config byte digests form configuration_digest; future provenance changes", "affected": "yes"},
+    {"file": "scripts/generate-portal-vercel-config.mjs", "what_it_checks": "Clones root config and resolves backend origin; output inherits git setting", "affected": "yes"},
+    {"file": "scripts/hosted-release-shipping.test.mjs", "what_it_checks": "Backend includeFiles and compiled shipping; now also exact git policy for three configs", "affected": "yes"},
+    {"file": "backend/scripts/hosted-release-root.mjs", "what_it_checks": "Only cron mappings", "affected": "no"},
+    {"file": "scripts/generate-operation-catalogue.mjs", "what_it_checks": "Only cron paths and schedules", "affected": "no"},
+    {"file": "scripts/check-portal-csp.mjs", "what_it_checks": "Header and CSP layers only", "affected": "no"},
+    {"file": "scripts/validate-deployment-checklist.cjs", "what_it_checks": "Root and marketing CSP/header configuration", "affected": "no"},
+    {"file": "scripts/ci/runner-toolchain-readiness.test.mjs", "what_it_checks": "Backend daily cron count and schedules", "affected": "no"},
+    {"file": "scripts/fr-010-portal-csp-single-layer.test.mjs", "what_it_checks": "Root and fallback header layers", "affected": "no"},
+    {"file": "scripts/portal-vercel-routing.test.mjs", "what_it_checks": "Routing, headers and generator equivalence; new key preserved without changing routing results", "affected": "no"},
+    {"file": "scripts/r122-verification-wiring.test.mjs", "what_it_checks": "Install/build commands and deployment-ignore reachability", "affected": "no"},
+    {"file": "scripts/test-security-workflow-guards.py", "what_it_checks": "Backend installCommand isolation", "affected": "no"},
+    {"file": "scripts/g62-security-workflow.test.mjs", "what_it_checks": "Copies backend config into checker fixture", "affected": "no"},
+    {"file": "scripts/operation-catalogue.test.mjs", "what_it_checks": "Transitive cron projection and catalogue freshness; unrelated inherited drift", "affected": "no"},
+    {"file": "apps/portal/e2e/selfhost-headers-contract.check.mjs", "what_it_checks": "Root headers and CSP parity", "affected": "no"},
+    {"file": "apps/portal/src/tests/deploy/pages-headers-parity.test.ts", "what_it_checks": "Root headers and rewrite parity", "affected": "no"},
+    {"file": "apps/portal/src/tests/security/fr-009-csp-emotion-cache.test.tsx", "what_it_checks": "Root report-only style hash", "affected": "no"},
+    {"file": "apps/portal/src/tests/security/telemetry-off.test.ts", "what_it_checks": "Forbidden telemetry strings and CSP", "affected": "no"},
+    {"file": "backend/src/cli/cron-jobs.spec.ts", "what_it_checks": "Cron paths match CLI registry", "affected": "no"},
+    {"file": "backend/src/common/cron-route-census.spec.ts", "what_it_checks": "Scheduled paths guarded", "affected": "no"},
+    {"file": "backend/src/common/deployment-cron-routes.spec.ts", "what_it_checks": "Cron HTTP authentication", "affected": "no"},
+    {"file": "backend/src/communication/fr-004-evidence-read-expiry.spec.ts", "what_it_checks": "Expiry cron registration", "affected": "no"},
+    {"file": "backend/src/staff/fr-012-hr-payroll-separation.spec.ts", "what_it_checks": "Cron configuration cannot activate payroll", "affected": "no"},
+    {"file": "scripts/secret-canary-scan.mjs", "what_it_checks": "Copies build source/config bytes into an isolated tree; bytes copied change", "affected": "yes"},
+    {"file": "scripts/masterpiece/corpus_contract.py", "what_it_checks": "Source-bound semantic inventory and historical executable references; inventory hashes change, no new historical reference", "affected": "yes"},
+    {"file": "scripts/masterpiece/control_plane.py", "what_it_checks": "Source-bound semantic payload replay; changed source needs fresh audit binding", "affected": "yes"}
+  ],
+  "tests": [
+    {"command": "node --test scripts/hosted-release-shipping.test.mjs", "last_line": "ℹ duration_ms 60527.215709", "result_line": "ℹ pass 5"},
+    {"command": "node --test scripts/r122-verification-wiring.test.mjs", "last_line": "ℹ duration_ms 3169.071959", "result_line": "ℹ pass 61"},
+    {"command": "node --test scripts/ci/runner-toolchain-readiness.test.mjs", "last_line": "ℹ duration_ms 93.754791", "result_line": "ℹ pass 3"},
+    {"command": "node --test scripts/fr-010-portal-csp-single-layer.test.mjs", "last_line": "ℹ duration_ms 169.27275", "result_line": "ℹ pass 17"},
+    {"command": "node --test scripts/portal-vercel-routing.test.mjs", "last_line": "ℹ duration_ms 1319.693375", "result_line": "ℹ pass 9"},
+    {"command": "node --test apps/portal/e2e/selfhost-headers-contract.check.mjs", "last_line": "ℹ duration_ms 126.592291", "result_line": "ℹ pass 12"},
+    {"command": "node --test scripts/g62-security-workflow.test.mjs", "last_line": "ℹ duration_ms 875.414625", "result_line": "ℹ pass 1"},
+    {"command": "node --test scripts/operation-catalogue.test.mjs", "last_line": "  }", "result_line": "ℹ fail 2", "classification": "INHERITED: same failures on base 63fd42fbbc export"},
+    {"command": "node --test scripts/script-tests-registered.test.mjs", "last_line": "ℹ duration_ms 140.944666", "result_line": "ℹ pass 15"},
+    {"command": "python3 -B scripts/test-security-workflow-guards.py", "last_line": "PASS: security workflow failure and input guards"},
+    {"command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)"},
+    {"command": "node --check scripts/hosted-release-shipping.test.mjs", "last_line": "", "exit_code": 0},
+    {"command": "cd backend && nice -n 10 pnpm exec jest src/cli/cron-jobs.spec.ts --maxWorkers=3", "last_line": "Ran all test suites matching src/cli/cron-jobs.spec.ts.", "result_line": "Tests:       8 passed, 8 total"},
+    {"command": "cd backend && nice -n 10 pnpm exec jest src/common/cron-route-census.spec.ts --maxWorkers=3", "last_line": "Ran all test suites matching src/common/cron-route-census.spec.ts.", "result_line": "Tests:       4 passed, 4 total"},
+    {"command": "cd backend && nice -n 10 pnpm exec jest src/common/deployment-cron-routes.spec.ts --maxWorkers=3", "last_line": "Ran all test suites matching src/common/deployment-cron-routes.spec.ts.", "result_line": "Tests:       22 passed, 22 total"},
+    {"command": "cd backend && nice -n 10 pnpm exec jest src/communication/fr-004-evidence-read-expiry.spec.ts --maxWorkers=3", "last_line": "Ran all test suites matching src/communication/fr-004-evidence-read-expiry.spec.ts.", "result_line": "Tests:       10 passed, 10 total"},
+    {"command": "cd backend && nice -n 10 pnpm exec jest src/staff/fr-012-hr-payroll-separation.spec.ts --maxWorkers=3", "last_line": "Ran all test suites matching src/staff/fr-012-hr-payroll-separation.spec.ts.", "result_line": "Tests:       7 passed, 7 total"},
+    {"command": "cd apps/portal && nice -n 10 pnpm exec vitest run src/tests/deploy/pages-headers-parity.test.ts --maxWorkers=3", "last_line": "   Duration  835ms (transform 49ms, setup 225ms, import 5ms, tests 14ms, environment 432ms)", "result_line": "      Tests  6 passed (6)"},
+    {"command": "cd apps/portal && nice -n 10 pnpm exec vitest run src/tests/security/fr-009-csp-emotion-cache.test.tsx --maxWorkers=3", "last_line": "   Duration  933ms (transform 67ms, setup 180ms, import 252ms, tests 78ms, environment 318ms)", "result_line": "      Tests  5 passed (5)"},
+    {"command": "cd apps/portal && nice -n 10 pnpm exec vitest run src/tests/security/telemetry-off.test.ts --maxWorkers=3", "last_line": "   Duration  1.81s (transform 52ms, setup 150ms, import 10ms, tests 1.25s, environment 279ms)", "result_line": "      Tests  16 passed (16)"}
+  ],
+  "pins_needed": [
+    {"file": "supply-chain/provenance.json (future pipeline artifact, not a checked-in pin)", "why": "configuration_digest covers the changed config bytes. Do not reuse old provenance. No current config SHA-256 had a repository content match; no pins refreshed here.", "refresh_command": "node scripts/build-provenance.mjs record --branch \"$GITHUB_REF_NAME\" --out supply-chain/provenance.json --artifact portal=supply-chain/canary/portal --artifact marketing=apps/marketing/.next --sbom portal=supply-chain/sbom/sbom-portal.cdx.json --sbom marketing=supply-chain/sbom/sbom-marketing.cdx.json --sbom backend=supply-chain/sbom/sbom-backend.cdx.json", "prerequisites": "Approved protected-branch pipeline with fresh artifacts/SBOMs, per .github/workflows/security.yml:73-83. Not run here."}
+  ],
+  "which_project_reads_which_file": [
+    {"file": "vercel.json", "project": "Portal / bright-path-ten.vercel.app, repository-root template; generator creates effective configuration used with --local-config", "sources": ["docs/deployment/DEPLOYMENT_GUIDE.md:43,353-379", "docs/ops/SELFHOST_WEB.md:117-118"]},
+    {"file": "apps/marketing/vercel.json", "project": "Marketing / marketing-plum-sigma.vercel.app, root apps/marketing", "sources": ["docs/deployment/DEPLOYMENT_GUIDE.md:44,468-480"]},
+    {"file": "backend/vercel.json", "project": "Backend / brightpath-backend-delta.vercel.app, root backend; setup names project brightpath-backend", "sources": ["docs/deployment/DEPLOYMENT_GUIDE.md:42,119-122", "docs/architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md:24-28"]},
+    {"file": "apps/portal/vercel.json", "project": "Fallback template; no separate project assigned in cited documents. Guide says not to repoint portal root to apps/portal. Unchanged.", "sources": ["docs/deployment/DEPLOYMENT_GUIDE.md:378-379", "docs/ops/SELFHOST_WEB.md:118"]}
+  ],
+  "follow_ups": [
+    "Supervisor decides whether the fallback config needs the same policy. No live project settings inspected.",
+    {"owner": "catalogue lane", "finding": "Inherited missing backend:POST /api/v1/assets/stores/lots/quarantine-expired and changed backend:GET /api/v1/finance/statements/:studentId", "refresh_command": "node scripts/generate-operation-catalogue.mjs", "base_command": "node --test \"$BASE_PROBE/scripts/operation-catalogue.test.mjs\"", "base_result_line": "ℹ fail 2", "proof": "Base export made with git archive 63fd42fbbc. Catalogue, scanner and source routes absent from git diff --name-only 63fd42fbbc. No catalogue refresh in this lane."}
+  ],
+  "unrun": [],
+  "notes": [
+    "Discovery was run before edits. Comments, source citations, workflow path filters and CODEOWNERS do not read config content.",
+    "backend/scripts/hosted-release-root.cjs measures built output, entry, adapter, package inputs and catalogue, not vercel.json. Its signed build pin is unaffected.",
+    "Graph/corpus historical source-bound evidence must not be silently rebound; future audit evidence must cover the changed tree.",
+    "No endpoint, DTO, invariant, backend module or database write changed. Config JSON has no TypeScript ESLint target.",
+    "Each listed test ran once on the changed tree. The inherited-red test also ran once on the base export. Existing compiled backend and portal output was used, not a new full build.",
+    "ADR-002 is marked superseded for production by ADR-009 at line 3; its retained backend origin is historical reference, not evidence of live settings. docs/ops/DEPLOYMENT.md is explicitly deprecated."
+  ],
+  "mutation_proof": {
+    "method": "Extracted the exact added assertion loop from the test, executed in the current JS realm with main=true injected independently for each file; no on-disk mutation.",
+    "output_lines": ["CONTROL_ASSERTION_PASS all_three_main=false", "EXPECTED_ASSERTION_FAILURE main=true file=vercel.json", "EXPECTED_ASSERTION_FAILURE main=true file=apps/marketing/vercel.json", "EXPECTED_ASSERTION_FAILURE main=true file=backend/vercel.json", "RESTORED_ASSERTION_PASS all_three_main=false"]
+  },
+  "LESSONS": [
+    "Inherited catalogue drift | reproduce base, leave outside lane | scripts/operation-catalogue.test.mjs:69,101 | same complete test on base and changed tree | identical two failures and operation identities",
+    "Ad-hoc VM probe false failure | use current realm and inspect assertion code/actual field rather than exact formatted message | session-only node -e probe, not repository test | conforming control before/after each mutation battery | control and restored pass, each main=true mutation refused"
+  ]
+}

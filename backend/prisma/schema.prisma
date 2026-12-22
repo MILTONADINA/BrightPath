@@ -29541,3 +29541,92 @@ model webhook_deliveries_legacy {
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }
+
+/// Feature 03 FR-011: immutable versions of a learner record (append-only).
+model learner_record_versions {
+  id              String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                       @db.Uuid
+  organization_id String                       @db.Uuid
+  family          String
+  record_id       String                       @db.Uuid
+  student_id      String                       @db.Uuid
+  record_version  Int
+  action          String
+  reason          String?                      @db.VarChar(500)
+  drafted_by      String                       @db.Uuid
+  drafted_at      DateTime                     @default(now()) @db.Timestamptz(6)
+  intent_id       String                       @db.Uuid
+  intent_digest   String
+  publication     learner_record_publications?
+  achievement     learner_achievement_details?
+  certificate     learner_certificate_details?
+  membership      learner_team_membership_details?
+
+  @@unique([tenant_id, record_id, record_version], map: "learner_record_versions_number_key")
+  @@unique([tenant_id, intent_id], map: "learner_record_versions_intent_key")
+  @@index([tenant_id, organization_id, family, student_id], map: "idx_learner_record_versions_learner")
+  @@schema("public")
+}
+
+/// Feature 03 FR-013: publication of one version by a named second person.
+model learner_record_publications {
+  id              String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                  @db.Uuid
+  organization_id String                  @db.Uuid
+  version_id      String                  @unique(map: "learner_record_publications_version_key") @db.Uuid
+  published_by    String                  @db.Uuid
+  published_at    DateTime                @default(now()) @db.Timestamptz(6)
+  intent_id       String                  @db.Uuid
+  intent_digest   String
+  version_row     learner_record_versions @relation(fields: [version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "learner_record_publications_intent_key")
+  @@schema("public")
+}
+
+model learner_achievement_details {
+  version_id        String                  @id @db.Uuid
+  tenant_id         String                  @db.Uuid
+  organization_id   String                  @db.Uuid
+  achievement_type  String                  @db.VarChar(100)
+  title             String                  @db.VarChar(255)
+  description       String?                 @db.VarChar(2000)
+  achievement_date  DateTime                @db.Date
+  academic_year_id  String?                 @db.Uuid
+  term_id           String?                 @db.Uuid
+  award_name        String?                 @db.VarChar(255)
+  competition_level String?                 @db.VarChar(50)
+  finishing_position String?                 @db.VarChar(50)
+  version_row       learner_record_versions @relation(fields: [version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
+/// Feature 03 FR-015: content of a school certificate version.
+model learner_certificate_details {
+  version_id         String                  @id @db.Uuid
+  tenant_id          String                  @db.Uuid
+  organization_id    String                  @db.Uuid
+  certificate_type   String                  @db.VarChar(100)
+  title              String                  @db.VarChar(255)
+  description        String?                 @db.VarChar(2000)
+  valid_until        DateTime?               @db.Date
+  certificate_number String?                 @db.VarChar(100)
+  version_row        learner_record_versions @relation(fields: [version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@schema("public")
+}
+
+/// Feature 03 FR-016: content of a sports team membership version.
+model learner_team_membership_details {
+  version_id      String                  @id @db.Uuid
+  tenant_id       String                  @db.Uuid
+  organization_id String                  @db.Uuid
+  team_id         String                  @db.Uuid
+  position        String?                 @db.VarChar(100)
+  jersey_number   Int?
+  joined_date     DateTime?               @db.Date
+  version_row     learner_record_versions @relation(fields: [version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@schema("public")
+}

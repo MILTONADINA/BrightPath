@@ -67,6 +67,7 @@
 - **FR-018** (BP-EXPORT-RETRIEVE-001): A private user upload that reaches `USABLE` MUST NOT acquire issuer authority and a generated issued document MUST NOT acquire truth from upload or scan success; retrieval independently rechecks current purpose, recipient and exact artifact.
 - **FR-019** (BP-EXPORT-001): While no published operation saves, runs or deletes a custom report definition, the portal MUST refuse saving, running and deleting as not available, MUST send no request, and MUST NOT report a saved or deleted definition, a run or a result set. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 - **FR-020** (BP-EXPORT-001): While no published operation serves the data or artifact of a browser export (report card, bulk report cards, invoice, timetable, attendance report, transcript), the portal MUST NOT offer that export, MUST say it is not available, MUST send no request, MUST build and download no document, and MUST NOT report one as generated. *Verified by:* `apps/portal/src/tests/bindings-1/`.
+- **FR-021** (BP-EXPORT-001): A failed load of custom report definitions MUST offer a keyboard-operable retry; a 401 or 403 answer MUST be worded as an access refusal, MUST NOT be worded as a load failure and MUST NOT offer a retry. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

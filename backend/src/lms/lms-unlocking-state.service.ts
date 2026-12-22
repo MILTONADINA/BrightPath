@@ -107,9 +107,11 @@ export class LmsUnlockingStateService {
     // A stored edge set that is not a list of edges refuses: it never unlocks.
     const edgesOf = (version: number | undefined): LmsPrerequisiteEdge[] => {
       const stored = graphs.find((g) => g.version === version)?.edges ?? [];
-      if (!Array.isArray(stored) || !stored.every(isEdge))
+      const list: unknown[] = Array.isArray(stored) ? stored : [];
+      const read = list.filter(isEdge);
+      if (!Array.isArray(stored) || read.length !== list.length)
         throw new ConflictException({ code: 'LMS_PREREQUISITE_GRAPH_INVALID' });
-      return stored;
+      return read;
     };
     const edges = units.flatMap((u) =>
       edgesOf(graphFor.get(u.id) ?? current?.version).filter(

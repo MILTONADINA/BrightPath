@@ -1,0 +1,141 @@
+{
+  "job": "fix-b85-tier2-product-1222",
+  "verdict": "PARTIAL",
+  "base": "30bde52717",
+  "regeneration_needed": {
+    "why": "The description of AssetStockReconciliationResultDto.complete changed (backend/src/assets/dto/stores.dto.ts). backend/openapi.json and the client projections were not regenerated.",
+    "commands": [
+      "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npm run swagger:export",
+      "node scripts/shared-ts-projection.mjs --write",
+      "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write",
+      "bash scripts/mobile-dart-sdk.sh --write"
+    ]
+  },
+  "sections": {
+    "89": {
+      "status": "GREEN",
+      "cause": "FinanceStudentStatementGuard arrived with admit cases that assert only the controller result (.resolves.toBeDefined()), which is not evidence about the guard.",
+      "introduced_by": "add9d4ba7a",
+      "class": "real gap in proof; no product defect",
+      "changed": ["backend/src/finance/finance-students.statement-grants.spec.ts: admit test on canActivate for both routes"],
+      "passing_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    "51": {
+      "status": "GREEN",
+      "cause": "Disposal restore check returned a partial result with complete:false at its ceilings (TRIM); worker-death test harness grew its waiter list with no ceiling (UNBOUNDED).",
+      "introduced_by": ["0b739643d3 (restore check)", "b02becd3c5 (worker-death harness)"],
+      "class": "real defect (restore check); unbounded test support code (harness)",
+      "changed": [
+        "backend/src/assets/asset-disposal-restore-check.helper.ts: PayloadTooLargeException past 10,000 rows and past 100 mismatches; exactly 10,000 and exactly 100 complete",
+        "backend/src/assets/asset-disposal-restore-check.helper.spec.ts: four boundary tests",
+        "backend/src/assets/dto/stores.dto.ts: description of complete now matches behaviour",
+        "backend/src/communication/outbox/comm-outbox-worker-death.spec-helper.ts: throwing ceiling of 100 pending waiters",
+        "backend/src/communication/outbox/comm-outbox-worker-death.ceiling.spec.ts: new, no process or database"
+      ],
+      "behaviour_change": "POST asset stock projection reconcile now answers 413 when more than 100 disposed assets contradict their disposal, and lists none of them. Before, it listed the first 100 with complete:false. A paged read of the mismatches does not exist.",
+      "passing_line": "OK: unbounded=0 trim=0 (baseline matched)"
+    },
+    "70": {
+      "status": "GREEN",
+      "cause": "The school administrator journey title lost the words staging NOT_PROVEN, which the check requires once in list-a-learners.spec.ts.",
+      "introduced_by": "6743a871c1",
+      "class": "real defect in the journey; no staging run of the exact-grantee read-back is retained (docs/evidence/verify-918-r9.md:39)",
+      "changed": ["apps/portal/e2e/list-a-learners.spec.ts: marker restored in the title"],
+      "passing_line": "role-boundary-evidence.check.ts: # pass 3 # fail 0; e2e:roles:verify: tests 310 pass 310 fail 0, exit 0"
+    },
+    "63": {
+      "status": "STOPPED",
+      "changed": [],
+      "cause": "GET /api/v1/finance/invoices now publishes the list envelope of API_DESIGN_SPEC.md section 1. Released: data is an object {data, meta{total, limit, hasMore, nextCursor, generation}}. Now: data is the row array and meta is {has_more, next_cursor, prev_cursor, limit, timestamp, generation}. page, before and sort, which the controller ignored, are no longer accepted (400).",
+      "introduced_by": ["69eb014964 (envelope and query DTO)", "cddf707c4c and 345f2f10d1 (camelCase aliases removed)"],
+      "class": "intended change under API_DESIGN_SPEC.md:101-122; it is breaking, and line 578 of the same file requires a new version for a breaking change",
+      "clients": {
+        "dev_4469c7f68e": "Portal invoice-list-pages.ts reads the nested rows and requires meta.total, meta.limit, meta.hasMore; a deployed dev portal rejects the new shape. Dart finance_api.dart returned the old 200 response model.",
+        "head": "Portal decodeInvoicePageMeta requires has_more and next_cursor and rejects the old shape; portal and backend must deploy together. Dart finance_api.dart returns InvoiceListPageResponseDto. No hand-written reader found under apps/flutter/lib."
+      },
+      "why_not_compatible": "data cannot be both an object and an array.",
+      "exception_entries_needed": [
+        "removed-parameter GET /api/v1/finance/invoices param query:before :: parameter removed",
+        "removed-parameter GET /api/v1/finance/invoices param query:page :: parameter removed",
+        "removed-parameter GET /api/v1/finance/invoices param query:sort :: parameter removed",
+        "changed-type GET /api/v1/finance/invoices response 200 application/json/properties/data :: object -> array",
+        "removed-response-field GET /api/v1/finance/invoices response 200 application/json/properties/message :: field removed",
+        "removed-response-field GET /api/v1/finance/invoices response 200 application/json/properties/meta/properties/total :: field removed",
+        "removed-response-field GET /api/v1/finance/invoices response 200 application/json/properties/meta/properties/count :: field removed",
+        "removed-response-field GET /api/v1/finance/invoices response 200 application/json/properties/meta/properties/page :: field removed"
+      ],
+      "entry_fields": "each needs reason, clause INV-CONTRACT-032, a named approver and expires (at most 180 days out)",
+      "stale_entry_to_remove": "changed-constraint GET /api/v1/finance/invoices param query:before :: maxLength tightened (undefined -> 2048)",
+      "alternative": "Keep the released shape on GET /api/v1/finance/invoices and serve the new envelope on GET /api/v2/finance/invoices; move the portal to v2. This needs a release-catalogue entry and regenerated clients.",
+      "recommendation": "Take the /api/v2 path: it follows the version rule at API_DESIGN_SPEC.md:578. Approve the exceptions instead only if the owner confirms that no deployed client reads the released shape (UNCONFIRMED by this job)."
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-TRUTH-006, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/assets/asset-disposal-restore-check.helper.spec.ts :: refuses one mismatch past the ceiling / refuses one row past the ceiling; backend/src/communication/outbox/comm-outbox-worker-death.ceiling.spec.ts :: rejects the waiter past the ceiling",
+      "red": "Received promise resolved instead of rejected (restore check: 4 failed, 5 passed; harness: 2 failed)",
+      "green": "Tests: 9 passed, 9 total; Tests: 2 passed, 2 total",
+      "code": "backend/src/assets/asset-disposal-restore-check.helper.ts; backend/src/communication/outbox/comm-outbox-worker-death.spec-helper.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-CONTRACT-032, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "node scripts/check-openapi-breaking.mjs",
+      "red": "FAIL: 8 breaking API change(s) against backend/openapi.released.json",
+      "green": "NONE: stopped, owner decision",
+      "code": "none"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-VERIFY-085, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "apps/portal/e2e/role-boundary-evidence.check.ts :: all five role journeys wire their named operation to backend and state assertions",
+      "red": "not ok 2 - all five role journeys wire their named operation to backend and state assertions",
+      "green": "ok 2 - all five role journeys wire their named operation to backend and state assertions",
+      "code": "apps/portal/e2e/list-a-learners.spec.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-SEC-003, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "test": "backend/src/finance/finance-students.statement-grants.spec.ts :: %s guard admits the legitimate finance preparer",
+      "red": "Rejected to value: [ForbiddenException: mutant: refuse everyone] (Tests: 2 failed, 24 skipped)",
+      "green": "Tests: 26 passed, 26 total",
+      "code": "backend/src/finance/finance-student-statement.guard.ts (unchanged)"
+    }
+  ],
+  "checks": {
+    "assets_folder": "Test Suites: 133 passed; Tests: 1049 passed",
+    "restore_check_helper_coverage": "statements 40/41; the uncovered line 110 is an unchanged continue",
+    "backend_type_check": "npx tsc --noEmit --incremental false, 16 GB heap: exit 0, no output",
+    "mount_scope": "PASS: 7072 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+  },
+  "commits": {
+    "89": "b87e975883",
+    "51": "7b27b1fe9e",
+    "70": "90666fc336"
+  },
+  "owner_decisions_needed": [
+    "Section 63: /api/v2 path (recommended) or reviewed exceptions for the eight breaks, and removal of the one stale entry."
+  ],
+  "not_done": [
+    "Section 63 stays red.",
+    "OpenAPI and client regeneration for the changed DTO description."
+  ],
+  "lessons": [
+    {
+      "anomaly": "a journey title was reworded and dropped its staging NOT_PROVEN marker",
+      "instance_fix": "marker restored",
+      "tool_cause": "6743a871c1 changed the title without running role-boundary-evidence.check.ts",
+      "class_check": "gate section 70 already catches it; run that check before committing any apps/portal/e2e/list-a-* change",
+      "proof": "red before, green after"
+    },
+    {
+      "anomaly": "a released list contract changed with no breaking-change check by its builder",
+      "instance_fix": "none: owner decision",
+      "tool_cause": "the standing job rules list swagger export for an endpoint change but not node scripts/check-openapi-breaking.mjs",
+      "class_check": "add that command after swagger export in the builder rules (outside this job's lane)",
+      "proof": "the checker reports the eight breaks on this head"
+    }
+  ]
+}

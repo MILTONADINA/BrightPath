@@ -88,10 +88,11 @@ it.each(REGISTRATION_FAMILIES)(
     });
     f.db.nominate(`tertiary.policy.${family}`);
     f.db.nominate(`tertiary.policy.${family}`, ids.author);
-    await request(app.getHttpServer())
+    const self = await request(app.getHttpServer())
       .post(`${base}/publications`)
       .send(decision)
       .expect(403);
+    expect(self.body.code).toBe('TERTIARY_POLICY_AUTHORITY_REFUSED');
     const p = await request(app.getHttpServer())
       .post(`${base}/publications`)
       .set('x-test-actor', ids.publisher)
@@ -213,10 +214,11 @@ it.each(RESEARCH_FAMILIES)(
     });
     f.db.nominate(family);
     f.db.nominate(family, ids.author);
-    await request(app.getHttpServer())
+    const self = await request(app.getHttpServer())
       .post(`${base}/publications`)
       .send(decision)
       .expect(422);
+    expect(self.body.code).toBe('RESEARCH.POLICY.SELF_APPROVAL');
     const p = await request(app.getHttpServer())
       .post(`${base}/publications`)
       .set('x-test-actor', ids.publisher)

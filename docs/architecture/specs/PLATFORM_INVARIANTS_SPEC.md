@@ -5544,6 +5544,89 @@ query inside each acceptance transaction and reject unconfirmed or mismatching
 addresses even when the token claim matches. Claim hints remain permitted only
 as pre-filters; the transaction's confirmed-address check is authoritative.
 
+### INV-AUTHZ-553 — Self sign-up MUST refuse a school the same founder or owner email already opened
+
+**Applies to:** backend self sign-up school creation (practice runtime candidate, BP-SAAS-TRIAL-001)
+
+**Normative:** A school creation whose normalized name and country equal a school already opened by
+the same founder subject or the same verified owner email MUST be refused with
+`SCHOOL_SIGNUP_DUPLICATE_SCHOOL` and MUST leave no tenant, school, grant or trial. A different founder
+who submits the same normalized name and country MUST NOT be refused for the name: the school opens
+with the duplicate-review flag set. An unexpired operator decision recorded by another person for
+that founder, verified email and idempotency key MUST override the refusal, once, including the
+one-trial-per-owner-email limit for that school. The applicant has no path that writes a decision.
+
+**Falsified by:** the same founder or email opening the same named school twice without a recorded
+decision; a different founder refused for the name or opened without the flag; an override that fails
+on the trial limit, or one decision opening two schools.
+
+**Why:** A repeated submission would create a second tenant and a second free trial for one school.
+
+**Enforced by:** `backend/src/school-signup/school-signup.spec.ts` and
+`deploy/selfhost/practice/signup-integration/served-journey.test.mjs`.
+
+### INV-AUTHZ-554 — A self sign-up trial offer MUST be issued by the published terms, never by a person per school
+
+**Applies to:** backend self sign-up trial opening (practice runtime candidate, BP-SAAS-TRIAL-001)
+
+**Normative:** The trial offer MUST be issued inside the school-creation transaction, only from the
+trial terms version, price list version and country region mapping that are published and effective
+at that instant. Its author MUST be the effective sign-up policy version and its approver the
+publication record of the trial terms version, so the two differ by construction. It MUST be
+unpriced, addressed to that tenant only, in the tenant country and currency, with the published trial
+length, conversion `none`, no entitlement end and no entitlement. Because an unpriced offer states no
+tax, its tax code is `UNSPECIFIED` with a stored rate of zero. Where nothing effective is published
+for the country, or the length is outside the offer's 1 to 366 days, the school route MUST refuse with
+`SCHOOL_TRIAL_OFFER_UNAVAILABLE`, before the account password reaches the identity provider, and MUST
+create nothing. The paid-school grace of 14 days and the trial reminder points of 7, 3 and 1 days are
+the owner direction of 2026-12-22; no renewal reminder point is set.
+
+**Falsified by:** a school opening with no published terms; an offer whose author equals its approver,
+is a person chosen per school, carries a price or an entitlement, or is left behind by a rolled-back
+creation.
+
+**Why:** Nobody approves their own offer, and no operator step may stand between sign-up and a school.
+
+**Enforced by:** `deploy/selfhost/practice/signup-integration/served-journey.test.mjs`.
+
+### INV-AUTHZ-555 — A school past its trial MUST be read-only at the global request boundary
+
+**Applies to:** every authenticated NestJS request of a tenant holding a self sign-up trial record
+
+**Normative:** A global guard MUST take one standing snapshot per request from durable records, with
+tenant and school taken only from the authenticated principal, and MUST reuse no snapshot across
+requests. When the snapshot does not allow writing, or the request reaches the instant the snapshot
+expires, every non-safe method MUST be refused with `SUBSCRIPTION.INACTIVE`, except public routes,
+the account's own session, factor and password ceremonies, and routes explicitly marked allowed while
+read-only (export requests and retrievals, and a future verified-payment reopening). Safe methods and
+those exports MUST keep working for a live tenant, the subscription guard MUST NOT refuse them for
+the absence of a paid subscription, and nothing is deleted. A tenant without a trial record, and a
+runtime that does not admit the practice sign-up, MUST behave exactly as before. The standing read
+returns only the caller's own school state, days left and trial end.
+
+**Falsified by:** a write route succeeding at or after the trial end; a read or export refused after
+it; guard and snapshot disagreeing within one request; a caller reading another school's standing; an
+existing tenant's behaviour changing.
+
+**Why:** A trial that stops nothing is free access, and a trial that blocks reads holds the school's data.
+
+**Enforced by:** `backend/src/school-standing/school-standing.spec.ts`.
+
+### INV-AUTHZ-556 — A rolled-back self sign-up school creation MUST leave no provider session
+
+**Applies to:** backend self sign-up password step
+
+**Normative:** When any step after the identity provider issued a session for the school creation
+fails, the backend MUST revoke that session at the provider before answering, and MUST delete the
+identity's provider sessions in the database when the provider revocation fails. The refusal returned
+to the caller MUST be the original one. No credential is stored or returned.
+
+**Falsified by:** a provider token still accepted after a refused or rolled-back school creation.
+
+**Why:** A session nobody holds custody of cannot be ended by its owner.
+
+**Enforced by:** `backend/src/signup-integration/signup-school-handoff.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

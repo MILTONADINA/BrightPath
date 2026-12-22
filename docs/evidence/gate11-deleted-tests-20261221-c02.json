@@ -3,10 +3,10 @@
   "source_base": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
   "launch_head": "0ff3060c91",
   "files_done": [
-    "backend/src/subscriptions/subscription.service.spec.ts"
+    "backend/src/subscriptions/subscription.service.spec.ts",
+    "backend/src/owner/owner.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/owner/owner.service.spec.ts",
     "backend/src/timetable/timetable.controller.spec.ts",
     "backend/src/analytics/insights.service.spec.ts",
     "backend/src/feature-flags/feature-flags.service.spec.ts",
@@ -1092,6 +1092,2059 @@
           }
         }
       ]
+    },
+    {
+      "file": "backend/src/owner/owner.service.spec.ts",
+      "counts": {
+        "base": 91,
+        "launch": 82,
+        "after": 83,
+        "unmatched": 12,
+        "retained": 79,
+        "retained_body_changed": 6,
+        "retained_body_unchanged": 73
+      },
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "OwnerService > should be defined",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "forwards a school provisioning lookup to the schools service",
+          "path": "OwnerService > forwards a school provisioning lookup to the schools service",
+          "occurrence": 0,
+          "line": 118,
+          "direct": true
+        },
+        {
+          "title": "findOrganizations scopes to tenant",
+          "path": "OwnerService > findOrganizations scopes to tenant",
+          "occurrence": 0,
+          "line": 148,
+          "direct": true
+        },
+        {
+          "title": "findOrganizations returns empty array when none exist",
+          "path": "OwnerService > findOrganizations returns empty array when none exist",
+          "occurrence": 0,
+          "line": 161,
+          "direct": true
+        },
+        {
+          "title": "getNetworkStats returns stats for tenant",
+          "path": "OwnerService > getNetworkStats returns stats for tenant",
+          "occurrence": 0,
+          "line": 167,
+          "direct": true
+        },
+        {
+          "title": "findSchoolsDirectory scopes to tenant",
+          "path": "OwnerService > findSchoolsDirectory scopes to tenant",
+          "occurrence": 0,
+          "line": 175,
+          "direct": true
+        },
+        {
+          "title": "getInstitutions scopes to tenant",
+          "path": "OwnerService > getInstitutions scopes to tenant",
+          "occurrence": 0,
+          "line": 185,
+          "direct": true
+        },
+        {
+          "title": "should find by id and tenantId when tenantId provided",
+          "path": "OwnerService > findOrganization > should find by id and tenantId when tenantId provided",
+          "occurrence": 0,
+          "line": 200,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when tenantId is missing",
+          "path": "OwnerService > findOrganization > should throw ForbiddenException when tenantId is missing",
+          "occurrence": 0,
+          "line": 214,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when org not found in tenant",
+          "path": "OwnerService > findOrganization > should throw NotFoundException when org not found in tenant",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        },
+        {
+          "title": "should return schools for an organization scoped to tenant",
+          "path": "OwnerService > findOrganizationSchools > should return schools for an organization scoped to tenant",
+          "occurrence": 0,
+          "line": 230,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when tenantId is missing",
+          "path": "OwnerService > findOrganizationSchools > should throw ForbiddenException when tenantId is missing",
+          "occurrence": 0,
+          "line": 258,
+          "direct": true
+        },
+        {
+          "title": "should return correct stats structure",
+          "path": "OwnerService > getNetworkStats > should return correct stats structure",
+          "occurrence": 0,
+          "line": 266,
+          "direct": true
+        },
+        {
+          "title": "should return school when found",
+          "path": "OwnerService > findSchoolById > should return school when found",
+          "occurrence": 0,
+          "line": 282,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when school not found",
+          "path": "OwnerService > findSchoolById > should throw NotFoundException when school not found",
+          "occurrence": 0,
+          "line": 295,
+          "direct": true
+        },
+        {
+          "title": "should return active subscription with plan",
+          "path": "OwnerService > getNetworkSubscription > should return active subscription with plan",
+          "occurrence": 0,
+          "line": 305,
+          "direct": true
+        },
+        {
+          "title": "should return null when no active subscription",
+          "path": "OwnerService > getNetworkSubscription > should return null when no active subscription",
+          "occurrence": 0,
+          "line": 325,
+          "direct": true
+        },
+        {
+          "title": "should return aggregated metrics with attendance and collection rates",
+          "path": "OwnerService > getAggregatedMetrics > should return aggregated metrics with attendance and collection rates",
+          "occurrence": 0,
+          "line": 335,
+          "direct": true
+        },
+        {
+          "title": "should return 0 rates when no data",
+          "path": "OwnerService > getAggregatedMetrics > should return 0 rates when no data",
+          "occurrence": 0,
+          "line": 362,
+          "direct": true
+        },
+        {
+          "title": "should use custom date range when provided",
+          "path": "OwnerService > getAggregatedMetrics > should use custom date range when provided",
+          "occurrence": 0,
+          "line": 375,
+          "direct": true
+        },
+        {
+          "title": "should create a school with all fields",
+          "path": "OwnerService > createSchool > should create a school with all fields",
+          "occurrence": 0,
+          "line": 411,
+          "direct": true
+        },
+        {
+          "title": "should default type to k12",
+          "path": "OwnerService > createSchool > should default type to k12",
+          "occurrence": 0,
+          "line": 443,
+          "direct": true
+        },
+        {
+          "title": "should update school after verifying ownership",
+          "path": "OwnerService > updateSchool > should update school after verifying ownership",
+          "occurrence": 0,
+          "line": 461,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenantId",
+          "path": "OwnerService > updateSchool > should throw ForbiddenException when no tenantId",
+          "occurrence": 0,
+          "line": 484,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when school not found",
+          "path": "OwnerService > updateSchool > should throw NotFoundException when school not found",
+          "occurrence": 0,
+          "line": 490,
+          "direct": true
+        },
+        {
+          "title": "archives both the school profile and leaf scope without deleting history",
+          "path": "OwnerService > deleteSchool > archives both the school profile and leaf scope without deleting history",
+          "occurrence": 0,
+          "line": 500,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenantId",
+          "path": "OwnerService > deleteSchool > should throw ForbiddenException when no tenantId",
+          "occurrence": 0,
+          "line": 528,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when school not found",
+          "path": "OwnerService > deleteSchool > should throw NotFoundException when school not found",
+          "occurrence": 0,
+          "line": 534,
+          "direct": true
+        },
+        {
+          "title": "should return principals for organization",
+          "path": "OwnerService > getAvailablePrincipals > should return principals for organization",
+          "occurrence": 0,
+          "line": 544,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when tenantId is missing",
+          "path": "OwnerService > getAvailablePrincipals > should throw ForbiddenException when tenantId is missing",
+          "occurrence": 0,
+          "line": 582,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: projects identity-only fields via select (no bare include, no salary/bank/national_id/DOB)",
+          "path": "OwnerService > getAvailablePrincipals > PII clamp: projects identity-only fields via select (no bare include, no salary/bank/national_id/DOB)",
+          "occurrence": 0,
+          "line": 588,
+          "direct": true
+        },
+        {
+          "title": "should assign a principal to a school",
+          "path": "OwnerService > assignPrincipal > should assign a principal to a school",
+          "occurrence": 0,
+          "line": 640,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenantId",
+          "path": "OwnerService > assignPrincipal > should throw ForbiddenException when no tenantId",
+          "occurrence": 0,
+          "line": 669,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when staff not found",
+          "path": "OwnerService > assignPrincipal > should throw NotFoundException when staff not found",
+          "occurrence": 0,
+          "line": 675,
+          "direct": true
+        },
+        {
+          "title": "creates a principal staff identity for the selected school organization",
+          "path": "OwnerService > invitePrincipal > creates a principal staff identity for the selected school organization",
+          "occurrence": 0,
+          "line": 686,
+          "direct": true
+        },
+        {
+          "title": "throws without a tenant and does not provision a foreign school",
+          "path": "OwnerService > invitePrincipal > throws without a tenant and does not provision a foreign school",
+          "occurrence": 0,
+          "line": 727,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the selected school has no organization",
+          "path": "OwnerService > invitePrincipal > fails closed when the selected school has no organization",
+          "occurrence": 0,
+          "line": 738,
+          "direct": true
+        },
+        {
+          "title": "should return school comparison with student/staff counts",
+          "path": "OwnerService > getSchoolComparison > should return school comparison with student/staff counts",
+          "occurrence": 0,
+          "line": 752,
+          "direct": true
+        },
+        {
+          "title": "should return empty array",
+          "path": "OwnerService > getSharedResources > should return empty array",
+          "occurrence": 0,
+          "line": 782,
+          "direct": true
+        },
+        {
+          "title": "should return owner context with organization and school",
+          "path": "OwnerService > getOwnerContext > should return owner context with organization and school",
+          "occurrence": 0,
+          "line": 788,
+          "direct": true
+        },
+        {
+          "title": "should return null school_id when no school exists",
+          "path": "OwnerService > getOwnerContext > should return null school_id when no school exists",
+          "occurrence": 0,
+          "line": 814,
+          "direct": true
+        },
+        {
+          "title": "falls back to profile org/tenant when no org_user link exists",
+          "path": "OwnerService > getOwnerContext > falls back to profile org/tenant when no org_user link exists",
+          "occurrence": 0,
+          "line": 833,
+          "direct": true
+        },
+        {
+          "title": "returns well-formed defaults (tenant from profile) when no org resolvable",
+          "path": "OwnerService > getOwnerContext > returns well-formed defaults (tenant from profile) when no org resolvable",
+          "occurrence": 0,
+          "line": 861,
+          "direct": true
+        },
+        {
+          "title": "returns all-null defaults when neither org_user nor profile exist",
+          "path": "OwnerService > getOwnerContext > returns all-null defaults when neither org_user nor profile exist",
+          "occurrence": 0,
+          "line": 879,
+          "direct": true
+        },
+        {
+          "title": "returns defaults (tenant from profile) when org_user org row is missing",
+          "path": "OwnerService > getOwnerContext > returns defaults (tenant from profile) when org_user org row is missing",
+          "occurrence": 0,
+          "line": 893,
+          "direct": true
+        },
+        {
+          "title": "refuses with 401 when userId is empty",
+          "path": "OwnerService > getOwnerContext > refuses with 401 when userId is empty",
+          "occurrence": 0,
+          "line": 914,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-001 scopes dashboard principal enrichment",
+          "path": "OwnerService > getDashboardSchools > INV-TENANCY-001 scopes dashboard principal enrichment",
+          "occurrence": 0,
+          "line": 923,
+          "direct": true
+        },
+        {
+          "title": "R67: collapses multiple schools of ONE organization to a single row (no double-count)",
+          "path": "OwnerService > getDashboardSchools > R67: collapses multiple schools of ONE organization to a single row (no double-count)",
+          "occurrence": 0,
+          "line": 976,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 exhausts schools before organization de-duplication",
+          "path": "OwnerService > getDashboardSchools > INV-TRUTH-004 exhausts schools before organization de-duplication",
+          "occurrence": 0,
+          "line": 1016,
+          "direct": true
+        },
+        {
+          "title": "should filter by search term",
+          "path": "OwnerService > getDashboardSchools > should filter by search term",
+          "occurrence": 0,
+          "line": 1043,
+          "direct": true
+        },
+        {
+          "title": "applies an actor-authorized organization to schools and every aggregate",
+          "path": "OwnerService > getDashboardSchools > applies an actor-authorized organization to schools and every aggregate",
+          "occurrence": 0,
+          "line": 1059,
+          "direct": true
+        },
+        {
+          "title": "scopes an unfiltered dashboard to the caller role rows",
+          "path": "OwnerService > getDashboardSchools > scopes an unfiltered dashboard to the caller role rows",
+          "occurrence": 0,
+          "line": 1100,
+          "direct": true
+        },
+        {
+          "title": "preserves tenant-wide dashboard visibility for a NULL-organization owner row",
+          "path": "OwnerService > getDashboardSchools > preserves tenant-wide dashboard visibility for a NULL-organization owner row",
+          "occurrence": 0,
+          "line": 1137,
+          "direct": true
+        },
+        {
+          "title": "should not fetch principals when none exist",
+          "path": "OwnerService > getDashboardSchools > should not fetch principals when none exist",
+          "occurrence": 0,
+          "line": 1164,
+          "direct": true
+        },
+        {
+          "title": "should return enrollment count and collection rates",
+          "path": "OwnerService > getDashboardMetrics > should return enrollment count and collection rates",
+          "occurrence": 0,
+          "line": 1185,
+          "direct": true
+        },
+        {
+          "title": "R67: collapses per-school collection rates to one row per organization",
+          "path": "OwnerService > getDashboardMetrics > R67: collapses per-school collection rates to one row per organization",
+          "occurrence": 0,
+          "line": 1225,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 exhausts schools before collection-rate de-duplication",
+          "path": "OwnerService > getDashboardMetrics > INV-TRUTH-004 exhausts schools before collection-rate de-duplication",
+          "occurrence": 0,
+          "line": 1246,
+          "direct": true
+        },
+        {
+          "title": "should return 0 rate when no invoices",
+          "path": "OwnerService > getDashboardMetrics > should return 0 rate when no invoices",
+          "occurrence": 0,
+          "line": 1275,
+          "direct": true
+        },
+        {
+          "title": "R9-12: collection rate reflects the FULL invoice set, not a 500-row cap",
+          "path": "OwnerService > getDashboardMetrics > R9-12: collection rate reflects the FULL invoice set, not a 500-row cap",
+          "occurrence": 0,
+          "line": 1287,
+          "direct": true
+        },
+        {
+          "title": "should return totals and trends",
+          "path": "OwnerService > getAggregatedReport > should return totals and trends",
+          "occurrence": 0,
+          "line": 1316,
+          "direct": true
+        },
+        {
+          "title": "derives totals from a scoped invoices.aggregate, not a capped findMany",
+          "path": "OwnerService > getAggregatedReport > derives totals from a scoped invoices.aggregate, not a capped findMany",
+          "occurrence": 0,
+          "line": 1351,
+          "direct": true
+        },
+        {
+          "title": "should use custom date range",
+          "path": "OwnerService > getAggregatedReport > should use custom date range",
+          "occurrence": 0,
+          "line": 1377,
+          "direct": true
+        },
+        {
+          "title": "should handle empty trend buckets",
+          "path": "OwnerService > getAggregatedReport > should handle empty trend buckets",
+          "occurrence": 0,
+          "line": 1393,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-001 scopes school principal enrichment",
+          "path": "OwnerService > getSchoolsWithPrincipals > INV-TENANCY-001 scopes school principal enrichment",
+          "occurrence": 0,
+          "line": 1411,
+          "direct": true
+        },
+        {
+          "title": "returns null principal fields when the school has no assignment",
+          "path": "OwnerService > getSchoolsWithPrincipals > returns null principal fields when the school has no assignment",
+          "occurrence": 0,
+          "line": 1444,
+          "direct": true
+        },
+        {
+          "title": "should return null principal when profile not found",
+          "path": "OwnerService > getSchoolsWithPrincipals > should return null principal when profile not found",
+          "occurrence": 0,
+          "line": 1462,
+          "direct": true
+        },
+        {
+          "title": "should handle multiple schools",
+          "path": "OwnerService > getSchoolsWithPrincipals > should handle multiple schools",
+          "occurrence": 0,
+          "line": 1481,
+          "direct": true
+        },
+        {
+          "title": "uses the explicit school assignment rather than an arbitrary role grant",
+          "path": "OwnerService > getSchoolsWithPrincipals > uses the explicit school assignment rather than an arbitrary role grant",
+          "occurrence": 0,
+          "line": 1509,
+          "direct": true
+        },
+        {
+          "title": "should create a tenant with slug derived from name",
+          "path": "OwnerService > createInstitution > should create a tenant with slug derived from name",
+          "occurrence": 0,
+          "line": 1536,
+          "direct": true
+        },
+        {
+          "title": "should use provided slug",
+          "path": "OwnerService > createInstitution > should use provided slug",
+          "occurrence": 0,
+          "line": 1558,
+          "direct": true
+        },
+        {
+          "title": "should filter by search term",
+          "path": "OwnerService > findSchoolsDirectory with search > should filter by search term",
+          "occurrence": 0,
+          "line": 1578,
+          "direct": true
+        },
+        {
+          "title": "should not filter by name when no search term",
+          "path": "OwnerService > findSchoolsDirectory with search > should not filter by name when no search term",
+          "occurrence": 0,
+          "line": 1592,
+          "direct": true
+        },
+        {
+          "title": "should return child tenants linked via settings.parent_tenant_id",
+          "path": "OwnerService > getInstitutions > should return child tenants linked via settings.parent_tenant_id",
+          "occurrence": 0,
+          "line": 1608,
+          "direct": true
+        },
+        {
+          "title": "findSchoolsDirectory — branch edge cases",
+          "path": "OwnerService > findSchoolsDirectory — branch edge cases",
+          "occurrence": 0,
+          "line": 1629,
+          "direct": true
+        },
+        {
+          "title": "getOwnerContext — branch edge cases",
+          "path": "OwnerService > getOwnerContext — branch edge cases",
+          "occurrence": 0,
+          "line": 1635,
+          "direct": true
+        },
+        {
+          "title": "getDashboardSchools — branch edge cases",
+          "path": "OwnerService > getDashboardSchools — branch edge cases",
+          "occurrence": 0,
+          "line": 1641,
+          "direct": true
+        },
+        {
+          "title": "getDashboardMetrics — branch edge cases",
+          "path": "OwnerService > getDashboardMetrics — branch edge cases",
+          "occurrence": 0,
+          "line": 1647,
+          "direct": true
+        },
+        {
+          "title": "getSchoolsWithPrincipals — branch edge cases",
+          "path": "OwnerService > getSchoolsWithPrincipals — branch edge cases",
+          "occurrence": 0,
+          "line": 1653,
+          "direct": true
+        },
+        {
+          "title": "getNetworkStats handles null amount_paid and total_amount on invoices",
+          "path": "OwnerService > owner service — null field || fallbacks > getNetworkStats handles null amount_paid and total_amount on invoices",
+          "occurrence": 0,
+          "line": 1661,
+          "direct": true
+        },
+        {
+          "title": "getSchoolsWithPrincipals handles null principal_id mapping",
+          "path": "OwnerService > owner service — null field || fallbacks > getSchoolsWithPrincipals handles null principal_id mapping",
+          "occurrence": 0,
+          "line": 1676,
+          "direct": true
+        },
+        {
+          "title": "getDashboardMetrics handles null organization_id and null _sum amounts",
+          "path": "OwnerService > owner service — null field || fallbacks > getDashboardMetrics handles null organization_id and null _sum amounts",
+          "occurrence": 0,
+          "line": 1687,
+          "direct": true
+        },
+        {
+          "title": "getAggregatedMetrics with amount_paid=0 and total_amount=0 (L130,L134 || arms)",
+          "path": "OwnerService > branch coverage — fallback arms > getAggregatedMetrics with amount_paid=0 and total_amount=0 (L130,L134 || arms)",
+          "occurrence": 0,
+          "line": 1715,
+          "direct": true
+        },
+        {
+          "title": "getDashboardSchools with null principalMap entry (L431 ?? arm)",
+          "path": "OwnerService > branch coverage — fallback arms > getDashboardSchools with null principalMap entry (L431 ?? arm)",
+          "occurrence": 0,
+          "line": 1725,
+          "direct": true
+        },
+        {
+          "title": "getAggregatedReport with amount_paid=0 (L519,L523,L565,L567 || arms)",
+          "path": "OwnerService > branch coverage — fallback arms > getAggregatedReport with amount_paid=0 (L519,L523,L565,L567 || arms)",
+          "occurrence": 0,
+          "line": 1740,
+          "direct": true
+        },
+        {
+          "title": "getSchoolsWithPrincipals with null organization_id (L623 ?? arm)",
+          "path": "OwnerService > branch coverage — fallback arms > getSchoolsWithPrincipals with null organization_id (L623 ?? arm)",
+          "occurrence": 0,
+          "line": 1752,
+          "direct": true
+        },
+        {
+          "title": "getRevenueOverview with null created_at (L565,L567)",
+          "path": "OwnerService > null invoice date fallback > getRevenueOverview with null created_at (L565,L567)",
+          "occurrence": 0,
+          "line": 1764,
+          "direct": true
+        },
+        {
+          "title": "should handle invoices with created_at and null amount_paid (L565,L567)",
+          "path": "OwnerService > getAnalyticsOverview — revenue by month with null amounts > should handle invoices with created_at and null amount_paid (L565,L567)",
+          "occurrence": 0,
+          "line": 1777,
+          "direct": true
+        },
+        {
+          "title": "should handle null created_at and new month entries",
+          "path": "OwnerService > getDashboardMetrics: null created_at on invoice (L565/567) > should handle null created_at and new month entries",
+          "occurrence": 0,
+          "line": 1798,
+          "direct": true
+        },
+        {
+          "title": "should handle null amount_paid in revenue calculation",
+          "path": "OwnerService > getDashboardMetrics — invoice with null amount_paid > should handle null amount_paid in revenue calculation",
+          "occurrence": 0,
+          "line": 1836,
+          "direct": true
+        },
+        {
+          "title": "should skip invoices without created_at",
+          "path": "OwnerService > getDashboardMetrics — invoice with null amount_paid > should skip invoices without created_at",
+          "occurrence": 0,
+          "line": 1853,
+          "direct": true
+        },
+        {
+          "title": "should accumulate revenue for invoices with created_at and skip those without",
+          "path": "OwnerService > getAggregatedReport — invoice with and without created_at > should accumulate revenue for invoices with created_at and skip those without",
+          "occurrence": 0,
+          "line": 1873,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "forwards a school provisioning lookup to the schools service",
+          "path": "OwnerService > forwards a school provisioning lookup to the schools service",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "findOrganizations scopes to tenant",
+          "path": "OwnerService > findOrganizations scopes to tenant",
+          "occurrence": 0,
+          "line": 144,
+          "direct": true
+        },
+        {
+          "title": "findOrganizations returns empty array when none exist",
+          "path": "OwnerService > findOrganizations returns empty array when none exist",
+          "occurrence": 0,
+          "line": 157,
+          "direct": true
+        },
+        {
+          "title": "getNetworkStats returns stats for tenant",
+          "path": "OwnerService > getNetworkStats returns stats for tenant",
+          "occurrence": 0,
+          "line": 163,
+          "direct": true
+        },
+        {
+          "title": "findSchoolsDirectory scopes to tenant",
+          "path": "OwnerService > findSchoolsDirectory scopes to tenant",
+          "occurrence": 0,
+          "line": 171,
+          "direct": true
+        },
+        {
+          "title": "getInstitutions scopes to tenant",
+          "path": "OwnerService > getInstitutions scopes to tenant",
+          "occurrence": 0,
+          "line": 181,
+          "direct": true
+        },
+        {
+          "title": "should find by id and tenantId when tenantId provided",
+          "path": "OwnerService > findOrganization > should find by id and tenantId when tenantId provided",
+          "occurrence": 0,
+          "line": 196,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when tenantId is missing",
+          "path": "OwnerService > findOrganization > should throw ForbiddenException when tenantId is missing",
+          "occurrence": 0,
+          "line": 210,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when org not found in tenant",
+          "path": "OwnerService > findOrganization > should throw NotFoundException when org not found in tenant",
+          "occurrence": 0,
+          "line": 216,
+          "direct": true
+        },
+        {
+          "title": "should return schools for an organization scoped to tenant",
+          "path": "OwnerService > findOrganizationSchools > should return schools for an organization scoped to tenant",
+          "occurrence": 0,
+          "line": 226,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when tenantId is missing",
+          "path": "OwnerService > findOrganizationSchools > should throw ForbiddenException when tenantId is missing",
+          "occurrence": 0,
+          "line": 254,
+          "direct": true
+        },
+        {
+          "title": "should return correct stats structure",
+          "path": "OwnerService > getNetworkStats > should return correct stats structure",
+          "occurrence": 0,
+          "line": 262,
+          "direct": true
+        },
+        {
+          "title": "should return school when found",
+          "path": "OwnerService > findSchoolById > should return school when found",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when school not found",
+          "path": "OwnerService > findSchoolById > should throw NotFoundException when school not found",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "should return active subscription with plan",
+          "path": "OwnerService > getNetworkSubscription > should return active subscription with plan",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "should return null when no active subscription",
+          "path": "OwnerService > getNetworkSubscription > should return null when no active subscription",
+          "occurrence": 0,
+          "line": 321,
+          "direct": true
+        },
+        {
+          "title": "should return aggregated metrics with attendance and collection rates",
+          "path": "OwnerService > getAggregatedMetrics > should return aggregated metrics with attendance and collection rates",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "should return 0 rates when no data",
+          "path": "OwnerService > getAggregatedMetrics > should return 0 rates when no data",
+          "occurrence": 0,
+          "line": 358,
+          "direct": true
+        },
+        {
+          "title": "should use custom date range when provided",
+          "path": "OwnerService > getAggregatedMetrics > should use custom date range when provided",
+          "occurrence": 0,
+          "line": 371,
+          "direct": true
+        },
+        {
+          "title": "should create a school with all fields",
+          "path": "OwnerService > createSchool > should create a school with all fields",
+          "occurrence": 0,
+          "line": 407,
+          "direct": true
+        },
+        {
+          "title": "should default type to k12",
+          "path": "OwnerService > createSchool > should default type to k12",
+          "occurrence": 0,
+          "line": 439,
+          "direct": true
+        },
+        {
+          "title": "should update school after verifying ownership",
+          "path": "OwnerService > updateSchool > should update school after verifying ownership",
+          "occurrence": 0,
+          "line": 457,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenantId",
+          "path": "OwnerService > updateSchool > should throw ForbiddenException when no tenantId",
+          "occurrence": 0,
+          "line": 480,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when school not found",
+          "path": "OwnerService > updateSchool > should throw NotFoundException when school not found",
+          "occurrence": 0,
+          "line": 486,
+          "direct": true
+        },
+        {
+          "title": "archives both the school profile and leaf scope without deleting history",
+          "path": "OwnerService > deleteSchool > archives both the school profile and leaf scope without deleting history",
+          "occurrence": 0,
+          "line": 496,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenantId",
+          "path": "OwnerService > deleteSchool > should throw ForbiddenException when no tenantId",
+          "occurrence": 0,
+          "line": 524,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when school not found",
+          "path": "OwnerService > deleteSchool > should throw NotFoundException when school not found",
+          "occurrence": 0,
+          "line": 530,
+          "direct": true
+        },
+        {
+          "title": "should return principals for organization",
+          "path": "OwnerService > getAvailablePrincipals > should return principals for organization",
+          "occurrence": 0,
+          "line": 540,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when tenantId is missing",
+          "path": "OwnerService > getAvailablePrincipals > should throw ForbiddenException when tenantId is missing",
+          "occurrence": 0,
+          "line": 578,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: projects identity-only fields via select (no bare include, no salary/bank/national_id/DOB)",
+          "path": "OwnerService > getAvailablePrincipals > PII clamp: projects identity-only fields via select (no bare include, no salary/bank/national_id/DOB)",
+          "occurrence": 0,
+          "line": 584,
+          "direct": true
+        },
+        {
+          "title": "should assign a principal to a school",
+          "path": "OwnerService > assignPrincipal > should assign a principal to a school",
+          "occurrence": 0,
+          "line": 636,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenantId",
+          "path": "OwnerService > assignPrincipal > should throw ForbiddenException when no tenantId",
+          "occurrence": 0,
+          "line": 665,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when staff not found",
+          "path": "OwnerService > assignPrincipal > should throw NotFoundException when staff not found",
+          "occurrence": 0,
+          "line": 671,
+          "direct": true
+        },
+        {
+          "title": "creates a principal staff identity for the selected school organization",
+          "path": "OwnerService > invitePrincipal > creates a principal staff identity for the selected school organization",
+          "occurrence": 0,
+          "line": 682,
+          "direct": true
+        },
+        {
+          "title": "throws without a tenant and does not provision a foreign school",
+          "path": "OwnerService > invitePrincipal > throws without a tenant and does not provision a foreign school",
+          "occurrence": 0,
+          "line": 723,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the selected school has no organization",
+          "path": "OwnerService > invitePrincipal > fails closed when the selected school has no organization",
+          "occurrence": 0,
+          "line": 734,
+          "direct": true
+        },
+        {
+          "title": "should return school comparison with student/staff counts",
+          "path": "OwnerService > getSchoolComparison > should return school comparison with student/staff counts",
+          "occurrence": 0,
+          "line": 748,
+          "direct": true
+        },
+        {
+          "title": "should return empty array",
+          "path": "OwnerService > getSharedResources > should return empty array",
+          "occurrence": 0,
+          "line": 778,
+          "direct": true
+        },
+        {
+          "title": "should return owner context with organization and school",
+          "path": "OwnerService > getOwnerContext > should return owner context with organization and school",
+          "occurrence": 0,
+          "line": 784,
+          "direct": true
+        },
+        {
+          "title": "should return null school_id when no school exists",
+          "path": "OwnerService > getOwnerContext > should return null school_id when no school exists",
+          "occurrence": 0,
+          "line": 810,
+          "direct": true
+        },
+        {
+          "title": "falls back to profile org/tenant when no org_user link exists",
+          "path": "OwnerService > getOwnerContext > falls back to profile org/tenant when no org_user link exists",
+          "occurrence": 0,
+          "line": 829,
+          "direct": true
+        },
+        {
+          "title": "returns well-formed defaults (tenant from profile) when no org resolvable",
+          "path": "OwnerService > getOwnerContext > returns well-formed defaults (tenant from profile) when no org resolvable",
+          "occurrence": 0,
+          "line": 857,
+          "direct": true
+        },
+        {
+          "title": "returns all-null defaults when neither org_user nor profile exist",
+          "path": "OwnerService > getOwnerContext > returns all-null defaults when neither org_user nor profile exist",
+          "occurrence": 0,
+          "line": 875,
+          "direct": true
+        },
+        {
+          "title": "returns defaults (tenant from profile) when org_user org row is missing",
+          "path": "OwnerService > getOwnerContext > returns defaults (tenant from profile) when org_user org row is missing",
+          "occurrence": 0,
+          "line": 889,
+          "direct": true
+        },
+        {
+          "title": "refuses with 401 when userId is empty",
+          "path": "OwnerService > getOwnerContext > refuses with 401 when userId is empty",
+          "occurrence": 0,
+          "line": 910,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-001 scopes dashboard principal enrichment",
+          "path": "OwnerService > getDashboardSchools > INV-TENANCY-001 scopes dashboard principal enrichment",
+          "occurrence": 0,
+          "line": 919,
+          "direct": true
+        },
+        {
+          "title": "R67: collapses multiple schools of ONE organization to a single row (no double-count)",
+          "path": "OwnerService > getDashboardSchools > R67: collapses multiple schools of ONE organization to a single row (no double-count)",
+          "occurrence": 0,
+          "line": 972,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 exhausts schools before organization de-duplication",
+          "path": "OwnerService > getDashboardSchools > INV-TRUTH-004 exhausts schools before organization de-duplication",
+          "occurrence": 0,
+          "line": 1012,
+          "direct": true
+        },
+        {
+          "title": "should filter by search term",
+          "path": "OwnerService > getDashboardSchools > should filter by search term",
+          "occurrence": 0,
+          "line": 1039,
+          "direct": true
+        },
+        {
+          "title": "applies an actor-authorized organization to schools and every aggregate",
+          "path": "OwnerService > getDashboardSchools > applies an actor-authorized organization to schools and every aggregate",
+          "occurrence": 0,
+          "line": 1055,
+          "direct": true
+        },
+        {
+          "title": "scopes an unfiltered dashboard to the caller role rows",
+          "path": "OwnerService > getDashboardSchools > scopes an unfiltered dashboard to the caller role rows",
+          "occurrence": 0,
+          "line": 1096,
+          "direct": true
+        },
+        {
+          "title": "preserves tenant-wide dashboard visibility for a NULL-organization owner row",
+          "path": "OwnerService > getDashboardSchools > preserves tenant-wide dashboard visibility for a NULL-organization owner row",
+          "occurrence": 0,
+          "line": 1133,
+          "direct": true
+        },
+        {
+          "title": "should not fetch principals when none exist",
+          "path": "OwnerService > getDashboardSchools > should not fetch principals when none exist",
+          "occurrence": 0,
+          "line": 1160,
+          "direct": true
+        },
+        {
+          "title": "should return enrollment count and collection rates",
+          "path": "OwnerService > getDashboardMetrics > should return enrollment count and collection rates",
+          "occurrence": 0,
+          "line": 1181,
+          "direct": true
+        },
+        {
+          "title": "R67: collapses per-school collection rates to one row per organization",
+          "path": "OwnerService > getDashboardMetrics > R67: collapses per-school collection rates to one row per organization",
+          "occurrence": 0,
+          "line": 1221,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 exhausts schools before collection-rate de-duplication",
+          "path": "OwnerService > getDashboardMetrics > INV-TRUTH-004 exhausts schools before collection-rate de-duplication",
+          "occurrence": 0,
+          "line": 1242,
+          "direct": true
+        },
+        {
+          "title": "should return 0 rate when no invoices",
+          "path": "OwnerService > getDashboardMetrics > should return 0 rate when no invoices",
+          "occurrence": 0,
+          "line": 1271,
+          "direct": true
+        },
+        {
+          "title": "R9-12: collection rate reflects the FULL invoice set, not a 500-row cap",
+          "path": "OwnerService > getDashboardMetrics > R9-12: collection rate reflects the FULL invoice set, not a 500-row cap",
+          "occurrence": 0,
+          "line": 1283,
+          "direct": true
+        },
+        {
+          "title": "should return totals and trends",
+          "path": "OwnerService > getAggregatedReport > should return totals and trends",
+          "occurrence": 0,
+          "line": 1312,
+          "direct": true
+        },
+        {
+          "title": "derives totals from a scoped invoices.aggregate, not a capped findMany",
+          "path": "OwnerService > getAggregatedReport > derives totals from a scoped invoices.aggregate, not a capped findMany",
+          "occurrence": 0,
+          "line": 1347,
+          "direct": true
+        },
+        {
+          "title": "should use custom date range",
+          "path": "OwnerService > getAggregatedReport > should use custom date range",
+          "occurrence": 0,
+          "line": 1373,
+          "direct": true
+        },
+        {
+          "title": "should handle empty trend buckets",
+          "path": "OwnerService > getAggregatedReport > should handle empty trend buckets",
+          "occurrence": 0,
+          "line": 1389,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-001 scopes school principal enrichment",
+          "path": "OwnerService > getSchoolsWithPrincipals > INV-TENANCY-001 scopes school principal enrichment",
+          "occurrence": 0,
+          "line": 1407,
+          "direct": true
+        },
+        {
+          "title": "returns null principal fields when the school has no assignment",
+          "path": "OwnerService > getSchoolsWithPrincipals > returns null principal fields when the school has no assignment",
+          "occurrence": 0,
+          "line": 1440,
+          "direct": true
+        },
+        {
+          "title": "should return null principal when profile not found",
+          "path": "OwnerService > getSchoolsWithPrincipals > should return null principal when profile not found",
+          "occurrence": 0,
+          "line": 1458,
+          "direct": true
+        },
+        {
+          "title": "should handle multiple schools",
+          "path": "OwnerService > getSchoolsWithPrincipals > should handle multiple schools",
+          "occurrence": 0,
+          "line": 1477,
+          "direct": true
+        },
+        {
+          "title": "uses the explicit school assignment rather than an arbitrary role grant",
+          "path": "OwnerService > getSchoolsWithPrincipals > uses the explicit school assignment rather than an arbitrary role grant",
+          "occurrence": 0,
+          "line": 1505,
+          "direct": true
+        },
+        {
+          "title": "should create a tenant with slug derived from name",
+          "path": "OwnerService > createInstitution > should create a tenant with slug derived from name",
+          "occurrence": 0,
+          "line": 1532,
+          "direct": true
+        },
+        {
+          "title": "should use provided slug",
+          "path": "OwnerService > createInstitution > should use provided slug",
+          "occurrence": 0,
+          "line": 1554,
+          "direct": true
+        },
+        {
+          "title": "should filter by search term",
+          "path": "OwnerService > findSchoolsDirectory with search > should filter by search term",
+          "occurrence": 0,
+          "line": 1574,
+          "direct": true
+        },
+        {
+          "title": "should not filter by name when no search term",
+          "path": "OwnerService > findSchoolsDirectory with search > should not filter by name when no search term",
+          "occurrence": 0,
+          "line": 1588,
+          "direct": true
+        },
+        {
+          "title": "should return child tenants linked via settings.parent_tenant_id",
+          "path": "OwnerService > getInstitutions > should return child tenants linked via settings.parent_tenant_id",
+          "occurrence": 0,
+          "line": 1604,
+          "direct": true
+        },
+        {
+          "title": "%s predicates every Prisma query on the caller tenant",
+          "path": "OwnerService > %s predicates every Prisma query on the caller tenant",
+          "occurrence": 0,
+          "line": 1681,
+          "direct": false
+        },
+        {
+          "title": "getOwnerContext with no actor is refused with 401 before any read",
+          "path": "OwnerService > getOwnerContext with no actor is refused with 401 before any read",
+          "occurrence": 0,
+          "line": 1716,
+          "direct": true
+        },
+        {
+          "title": "getNetworkStats handles null amount_paid and total_amount on invoices",
+          "path": "OwnerService > owner service — null field || fallbacks > getNetworkStats handles null amount_paid and total_amount on invoices",
+          "occurrence": 0,
+          "line": 1729,
+          "direct": true
+        },
+        {
+          "title": "getSchoolsWithPrincipals handles null principal_id mapping",
+          "path": "OwnerService > owner service — null field || fallbacks > getSchoolsWithPrincipals handles null principal_id mapping",
+          "occurrence": 0,
+          "line": 1742,
+          "direct": true
+        },
+        {
+          "title": "getDashboardMetrics handles null organization_id and null _sum amounts",
+          "path": "OwnerService > owner service — null field || fallbacks > getDashboardMetrics handles null organization_id and null _sum amounts",
+          "occurrence": 0,
+          "line": 1751,
+          "direct": true
+        },
+        {
+          "title": "getAggregatedMetrics with amount_paid=0 and total_amount=0 (L130,L134 || arms)",
+          "path": "OwnerService > branch coverage — fallback arms > getAggregatedMetrics with amount_paid=0 and total_amount=0 (L130,L134 || arms)",
+          "occurrence": 0,
+          "line": 1777,
+          "direct": true
+        },
+        {
+          "title": "getDashboardSchools with null principalMap entry (L431 ?? arm)",
+          "path": "OwnerService > branch coverage — fallback arms > getDashboardSchools with null principalMap entry (L431 ?? arm)",
+          "occurrence": 0,
+          "line": 1787,
+          "direct": true
+        },
+        {
+          "title": "getAggregatedReport with nothing paid or invoiced reports 0.00 revenue and a 0 collection rate",
+          "path": "OwnerService > branch coverage — fallback arms > getAggregatedReport with nothing paid or invoiced reports 0.00 revenue and a 0 collection rate",
+          "occurrence": 0,
+          "line": 1810,
+          "direct": true
+        },
+        {
+          "title": "getSchoolsWithPrincipals with null organization_id (L623 ?? arm)",
+          "path": "OwnerService > branch coverage — fallback arms > getSchoolsWithPrincipals with null organization_id (L623 ?? arm)",
+          "occurrence": 0,
+          "line": 1827,
+          "direct": true
+        },
+        {
+          "title": "should accumulate revenue for invoices with created_at and skip those without",
+          "path": "OwnerService > getAggregatedReport — invoice with and without created_at > should accumulate revenue for invoices with created_at and skip those without",
+          "occurrence": 0,
+          "line": 1846,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "forwards a school provisioning lookup to the schools service",
+          "path": "OwnerService > forwards a school provisioning lookup to the schools service",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "findOrganizations scopes to tenant",
+          "path": "OwnerService > findOrganizations scopes to tenant",
+          "occurrence": 0,
+          "line": 144,
+          "direct": true
+        },
+        {
+          "title": "findOrganizations returns empty array when none exist",
+          "path": "OwnerService > findOrganizations returns empty array when none exist",
+          "occurrence": 0,
+          "line": 157,
+          "direct": true
+        },
+        {
+          "title": "getNetworkStats returns stats for tenant",
+          "path": "OwnerService > getNetworkStats returns stats for tenant",
+          "occurrence": 0,
+          "line": 163,
+          "direct": true
+        },
+        {
+          "title": "findSchoolsDirectory scopes to tenant",
+          "path": "OwnerService > findSchoolsDirectory scopes to tenant",
+          "occurrence": 0,
+          "line": 171,
+          "direct": true
+        },
+        {
+          "title": "getInstitutions scopes to tenant",
+          "path": "OwnerService > getInstitutions scopes to tenant",
+          "occurrence": 0,
+          "line": 181,
+          "direct": true
+        },
+        {
+          "title": "should find by id and tenantId when tenantId provided",
+          "path": "OwnerService > findOrganization > should find by id and tenantId when tenantId provided",
+          "occurrence": 0,
+          "line": 196,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when tenantId is missing",
+          "path": "OwnerService > findOrganization > should throw ForbiddenException when tenantId is missing",
+          "occurrence": 0,
+          "line": 210,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when org not found in tenant",
+          "path": "OwnerService > findOrganization > should throw NotFoundException when org not found in tenant",
+          "occurrence": 0,
+          "line": 216,
+          "direct": true
+        },
+        {
+          "title": "should return schools for an organization scoped to tenant",
+          "path": "OwnerService > findOrganizationSchools > should return schools for an organization scoped to tenant",
+          "occurrence": 0,
+          "line": 226,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when tenantId is missing",
+          "path": "OwnerService > findOrganizationSchools > should throw ForbiddenException when tenantId is missing",
+          "occurrence": 0,
+          "line": 254,
+          "direct": true
+        },
+        {
+          "title": "should return correct stats structure",
+          "path": "OwnerService > getNetworkStats > should return correct stats structure",
+          "occurrence": 0,
+          "line": 262,
+          "direct": true
+        },
+        {
+          "title": "should return school when found",
+          "path": "OwnerService > findSchoolById > should return school when found",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when school not found",
+          "path": "OwnerService > findSchoolById > should throw NotFoundException when school not found",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "should return active subscription with plan",
+          "path": "OwnerService > getNetworkSubscription > should return active subscription with plan",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "should return null when no active subscription",
+          "path": "OwnerService > getNetworkSubscription > should return null when no active subscription",
+          "occurrence": 0,
+          "line": 321,
+          "direct": true
+        },
+        {
+          "title": "should return aggregated metrics with attendance and collection rates",
+          "path": "OwnerService > getAggregatedMetrics > should return aggregated metrics with attendance and collection rates",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "should return 0 rates when no data",
+          "path": "OwnerService > getAggregatedMetrics > should return 0 rates when no data",
+          "occurrence": 0,
+          "line": 358,
+          "direct": true
+        },
+        {
+          "title": "should use custom date range when provided",
+          "path": "OwnerService > getAggregatedMetrics > should use custom date range when provided",
+          "occurrence": 0,
+          "line": 371,
+          "direct": true
+        },
+        {
+          "title": "should create a school with all fields",
+          "path": "OwnerService > createSchool > should create a school with all fields",
+          "occurrence": 0,
+          "line": 407,
+          "direct": true
+        },
+        {
+          "title": "should default type to k12",
+          "path": "OwnerService > createSchool > should default type to k12",
+          "occurrence": 0,
+          "line": 439,
+          "direct": true
+        },
+        {
+          "title": "should update school after verifying ownership",
+          "path": "OwnerService > updateSchool > should update school after verifying ownership",
+          "occurrence": 0,
+          "line": 457,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenantId",
+          "path": "OwnerService > updateSchool > should throw ForbiddenException when no tenantId",
+          "occurrence": 0,
+          "line": 480,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when school not found",
+          "path": "OwnerService > updateSchool > should throw NotFoundException when school not found",
+          "occurrence": 0,
+          "line": 486,
+          "direct": true
+        },
+        {
+          "title": "archives both the school profile and leaf scope without deleting history",
+          "path": "OwnerService > deleteSchool > archives both the school profile and leaf scope without deleting history",
+          "occurrence": 0,
+          "line": 496,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenantId",
+          "path": "OwnerService > deleteSchool > should throw ForbiddenException when no tenantId",
+          "occurrence": 0,
+          "line": 524,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when school not found",
+          "path": "OwnerService > deleteSchool > should throw NotFoundException when school not found",
+          "occurrence": 0,
+          "line": 530,
+          "direct": true
+        },
+        {
+          "title": "should return principals for organization",
+          "path": "OwnerService > getAvailablePrincipals > should return principals for organization",
+          "occurrence": 0,
+          "line": 540,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when tenantId is missing",
+          "path": "OwnerService > getAvailablePrincipals > should throw ForbiddenException when tenantId is missing",
+          "occurrence": 0,
+          "line": 578,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: projects identity-only fields via select (no bare include, no salary/bank/national_id/DOB)",
+          "path": "OwnerService > getAvailablePrincipals > PII clamp: projects identity-only fields via select (no bare include, no salary/bank/national_id/DOB)",
+          "occurrence": 0,
+          "line": 584,
+          "direct": true
+        },
+        {
+          "title": "should assign a principal to a school",
+          "path": "OwnerService > assignPrincipal > should assign a principal to a school",
+          "occurrence": 0,
+          "line": 636,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when no tenantId",
+          "path": "OwnerService > assignPrincipal > should throw ForbiddenException when no tenantId",
+          "occurrence": 0,
+          "line": 665,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when staff not found",
+          "path": "OwnerService > assignPrincipal > should throw NotFoundException when staff not found",
+          "occurrence": 0,
+          "line": 671,
+          "direct": true
+        },
+        {
+          "title": "creates a principal staff identity for the selected school organization",
+          "path": "OwnerService > invitePrincipal > creates a principal staff identity for the selected school organization",
+          "occurrence": 0,
+          "line": 682,
+          "direct": true
+        },
+        {
+          "title": "throws without a tenant and does not provision a foreign school",
+          "path": "OwnerService > invitePrincipal > throws without a tenant and does not provision a foreign school",
+          "occurrence": 0,
+          "line": 723,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the selected school has no organization",
+          "path": "OwnerService > invitePrincipal > fails closed when the selected school has no organization",
+          "occurrence": 0,
+          "line": 734,
+          "direct": true
+        },
+        {
+          "title": "should return school comparison with student/staff counts",
+          "path": "OwnerService > getSchoolComparison > should return school comparison with student/staff counts",
+          "occurrence": 0,
+          "line": 748,
+          "direct": true
+        },
+        {
+          "title": "should return empty array",
+          "path": "OwnerService > getSharedResources > should return empty array",
+          "occurrence": 0,
+          "line": 778,
+          "direct": true
+        },
+        {
+          "title": "should return owner context with organization and school",
+          "path": "OwnerService > getOwnerContext > should return owner context with organization and school",
+          "occurrence": 0,
+          "line": 784,
+          "direct": true
+        },
+        {
+          "title": "should return null school_id when no school exists",
+          "path": "OwnerService > getOwnerContext > should return null school_id when no school exists",
+          "occurrence": 0,
+          "line": 810,
+          "direct": true
+        },
+        {
+          "title": "falls back to profile org/tenant when no org_user link exists",
+          "path": "OwnerService > getOwnerContext > falls back to profile org/tenant when no org_user link exists",
+          "occurrence": 0,
+          "line": 829,
+          "direct": true
+        },
+        {
+          "title": "returns well-formed defaults (tenant from profile) when no org resolvable",
+          "path": "OwnerService > getOwnerContext > returns well-formed defaults (tenant from profile) when no org resolvable",
+          "occurrence": 0,
+          "line": 857,
+          "direct": true
+        },
+        {
+          "title": "returns all-null defaults when neither org_user nor profile exist",
+          "path": "OwnerService > getOwnerContext > returns all-null defaults when neither org_user nor profile exist",
+          "occurrence": 0,
+          "line": 875,
+          "direct": true
+        },
+        {
+          "title": "returns defaults (tenant from profile) when org_user org row is missing",
+          "path": "OwnerService > getOwnerContext > returns defaults (tenant from profile) when org_user org row is missing",
+          "occurrence": 0,
+          "line": 889,
+          "direct": true
+        },
+        {
+          "title": "refuses with 401 when userId is empty",
+          "path": "OwnerService > getOwnerContext > refuses with 401 when userId is empty",
+          "occurrence": 0,
+          "line": 910,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-001 scopes dashboard principal enrichment",
+          "path": "OwnerService > getDashboardSchools > INV-TENANCY-001 scopes dashboard principal enrichment",
+          "occurrence": 0,
+          "line": 919,
+          "direct": true
+        },
+        {
+          "title": "R67: collapses multiple schools of ONE organization to a single row (no double-count)",
+          "path": "OwnerService > getDashboardSchools > R67: collapses multiple schools of ONE organization to a single row (no double-count)",
+          "occurrence": 0,
+          "line": 972,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 exhausts schools before organization de-duplication",
+          "path": "OwnerService > getDashboardSchools > INV-TRUTH-004 exhausts schools before organization de-duplication",
+          "occurrence": 0,
+          "line": 1012,
+          "direct": true
+        },
+        {
+          "title": "should filter by search term",
+          "path": "OwnerService > getDashboardSchools > should filter by search term",
+          "occurrence": 0,
+          "line": 1039,
+          "direct": true
+        },
+        {
+          "title": "applies an actor-authorized organization to schools and every aggregate",
+          "path": "OwnerService > getDashboardSchools > applies an actor-authorized organization to schools and every aggregate",
+          "occurrence": 0,
+          "line": 1055,
+          "direct": true
+        },
+        {
+          "title": "scopes an unfiltered dashboard to the caller role rows",
+          "path": "OwnerService > getDashboardSchools > scopes an unfiltered dashboard to the caller role rows",
+          "occurrence": 0,
+          "line": 1096,
+          "direct": true
+        },
+        {
+          "title": "preserves tenant-wide dashboard visibility for a NULL-organization owner row",
+          "path": "OwnerService > getDashboardSchools > preserves tenant-wide dashboard visibility for a NULL-organization owner row",
+          "occurrence": 0,
+          "line": 1133,
+          "direct": true
+        },
+        {
+          "title": "should not fetch principals when none exist",
+          "path": "OwnerService > getDashboardSchools > should not fetch principals when none exist",
+          "occurrence": 0,
+          "line": 1160,
+          "direct": true
+        },
+        {
+          "title": "should return enrollment count and collection rates",
+          "path": "OwnerService > getDashboardMetrics > should return enrollment count and collection rates",
+          "occurrence": 0,
+          "line": 1181,
+          "direct": true
+        },
+        {
+          "title": "R67: collapses per-school collection rates to one row per organization",
+          "path": "OwnerService > getDashboardMetrics > R67: collapses per-school collection rates to one row per organization",
+          "occurrence": 0,
+          "line": 1221,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 exhausts schools before collection-rate de-duplication",
+          "path": "OwnerService > getDashboardMetrics > INV-TRUTH-004 exhausts schools before collection-rate de-duplication",
+          "occurrence": 0,
+          "line": 1242,
+          "direct": true
+        },
+        {
+          "title": "should return 0 rate when no invoices",
+          "path": "OwnerService > getDashboardMetrics > should return 0 rate when no invoices",
+          "occurrence": 0,
+          "line": 1271,
+          "direct": true
+        },
+        {
+          "title": "R9-12: collection rate reflects the FULL invoice set, not a 500-row cap",
+          "path": "OwnerService > getDashboardMetrics > R9-12: collection rate reflects the FULL invoice set, not a 500-row cap",
+          "occurrence": 0,
+          "line": 1283,
+          "direct": true
+        },
+        {
+          "title": "should return totals and trends",
+          "path": "OwnerService > getAggregatedReport > should return totals and trends",
+          "occurrence": 0,
+          "line": 1312,
+          "direct": true
+        },
+        {
+          "title": "derives totals from a scoped invoices.aggregate, not a capped findMany",
+          "path": "OwnerService > getAggregatedReport > derives totals from a scoped invoices.aggregate, not a capped findMany",
+          "occurrence": 0,
+          "line": 1347,
+          "direct": true
+        },
+        {
+          "title": "should use custom date range",
+          "path": "OwnerService > getAggregatedReport > should use custom date range",
+          "occurrence": 0,
+          "line": 1373,
+          "direct": true
+        },
+        {
+          "title": "should handle empty trend buckets",
+          "path": "OwnerService > getAggregatedReport > should handle empty trend buckets",
+          "occurrence": 0,
+          "line": 1389,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-001 scopes school principal enrichment",
+          "path": "OwnerService > getSchoolsWithPrincipals > INV-TENANCY-001 scopes school principal enrichment",
+          "occurrence": 0,
+          "line": 1407,
+          "direct": true
+        },
+        {
+          "title": "returns null principal fields when the school has no assignment",
+          "path": "OwnerService > getSchoolsWithPrincipals > returns null principal fields when the school has no assignment",
+          "occurrence": 0,
+          "line": 1440,
+          "direct": true
+        },
+        {
+          "title": "should return null principal when profile not found",
+          "path": "OwnerService > getSchoolsWithPrincipals > should return null principal when profile not found",
+          "occurrence": 0,
+          "line": 1458,
+          "direct": true
+        },
+        {
+          "title": "should handle multiple schools",
+          "path": "OwnerService > getSchoolsWithPrincipals > should handle multiple schools",
+          "occurrence": 0,
+          "line": 1477,
+          "direct": true
+        },
+        {
+          "title": "uses the explicit school assignment rather than an arbitrary role grant",
+          "path": "OwnerService > getSchoolsWithPrincipals > uses the explicit school assignment rather than an arbitrary role grant",
+          "occurrence": 0,
+          "line": 1505,
+          "direct": true
+        },
+        {
+          "title": "should create a tenant with slug derived from name",
+          "path": "OwnerService > createInstitution > should create a tenant with slug derived from name",
+          "occurrence": 0,
+          "line": 1532,
+          "direct": true
+        },
+        {
+          "title": "should use provided slug",
+          "path": "OwnerService > createInstitution > should use provided slug",
+          "occurrence": 0,
+          "line": 1554,
+          "direct": true
+        },
+        {
+          "title": "should filter by search term",
+          "path": "OwnerService > findSchoolsDirectory with search > should filter by search term",
+          "occurrence": 0,
+          "line": 1574,
+          "direct": true
+        },
+        {
+          "title": "should not filter by name when no search term",
+          "path": "OwnerService > findSchoolsDirectory with search > should not filter by name when no search term",
+          "occurrence": 0,
+          "line": 1588,
+          "direct": true
+        },
+        {
+          "title": "should return child tenants linked via settings.parent_tenant_id",
+          "path": "OwnerService > getInstitutions > should return child tenants linked via settings.parent_tenant_id",
+          "occurrence": 0,
+          "line": 1604,
+          "direct": true
+        },
+        {
+          "title": "%s — branch edge cases without tenant (characterization, not authorization)",
+          "path": "OwnerService > %s — branch edge cases without tenant (characterization, not authorization)",
+          "occurrence": 0,
+          "line": 1679,
+          "direct": false
+        },
+        {
+          "title": "%s predicates every Prisma query on the caller tenant",
+          "path": "OwnerService > %s predicates every Prisma query on the caller tenant",
+          "occurrence": 0,
+          "line": 1741,
+          "direct": false
+        },
+        {
+          "title": "getOwnerContext with no actor is refused with 401 before any read",
+          "path": "OwnerService > getOwnerContext with no actor is refused with 401 before any read",
+          "occurrence": 0,
+          "line": 1776,
+          "direct": true
+        },
+        {
+          "title": "getNetworkStats handles null amount_paid and total_amount on invoices",
+          "path": "OwnerService > owner service — null field || fallbacks > getNetworkStats handles null amount_paid and total_amount on invoices",
+          "occurrence": 0,
+          "line": 1789,
+          "direct": true
+        },
+        {
+          "title": "getSchoolsWithPrincipals handles null principal_id mapping",
+          "path": "OwnerService > owner service — null field || fallbacks > getSchoolsWithPrincipals handles null principal_id mapping",
+          "occurrence": 0,
+          "line": 1802,
+          "direct": true
+        },
+        {
+          "title": "getDashboardMetrics handles null organization_id and null _sum amounts",
+          "path": "OwnerService > owner service — null field || fallbacks > getDashboardMetrics handles null organization_id and null _sum amounts",
+          "occurrence": 0,
+          "line": 1811,
+          "direct": true
+        },
+        {
+          "title": "getAggregatedMetrics with amount_paid=0 and total_amount=0 (L130,L134 || arms)",
+          "path": "OwnerService > branch coverage — fallback arms > getAggregatedMetrics with amount_paid=0 and total_amount=0 (L130,L134 || arms)",
+          "occurrence": 0,
+          "line": 1842,
+          "direct": true
+        },
+        {
+          "title": "getDashboardSchools with null principalMap entry (L431 ?? arm)",
+          "path": "OwnerService > branch coverage — fallback arms > getDashboardSchools with null principalMap entry (L431 ?? arm)",
+          "occurrence": 0,
+          "line": 1852,
+          "direct": true
+        },
+        {
+          "title": "getAggregatedReport with nothing paid or invoiced reports 0.00 revenue and a 0 collection rate",
+          "path": "OwnerService > branch coverage — fallback arms > getAggregatedReport with nothing paid or invoiced reports 0.00 revenue and a 0 collection rate",
+          "occurrence": 0,
+          "line": 1875,
+          "direct": true
+        },
+        {
+          "title": "getSchoolsWithPrincipals with null organization_id (L623 ?? arm)",
+          "path": "OwnerService > branch coverage — fallback arms > getSchoolsWithPrincipals with null organization_id (L623 ?? arm)",
+          "occurrence": 0,
+          "line": 1892,
+          "direct": true
+        },
+        {
+          "title": "should accumulate revenue for invoices with created_at and skip those without",
+          "path": "OwnerService > getAggregatedReport — invoice with and without created_at > should accumulate revenue for invoices with created_at and skip those without",
+          "occurrence": 0,
+          "line": 1911,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "old_line": 114,
+          "old_title": "should be defined",
+          "old_path": "OwnerService > should be defined",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The definition-only check is subsumed by successful facade construction and exact provisioning arguments/result assertions.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "forwards a school provisioning lookup to the schools service",
+            "path": "OwnerService > forwards a school provisioning lookup to the schools service",
+            "line": 114,
+            "calls": [
+              "service.findSchoolProvisioning(\n        'org-1',\n        'tenant-1',\n        'actor-1',\n        'op-1',\n        data as never,\n      )"
+            ],
+            "assertions": [
+              "expect(\n      service.findSchoolProvisioning(\n        'org-1',\n        'tenant-1',\n        'actor-1',\n        'op-1',\n        data as never,\n      ),\n    ).resolves.toEqual({ id: 'school-1' })",
+              "expect(schools.findSchoolProvisioning).toHaveBeenCalledWith(\n      'org-1',\n      'tenant-1',\n      'actor-1',\n      'op-1',\n      data,\n    )"
+            ]
+          }
+        },
+        {
+          "old_line": 1629,
+          "old_title": "findSchoolsDirectory — branch edge cases",
+          "old_path": "OwnerService > findSchoolsDirectory — branch edge cases",
+          "disposition": "DELETED WITHOUT REASON",
+          "reason": "Restored the findSchoolsDirectory row with no arguments; the surviving tenant-present matrix did not cover its undefined-tenant query or exact result.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "%s — branch edge cases without tenant (characterization, not authorization)",
+            "path": "OwnerService > %s — branch edge cases without tenant (characterization, not authorization)",
+            "line": 1679,
+            "calls": [],
+            "assertions": [
+              "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
+              "expect(queries.length).toBeGreaterThan(0)",
+              "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+            ]
+          }
+        },
+        {
+          "old_line": 1635,
+          "old_title": "getOwnerContext — branch edge cases",
+          "old_path": "OwnerService > getOwnerContext — branch edge cases",
+          "disposition": "RENAMED",
+          "reason": "The same no-argument call now asserts an UnauthorizedException and no Prisma reads.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "getOwnerContext with no actor is refused with 401 before any read",
+            "path": "OwnerService > getOwnerContext with no actor is refused with 401 before any read",
+            "line": 1776,
+            "calls": [],
+            "assertions": [
+              "expect(\n      Promise.resolve().then(() => Reflect.apply(svc.getOwnerContext, svc, [])),\n    ).rejects.toThrow(\n      new UnauthorizedException('Authenticated actor required'),\n    )",
+              "expect(calls).toEqual([])"
+            ]
+          }
+        },
+        {
+          "old_line": 1641,
+          "old_title": "getDashboardSchools — branch edge cases",
+          "old_path": "OwnerService > getDashboardSchools — branch edge cases",
+          "disposition": "DELETED WITHOUT REASON",
+          "reason": "Restored the getDashboardSchools row with no arguments, exact result and undefined tenant predicates rather than crediting the tenant-present matrix.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "%s — branch edge cases without tenant (characterization, not authorization)",
+            "path": "OwnerService > %s — branch edge cases without tenant (characterization, not authorization)",
+            "line": 1679,
+            "calls": [],
+            "assertions": [
+              "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
+              "expect(queries.length).toBeGreaterThan(0)",
+              "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+            ]
+          }
+        },
+        {
+          "old_line": 1647,
+          "old_title": "getDashboardMetrics — branch edge cases",
+          "old_path": "OwnerService > getDashboardMetrics — branch edge cases",
+          "disposition": "DELETED WITHOUT REASON",
+          "reason": "Restored the getDashboardMetrics no-argument row with exact result and undefined tenant query predicates; the tenant-present row was not equivalent.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "%s — branch edge cases without tenant (characterization, not authorization)",
+            "path": "OwnerService > %s — branch edge cases without tenant (characterization, not authorization)",
+            "line": 1679,
+            "calls": [],
+            "assertions": [
+              "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
+              "expect(queries.length).toBeGreaterThan(0)",
+              "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+            ]
+          }
+        },
+        {
+          "old_line": 1653,
+          "old_title": "getSchoolsWithPrincipals — branch edge cases",
+          "old_path": "OwnerService > getSchoolsWithPrincipals — branch edge cases",
+          "disposition": "DELETED WITHOUT REASON",
+          "reason": "Restored the getSchoolsWithPrincipals no-argument row with exact projection and undefined tenant query predicates, which the tenant-present matrix omitted.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "%s — branch edge cases without tenant (characterization, not authorization)",
+            "path": "OwnerService > %s — branch edge cases without tenant (characterization, not authorization)",
+            "line": 1679,
+            "calls": [],
+            "assertions": [
+              "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
+              "expect(queries.length).toBeGreaterThan(0)",
+              "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+            ]
+          }
+        },
+        {
+          "old_line": 1740,
+          "old_title": "getAggregatedReport with amount_paid=0 (L519,L523,L565,L567 || arms)",
+          "old_path": "OwnerService > branch coverage — fallback arms > getAggregatedReport with amount_paid=0 (L519,L523,L565,L567 || arms)",
+          "disposition": "RENAMED",
+          "reason": "The zero-money aggregate test now configures the actual aggregate API and asserts exact zero revenue/rate with student and staff totals.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "getAggregatedReport with nothing paid or invoiced reports 0.00 revenue and a 0 collection rate",
+            "path": "OwnerService > branch coverage — fallback arms > getAggregatedReport with nothing paid or invoiced reports 0.00 revenue and a 0 collection rate",
+            "line": 1875,
+            "calls": [
+              "service.getAggregatedReport('tn1')"
+            ],
+            "assertions": [
+              "expect(report).toMatchObject({\n        total_students: 10,\n        total_staff: 5,\n        total_revenue: '0.00',\n        currency: 'KES',\n        avg_collection_rate: 0,\n      })"
+            ]
+          }
+        },
+        {
+          "old_line": 1764,
+          "old_title": "getRevenueOverview with null created_at (L565,L567)",
+          "old_path": "OwnerService > null invoice date fallback > getRevenueOverview with null created_at (L565,L567)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The optional getRevenueOverview method does not exist; its intended missing-date/empty-trend behavior is asserted as zero-valued canonical report buckets.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "should handle empty trend buckets",
+            "path": "OwnerService > getAggregatedReport > should handle empty trend buckets",
+            "line": 1389,
+            "calls": [
+              "service.getAggregatedReport(mockTenantId)"
+            ],
+            "assertions": [
+              "expect(result.enrollment_trend.every((t) => t.count === 0)).toBe(true)",
+              "expect(result.revenue_trend.every((t) => t.amount === '0.00')).toBe(true)"
+            ]
+          }
+        },
+        {
+          "old_line": 1777,
+          "old_title": "should handle invoices with created_at and null amount_paid (L565,L567)",
+          "old_path": "OwnerService > getAnalyticsOverview — revenue by month with null amounts > should handle invoices with created_at and null amount_paid (L565,L567)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The nonexistent getAnalyticsOverview call is replaced by canonical dashboard null aggregate handling, now asserting the exact zero-rate result and no raw invoice scan.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "getDashboardMetrics handles null organization_id and null _sum amounts",
+            "path": "OwnerService > owner service — null field || fallbacks > getDashboardMetrics handles null organization_id and null _sum amounts",
+            "line": 1811,
+            "calls": [
+              "service.getDashboardMetrics('tn1')"
+            ],
+            "assertions": [
+              "expect(result).toBeDefined()",
+              "expect(result).toEqual({\n        recentEnrollments: 10,\n        collectionRates: [{ schoolId: 's1', schoolName: undefined, rate: 0 }],\n      })",
+              "expect(mockPrisma.invoices.findMany).not.toHaveBeenCalled()"
+            ]
+          }
+        },
+        {
+          "old_line": 1798,
+          "old_title": "should handle null created_at and new month entries",
+          "old_path": "OwnerService > getDashboardMetrics: null created_at on invoice (L565/567) > should handle null created_at and new month entries",
+          "disposition": "DELETED WITH REASON",
+          "reason": "Commit 7e4ddf903c removed raw invoice iteration from dashboard metrics; the surviving test asserts database-derived rates, enrollment counts and that no raw invoices are read.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "should return enrollment count and collection rates",
+            "path": "OwnerService > getDashboardMetrics > should return enrollment count and collection rates",
+            "line": 1181,
+            "calls": [
+              "service.getDashboardMetrics(mockTenantId)"
+            ],
+            "assertions": [
+              "expect(result.recentEnrollments).toBe(25)",
+              "expect(result.collectionRates).toHaveLength(1)",
+              "expect(result.collectionRates[0]).toEqual({\n        schoolId: 's1',\n        schoolName: 'School A',\n        rate: 60, // 1800/3000 = 60%\n      })",
+              "expect(mockPrisma.invoices.findMany).not.toHaveBeenCalled()",
+              "expect(mockPrisma.invoices.groupBy).toHaveBeenCalledWith(\n        expect.objectContaining({\n          by: ['organization_id'],\n          // Draft/cancelled rows previously made this dashboard show 25% while\n          // owner analytics showed 50% for the same tenant.\n          where: {\n            tenant_id: mockTenantId,\n            deleted_at: null,\n            status: { in: ['pending', 'partial', 'overdue', 'paid'] },\n          },\n          _sum: { total_amount: true, amount_paid: true },\n        }),\n      )"
+            ]
+          }
+        },
+        {
+          "old_line": 1836,
+          "old_title": "should handle null amount_paid in revenue calculation",
+          "old_path": "OwnerService > getDashboardMetrics — invoice with null amount_paid > should handle null amount_paid in revenue calculation",
+          "disposition": "DELETED WITH REASON",
+          "reason": "Commit 7e4ddf903c replaced raw invoice amount fallback with grouped sums; the surviving strengthened test asserts exact zero rates for null sums and no raw invoice scan.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "getDashboardMetrics handles null organization_id and null _sum amounts",
+            "path": "OwnerService > owner service — null field || fallbacks > getDashboardMetrics handles null organization_id and null _sum amounts",
+            "line": 1811,
+            "calls": [
+              "service.getDashboardMetrics('tn1')"
+            ],
+            "assertions": [
+              "expect(result).toBeDefined()",
+              "expect(result).toEqual({\n        recentEnrollments: 10,\n        collectionRates: [{ schoolId: 's1', schoolName: undefined, rate: 0 }],\n      })",
+              "expect(mockPrisma.invoices.findMany).not.toHaveBeenCalled()"
+            ]
+          }
+        },
+        {
+          "old_line": 1853,
+          "old_title": "should skip invoices without created_at",
+          "old_path": "OwnerService > getDashboardMetrics — invoice with null amount_paid > should skip invoices without created_at",
+          "disposition": "DELETED WITH REASON",
+          "reason": "Dashboard metrics does not bucket invoice dates after 7e4ddf903c; its replacement asserts exact grouped collection rates and that undated raw invoices are never read.",
+          "target": {
+            "file": "backend/src/owner/owner.service.spec.ts",
+            "title": "should return enrollment count and collection rates",
+            "path": "OwnerService > getDashboardMetrics > should return enrollment count and collection rates",
+            "line": 1181,
+            "calls": [
+              "service.getDashboardMetrics(mockTenantId)"
+            ],
+            "assertions": [
+              "expect(result.recentEnrollments).toBe(25)",
+              "expect(result.collectionRates).toHaveLength(1)",
+              "expect(result.collectionRates[0]).toEqual({\n        schoolId: 's1',\n        schoolName: 'School A',\n        rate: 60, // 1800/3000 = 60%\n      })",
+              "expect(mockPrisma.invoices.findMany).not.toHaveBeenCalled()",
+              "expect(mockPrisma.invoices.groupBy).toHaveBeenCalledWith(\n        expect.objectContaining({\n          by: ['organization_id'],\n          // Draft/cancelled rows previously made this dashboard show 25% while\n          // owner analytics showed 50% for the same tenant.\n          where: {\n            tenant_id: mockTenantId,\n            deleted_at: null,\n            status: { in: ['pending', 'partial', 'overdue', 'paid'] },\n          },\n          _sum: { total_amount: true, amount_paid: true },\n        }),\n      )"
+            ]
+          }
+        }
+      ]
     }
   ],
   "tests": [
@@ -1136,6 +3189,103 @@
         "SubscriptionService reactivation BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history",
         "SubscriptionService BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals"
       ]
+    },
+    {
+      "file": "backend/src/owner/owner.service.spec.ts",
+      "command": "nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/owner/owner.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-owner-jest.json",
+      "last_line": "Tests:       89 passed, 89 total",
+      "passed": 89,
+      "executed": [
+        "OwnerService forwards a school provisioning lookup to the schools service",
+        "OwnerService findOrganizations scopes to tenant",
+        "OwnerService findOrganizations returns empty array when none exist",
+        "OwnerService getNetworkStats returns stats for tenant",
+        "OwnerService findSchoolsDirectory scopes to tenant",
+        "OwnerService getInstitutions scopes to tenant",
+        "OwnerService findOrganization should find by id and tenantId when tenantId provided",
+        "OwnerService findOrganization should throw ForbiddenException when tenantId is missing",
+        "OwnerService findOrganization should throw NotFoundException when org not found in tenant",
+        "OwnerService findOrganizationSchools should return schools for an organization scoped to tenant",
+        "OwnerService findOrganizationSchools should throw ForbiddenException when tenantId is missing",
+        "OwnerService getNetworkStats should return correct stats structure",
+        "OwnerService findSchoolById should return school when found",
+        "OwnerService findSchoolById should throw NotFoundException when school not found",
+        "OwnerService getNetworkSubscription should return active subscription with plan",
+        "OwnerService getNetworkSubscription should return null when no active subscription",
+        "OwnerService getAggregatedMetrics should return aggregated metrics with attendance and collection rates",
+        "OwnerService getAggregatedMetrics should return 0 rates when no data",
+        "OwnerService getAggregatedMetrics should use custom date range when provided",
+        "OwnerService createSchool should create a school with all fields",
+        "OwnerService createSchool should default type to k12",
+        "OwnerService updateSchool should update school after verifying ownership",
+        "OwnerService updateSchool should throw ForbiddenException when no tenantId",
+        "OwnerService updateSchool should throw NotFoundException when school not found",
+        "OwnerService deleteSchool archives both the school profile and leaf scope without deleting history",
+        "OwnerService deleteSchool should throw ForbiddenException when no tenantId",
+        "OwnerService deleteSchool should throw NotFoundException when school not found",
+        "OwnerService getAvailablePrincipals should return principals for organization",
+        "OwnerService getAvailablePrincipals should throw ForbiddenException when tenantId is missing",
+        "OwnerService getAvailablePrincipals PII clamp: projects identity-only fields via select (no bare include, no salary/bank/national_id/DOB)",
+        "OwnerService assignPrincipal should assign a principal to a school",
+        "OwnerService assignPrincipal should throw ForbiddenException when no tenantId",
+        "OwnerService assignPrincipal should throw NotFoundException when staff not found",
+        "OwnerService invitePrincipal creates a principal staff identity for the selected school organization",
+        "OwnerService invitePrincipal throws without a tenant and does not provision a foreign school",
+        "OwnerService invitePrincipal fails closed when the selected school has no organization",
+        "OwnerService getSchoolComparison should return school comparison with student/staff counts",
+        "OwnerService getSharedResources should return empty array",
+        "OwnerService getOwnerContext should return owner context with organization and school",
+        "OwnerService getOwnerContext should return null school_id when no school exists",
+        "OwnerService getOwnerContext falls back to profile org/tenant when no org_user link exists",
+        "OwnerService getOwnerContext returns well-formed defaults (tenant from profile) when no org resolvable",
+        "OwnerService getOwnerContext returns all-null defaults when neither org_user nor profile exist",
+        "OwnerService getOwnerContext returns defaults (tenant from profile) when org_user org row is missing",
+        "OwnerService getOwnerContext refuses with 401 when userId is empty",
+        "OwnerService getDashboardSchools INV-TENANCY-001 scopes dashboard principal enrichment",
+        "OwnerService getDashboardSchools R67: collapses multiple schools of ONE organization to a single row (no double-count)",
+        "OwnerService getDashboardSchools INV-TRUTH-004 exhausts schools before organization de-duplication",
+        "OwnerService getDashboardSchools should filter by search term",
+        "OwnerService getDashboardSchools applies an actor-authorized organization to schools and every aggregate",
+        "OwnerService getDashboardSchools scopes an unfiltered dashboard to the caller role rows",
+        "OwnerService getDashboardSchools preserves tenant-wide dashboard visibility for a NULL-organization owner row",
+        "OwnerService getDashboardSchools should not fetch principals when none exist",
+        "OwnerService getDashboardMetrics should return enrollment count and collection rates",
+        "OwnerService getDashboardMetrics R67: collapses per-school collection rates to one row per organization",
+        "OwnerService getDashboardMetrics INV-TRUTH-004 exhausts schools before collection-rate de-duplication",
+        "OwnerService getDashboardMetrics should return 0 rate when no invoices",
+        "OwnerService getDashboardMetrics R9-12: collection rate reflects the FULL invoice set, not a 500-row cap",
+        "OwnerService getAggregatedReport should return totals and trends",
+        "OwnerService getAggregatedReport derives totals from a scoped invoices.aggregate, not a capped findMany",
+        "OwnerService getAggregatedReport should use custom date range",
+        "OwnerService getAggregatedReport should handle empty trend buckets",
+        "OwnerService getSchoolsWithPrincipals INV-TENANCY-001 scopes school principal enrichment",
+        "OwnerService getSchoolsWithPrincipals returns null principal fields when the school has no assignment",
+        "OwnerService getSchoolsWithPrincipals should return null principal when profile not found",
+        "OwnerService getSchoolsWithPrincipals should handle multiple schools",
+        "OwnerService getSchoolsWithPrincipals uses the explicit school assignment rather than an arbitrary role grant",
+        "OwnerService createInstitution should create a tenant with slug derived from name",
+        "OwnerService createInstitution should use provided slug",
+        "OwnerService findSchoolsDirectory with search should filter by search term",
+        "OwnerService findSchoolsDirectory with search should not filter by name when no search term",
+        "OwnerService getInstitutions should return child tenants linked via settings.parent_tenant_id",
+        "OwnerService findSchoolsDirectory — branch edge cases without tenant (characterization, not authorization)",
+        "OwnerService getDashboardSchools — branch edge cases without tenant (characterization, not authorization)",
+        "OwnerService getDashboardMetrics — branch edge cases without tenant (characterization, not authorization)",
+        "OwnerService getSchoolsWithPrincipals — branch edge cases without tenant (characterization, not authorization)",
+        "OwnerService findSchoolsDirectory predicates every Prisma query on the caller tenant",
+        "OwnerService getDashboardSchools predicates every Prisma query on the caller tenant",
+        "OwnerService getDashboardMetrics predicates every Prisma query on the caller tenant",
+        "OwnerService getSchoolsWithPrincipals predicates every Prisma query on the caller tenant",
+        "OwnerService getOwnerContext with no actor is refused with 401 before any read",
+        "OwnerService owner service — null field || fallbacks getNetworkStats handles null amount_paid and total_amount on invoices",
+        "OwnerService owner service — null field || fallbacks getSchoolsWithPrincipals handles null principal_id mapping",
+        "OwnerService owner service — null field || fallbacks getDashboardMetrics handles null organization_id and null _sum amounts",
+        "OwnerService branch coverage — fallback arms getAggregatedMetrics with amount_paid=0 and total_amount=0 (L130,L134 || arms)",
+        "OwnerService branch coverage — fallback arms getDashboardSchools with null principalMap entry (L431 ?? arm)",
+        "OwnerService branch coverage — fallback arms getAggregatedReport with nothing paid or invoiced reports 0.00 revenue and a 0 collection rate",
+        "OwnerService branch coverage — fallback arms getSchoolsWithPrincipals with null organization_id (L623 ?? arm)",
+        "OwnerService getAggregatedReport — invoice with and without created_at should accumulate revenue for invoices with created_at and skip those without"
+      ]
     }
   ],
   "commits": [],
@@ -1151,13 +3301,14 @@
     "rows": []
   },
   "folded": 2,
-  "renamed": 3,
-  "deleted_with_reason": 8,
-  "deleted_without_reason": 1,
+  "renamed": 5,
+  "deleted_with_reason": 14,
+  "deleted_without_reason": 5,
   "restored": {
-    "count": 1,
+    "count": 5,
     "files": [
-      "backend/src/subscriptions/subscription.service.spec.ts"
+      "backend/src/subscriptions/subscription.service.spec.ts",
+      "backend/src/owner/owner.service.spec.ts"
     ],
     "cases": [
       {
@@ -1180,6 +3331,86 @@
             "expect(logError).toHaveBeenCalledWith(\n          'Subscription expiration check failed',\n          'string error',\n        )",
             "expect(prisma.tenant_subscription.findMany).toHaveBeenCalledWith({\n          where: { status: SubscriptionStatus.PAST_DUE },\n          select: { tenant_id: true, current_period_end: true },\n          orderBy: { tenant_id: 'asc' },\n          take: 500,\n        })",
             "expect(prisma.user_roles.findMany).not.toHaveBeenCalled()"
+          ]
+        }
+      },
+      {
+        "file": "backend/src/owner/owner.service.spec.ts",
+        "old_line": 1629,
+        "old_title": "findSchoolsDirectory — branch edge cases",
+        "old_path": "OwnerService > findSchoolsDirectory — branch edge cases",
+        "disposition": "DELETED WITHOUT REASON",
+        "reason": "Restored the findSchoolsDirectory row with no arguments; the surviving tenant-present matrix did not cover its undefined-tenant query or exact result.",
+        "target": {
+          "file": "backend/src/owner/owner.service.spec.ts",
+          "title": "%s — branch edge cases without tenant (characterization, not authorization)",
+          "path": "OwnerService > %s — branch edge cases without tenant (characterization, not authorization)",
+          "line": 1679,
+          "calls": [],
+          "assertions": [
+            "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
+            "expect(queries.length).toBeGreaterThan(0)",
+            "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+          ]
+        }
+      },
+      {
+        "file": "backend/src/owner/owner.service.spec.ts",
+        "old_line": 1641,
+        "old_title": "getDashboardSchools — branch edge cases",
+        "old_path": "OwnerService > getDashboardSchools — branch edge cases",
+        "disposition": "DELETED WITHOUT REASON",
+        "reason": "Restored the getDashboardSchools row with no arguments, exact result and undefined tenant predicates rather than crediting the tenant-present matrix.",
+        "target": {
+          "file": "backend/src/owner/owner.service.spec.ts",
+          "title": "%s — branch edge cases without tenant (characterization, not authorization)",
+          "path": "OwnerService > %s — branch edge cases without tenant (characterization, not authorization)",
+          "line": 1679,
+          "calls": [],
+          "assertions": [
+            "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
+            "expect(queries.length).toBeGreaterThan(0)",
+            "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+          ]
+        }
+      },
+      {
+        "file": "backend/src/owner/owner.service.spec.ts",
+        "old_line": 1647,
+        "old_title": "getDashboardMetrics — branch edge cases",
+        "old_path": "OwnerService > getDashboardMetrics — branch edge cases",
+        "disposition": "DELETED WITHOUT REASON",
+        "reason": "Restored the getDashboardMetrics no-argument row with exact result and undefined tenant query predicates; the tenant-present row was not equivalent.",
+        "target": {
+          "file": "backend/src/owner/owner.service.spec.ts",
+          "title": "%s — branch edge cases without tenant (characterization, not authorization)",
+          "path": "OwnerService > %s — branch edge cases without tenant (characterization, not authorization)",
+          "line": 1679,
+          "calls": [],
+          "assertions": [
+            "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
+            "expect(queries.length).toBeGreaterThan(0)",
+            "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+          ]
+        }
+      },
+      {
+        "file": "backend/src/owner/owner.service.spec.ts",
+        "old_line": 1653,
+        "old_title": "getSchoolsWithPrincipals — branch edge cases",
+        "old_path": "OwnerService > getSchoolsWithPrincipals — branch edge cases",
+        "disposition": "DELETED WITHOUT REASON",
+        "reason": "Restored the getSchoolsWithPrincipals no-argument row with exact projection and undefined tenant query predicates, which the tenant-present matrix omitted.",
+        "target": {
+          "file": "backend/src/owner/owner.service.spec.ts",
+          "title": "%s — branch edge cases without tenant (characterization, not authorization)",
+          "path": "OwnerService > %s — branch edge cases without tenant (characterization, not authorization)",
+          "line": 1679,
+          "calls": [],
+          "assertions": [
+            "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
+            "expect(queries.length).toBeGreaterThan(0)",
+            "expect(arg).toHaveProperty('where.tenant_id', undefined)"
           ]
         }
       }

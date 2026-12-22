@@ -1675,6 +1675,66 @@ describe('OwnerService', () => {
     return module.get(OwnerService);
   }
 
+  // Characterize the deleted no-argument calls, not approval of missing scope.
+  it.each([
+    [
+      'findSchoolsDirectory',
+      (svc: OwnerService) => Reflect.apply(svc.findSchoolsDirectory, svc, []),
+      [{ id: 's1', name: 'S', organization_id: 'o1', principal_id: 'p1' }],
+    ],
+    [
+      'getDashboardSchools',
+      (svc: OwnerService) => Reflect.apply(svc.getDashboardSchools, svc, []),
+      [
+        {
+          id: 's1',
+          name: 'S',
+          status: 'inactive',
+          student_count: 0,
+          staff_count: 0,
+          principal_name: null,
+        },
+      ],
+    ],
+    [
+      'getDashboardMetrics',
+      (svc: OwnerService) => Reflect.apply(svc.getDashboardMetrics, svc, []),
+      {
+        recentEnrollments: 0,
+        collectionRates: [{ schoolId: 's1', schoolName: 'S', rate: 0 }],
+      },
+    ],
+    [
+      'getSchoolsWithPrincipals',
+      (svc: OwnerService) =>
+        Reflect.apply(svc.getSchoolsWithPrincipals, svc, []),
+      [
+        {
+          id: 's1',
+          name: 'S',
+          organization_id: 'o1',
+          is_active: undefined,
+          principal_id: 'p1',
+          principal_name: null,
+          principal_email: null,
+        },
+      ],
+    ],
+  ] as const)(
+    '%s — branch edge cases without tenant (characterization, not authorization)',
+    async (_method, call, expected) => {
+      const { prisma, calls } = recordingPrisma();
+      await expect(call(await serviceOver(prisma))).resolves.toEqual(expected);
+      const queries = calls.filter(
+        (c) => typeof c.arg === 'object' && c.arg !== null && 'where' in c.arg,
+      );
+      expect(queries.length).toBeGreaterThan(0);
+      for (const { arg } of queries) {
+        expect(arg).toHaveProperty('where.tenant_id', undefined);
+      }
+    },
+  );
+
   // Prisma runs as service_role, so the tenant predicate on each query is the
   // only isolation. (Called with NO tenant these methods do not refuse: they
   // send tenant_id: undefined, which Prisma drops; reported, not fixed here.)
@@ -1769,6 +1829,11 @@ describe('OwnerService', () => {
       mockPrisma.attendance_records.findMany.mockResolvedValue([]);
       const result = await service.getDashboardMetrics('tn1');
       expect(result).toBeDefined();
+      expect(result).toEqual({
+        recentEnrollments: 10,
+        collectionRates: [{ schoolId: 's1', schoolName: undefined, rate: 0 }],
+      });
+      expect(mockPrisma.invoices.findMany).not.toHaveBeenCalled();
     });
   });
 

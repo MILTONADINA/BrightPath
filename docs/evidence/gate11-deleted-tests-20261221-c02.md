@@ -1,9 +1,9 @@
 # Gate [11] continuation c02
 
-Status: PARTIAL; 1/6 assigned files reviewed.
+Status: PARTIAL; 2/6 assigned files reviewed.
 
 Base: 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch: 0ff3060c91.
-FOLDED 2; RENAMED 3; DELETED WITH REASON 8; DELETED WITHOUT REASON 1; RESTORED 1.
+FOLDED 2; RENAMED 5; DELETED WITH REASON 14; DELETED WITHOUT REASON 5; RESTORED 5.
 
 Categories describe launch losses; restored cases are fixed here. Matching follows the existing AST probe, not behavioral equivalence. JSON inventories every declaration at base, launch and after restoration. Folded invocations preserve the handler and exercised branch, not necessarily irrelevant fixture ids. Optional nonexistent facade calls are not credited as equivalent production calls; their intended behavior is linked to a canonical test. No floor, baseline, ratchet, activation, canonical coverage or release decision is made.
 
@@ -28,10 +28,32 @@ Categories describe launch losses; restored cases are fixed here. Matching follo
 | 751: should handle non-Error thrown during dunning notification | DELETED WITH REASON | backend/src/subscriptions/subscription.service.spec.ts:699 — logs "Failed to send dunning <level>" with String(error) and does not abort — The isolated String expression is subsumed by an actual dispatch failure whose log asserts the non-Error text. |
 | 762: should stringify non-Error in dunning failure log | RENAMED | backend/src/subscriptions/subscription.service.spec.ts:699 — logs "Failed to send dunning <level>" with String(error) and does not abort — The invalid facade spy is replaced by actual dispatch failure injection and an asserted stringified log. |
 
+## backend/src/owner/owner.service.spec.ts
+
+{"base":91,"launch":82,"after":83,"unmatched":12,"retained":79,"retained_body_changed":6,"retained_body_unchanged":73}
+
+| Original line/title | Disposition | Surviving test / reason |
+| --- | --- | --- |
+| 114: should be defined | DELETED WITH REASON | backend/src/owner/owner.service.spec.ts:114 — forwards a school provisioning lookup to the schools service — The definition-only check is subsumed by successful facade construction and exact provisioning arguments/result assertions. |
+| 1629: findSchoolsDirectory — branch edge cases | DELETED WITHOUT REASON | backend/src/owner/owner.service.spec.ts:1679 — %s — branch edge cases without tenant (characterization, not authorization) — Restored the findSchoolsDirectory row with no arguments; the surviving tenant-present matrix did not cover its undefined-tenant query or exact result. |
+| 1635: getOwnerContext — branch edge cases | RENAMED | backend/src/owner/owner.service.spec.ts:1776 — getOwnerContext with no actor is refused with 401 before any read — The same no-argument call now asserts an UnauthorizedException and no Prisma reads. |
+| 1641: getDashboardSchools — branch edge cases | DELETED WITHOUT REASON | backend/src/owner/owner.service.spec.ts:1679 — %s — branch edge cases without tenant (characterization, not authorization) — Restored the getDashboardSchools row with no arguments, exact result and undefined tenant predicates rather than crediting the tenant-present matrix. |
+| 1647: getDashboardMetrics — branch edge cases | DELETED WITHOUT REASON | backend/src/owner/owner.service.spec.ts:1679 — %s — branch edge cases without tenant (characterization, not authorization) — Restored the getDashboardMetrics no-argument row with exact result and undefined tenant query predicates; the tenant-present row was not equivalent. |
+| 1653: getSchoolsWithPrincipals — branch edge cases | DELETED WITHOUT REASON | backend/src/owner/owner.service.spec.ts:1679 — %s — branch edge cases without tenant (characterization, not authorization) — Restored the getSchoolsWithPrincipals no-argument row with exact projection and undefined tenant query predicates, which the tenant-present matrix omitted. |
+| 1740: getAggregatedReport with amount_paid=0 (L519,L523,L565,L567 // arms) | RENAMED | backend/src/owner/owner.service.spec.ts:1875 — getAggregatedReport with nothing paid or invoiced reports 0.00 revenue and a 0 collection rate — The zero-money aggregate test now configures the actual aggregate API and asserts exact zero revenue/rate with student and staff totals. |
+| 1764: getRevenueOverview with null created_at (L565,L567) | DELETED WITH REASON | backend/src/owner/owner.service.spec.ts:1389 — should handle empty trend buckets — The optional getRevenueOverview method does not exist; its intended missing-date/empty-trend behavior is asserted as zero-valued canonical report buckets. |
+| 1777: should handle invoices with created_at and null amount_paid (L565,L567) | DELETED WITH REASON | backend/src/owner/owner.service.spec.ts:1811 — getDashboardMetrics handles null organization_id and null _sum amounts — The nonexistent getAnalyticsOverview call is replaced by canonical dashboard null aggregate handling, now asserting the exact zero-rate result and no raw invoice scan. |
+| 1798: should handle null created_at and new month entries | DELETED WITH REASON | backend/src/owner/owner.service.spec.ts:1181 — should return enrollment count and collection rates — Commit 7e4ddf903c removed raw invoice iteration from dashboard metrics; the surviving test asserts database-derived rates, enrollment counts and that no raw invoices are read. |
+| 1836: should handle null amount_paid in revenue calculation | DELETED WITH REASON | backend/src/owner/owner.service.spec.ts:1811 — getDashboardMetrics handles null organization_id and null _sum amounts — Commit 7e4ddf903c replaced raw invoice amount fallback with grouped sums; the surviving strengthened test asserts exact zero rates for null sums and no raw invoice scan. |
+| 1853: should skip invoices without created_at | DELETED WITH REASON | backend/src/owner/owner.service.spec.ts:1181 — should return enrollment count and collection rates — Dashboard metrics does not bucket invoice dates after 7e4ddf903c; its replacement asserts exact grouped collection rates and that undated raw invoices are never read. |
+
 ## Tests
 
 nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/subscriptions/subscription.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-subscriptions-jest.json
 Tests:       34 passed, 34 total
+
+nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/owner/owner.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-owner-jest.json
+Tests:       89 passed, 89 total
 
 
 ## folded_sample
@@ -57,7 +79,6 @@ Tests:       34 passed, 34 total
 ## files_left
 
 [
-  "backend/src/owner/owner.service.spec.ts",
   "backend/src/timetable/timetable.controller.spec.ts",
   "backend/src/analytics/insights.service.spec.ts",
   "backend/src/feature-flags/feature-flags.service.spec.ts",

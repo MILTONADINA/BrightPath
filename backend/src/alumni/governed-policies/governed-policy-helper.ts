@@ -65,24 +65,18 @@ export async function admitted(
     await deny(deps, actor, ErrorCode.RELEASE_OPERATION_DISABLED);
 }
 
-/**
- * Only a school-named approver decides, never on their own draft. Both refusals
- * carry what a screen needs to prompt "invite and name an approver"; a
- * one-person school meets the self-approval one.
- */
-export async function requireIndependentApprover(
+/** What a screen needs to prompt "invite and name an approver". */
+const approverPrompt = (actor: PolicyActor, family: PolicyFamily) => ({
+  prompt: 'INVITE_AND_NAME_APPROVER',
+  family,
+  organizationId: actor.organizationId,
+});
+
+export async function requireNamedApprover(
   deps: PolicyDeps,
   actor: PolicyActor,
-  draft: Pick<Receipt, 'actor_id'>,
   family: PolicyFamily,
 ) {
-  const prompt = {
-    prompt: 'INVITE_AND_NAME_APPROVER',
-    family,
-    organizationId: actor.organizationId,
-  };
-  if (draft.actor_id === actor.userId)
-    await deny(deps, actor, 'ALUMNI_POLICY_SELF_APPROVAL', prompt);
   if (
     !(await deps.ports.isNamedApprover(
       actor.organizationId,
@@ -90,7 +84,32 @@ export async function requireIndependentApprover(
       actor.userId,
     ))
   )
-    await deny(deps, actor, 'ALUMNI_POLICY_NAMED_APPROVER_REQUIRED', prompt);
+    await deny(
+      deps,
+      actor,
+      'ALUMNI_POLICY_NAMED_APPROVER_REQUIRED',
+      approverPrompt(actor, family),
+    );
+}
+
+/**
+ * Only a school-named approver decides, never on their own draft; a one-person
+ * school meets the self-approval refusal.
+ */
+export async function requireIndependentApprover(
+  deps: PolicyDeps,
+  actor: PolicyActor,
+  draft: Pick<Receipt, 'actor_id'>,
+  family: PolicyFamily,
+) {
+  if (draft.actor_id === actor.userId)
+    await deny(
+      deps,
+      actor,
+      'ALUMNI_POLICY_SELF_APPROVAL',
+      approverPrompt(actor, family),
+    );
+  await requireNamedApprover(deps, actor, family);
 }
 
 export interface PolicyPage {
@@ -147,6 +166,8 @@ type AppendInput = PolicyEvidence & {
   expectedVersion: number;
   subjectId: string;
   payload: Prisma.InputJsonObject;
+  /** Server-set facts stored with the payload; a replay may carry new ones. */
+  stamp?: Prisma.InputJsonObject;
 };
 
 /** Immutable version publication pattern; intent replay precedes CAS, never authorization. */
@@ -163,7 +184,8 @@ export async function appendReceipt(
   if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 0)
     unavailable('ALUMNI_POLICY_VERSION_INVALID');
   const scope = scopeOf(actor);
-  const digest = requestDigest({ ...input, actorId: actor.userId });
+  const { stamp, ...request } = input;
+  const digest = requestDigest({ ...request, actorId: actor.userId });
   const attempt = () =>
     withNaturalKeyLock(
       deps.prisma,
@@ -200,7 +222,7 @@ export async function appendReceipt(
             provenance: input.provenance,
             intent_id: input.intentId,
             intent_digest: digest,
-            payload: input.payload,
+            payload: { ...input.payload, ...stamp },
           },
         });
         await deps.audit.logAwait(

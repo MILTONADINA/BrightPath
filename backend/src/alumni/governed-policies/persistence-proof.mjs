@@ -23,6 +23,18 @@ const { AlumniDirectoryDisclosureService } = require(
     'backend/src/alumni/governed-policies/directory-disclosure.service.ts',
   ),
 );
+const { AlumniCostApprovalService } = require(
+  resolve(
+    root,
+    'backend/src/alumni/governed-policies/cost-approval.service.ts',
+  ),
+);
+const { costApprovalInForce } = require(
+  resolve(
+    root,
+    'backend/src/alumni/governed-policies/cost-approval-read.helper.ts',
+  ),
+);
 const { currentDisclosurePolicy } = require(
   resolve(root, 'backend/src/alumni/alumni-directory-mentorship.helper.ts'),
 );
@@ -532,14 +544,70 @@ try {
     2,
     'keyset page',
   );
-  await assert.rejects(
-    db.query(
-      `INSERT INTO public.alumni_governed_policy_receipts
-       (tenant_id, organization_id, stream, version_no, operation, actor_id, subject_id, reason, evidence_ref, provenance, payload, intent_id, intent_digest)
-       VALUES ($1,$2,'directory-self',1,'DIRECTORY_PUBLISH',$3,$3,'r','e','p','{}','self-1','d')`,
-      [id(1), id(2), id(3)],
+  for (const [n, operation, constraint] of [
+    [1, 'DIRECTORY_PUBLISH', /alumni_policy_independent_disclosure_publisher/],
+    [2, 'COST_APPROVE', /alumni_policy_independent_cost_approver/],
+  ])
+    await assert.rejects(
+      db.query(
+        `INSERT INTO public.alumni_governed_policy_receipts
+         (tenant_id, organization_id, stream, version_no, operation, actor_id, subject_id, reason, evidence_ref, provenance, payload, intent_id, intent_digest)
+         VALUES ($1,$2,$4,1,$5,$3,$3,'r','e','p','{}',$4,'d')`,
+        [id(1), id(2), id(3), `self-${n}`, operation],
+      ),
+      constraint,
+    );
+  // J174: request, approval, supersession by revocation through the real client.
+  const costs = new AlumniCostApprovalService(deps);
+  const mine = { tenant_id: id(1), organization_id: id(2) };
+  const paid = (when, scope = mine) =>
+    costApprovalInForce(prisma, scope, 'EVENT_REMINDER', 'SMS', when);
+  assert.equal(await paid(new Date()), false);
+  const asked = await costs.request(actor, {
+    ...evidence,
+    intentId: 'cost-request-1',
+    purpose: 'EVENT_REMINDER',
+    channel: 'SMS',
+    budgetReference: 'line 12',
+    amountMinor: '250000',
+    currency: 'GHS',
+    expiresAt: null,
+  });
+  const decision = {
+    ...evidence,
+    intentId: 'cost-approve-1',
+    requestId: asked.receipt.id,
+    expectedVersion: 0,
+  };
+  const approvedAt = new Date();
+  await costs.approve(approver, decision, approvedAt);
+  assert.equal((await costs.approve(approver, decision)).replayed, true);
+  assert.equal(await paid(approvedAt), true);
+  for (const other of [
+    { ...mine, organization_id: id(12) },
+    { ...mine, tenant_id: id(21) },
+  ])
+    assert.equal(await paid(approvedAt, other), false);
+  const revokedAt = new Date(approvedAt.getTime() + 1000);
+  await costs.revoke(
+    approver,
+    {
+      ...evidence,
+      intentId: 'cost-revoke-1',
+      purpose: 'EVENT_REMINDER',
+      channel: 'SMS',
+      expectedVersion: 1,
+    },
+    revokedAt,
+  );
+  assert.equal(await paid(revokedAt), false);
+  assert.equal(await paid(approvedAt), true);
+  assert.equal(
+    await count(
+      'SELECT count(*)::int n FROM public.alumni_cost_owner_approvals WHERE revoked_at IS NULL',
     ),
-    /alumni_policy_independent_disclosure_publisher/,
+    1,
+    'the superseded approval row was edited',
   );
   for (const sql of [
     "UPDATE public.alumni_governed_policy_receipts SET reason='changed'",
@@ -554,7 +622,7 @@ try {
   );
   await db.exec('RESET ROLE');
   console.log(
-    `PASS alumni persistence: ${files.length} migrations replayed; exact baseline; quiet publication/readback through real Prisma; other schools excluded; both consumers; exact feedback grant/response/withdrawal; rollback; disclosure-policy publication windows; immutable history; direct access denied`,
+    `PASS alumni persistence: ${files.length} migrations replayed; exact baseline; quiet publication/readback through real Prisma; other schools excluded; both consumers; exact feedback grant/response/withdrawal; rollback; disclosure-policy publication windows; cost approval and supersession; immutable history; direct access denied`,
   );
 } finally {
   await prisma?.$disconnect();

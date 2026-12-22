@@ -622,6 +622,11 @@ describe('feature 47 requirement rows: newsletters and consent', () => {
       reference_id: 'r1',
       alumni_ids: [ALUM],
     };
+    // The governed decision points at an approval row the table no longer yields.
+    const decision = { operation: 'COST_APPROVE', target_id: 'a1' };
+    prisma.alumni_governed_policy_receipts.findFirst.mockResolvedValue(
+      decision,
+    );
     await expect(
       enqueuePurposeMessage(
         deps,
@@ -630,6 +635,13 @@ describe('feature 47 requirement rows: newsletters and consent', () => {
         NOW,
       ),
     ).rejects.toMatchObject(code('ALUMNI.COMMS.COST_APPROVAL_REQUIRED'));
+    expect(
+      prisma.alumni_governed_policy_receipts.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({
+      tenant_id: T,
+      organization_id: ORG,
+      stream: 'cost:FUNDRAISING:SMS',
+    });
     expect(
       prisma.alumni_cost_owner_approvals.findFirst.mock.calls[0][0].where,
     ).toMatchObject({
@@ -642,6 +654,9 @@ describe('feature 47 requirement rows: newsletters and consent', () => {
     const ok = setup({
       hasCapability: async (_t, _u, _o, c) => c === 'alumni.comms.emergency',
     });
+    ok.prisma.alumni_governed_policy_receipts.findFirst.mockResolvedValue(
+      decision,
+    );
     ok.prisma.alumni_cost_owner_approvals.findFirst.mockResolvedValue({
       id: 'a1',
     });

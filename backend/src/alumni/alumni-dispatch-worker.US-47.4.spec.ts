@@ -51,6 +51,10 @@ describe('US-47.4 reminders, emergency notices and fundraising stay separate', (
     models.alumni_purpose_consents.findFirst.mockResolvedValue(
       activeConsent({ purpose: 'EVENT_REMINDER', channel: 'SMS' }),
     );
+    models.alumni_governed_policy_receipts.findFirst.mockResolvedValue({
+      operation: 'COST_APPROVE',
+      target_id: 'cost-1',
+    });
     models.alumni_cost_owner_approvals.findFirst.mockResolvedValue({
       id: 'cost-1',
     });

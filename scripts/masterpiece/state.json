@@ -5267,8 +5267,8 @@
       "artifact": "backend/src/finance/finance-procurement.controller.ts:63 [b54ee453e] limit=5 on requisitions returns the entire tenant set (up to 5000) as a bare array instead of one bounded page (INV-TRUTH-022). | pre-fix reproducing evidence: backend/src/finance/finance-adjudication-pagination.repro.spec.ts: \"Expected: <= 5\" / \"Received: 12\"; readCompleteSet walks full set (common/complete-read.helper.ts:47-61) | fixed by merged PR #485",
       "regression_test": {
         "path": "backend/src/finance/finance-procurement.service.spec.ts",
-        "body_sha256": "abed4d617c077ce2d5dc841f3c8084cd77cc37bfe3232c42edd47547dbbc03f8",
-        "revert_proof": "PR #485 body revert->fail->restore->pass evidence (Templates back to `take: 500` | 2 failed; Requisitions back to `take: 5000` | 2 failed). Pinned spec: finance/finance-procurement.service.spec.ts."
+        "body_sha256": "aa5b38c60ac1411cad65c7c17fcf7774d57e96c6a2a3f176a7e869c347af8f6b",
+        "revert_proof": "PR #485 body revert->fail->restore->pass evidence (Templates back to `take: 500` | 2 failed; Requisitions back to `take: 5000` | 2 failed). Pinned spec: finance/finance-procurement.service.spec.ts. | re-pinned 2026-12-22 (batch 85, 98b3aa7f81 + fb338037ab (merged in 2d5af8ecd9): tenancy and feature-anchor cases added, expect 69 -> 90, no assertion removed). Revert proof replayed on beb703c6ec: listRequisitionPage returns every row (take: 5000) as a bare array -> Tests: 3 failed, 22 passed, 25 total; restored -> Tests: 25 passed, 25 total."
       },
       "owner_decision_id": null
     },

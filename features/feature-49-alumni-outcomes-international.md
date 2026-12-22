@@ -626,7 +626,7 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 - [ ] isolation / authorization negative tests pass
 - [ ] UX states + accessibility verified; docs and living reference updated
 - [ ] graph product completion recorded; release-profile status updated
-- [ ] every FR (FR-001 to FR-017) is satisfied and every Success Criterion (SC-001 to SC-007) is met, with retained evidence
+- [ ] every FR (FR-001 to FR-017, and FR-018 at the end of this file) is satisfied and every Success Criterion (SC-001 to SC-007) is met, with retained evidence
 - [ ] mutation proof (revert, watch fail, restore, watch pass) is retained for each control named in the Success Criteria
 - [ ] every OPEN item has a recorded decision id or stays denied/disabled; nothing here is claimed ENABLED or released
 - [ ] no alumni metric is collected and no outcome, regional, mobile or international claim is made in the V1 build; `/admin/alumni` and `/support/alumni` are absent or denied

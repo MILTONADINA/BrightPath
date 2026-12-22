@@ -36,11 +36,12 @@ describe('AlumniWiresService edges', () => {
       .mockResolvedValueOnce(row('DENIED'))
       .mockResolvedValueOnce(row('INDETERMINATE'));
     const create = jest.fn().mockResolvedValue(row('DENIED'));
+    const publicationRead = jest.fn().mockResolvedValue(null);
     const prisma = {
       alumni_wire_attempts: { findFirst },
-      alumni_wire_prerequisites: { findFirst: jest.fn() },
       $transaction: jest.fn(async (fn: (tx: unknown) => unknown) =>
         fn({
+          alumni_evidence_publications: { findFirst: publicationRead },
           alumni_wire_attempts: { create },
           audit_logs: { create: jest.fn() },
         }),
@@ -55,7 +56,8 @@ describe('AlumniWiresService edges', () => {
     await expect(service.initiate(ctx, dto)).rejects.toBeInstanceOf(
       DomainException,
     );
-    expect(prisma.alumni_wire_prerequisites.findFirst).not.toHaveBeenCalled();
+    // An unusable country code never reaches the published prerequisites.
+    expect(publicationRead).not.toHaveBeenCalled();
     await expect(service.initiate(ctx, dto)).rejects.toBeInstanceOf(
       DomainException,
     );

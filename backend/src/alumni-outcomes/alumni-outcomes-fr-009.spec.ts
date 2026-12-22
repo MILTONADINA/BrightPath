@@ -148,7 +148,7 @@ describe('FR-009 wire denial and reconciliation', () => {
           amount_minor: { toString: () => '1000' },
         }),
       },
-      alumni_wire_prerequisites: { findFirst: jest.fn() },
+      alumni_evidence_publications: { findFirst: jest.fn() },
       $transaction: jest.fn(),
     };
     const service = new AlumniWiresService(prisma as never);
@@ -163,6 +163,9 @@ describe('FR-009 wire denial and reconciliation', () => {
       reconciliation_ref: 'REC-1',
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(prisma.alumni_wire_prerequisites.findFirst).not.toHaveBeenCalled();
+    // FR-018: no prerequisite is looked up, in or out of a transaction.
+    expect(
+      prisma.alumni_evidence_publications.findFirst,
+    ).not.toHaveBeenCalled();
   });
 });

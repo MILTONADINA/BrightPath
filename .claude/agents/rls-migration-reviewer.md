@@ -16,7 +16,7 @@ Walk every CREATE/ALTER/DROP POLICY, every CREATE FUNCTION, every GRANT/REVOKE. 
 
 ### 1. Tenant scoping
 - Every non-platform table policy must scope by `tenant_id` (or `organization_id` for the Q-3 expand-contract tables: `profiles`, `user_invitations_v2`, `departments`, `user_roles`).
-- A USING clause that is `true` on a non-public table is a hard reject. The advisor sweep dropped `verification_codes_all` for exactly this. Exceptions: `login_attempts.INSERT` (telemetry must accept any role) and the four signup helper functions.
+- A USING clause that is `true` on a non-public table is a hard reject. Exceptions: `login_attempts.INSERT` (telemetry must accept any role) and the four signup helper functions.
 
 ### 2. Multiple-permissive duplication
 - If a table already has a per-command policy (e.g. `students_select`, `students_insert`), a new `students_all` or `students_rw` that overlaps is a regression — the advisor flags it as `multiple_permissive_policies`.
@@ -38,7 +38,7 @@ Walk every CREATE/ALTER/DROP POLICY, every CREATE FUNCTION, every GRANT/REVOKE. 
   - Not call `auth.uid()` (the definer's identity is irrelevant; pass the caller's id as a parameter).
 
 ### 6. Index hygiene
-- New indexes on a column already covered by another index (same column, same order, same filter) is a regression — the sweep dropped 7. Run:
+- New indexes on a column already covered by another index (same column, same order, same filter) is a regression. Run:
   ```
   grep -rn "CREATE INDEX" supabase/migrations/ | grep -i "<column>"
   ```

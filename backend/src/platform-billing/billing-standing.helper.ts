@@ -1,0 +1,53 @@
+import type { BillingPeriodStore } from './billing-period.store';
+import type { StandingProjection } from './billing-period.types';
+
+/** No deletion/archive path exists here. An unpaid period retains export rights. */
+export async function projectStanding(
+  store: BillingPeriodStore,
+  now: Date,
+): Promise<StandingProjection> {
+  const periods = await store.periods();
+  const events = await store.events();
+  const paid = new Set(
+    events.filter((e) => e.kind === 'paid').map((e) => e.period_id),
+  );
+  const due = periods.filter(
+    (p) => new Date(p.snapshot.startsAt) <= now && !paid.has(p.id),
+  );
+  for (const period of due) {
+    await store.event(period.id, 'reminder_due', {
+      channel: 'in_app',
+      email: 'disabled',
+      dueAt: period.snapshot.startsAt,
+    });
+  }
+  const first = due[0];
+  const latest = periods.at(-1);
+  const deadline = first
+    ? new Date(new Date(first.snapshot.startsAt).getTime() + 14 * 86400000)
+    : new Date(latest?.snapshot.endsAt ?? now);
+  const standing = now < deadline ? 'full' : 'read_only';
+  if (first && standing === 'read_only') {
+    await store.event(first.id, 'read_only', {
+      effectiveAt: deadline.toISOString(),
+      exportAllowed: true,
+    });
+  }
+  // A fresh revision on each refresh fences concurrent/delayed standing deliveries.
+  const revision = await store.sql.query<{ revision: number }>(
+    `INSERT INTO public.platform_billing_standing_revisions (tenant_id, school_id)
+     VALUES ($1,$2) ON CONFLICT (tenant_id, school_id) DO UPDATE
+     SET revision=platform_billing_standing_revisions.revision+1 RETURNING revision`,
+    [store.scope.tenantId, store.scope.schoolId],
+  );
+  return {
+    tenantId: store.scope.tenantId,
+    schoolId: store.scope.schoolId,
+    revision: revision.rows[0].revision,
+    standing,
+    exportAllowed: true,
+    validUntil:
+      standing === 'full' ? deadline.toISOString() : now.toISOString(),
+    source: 'platform_billing',
+  };
+}

@@ -10,7 +10,6 @@
  * Online-only: nothing is queued for later replay (CLAUDE.md rule 6).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from '@/lib/backend-api';
 import {
   idempotencyHeaders,
@@ -22,10 +21,6 @@ import {
   type CompetencyUnitVersionView,
   type Paged,
 } from '@/pages/tvet/competency-attempts/competency-contract';
-
-/** The generated path of one published operation, without the transport's /api/v1 prefix. */
-const at = (operation: keyof typeof API_OPERATIONS, ...segments: string[]) =>
-  segments.reduce<string>((path, segment) => path.replace(/\{[^}]+\}/, () => segment), API_OPERATIONS[operation].path.replace(/^\/api\/v1/, ''));
 
 export const COMPETENCY_ATTEMPT_KEYS = {
   unitVersions: (org: string | null) => ['tvet-competency', 'unit-versions', org] as const,
@@ -42,7 +37,7 @@ export function useCompetencyUnitVersionOptions(organizationId: string | null) {
     queryKey: COMPETENCY_ATTEMPT_KEYS.unitVersions(organizationId),
     enabled: Boolean(organizationId),
     queryFn: async () => {
-      const res = await backendApi.get(at('TvetCompetencyUnitsController_listVersions'), {
+      const res = await backendApi.get('/tvet/competency-unit-versions', {
         params: { organization_id: organizationId, page: 1, limit: 100 },
       });
       return unwrapCompetency<Paged<CompetencyUnitVersionView>>(res.data);
@@ -121,7 +116,7 @@ export function useOpenCompetencyAttempt() {
   return useMutation({
     mutationFn: async (input: OpenAttemptInput) => {
       const res = await backendApi.post(
-        at('TvetCompetencyAttemptsController_openAttempt', input.studentId, encodeURIComponent(input.unitKey)),
+        `/tvet/students/${input.studentId}/units/${encodeURIComponent(input.unitKey)}/attempts`,
         {
           organization_id: input.organizationId,
           unit_version_id: input.unitVersionId,
@@ -170,7 +165,7 @@ export function useRecordComponentOutcome() {
       };
       if (input.accommodationId) body.accommodation_id = input.accommodationId;
       const res = await backendApi.post(
-        at('TvetCompetencyAttemptsController_recordOutcome', input.attemptId),
+        `/tvet/attempts/${input.attemptId}/components`,
         body,
         idempotencyHeaders(input.intentId),
       );
@@ -212,7 +207,7 @@ export function useApproveCompetencyAccommodation() {
         withdrawn: input.withdrawn,
       };
       if (input.supersedes) body.supersedes = input.supersedes;
-      const res = await backendApi.post(at('TvetCompetencyAttemptsController_approveAccommodation'), body, idempotencyHeaders(input.intentId));
+      const res = await backendApi.post('/tvet/accommodations', body, idempotencyHeaders(input.intentId));
       return unwrapCompetency<CompetencyAccommodation>(res.data);
     },
     onSuccess: (_row, input) => {

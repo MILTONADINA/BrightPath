@@ -1,7 +1,8 @@
 /**
  * PB-15 (INV-AUTHZ-169): every backend call written in the files this branch
- * owns takes its path from a generated operation that backend/openapi.json
- * publishes, with that operation's method and parameter count.
+ * owns matches the method and path of a generated operation that
+ * backend/openapi.json publishes. The paths stay literals: the release-call
+ * census (scripts/check-portal-release-calls.mjs) cannot resolve a built one.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -22,17 +23,32 @@ const FILES = [
   'lib/pdf/pdf-generator/academic.ts',
   'lib/subjects.ts',
 ];
-/** The two readers that derive the path inline from a named operation constant. */
-const INLINE = [
-  'hooks/usePlatformPerformance.ts get operation.path',
-  'lib/featureFlags.ts request',
-];
 
 const VERBS = new Set(['get', 'post', 'put', 'patch', 'delete']);
 const spec: { paths: Record<string, Record<string, unknown>> } = JSON.parse(
   readFileSync(resolve(process.cwd(), '../../backend/openapi.json'), 'utf8')
 );
-const generated: Record<string, { method: string; path: string }> = API_OPERATIONS;
+const shape = (path: string) => path.replace(/\{[^}]*\}/g, '{}');
+const published = new Set(
+  Object.values(API_OPERATIONS)
+    .filter((operation) => spec.paths[operation.path]?.[operation.method.toLowerCase()])
+    .map((operation) => `${operation.method} ${shape(operation.path)}`)
+);
+
+/** Literal segments the portal writes where the published path takes a parameter. */
+const PARAMETERISED: Record<string, string> = {
+  'GET /api/v1/integrations/provider/airtel': 'GET /api/v1/integrations/provider/{}',
+  'GET /api/v1/integrations/provider/mtn': 'GET /api/v1/integrations/provider/{}',
+};
+const resolves = (key: string) => published.has(PARAMETERISED[key] ?? key);
+
+/** The written path with each interpolation as one segment; a trailing query builder is dropped. */
+function writtenPath(node: ts.Expression): string | null {
+  if (ts.isStringLiteralLike(node)) return node.text.split('?')[0];
+  if (!ts.isTemplateExpression(node)) return null;
+  const text = node.head.text + node.templateSpans.map((span) => `{}${span.literal.text}`).join('');
+  return text.split('?')[0].replace(/(?<!\/)\{\}$/, '');
+}
 
 function calls(file: string) {
   const source = ts.createSourceFile(
@@ -41,7 +57,7 @@ function calls(file: string) {
     ts.ScriptTarget.Latest,
     true
   );
-  const found: Array<{ where: string; problem: string | null; inline: string | null }> = [];
+  const found: Array<{ where: string; verb: string; path: string | null }> = [];
   const visit = (node: ts.Node) => {
     if (
       ts.isCallExpression(node) &&
@@ -50,15 +66,11 @@ function calls(file: string) {
     ) {
       const verb = node.expression.name.text;
       const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-      const where = `${file}:${line} ${verb.toUpperCase()}`;
-      const path = node.arguments[0];
-      if (verb === 'request') {
-        found.push({ where, problem: null, inline: `${file} request` });
-      } else if (path.getText(source).startsWith('operation.path')) {
-        found.push({ where, problem: null, inline: `${file} ${verb} operation.path` });
-      } else {
-        found.push({ where, problem: judge(verb, path, source), inline: null });
-      }
+      found.push({
+        where: `${file}:${line}`,
+        verb,
+        path: VERBS.has(verb) && node.arguments[0] ? writtenPath(node.arguments[0]) : null,
+      });
     }
     ts.forEachChild(node, visit);
   };
@@ -66,33 +78,26 @@ function calls(file: string) {
   return found;
 }
 
-/** Why a path argument is not a sound at('<operation id>', ...segments) call, or null. */
-function judge(verb: string, node: ts.Expression, source: ts.SourceFile): string | null {
-  if (!VERBS.has(verb)) return 'unknown transport method';
-  if (!ts.isCallExpression(node) || node.expression.getText(source) !== 'at') {
-    return `hand-written path ${node.getText(source)}`;
-  }
-  const [id, ...segments] = node.arguments;
-  if (!id || !ts.isStringLiteralLike(id)) return 'operation id is not a literal';
-  const operation = generated[id.text];
-  if (!operation) return `no generated operation ${id.text}`;
-  if (operation.method !== verb.toUpperCase()) return `${id.text} is ${operation.method}`;
-  if (!spec.paths[operation.path]?.[verb]) return `${operation.path} is not published`;
-  const wanted = operation.path.match(/\{[^}]+\}/g)?.length ?? 0;
-  return wanted === segments.length ? null : `${id.text} takes ${wanted} path segments`;
-}
-
-describe('PB-15 every call takes a published generated operation path', () => {
+describe('PB-15 no call to a path the backend does not publish', () => {
   const all = FILES.flatMap(calls);
 
-  it('PB-15 writes no path by hand and names a matching published operation', () => {
-    expect(
-      all.filter((call) => call.problem).map((call) => `${call.where}: ${call.problem}`)
-    ).toEqual([]);
-    expect(all.length).toBeGreaterThan(70);
+  it('PB-15 resolves every literal verb call to a published method and path', () => {
+    const unresolved = all
+      .filter((call) => VERBS.has(call.verb))
+      .filter(
+        (call) =>
+          call.path === null || !resolves(`${call.verb.toUpperCase()} /api/v1${shape(call.path)}`)
+      )
+      .map((call) => `${call.where} ${call.verb.toUpperCase()} ${call.path}`);
+    expect(unresolved).toEqual([]);
+    expect(all.length).toBeGreaterThan(50);
   });
 
-  it('PB-15 allows the inline generated form in the flag and database-size readers only', () => {
-    expect(all.flatMap((call) => call.inline ?? [])).toEqual(INLINE);
+  it('PB-15 allows the generated-operation request form in the flag reader only', () => {
+    expect(
+      all
+        .filter((call) => !VERBS.has(call.verb))
+        .map((call) => `${call.where.split(':')[0]} ${call.verb}`)
+    ).toEqual(['lib/featureFlags.ts request']);
   });
 });

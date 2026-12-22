@@ -39,10 +39,6 @@ export interface FeatureFlag {
   updated_at: string;
 }
 
-/** The generated path of one published operation, without the transport's /api/v1 prefix. */
-const at = (operation: keyof typeof API_OPERATIONS, ...segments: string[]) =>
-  segments.reduce<string>((path, segment) => path.replace(/\{[^}]+\}/, () => segment), API_OPERATIONS[operation].path.replace(/^\/api\/v1/, ""));
-
 class FeatureFlagsService {
   private cache: Map<string, { value: boolean; expiresAt: number }> = new Map();
   private cacheTTL = 60000; // 60 seconds
@@ -136,7 +132,7 @@ class FeatureFlagsService {
    */
   async toggle(key: string, value: boolean): Promise<void> {
     try {
-      await backendApi.patch(at('FeatureFlagsController_updateFlag', key), { default_enabled: value });
+      await backendApi.patch(`/feature-flags/${key}`, { default_enabled: value });
 
       // Invalidate cache
       this.cache.delete(key);

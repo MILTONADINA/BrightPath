@@ -7,7 +7,6 @@
  * call here. Online-only.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from '@/lib/backend-api';
 import {
   idempotencyHeaders,
@@ -23,10 +22,6 @@ export interface CompetencyAwardScope {
   studentId: string;
   programId: string;
 }
-
-/** The generated path of one published operation, without the transport's /api/v1 prefix. */
-const at = (operation: keyof typeof API_OPERATIONS, ...segments: string[]) =>
-  segments.reduce<string>((path, segment) => path.replace(/\{[^}]+\}/, () => segment), API_OPERATIONS[operation].path.replace(/^\/api\/v1/, ''));
 
 const ready = (s: CompetencyAwardScope) => Boolean(s.organizationId && s.studentId && s.programId);
 
@@ -44,7 +39,7 @@ export function useCompetencyAwardEligibility(scope: CompetencyAwardScope) {
     enabled: ready(scope),
     retry: false,
     queryFn: async () => {
-      const res = await backendApi.get(at('TvetCompetencyAwardsController_getEligibility', scope.studentId), {
+      const res = await backendApi.get(`/tvet/students/${scope.studentId}/awards/eligibility`, {
         params: { organization_id: scope.organizationId, program_id: scope.programId },
       });
       return unwrapCompetency<CompetencyAwardEligibility>(res.data);
@@ -89,7 +84,7 @@ export function useRecordCompetencyAwardDecision() {
   return useMutation({
     mutationFn: async (input: RecordAwardDecisionInput) => {
       const res = await backendApi.post(
-        at('TvetCompetencyAwardsController_decide', input.studentId),
+        `/tvet/students/${input.studentId}/awards/decisions`,
         {
           organization_id: input.organizationId,
           intent_id: input.intentId,

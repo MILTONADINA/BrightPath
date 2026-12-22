@@ -61,7 +61,7 @@ describe('affected screens: real MUI, axe and keyboard', () => {
     expect(screen.queryByText('Avg Latency')).not.toBeInTheDocument();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Leave metrics' })).toHaveFocus();
-    expect(api.get).toHaveBeenCalledExactlyOnceWith('/analytics/performance/metrics');
+    expect(api.get).toHaveBeenCalledExactlyOnceWith('/analytics/performance/metrics', { params: { tenantId: undefined } });
     expect((await axe(container)).violations).toEqual([]);
   });
 

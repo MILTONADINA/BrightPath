@@ -4,7 +4,6 @@
 
 import { readCanonicalMpesa } from '../mpesa-canonical-settings';
 import { backendApi } from '../backendApi';
-import { API_OPERATIONS } from '@brightpath/shared/api';
 
 // ============================================================================
 // BROADCAST RECIPIENT COUNTS
@@ -21,7 +20,7 @@ export async function fetchBroadcastRecipientCounts(
   _tenantId?: string
 ): Promise<BroadcastRecipientCounts> {
   const { data } = await backendApi.get<BroadcastRecipientCounts>(
-    at('CommunicationBroadcastsController_recipientCounts')
+    '/communication/broadcast/recipient-counts'
   );
   return data;
 }
@@ -34,30 +33,26 @@ export async function checkMpesaConfigured(): Promise<boolean> {
   return !!(await readCanonicalMpesa())?.is_configured;
 }
 
-/** The generated path of one published operation, without the transport's /api/v1 prefix. */
-const at = (operation: keyof typeof API_OPERATIONS, ...segments: string[]) =>
-  segments.reduce<string>((path, segment) => path.replace(/\{[^}]+\}/, () => segment), API_OPERATIONS[operation].path.replace(/^\/api\/v1/, ''));
-
 export async function checkSmsConfigured(): Promise<boolean> {
-  const { data } = await backendApi.get<{ is_configured: boolean }>(at('SettingsIntegrationsController_findSmsSettings'));
+  const { data } = await backendApi.get<{ is_configured: boolean }>('/settings/integrations/sms');
   return data.is_configured;
 }
 
 export async function checkWhatsappConfigured(): Promise<boolean> {
   const { data } = await backendApi.get<{ is_configured: boolean }>(
-    at('SettingsIntegrationsController_findWhatsappSettings')
+    '/settings/integrations/whatsapp'
   );
   return data.is_configured;
 }
 
 /** GET /integrations/provider/{provider} answers null when the provider is not configured. */
 export async function checkAirtelConfigured(): Promise<boolean> {
-  const { data } = await backendApi.get<{ is_active: boolean | null } | null>(at('IntegrationsManagementController_getByProvider', 'airtel'));
+  const { data } = await backendApi.get<{ is_active: boolean | null } | null>('/integrations/provider/airtel');
   return data?.is_active === true;
 }
 
 export async function checkMtnConfigured(): Promise<boolean> {
-  const { data } = await backendApi.get<{ is_active: boolean | null } | null>(at('IntegrationsManagementController_getByProvider', 'mtn'));
+  const { data } = await backendApi.get<{ is_active: boolean | null } | null>('/integrations/provider/mtn');
   return data?.is_active === true;
 }
 
@@ -91,7 +86,7 @@ export interface WorkflowExecution {
 }
 
 export async function fetchAutomationWorkflows(): Promise<AutomationWorkflow[]> {
-  const { data } = await backendApi.get<AutomationWorkflow[]>(at('AutomationWorkflowsController_list'));
+  const { data } = await backendApi.get<AutomationWorkflow[]>('/communication/workflows');
   return data;
 }
 
@@ -101,7 +96,7 @@ export async function createAutomationWorkflow(
     'id' | 'tenant_id' | 'execution_count' | 'last_executed_at' | 'created_at' | 'updated_at'
   >
 ): Promise<AutomationWorkflow> {
-  const { data } = await backendApi.post<AutomationWorkflow>(at('AutomationWorkflowsController_create'), workflow);
+  const { data } = await backendApi.post<AutomationWorkflow>('/communication/workflows', workflow);
   return data;
 }
 
@@ -110,7 +105,7 @@ export async function updateAutomationWorkflow(
   updates: Partial<AutomationWorkflow>
 ): Promise<AutomationWorkflow> {
   const { data } = await backendApi.patch<AutomationWorkflow>(
-    at('AutomationWorkflowsController_update', workflowId),
+    `/communication/workflows/${workflowId}`,
     updates
   );
   return data;
@@ -120,11 +115,11 @@ export async function toggleAutomationWorkflow(
   workflowId: string,
   enabled: boolean
 ): Promise<void> {
-  await backendApi.post(at('AutomationWorkflowsController_toggle', workflowId), { enabled });
+  await backendApi.post(`/communication/workflows/${workflowId}/toggle`, { enabled });
 }
 
 export async function deleteAutomationWorkflow(workflowId: string): Promise<void> {
-  await backendApi.delete(at('AutomationWorkflowsController_remove', workflowId));
+  await backendApi.delete(`/communication/workflows/${workflowId}`);
 }
 
 export async function fetchWorkflowExecutions(
@@ -132,7 +127,7 @@ export async function fetchWorkflowExecutions(
   limit = 50
 ): Promise<WorkflowExecution[]> {
   const { data } = await backendApi.get<WorkflowExecution[]>(
-    at('AutomationWorkflowsController_listExecutions', workflowId),
+    `/communication/workflows/${workflowId}/executions`,
     { params: { limit } }
   );
   return data;
@@ -213,7 +208,7 @@ export async function fetchAllRecipients(_filterType?: string): Promise<Recipien
 // ============================================================================
 
 export async function fetchBroadcastLogById(id: string): Promise<Record<string, unknown> | null> {
-  const { data } = await backendApi.get(at('CommunicationDeliveryExtendedController_getBroadcast', id));
+  const { data } = await backendApi.get(`/communication/broadcasts/${id}`);
   return data;
 }
 
@@ -234,7 +229,7 @@ export async function fetchMessageDeliveryRecipients(
     metadata?: Record<string, unknown>;
   }>
 > {
-  const { data } = await backendApi.get(at('CommunicationDeliveryExtendedController_listRecipients', messageId), {
+  const { data } = await backendApi.get(`/communication/delivery/${messageId}/recipients`, {
     params: { channel },
   });
   return data;
@@ -246,7 +241,7 @@ export async function fetchMessageDeliveryRecipients(
 
 export async function fetchTenantInstitutionLevel(): Promise<string> {
   const { data } = await backendApi.get<{ institution_level: string }>(
-    at('CommunicationSettingsController_getInstitutionLevel')
+    '/communication/tenant/institution-level'
   );
   return data.institution_level;
 }

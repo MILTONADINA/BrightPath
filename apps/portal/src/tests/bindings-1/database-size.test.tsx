@@ -44,7 +44,9 @@ describe('PB-16 database size on the performance screen', () => {
     get.mockResolvedValue(served('42 MB'));
     const { container } = mount();
     expect(await screen.findByText('42 MB')).toBeInTheDocument();
-    expect(get).toHaveBeenCalledExactlyOnceWith('/analytics/performance/metrics');
+    expect(get).toHaveBeenCalledExactlyOnceWith('/analytics/performance/metrics', {
+      params: { tenantId: undefined },
+    });
     expect(screen.getByText('Telemetry unavailable')).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
   });

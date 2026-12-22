@@ -5,7 +5,6 @@
  * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
-import { API_OPERATIONS } from '@brightpath/shared/api';
 import { backendApi } from './backendApi';
 import { fetchAllAcademicPrograms } from './academic-program-pages';
 
@@ -18,10 +17,6 @@ export type {
   CourseOfferingPage,
   CourseOfferingPageParams,
 } from './course-offering-api';
-
-/** The generated path of one published operation, without the transport's /api/v1 prefix. */
-const at = (operation: keyof typeof API_OPERATIONS, ...segments: string[]) =>
-  segments.reduce<string>((path, segment) => path.replace(/\{[^}]+\}/, () => segment), API_OPERATIONS[operation].path.replace(/^\/api\/v1/, ''));
 
 export interface Program {
   id: string;
@@ -134,7 +129,7 @@ export interface StudentCourseRegistration {
 export async function createProgram(
   input: Omit<Program, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>
 ): Promise<Program> {
-  const { data } = await backendApi.post<Program>(at('AcademicProgramsCoursesController_createProgram'), input);
+  const { data } = await backendApi.post<Program>('/academic/programs', input);
   return data;
 }
 
@@ -157,7 +152,7 @@ export async function fetchPrograms(
 export async function createCourse(
   input: Omit<Course, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>
 ): Promise<Course> {
-  const { data } = await backendApi.post<Course>(at('AcademicCoursesController_createCourse'), input);
+  const { data } = await backendApi.post<Course>('/academic/courses', input);
   return data;
 }
 
@@ -165,7 +160,7 @@ export async function createCourse(
  * Fetch courses
  */
 export async function fetchCourses(level?: number): Promise<Course[]> {
-  const { data } = await backendApi.get<{ data: Course[] }>(at('AcademicCoursesController_findAllCourses'), {
+  const { data } = await backendApi.get<{ data: Course[] }>('/academic/courses', {
     params: level ? { level: String(level) } : undefined,
   });
   return data.data;
@@ -177,7 +172,7 @@ export async function fetchCourses(level?: number): Promise<Course[]> {
 export async function createCourseOffering(
   input: Omit<CourseOffering, 'id' | 'tenant_id' | 'current_enrollment' | 'created_at' | 'updated_at'>
 ): Promise<CourseOffering> {
-  const { data } = await backendApi.post<CourseOffering>(at('UniversityWriteController_createCourseOffering'), input);
+  const { data } = await backendApi.post<CourseOffering>('/university/course-offerings', input);
   return data;
 }
 
@@ -188,7 +183,7 @@ export async function enrollStudentInProgram(
   input: Omit<StudentProgramEnrollment, 'id' | 'tenant_id' | 'cumulative_gpa' | 'total_credits_earned' | 'created_at' | 'updated_at'>
 ): Promise<StudentProgramEnrollment> {
   const { data } = await backendApi.post<StudentProgramEnrollment>(
-    at('UniversityWriteController_createEnrollment'),
+    '/university/enrollments',
     input
   );
   return data;
@@ -213,7 +208,7 @@ export async function fetchStudentCourseRegistrations(
   studentId: string,
   enrollmentId?: string
 ) {
-  const { data } = await backendApi.get(at('UniversityCoursesReadController_listCourseRegistrations'), {
+  const { data } = await backendApi.get('/university/course-registrations', {
     params: { studentId, enrollmentId },
   });
   return data;

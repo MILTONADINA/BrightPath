@@ -1232,6 +1232,21 @@ describe('ClassesService', () => {
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
+    it('getStudentCount with no arguments rejects a missing section before counting', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+
+      await expect(
+        Reflect.apply(service.getStudentCount, service, []),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.class_sections.findFirst).toHaveBeenCalledWith({
+        where: { id: undefined, tenant_id: undefined },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.student_enrollments.count,
+      ).not.toHaveBeenCalled();
+    });
+
     it('getStudentCount returns 0 for an empty class', async () => {
       mockPrismaService.student_enrollments.count.mockResolvedValue(0);
       const count = await service.getStudentCount('cs1', 'tn1');

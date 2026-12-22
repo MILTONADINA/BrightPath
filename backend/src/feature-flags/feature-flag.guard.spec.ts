@@ -130,6 +130,16 @@ describe('FeatureFlagGuard', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  it('canActivate with no arguments rejects before metadata or flag lookup', async () => {
+    const metadata = jest.spyOn(reflector, 'getAllAndOverride');
+
+    await expect(Reflect.apply(guard.canActivate, guard, [])).rejects.toThrow(
+      TypeError,
+    );
+    expect(metadata).not.toHaveBeenCalled();
+    expect(featureFlagsService.isEnabled).not.toHaveBeenCalled();
+  });
+
   it('canActivate — a context without handler metadata fails closed before any flag lookup', async () => {
     await expect(
       guard.canActivate(fixture<ExecutionContext>({})),

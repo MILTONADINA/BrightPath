@@ -1890,4 +1890,64 @@ describe('InvoicesService', () => {
       expect(await service.sumTotalForStudent('u-1', 's-1')).toBe('0.00');
     });
   });
+
+  describe('restored omitted-argument and collection boundaries', () => {
+    it('getStats with no arguments returns empty stats after the undefined-id lookup', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+      await expect(
+        Reflect.apply(service.getStats, service, []),
+      ).resolves.toEqual({
+        currency: null,
+        totalInvoiced: '0.00',
+        totalCollected: '0.00',
+        totalPending: '0.00',
+        totalInvoices: 0,
+        paidCount: 0,
+        pendingCount: 0,
+        overdueCount: 0,
+      });
+      expect(mockPrismaService.profiles.findUnique.mock.calls).toEqual([
+        [{ where: { id: undefined }, select: { tenant_id: true } }],
+      ]);
+      expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    it('getCollectionByGrade with no arguments returns no collection after the undefined-id lookup', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+      await expect(
+        Reflect.apply(service.getCollectionByGrade, service, []),
+      ).resolves.toEqual([]);
+      expect(mockPrismaService.profiles.findUnique.mock.calls).toEqual([
+        [{ where: { id: undefined }, select: { tenant_id: true } }],
+      ]);
+      expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    it.each([null, 0])(
+      'projects an Unknown grade aggregate amount %s as exact zero money',
+      async (amount) => {
+        mockPrismaService.profiles.findUnique.mockResolvedValue(
+          profileWithTenant,
+        );
+        mockPrismaService.$queryRaw
+          .mockResolvedValueOnce([
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ])
+          .mockResolvedValueOnce([
+            { grade: 'Unknown', currency: 'KES', amount },
+          ]);
+
+        await expect(service.getCollectionByGrade(userId)).resolves.toEqual([
+          { grade: 'Unknown', currency: 'KES', amount: '0.00' },
+        ]);
+        expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
+        expect(mockPrismaService.invoices.findMany).not.toHaveBeenCalled();
+      },
+    );
+  });
 });

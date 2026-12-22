@@ -88,7 +88,7 @@ describe('affected screens: real MUI, axe and keyboard', () => {
     await user.type(screen.getByLabelText('Learner ID'), '11111111-1111-4111-8111-111111111111');
     await user.click(screen.getByRole('combobox', { name: 'Competency unit version' }));
     await user.keyboard('{ArrowDown}{Enter}');
-    await screen.findByText(/full attempt history could not be loaded/i);
+    await screen.findByText(/full attempt history is not available/i);
     expect((await axe(screen.getByRole('dialog'))).violations).toEqual([]);
     screen.getByRole('button', { name: 'Close' }).focus();
     await user.keyboard('{Enter}');
@@ -99,7 +99,7 @@ describe('affected screens: real MUI, axe and keyboard', () => {
   it('J060 unavailable history does not become a successful empty base; learner inputs remain keyboard accessible', async () => {
     const user = userEvent.setup();
     const { container } = mount(<CompetencyAwardsPage />, '/?studentId=11111111-1111-4111-8111-111111111111&programId=22222222-2222-4222-8222-222222222222');
-    await screen.findByText(/full decision history could not be loaded/i);
+    await screen.findByText(/full decision history is not available/i);
     expect((await axe(container)).violations).toEqual([]);
     await user.tab();
     expect(screen.getByLabelText('Learner ID')).toHaveFocus();

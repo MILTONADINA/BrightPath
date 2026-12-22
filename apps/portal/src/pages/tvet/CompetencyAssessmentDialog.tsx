@@ -12,6 +12,7 @@ import { useMemo, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -92,6 +93,7 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
   );
   const selected = attempts.find((a) => a.id === selectedAttemptId) ?? null;
   const ruleView = rule.data ?? null;
+  const currentAccommodations = accommodations.filter((a) => !accommodations.some((o) => o.supersedes === a.id));
 
   const reset = () => {
     setStudentId('');
@@ -180,6 +182,26 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
                   ? 'The rule details for this unit are not available. Outcome and accommodation entry stay disabled.'
                   : 'The rule for this unit could not be loaded.'}
               </Alert>
+            )}
+            {unitVersion && learner && accommodationsQuery.isError && (
+              <Alert severity="info">
+                The list of previously approved accommodations is not available. Only approvals recorded in this
+                session are shown.
+              </Alert>
+            )}
+            {unitVersion && learner && currentAccommodations.length > 0 && (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                {currentAccommodations.map((a) => (
+                  <Chip
+                    key={a.id}
+                    label={
+                      a.withdrawn
+                        ? `${a.accommodation_key}: withdrawn, reference ${a.approval_reference}`
+                        : `${a.accommodation_key}: approval ${a.approval_reference}`
+                    }
+                  />
+                ))}
+              </Box>
             )}
             {unitVersion && learner && (
               <Box>

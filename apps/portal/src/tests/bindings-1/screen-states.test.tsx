@@ -120,7 +120,7 @@ describe('competency screens keep an unread record unknown', () => {
       <CompetencyAwardsPage />,
       '/?studentId=11111111-1111-4111-8111-111111111111&programId=22222222-2222-4222-8222-222222222222'
     );
-    await screen.findByText(/full decision history could not be loaded/i);
+    await screen.findByText(/full decision history is not available/i);
     await user.click(screen.getByRole('button', { name: 'Record decision' }));
     expect(await screen.findByText('Base decision: unknown')).toBeInTheDocument();
     expect(screen.queryByText(/first decision/i)).not.toBeInTheDocument();

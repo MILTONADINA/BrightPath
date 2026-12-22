@@ -201,7 +201,8 @@ try {
   assert.equal(reviewed.invalidation.rule_version_id,id(5));
   assert.equal(reviewed.reviews.length,1);
   assert.equal(reviewed.reviews[0].changes.evidence.follow_up_ref,downstream.followUpRef);
-  const exhausted=await readInvalidationReview(store,ctx,id(64),approvers,id(0));
+  // Audit ids are random: only the nil UUID sorts before every one of them.
+  const exhausted=await readInvalidationReview(store,ctx,id(64),approvers,'00000000-0000-0000-0000-000000000000');
   assert.deepEqual(exhausted.reviews,[]);
   assert.equal(exhausted.review_state,'RECORDED');
   for (const wrong of [{...ctx,tenantId:id(999)},{...ctx,organizationId:id(999)}]) {

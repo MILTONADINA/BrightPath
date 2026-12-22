@@ -64,7 +64,7 @@ export function useCompetencyRuleVersion(organizationId: string | null, ruleVers
   });
 }
 
-/** Proposed read (wiring.md): every attempt of a learner for a unit, newest first. */
+/** A5: history disclosure is not available until its reader contract is approved. */
 export function useCompetencyAttempts(
   organizationId: string | null,
   studentId: string,
@@ -75,12 +75,8 @@ export function useCompetencyAttempts(
     queryKey: COMPETENCY_ATTEMPT_KEYS.attempts(organizationId, studentId, unitKey),
     enabled: Boolean(organizationId && studentId && unitKey && unitVersionId),
     retry: false,
-    queryFn: async () => {
-      const res = await backendApi.get(
-        `/tvet/students/${studentId}/units/${encodeURIComponent(unitKey)}/attempts`,
-        { params: { organization_id: organizationId, unit_version_id: unitVersionId, limit: 100 } },
-      );
-      return unwrapCompetency<Paged<CompetencyAttempt>>(res.data);
+    queryFn: async (): Promise<Paged<CompetencyAttempt>> => {
+      throw new Error('Competency attempt history is not available. Its authorized reader contract has not been approved.');
     },
   });
 }

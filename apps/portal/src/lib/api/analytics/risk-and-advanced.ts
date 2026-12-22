@@ -80,13 +80,8 @@ export async function fetchStudentRiskScores(filters?: RiskScoreFilters): Promis
   }
 }
 
-export async function fetchStudentRiskScore(studentId: string): Promise<StudentRiskScore | null> {
-  try {
-    const { data } = await backendApi.get<StudentRiskScore>(`/analytics/risk/scores/${studentId}`);
-    return data;
-  } catch {
-    return null;
-  }
+export async function fetchStudentRiskScore(_studentId: string): Promise<StudentRiskScore | null> {
+  throw new Error('Individual predictive risk scores are not available. No approved scoring or disclosure contract exists.');
 }
 
 export async function calculateRiskScore(studentId: string): Promise<StudentRiskScore> {

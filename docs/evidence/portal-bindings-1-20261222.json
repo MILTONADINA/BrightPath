@@ -1,0 +1,443 @@
+{
+  "verdict": "PARTIAL",
+  "base_commit": "a8ab815ae7a6b6dc0c274578aa8a787c3f54ba83",
+  "branch": "feature/portal-bindings-1-20261222",
+  "commits": [],
+  "commit_note": "This artifact is recorded before the single worker commit; the final response binds the resulting commit.",
+  "jobs": [
+    {
+      "id": "J056",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/platform/platform-insights.controller.ts:21,26; backend/src/analytics/analytics-platform-metrics.controller.ts:39",
+      "finding": "No platform/performance handler or matching telemetry series contract. Existing analytics metrics are not established as an equivalent producer.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx",
+        "apps/portal/src/tests/bindings-1/screens-a11y.test.tsx"
+      ]
+    },
+    {
+      "id": "J058",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/tvet/tvet-competency-attempts.controller.ts:56,65",
+      "finding": "Attempts have a POST writer, not a GET history projection. A5 keeps disclosure deferred.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx",
+        "apps/portal/src/tests/bindings-1/screens-a11y.test.tsx"
+      ]
+    },
+    {
+      "id": "J060",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/tvet/tvet-competency-awards.controller.ts:54,84,106",
+      "finding": "Eligibility GET and decision POST are not a history GET. A5 keeps disclosure deferred.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx",
+        "apps/portal/src/tests/bindings-1/screens-a11y.test.tsx"
+      ]
+    },
+    {
+      "id": "J062",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/analytics/analytics-risk.controller.ts:46,51,75",
+      "finding": "Alerts and calculation cues are not an individual predictive-score disclosure contract.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx"
+      ]
+    },
+    {
+      "id": "J064",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/communication/outbox/comm-dispatch-accept.controller.ts:44,49,60",
+      "finding": "Durable dispatch exists but browser-created recipient notification rows cannot be translated into its governed intent.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx"
+      ]
+    },
+    {
+      "id": "J067",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/platform/platform-insights.controller.ts:63; backend/src/platform/platform-insights.service.ts:148,151",
+      "finding": "Only GET custom-reports exists and returns []; there is no authoring persistence contract.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx"
+      ]
+    },
+    {
+      "id": "J069",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/security/security-write.controller.ts:125; backend/src/auth/auth-hook.controller.ts:23,42,56",
+      "finding": "No browser POST. Internal provider reporting is separately refused and cannot replace server-observed BFF outcomes.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx"
+      ]
+    },
+    {
+      "id": "J071",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/university/tertiary-registration-submit.controller.ts:41,46,72",
+      "finding": "The real submit contract exists at POST /tertiary/registrations/submit. The legacy three-ID input cannot supply the required governed snapshot and intent. No automatic URL substitution.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx"
+      ]
+    },
+    {
+      "id": "J073",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/grades/transcript-issuance.controller.ts:23,28",
+      "finding": "Issuance POST is not the missing university transcript GET. No empty transcript or zero GPA fallback.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx"
+      ]
+    },
+    {
+      "id": "J075",
+      "outcome": "fixed call",
+      "controller_route_evidence": "backend/src/feature-flags/feature-flags.controller.ts:36,45; packages/shared/src/api/generated/operations.ts:5203",
+      "finding": "Canonical GET /feature-flags exists in the compiled catalogue and generated vocabulary. Absent /platform/feature-flags fallback removed. Canonical method/path consumed through the shared BFF transport; all refusals propagate.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx",
+        "apps/portal/src/tests/bindings-1/screens-a11y.test.tsx",
+        "apps/portal/src/tests/bindings-1/feature-flags-transport.test.ts"
+      ]
+    },
+    {
+      "id": "J077",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/record-boundaries/report-cards/report-card-issues.controller.ts:57,65,83",
+      "finding": "Issue/reissue is not a generic report-card-data GET. A5 retains refusal, removes unreachable local renderer and attendance reads.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx"
+      ]
+    },
+    {
+      "id": "J079",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/reports/report-projection.controller.ts:44,50",
+      "finding": "Bounded named report projection is not a timetable-data GET. A5 retains refusal and removes unreachable rendering.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx"
+      ]
+    },
+    {
+      "id": "J081",
+      "outcome": "not available",
+      "controller_route_evidence": "backend/src/academic/subject-option-groups.service.ts:54,57",
+      "finding": "Definition min/max checks do not establish a learner selection validation operation. No mapped queue requirement row.",
+      "requirement_rows": [],
+      "tests": [
+        "apps/portal/src/tests/bindings-1/verify-contract.test.ts",
+        "apps/portal/src/tests/bindings-1/unavailable.test.tsx"
+      ]
+    }
+  ],
+  "backend_operations_needed": [
+    {
+      "jobs": [
+        "J056"
+      ],
+      "operation": "Approved platform telemetry producer and read projection",
+      "requirement_rows": []
+    },
+    {
+      "jobs": [
+        "J058"
+      ],
+      "operation": "Minimal scoped paginated attempt history, after approved reader/field disclosure contract",
+      "requirement_rows": [],
+      "candidate_constraints": [
+        "features/feature-91-tvet-competency.md:111 (BP-BLUEPRINT-0614-001)"
+      ]
+    },
+    {
+      "jobs": [
+        "J060"
+      ],
+      "operation": "Minimal scoped paginated award decision history, after approved reader/field disclosure contract",
+      "requirement_rows": [],
+      "candidate_constraints": [
+        "features/feature-91-tvet-competency.md:115 (BP-BLUEPRINT-0616-001)"
+      ]
+    },
+    {
+      "jobs": [
+        "J062"
+      ],
+      "operation": "Approved scoring/input/provenance and individual disclosure contract before any score GET",
+      "requirement_rows": []
+    },
+    {
+      "jobs": [
+        "J064"
+      ],
+      "operation": "Reuse durable dispatch, with governed audience materialisation and provider admission; do not add a browser bulk-recipient writer",
+      "requirement_rows": []
+    },
+    {
+      "jobs": [
+        "J067"
+      ],
+      "operation": "Approved report definition, authoring authority and persistence",
+      "requirement_rows": []
+    },
+    {
+      "jobs": [
+        "J071"
+      ],
+      "operation": "No new legacy POST: bind the existing governed submit workflow only after all real snapshot inputs are available",
+      "requirement_rows": [],
+      "candidate_constraints": [
+        "features/feature-88-tertiary-registration.md:115-119"
+      ]
+    },
+    {
+      "jobs": [
+        "J073"
+      ],
+      "operation": "Approved unofficial transcript projection distinct from governed issuance",
+      "requirement_rows": []
+    },
+    {
+      "jobs": [
+        "J077",
+        "J079"
+      ],
+      "operation": "Approved export/preview fields, audience and custody, with issued artifacts where required; no speculative reports data URLs",
+      "requirement_rows": []
+    },
+    {
+      "jobs": [
+        "J081"
+      ],
+      "operation": "Owner-bound learner selection requirement and authority before designing any operation",
+      "requirement_rows": []
+    }
+  ],
+  "retired_operations": [
+    "J069 browser-authoritative POST /security/login-attempts",
+    "J075 GET /platform/feature-flags fallback"
+  ],
+  "routes_needed": [],
+  "enabled_screens_needed": [
+    {
+      "jobs": [
+        "J058",
+        "J060"
+      ],
+      "paths": [
+        "apps/portal/src/pages/tvet/CompetencyAssessmentDialog.tsx",
+        "apps/portal/src/pages/tvet/competency-attempts/AttemptHistory.tsx",
+        "apps/portal/src/pages/tvet/competency-awards/CompetencyAwardsPage.tsx",
+        "apps/portal/src/pages/tvet/competency-awards/AwardDecisionHistory.tsx"
+      ],
+      "need": "Screen owner must replace partial-session history plus definitive empty wording with explicit not-available history. Keep unknown distinct from no prior records; never enable a history-dependent action using an invented empty base."
+    },
+    {
+      "jobs": [
+        "J079"
+      ],
+      "paths": [
+        "apps/portal/src/hooks/usePDFGeneration.ts"
+      ],
+      "need": "Timetable catch currently hides the explicit refusal behind Failed to generate timetable; surface not available and prevent unreachable export affordances."
+    },
+    {
+      "jobs": [
+        "J064"
+      ],
+      "paths": [
+        "apps/portal/src/components/communication/useMessageSend.ts"
+      ],
+      "need": "Replace the legacy composition/provider path with the governed dispatch journey, or visibly disable it before any preliminary recipient reads; do not treat rejected bulk insertion as a send."
+    },
+    {
+      "jobs": [
+        "J071",
+        "J073"
+      ],
+      "paths": [
+        "apps/portal/src/hooks/queries/useTertiaryTVET.ts",
+        "apps/portal/src/hooks/useCourseCredits.ts"
+      ],
+      "need": "Retire legacy affordances or supply the full existing governed workflow and explicit not-available presentation. No schema or policy values invented in this lane."
+    }
+  ],
+  "rows_not_built": [
+    {
+      "id": "J056",
+      "requirement_rows": [],
+      "reason": "No platform/performance handler or matching telemetry series contract. Existing analytics metrics are not established as an equivalent producer."
+    },
+    {
+      "id": "J058",
+      "requirement_rows": [],
+      "reason": "Attempts have a POST writer, not a GET history projection. A5 keeps disclosure deferred."
+    },
+    {
+      "id": "J060",
+      "requirement_rows": [],
+      "reason": "Eligibility GET and decision POST are not a history GET. A5 keeps disclosure deferred."
+    },
+    {
+      "id": "J062",
+      "requirement_rows": [],
+      "reason": "Alerts and calculation cues are not an individual predictive-score disclosure contract."
+    },
+    {
+      "id": "J064",
+      "requirement_rows": [],
+      "reason": "Durable dispatch exists but browser-created recipient notification rows cannot be translated into its governed intent."
+    },
+    {
+      "id": "J067",
+      "requirement_rows": [],
+      "reason": "Only GET custom-reports exists and returns []; there is no authoring persistence contract."
+    },
+    {
+      "id": "J069",
+      "requirement_rows": [],
+      "reason": "No browser POST. Internal provider reporting is separately refused and cannot replace server-observed BFF outcomes."
+    },
+    {
+      "id": "J071",
+      "requirement_rows": [],
+      "reason": "The real submit contract exists at POST /tertiary/registrations/submit. The legacy three-ID input cannot supply the required governed snapshot and intent. No automatic URL substitution."
+    },
+    {
+      "id": "J073",
+      "requirement_rows": [],
+      "reason": "Issuance POST is not the missing university transcript GET. No empty transcript or zero GPA fallback."
+    },
+    {
+      "id": "J077",
+      "requirement_rows": [],
+      "reason": "Issue/reissue is not a generic report-card-data GET. A5 retains refusal, removes unreachable local renderer and attendance reads."
+    },
+    {
+      "id": "J079",
+      "requirement_rows": [],
+      "reason": "Bounded named report projection is not a timetable-data GET. A5 retains refusal and removes unreachable rendering."
+    },
+    {
+      "id": "J081",
+      "requirement_rows": [],
+      "reason": "Definition min/max checks do not establish a learner selection validation operation. No mapped queue requirement row."
+    }
+  ],
+  "standing_answers": {
+    "A1": "No invented policy values or default rules. Existing governed registration cannot be called with legacy IDs.",
+    "A2": "No authority or approver grant introduced.",
+    "A3": "No record rewrite or new decision writer.",
+    "A4": "No re-evaluation of earlier work.",
+    "A5": "Competency histories and the two assigned PDFs remain not available.",
+    "A6": "No catalogue/profile edits or activation. Canonical flag route existence is not release admission."
+  },
+  "authority_and_requirement_mapping": {
+    "queue_source": "/Users/milton/Library/Application Support/BrightPath/tools/session-20261127/relaunch-20261206-2135/notes/unbuilt-audit-jobs.json",
+    "requirement_rows": "The queue explicitly has an empty requirement_rows array for every assigned job. Candidate feature citations above constrain future work and do not invent a queue mapping.",
+    "decisions": "Portal decision page Q1-Q6 plus this brief A5/A6; not a signed release admission.",
+    "existing_invariants": [
+      "INV-TRUTH-001",
+      "INV-AUTHZ-169 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:18984)"
+    ],
+    "blueprint": "BLUEPRINT.md:12-29 remains controlled design input. This cleanup neither admits new product scope nor claims Blueprint completion."
+  },
+  "follow_ups": [
+    {
+      "path": "apps/portal/src/pages/platform/PerformanceMetricsDashboard.tsx:62",
+      "need": "Render the Telemetry unavailable heading as h2, not the shared CardTitle default h3 after h1. New axe assertion remains red, without disabling or filtering the rule.",
+      "evidence_command": "pnpm --filter @brightpath/portal exec vitest run src/tests/bindings-1 --no-coverage --maxWorkers=3 --reporter=verbose",
+      "evidence_log_line": "   \u2192 expected [ { id: 'heading-order', \u2026(6) } ] to deeply equal []"
+    },
+    {
+      "paths": [
+        "apps/portal/src/tests/pages/platform/PerformanceMetricsDashboard.test.tsx",
+        "apps/portal/src/tests/lib/analytics-api.test.ts",
+        "apps/portal/src/tests/lib/api/communication.test.ts",
+        "apps/portal/src/tests/lib/api/platform.test.ts",
+        "apps/portal/src/tests/lib/api/sessions.test.ts",
+        "apps/portal/src/tests/lib/api/tertiary.test.ts",
+        "apps/portal/src/tests/lib/subjects.test.ts",
+        "apps/portal/src/tests/lib/pdf/pdf-generator.test.ts"
+      ],
+      "need": "These existing tests assert the retired backend calls or client renderers. They are outside the permitted test lane; their owner must migrate assertions to no-request explicit refusal without weakening unrelated coverage. These are introduced compatibility reds, not claimed inherited.",
+      "evidence_log_line": "      Tests  33 failed | 4 passed | 338 skipped (375)"
+    },
+    {
+      "path": "apps/portal/src/tests/lib/featureFlags.test.ts",
+      "need": "Mock the generated shared transport request and remove obsolete legacy fallback expectations. Preserve outage, refusal, cache and toggle coverage.",
+      "evidence_log_line": "      Tests  10 failed | 5 passed (15)"
+    },
+    {
+      "need": "Complete screen-owner not-available copy and accessibility coverage for the blocked screen paths. No whole-project typecheck or full suite was run, per preflight constraints."
+    },
+    {
+      "need": "Do not assemble as a green or release-ready change until the out-of-lane red tests and heading defect are resolved."
+    }
+  ],
+  "checks": [
+    {
+      "name": "failing-first regression battery on old source",
+      "evidence_log_line": "      Tests  19 failed (19)"
+    },
+    {
+      "name": "regression battery after in-lane implementation",
+      "evidence_log_line": "      Tests  19 passed (19)"
+    },
+    {
+      "name": "new contract, transport, regression and screen tests",
+      "evidence_log_line": "      Tests  1 failed | 37 passed (38)"
+    },
+    {
+      "name": "per-package changed-file ESLint",
+      "evidence_log_line": "PASS: changed portal files lint with zero warnings"
+    },
+    {
+      "name": "backend jest mount-scope checker",
+      "evidence_log_line": "PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "name": "script registration tests",
+      "evidence_log_line": "\u2139 pass 15"
+    }
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "Speculative route probes and fake empty success",
+      "instance_fix": "Assigned helpers now refuse without transport, or return explicit unavailable telemetry; absent flag fallback removed.",
+      "tool_cause": "The old mock tests asserted invented route success instead of backend contract existence; verify-contract.test.ts joins the compiled catalogue to generated method/path vocabulary.",
+      "class_check": "unavailable.test.tsx asserts no GET/POST/request and no empty/zero success for all assigned helpers.",
+      "proof": "Old source: Tests 19 failed (19); changed source: Tests 19 passed (19)."
+    },
+    {
+      "anomaly": "Unavailable card skips a heading level",
+      "instance_fix": "Out-of-lane screen fix required at PerformanceMetricsDashboard.tsx:62; no test suppression applied.",
+      "tool_cause": "Shared CardTitle defaults to h3; screen follows h1 directly.",
+      "class_check": "screens-a11y.test.tsx runs real MUI through axe.",
+      "proof": "New test exposes heading-order; unresolved and reported PARTIAL."
+    }
+  ]
+}

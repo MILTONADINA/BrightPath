@@ -177,9 +177,8 @@ export async function fetchCustomReports(): Promise<ReportDefinition[]> {
   return data;
 }
 
-export async function saveCustomReport(report: ReportDefinition): Promise<ReportDefinition> {
-  const { data } = await backendApi.post<ReportDefinition>('/platform/custom-reports', report);
-  return data;
+export async function saveCustomReport(_report: ReportDefinition): Promise<ReportDefinition> {
+  throw new Error('Custom report authoring is not available. No approved definition or persistence contract exists.');
 }
 
 export async function deleteCustomReport(_reportId: string): Promise<void> {

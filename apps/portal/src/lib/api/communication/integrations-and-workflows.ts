@@ -175,13 +175,11 @@ export async function fetchProfilePhoneNumbers(
 }
 
 export async function createBulkNotificationRecords(
-  notifications: Array<Record<string, unknown>>
+  _notifications: Array<Record<string, unknown>>
 ): Promise<Array<{ id: string }>> {
-  const { data } = await backendApi.post<Array<{ id: string }>>(
-    '/communication/notifications/bulk',
-    { notifications }
-  );
-  return data;
+  // Recipient records and send authority belong to the durable server dispatch.
+  // The legacy browser payload cannot be translated into a dispatch intent.
+  throw new Error('Bulk notification creation is not available. Use an authorized server dispatch workflow.');
 }
 
 // ============================================================================

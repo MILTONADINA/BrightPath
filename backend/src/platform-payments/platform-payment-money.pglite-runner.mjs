@@ -537,6 +537,53 @@ try {
       await late(given, 'mpesa');
     },
   );
+  await section(
+    'a quote gone stale at dispatch answers QUOTE_STALE and sends nothing',
+    async () => {
+      const bill = await h.invoice('GH');
+      const scope = await h.platform(bill);
+      const transport = h.stripeStub();
+      // Another payment lands after the claim, before the dispatch.
+      transport.beforeAccount = async (read) => {
+        if (read === 3) await h.completed(scope, 60);
+      };
+      const { service } = h.stripeService(transport);
+      await assert.rejects(
+        service.collect(scope, 'stripe'),
+        (error) => error.code === 'PLATFORM_PAYMENT_QUOTE_STALE',
+      );
+      assert.equal(transport.posts, 0);
+      // No dispatch and no provider outcome; the committed claim is released.
+      assert.deepEqual(await kinds(scope), [
+        'reserved',
+        'claimed',
+        'released:stale_quote',
+      ]);
+      const next = await h.platform(bill, '4000');
+      await service.collect(next, 'stripe');
+      assert.ok((await kinds(next)).includes('bound'));
+    },
+  );
+  await section(
+    'a reference held by another reservation row binds nothing',
+    async () => {
+      const scope = await seed();
+      await h.db.query(
+        `INSERT INTO public.subscription_payments (id,tenant_id,invoice_id,amount,currency,payment_method,payment_reference,status)
+         VALUES (gen_random_uuid(),$1,$2,100,'USD','card','pi_held','failed')`,
+        [scope.tenantId, scope.invoiceId],
+      );
+      const transport = h.stripeStub({ reference: 'pi_held' });
+      const { service } = h.stripeService(transport);
+      await assert.rejects(
+        service.collect(scope, 'stripe'),
+        (error) => error.code === 'PLATFORM_PAYMENT_REFERENCE_HELD',
+      );
+      assert.ok(!(await kinds(scope)).includes('bound'));
+      assert.equal((await h.ledger.get(scope)).status, 'indeterminate');
+      assert.equal((await row(scope)).status, 'pending');
+    },
+  );
 } finally {
   await h.db.close();
 }

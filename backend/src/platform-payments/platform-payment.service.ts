@@ -83,7 +83,7 @@ export class PlatformPaymentService {
     });
     if (
       error instanceof PlatformPaymentError &&
-      error.code === 'PLATFORM_PAYMENT_REFERENCE_IN_USE'
+      /_REFERENCE_(IN_USE|HELD)$/.test(error.code)
     )
       throw error;
     return refuse('PROVIDER_OUTCOME_UNKNOWN');

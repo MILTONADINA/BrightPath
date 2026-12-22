@@ -28,6 +28,8 @@ const SECTIONS = [
   'reconcile never releases an attempt that was dispatched meanwhile',
   'the database refuses a never-sent release after a dispatch',
   'a success reported after any release is quarantined',
+  'a quote gone stale at dispatch answers QUOTE_STALE and sends nothing',
+  'a reference held by another reservation row binds nothing',
 ];
 
 /** Host-only repository contract: money flows on the replayed chain. */

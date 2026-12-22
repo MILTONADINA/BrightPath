@@ -224,21 +224,44 @@ try {
     await isolated(first, await seed('GH', sibling), 'evt-school');
   });
   await section('every trigger read names tenant and school', async () => {
-    const source = (
+    const functions = (
       await db.query(
-        `SELECT pg_get_functiondef('public.platform_payment_journal_guard()'::regprocedure) AS f`,
+        `SELECT proname, pg_get_functiondef(oid) AS f FROM pg_proc
+         WHERE pronamespace='public'::regnamespace AND proname LIKE 'platform\\_payment\\_%'`,
       )
-    ).rows[0].f;
-    const reads = source
-      .split(/(?=\bFROM public\.platform_payment_)/)
-      .slice(1)
-      .map((part) => part.split(/;|\bLOOP\b/)[0]);
-    assert.ok(reads.length >= 7, `expected the trigger reads, found ${reads.length}`);
+    ).rows;
+    // Every platform trigger and the reserve function, not one of them.
+    for (const name of [
+      'journal_guard',
+      'mismatch_guard',
+      'outstanding_guard',
+      'reconciliation_guard',
+      'release_guard',
+      'reservation_guard',
+      'reserve',
+    ])
+      assert.ok(
+        functions.some((fn) => fn.proname === `platform_payment_${name}`),
+        name,
+      );
+    const reads = functions.flatMap((fn) =>
+      fn.f
+        .split(
+          /(?=\b(?:FROM|UPDATE) public\.(?:platform_payment_|subscription_))/,
+        )
+        .slice(1)
+        .map((part) => `${fn.proname}: ${part.split(/;|\bLOOP\b/)[0]}`),
+    );
+    assert.ok(reads.length >= 20, `expected the reads, found ${reads.length}`);
+    const scoped = (read) =>
+      /(?:FROM|UPDATE) public\.platform_payment_/.test(read.split('\n')[0])
+        ? /\btenant_id\s*=\s*(?:NEW\.tenant_id|p_tenant)\b/.test(read) &&
+          /\bschool_id\s*(?:=|<>)\s*(?:NEW\.school_id|p_school)\b/.test(read)
+        : /\btenant_id\s*=\s*(?:NEW\.tenant_id|p_tenant|q\.tenant_id)\b/.test(
+            read,
+          );
     assert.deepEqual(
-      reads.filter(
-        (read) =>
-          !(/\btenant_id\s*=/.test(read) && /\bschool_id\s*=/.test(read)),
-      ),
+      reads.filter((read) => !scoped(read)),
       [],
     );
   });

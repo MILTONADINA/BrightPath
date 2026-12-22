@@ -18,17 +18,17 @@
     "backend/src/boarding/boarding-mess.controller.spec.ts",
     "backend/src/communication/communication.controller.spec.ts",
     "backend/src/financial/financial.controller.spec.ts",
-    "backend/src/logs/logs.controller.spec.ts"
+    "backend/src/logs/logs.controller.spec.ts",
+    "backend/src/parents/parents.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/parents/parents.controller.spec.ts",
     "backend/src/settings/settings.service.spec.ts",
     "backend/src/transport/transport-routes.controller.spec.ts",
     "backend/src/library/library-fines.controller.spec.ts"
   ],
   "folded": 17,
   "renamed": 9,
-  "deleted_with_reason": 47,
+  "deleted_with_reason": 48,
   "deleted_without_reason": 15,
   "restored": {
     "count": 15,
@@ -61,7 +61,8 @@
     "ed6f4280d3",
     "2e24311903",
     "619f4dd73f",
-    "d960d6deb3"
+    "d960d6deb3",
+    "925e1b5d23"
   ],
   "tests": [
     {
@@ -147,6 +148,10 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/logs/logs.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-16.json",
       "last_line": "Tests:       15 passed, 15 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/parents/parents.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-17.json",
+      "last_line": "Tests:       38 passed, 38 total"
     }
   ],
   "follow_ups": [],
@@ -19350,6 +19355,670 @@
             "line": 220
           },
           "reason": "The same falsy identity logDebug path now asserts exact success, one console call with the frontend message shape, and no database call. Tagged message replaces the empty payload."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/parents/parents.controller.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "ParentsController > should be defined",
+          "occurrence": 0,
+          "line": 63,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getParentChildren after access validation",
+          "path": "ParentsController > getChildren > should call parentsService.getParentChildren after access validation",
+          "occurrence": 0,
+          "line": 68,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when non-admin parent accesses another parent data",
+          "path": "ParentsController > getChildren > should throw ForbiddenException when non-admin parent accesses another parent data",
+          "occurrence": 0,
+          "line": 88,
+          "direct": true
+        },
+        {
+          "title": "should allow parent to access their own data",
+          "path": "ParentsController > getChildren > should allow parent to access their own data",
+          "occurrence": 0,
+          "line": 102,
+          "direct": true
+        },
+        {
+          "title": "IDOR: admin role held in ANOTHER tenant does NOT bypass the own-data check",
+          "path": "ParentsController > getChildren > IDOR: admin role held in ANOTHER tenant does NOT bypass the own-data check",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getParentLinkedStudents",
+          "path": "ParentsController > getLinkedStudents > should call parentsService.getParentLinkedStudents",
+          "occurrence": 0,
+          "line": 137,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getParentChildrenActive",
+          "path": "ParentsController > getActiveChildren > should call parentsService.getParentChildrenActive",
+          "occurrence": 0,
+          "line": 154,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getParentalConsents",
+          "path": "ParentsController > getConsents > should call parentsService.getParentalConsents",
+          "occurrence": 0,
+          "line": 171,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.respondToConsent for the consent owner",
+          "path": "ParentsController > respondToConsent > should call parentsService.respondToConsent for the consent owner",
+          "occurrence": 0,
+          "line": 191,
+          "direct": true
+        },
+        {
+          "title": "throws (and does not respond) when the consent is not found — BOLA guard",
+          "path": "ParentsController > respondToConsent > throws (and does not respond) when the consent is not found — BOLA guard",
+          "occurrence": 0,
+          "line": 216,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getConsentRecords",
+          "path": "ParentsController > getConsentRecords > should call parentsService.getConsentRecords",
+          "occurrence": 0,
+          "line": 231,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.grantConsent",
+          "path": "ParentsController > grantConsent > should call parentsService.grantConsent",
+          "occurrence": 0,
+          "line": 251,
+          "direct": true
+        },
+        {
+          "title": "fails closed for %s",
+          "path": "ParentsController > branch coverage — req.user undefined > fails closed for %s",
+          "occurrence": 0,
+          "line": 280,
+          "direct": false
+        },
+        {
+          "title": "should allow parent to access their own data",
+          "path": "ParentsController > branch coverage — validateParentAccess parent accessing own data > should allow parent to access their own data",
+          "occurrence": 0,
+          "line": 313,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no roles and accesses another parent",
+          "path": "ParentsController > branch coverage — validateParentAccess with no roles > should throw ForbiddenException when user has no roles and accesses another parent",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "`should allow ${role} to access another parent's data`",
+          "path": "ParentsController > branch coverage — various admin bypass roles > `should allow ${role} to access another parent's data`",
+          "occurrence": 0,
+          "line": 354,
+          "direct": true
+        },
+        {
+          "title": "does not flatten %s into the ADMIN capability",
+          "path": "ParentsController > branch coverage — various admin bypass roles > does not flatten %s into the ADMIN capability",
+          "occurrence": 0,
+          "line": 372,
+          "direct": false
+        },
+        {
+          "title": "getChildren — user absent",
+          "path": "ParentsController > getChildren — user absent",
+          "occurrence": 0,
+          "line": 393,
+          "direct": true
+        },
+        {
+          "title": "getChildren — falsy tenant/sub",
+          "path": "ParentsController > getChildren — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 404,
+          "direct": true
+        },
+        {
+          "title": "getLinkedStudents — user absent",
+          "path": "ParentsController > getLinkedStudents — user absent",
+          "occurrence": 0,
+          "line": 415,
+          "direct": true
+        },
+        {
+          "title": "getLinkedStudents — falsy tenant/sub",
+          "path": "ParentsController > getLinkedStudents — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 426,
+          "direct": true
+        },
+        {
+          "title": "getActiveChildren — user absent",
+          "path": "ParentsController > getActiveChildren — user absent",
+          "occurrence": 0,
+          "line": 437,
+          "direct": true
+        },
+        {
+          "title": "getActiveChildren — falsy tenant/sub",
+          "path": "ParentsController > getActiveChildren — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 448,
+          "direct": true
+        },
+        {
+          "title": "getConsents — user absent",
+          "path": "ParentsController > getConsents — user absent",
+          "occurrence": 0,
+          "line": 459,
+          "direct": true
+        },
+        {
+          "title": "getConsents — falsy tenant/sub",
+          "path": "ParentsController > getConsents — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 470,
+          "direct": true
+        },
+        {
+          "title": "respondToConsent — user absent",
+          "path": "ParentsController > respondToConsent — user absent",
+          "occurrence": 0,
+          "line": 481,
+          "direct": true
+        },
+        {
+          "title": "respondToConsent — falsy tenant/sub",
+          "path": "ParentsController > respondToConsent — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 493,
+          "direct": true
+        },
+        {
+          "title": "getConsentRecords — user absent",
+          "path": "ParentsController > getConsentRecords — user absent",
+          "occurrence": 0,
+          "line": 505,
+          "direct": true
+        },
+        {
+          "title": "getConsentRecords — falsy tenant/sub",
+          "path": "ParentsController > getConsentRecords — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 516,
+          "direct": true
+        },
+        {
+          "title": "grantConsent — user absent",
+          "path": "ParentsController > grantConsent — user absent",
+          "occurrence": 0,
+          "line": 527,
+          "direct": true
+        },
+        {
+          "title": "grantConsent — falsy tenant/sub",
+          "path": "ParentsController > grantConsent — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 539,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should call parentsService.getParentChildren after access validation",
+          "path": "ParentsController > getChildren > should call parentsService.getParentChildren after access validation",
+          "occurrence": 0,
+          "line": 65,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when non-admin parent accesses another parent data",
+          "path": "ParentsController > getChildren > should throw ForbiddenException when non-admin parent accesses another parent data",
+          "occurrence": 0,
+          "line": 85,
+          "direct": true
+        },
+        {
+          "title": "should allow parent to access their own data",
+          "path": "ParentsController > getChildren > should allow parent to access their own data",
+          "occurrence": 0,
+          "line": 99,
+          "direct": true
+        },
+        {
+          "title": "IDOR: admin role held in ANOTHER tenant does NOT bypass the own-data check",
+          "path": "ParentsController > getChildren > IDOR: admin role held in ANOTHER tenant does NOT bypass the own-data check",
+          "occurrence": 0,
+          "line": 111,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getParentLinkedStudents",
+          "path": "ParentsController > getLinkedStudents > should call parentsService.getParentLinkedStudents",
+          "occurrence": 0,
+          "line": 134,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getParentChildrenActive",
+          "path": "ParentsController > getActiveChildren > should call parentsService.getParentChildrenActive",
+          "occurrence": 0,
+          "line": 151,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getParentalConsents",
+          "path": "ParentsController > getConsents > should call parentsService.getParentalConsents",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.respondToConsent for the consent owner",
+          "path": "ParentsController > respondToConsent > should call parentsService.respondToConsent for the consent owner",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "throws (and does not respond) when the consent is not found — BOLA guard",
+          "path": "ParentsController > respondToConsent > throws (and does not respond) when the consent is not found — BOLA guard",
+          "occurrence": 0,
+          "line": 213,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getConsentRecords",
+          "path": "ParentsController > getConsentRecords > should call parentsService.getConsentRecords",
+          "occurrence": 0,
+          "line": 228,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.grantConsent",
+          "path": "ParentsController > grantConsent > should call parentsService.grantConsent",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "fails closed for %s",
+          "path": "ParentsController > branch coverage — req.user undefined > fails closed for %s",
+          "occurrence": 0,
+          "line": 277,
+          "direct": false
+        },
+        {
+          "title": "should allow parent to access their own data",
+          "path": "ParentsController > branch coverage — validateParentAccess parent accessing own data > should allow parent to access their own data",
+          "occurrence": 0,
+          "line": 310,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no roles and accesses another parent",
+          "path": "ParentsController > branch coverage — validateParentAccess with no roles > should throw ForbiddenException when user has no roles and accesses another parent",
+          "occurrence": 0,
+          "line": 328,
+          "direct": true
+        },
+        {
+          "title": "`should allow ${role} to access another parent's data`",
+          "path": "ParentsController > branch coverage — various admin bypass roles > `should allow ${role} to access another parent's data`",
+          "occurrence": 0,
+          "line": 351,
+          "direct": true
+        },
+        {
+          "title": "does not flatten %s into the ADMIN capability",
+          "path": "ParentsController > branch coverage — various admin bypass roles > does not flatten %s into the ADMIN capability",
+          "occurrence": 0,
+          "line": 369,
+          "direct": false
+        },
+        {
+          "title": "getChildren — user absent",
+          "path": "ParentsController > getChildren — user absent",
+          "occurrence": 0,
+          "line": 407,
+          "direct": true
+        },
+        {
+          "title": "getChildren — falsy tenant/sub",
+          "path": "ParentsController > getChildren — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 413,
+          "direct": true
+        },
+        {
+          "title": "getLinkedStudents — user absent",
+          "path": "ParentsController > getLinkedStudents — user absent",
+          "occurrence": 0,
+          "line": 422,
+          "direct": true
+        },
+        {
+          "title": "getLinkedStudents — falsy tenant/sub",
+          "path": "ParentsController > getLinkedStudents — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 431,
+          "direct": true
+        },
+        {
+          "title": "getActiveChildren — user absent",
+          "path": "ParentsController > getActiveChildren — user absent",
+          "occurrence": 0,
+          "line": 440,
+          "direct": true
+        },
+        {
+          "title": "getActiveChildren — falsy tenant/sub",
+          "path": "ParentsController > getActiveChildren — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 449,
+          "direct": true
+        },
+        {
+          "title": "getConsents — user absent",
+          "path": "ParentsController > getConsents — user absent",
+          "occurrence": 0,
+          "line": 458,
+          "direct": true
+        },
+        {
+          "title": "getConsents — falsy tenant/sub",
+          "path": "ParentsController > getConsents — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 464,
+          "direct": true
+        },
+        {
+          "title": "respondToConsent — user absent",
+          "path": "ParentsController > respondToConsent — user absent",
+          "occurrence": 0,
+          "line": 473,
+          "direct": true
+        },
+        {
+          "title": "respondToConsent — falsy tenant/sub",
+          "path": "ParentsController > respondToConsent — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 483,
+          "direct": true
+        },
+        {
+          "title": "getConsentRecords — user absent",
+          "path": "ParentsController > getConsentRecords — user absent",
+          "occurrence": 0,
+          "line": 493,
+          "direct": true
+        },
+        {
+          "title": "getConsentRecords — falsy tenant/sub",
+          "path": "ParentsController > getConsentRecords — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 502,
+          "direct": true
+        },
+        {
+          "title": "grantConsent — user absent",
+          "path": "ParentsController > grantConsent — user absent",
+          "occurrence": 0,
+          "line": 511,
+          "direct": true
+        },
+        {
+          "title": "grantConsent — falsy tenant/sub",
+          "path": "ParentsController > grantConsent — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 521,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should call parentsService.getParentChildren after access validation",
+          "path": "ParentsController > getChildren > should call parentsService.getParentChildren after access validation",
+          "occurrence": 0,
+          "line": 65,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when non-admin parent accesses another parent data",
+          "path": "ParentsController > getChildren > should throw ForbiddenException when non-admin parent accesses another parent data",
+          "occurrence": 0,
+          "line": 85,
+          "direct": true
+        },
+        {
+          "title": "should allow parent to access their own data",
+          "path": "ParentsController > getChildren > should allow parent to access their own data",
+          "occurrence": 0,
+          "line": 99,
+          "direct": true
+        },
+        {
+          "title": "IDOR: admin role held in ANOTHER tenant does NOT bypass the own-data check",
+          "path": "ParentsController > getChildren > IDOR: admin role held in ANOTHER tenant does NOT bypass the own-data check",
+          "occurrence": 0,
+          "line": 111,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getParentLinkedStudents",
+          "path": "ParentsController > getLinkedStudents > should call parentsService.getParentLinkedStudents",
+          "occurrence": 0,
+          "line": 134,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getParentChildrenActive",
+          "path": "ParentsController > getActiveChildren > should call parentsService.getParentChildrenActive",
+          "occurrence": 0,
+          "line": 151,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getParentalConsents",
+          "path": "ParentsController > getConsents > should call parentsService.getParentalConsents",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.respondToConsent for the consent owner",
+          "path": "ParentsController > respondToConsent > should call parentsService.respondToConsent for the consent owner",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "throws (and does not respond) when the consent is not found — BOLA guard",
+          "path": "ParentsController > respondToConsent > throws (and does not respond) when the consent is not found — BOLA guard",
+          "occurrence": 0,
+          "line": 213,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.getConsentRecords",
+          "path": "ParentsController > getConsentRecords > should call parentsService.getConsentRecords",
+          "occurrence": 0,
+          "line": 228,
+          "direct": true
+        },
+        {
+          "title": "should call parentsService.grantConsent",
+          "path": "ParentsController > grantConsent > should call parentsService.grantConsent",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "fails closed for %s",
+          "path": "ParentsController > branch coverage — req.user undefined > fails closed for %s",
+          "occurrence": 0,
+          "line": 277,
+          "direct": false
+        },
+        {
+          "title": "should allow parent to access their own data",
+          "path": "ParentsController > branch coverage — validateParentAccess parent accessing own data > should allow parent to access their own data",
+          "occurrence": 0,
+          "line": 310,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no roles and accesses another parent",
+          "path": "ParentsController > branch coverage — validateParentAccess with no roles > should throw ForbiddenException when user has no roles and accesses another parent",
+          "occurrence": 0,
+          "line": 328,
+          "direct": true
+        },
+        {
+          "title": "`should allow ${role} to access another parent's data`",
+          "path": "ParentsController > branch coverage — various admin bypass roles > `should allow ${role} to access another parent's data`",
+          "occurrence": 0,
+          "line": 351,
+          "direct": true
+        },
+        {
+          "title": "does not flatten %s into the ADMIN capability",
+          "path": "ParentsController > branch coverage — various admin bypass roles > does not flatten %s into the ADMIN capability",
+          "occurrence": 0,
+          "line": 369,
+          "direct": false
+        },
+        {
+          "title": "getChildren — user absent",
+          "path": "ParentsController > getChildren — user absent",
+          "occurrence": 0,
+          "line": 407,
+          "direct": true
+        },
+        {
+          "title": "getChildren — falsy tenant/sub",
+          "path": "ParentsController > getChildren — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 413,
+          "direct": true
+        },
+        {
+          "title": "getLinkedStudents — user absent",
+          "path": "ParentsController > getLinkedStudents — user absent",
+          "occurrence": 0,
+          "line": 422,
+          "direct": true
+        },
+        {
+          "title": "getLinkedStudents — falsy tenant/sub",
+          "path": "ParentsController > getLinkedStudents — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 431,
+          "direct": true
+        },
+        {
+          "title": "getActiveChildren — user absent",
+          "path": "ParentsController > getActiveChildren — user absent",
+          "occurrence": 0,
+          "line": 440,
+          "direct": true
+        },
+        {
+          "title": "getActiveChildren — falsy tenant/sub",
+          "path": "ParentsController > getActiveChildren — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 449,
+          "direct": true
+        },
+        {
+          "title": "getConsents — user absent",
+          "path": "ParentsController > getConsents — user absent",
+          "occurrence": 0,
+          "line": 458,
+          "direct": true
+        },
+        {
+          "title": "getConsents — falsy tenant/sub",
+          "path": "ParentsController > getConsents — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 464,
+          "direct": true
+        },
+        {
+          "title": "respondToConsent — user absent",
+          "path": "ParentsController > respondToConsent — user absent",
+          "occurrence": 0,
+          "line": 473,
+          "direct": true
+        },
+        {
+          "title": "respondToConsent — falsy tenant/sub",
+          "path": "ParentsController > respondToConsent — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 483,
+          "direct": true
+        },
+        {
+          "title": "getConsentRecords — user absent",
+          "path": "ParentsController > getConsentRecords — user absent",
+          "occurrence": 0,
+          "line": 493,
+          "direct": true
+        },
+        {
+          "title": "getConsentRecords — falsy tenant/sub",
+          "path": "ParentsController > getConsentRecords — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 502,
+          "direct": true
+        },
+        {
+          "title": "grantConsent — user absent",
+          "path": "ParentsController > grantConsent — user absent",
+          "occurrence": 0,
+          "line": 511,
+          "direct": true
+        },
+        {
+          "title": "grantConsent — falsy tenant/sub",
+          "path": "ParentsController > grantConsent — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 521,
+          "direct": true
+        }
+      ],
+      "rewritten": 14,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "ParentsController > should be defined",
+          "occurrence": 0,
+          "line": 63,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/parents/parents.controller.spec.ts",
+            "title": "should call parentsService.getParentChildren after access validation",
+            "path": "ParentsController > getChildren > should call parentsService.getParentChildren after access validation",
+            "line": 65
+          },
+          "reason": "The construction-only check is superseded by an authorized children read asserting the exact tenant/parent arguments and returned child id."
         }
       ]
     }

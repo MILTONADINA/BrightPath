@@ -209,7 +209,7 @@ try {
   }
   assert.equal((await db.query('SELECT value FROM public.competency_component_outcomes WHERE id=$1',[id(61)])).rows[0].value,'C');
   console.log('PASS J162 creator-to-reviewer persistence: independent invalidation, atomic rollback, pinned original outcome/rule and retained downstream human review with faithful replay');
-  // Database protections are exercised without disabling triggers or constraints.
+  // Database protections; the one trigger disabled below is named where it is.
   await assert.rejects(db.query('UPDATE public.tvet_producer_submissions SET payload=payload WHERE id=$1',[id(50)]));
   await db.exec('RESET ROLE');
   await assert.rejects(db.query('DELETE FROM public.tvet_producer_submissions WHERE id=$1',[id(50)]),/TVET_PRODUCER_HISTORY_APPEND_ONLY/);

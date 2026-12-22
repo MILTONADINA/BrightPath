@@ -182,6 +182,9 @@ describe('J160/J162 server-scoped creator/reviewer handoff', () => {
         jest.spyOn(invalidations, 'readInvalidationReview'),
         jest.spyOn(invalidations, 'recordInvalidationReview'),
       ];
+      // A handoff that is reached answers differently from the scope refusal.
+      for (const handoff of handoffs)
+        handoff.mockRejectedValue(new Error('handoff reached'));
       const [tenant, school] = [ctx.tenantId, 'other-school'];
       const calls = {
         review: () =>

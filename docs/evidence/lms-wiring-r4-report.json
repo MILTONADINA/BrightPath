@@ -47,14 +47,17 @@
     {"order": "prerequisite override naming a graph version without the edge", "outcome": "unlocked", "decided_by": "'an erroneous prerequisite ... version MUST be correctable'", "test": "a prerequisite override corrects an erroneous edge set and is not read as a completion"}
   ],
   "event_test_file": "backend/src/lms/lms-completion-override-order.spec.ts",
-  "ordering_lock": "Completion writer: evidence/lms-evidence.module.ts:31-36 binds LmsLifecycleEvidenceAuthority; lms-lifecycle-approvers.ts:63-78 calls requireNamedApproverInTransaction; approver-grants/named-approver.service.ts:73 takes lockSchoolGrants. Override writer takes the same lockSchoolGrants. Both then read clock_timestamp() (lms-database-clock.helper.ts).",
+  "owner_decisions": [
+    "A revocation committed just before an override, which its author never saw, is undone by that override; the approved text is silent. Closing it needs the request to carry the latest evidence version the author saw (DTO and migration)."
+  ],
+  "ordering_lock": "The override capability is read again after the lock but not on the transaction; the capability source has no grant store today, and the grant owner must make that read take the transaction. Completion writer:evidence/lms-evidence.module.ts:31-36 binds LmsLifecycleEvidenceAuthority; lms-lifecycle-approvers.ts:63-78 calls requireNamedApproverInTransaction; approver-grants/named-approver.service.ts:73 takes lockSchoolGrants. Override writer takes the same lockSchoolGrants. Both then read clock_timestamp() (lms-database-clock.helper.ts).",
   "spec_map": [
     {"criterion": "AC1", "clause": "FR-014, features/feature-67-lms-discussion-unlocking.md", "test": "backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts :: BP-BLUEPRINT-0662-AC-001", "red": "mutant (overrides ignored): Expected: true Received: false; Tests: 1 failed, 15 passed, 16 total", "green": "Tests: 16 passed, 16 total; git diff a8ab815ae7 on the file prints nothing", "code": "unchanged"},
     {"criterion": "AC2", "clause": "FR-014.a (derived), features/feature-67-lms-discussion-unlocking.md", "test": "lms-completion-override-order.spec.ts; evidence/lms-completion-evidence-lifecycle.spec.ts; evidence/lms-evidence-persistence.repo-contract.test.ts", "red": "before the code: Tests: 5 failed, 9 passed, 14 total; before the database clock: expected ['lock','clock'], received ['lock'] in both writers", "green": "Tests: 17 passed, 17 total; 18 passed, 18 total; LMS_UNLOCK_OVERRIDE_PERSISTENCE revoked=locked override=unlocked later_revocation=locked", "code": "lms-completion-override.helper.ts, lms-database-clock.helper.ts, lms-unlocking-override.service.ts, lms-unlocking-state.service.ts, evidence/lms-completion-evidence-lifecycle.service.ts"},
     {"criterion": "AC3", "clause": "FR-014.a", "test": "lms-completion-override-order.spec.ts", "red": "mutants one at a time, each killed (failing tests): revocation veto off (5); record time ignored (2); effective time ignored (1); ties allowed (1); revoked version counts (9); authority re-read ignored (1); route capability removed (1); self override allowed (1); school scope off (1); override stamp removed (1); school lock removed (1); named version unchecked (1); replay writes again (1); override cap removed (1); no override ever corrects (4); earlier override revived (1); instance clock in the override writer (1) and in the completion writer (1); edge contents unchecked (1); prerequisite override ignored (1); completion stamp removed (1)", "green": "Tests: 17 passed, 17 total", "code": "as AC2"},
-    {"criterion": "AC4", "clause": "job rule: no casts (as unknown as, as any, as never), no suppressions", "test": "the governed records, evidence and override specs; whole-backend tsc", "red": "as unknown as and as never lines added by the branch in 4 files", "green": "Tests passed: governed records 17, routes 12, policy lifecycle 23, override coverage 6; no added line of the branch diff matches as unknown as, as any, as never, eslint-disable, ts-ignore or ts-expect-error", "code": "test support; the one in lms-unlocking-state.service.ts is now a type guard"},
+    {"criterion": "AC4", "clause": "brief: 'No cast and no suppression in any file this branch added or changed'; launch message: 'anywhere in what this branch added'. The second reading was applied (the CTO may reverse it; base-line casts in edited files are listed in casts_left)", "test": "the governed records, evidence and override specs; whole-backend tsc", "red": "as unknown as and as never lines added by the branch in 4 files", "green": "Tests passed: governed records 17, routes 12, policy lifecycle 23, override coverage 6; no added line of the branch diff matches as unknown as, as any, as never, eslint-disable, ts-ignore or ts-expect-error", "code": "test support; the one in lms-unlocking-state.service.ts is now a type guard"},
     {"criterion": "AC5", "clause": "gate 73 (check-migration-review.mjs, FR-007)", "test": "node scripts/check-migration-review.mjs", "red": "FAIL: ... RESTORE_PATH_MISSING for 4 tables of 20261222161000 and 20261222162000", "green": "PASS: migration review - 959 reviewed tables, 0 baselined findings", "code": "comment lines in the two migrations"},
-    {"criterion": "AC6", "clause": "this report", "test": "not a code criterion", "red": "not applicable", "green": "not applicable", "code": "docs/evidence/lms-wiring-r4-report.json"}
+    {"criterion": "AC6", "clause": "this report", "test": "python3 -m json.tool on the report", "red": "not applicable", "green": "parses with exit 0", "code": "docs/evidence/lms-wiring-r4-report.json"}
   ],
   "casts_left": {
     "scope": "No line the branch added carries an escape cast. These are unchanged base lines in files the branch edited (path under backend/src/lms: lines).",
@@ -78,10 +81,9 @@
     "New spec added to the gate 28 list in scripts/ci-local-gates.sh (no new gate number)."
   ],
   "open_risks": [
-    "An override author is not shown which revocation they are correcting: a revocation committed just before their write, that they never saw, counts as earlier than the override. Closing it needs the request to carry the latest version seen (DTO and migration).",
     "No two-session lock contention was run (no Docker); the in-process PostgreSQL probe is one session."
   ],
-  "coverage": "jest src/lms: 175 suites, 1803 tests passed; statements 97.98% (8346/8518), branches 87.62%, functions 98.04%, lines 98.36%. Not comparable with round 3's 98.57%, which was measured over more test folders. Lines this round changed and left uncovered in that run were the prerequisite branch; its test was added afterwards and the two rule files measure 100% statements under the new spec.",
+  "coverage": "jest src/lms: 175 suites, 1803 tests passed; statements 97.98% (8346/8518) against round 3's 98.57% (8360/8481); branches 87.62%, functions 98.04%, lines 98.36%. Cause of the difference unverified (the selectors differ; no base run with the same selector was made). Lines this round changed and left uncovered in that run were the prerequisite branch; its test was added afterwards and the two rule files measure 100% statements under the new spec.",
   "tests": [
     "one spec file per command, --maxWorkers=2, all passing: completion-override-order 17, fr-014-unlocking 5, requirement-proofs 13, unlocking response-shape 1, material-progress service 8 and controller 3, override cov 6, completion-reader-wiring 8, fr-014-reads 13, unlocking acceptance 15, anchor 16, completion lifecycle 18, separation-of-duty census 6, lifecycle-wiring 15, governed records 17, governed routes 12, policy lifecycle 23, measurement 21, media 23, offline quiz service 5",
     "jest.repo-contract evidence persistence: 1 passed (740 migrations replayed)",
@@ -94,7 +96,8 @@
     "check-backend-jest-mount-scope.mjs: PASS; check-migration-review.mjs --selftest and run: PASS"
   ],
   "red_checks_left": [
-    "k14-reconciliation-freshness, 2 tests (CHECK DRIFT): the branch changes nothing under docs/product or docs/architecture, which hold its inputs. Not executed on a base checkout.",
+    "k14-reconciliation-freshness, 2 tests (CHECK DRIFT): the test, the tool, its inputs and outputs (scripts/k14-reconciliation-freshness.test.mjs, docs/product, docs/architecture) are byte-identical to the base.",
+    "semgrep-invariants-ratchet.sh: 2 new fingerprints in apps/portal/src/pages/platform/BackupRestoreConfirmation.test.tsx:23 and BackupRestoreTransport.test.tsx:20; those files, the rules and the baseline are byte-identical to the base.",
     "test-verification-workflow-guards.py: stdin-read-encoding flags scripts/lib/node-test-count.mjs:81 and :86 (file unchanged by the branch), and security-inventories reports crypto-inventory.json stale (generated; wiring owner).",
     "release-operation-disabled census G5.5 (round 3): uncatalogued routes; not rerun."
   ],
@@ -118,10 +121,16 @@
   "not_done": [
     "real-PostgreSQL regression: merge path",
     "independent verification-gatekeeper review (the /verify skill asks for it before closing a finding; this job closes none)",
-    "scripts/masterpiece/run-round.test.mjs (over 600 s in round 1), semgrep ratchet, G5.5 census"
+    "scripts/masterpiece/run-round.test.mjs (over 600 s in round 1), G5.5 census",
+    "coverage of the base with the same selector"
   ],
-  "commits": ["7b6a728d84", "ffc746b16c", "cd5cb0f56f", "fa027b2f0e", "8bbcb533bb", "cfcfcaa659", "c463f459bf", "0a1270cfd5", "7fdb8c6117", "and the commit that finalises this report"],
+  "commits": ["7b6a728d84", "ffc746b16c", "cd5cb0f56f", "fa027b2f0e", "8bbcb533bb", "cfcfcaa659", "c463f459bf", "0a1270cfd5", "7fdb8c6117", "8d669151fd", "fed102823b", "and the commit that finalises this report"],
+  "final_head_checks": [
+    "anchor spec: Tests: 16 passed, 16 total",
+    "check-migration-order.mjs --base a8ab815ae7: PASS (5 added); check-migration-rls.mjs: PASS; check-migration-only-ddl.mjs: PASS"
+  ],
   "LESSONS": [
+    "A type guard passed jest and failed the whole-backend type check | narrowed through unknown[] | ts-jest does not type-check here, and tsc ran only at the end | run tsc again after any late production edit (the merge path's tsc gate covers the class) | first run TS2322, rerun clean",
     "A failed Edit left a mutant's removed line in the state service | restored, spec rerun | restore matched surrounding text | git diff after each mutation series | diff stat showed 1 deletion, then clean",
     "Round 1 rewrote two base specs so its stricter rule passed | base assertions restored | nothing compares old assertions with the base | proposed: review step diffing pre-existing specs | not proven",
     "Heavy commands ran without the mem-guard step | run before the module run | the rule sits in the brief only | proposed: hook refusing jest and tsc without it | not proven"

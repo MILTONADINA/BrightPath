@@ -15,6 +15,13 @@ import { createSignupPersonBffRuntime } from './signup-person-bff.runtime';
 import { SignupSchoolHandoff } from './signup-school-handoff.helper';
 import { signupVerifiedOwner } from './signup-trial-opening.helper';
 import { SignupIntegrationModule } from './signup-integration.module';
+import { publishedSignupTrialOffers } from './signup-published-trial-offer.helper';
+import { signupContinuationDelivery } from './signup-person-bff.runtime';
+import {
+  SCHOOL_STANDING,
+  type SchoolStanding,
+} from '../school-standing/school-standing.service';
+import { SignupBudgetsService } from '../signup-safeguards/signup-budgets.service';
 import {
   SIGNUP_PERSON_BFF_RUNTIME,
   type SignupPersonBffRuntime,
@@ -163,10 +170,20 @@ describe('practice installation refuses unless every authority term holds', () =
       BFF_ENCRYPTION_KEY_V1: Buffer.alloc(32, 2).toString('base64url'),
       SELF_SIGNUP_HASH_KEY: Buffer.alloc(32, 3).toString('base64url'),
       SELF_SIGNUP_POLICY_VERSION: 'practice-v1',
+      SIGNUP_SAFEGUARD_POLICY_VERSION: 'safeguard-v1',
       SUPABASE_URL: 'https://provider.test',
       SUPABASE_SERVICE_ROLE_KEY: 'test-token-1',
     };
+    jest
+      .spyOn(SignupBudgetsService.prototype, 'reserve')
+      .mockResolvedValue({ admitted: true });
     expect(createSignupPersonBffRuntime(db, boot, null, () => env)).toBeNull();
+    expect(
+      createSignupPersonBffRuntime(db, boot, f.runtime.bff, () => ({
+        ...env,
+        SIGNUP_SAFEGUARD_POLICY_VERSION: undefined,
+      })),
+    ).toBeNull();
     expect(
       createSignupPersonBffRuntime(db, boot, f.runtime.bff, () => ({
         ...env,
@@ -220,6 +237,24 @@ describe('practice installation refuses unless every authority term holds', () =
       },
     );
     expect(bound?.openSchool).toBeInstanceOf(SignupSchoolHandoff);
+    // The bound handoff asks the published terms before any password step.
+    f.query
+      .mockResolvedValueOnce([
+        sessionRow({ stage: 'school_details', subject_id: subjectId }),
+      ])
+      .mockResolvedValueOnce([{ email: 'founder@example.test' }])
+      .mockResolvedValueOnce([]);
+    await expect(
+      bound?.openSchool?.open(f.handle, testPassword(), 'idem-0001', {
+        name: 'Synthetic',
+        country_code: 'KE',
+        institution_type: 'PRIMARY',
+        topology: 'standalone',
+        expected_student_count: 1,
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'SCHOOL_TRIAL_OFFER_UNAVAILABLE' },
+    });
   });
   it('accepts a verified marked practice boot only with the explicit switch', () => {
     const env = practiceEnvironment();
@@ -279,7 +314,7 @@ describe('practice installation refuses unless every authority term holds', () =
 describe('refusing module defaults and the school opening composition', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('registers no trial offer authority and builds no runtime while switched off', () => {
+  it('binds the published-terms offer source and builds no runtime while switched off', () => {
     const providers = Reflect.getMetadata(
       'providers',
       SignupIntegrationModule,
@@ -291,7 +326,7 @@ describe('refusing module defaults and the school opening composition', () => {
     expect(
       providers.find((p) => p.provide?.toString().includes('TRIAL_OFFERS'))
         ?.useValue,
-    ).toBeNull();
+    ).toBe(publishedSignupTrialOffers);
     const factory = providers.find(
       (p) => p.provide === SIGNUP_PERSON_BFF_RUNTIME,
     )?.useFactory;
@@ -314,6 +349,38 @@ describe('refusing module defaults and the school opening composition', () => {
       ),
     ).toBeNull();
     expect(query).not.toHaveBeenCalled();
+  });
+
+  it('composes a standing source that is inactive while practice sign-up is off', () => {
+    const providers = Reflect.getMetadata(
+      'providers',
+      SignupIntegrationModule,
+    ) as Array<{
+      provide?: symbol;
+      useFactory?: (...args: unknown[]) => SchoolStanding;
+    }>;
+    const standing = providers
+      .find((p) => p.provide === SCHOOL_STANDING)
+      ?.useFactory?.({ $queryRaw: jest.fn() }, uninstalledBootSource({}));
+    expect(standing?.active()).toBe(false);
+  });
+
+  it('delivers a continuation to the local capture only, under practice admission', async () => {
+    const mailbox = { initiate: jest.fn().mockResolvedValue({}) };
+    const admission = { assertPractice: jest.fn() };
+    await signupContinuationDelivery(mailbox, admission).deliver({
+      mailbox: 'a@example.test',
+      continuation: 'continuation-1',
+      expiresAt: new Date(),
+    });
+    expect(admission.assertPractice).toHaveBeenCalledTimes(1);
+    expect(mailbox.initiate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'a@example.test',
+        text: 'continuation-1',
+      }),
+      expect.any(String),
+    );
   });
 
   it('reads the founder for one tenant and school only, and nothing when ambiguous', async () => {
@@ -352,6 +419,7 @@ describe('refusing module defaults and the school opening composition', () => {
       BFF_ENCRYPTION_KEY_V1: Buffer.alloc(32, 2).toString('base64url'),
       SELF_SIGNUP_HASH_KEY: Buffer.alloc(32, 3).toString('base64url'),
       SELF_SIGNUP_POLICY_VERSION: 'practice-v1',
+      SIGNUP_SAFEGUARD_POLICY_VERSION: 'safeguard-v1',
       SUPABASE_URL: 'https://provider.test',
       SUPABASE_ANON_KEY: 'test-token-1',
       SUPABASE_SERVICE_ROLE_KEY: 'test-token-1',

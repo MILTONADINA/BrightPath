@@ -8,10 +8,12 @@ import {
   Post,
   Req,
   Res,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
+import { SignupRefusalInterceptor } from '../../signup-integration/signup-refusal.interceptor';
 import { ProjectedResponse } from '../../common/validation/response-projection';
 import { SkipSubscription } from '../../common/decorators/skip-subscription.decorator';
 import { SkipIdempotency } from '../../common/skip-idempotency.decorator';
@@ -46,6 +48,7 @@ export interface SelfSignupRuntime {
 @SkipSubscription()
 @SkipIdempotency()
 @Throttle({ short: { limit: 20, ttl: 60_000 } })
+@UseInterceptors(SignupRefusalInterceptor)
 @Controller('auth/self-signup')
 export class SelfSignupController {
   constructor(

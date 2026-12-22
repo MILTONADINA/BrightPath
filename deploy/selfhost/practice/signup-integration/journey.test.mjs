@@ -165,8 +165,10 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
       credentials.set(accessToken, principal.userId);
       return { accessToken, refreshToken: `test-refresh-${index + 1}` };
     },
-  }, { validateProviderAccessToken: async (access) => ({ userId: credentials.get(access), tenant_id: null }) },
-  schoolSignupTrial(opening, runtime, clock), runtime, { idleMs: 600_000, absoluteMs: 600_000 });
+    revoke: async (accessToken) => { credentials.delete(accessToken); },
+  },{ validateProviderAccessToken: async (access) => ({ userId: credentials.get(access), tenant_id: null }) },
+  schoolSignupTrial(opening, runtime, clock), runtime, { idleMs: 600_000, absoluteMs: 600_000 },
+  async () => true);
   // AC1/AC4: both founders open their school over HTTP with the real handoff, overlapping.
   bffRuntime.openSchool = handoff;
   const realIssue = PolicySignupFounderIssuer.prototype.issue;

@@ -58,6 +58,8 @@ describe('atomic pre-school to normal BFF handoff', () => {
     const validateProviderAccessToken = jest
       .fn()
       .mockResolvedValue({ userId: subjectId, tenant_id: null });
+    const revoke = jest.fn().mockResolvedValue(undefined);
+    const offerAvailable = jest.fn().mockResolvedValue(true);
     const admission = { assertPractice: jest.fn() };
     const begin = jest
       .spyOn(BffSessionStore.prototype, 'beginLogin')
@@ -78,14 +80,17 @@ describe('atomic pre-school to normal BFF handoff', () => {
       db,
       f.sessions,
       f.crypto,
-      { password },
+      { password, revoke },
       { validateProviderAccessToken },
       { open: jest.fn() },
       admission,
       { idleMs: 600_000, absoluteMs: 600_000 },
+      offerAvailable,
     );
     return {
       ...f,
+      revoke,
+      offerAvailable,
       dbQuery,
       db,
       password,
@@ -118,7 +123,9 @@ describe('atomic pre-school to normal BFF handoff', () => {
       schoolInput,
     );
     expect(mockConnection).toBe(f.db);
-    expect(f.dbQuery.mock.calls[1][0].join('')).toContain("stage='consumed'");
+    expect(f.dbQuery.mock.calls[1][0].join('')).toContain('public.profiles');
+    expect(f.dbQuery.mock.calls[2][0].join('')).toContain("stage='consumed'");
+    expect(f.revoke).not.toHaveBeenCalled();
     expect(f.create).toHaveBeenCalledWith(
       'login-attempt-1',
       { userId: subjectId, tenantId: 'tenant-1', scope: 'tenant' },
@@ -158,12 +165,50 @@ describe('atomic pre-school to normal BFF handoff', () => {
       ).rejects.toThrow('SIGNUP_PRINCIPAL_CHANGED');
     }
     expect(f.db.$transaction).not.toHaveBeenCalled();
+    // Both refused principals had a provider session: each is revoked.
+    expect(f.revoke.mock.calls).toEqual([
+      ['test-access-1', subjectId],
+      ['test-access-1', subjectId],
+    ]);
     f.db.$queryRaw
       .mockResolvedValueOnce([{ email: 'founder@example.test' }])
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([]);
     await expect(
       f.handoff.open(f.handle, 'test-password-1!', 'idem-0001', schoolInput),
     ).rejects.toThrow('SIGNUP_CUSTODY_CHANGED');
     expect(f.create).not.toHaveBeenCalled();
+    expect(f.revoke).toHaveBeenCalledTimes(3);
+  });
+  it('refuses before the password step when no trial terms are published', async () => {
+    const f = setup();
+    f.offerAvailable.mockResolvedValue(false);
+    await expect(
+      f.handoff.open(f.handle, 'test-password-1!', 'idem-0001', schoolInput),
+    ).rejects.toMatchObject({
+      response: { code: 'SCHOOL_TRIAL_OFFER_UNAVAILABLE' },
+    });
+    expect(f.offerAvailable).toHaveBeenCalledWith(schoolInput.country_code);
+    expect(f.password).not.toHaveBeenCalled();
+    expect(f.db.$transaction).not.toHaveBeenCalled();
+  });
+  it('INV-AUTHZ-556 deletes the provider sessions when the provider will not revoke, keeping the refusal', async () => {
+    const f = setup();
+    const executeRaw = jest.fn().mockResolvedValue(1);
+    f.revoke.mockRejectedValue(new Error('provider down'));
+    f.validateProviderAccessToken.mockRejectedValue(new Error('token refused'));
+    f.db.$transaction.mockImplementation((work) =>
+      work({ $executeRaw: executeRaw }),
+    );
+    await expect(
+      f.handoff.open(f.handle, 'test-password-1!', 'idem-0001', schoolInput),
+    ).rejects.toThrow('token refused');
+    expect(executeRaw).toHaveBeenCalledTimes(1);
+    expect(executeRaw.mock.calls[0][0].text).toContain('auth.sessions');
+    expect(executeRaw.mock.calls[0][0].values).toEqual([subjectId]);
+    executeRaw.mockRejectedValue(new Error('database down'));
+    await expect(
+      f.handoff.open(f.handle, 'test-password-1!', 'idem-0001', schoolInput),
+    ).rejects.toThrow('token refused');
   });
 });

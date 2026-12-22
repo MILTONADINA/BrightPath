@@ -6,9 +6,8 @@ import type {
 
 type Connection = Pick<Prisma.TransactionClient, '$queryRaw'>;
 
-/** The approved trial offer for one school, read on the school transaction.
- * No runtime implementation is bound: a commercial offer needs an author and a
- * different approver, and no authority for that has been given to sign-up.
+/** The approved trial offer for one school, issued and read on the school
+ * transaction (signup-published-trial-offer.helper.ts).
  */
 export type SignupTrialOffers = (
   connection: Connection,

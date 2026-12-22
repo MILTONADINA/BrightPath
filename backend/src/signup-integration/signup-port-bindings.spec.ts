@@ -1,3 +1,5 @@
+import type { Prisma } from '@prisma/client';
+import { signupSafeguardSql } from './signup-safeguards-sql.helper';
 import { SignupApprovalBoundary } from './signup-approval-boundary.helper';
 import { SignupVerifiedPayment } from './signup-verified-payment.helper';
 import { PlatformPaymentService } from '../platform-payments/platform-payment.service';
@@ -23,6 +25,23 @@ const paid = (): PlatformPaymentRecord => ({
   },
   status: 'paid',
 });
+describe('safeguard statements as one parameterized Prisma query', () => {
+  it('binds every value, repeats a reused placeholder and casts uuid and jsonb targets', async () => {
+    const queryRaw = jest.fn().mockResolvedValue([{ id: 'row' }]);
+    const id = '10000000-0000-4000-8000-000000000001';
+    const sql = signupSafeguardSql({ $queryRaw: queryRaw });
+    await expect(
+      sql.query('SELECT $2, $1, $2, $3', [id, 4, '{"a":1}']),
+    ).resolves.toEqual({ rows: [{ id: 'row' }] });
+    const [statement] = queryRaw.mock.calls[0] as [Prisma.Sql];
+    expect(statement.text).toBe('SELECT $1, $2::uuid, $3, $4::jsonb');
+    expect(statement.values).toEqual([4, id, 4, '{"a":1}']);
+    await sql.query('SELECT 1');
+    const [bare] = queryRaw.mock.calls[1] as [Prisma.Sql];
+    expect([bare.text, bare.values]).toEqual(['SELECT 1', []]);
+  });
+});
+
 describe('delivered approver and verified-payment port bridges', () => {
   it('binds exact school/family/person and prompts only for the missing approver at an approval step', async () => {
     const decision = jest.fn().mockResolvedValue('APPROVER_NOT_NAMED_YET');

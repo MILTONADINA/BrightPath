@@ -15,9 +15,12 @@ export interface TrialPolicy {
 }
 /** Both adapters are server-owned. Never bind either to request-body data. */
 export interface TrialOpeningPort {
-  verifiedOwner(
-    scope: TrialScope,
-  ): Promise<{ subjectId: string; emailIdentity: string } | null>;
+  verifiedOwner(scope: TrialScope): Promise<{
+    subjectId: string;
+    emailIdentity: string;
+    /** A recorded operator decision allowing this owner one more trial. */
+    secondTrialDecisionId?: string;
+  } | null>;
   policy(scope: TrialScope): Promise<TrialPolicy | null>;
 }
 export interface VerifiedSchoolPayment {

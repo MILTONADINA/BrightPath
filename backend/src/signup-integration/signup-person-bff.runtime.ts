@@ -1,3 +1,11 @@
+import { randomUUID } from 'node:crypto';
+import type { SignupDeliveryPort } from '../signup-safeguards/signup-safeguards.ports';
+import { NativeOnlineProviderRevoker } from '../auth/native-provider-revocation-helper';
+import {
+  createSignupSafeguards,
+  type SignupSafeguards,
+} from './signup-safeguards.composition';
+import { readPublishedTrialTerms } from './signup-published-trial-offer.helper';
 import {
   loadBffConfig,
   resolveBffKeyVersions,
@@ -34,12 +42,53 @@ export interface SignupPersonBffRuntime {
   admission: Pick<SignupPracticeAdmission, 'assertPractice'>;
   /** Local process custody only; never mounted as a browser operation. */
   mailbox: SignupPracticeMailbox;
+  /** Budgets, continuation, reaper and second-trial decision. */
+  safeguards: SignupSafeguards;
   /** Null until a trial offer authority is bound. */
   openSchool: Pick<SignupSchoolHandoff, 'open'> | null;
 }
 export interface SignupSchoolBindings {
   strategy: Pick<SupabaseStrategy, 'validateProviderAccessToken'>;
   offers: SignupTrialOffers | null;
+}
+/** Private practice capture; the continuation never reaches an HTTP reply. */
+export function signupContinuationDelivery(
+  mailbox: Pick<SignupPracticeMailbox, 'initiate'>,
+  admission: { assertPractice(): void },
+): SignupDeliveryPort {
+  return {
+    deliver: async (input) => {
+      admission.assertPractice();
+      await mailbox.initiate(
+        {
+          to: input.mailbox,
+          from: 'signup@practice.test',
+          subject: 'Continue your BrightPath sign-up',
+          html: `<p>${input.continuation}</p>`,
+          text: input.continuation,
+        },
+        randomUUID(),
+      );
+    },
+  };
+}
+function signupSchoolProvider(
+  env: Readonly<Record<string, string | undefined>>,
+) {
+  const transport = providerInternalTransport(env);
+  const origin = env.SUPABASE_URL ?? '';
+  const key = env.SUPABASE_ANON_KEY ?? '';
+  const exchange = new BffProviderExchange(
+    origin,
+    key,
+    PROVIDER_TIMEOUT_MS,
+    transport,
+  );
+  const revoker = new NativeOnlineProviderRevoker(origin, key, transport);
+  return {
+    password: exchange.password.bind(exchange),
+    revoke: revoker.revoke.bind(revoker),
+  };
 }
 /** Configuration-off reads no keys or provider settings; release still refuses with the flag on. */
 export function createSignupPersonBffRuntime(
@@ -64,7 +113,8 @@ export function createSignupPersonBffRuntime(
   if (
     !material ||
     Buffer.from(material, 'base64url').length < 32 ||
-    !env.SELF_SIGNUP_POLICY_VERSION
+    !env.SELF_SIGNUP_POLICY_VERSION ||
+    !env.SIGNUP_SAFEGUARD_POLICY_VERSION
   )
     return null;
   const crypto = new BffSessionCrypto(
@@ -105,9 +155,22 @@ export function createSignupPersonBffRuntime(
     env.SELF_SIGNUP_POLICY_VERSION,
     config.lifetime.absoluteSeconds,
   );
+  const safeguards = createSignupSafeguards({
+    db,
+    digestKey: Buffer.from(material, 'base64url'),
+    policyVersion: env.SIGNUP_SAFEGUARD_POLICY_VERSION,
+    admission,
+    delivery: signupContinuationDelivery(mailbox, admission),
+  });
   const offers = school?.offers;
   return {
-    service: new SignupPersonBffService(sessions, person, registrations),
+    service: new SignupPersonBffService(
+      sessions,
+      person,
+      registrations,
+      safeguards,
+    ),
+    safeguards,
     bff,
     admission,
     mailbox,
@@ -117,12 +180,7 @@ export function createSignupPersonBffRuntime(
             db,
             sessions,
             crypto,
-            new BffProviderExchange(
-              env.SUPABASE_URL ?? '',
-              env.SUPABASE_ANON_KEY ?? '',
-              PROVIDER_TIMEOUT_MS,
-              providerInternalTransport(env),
-            ),
+            signupSchoolProvider(env),
             school.strategy,
             schoolSignupTrial(
               (connection) => ({
@@ -137,6 +195,9 @@ export function createSignupPersonBffRuntime(
               idleMs: config.lifetime.idleSeconds * 1000,
               absoluteMs: config.lifetime.absoluteSeconds * 1000,
             },
+            async (country) =>
+              (await readPublishedTrialTerms(db, country)) !== null,
+            safeguards,
           )
         : null,
   };

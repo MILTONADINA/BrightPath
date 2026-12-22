@@ -23,6 +23,13 @@ import {
   SIGNUP_TRIAL_OFFERS,
   type SignupTrialOffers,
 } from './signup-trial-opening.helper';
+import { publishedSignupTrialOffers } from './signup-published-trial-offer.helper';
+import { SignupPracticeAdmission } from './signup-practice-admission.helper';
+import { SchoolStandingController } from '../school-standing/school-standing.controller';
+import {
+  SCHOOL_STANDING,
+  SchoolStanding,
+} from '../school-standing/school-standing.service';
 
 /** Routes have a refusing null runtime unless verified practice AND explicit config exist. */
 @Module({
@@ -32,11 +39,20 @@ import {
     ReleaseAuthorityModule,
     ApproverGrantsModule,
   ],
-  controllers: [SignupPersonBffController],
+  controllers: [SignupPersonBffController, SchoolStandingController],
   providers: [
     SignupApprovalBoundary,
-    // Refusing default: school opening stays off until an offer authority exists.
-    { provide: SIGNUP_TRIAL_OFFERS, useValue: null },
+    // INV-AUTHZ-554: published terms issue the offer; nothing published refuses.
+    { provide: SIGNUP_TRIAL_OFFERS, useValue: publishedSignupTrialOffers },
+    {
+      provide: SCHOOL_STANDING,
+      inject: [PrismaService, RELEASE_AUTHORITY_BOOT],
+      useFactory: (db: PrismaService, boot: ReleaseAuthorityBootSource) =>
+        new SchoolStanding(
+          db,
+          new SignupPracticeAdmission(boot, () => process.env),
+        ),
+    },
     {
       provide: SIGNUP_PERSON_BFF_RUNTIME,
       inject: [
@@ -59,6 +75,6 @@ import {
         }),
     },
   ],
-  exports: [SignupApprovalBoundary],
+  exports: [SignupApprovalBoundary, SCHOOL_STANDING],
 })
 export class SignupIntegrationModule {}

@@ -11,6 +11,7 @@ import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CacheService } from '../../cache/cache.service';
+import { isAdmittedByStanding } from '../../school-standing/school-standing.decorator';
 import { resolveAuthenticatedTenantId } from './subscription-tenant-resolver';
 import { ErrorCode } from '../errors/error-codes';
 
@@ -98,6 +99,9 @@ export class SubscriptionGuard implements CanActivate {
       user?: { sub?: string; tenant_id?: string };
       headers?: Record<string, string | string[] | undefined>;
     }>();
+
+    // INV-AUTHZ-555: the trial standing guard already judged this request.
+    if (isAdmittedByStanding(request)) return true;
 
     const tenantId = await this.resolveTenantId(request);
 

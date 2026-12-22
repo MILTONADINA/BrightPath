@@ -6,7 +6,11 @@ import {
 import { Test } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
 import request from 'supertest';
-import { ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { SchoolSignupService } from '../school-signup/school-signup.service';
 import {
@@ -85,6 +89,93 @@ describe('served pre-school refusals on the wire', () => {
         .expect(status);
       const body = response.body as { error: { code: string } };
       expect(body.error.code).toBe(code);
+    } finally {
+      await wire.close();
+    }
+  });
+});
+describe('every person-registration refusal has a stable code and message', () => {
+  const refusals: Array<
+    [string, number, string, (f: ReturnType<typeof bffFixture>) => void]
+  > = [
+    [
+      'custody gone',
+      401,
+      'SIGNUP_CUSTODY_UNAVAILABLE',
+      (f) => f.query.mockResolvedValue([]),
+    ],
+    [
+      'custody already claimed',
+      409,
+      'SIGNUP_CUSTODY_CHANGED',
+      (f) => f.query.mockResolvedValue([]),
+    ],
+    [
+      'weak password from the person service',
+      400,
+      'AUTH.PASSWORD.POLICY_REJECTED',
+      (f) =>
+        f.person.register.mockRejectedValue(
+          new BadRequestException('AUTH.PASSWORD.POLICY_REJECTED'),
+        ),
+    ],
+    [
+      'unpublished registration policy',
+      503,
+      'SELF_SIGNUP_POLICY_UNAVAILABLE',
+      (f) =>
+        f.person.register.mockRejectedValue(
+          new Error('SELF_SIGNUP_POLICY_UNAVAILABLE'),
+        ),
+    ],
+    [
+      'unclassified dependency failure',
+      503,
+      'SIGNUP_UNAVAILABLE',
+      (f) =>
+        f.person.register.mockRejectedValue(new Error('relation "x" missing')),
+    ],
+    [
+      'refusal without a code of its own',
+      401,
+      'SIGNUP_REQUEST_REFUSED',
+      (f) => f.person.register.mockRejectedValue(new UnauthorizedException()),
+    ],
+  ];
+  it.each(refusals)('%s answers %s %s', async (name, status, code, arrange) => {
+    const f = bffFixture();
+    f.query.mockResolvedValue([sessionRow()]);
+    arrange(f);
+    const module = await Test.createTestingModule({
+      controllers: [SignupPersonBffController],
+      providers: [{ provide: SIGNUP_PERSON_BFF_RUNTIME, useValue: f.runtime }],
+    }).compile();
+    const wire = module.createNestApplication();
+    wire.useGlobalFilters(new HttpExceptionFilter());
+    await wire.init();
+    try {
+      const server = request(wire.getHttpServer());
+      const response = await (
+        name === 'custody gone'
+          ? server.get('/practice/signup/resume')
+          : server.post('/practice/signup/register')
+      )
+        .set(headers)
+        .set('Cookie', `__Host-bp_session=${f.handle}`)
+        .set('X-BP-CSRF', f.policy.csrfToken(f.handle))
+        .send(
+          name === 'custody gone'
+            ? undefined
+            : { email: 'founder@example.test', password: 'test-password-1!' },
+        )
+        .expect(status);
+      const body = response.body as {
+        error: { code: string; message: string };
+      };
+      expect(body.error.code).toBe(code);
+      expect(body.error.message).toBeTruthy();
+      // A dependency's own text never reaches the browser.
+      expect(JSON.stringify(body)).not.toContain('missing');
     } finally {
       await wire.close();
     }

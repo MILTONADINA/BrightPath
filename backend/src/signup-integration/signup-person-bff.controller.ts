@@ -8,10 +8,12 @@ import {
   Post,
   Req,
   Res,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
+import { SignupRefusalInterceptor } from './signup-refusal.interceptor';
 import { Public } from '../auth/public.decorator';
 import { BffRoute } from '../auth/bff-route-mode.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -42,6 +44,7 @@ import {
 @SkipIdempotency()
 @CredentialChannels('BFF_SESSION')
 @Throttle({ short: { limit: 20, ttl: 60_000 } })
+@UseInterceptors(SignupRefusalInterceptor)
 @Controller('practice/signup')
 export class SignupPersonBffController {
   constructor(

@@ -43,6 +43,10 @@ export class TrialLifecycleService {
     requireTrialPolicy(policy);
     const digest = lifecycleRequestDigest('SAAS_TRIAL_OWNER', {
       identity: owner.emailIdentity,
+      // One trial per owner email unless an operator recorded another.
+      ...(owner.secondTrialDecisionId
+        ? { decision: owner.secondTrialDecisionId }
+        : {}),
     });
     return this.db.transaction(async (db) => {
       await lockTrialSchool(db, scope);

@@ -46,7 +46,15 @@ export function schoolSignupTrial(
           transaction: (work) => work(sql),
         },
         {
-          verifiedOwner: () => Promise.resolve(owner),
+          verifiedOwner: () =>
+            Promise.resolve(
+              input.operatorDecisionId
+                ? {
+                    ...owner,
+                    secondTrialDecisionId: input.operatorDecisionId,
+                  }
+                : owner,
+            ),
           policy: source.policy.bind(source),
         },
         new UnconfiguredSchoolPayment(),

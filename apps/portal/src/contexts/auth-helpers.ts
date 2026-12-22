@@ -49,6 +49,11 @@ export async function signInUser(
     rememberSignInEmail(identifier);
     return { error: null };
   } catch (error) {
+    // ADR-007: the sign-in stood; the shell owns its unavailable-access state.
+    // Do not send a business audit write or describe this as bad credentials.
+    if (error instanceof WebSessionError && error.failure === 'not-enabled') {
+      return { error: null };
+    }
     // INV-SEC-020 / FR-002: denial and throttling share ONE generic message.
     if (error instanceof WebSessionError && error.failure === 'unavailable') {
       return { error: new Error(LOGIN_UNAVAILABLE) };

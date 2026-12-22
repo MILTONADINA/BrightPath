@@ -21,6 +21,7 @@ import { useForcedLeave } from '@/hooks/useUnsavedInputGuard';
 import { AuthContext } from '@/lib/auth/auth-context-object';
 import { currentSchoolOf } from '@/lib/auth/current-school';
 import { BffAuthProvider } from '@/lib/web-session/BffAuthProvider';
+import { PendingSchoolBoundary } from '@/lib/web-session/PendingSchoolBoundary';
 import { StepUpProvider } from '@/components/web-session/useStepUp';
 import { getPortalSessionMode } from '@/lib/web-session/session-mode';
 
@@ -256,7 +257,9 @@ function CookieAuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={value}>
-      <Fragment key={authorityEpoch}>{children}</Fragment>
+      <PendingSchoolBoundary onSignOut={signOut}>
+        <Fragment key={authorityEpoch}>{children}</Fragment>
+      </PendingSchoolBoundary>
     </AuthContext.Provider>
   );
 }

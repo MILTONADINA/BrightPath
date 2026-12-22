@@ -1,3 +1,4 @@
+import { fakePrisma } from '../audiences/comm-lifecycle-fake.spec-helper';
 import {
   checkQuietHours,
   QUIET_HOURS_POLICY_NOT_SIGNED,
@@ -56,9 +57,9 @@ function signed(version: number, over: Row = {}): Row {
   };
 }
 
-const check = (rows: Row[]) =>
+const check = async (rows: Row[]) =>
   checkQuietHours(
-    signedStore(rows) as unknown as Parameters<typeof checkQuietHours>[0],
+    await fakePrisma(signedStore(rows)),
     { tenant_id: TENANT, organization_id: SCHOOL },
     'sms',
     NOW,

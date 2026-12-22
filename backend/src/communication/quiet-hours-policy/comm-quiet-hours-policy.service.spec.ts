@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
-import type { PrismaService } from '../../prisma/prisma.service';
 import { DenyAllCommSchoolApprovers } from '../audiences/comm-approver.port';
 import type { CommSchoolApprovers } from '../audiences/comm-approver.port';
 import {
+  fakePrisma,
   IDS,
   intent,
   table,
@@ -22,7 +22,7 @@ const DRAFTER = { tenantId: IDS.tenant, actorId: IDS.drafter };
 const APPROVER = { tenantId: IDS.tenant, actorId: IDS.approver };
 const NOW = new Date('2026-12-22T10:00:00Z');
 
-function world() {
+async function world() {
   const rows = {
     organizations: [
       { id: IDS.school, tenant_id: IDS.tenant },
@@ -60,7 +60,7 @@ function world() {
           authority.named.has(personId),
       ),
   };
-  const prisma = db as unknown as PrismaService;
+  const prisma = await fakePrisma(db);
   return {
     rows,
     authority,
@@ -75,7 +75,7 @@ function world() {
   };
 }
 
-type World = ReturnType<typeof world>;
+type World = Awaited<ReturnType<typeof world>>;
 
 function draftDto(
   over: Partial<DraftCommQuietHoursDto> = {},
@@ -116,7 +116,7 @@ afterEach(() => jest.restoreAllMocks());
 
 describe('AC3 quiet-hours draft', () => {
   it('stores the school values and leaves the worker suppressing', async () => {
-    const w = world();
+    const w = await world();
     const draft = await w.drafts.draft(DRAFTER, draftDto());
     expect(draft).toMatchObject({
       version: 1,
@@ -134,7 +134,7 @@ describe('AC3 quiet-hours draft', () => {
   });
 
   it('refuses a drafter without the capability for the school', async () => {
-    const w = world();
+    const w = await world();
     w.authority.granted = false;
     await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
       'COMM_CAPABILITY_NOT_GRANTED',
@@ -142,7 +142,7 @@ describe('AC3 quiet-hours draft', () => {
   });
 
   it('refuses a school of another tenant', async () => {
-    const w = world();
+    const w = await world();
     w.rows.organizations[0].tenant_id = IDS.otherTenant;
     await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
       'COMM_SCHOOL_NOT_AVAILABLE',
@@ -164,7 +164,7 @@ describe('AC3 quiet-hours draft', () => {
     ['an unknown time zone', { timezone: 'Mars/Olympus' }],
     ['an end before its start', { effective_to: '2025-01-01T00:00:00.000Z' }],
   ])('refuses %s', async (_label, over) => {
-    const w = world();
+    const w = await world();
     await expect(w.drafts.draft(DRAFTER, draftDto(over))).rejects.toThrow(
       'COMM_QUIET_HOURS_INVALID',
     );
@@ -172,7 +172,7 @@ describe('AC3 quiet-hours draft', () => {
   });
 
   it('applies a replayed intent once and refuses it for another body', async () => {
-    const w = world();
+    const w = await world();
     const first = await w.drafts.draft(DRAFTER, draftDto());
     await expect(w.drafts.draft(DRAFTER, draftDto())).resolves.toEqual(first);
     expect(w.rows.comm_quiet_hours_policy_drafts).toHaveLength(1);
@@ -185,7 +185,7 @@ describe('AC3 quiet-hours draft', () => {
   });
 
   it('numbers each channel of each school on its own', async () => {
-    const w = world();
+    const w = await world();
     const next = (n: number, over: Partial<DraftCommQuietHoursDto> = {}) =>
       w.drafts.draft(DRAFTER, draftDto({ intent_id: intent(n), ...over }));
     expect((await next(1)).version).toBe(1);
@@ -230,7 +230,7 @@ describe('AC3 quiet-hours draft', () => {
 
 describe('AC3 quiet-hours signature', () => {
   it('signs the draft unchanged and the worker then applies it', async () => {
-    const w = world();
+    const w = await world();
     const draft = await w.drafts.draft(
       DRAFTER,
       draftDto({
@@ -254,7 +254,7 @@ describe('AC3 quiet-hours signature', () => {
   });
 
   it('refuses the sign step only, with the invite code, when nobody is named', async () => {
-    const w = world();
+    const w = await world();
     const draft = await w.drafts.draft(DRAFTER, draftDto());
     await expect(
       w.unbound.sign(APPROVER, draft.id, signDto(2)),
@@ -266,7 +266,7 @@ describe('AC3 quiet-hours signature', () => {
   });
 
   it('refuses the drafter even when the school named them', async () => {
-    const w = world();
+    const w = await world();
     w.authority.named.add(IDS.drafter);
     const draft = await w.drafts.draft(DRAFTER, draftDto());
     await expect(w.signer.sign(DRAFTER, draft.id, signDto(2))).rejects.toThrow(
@@ -279,7 +279,7 @@ describe('AC3 quiet-hours signature', () => {
     ['another tenant', { tenant_id: IDS.otherTenant }],
     ['another school', { organization_id: IDS.otherSchool }],
   ])('does not sign a draft of %s', async (_label, change) => {
-    const w = world();
+    const w = await world();
     const draft = await w.drafts.draft(DRAFTER, draftDto());
     Object.assign(w.rows.comm_quiet_hours_policy_drafts[0], change);
     await expect(w.signer.sign(APPROVER, draft.id, signDto(2))).rejects.toThrow(
@@ -288,7 +288,7 @@ describe('AC3 quiet-hours signature', () => {
   });
 
   it('signs a draft once and never an older version after a newer one', async () => {
-    const w = world();
+    const w = await world();
     const older = await w.drafts.draft(DRAFTER, draftDto());
     const newer = await w.drafts.draft(
       DRAFTER,
@@ -311,7 +311,7 @@ describe('AC3 quiet-hours signature', () => {
   });
 
   it('refuses a draft whose interval has already ended', async () => {
-    const w = world();
+    const w = await world();
     const draft = await w.drafts.draft(
       DRAFTER,
       draftDto({ effective_to: '2026-02-01T00:00:00.000Z' }),
@@ -324,7 +324,7 @@ describe('AC3 quiet-hours signature', () => {
 
 describe('AC5 and AC6 quiet-hours reads', () => {
   it('pages this school only and marks the version in force', async () => {
-    const w = world();
+    const w = await world();
     for (const n of [1, 2]) {
       const draft = await w.drafts.draft(
         DRAFTER,
@@ -352,7 +352,7 @@ describe('AC5 and AC6 quiet-hours reads', () => {
   });
 
   it('refuses a reader who is neither an author nor a named approver', async () => {
-    const w = world();
+    const w = await world();
     w.authority.granted = false;
     await expect(
       w.reads.listSigned(DRAFTER, { organization_id: IDS.school }),

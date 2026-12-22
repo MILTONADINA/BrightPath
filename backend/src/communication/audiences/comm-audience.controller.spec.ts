@@ -1,13 +1,9 @@
 import 'reflect-metadata';
-import { ExecutionContext, Logger, Type, ValidationPipe } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
+import { Logger, Type, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
-import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
-import { ReleaseOperationGuard } from '../../common/guards/release-operation.guard';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ReleaseCatalogueGateService } from '../../release-catalogue/release-catalogue-gate.service';
-import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import { releaseRuntimeVerdict, requestOf } from './comm-route.spec-helper';
 import {
   COMM_CAPABILITY_GRANTS,
   DenyAllCommCapabilityGrants,
@@ -38,9 +34,7 @@ const HANDLERS = [
 ] as const;
 
 const request = (over: Record<string, unknown> = {}) =>
-  ({
-    user: { sub: IDS.drafter, tenant_id: IDS.tenant, ...over },
-  }) as unknown as AuthenticatedRequest;
+  requestOf({ sub: IDS.drafter, tenant_id: IDS.tenant, ...over });
 
 const ACTOR = { tenantId: IDS.tenant, actorId: IDS.drafter };
 
@@ -85,7 +79,7 @@ const pipe = new ValidationPipe({
 const validate = (metatype: Type<unknown>, value: unknown) =>
   pipe.transform(value, { type: 'body', metatype });
 
-const DRAFT = {
+const DRAFT: DraftCommAudienceDto = {
   intent_id: intent(1),
   organization_id: IDS.school,
   conversation_id: IDS.conversation,
@@ -102,15 +96,23 @@ describe('AC6 audience routes', () => {
   it('passes the authenticated actor, never a body identity, to the services', async () => {
     const { route, services } = await controller();
     const req = request();
-    const body = DRAFT as DraftCommAudienceDto;
     const query = { organization_id: IDS.school };
-    await route.draft(body, req);
-    await route.publish('d', body as unknown as PublishCommAudienceDto, req);
+    const approval = {
+      intent_id: intent(2),
+      organization_id: IDS.school,
+      reason: 'Checked',
+    };
+    await route.draft(DRAFT, req);
+    await route.publish('d', approval, req);
     await route.listDrafts(query, req);
     await route.listDraftMembers('d', query, req);
     await route.listPublished(query, req);
-    expect(services.drafts.draft).toHaveBeenCalledWith(ACTOR, body);
-    expect(services.publisher.publish).toHaveBeenCalledWith(ACTOR, 'd', body);
+    expect(services.drafts.draft).toHaveBeenCalledWith(ACTOR, DRAFT);
+    expect(services.publisher.publish).toHaveBeenCalledWith(
+      ACTOR,
+      'd',
+      approval,
+    );
     expect(services.reads.listDrafts).toHaveBeenCalledWith(ACTOR, query);
     expect(services.reads.listDraftMembers).toHaveBeenCalledWith(
       ACTOR,
@@ -125,39 +127,21 @@ describe('AC6 audience routes', () => {
     ['an impersonation session', { impersonationSessionId: 'session' }],
   ])('refuses %s', async (_label, user) => {
     const { route, services } = await controller();
-    expect(() =>
-      route.draft(DRAFT as DraftCommAudienceDto, request(user)),
-    ).toThrow('COMM_CAPABILITY_NOT_GRANTED');
+    expect(() => route.draft(DRAFT, request(user))).toThrow(
+      'COMM_CAPABILITY_NOT_GRANTED',
+    );
     expect(services.drafts.draft).not.toHaveBeenCalled();
   });
 
   it.each(HANDLERS)(
     'refuses %s in a release runtime until catalogued',
     async (handler) => {
-      const saved = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
-      const catalogue = new ReleaseCatalogueGateService(
-        RELEASE_CATALOGUE_ENTRIES,
-        {} as never,
-      );
-      const guard = new ReleaseOperationGuard(
-        new Reflector(),
-        { isDisabledFresh: async () => false } as never,
-        catalogue,
-      );
-      const context = {
-        getHandler: () => CommAudienceController.prototype[handler],
-        getClass: () => CommAudienceController,
-        getType: () => 'http',
-        switchToHttp: () => ({ getRequest: () => ({}) }),
-      } as unknown as ExecutionContext;
-      try {
-        await expect(guard.canActivate(context)).rejects.toMatchObject({
-          code: 'RELEASE.OPERATION.DISABLED',
-        });
-      } finally {
-        process.env.NODE_ENV = saved;
-      }
+      await expect(
+        releaseRuntimeVerdict(
+          CommAudienceController,
+          CommAudienceController.prototype[handler],
+        ),
+      ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
     },
   );
 

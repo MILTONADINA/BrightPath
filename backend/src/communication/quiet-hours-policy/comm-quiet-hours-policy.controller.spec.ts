@@ -1,13 +1,12 @@
 import 'reflect-metadata';
-import { ExecutionContext, Logger, Type, ValidationPipe } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
+import { Logger, Type, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { ReleaseOperationGuard } from '../../common/guards/release-operation.guard';
-import { ReleaseCatalogueGateService } from '../../release-catalogue/release-catalogue-gate.service';
-import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { IDS, intent } from '../audiences/comm-lifecycle-fake.spec-helper';
+import {
+  releaseRuntimeVerdict,
+  requestOf,
+} from '../audiences/comm-route.spec-helper';
 import { CommQuietHoursDraftService } from './comm-quiet-hours-draft.service';
 import { CommQuietHoursPolicyController } from './comm-quiet-hours-policy.controller';
 import { CommQuietHoursReadService } from './comm-quiet-hours-read.service';
@@ -19,9 +18,7 @@ import {
 } from './dto/comm-quiet-hours-policy.dto';
 
 const request = (over: Record<string, unknown> = {}) =>
-  ({
-    user: { sub: IDS.drafter, tenant_id: IDS.tenant, ...over },
-  }) as unknown as AuthenticatedRequest;
+  requestOf({ sub: IDS.drafter, tenant_id: IDS.tenant, ...over });
 
 const ACTOR = { tenantId: IDS.tenant, actorId: IDS.drafter };
 
@@ -53,7 +50,7 @@ const pipe = new ValidationPipe({
 const validate = (metatype: Type<unknown>, value: unknown) =>
   pipe.transform(value, { type: 'body', metatype });
 
-const DRAFT = {
+const DRAFT: DraftCommQuietHoursDto = {
   intent_id: intent(1),
   organization_id: IDS.school,
   channel: 'sms',
@@ -72,14 +69,18 @@ describe('AC6 quiet-hours routes', () => {
   it('passes the authenticated actor to the services', async () => {
     const { route, services } = await controller();
     const req = request();
-    const body = DRAFT as DraftCommQuietHoursDto;
     const query = { organization_id: IDS.school };
-    await route.draft(body, req);
-    await route.sign('d', body as unknown as SignCommQuietHoursDto, req);
+    const approval = {
+      intent_id: intent(2),
+      organization_id: IDS.school,
+      reason: 'Approved',
+    };
+    await route.draft(DRAFT, req);
+    await route.sign('d', approval, req);
     await route.listDrafts(query, req);
     await route.listSigned(query, req);
-    expect(services.drafts.draft).toHaveBeenCalledWith(ACTOR, body);
-    expect(services.signer.sign).toHaveBeenCalledWith(ACTOR, 'd', body);
+    expect(services.drafts.draft).toHaveBeenCalledWith(ACTOR, DRAFT);
+    expect(services.signer.sign).toHaveBeenCalledWith(ACTOR, 'd', approval);
     expect(services.reads.listDrafts).toHaveBeenCalledWith(ACTOR, query);
     expect(services.reads.listSigned).toHaveBeenCalledWith(ACTOR, query);
   });
@@ -87,10 +88,7 @@ describe('AC6 quiet-hours routes', () => {
   it('refuses an impersonation session', async () => {
     const { route, services } = await controller();
     expect(() =>
-      route.draft(
-        DRAFT as DraftCommQuietHoursDto,
-        request({ impersonationSessionId: 'session' }),
-      ),
+      route.draft(DRAFT, request({ impersonationSessionId: 'session' })),
     ).toThrow('COMM_CAPABILITY_NOT_GRANTED');
     expect(services.drafts.draft).not.toHaveBeenCalled();
   });
@@ -98,26 +96,12 @@ describe('AC6 quiet-hours routes', () => {
   it.each(['draft', 'sign', 'listDrafts', 'listSigned'] as const)(
     'refuses %s in a release runtime until catalogued',
     async (handler) => {
-      const saved = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
-      const guard = new ReleaseOperationGuard(
-        new Reflector(),
-        { isDisabledFresh: async () => false } as never,
-        new ReleaseCatalogueGateService(RELEASE_CATALOGUE_ENTRIES, {} as never),
-      );
-      const context = {
-        getHandler: () => CommQuietHoursPolicyController.prototype[handler],
-        getClass: () => CommQuietHoursPolicyController,
-        getType: () => 'http',
-        switchToHttp: () => ({ getRequest: () => ({}) }),
-      } as unknown as ExecutionContext;
-      try {
-        await expect(guard.canActivate(context)).rejects.toMatchObject({
-          code: 'RELEASE.OPERATION.DISABLED',
-        });
-      } finally {
-        process.env.NODE_ENV = saved;
-      }
+      await expect(
+        releaseRuntimeVerdict(
+          CommQuietHoursPolicyController,
+          CommQuietHoursPolicyController.prototype[handler],
+        ),
+      ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
     },
   );
 

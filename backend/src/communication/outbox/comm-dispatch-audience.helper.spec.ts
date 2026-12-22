@@ -1,8 +1,6 @@
 import { Logger } from '@nestjs/common';
-import {
-  resolveDispatchAudience,
-  type DispatchAudienceClient,
-} from './comm-dispatch-audience.helper';
+import { fakePrisma } from '../audiences/comm-lifecycle-fake.spec-helper';
+import { resolveDispatchAudience } from './comm-dispatch-audience.helper';
 import type { DispatchContext } from './comm-dispatch-context.helper';
 
 /**
@@ -45,7 +43,9 @@ function table(rows: Row[]) {
   };
 }
 
-function definition(over: Row = {}): Row {
+type Definition = DispatchContext['audience'];
+
+function definition(over: Partial<Definition> = {}): Definition {
   return {
     id: V1,
     tenant_id: TENANT,
@@ -54,7 +54,13 @@ function definition(over: Row = {}): Row {
     conversation_id: 'conversation',
     purpose: 'guardian_messaging',
     locale: 'en',
+    created_at: NOW,
+    draft_id: 'draft',
+    series_id: 'series',
+    version: 1,
     published_by: 'publisher',
+    publish_reason: 'Checked',
+    publish_intent_id: 'intent',
     supersedes_audience_id: null,
     ...over,
   };
@@ -109,12 +115,12 @@ function client(audiences: Row[], relationshipPurpose = 'guardian_messaging') {
   };
 }
 
-function resolve(tx: ReturnType<typeof client>, audience: Row) {
+async function resolve(tx: ReturnType<typeof client>, audience: Definition) {
   return resolveDispatchAudience(
-    tx as unknown as DispatchAudienceClient,
+    await fakePrisma(tx),
     TENANT,
     SCHOOL,
-    audience as DispatchContext['audience'],
+    audience,
     NOW,
   );
 }

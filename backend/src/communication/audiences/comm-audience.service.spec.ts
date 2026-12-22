@@ -1,5 +1,4 @@
 import { Logger } from '@nestjs/common';
-import type { PrismaService } from '../../prisma/prisma.service';
 import type { CommCapabilityGrantSource } from '../outbox/comm-capability-grants';
 import { DenyAllCommSchoolApprovers } from './comm-approver.port';
 import type { CommSchoolApprovers } from './comm-approver.port';
@@ -8,6 +7,7 @@ import { CommAudiencePublishService } from './comm-audience-publish.service';
 import { CommAudienceReadService } from './comm-audience-read.service';
 import type { DraftCommAudienceDto } from './dto/comm-audience.dto';
 import {
+  fakePrisma,
   IDS,
   intent,
   table,
@@ -32,7 +32,7 @@ function relationship(id: string, over: Row = {}): Row {
   };
 }
 
-function world() {
+async function world() {
   const rows = {
     organizations: [
       { id: IDS.school, tenant_id: IDS.tenant },
@@ -104,10 +104,10 @@ function world() {
       family === 'communication.audience' &&
       authority.named.has(personId),
   };
-  const prisma = db as unknown as PrismaService;
+  const prisma = await fakePrisma(db);
   return {
     rows,
-    db,
+    prisma,
     authority,
     drafts: new CommAudienceDraftService(prisma, grants),
     publisher: new CommAudiencePublishService(prisma, approvers),
@@ -119,7 +119,7 @@ function world() {
   };
 }
 
-type World = ReturnType<typeof world>;
+type World = Awaited<ReturnType<typeof world>>;
 
 function draftDto(
   over: Partial<DraftCommAudienceDto> = {},
@@ -156,7 +156,7 @@ afterEach(() => jest.restoreAllMocks());
 
 describe('AC2 audience draft', () => {
   it('stores one purpose, its members and the drafter, and nothing dispatchable', async () => {
-    const w = world();
+    const w = await world();
     const draft = await w.drafts.draft(DRAFTER, draftDto());
     expect(draft).toMatchObject({
       version: 1,
@@ -176,7 +176,7 @@ describe('AC2 audience draft', () => {
   });
 
   it('refuses a drafter who does not hold the capability for the school', async () => {
-    const w = world();
+    const w = await world();
     w.authority.granted = false;
     await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
       'COMM_CAPABILITY_NOT_GRANTED',
@@ -184,7 +184,7 @@ describe('AC2 audience draft', () => {
   });
 
   it('refuses a drafter whose role scope does not cover the school', async () => {
-    const w = world();
+    const w = await world();
     w.rows.user_roles[0].organization_id = IDS.otherSchool;
     await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
       'not scoped to that school',
@@ -192,7 +192,7 @@ describe('AC2 audience draft', () => {
   });
 
   it('refuses a school of another tenant', async () => {
-    const w = world();
+    const w = await world();
     w.rows.organizations[0].tenant_id = IDS.otherTenant;
     await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
       'COMM_SCHOOL_NOT_AVAILABLE',
@@ -222,7 +222,7 @@ describe('AC2 audience draft', () => {
       { tenant_id: IDS.otherTenant },
     ],
   ])('refuses a member %s with one answer', async (_label, target, change) => {
-    const w = world();
+    const w = await world();
     const row = {
       link: w.rows.comm_recipient_relationships[0],
       student: w.rows.students[0],
@@ -241,7 +241,7 @@ describe('AC2 audience draft', () => {
     ['another person', { user_id: IDS.approver }],
     ['a left participant', { left_at: PAST }],
   ])('refuses a conversation seen only by %s', async (_label, change) => {
-    const w = world();
+    const w = await world();
     Object.assign(w.rows.conversation_participants[0], change);
     await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
       'COMM_AUDIENCE_CONVERSATION_NOT_AVAILABLE',
@@ -252,7 +252,7 @@ describe('AC2 audience draft', () => {
     ['another tenant', { tenant_id: IDS.otherTenant }],
     ['another language', { language_code: 'fr' }],
   ])('refuses a locale activated only for %s', async (_label, change) => {
-    const w = world();
+    const w = await world();
     Object.assign(w.rows.communication_language_activations[0], change);
     await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
       'COMM_AUDIENCE_LOCALE_NOT_ACTIVATED',
@@ -260,7 +260,7 @@ describe('AC2 audience draft', () => {
   });
 
   it('applies a replayed intent once and refuses it for another body or person', async () => {
-    const w = world();
+    const w = await world();
     const first = await w.drafts.draft(DRAFTER, draftDto());
     await expect(w.drafts.draft(DRAFTER, draftDto())).resolves.toEqual(first);
     expect(w.rows.comm_audience_drafts).toHaveLength(1);
@@ -279,7 +279,7 @@ describe('AC2 audience draft', () => {
 
 describe('AC2 audience publication', () => {
   it('writes the sender-bound definition and its members once', async () => {
-    const w = world();
+    const w = await world();
     const audience = await published(w);
     expect(audience).toMatchObject({
       sender_principal_id: IDS.drafter,
@@ -295,7 +295,7 @@ describe('AC2 audience publication', () => {
   });
 
   it('refuses the publish step only, with the invite code, when nobody is named', async () => {
-    const w = world();
+    const w = await world();
     const draft = await w.drafts.draft(DRAFTER, draftDto());
     await expect(
       w.unbound.publish(APPROVER, draft.id, publishDto(2)),
@@ -307,7 +307,7 @@ describe('AC2 audience publication', () => {
   });
 
   it('refuses the drafter even when the school named them', async () => {
-    const w = world();
+    const w = await world();
     w.authority.named.add(IDS.drafter);
     const draft = await w.drafts.draft(DRAFTER, draftDto());
     await expect(
@@ -317,11 +317,10 @@ describe('AC2 audience publication', () => {
   });
 
   it('refuses when the approver source fails', async () => {
-    const w = world();
-    const failing = new CommAudiencePublishService(
-      w.db as unknown as PrismaService,
-      { isNamedApprover: () => Promise.reject(new Error('down')) },
-    );
+    const w = await world();
+    const failing = new CommAudiencePublishService(w.prisma, {
+      isNamedApprover: () => Promise.reject(new Error('down')),
+    });
     await expect(
       failing.publish(APPROVER, intent(9), publishDto(2)),
     ).rejects.toThrow('COMM_APPROVER_REQUIRED_INVITE_AND_NAME');
@@ -331,7 +330,7 @@ describe('AC2 audience publication', () => {
     ['another tenant', { tenant_id: IDS.otherTenant }],
     ['another school', { organization_id: IDS.otherSchool }],
   ])('does not publish a draft of %s', async (_label, change) => {
-    const w = world();
+    const w = await world();
     const draft = await w.drafts.draft(DRAFTER, draftDto());
     Object.assign(w.rows.comm_audience_drafts[0], change);
     await expect(
@@ -340,7 +339,7 @@ describe('AC2 audience publication', () => {
   });
 
   it('checks the members again at publication', async () => {
-    const w = world();
+    const w = await world();
     const draft = await w.drafts.draft(DRAFTER, draftDto());
     w.rows.comm_recipient_relationships[0].state = 'revoked';
     await expect(
@@ -353,7 +352,7 @@ describe('AC2 audience publication', () => {
     ['another tenant', { tenant_id: IDS.otherTenant }],
     ['another school', { organization_id: IDS.otherSchool }],
   ])('takes no draft member row of %s', async (_label, scope) => {
-    const w = world();
+    const w = await world();
     const draft = await w.drafts.draft(DRAFTER, draftDto());
     w.rows.comm_audience_draft_members.push({
       ...scope,
@@ -368,7 +367,7 @@ describe('AC2 audience publication', () => {
   });
 
   it('publishes a draft once, replaying the same intent', async () => {
-    const w = world();
+    const w = await world();
     const draft = await w.drafts.draft(DRAFTER, draftDto());
     const first = await w.publisher.publish(APPROVER, draft.id, publishDto(2));
     await expect(
@@ -388,7 +387,7 @@ describe('AC2 audience publication', () => {
   });
 
   it('supersedes with the next version of the same series and only from the version in force', async () => {
-    const w = world();
+    const w = await world();
     const first = await published(w);
     const next = draftDto({
       intent_id: intent(2),
@@ -428,7 +427,7 @@ describe('AC2 audience publication', () => {
     ['another purpose', { purpose: 'payer_notices' }],
     ['that was never published', { published_by: null }],
   ])('does not supersede an audience of %s', async (_label, change) => {
-    const w = world();
+    const w = await world();
     const first = await published(w);
     Object.assign(w.rows.comm_dispatch_audiences[0], change);
     await expect(
@@ -442,7 +441,7 @@ describe('AC2 audience publication', () => {
 
 describe('AC5 and AC6 audience reads', () => {
   it('pages drafts, published versions and members of this school only', async () => {
-    const w = world();
+    const w = await world();
     const audience = await published(w);
     const foreign = (rows: Row[]) =>
       rows.push(
@@ -471,7 +470,7 @@ describe('AC5 and AC6 audience reads', () => {
   });
 
   it('never counts a successor of another school as superseding', async () => {
-    const w = world();
+    const w = await world();
     const audience = await published(w);
     w.rows.comm_dispatch_audiences.push(
       {
@@ -494,7 +493,7 @@ describe('AC5 and AC6 audience reads', () => {
   });
 
   it('refuses a reader who is neither an author nor a named approver', async () => {
-    const w = world();
+    const w = await world();
     w.authority.granted = false;
     await expect(
       w.reads.listDrafts(DRAFTER, { organization_id: IDS.school }),

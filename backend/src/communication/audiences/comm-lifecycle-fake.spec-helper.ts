@@ -1,9 +1,20 @@
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../../prisma/prisma.service';
+
 /**
  * Test support: in-memory Prisma tables that APPLY the where the backend sends,
  * so a predicate dropped from a query lets another school's row through and a
  * test fails. Database constraints are proven on PGlite, not here.
  */
 export type Row = Record<string, unknown>;
+
+/** The double, handed out as the PrismaService the way Nest injects it. */
+export async function fakePrisma(db: object): Promise<PrismaService> {
+  const moduleRef = await Test.createTestingModule({
+    providers: [{ provide: PrismaService, useValue: db }],
+  }).compile();
+  return moduleRef.get(PrismaService);
+}
 
 function matchesValue(actual: unknown, want: unknown): boolean {
   if (want === null) return actual === null || actual === undefined;

@@ -73,7 +73,9 @@ async function leaveQueueSeek(
   tenantId: string,
   organizationIds: readonly string[] | null,
   cursor: string | undefined,
-) {
+): Promise<
+  Pick<Prisma.leave_requestsFindManyArgs, 'where' | 'cursor' | 'skip'>
+> {
   const pending = pendingGovernedLeaveWhere(tenantId, organizationIds);
   if (!cursor) return { where: pending };
   const { state, ...own } = pending;

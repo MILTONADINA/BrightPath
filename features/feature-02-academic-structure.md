@@ -62,6 +62,7 @@
 - **FR-005** (INV-CONC-019, INV-CONC-008): A change to roster, assignment, assessment or policy between draft and commit MUST be rejected by compare-and-set on a version, retaining both the authored intent and the current authorized version; `Idempotency-Key` and `intent_id` MUST bind the effect-defining digest.
 - **FR-006** (INV-TRUTH-026, CLAUDE.md money/decimal rule): Weights, scores, maxima and contributions MUST be exact decimals (`@db.Decimal`, JSON strings on the wire) with a named rounding boundary; `max_marks` as a database integer and client-side float arithmetic MUST NOT remain authoritative.
 - **FR-007** (BP-RELEASE-AC-001): Operations enabled by FIRST_SCHOOL_PORTAL_V1 (list A rows 20 and 29) MUST be reachable only through their catalogue operation ids; the school-supplied written assessment policy (LB-07-ACADEMIC) is configuration data, never a platform default, and no scale, weight, rounding rule, pass mark or quorum is invented.
+- **FR-008** (BP-BLUEPRINT-0172-001): While no rule and authority for validating a learner's subject-option selection are approved and published, the portal MUST refuse that validation as not available, MUST send no request and MUST NOT report a selection as valid or invalid. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

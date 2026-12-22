@@ -95,6 +95,7 @@
 - **FR-019** (BP-INT-PROVIDER-001): A provider named in settings without a current target account contract and evidence MUST remain a candidate with no advertised supported operation (BP-BLUEPRINT-0441-AC-001).
 - **FR-020** (BP-INT-PROVIDER-001): A change of account, currency, signing key or API version MUST invalidate that operation's decision and its dependent evidence until the exact matrix is revalidated (BP-BLUEPRINT-0442-AC-001).
 - **FR-021** (BP-INT-PROVIDER-001): A sandbox PASS, installed SDK or secret placeholder MUST NOT yield a production `ENABLED` status or effect; no operation MAY claim production `ENABLED` while ADR-007 is proposed and its release-manifest enforcer is absent (BP-BLUEPRINT-0443-R01-AC-001).
+- **FR-022** (BP-INT-PROVIDER-001): While no published operation reads a provider's configuration state, the portal MUST treat that state as unknown and not available, MUST send no request, and MUST NOT report the provider as configured or as not configured. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

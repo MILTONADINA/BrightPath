@@ -65,6 +65,7 @@
 - **FR-016** (BP-EXPORT-RETRIEVE-001): Digital delivery MUST carry only a minimum notice and an exact purpose-bound retrieval capability; a previously issued direct capability is bounded by its explicitly accepted expiry or proxy cutoff, not instant remote recall; a physical issue, when enabled, retains the recipient and custody receipt.
 - **FR-017** (BP-EXPORT-RETRIEVE-001): A retained encrypted report shown offline MUST display its as-of identity and lock or purge on its defined expiry or revocation; offline viewing cannot renew read authority or imply current data (applies only to a profile that approves such retention; V1 has none).
 - **FR-018** (BP-EXPORT-RETRIEVE-001): A private user upload that reaches `USABLE` MUST NOT acquire issuer authority and a generated issued document MUST NOT acquire truth from upload or scan success; retrieval independently rechecks current purpose, recipient and exact artifact.
+- **FR-019** (BP-EXPORT-001): While no published operation saves or runs a custom report definition, the portal MUST refuse saving and running as not available, MUST send no request, and MUST NOT report a saved definition, a run or a result set. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

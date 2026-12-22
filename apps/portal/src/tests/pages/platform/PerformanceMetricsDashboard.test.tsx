@@ -82,7 +82,7 @@ describe('PerformanceMetricsDashboard', () => {
   it('shows only a progress indicator while the hook is loading', async () => {
     state.isLoading = true;
     renderPage();
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Loading performance metrics' })).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
     expect(screen.queryByText('Avg Latency')).toBeNull();
     expect(api.get).not.toHaveBeenCalled();

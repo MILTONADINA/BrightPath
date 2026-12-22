@@ -64,7 +64,7 @@ export default function PerformanceMetricsDashboard() {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-          <CircularProgress size={32} />
+          <CircularProgress size={32} aria-label="Loading performance metrics" />
         </Box>
       </DashboardLayout>
     );

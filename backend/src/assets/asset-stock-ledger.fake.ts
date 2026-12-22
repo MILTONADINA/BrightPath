@@ -44,19 +44,20 @@ export function table(prefix: string) {
       for (const r of hit) Object.assign(r, data);
       return Promise.resolve({ count: hit.length });
     }),
-    groupBy: jest.fn(({ where }: { where: Where }) => {
-      const sums = new Map<string, Prisma.Decimal>();
+    groupBy: jest.fn(({ by, where }: { by: string[]; where: Where }) => {
+      const groups = new Map<string, { keys: Row; sum: Prisma.Decimal }>();
       for (const r of rows.filter((x) => matches(x, where))) {
-        const b = r.bucket as string;
-        sums.set(
-          b,
-          (sums.get(b) ?? new Prisma.Decimal(0)).plus(
-            r.quantity as Prisma.Decimal,
-          ),
-        );
+        const keys = Object.fromEntries(by.map((k) => [k, r[k] ?? null]));
+        const id = JSON.stringify(keys);
+        const g = groups.get(id) ?? { keys, sum: new Prisma.Decimal(0) };
+        g.sum = g.sum.plus(r.quantity as Prisma.Decimal);
+        groups.set(id, g);
       }
       return Promise.resolve(
-        [...sums].map(([bucket, quantity]) => ({ bucket, _sum: { quantity } })),
+        [...groups.values()].map((g) => ({
+          ...g.keys,
+          _sum: { quantity: g.sum },
+        })),
       );
     }),
     aggregate: jest.fn(({ where }: { where: Where }) => {

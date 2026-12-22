@@ -114169,7 +114169,7 @@
             "description": "Incident not found"
           },
           "422": {
-            "description": "Proposal refused (unexplained, unnamed or label source)"
+            "description": "Proposal refused (unexplained, unnamed, label or protected source)"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -115531,6 +115531,9 @@
           "404": {
             "description": "Evidence not found"
           },
+          "422": {
+            "description": "RETENTION_SEALED: sealed by a retention run"
+          },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
           }
@@ -115610,7 +115613,7 @@
             "description": "PURPOSE_NOT_GRANTED: no current protected_evidence grant"
           },
           "422": {
-            "description": "DISCLOSURE_DENIED, CUSTODY_BROKEN: quarantined, broken or mismatched"
+            "description": "DISCLOSURE_DENIED, CUSTODY_BROKEN, RETENTION_SEALED: quarantined, broken, mismatched or sealed"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -125382,7 +125385,7 @@
             "description": "Forbidden"
           },
           "422": {
-            "description": "STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE, STOCK.MOVEMENT.SIGN_INVALID, ASSET.CLASS.NOT_ENABLED"
+            "description": "STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE, STOCK.MOVEMENT.SIGN_INVALID, STOCK.LOT.EXPIRED, ASSET.CLASS.NOT_ENABLED"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -125394,6 +125397,77 @@
           }
         ],
         "summary": "Append one signed stock movement (FR-009)",
+        "tags": [
+          "Assets"
+        ]
+      }
+    },
+    "/api/v1/assets/stores/lots/quarantine-expired": {
+      "post": {
+        "operationId": "AssetStockLedgerController_quarantineExpiredLot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetStockExpiredLotQuarantineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Both legs recorded, or the recorded pair replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetStockExpiredLotQuarantineResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "STOCK.LOT.NOT_EXPIRED, STOCK.LOT.NOTHING_ON_HAND, STOCK.UNIT.MISMATCH, STOCK.BALANCE.NEGATIVE"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Quarantine the on-hand stock of an expired lot",
         "tags": [
           "Assets"
         ]
@@ -125454,6 +125528,9 @@
           },
           "409": {
             "description": "STOCK.RESERVATION.STALE"
+          },
+          "422": {
+            "description": "STOCK.LOT.EXPIRED, STOCK.BALANCE.NEGATIVE"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -128039,17 +128116,46 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Per item and unit: lots with expiry, bucket sums, committed, open variances",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyStockReportDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden"
+            "description": "ASSET.REPORT.IDENTITY_FIELD_DENIED: identity field without capability"
           },
           "404": {
             "description": "RELEASE.OPERATION.DISABLED: not admitted by the active release profile"
-          },
-          "422": {
-            "description": "ASSET.REPORT.DEPENDENCY_MISSING: names the Feature 59 dependency; no read"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -128060,7 +128166,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Stock/lot/expiry/reservation/variance report (disabled: Feature 59 ledger absent)",
+        "summary": "As-of stock per item and lot: buckets, expiry, held reservations, open variances",
         "tags": [
           "Asset journeys"
         ]
@@ -128807,7 +128913,7 @@
             "description": "RELEASE.OPERATION.DISABLED: not admitted by the active release profile"
           },
           "422": {
-            "description": "STOCK.BALANCE.NEGATIVE"
+            "description": "STOCK.BALANCE.NEGATIVE, STOCK.LOT.EXPIRED"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -290371,6 +290477,40 @@
           "source_fields"
         ]
       },
+      "ConductDecisionSupportBiasEvaluationView": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "protected_source_screen"
+            ]
+          },
+          "screenedSources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludedCategories": {
+            "description": "Protected or proxy attribute categories refused as sources",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "passed": {
+            "type": "boolean",
+            "description": "Always true on a built proposal"
+          }
+        },
+        "required": [
+          "method",
+          "screenedSources",
+          "excludedCategories",
+          "passed"
+        ]
+      },
       "ConductDecisionSupportProposalView": {
         "type": "object",
         "properties": {
@@ -290407,6 +290547,9 @@
             "enum": [
               "entitled_reviewers"
             ]
+          },
+          "biasEvaluation": {
+            "$ref": "#/components/schemas/ConductDecisionSupportBiasEvaluationView"
           }
         },
         "required": [
@@ -290416,7 +290559,8 @@
           "explanation",
           "sourceFields",
           "recommendedEffect",
-          "visibleTo"
+          "visibleTo",
+          "biasEvaluation"
         ]
       },
       "ConductAllegationPartitionView": {
@@ -299441,6 +299585,77 @@
           "replayed"
         ]
       },
+      "AssetStockExpiredLotQuarantineDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation id"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lot": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "unit": {
+            "type": "string",
+            "example": "box",
+            "description": "The item's exact unit"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "itemId",
+          "lot",
+          "unit",
+          "reason"
+        ]
+      },
+      "AssetStockExpiredLotQuarantineResultDto": {
+        "type": "object",
+        "properties": {
+          "out": {
+            "description": "The ON_HAND TRANSFER_OUT leg",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetStockMovementRowDto"
+              }
+            ]
+          },
+          "in": {
+            "nullable": true,
+            "description": "The QUARANTINED TRANSFER_IN leg",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetStockMovementRowDto"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal moved, serialised as a JSON string"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier intent_id was replayed"
+          }
+        },
+        "required": [
+          "out",
+          "in",
+          "quantity",
+          "replayed"
+        ]
+      },
       "AssetStockReservationDto": {
         "type": "object",
         "properties": {
@@ -302165,6 +302380,188 @@
           "meta"
         ]
       },
+      "AssetJourneyStockCohortDto": {
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "organizationId",
+          "asOf"
+        ]
+      },
+      "AssetJourneyStockCompletenessDto": {
+        "type": "object",
+        "properties": {
+          "lotGroupsTruncated": {
+            "type": "boolean",
+            "description": "The per-page lot group bound was reached"
+          },
+          "variancesTruncated": {
+            "type": "boolean",
+            "description": "The per-page variance bound was reached"
+          },
+          "notCatalogued": {
+            "example": [
+              "expiry_classes"
+            ],
+            "description": "Stock dimensions with no catalogue yet (not reported)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sourceVersion": {
+            "type": "string",
+            "example": "stock_movements.occurred_at"
+          }
+        },
+        "required": [
+          "lotGroupsTruncated",
+          "variancesTruncated",
+          "notCatalogued",
+          "sourceVersion"
+        ]
+      },
+      "AssetJourneyStockLotDto": {
+        "type": "object",
+        "properties": {
+          "lot": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiry": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "expired": {
+            "type": "boolean",
+            "description": "Expiry date is before the as-of UTC day"
+          },
+          "onHand": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "inTransit": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "quarantined": {
+            "type": "string",
+            "description": "Exact decimal"
+          }
+        },
+        "required": [
+          "lot",
+          "expiry",
+          "expired",
+          "onHand",
+          "inTransit",
+          "quarantined"
+        ]
+      },
+      "AssetJourneyStockOpenVariancesDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal"
+          }
+        },
+        "required": [
+          "count",
+          "quantity"
+        ]
+      },
+      "AssetJourneyStockRowDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "inTransit": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "quarantined": {
+            "type": "string",
+            "description": "Exact decimal"
+          },
+          "committed": {
+            "type": "string",
+            "description": "Exact decimal; reservations held at asOf"
+          },
+          "available": {
+            "type": "string",
+            "description": "Exact decimal; onHand - committed"
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyStockLotDto"
+            }
+          },
+          "openVariances": {
+            "$ref": "#/components/schemas/AssetJourneyStockOpenVariancesDto"
+          }
+        },
+        "required": [
+          "itemId",
+          "unit",
+          "onHand",
+          "inTransit",
+          "quarantined",
+          "committed",
+          "available",
+          "lots",
+          "openVariances"
+        ]
+      },
+      "AssetJourneyStockReportDto": {
+        "type": "object",
+        "properties": {
+          "cohort": {
+            "$ref": "#/components/schemas/AssetJourneyStockCohortDto"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/AssetJourneyStockCompletenessDto"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyStockRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssetJourneyCustodyMetaDto"
+          }
+        },
+        "required": [
+          "cohort",
+          "completeness",
+          "data",
+          "meta"
+        ]
+      },
       "AssetJourneyScanItemDto": {
         "type": "object",
         "properties": {
@@ -302888,6 +303285,45 @@
           "replayed"
         ]
       },
+      "DisposedVerifyMismatchDto": {
+        "type": "object",
+        "properties": {
+          "flag": {
+            "type": "string",
+            "enum": [
+              "DISPOSED_VERIFY"
+            ],
+            "example": "DISPOSED_VERIFY"
+          },
+          "disposal_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Completed (DISPOSED) disposal"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "School leaf of the asset"
+          },
+          "current_status": {
+            "type": "string",
+            "nullable": true,
+            "description": "Current asset status contradicting the disposal",
+            "example": "available"
+          }
+        },
+        "required": [
+          "flag",
+          "disposal_id",
+          "asset_id",
+          "organization_id",
+          "current_status"
+        ]
+      },
       "AssetStockReconciliationResultDto": {
         "type": "object",
         "properties": {
@@ -302913,7 +303349,15 @@
           },
           "complete": {
             "type": "boolean",
-            "description": "False when the run stopped at its item ceiling"
+            "description": "False when the run stopped at its item ceiling, or the disposal restore check at its scope, row or report ceiling"
+          },
+          "disposed_verify": {
+            "maxItems": 100,
+            "description": "FR-012 backup-restore check (admin trigger only): disposed assets whose current row is not disposed. Read-only; never restores availability.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisposedVerifyMismatchDto"
+            }
           }
         },
         "required": [

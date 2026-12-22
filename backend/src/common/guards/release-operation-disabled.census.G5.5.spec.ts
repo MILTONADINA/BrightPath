@@ -54,7 +54,8 @@ import {
 // SEC-090/092 landing adds GET /api/v1/security/lockouts: 3236 + 1 compiled binding.
 // Amendment 7 cohort change adds one compiled binding: 3237 -> 3238.
 // Standalone academic.year.create adds POST /api/v1/academic/calendar-years: 3238 -> 3239 (measured).
-const COMPILED_BINDINGS = 3239;
+// FR-012 asset.stock.lot.quarantine_expired adds POST /api/v1/assets/stores/lots/quarantine-expired: 3239 -> 3240.
+const COMPILED_BINDINGS = 3240;
 /** Compiled typed (non-GENERIC_SYNC, non-probe) catalogue bindings. */
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
@@ -73,7 +74,8 @@ const COMPILED_BINDINGS = 3239;
 // decide, publish; enrolment prerequisite authorize and policy draft, publish;
 // attendance policy list, current; configured-session list, read, roster,
 // commit read): 150 -> 162, compiled total unchanged. Listing is not enabling.
-const TYPED_CATALOGUE_BINDINGS = 162;
+// Composed measurement: the quarantine binding adds one, still unadmitted.
+const TYPED_CATALOGUE_BINDINGS = 163;
 /** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
 const DENY_ONLY_BINDINGS = [
   'GET /api/v1/release-control/receipts',

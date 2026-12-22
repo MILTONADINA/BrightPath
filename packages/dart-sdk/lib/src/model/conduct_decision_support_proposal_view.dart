@@ -4,6 +4,7 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
+import 'package:brightpath_api/src/model/conduct_decision_support_bias_evaluation_view.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -19,6 +20,7 @@ part 'conduct_decision_support_proposal_view.g.dart';
 /// * [sourceFields]
 /// * [recommendedEffect] - No model recommendation is supplied on this route (null)
 /// * [visibleTo]
+/// * [biasEvaluation]
 @BuiltValue()
 abstract class ConductDecisionSupportProposalView
     implements
@@ -49,6 +51,9 @@ abstract class ConductDecisionSupportProposalView
   @BuiltValueField(wireName: r'visibleTo')
   ConductDecisionSupportProposalViewVisibleToEnum get visibleTo;
   // enum visibleToEnum {  entitled_reviewers,  };
+
+  @BuiltValueField(wireName: r'biasEvaluation')
+  ConductDecisionSupportBiasEvaluationView get biasEvaluation;
 
   ConductDecisionSupportProposalView._();
 
@@ -117,6 +122,11 @@ class _$ConductDecisionSupportProposalViewSerializer
       object.visibleTo,
       specifiedType:
           const FullType(ConductDecisionSupportProposalViewVisibleToEnum),
+    );
+    yield r'biasEvaluation';
+    yield serializers.serialize(
+      object.biasEvaluation,
+      specifiedType: const FullType(ConductDecisionSupportBiasEvaluationView),
     );
   }
 
@@ -194,6 +204,14 @@ class _$ConductDecisionSupportProposalViewSerializer
                 const FullType(ConductDecisionSupportProposalViewVisibleToEnum),
           ) as ConductDecisionSupportProposalViewVisibleToEnum;
           result.visibleTo = valueDes;
+          break;
+        case r'biasEvaluation':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(ConductDecisionSupportBiasEvaluationView),
+          ) as ConductDecisionSupportBiasEvaluationView;
+          result.biasEvaluation.replace(valueDes);
           break;
         default:
           unhandled.add(key);

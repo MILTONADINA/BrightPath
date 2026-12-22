@@ -20,6 +20,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AssetsStoresService } from './assets-stores.service';
+import { ApiStoreTransactionCreated } from './asset-stock-api-responses.helper';
 import { LegacyStoresWriter } from './journeys/asj-legacy-patch.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -114,8 +115,7 @@ export class AssetsStoresController {
   @Post('stores/transactions')
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Record a store stock movement' })
-  @ApiResponse({ status: 201, description: 'Transaction recorded' })
-  @ApiResponse({ status: 422, description: 'STOCK.BALANCE.NEGATIVE' })
+  @ApiStoreTransactionCreated()
   createTransaction(
     @Body() data: CreateStoreTransactionDto,
     @Request() req: { user: { sub: string } },

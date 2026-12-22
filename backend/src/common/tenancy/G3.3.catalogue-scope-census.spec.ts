@@ -49,6 +49,7 @@ import { FinanceRefundsController } from '../../finance/finance-refunds.controll
 import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
 import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
+import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.controller';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthorityGenerationGuard } from '../../tenancy-lifecycle/authority-generation.guard';
 import {
@@ -84,6 +85,7 @@ type Decider =
   | 'RoleGrantsController' // grantor authority read by the issue/revoke helpers
   | 'AcademicHandlerAdmission' // admitAcademicOperation: schoolCapabilityGrants
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
+  | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
   | 'CommDispatchCapabilityGuard'; // exact per-request source, denies all until admitted
 // Merged-tree measurement: the original 89 tenant routes plus one dispatch
@@ -92,6 +94,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
   AcademicHandlerAdmission: 2,
   // asset.alert.list adds one service-authorized, admission-guarded stores read.
   AssetJourneyHandlerAdmission: 1,
+  // asset.stock.lot.quarantine_expired: resolveAssetCapability('asset.stock.movement.append').
+  AssetCapabilityHandler: 1,
   FinanceAdjustmentsAdmissionGuard: 29,
   FinanceCollectionCapabilityGuard: 20,
   LegacyRefundDelegation: 1,
@@ -105,7 +109,8 @@ const DECIDER_COUNTS: Readonly<Record<Decider, number>> = {
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
 // bindings (three grade writes, three enrolment prerequisite writes, six
 // attendance reads).
-const CATALOGUED_TENANT_ROUTES = 118;
+// Composed measurement: the quarantine effect adds one school-scoped route.
+const CATALOGUED_TENANT_ROUTES = 119;
 
 const reflector = new Reflector();
 const NOW = new Date('2026-11-28T12:00:00Z');
@@ -133,6 +138,8 @@ function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(AssetJourneyAdmissionGuard)
   )
     return 'AssetJourneyHandlerAdmission';
+  if (r.controller === AssetStockLedgerController)
+    return 'AssetCapabilityHandler';
   if (r.controller === FinanceRefundsController)
     return 'LegacyRefundDelegation';
   if (guards.includes(CommDispatchCapabilityGuard))

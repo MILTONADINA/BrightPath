@@ -305,6 +305,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
   // asset.alert.list is an advisory-only read, with no second-actor duty.
   'asset.alert.list',
+  // FR-012 quarantines one expired lot; it names no approving second actor.
+  'asset.stock.lot.quarantine_expired',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

@@ -5,6 +5,11 @@ import { MaintenanceRequestsService } from './maintenance-requests.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CompleteWorkOrderDto } from './dto/maintenance-completion.dto';
 import { hashAssetRef } from '../assets/asset-model-signals.helper';
+import { ErrorCode as AsjErrorCode } from '../common/errors/error-codes';
+import * as asjCtx from '../assets/journeys/asj-context.helper';
+import * as asjFx from '../assets/journeys/asj-test-fixtures.spec-helper';
+import { AssetJourneyMaintenanceService } from '../assets/journeys/asj-maintenance.service';
+import { AssetJourneyHandoverService } from '../assets/journeys/asj-handover.service';
 
 describe('MaintenanceRequestsService', () => {
   let service: MaintenanceRequestsService;
@@ -560,4 +565,221 @@ it('BP-BLUEPRINT-0752-001 BP-BLUEPRINT-0752-AC-001: Maintenance completes only w
   } finally {
     warn.mockRestore();
   }
+});
+
+// ---- Feature 58 (BPB-ASSET-STOCK-JOURNEYS) journey cases --------------------
+type JRow = Record<string, any>;
+let jSeq = 0;
+const jUuid = () =>
+  `aaaaaaaa-0000-4000-8000-${String(++jSeq).padStart(12, '0')}`;
+const jMatches = (row: JRow, where: JRow = {}): boolean =>
+  Object.entries(where).every(([key, cond]) => {
+    if (key === 'OR') return (cond as JRow[]).some((w) => jMatches(row, w));
+    if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
+      if ('in' in cond) return (cond.in as unknown[]).includes(row[key]);
+      return true;
+    }
+    return row[key] === cond;
+  });
+const jApply = (row: JRow, data: JRow) => {
+  for (const [key, value] of Object.entries(data)) {
+    row[key] =
+      value && typeof value === 'object' && 'increment' in value
+        ? (row[key] ?? 0) + value.increment
+        : value;
+  }
+};
+/** In-memory table over one journey fake model: rows persist across calls. */
+function memTable(
+  model: Record<string, jest.Mock>,
+  rows: JRow[] = [],
+  onCreate?: (data: JRow, rows: JRow[]) => void,
+) {
+  model.findFirst.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.find((r) => jMatches(r, where)) ?? null,
+  );
+  model.findMany.mockImplementation(async ({ where }: { where: JRow }) =>
+    rows.filter((r) => jMatches(r, where)),
+  );
+  model.count.mockImplementation(
+    async ({ where }: { where: JRow }) =>
+      rows.filter((r) => jMatches(r, where)).length,
+  );
+  model.create.mockImplementation(async ({ data }: { data: JRow }) => {
+    onCreate?.(data, rows);
+    const row = { id: jUuid(), state_version: 1, version: 1, ...data };
+    rows.push(row);
+    return row;
+  });
+  model.updateMany.mockImplementation(
+    async ({ where, data }: { where: JRow; data: JRow }) => {
+      const hit = rows.filter((r) => jMatches(r, where));
+      hit.forEach((r) => jApply(r, data));
+      return { count: hit.length };
+    },
+  );
+  return rows;
+}
+
+let asjScopeSpy: jest.SpyInstance;
+const asjUseScope = () => {
+  beforeEach(() => {
+    asjScopeSpy = jest
+      .spyOn(asjCtx, 'resolveJourneyScope')
+      .mockResolvedValue(asjFx.SCOPE);
+  });
+  afterEach(() => asjScopeSpy.mockRestore());
+};
+const asjDb = (fake: asjFx.FakePrisma) => fake as unknown as PrismaService;
+const ASJ_WHERE = { tenant_id: asjFx.TENANT, organization_id: asjFx.SCHOOL };
+const asjIntent = (n: number) =>
+  `bbbbbbbb-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+describe('BP-BLUEPRINT-0759-001', () => {
+  asjUseScope();
+  const org = asjFx.SCHOOL;
+  const PERFORMER = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee3';
+  const INSPECTOR = asjFx.OTHER_ACTOR;
+
+  it('BP-BLUEPRINT-0759-AC-001: A fault resolution without inspection keeps the asset out of service', async () => {
+    const prisma = asjFx.makeFakePrisma();
+    const assets = memTable(prisma.assets, [
+      {
+        ...ASJ_WHERE,
+        id: asjFx.ASSET,
+        custody_version: 7,
+        condition_version: 2,
+        condition: 'fair',
+        status: 'in_use',
+      },
+    ]);
+    const faults = memTable(prisma.maintenance_faults);
+    const controls = memTable(prisma.maintenance_out_of_service);
+    const orders = memTable(prisma.maintenance_work_orders);
+    const acceptances = memTable(prisma.maintenance_acceptances);
+    memTable(prisma.asset_reservations);
+    const maintenance = new AssetJourneyMaintenanceService(asjDb(prisma));
+    const handover = new AssetJourneyHandoverService(asjDb(prisma));
+
+    // Triage: the fault places the asset out of service.
+    const fault = await maintenance.reportFault(asjFx.ACTOR, {
+      organizationId: org,
+      intent_id: asjIntent(1),
+      assetId: asjFx.ASSET,
+      risk: 'HIGH',
+      description: 'exposed wiring',
+    });
+    expect(controls).toEqual([
+      expect.objectContaining({ asset_id: asjFx.ASSET, state: 'ACTIVE' }),
+    ]);
+    expect(faults).toHaveLength(1);
+    // An authorized work order captures parts, cost with its currency and evidence.
+    const order = await maintenance.issueWorkOrder(asjFx.ACTOR, {
+      organizationId: org,
+      intent_id: asjIntent(2),
+      faultId: faults[0].id,
+      performerId: PERFORMER,
+      parts: [{ name: 'fuse', quantity: '2', unit: 'pc' }],
+      costAmount: '350.50',
+      costCurrency: 'KES',
+      evidenceRef: 'work-photo-1',
+      resolution: 'replaced fuse',
+    });
+    if (!order) throw new Error('order missing');
+    expect(order).toMatchObject({
+      state: 'ISSUED',
+      performer_id: PERFORMER,
+      cost_currency: 'KES',
+      evidence_ref: 'work-photo-1',
+      resolution: 'replaced fuse',
+    });
+    expect(order.cost_amount.toString()).toBe('350.5');
+    expect(fault).toBeDefined();
+
+    const acceptance = (n: number, extra: object = {}) => ({
+      organizationId: org,
+      intent_id: asjIntent(n),
+      safetyInspectionRef: 'inspection-9',
+      inspectionOutcome: 'PASSED' as const,
+      condition: 'good',
+      baseCustodyVersion: 7,
+      ...extra,
+    });
+    // Resolution recorded without the required independent safety inspection.
+    await expect(
+      maintenance.accept(
+        INSPECTOR,
+        order.id,
+        acceptance(3, { safetyInspectionRef: '' }),
+      ),
+    ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_ACCEPTANCE_MISSING });
+    await expect(
+      maintenance.accept(
+        INSPECTOR,
+        order.id,
+        acceptance(4, { inspectionOutcome: 'FAILED' }),
+      ),
+    ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_ACCEPTANCE_MISSING });
+    // The performer cannot accept their own work.
+    await expect(
+      maintenance.accept(PERFORMER, order.id, acceptance(5)),
+    ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_SEPARATION_OF_DUTIES });
+    // A provider timeout aborts the acceptance transaction: nothing is released.
+    prisma.$transaction.mockImplementationOnce(() =>
+      Promise.reject(Object.assign(new Error('timeout'), { code: 'P2028' })),
+    );
+    await expect(
+      maintenance.accept(INSPECTOR, order.id, acceptance(6)),
+    ).rejects.toMatchObject({ code: 'P2028' });
+    expect(controls[0].state).toBe('ACTIVE');
+    expect(acceptances).toHaveLength(0);
+    expect(assets[0]).toMatchObject({
+      custody_version: 7,
+      condition_version: 2,
+    });
+    // Still out of service: no reservation can start.
+    await expect(
+      handover.reserve(asjFx.ACTOR, asjFx.ASSET, {
+        organizationId: org,
+        intent_id: asjIntent(7),
+        recipientId: PERFORMER,
+        baseCustodyVersion: 7,
+      }),
+    ).rejects.toMatchObject({ code: AsjErrorCode.ASSET_TRANSITION_INVALID });
+
+    // A valid independent acceptance updates the exact condition and custody version.
+    const accepted = await maintenance.accept(
+      INSPECTOR,
+      order.id,
+      acceptance(8),
+    );
+    if (!accepted) throw new Error('accepted missing');
+    expect(accepted).toMatchObject({
+      inspector_id: INSPECTOR,
+      safety_inspection_ref: 'inspection-9',
+      custody_version: 8,
+      condition_version: 3,
+      condition: 'good',
+    });
+    expect(assets[0]).toMatchObject({
+      custody_version: 8,
+      condition_version: 3,
+      condition: 'good',
+    });
+    expect(controls[0]).toMatchObject({
+      state: 'RELEASED',
+      released_by_acceptance_id: accepted.id,
+    });
+    expect(orders[0].state).toBe('ACCEPTED');
+    // Fault history is not erased.
+    expect(faults).toEqual([
+      expect.objectContaining({
+        asset_id: asjFx.ASSET,
+        risk: 'HIGH',
+        description: 'exposed wiring',
+      }),
+    ]);
+    expect(asjFx.writesTo(prisma, 'maintenance_faults')).toBe(1);
+  });
 });

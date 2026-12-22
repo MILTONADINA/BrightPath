@@ -691,10 +691,13 @@ describe('PREFLIGHT G3.3 first half: enumeration', () => {
     // Draft #872 rebuild (2026-12-18) lists twelve SchoolCapabilityGuard bindings:
     // measured N=169, 84 first-half ids = 69 guard-decided + the unchanged 15
     // NOT_PROVEN; boundary is finance.reversal.decide, no exception added.
-    expect(GUARD_IDS.length).toBe(69);
-    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.reversal.decide');
+    // Composed measurement with quarantine: N=170; 85 first-half ids,
+    // 70 guard-decided and the same 15 NOT_PROVEN, ending at reversal.list.
+    expect(GUARD_IDS.length).toBe(70);
+    expect(FIRST_HALF_IDS.at(-1)).toBe('finance.reversal.list');
     expect(GUARD_IDS).toContain('finance.credit.request');
     expect(GUARD_IDS).toContain('finance.credit.decide');
+    expect(GUARD_IDS).toContain('finance.waiver.request');
     expect(rowsById.get('communication.dispatch.accept')?.guard).toBe(
       'DISPATCH',
     );

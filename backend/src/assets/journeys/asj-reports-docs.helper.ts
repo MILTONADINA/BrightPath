@@ -6,6 +6,7 @@ import {
   AssetJourneyScanBatchResultDto,
   AssetJourneyValuationReportDto,
 } from './dto/asj-reports-response.dto';
+import { AssetJourneyStockReportDto } from './dto/asj-reports-stock.dto';
 
 /**
  * OpenAPI success responses of the Feature 58 report and scan-intent routes
@@ -41,6 +42,15 @@ export function ApiAssetMissingReportOk() {
     status: 200,
     type: AssetJourneyMissingReportDto,
     description: 'Keyset page',
+  });
+}
+
+export function ApiAssetStockReportOk() {
+  return ApiResponse({
+    status: 200,
+    type: AssetJourneyStockReportDto,
+    description:
+      'Per item and unit: lots with expiry, bucket sums, committed, open variances',
   });
 }
 

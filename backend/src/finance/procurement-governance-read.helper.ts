@@ -45,14 +45,15 @@ export async function governedInForce(
     ) AS latest
     WHERE event_kind = 'PUBLISH'
     ORDER BY record_id LIMIT ${CEILING + 1}`;
-  const rows = await db
-    .$queryRaw<InForceRecord[]>(query)
-    .catch((error: unknown) => {
-      // As procurement-applied-schema.helper.ts: the backend may run before
-      // the migration does, and then nothing can be published or in force.
-      if (tableNotApplied(error)) return [];
-      throw error;
-    });
+  let rows: InForceRecord[];
+  try {
+    rows = await db.$queryRaw<InForceRecord[]>(query);
+  } catch (error: unknown) {
+    // As procurement-applied-schema.helper.ts: the backend may run before the
+    // migration does, and then nothing can be published or in force.
+    if (!tableNotApplied(error)) throw error;
+    rows = [];
+  }
   // A row without a record is not a governed record (never counted as one).
   const found = rows.filter((row) => Boolean(row.record_id && row.content));
   if (found.length > CEILING)

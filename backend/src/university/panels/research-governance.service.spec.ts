@@ -49,9 +49,24 @@ function command(
 function fixture() {
   const db = {
     access_grants: {
-      findMany: jest.fn().mockResolvedValue([{ id: 'approver-1' }]),
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'approver-1',
+          tenant_id: 'tenant-1',
+          organization_id: 'school-1',
+          principal_id: 'appointer-1',
+          granted_by: 'issuer-1',
+          scope_kind: 'SCHOOL',
+          mfa_condition: 'NONE',
+          status: 'ACTIVE',
+        },
+      ]),
     },
-    access_grant_revocations: { findFirst: jest.fn().mockResolvedValue(null) },
+    access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
+    organizations: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'school-1' }),
+    },
+    profiles: { findFirst: jest.fn().mockResolvedValue({ id: 'appointer-1' }) },
     user_roles: {
       findFirst: jest.fn().mockResolvedValue({ id: 'membership-1' }),
     },
@@ -196,26 +211,29 @@ describe('J016/J017 independent research governance under A2/A3', () => {
           tenant_id: 'tenant-1',
           organization_id: 'school-1',
           scope_kind: 'SCHOOL',
-          principal_id: 'appointer-1',
+          role: null,
+          delegable: false,
           operations: {
-            has: `research.${action === 'appoint' ? 'panel.appoint' : 'capability.issue'}`,
+            equals: [
+              `school.named_approver.university.research_${action === 'appoint' ? 'panels' : 'capabilities'}`,
+            ],
           },
           status: 'ACTIVE',
-          mfa_condition: 'NONE',
           effective_from: { lte: now },
           OR: [{ effective_to: null }, { effective_to: { gt: now } }],
-          NOT: { granted_by: 'appointer-1' },
         },
         orderBy: { id: 'asc' },
-        take: 100,
+        take: 201,
       });
-      expect(f.db.access_grant_revocations.findFirst).toHaveBeenCalledWith({
+      expect(f.db.access_grant_revocations.findMany).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
           organization_id: 'school-1',
-          grant_id: 'approver-1',
+          grant_id: { in: ['approver-1'] },
           revoked_at: { lte: now },
         },
+        select: { grant_id: true },
+        take: 201,
       });
       expect(f.db.user_roles.findFirst).toHaveBeenCalledWith({
         where: {
@@ -323,18 +341,21 @@ describe('J016/J017 independent research governance under A2/A3', () => {
       await expect(
         service.decide(context, command(action)),
       ).rejects.toMatchObject({
-        response: { code: 'RESEARCH_GOVERNANCE_APPROVER_REQUIRED' },
+        response: {
+          code: 'APPROVER_NOT_NAMED_YET',
+          next_action: 'invite_and_name_approver',
+        },
       });
       expect(f.db.research_panel_members.create).not.toHaveBeenCalled();
     },
   );
 
   it('revoked approver grants never authorize a decision', async () => {
-    f.db.access_grant_revocations.findFirst.mockResolvedValue({
-      id: 'revoked',
-    });
+    f.db.access_grant_revocations.findMany.mockResolvedValue([
+      { grant_id: 'approver-1' },
+    ]);
     await expect(service.decide(context, command())).rejects.toMatchObject({
-      response: { code: 'RESEARCH_GOVERNANCE_APPROVER_REQUIRED' },
+      response: { code: 'APPROVER_NOT_NAMED_YET' },
     });
   });
 

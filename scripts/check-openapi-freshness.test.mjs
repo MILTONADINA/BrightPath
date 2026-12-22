@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -110,6 +111,54 @@ test('gives the export every setting the application refuses to boot without (IN
   const result = await fixture(t, { tracked: spec, generated: spec, requireEnv: required });
 
   assert.equal(result.status, 0, result.stderr);
+});
+
+// INV-TRUTH-247. The code that runs before the built application answers its first
+// request: the env schema, the proxy-hop and public-URL reads of app setup, the
+// Supabase client's start-up and the auth module's provider transport. Settings read
+// per request refuse that request only and are not listed. BFF settings are refused
+// at boot only with the BFF on, which these environments leave off.
+const BOOT_READS = [
+  ['server-runtime.helper.ts', /environment\.([A-Z][A-Z0-9_]+)/g],
+  ['app-setup.ts', /process\.env\.([A-Z][A-Z0-9_]+)\?\.trim\(\);\n\s*if \(!value\) throw/g],
+  ['supabase/supabase.service.ts', /requiredSetting\('([A-Z][A-Z0-9_]+)'\)/g],
+  ['auth/provider-internal-transport.helper.ts', /SUPABASE_NOT_CONFIGURED: ([A-Z][A-Z0-9_]+)/g],
+];
+
+function bootRequiredNames() {
+  const source = (file) => readFileSync(resolve(repoRoot, 'backend/src', file), 'utf8');
+  const names = new Set();
+  const schema = 'app-env-validation.ts';
+  const imported = [...source(schema).matchAll(/from '\.\/([^']+)'/g)].map((m) => `${m[1]}.ts`);
+  for (const file of [schema, ...imported]) {
+    // One schema entry: its first line and the more deeply indented lines of the chain.
+    for (const [, name, chain] of source(file).matchAll(/^ {2}([A-Z][A-Z0-9_]+): Joi(.*(?:\n {3,}.*)*)/gm)) {
+      if (chain.includes('.required()') && !chain.includes('.when(')) names.add(name);
+    }
+  }
+  assert.ok(names.size >= 5, `only ${names.size} required schema entries found`);
+  for (const [file, pattern] of BOOT_READS) {
+    const found = [...source(file).matchAll(pattern)].map((m) => m[1]);
+    assert.ok(found.length > 0, `no refusing read found in ${file}: the scan is stale`);
+    found.forEach((name) => names.add(name));
+  }
+  return [...names].sort();
+}
+
+test('every environment that boots the built application names each setting it refuses without (INV-TRUTH-247)', () => {
+  const required = bootRequiredNames();
+  const environments = [
+    ['scripts/release-artifact-http-census.test.mjs', /const PLACEHOLDER_ENV = \{\n([^]*?)\n\};/],
+    ['scripts/release-artifact-http-revocation.test.mjs', /const PLACEHOLDER_ENV = \{\n([^]*?)\n\};/],
+    ['scripts/check-openapi-freshness.mjs', /cwd: exportRoot,\n([^]*?)\n {6}\},\n {4}\}\);/],
+  ];
+  const lacking = environments.flatMap(([file, block]) => {
+    const body = block.exec(readFileSync(resolve(repoRoot, file), 'utf8'))?.[1];
+    assert.ok(body, `${file}: boot environment not found`);
+    const given = new Set([...body.matchAll(/^\s+([A-Z][A-Z0-9_]+):/gm)].map((m) => m[1]));
+    return required.filter((name) => !given.has(name)).map((name) => `${file}: ${name}`);
+  });
+  assert.deepEqual(lacking, []);
 });
 
 test('keeps build scratch outside the fingerprinted backend tree', async (t) => {

@@ -55,6 +55,10 @@ const PLACEHOLDER_ENV = {
   ENCRYPTION_KEY: 'release-census-placeholder-key-32-characters',
   EVENT_FEED_CURSOR_SECRET: 'release-census-placeholder-cursor-secret-32ch',
   FRONTEND_URL: 'http://localhost:8080',
+  // INV-TRUTH-247: the boot refuses without these (scripts/check-openapi-freshness.test.mjs).
+  SUPABASE_INTERNAL_URL: 'https://test.supabase.co',
+  TRUST_PROXY_HOPS: '1',
+  API_PUBLIC_URL: 'https://api.census.example.org',
 };
 const AMBIENT =
   /^(VERCEL|RELEASE_|BRIGHTPATH_|SUPABASE_|BFF_|SWAGGER_|SENTRY_|REDIS|MEILI|FIREBASE|PORT$)/;

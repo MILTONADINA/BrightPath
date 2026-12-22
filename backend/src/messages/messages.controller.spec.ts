@@ -92,6 +92,58 @@ describe('RealTimeMessagesController', () => {
     });
   });
 
+  describe('null tenant_id branch coverage', () => {
+    function nullTenantReq() {
+      const request = { user: { sub: 'u1' } };
+      Reflect.set(request.user, 'tenant_id', null);
+      expect(request.user).toEqual({ sub: 'u1', tenant_id: null });
+      return request;
+    }
+
+    async function expectNullTenantRefusal(call: () => unknown) {
+      await expect(Promise.resolve().then(call)).rejects.toThrow(
+        new ForbiddenException('Tenant context required'),
+      );
+      for (const mock of Object.values(mockService)) {
+        expect(mock).not.toHaveBeenCalled();
+      }
+    }
+
+    it('listMessages with null tenant_id', async () => {
+      await expectNullTenantRefusal(() =>
+        controller.listMessages(new MessagesQueryDto(), nullTenantReq()),
+      );
+    });
+
+    it('listConversations with null tenant_id', async () => {
+      await expectNullTenantRefusal(() =>
+        conversationsController.listConversations(nullTenantReq()),
+      );
+    });
+
+    it('markAsRead with null tenant_id', async () => {
+      await expectNullTenantRefusal(() =>
+        conversationsController.markAsRead(
+          'c1',
+          { lastReadMessageId: 'm1' },
+          nullTenantReq(),
+        ),
+      );
+    });
+
+    it('sendMessage with null tenant_id', async () => {
+      await expectNullTenantRefusal(() =>
+        controller.sendMessage(new CreateMessageDto(), nullTenantReq()),
+      );
+    });
+
+    it('getConversation with null tenant_id', async () => {
+      await expectNullTenantRefusal(() =>
+        conversationsController.getConversation('c1', nullTenantReq()),
+      );
+    });
+  });
+
   // ========== MISSING TENANT: FAIL CLOSED ==========
   // A token without a tenant must be refused before MessagesService runs
   // (its Prisma client is service_role: no tenant means no isolation).

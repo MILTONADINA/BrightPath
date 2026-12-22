@@ -100,7 +100,10 @@ describe('SupabaseService', () => {
   });
 
   it('warns and builds a keyless local client when no key and no URL are configured', () => {
-    new SupabaseService(configWith({})).onModuleInit();
+    const client = { auth: {} };
+    createClientMock.mockReturnValue(client as never);
+    const service = new SupabaseService(configWith({}));
+    service.onModuleInit();
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
@@ -109,6 +112,21 @@ describe('SupabaseService', () => {
     expect(createClientMock).toHaveBeenCalledWith(
       'http://127.0.0.1:54321',
       '',
+      CLIENT_OPTIONS,
+    );
+    expect(service.getClient()).toBe(client);
+  });
+
+  it('should NOT warn when service role key is configured (line 27 falsy arm)', () => {
+    new SupabaseService(
+      configWith({ SUPABASE_SERVICE_ROLE_KEY: 'service-role-key' }),
+    ).onModuleInit();
+
+    expect(warn).not.toHaveBeenCalled();
+    expect(createClientMock).toHaveBeenCalledTimes(1);
+    expect(createClientMock).toHaveBeenCalledWith(
+      'http://127.0.0.1:54321',
+      'service-role-key',
       CLIENT_OPTIONS,
     );
   });

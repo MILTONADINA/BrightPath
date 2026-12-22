@@ -1,0 +1,81 @@
+{
+ "verdict": "PARTIAL",
+ "out_of_lane": [
+  "scripts/ci-local-gates.sh: register the new test, right after `node scripts/run-agent-tool-config-mutations.mjs` and its status line in section [8]: `node_test_floor 'direct-database gate behind a symbolic link' scripts/check-direct-db-calls.test.mjs 2` followed by `[ $? -ne 0 ] && fail=1`. Until then scripts/script-tests-registered.test.mjs is red (1 ORPHAN). With the two lines added temporarily it was 15/15; the file was then put back."
+ ],
+ "commits": [
+  "14cc49d462 AC5",
+  "bc22ea006a AC3",
+  "b613780396 AC1",
+  "7ab5455740 AC4",
+  "35548c866a AC2",
+  "the commit carrying this report"
+ ],
+ "spec_map": [
+  {
+   "criterion": "AC1",
+   "clause": "INV-VERIFY-024, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "node scripts/check-cross-surface-source-proofs.mjs",
+   "red": "backend backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts: 2 > 0",
+   "green": "backend: 7164 tests (floor 1940); 2 debt files / 2 sites; ... PASS (jest on the spec: 17 passed, 17 total)",
+   "code": "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts"
+  },
+  {
+   "criterion": "AC2",
+   "clause": "INV-AUTHZ-323, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "scripts/owner-cells-packet.test.mjs",
+   "red": "pass 3, fail 9: error: scripts/sign-owner-receipt.py: patch does not apply",
+   "green": "tests 12, pass 12, fail 0",
+   "code": "scripts/owner-cells-packet.test.mjs"
+  },
+  {
+   "criterion": "AC3",
+   "clause": "INV-SEC-126, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "scripts/check-portal-csv-encoding.test.mjs :: portal source has no CSV row join outside shared encoding",
+   "red": "pass 84, fail 1 (both BackupRestore tests, expression 'File')",
+   "green": "pass 85, fail 0; vitest on the two moved files: Tests 3 passed (3)",
+   "code": "apps/portal/src/tests/pages/platform/BackupRestore{Confirmation,Transport}.test.tsx"
+  },
+  {
+   "criterion": "AC4",
+   "clause": "INV-SEC-127, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "scripts/check-direct-db-calls.test.mjs (2 tests)",
+   "red": "pass 0, fail 2: did not match /PASS: canonical-client-boundary detector/; R3 fixed guards: unexpected exit",
+   "green": "tests 2, pass 2, fail 0; runner with a symlinked TMPDIR exit 0",
+   "code": "scripts/check-direct-db-calls.mjs"
+  },
+  {
+   "criterion": "AC5",
+   "clause": "INV-VERIFY-175, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "scripts/g1-5-stale-examples.test.mjs :: the real docs tree has no unmarked stale example",
+   "red": "pass 6, fail 1: b80-cloud8-draft-prs-891-20261218.md:8",
+   "green": "pass 7, fail 0",
+   "code": "docs/evidence/cloud-reports/b80-cloud8-draft-prs-891-20261218.md"
+  }
+ ],
+ "refusal_mutations": "scripts/owner-cells-accept.py mutated on a temporary copy basis and put back (cmp identical). status-prefix: draft test fails; signature check removed: unsigned and stranger-key tests fail; bound-bytes: edited-patch, other-bytes and replay tests fail; only-Status-line: changes-more test fails. All seven refusal tests failed under a mutant.",
+ "other_checks": [
+  "check-portal-csv-encoding.mjs exit 0",
+  "check-direct-db-calls.mjs --selftest exit 0 and plain run exit 0",
+  "agent-tool-config.test.mjs pass 27 fail 0",
+  "check-governance-bootstrap-source.test.mjs + scan-edge-unchecked-writes.test.mjs pass 60 fail 0",
+  "eslint exit 0 on the changed backend, portal and scripts files",
+  "check-backend-jest-mount-scope.mjs PASS"
+ ],
+ "limits": [
+  "AC2 pins commit 4469c7f68e (origin/dev today), not the name origin/dev, which would move after this batch merges and break the reverse apply again. The test therefore needs that commit in local history.",
+  "In the AC2 fixture the working-tree versions of the three rebound files are no longer exercised.",
+  "AC1 adds one reviewed class exemption, as the brief decided.",
+  "The new AC4 test takes about 60 s.",
+  "Backend tsc and whole suites not run."
+ ],
+ "not_done": [
+  "Registration line above (outside the lane).",
+  "agent-lessons.jsonl not appended: it is outside the only checkout this job may change."
+ ],
+ "lessons": [
+  "`import.meta.url === `file://${process.argv[1]}`` skips main() and exits 0 behind a symbolic link | fixed in check-direct-db-calls.mjs | same pattern in 25 other tracked files (git grep -lE 'file://\\$\\{process\\.argv\\[1\\]\\}') | proposed: a registered test that refuses the pattern under scripts/ | AC4 red/green",
+  "a brief lane named a new test file but not the gate file that must register it | reported as OUT-OF-LANE | brief template | run scripts/script-tests-registered.test.mjs at brief time for new test paths | ORPHAN line",
+  "'restore to origin/dev bytes' by branch name would break again after merge | pinned the commit | brief wording | pin SHAs in fixtures | reasoning, not run"
+ ]
+}

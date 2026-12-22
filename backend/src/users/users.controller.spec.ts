@@ -654,4 +654,63 @@ describe('UsersController', () => {
       expect(result).toEqual(dto);
     });
   });
+
+  it.each([
+    'getMyProfile',
+    'updateMyProfile',
+    'updateMyConsents',
+    'markOnboardingComplete',
+  ] as const)(
+    '%s — legacy nested principal forwards no substituted actor',
+    async (method) => {
+      const result = { id: 'result-1' };
+      const updateProfileConsents = jest.fn();
+      const markOnboardingComplete = jest.fn();
+      Object.assign(mockUsersService, {
+        updateProfileConsents,
+        markOnboardingComplete,
+      });
+      const delegate = {
+        getMyProfile: mockUsersService.getProfile,
+        updateMyProfile: mockUsersService.updateProfile,
+        updateMyConsents: updateProfileConsents,
+        markOnboardingComplete,
+      }[method];
+      delegate.mockResolvedValueOnce(result);
+      const principal = {
+        user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+      };
+      const args =
+        method === 'updateMyProfile' || method === 'updateMyConsents'
+          ? [principal, {}]
+          : [principal];
+
+      await expect(
+        Reflect.apply(controller[method], controller, args),
+      ).resolves.toEqual(result);
+      expect(delegate).toHaveBeenCalledTimes(1);
+      if (method === 'updateMyProfile') {
+        expect(delegate).toHaveBeenCalledWith(undefined, {});
+      } else if (method === 'updateMyConsents') {
+        expect(delegate).toHaveBeenCalledWith(undefined, undefined);
+      } else {
+        expect(delegate).toHaveBeenCalledWith(undefined);
+      }
+    },
+  );
+
+  it('updateAccessibility — null high_contrast is forwarded unchanged and returns the persisted value', async () => {
+    const dto = { high_contrast: null };
+    mockAccessibilityService.update.mockResolvedValueOnce({
+      high_contrast: false,
+    });
+
+    await expect(
+      Reflect.apply(controller.updateAccessibilityPreferences, controller, [
+        { sub: 'u1' },
+        dto,
+      ]),
+    ).resolves.toEqual({ high_contrast: false });
+    expect(mockAccessibilityService.update).toHaveBeenCalledWith('u1', dto);
+  });
 });

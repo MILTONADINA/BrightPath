@@ -2234,6 +2234,96 @@ describe('StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_as
   });
 
   // ===== BRANCH: findAll — null options (|| {}) =====
+  it('getStudentIdByProfile — omitted arguments returns null for no matching student', async () => {
+    mockPrismaService.students.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      Reflect.apply(service.getStudentIdByProfile, service, []),
+    ).resolves.toBeNull();
+    expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
+      where: {
+        profile_id: undefined,
+        deleted_at: null,
+        tenant_id: undefined,
+      },
+      select: { id: true, organization_id: true },
+    });
+  });
+
+  it('create — null guardian phone and relationship use explicit defaults without a medical record', async () => {
+    mockPrismaService.profiles = {
+      findUnique: jest.fn().mockResolvedValue({
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      }),
+    };
+    mockPrismaService.organizations = {
+      findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+    };
+    const tx = {
+      students: { create: jest.fn().mockResolvedValue({ id: 'student-1' }) },
+      guardians: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'guardian-1' }),
+      },
+      student_guardians: { create: jest.fn() },
+      student_medical_records: { create: jest.fn() },
+      student_enrollments: { create: jest.fn() },
+    };
+    mockPrismaService.$transaction.mockImplementation(
+      (callback: (client: typeof tx) => unknown) => callback(tx),
+    );
+
+    await expect(
+      service.create(
+        wireInput({
+          first_name: 'John',
+          last_name: 'Doe',
+          admission_number: 'ADM-NULLS',
+          date_of_birth: '2010-01-01',
+          gender: 'male',
+          enrollment_date: '2025-01-01',
+          guardian_first_name: 'Parent',
+          guardian_last_name: 'Doe',
+          guardian_phone: null,
+          guardian_email: 'g@test.com',
+          guardian_relationship: null,
+          blood_group: null,
+          genotype: null,
+        }),
+        'user-1',
+      ),
+    ).resolves.toEqual({ id: 'student-1' });
+    expect(tx.guardians.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-1', OR: [{ email: 'g@test.com' }] },
+      select: { id: true },
+    });
+    expect(tx.guardians.create).toHaveBeenCalledWith({
+      data: {
+        title: null,
+        first_name: 'Parent',
+        last_name: 'Doe',
+        phone_primary: '',
+        phone_secondary: null,
+        email: 'g@test.com',
+        address: null,
+        occupation: null,
+        employer: null,
+        tenant_id: 'tenant-1',
+      },
+    });
+    expect(tx.student_guardians.create).toHaveBeenCalledWith({
+      data: {
+        student_id: 'student-1',
+        guardian_id: 'guardian-1',
+        relationship: 'guardian',
+        tenant_id: 'tenant-1',
+        is_emergency_contact: true,
+      },
+    });
+    expect(tx.student_medical_records.create).not.toHaveBeenCalled();
+  });
+
   describe('findAll — null options', () => {
     it('handles null options parameter', async () => {
       mockPrismaService.students.findMany.mockResolvedValue([]);

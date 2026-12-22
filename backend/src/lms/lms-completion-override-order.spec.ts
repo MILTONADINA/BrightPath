@@ -246,19 +246,50 @@ describe('FR-014 order of completion, revocation and override events', () => {
     await expect(f.unlocked()).resolves.toBe(false);
   });
 
-  it('stamps the override with the server time, under the school lock, whatever the body carries', async () => {
+  it('stamps the override with the database clock read after the school lock, whatever the body carries', async () => {
     const f = fixture();
     f.evidence(1, 'complete');
-    let lockedAt = 0;
+    const calls: string[] = [];
+    const database = new Date('2031-05-05T05:05:05.005Z');
     f.db.whileWaiting = () => {
-      lockedAt = Date.now();
+      calls.push('lock');
+    };
+    f.db.databaseNow = () => {
+      calls.push('clock');
+      return database;
     };
     const forged = Object.assign(f.body(1), { created_at: FUTURE });
     await f.service.override(actorOf(teacher), course, forged);
-    const stamped = Number(f.db.tables.lms_unlock_overrides[0].created_at);
-    expect(lockedAt).toBeGreaterThan(0);
-    expect(stamped).toBeGreaterThanOrEqual(lockedAt);
-    expect(stamped).toBeLessThanOrEqual(Date.now());
+    expect(calls).toEqual(['lock', 'clock']);
+    expect(f.db.tables.lms_unlock_overrides[0].created_at).toEqual(database);
+  });
+
+  it('only the latest override decides: a later one spent by a revocation leaves nothing in force', async () => {
+    const f = fixture();
+    f.evidence(1, 'complete');
+    f.evidence(3, 'complete');
+    f.evidence(4, 'revoked');
+    await f.override(3);
+    await f.override(1);
+    // Two writes can share a millisecond; fix which one is the later.
+    f.db.tables.lms_unlock_overrides.forEach((row, index) => {
+      row.created_at = new Date(Date.now() - (2 - index) * 60 * 1000);
+    });
+    await expect(f.unlocked()).resolves.toBe(true);
+    // Version 2 revoked afterwards spends the override naming version 1; the
+    // earlier one naming version 3 does not come back.
+    f.evidence(2, 'revoked', FUTURE);
+    await expect(f.unlocked()).resolves.toBe(false);
+  });
+
+  it('refuses, and unlocks nothing, when a stored edge set is unreadable', async () => {
+    const f = fixture();
+    for (const edges of ['broken', [{ module_id: A }]]) {
+      f.db.tables.lms_prerequisite_graph_versions[0].edges = edges;
+      await expect(f.unlocked()).rejects.toMatchObject({
+        response: { code: 'LMS_PREREQUISITE_GRAPH_INVALID' },
+      });
+    }
   });
 
   it('refuses an unlock read that could have cut off a newer override', async () => {

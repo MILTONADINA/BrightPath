@@ -21,6 +21,7 @@ const base = {
 function setup() {
   const tx = {
     $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date() }]),
     lms_unlock_overrides: { findFirst: jest.fn(), create: jest.fn() },
     lms_prerequisite_graph_versions: { findFirst: jest.fn() },
     lms_completion_evidence: { findFirst: jest.fn() },

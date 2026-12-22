@@ -103,7 +103,11 @@ export function fixture() {
       },
     ]),
   );
-  const tx = { ...delegates, $executeRaw: jest.fn(() => Promise.resolve(1)) };
+  const tx = {
+    ...delegates,
+    $executeRaw: jest.fn(() => Promise.resolve(1)),
+    $queryRaw: jest.fn(() => Promise.resolve([{ now: new Date() }])),
+  };
   // The fake serializes transactions and restores all writes when audit fails.
   let tail: Promise<unknown> = Promise.resolve();
   const prisma = {

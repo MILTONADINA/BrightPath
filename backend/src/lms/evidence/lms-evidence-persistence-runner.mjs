@@ -24,6 +24,10 @@ const {
   LmsMediaRepresentationLifecycleService,
 } = require('./lms-media-representation-lifecycle.service');
 const {
+  LmsUnlockingOverrideService,
+} = require('../lms-unlocking-override.service');
+const { LmsUnlockingStateService } = require('../lms-unlocking-state.service');
+const {
   LMS_ACCESSIBILITY_CHECKS,
 } = require('../../common/graph-lms-offline-evidence-policy-helper');
 
@@ -291,6 +295,64 @@ try {
   );
   console.log(
     'LMS_EVIDENCE_PERSISTENCE jobs=J183,J186,J188,J189 policy=1 completion=2 measurement=1 media=1 audit_facts=5 replay=identical',
+  );
+  // FR-014.a: the override write and the order of the two database stamps.
+  const dependent = id(110);
+  await db.query(
+    `INSERT INTO public.course_units (id,tenant_id,course_id,unit_code,unit_name) VALUES ($1,$2,$3,'SYN-U2','Synthetic dependent unit')`,
+    [dependent, tenant, course],
+  );
+  await prisma.lms_prerequisite_graph_versions.create({
+    data: {
+      tenant_id: tenant,
+      organization_id: school,
+      course_id: course,
+      version: 1,
+      edges: [{ module_id: dependent, requires_module_id: unit }],
+      intent_id: id(7),
+      request_digest: 'a'.repeat(64),
+      created_by: approver,
+    },
+  });
+  const states = new LmsUnlockingStateService(prisma);
+  const unlocked = async () =>
+    (
+      await states.state(
+        { tenantId: tenant, actorId: learner, organizationIds: [school] },
+        course,
+        { organization_id: school },
+      )
+    ).modules.find((m) => m.module_id === dependent).unlocked;
+  assert.equal(await unlocked(), false);
+  const overrides = new LmsUnlockingOverrideService(prisma, {
+    has: async () => true,
+  });
+  await overrides.override(
+    { tenantId: tenant, actorId: approver, organizationIds: [school] },
+    course,
+    {
+      intent_id: id(8),
+      organization_id: school,
+      kind: 'completion',
+      module_id: unit,
+      learner_id: learner,
+      corrected_version: 1,
+      reason: 'revocation was an error',
+    },
+  );
+  const written = await prisma.lms_unlock_overrides.findFirst({
+    where: { tenant_id: tenant, organization_id: school, intent_id: id(8) },
+  });
+  assert.ok(written.created_at >= completionRows[1].created_at);
+  assert.equal(await unlocked(), true);
+  await completions.record(actor, {
+    ...completionCommand,
+    intentId: id(6),
+    baseVersion: 2,
+  });
+  assert.equal(await unlocked(), false);
+  console.log(
+    'LMS_UNLOCK_OVERRIDE_PERSISTENCE revoked=locked override=unlocked later_revocation=locked',
   );
 } finally {
   await prisma.$disconnect();

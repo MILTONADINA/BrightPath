@@ -110,6 +110,11 @@ export class MemoryDb {
   /** Runs once when the school lock is requested: a commit made during the wait. */
   whileWaiting: () => void = () => {};
 
+  /** The database clock; `clockReads` records when it was asked. */
+  databaseNow: () => Date = () => new Date();
+
+  private databaseClock = () => Promise.resolve([{ now: this.databaseNow() }]);
+
   private lock = () => {
     this.whileWaiting();
     this.whileWaiting = () => {};
@@ -161,8 +166,11 @@ export class MemoryDb {
 
   tx(): LmsTx {
     const handler: ProxyHandler<object> = {
-      get: (_t, prop: string) =>
-        prop === '$executeRaw' ? this.lock : this.model(prop),
+      get: (_t, prop: string) => {
+        if (prop === '$executeRaw') return this.lock;
+        if (prop === '$queryRaw') return this.databaseClock;
+        return this.model(prop);
+      },
     };
     return new Proxy({}, handler) as unknown as LmsTx;
   }

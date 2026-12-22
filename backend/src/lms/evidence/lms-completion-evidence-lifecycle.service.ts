@@ -1,3 +1,4 @@
+import { lmsDatabaseNow } from '../lms-database-clock.helper';
 import type {
   EvidenceActor,
   EvidenceCommand,
@@ -120,8 +121,8 @@ export class LmsCompletionEvidenceLifecycleService {
           evidence_version: receipt.version,
           source: source.source,
           revoked_at: source.state === 'revoked' ? source.evaluatedAt : null,
-          // Stamped under the school lock: orders this against overrides.
-          created_at: new Date(),
+          // Read after the approver check took the school lock.
+          created_at: await lmsDatabaseNow(tx),
         },
       });
       return { ...receipt, id: row.id };

@@ -15,5 +15,8 @@ it('runs all four shipped lifecycle writers through real Prisma on the replayed 
   expect(output).toContain(
     'LMS_EVIDENCE_PERSISTENCE jobs=J183,J186,J188,J189 policy=1 completion=2 measurement=1 media=1 audit_facts=5 replay=identical',
   );
+  expect(output).toContain(
+    'LMS_UNLOCK_OVERRIDE_PERSISTENCE revoked=locked override=unlocked later_revocation=locked',
+  );
   process.stdout.write(output);
 }, 310_000);

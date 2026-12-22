@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { lockSchoolGrants } from '../auth/role-grants/role-grant-rules.helper';
 import { LMS_DISCUSSION_CAPABILITY } from '../common/capabilities/lms-discussion.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
+import { lmsDatabaseNow } from './lms-database-clock.helper';
 import type { LmsUnlockingOverrideDto } from './dto/lms-discussion-unlocking.dto';
 import { LmsDiscussionCapabilityService } from './lms-discussion-capability.service';
 import {
@@ -21,8 +22,8 @@ import {
  * history: it appends a reasoned record naming the corrected graph version
  * (prerequisite) or completion-evidence version (completion) and the record it
  * supersedes. The named version must exist for the course, school and learner.
- * The school lock is the one the completion writer holds, so the server time
- * stamped under it orders this record against every revocation (FR-014.a).
+ * The school lock is the one the completion writer holds, so the database
+ * time read under it orders this record against every revocation (FR-014.a).
  */
 @Injectable()
 export class LmsUnlockingOverrideService {
@@ -116,7 +117,7 @@ export class LmsUnlockingOverrideService {
           supersedes_id: previous?.id ?? null,
           intent_id: dto.intent_id,
           request_digest: digest,
-          created_at: new Date(),
+          created_at: await lmsDatabaseNow(tx),
         },
       });
       return { override_id: row.id, supersedes_id: row.supersedes_id };

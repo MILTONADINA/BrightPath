@@ -12,6 +12,17 @@ import {
   computeLmsUnlockState,
 } from './lms-prerequisite-graph.helper';
 
+function isEdge(value: unknown): value is LmsPrerequisiteEdge {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'module_id' in value &&
+    typeof value.module_id === 'string' &&
+    'requires_module_id' in value &&
+    typeof value.requires_module_id === 'string'
+  );
+}
+
 const MAX_MODULES = 500;
 const MAX_FACTS = 5000;
 
@@ -93,9 +104,13 @@ export class LmsUnlockingStateService {
       if (o.kind === 'prerequisite')
         graphFor.set(o.module_id, o.corrected_version);
     }
-    const edgesOf = (version: number | undefined): LmsPrerequisiteEdge[] =>
-      (graphs.find((g) => g.version === version)
-        ?.edges as unknown as LmsPrerequisiteEdge[]) ?? [];
+    // A stored edge set that is not a list of edges refuses: it never unlocks.
+    const edgesOf = (version: number | undefined): LmsPrerequisiteEdge[] => {
+      const stored = graphs.find((g) => g.version === version)?.edges ?? [];
+      if (!Array.isArray(stored) || !stored.every(isEdge))
+        throw new ConflictException({ code: 'LMS_PREREQUISITE_GRAPH_INVALID' });
+      return stored;
+    };
     const edges = units.flatMap((u) =>
       edgesOf(graphFor.get(u.id) ?? current?.version).filter(
         (e) => e.module_id === u.id,

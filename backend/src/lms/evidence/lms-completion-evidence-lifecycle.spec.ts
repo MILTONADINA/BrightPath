@@ -64,19 +64,23 @@ describe('J186 authoritative completion evidence', () => {
     });
   });
 
-  it('FR-014.a stamps the record with the server time after the school-locked approver check', async () => {
+  it('FR-014.a stamps the record with the database clock read after the school-locked approver check', async () => {
     const f = fixture();
-    let lockedAt = 0;
+    const calls: string[] = [];
+    const database = new Date('2031-05-05T05:05:05.005Z');
     f.authority.isNamedApprover.mockImplementation(() => {
-      lockedAt = Date.now();
+      calls.push('lock');
       return Promise.resolve(true);
+    });
+    f.tx.$queryRaw.mockImplementation(() => {
+      calls.push('clock');
+      return Promise.resolve([{ now: database }]);
     });
     await new LmsCompletionEvidenceLifecycleService(f.writer, {
       resolve: () => Promise.resolve(outcome),
     }).record(actor, request);
-    const stamped = Number(f.tables.lms_completion_evidence[0].created_at);
-    expect(lockedAt).toBeGreaterThan(0);
-    expect(stamped).toBeGreaterThanOrEqual(lockedAt);
+    expect(calls).toEqual(['lock', 'clock']);
+    expect(f.tables.lms_completion_evidence[0].created_at).toEqual(database);
   });
 
   it('refuses missing institution criterion rather than treating browser progress as authoritative', async () => {

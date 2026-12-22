@@ -760,7 +760,9 @@ export const TRIAGE_SIZE = 298;
 // path from admitted bounded expiry; the same 298 identities/classes remain.
 // OWNER-INVITE-002: shared setup lookup/profile initialization moves two citations;
 // the same 298 debt identities and classes remain, with no new allowance.
-export const TRIAGE_SHA256 = '910d3733e4c20a1b4cd69dc44bc27d10e73bd0c468ad87e6099a42e637f48775';
+// Statement grants (rows 41/43, integration round 4): one finance-students citation moves from line 30 to 35
+// when the statement-grant helper imports join; the same 298 identities, classes and rationales remain.
+export const TRIAGE_SHA256 = 'ee2fa096a937299c0002459b8dde68a2f46e95398a67dbb9fb4f35429e8c1b81';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

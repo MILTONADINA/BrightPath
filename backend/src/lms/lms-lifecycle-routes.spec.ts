@@ -365,6 +365,16 @@ it('offers no route that lets a school publish the release-owned capability prof
   }).expect(400);
 });
 
+it('drafter sentinel: refuses a requestedBy who is not a live person of the tenant', async () => {
+  const answer = await post('/lms/access/policies', {
+    ...decision,
+    requestedBy: uuid,
+    family: 'lms_accommodation',
+    values: { purposes: [], projections: [], accommodationRules: ['rule-1'] },
+  });
+  expect(answer.status).toBe(404);
+});
+
 it('answers a guardian only about their own grant', async () => {
   const answer = await get('/lms/access/guardian-access', {
     ...Object.fromEntries(

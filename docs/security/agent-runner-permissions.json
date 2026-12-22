@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "de33b580d58b329716ca4d22c73091e5d06ab05f",
+  "sourceCommit": "0056a14d7032f755a8ffcda904baf0d06c4e4875",
   "reviewStatus": "inventory-only-not-authorization",
   "sources": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "path": ".claude/agents/code-quality-auditor.md",
-      "sha256": "61856122bb7ae2e151d6e5717502db13669404b0d6411501156bfaaaf9254445"
+      "sha256": "f0d0928c022534be9358e9e4efe0bf3978bebf0d17abb35b50ba3e4601d1554a"
     },
     {
       "path": ".claude/agents/docs-reconciler.md",
@@ -17,15 +17,15 @@
     },
     {
       "path": ".claude/agents/edge-function-auditor.md",
-      "sha256": "0f236eaeacf0a6891ff9d86323cce0d53dc4f9153c68324b6acd1a2b94277cde"
+      "sha256": "a21e1761a6b78f78eed19cd05113564075c99b21e12b3b901ec3cffbdd6fcd5b"
     },
     {
       "path": ".claude/agents/flutter-native-auditor.md",
-      "sha256": "66b97a554018513fab4570602da8f11a47b9fff27b3670b2fc1d5c494e6ca5e6"
+      "sha256": "617ab592d83b9f21d09dba894ed93105d6ed9cc53f98044b800b742133510609"
     },
     {
       "path": ".claude/agents/frontend-surface-auditor.md",
-      "sha256": "e6bd2a7e5c6b613adf4008d1659985db517f173253290c803bc22a8530168f95"
+      "sha256": "65411e787193cf59ebf80c31ac954e51e6f2f15e051d404fe598c8fca8780d08"
     },
     {
       "path": ".claude/agents/god-file-splitter.md",
@@ -33,15 +33,15 @@
     },
     {
       "path": ".claude/agents/observability-gaps-auditor.md",
-      "sha256": "2d1470a2716302372d4a172fcd78997783ee7f5df16cfcf99207944d98e30f9d"
+      "sha256": "b990d0e8768668419d58fe5a114ab98be027b6091732bfa86071c599cd22c095"
     },
     {
       "path": ".claude/agents/pentest-operator.md",
-      "sha256": "b7681d4b636d591d6771e04da7d8db4bfbce2a02ddfbad1c05f82ec41e23bd9f"
+      "sha256": "71fb6cfcc425a4fcf853c743f765d514e232544906b29b54ee5800ae26e38d05"
     },
     {
       "path": ".claude/agents/prisma-schema-verifier.md",
-      "sha256": "33a31d30b2155906124f3adb14be0d25cafd6500f0c0fa2f3ca9a0d00dc4e17f"
+      "sha256": "6948460fb89a384f1bc045e1398ad1111218c556d4e573d71af500d76977b850"
     },
     {
       "path": ".claude/agents/recon-cartographer.md",
@@ -49,11 +49,11 @@
     },
     {
       "path": ".claude/agents/rls-migration-reviewer.md",
-      "sha256": "28030e5e00090ae6ff74a50e67cac752fbb901120158bf6f3648002abcbdeee8"
+      "sha256": "66ee47816aba150731b6ce56b7a9df19069c6fc0e85cc68a2a28a4daffc36e7e"
     },
     {
       "path": ".claude/agents/security-auditor.md",
-      "sha256": "246d0c626a7e52e5f7917d1cf6342a7a37db814d94084cefe6cd95da84c0179b"
+      "sha256": "ca141e6e90264c1d911c493a4f01dd1b66c5c20f2f15cb1bbc3f1b2ec88d30b1"
     },
     {
       "path": ".claude/agents/verification-gatekeeper.md",
@@ -73,7 +73,7 @@
     },
     {
       "path": ".codex/agents/docs-reconciler.toml",
-      "sha256": "9f801e61c86687df5a743959baefe8b71384c0d27cc93fb3ebf714ec7a07909f"
+      "sha256": "137afe15e57efbc5ba0ee1726c4f9a3717ae7c808beedc21bdb3aa5f2ad3aade"
     },
     {
       "path": ".codex/agents/edge-function-auditor.toml",
@@ -97,7 +97,7 @@
     },
     {
       "path": ".codex/agents/pentest-operator.toml",
-      "sha256": "d9d67e103d32a491601f0727b35d39eda67d0e7e32523d8d2eca8d71de309084"
+      "sha256": "93f03158af97a2d8ed0b364604218b30da0741b7f5c068772f32e5a0cd44da91"
     },
     {
       "path": ".codex/agents/prisma-schema-verifier.toml",
@@ -105,7 +105,7 @@
     },
     {
       "path": ".codex/agents/recon-cartographer.toml",
-      "sha256": "3c9b7c7ceb7d0c8a257638030d6e8827344a8d0e6a965d62588420dde2430038"
+      "sha256": "a464f6baa4eb629fe6024392a2d9e3e8c0c6def4fd3ab944c66774a3e95133b6"
     },
     {
       "path": ".codex/agents/rls-migration-reviewer.toml",

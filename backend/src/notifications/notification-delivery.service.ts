@@ -136,13 +136,14 @@ export class NotificationDeliveryService {
         if (outcome) throw new Error(outcome);
       }),
     );
-    return this.reconcile(saved.id, channels, results);
+    return this.reconcile(saved.id, saved.tenantId, channels, results);
   }
 
   // R7-18: reconcile to the real outcome AFTER channels run — 'sent' if any
   // resolved, else 'failed' with per-channel errors (was 'sent' pre-delivery).
   private async reconcile(
     id: string,
+    tenantId: string,
     channels: string[],
     results: PromiseSettledResult<unknown>[],
   ): Promise<'sent' | 'failed'> {
@@ -156,7 +157,7 @@ export class NotificationDeliveryService {
     const sent = failures.length < results.length;
     const detail = `${id} via ${channels.join(', ')}${failures.length ? ` — ${failures.join('; ')}` : ''}`;
     await this.prisma.notifications.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         status: sent ? 'sent' : 'failed',
         sent_at: sent ? new Date() : null,

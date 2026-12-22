@@ -122,7 +122,7 @@ export async function recordMfaSessionProof(
 
   if (existing) {
     await prisma.user_sessions.update({
-      where: { id: existing.id },
+      where: { id: existing.id, user_id: userId, tenant_id: tenantId },
       data: {
         device_info: deviceInfo,
         expires_at: expiryFrom(identity),

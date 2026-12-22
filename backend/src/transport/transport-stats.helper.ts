@@ -89,7 +89,9 @@ export async function computeTransportStats(
     // tenant_id is NOT NULL — Prisma bypasses RLS, so this WHERE is the only
     // isolation on this path.
     prisma.route_stops.count({
-      where: { transport_routes: routeWhere },
+      where: {
+        transport_routes: { tenant_id: tenantId, ...organizationWhere },
+      },
     }),
     prisma.transport_routes.findMany({
       // prisma-scan-allow-unbounded: monthly revenue is the SUM over EVERY

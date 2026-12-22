@@ -197,6 +197,11 @@ function createStore(
         return row;
       },
       update: async ({ where, data }: { where: Row; data: Row }) => {
+        // INV-TENANCY-001: the recovery write names its tenant and school
+        // itself; an id-only where is refused rather than matched.
+        if (!where.tenant_id || !where.organization_id) {
+          throw new Error('conversion update without tenant/school predicate');
+        }
         const hit = state.conversions.find((row) => matches(row, where));
         if (!hit) throw new Error('conversion missing');
         Object.assign(hit, data);

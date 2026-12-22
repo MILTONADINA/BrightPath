@@ -152,7 +152,7 @@ export async function runApiReplayIntent<T>(
       const result = await effect(tx);
       const envelope: StoredEnvelope = { __apiReplay: 1, body: result ?? null };
       await tx.idempotency_keys.update({
-        where: { key },
+        where: { key, tenant_id: binding.tenantId },
         data: {
           state: 'COMPLETED',
           status_code: 200,
@@ -219,7 +219,7 @@ async function existingIdentity<T>(
     if (expired) {
       await prisma.$transaction(async (tx) => {
         await tx.idempotency_keys.update({
-          where: { key },
+          where: { key, tenant_id: binding.tenantId },
           data: { state: 'INDETERMINATE' },
         });
       });

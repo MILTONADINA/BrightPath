@@ -229,6 +229,7 @@ describe('W011 medical encryption and erasure boundary', () => {
           .mockResolvedValueOnce([
             {
               id: 'legacy-row-W011',
+              tenant_id: 'tenant-of-row-W011',
               encryption_version: 0,
               blood_group: 'bplegacy:v0:s:cipher(B+-W011)',
               medical_conditions: 'bpplain:v0:s:legacy-condition-W011',
@@ -242,6 +243,10 @@ describe('W011 medical encryption and erasure boundary', () => {
 
     await migrateMedicalEncryptionEnvelopes(prisma, encryption as never);
 
+    // The cross-tenant sweep pins each write to the tenant of the row it read.
+    expect(
+      prisma.student_medical_records.update.mock.calls[0][0].where,
+    ).toEqual({ id: 'legacy-row-W011', tenant_id: 'tenant-of-row-W011' });
     const data = prisma.student_medical_records.update.mock.calls[0][0].data;
     expect(data.blood_group).toBe('bpenc:v1:s:cipher(B+-W011)');
     expect(data.medical_conditions).toBe(

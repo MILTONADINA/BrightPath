@@ -1000,7 +1000,7 @@ describe('NotificationService', () => {
       });
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-rec' },
+        where: { id: 'n-rec', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           status: 'sent',
           sent_at: expect.any(Date),
@@ -1049,7 +1049,7 @@ describe('NotificationService', () => {
 
       expect(mockQueueService.sendEmail).not.toHaveBeenCalled();
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-rec' },
+        where: { id: 'n-rec', tenant_id: 'tenant-1' },
         data: expect.objectContaining({ status: 'failed', sent_at: null }),
       });
     });
@@ -1095,7 +1095,7 @@ describe('NotificationService', () => {
       });
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-rec' },
+        where: { id: 'n-rec', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           status: 'sent',
           sent_at: expect.any(Date),
@@ -1118,7 +1118,7 @@ describe('NotificationService', () => {
       });
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-rec' },
+        where: { id: 'n-rec', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           status: 'failed',
           sent_at: null,
@@ -2737,7 +2737,7 @@ describe('NotificationService', () => {
       expect(mockSendEach).toHaveBeenCalled();
       // R17-07: a real FCM delivery (successCount ≥ 1) reconciles to 'sent'.
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-fcm' },
+        where: { id: 'n-fcm', tenant_id: 't1' },
         data: expect.objectContaining({
           status: 'sent',
           sent_at: expect.any(Date),
@@ -2813,7 +2813,7 @@ describe('NotificationService', () => {
       });
 
       expect(mockPrismaService.notifications.update).toHaveBeenCalledWith({
-        where: { id: 'n-zero' },
+        where: { id: 'n-zero', tenant_id: 't1' },
         data: expect.objectContaining({ status: 'failed', sent_at: null }),
       });
     });

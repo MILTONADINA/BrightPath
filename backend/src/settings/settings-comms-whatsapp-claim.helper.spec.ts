@@ -357,7 +357,7 @@ describe('PRESERVATION: legitimate WhatsApp settings saves are untouched', () =>
 
     expect(h.prisma.whatsapp_settings.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'wa1' },
+        where: { id: 'wa1', tenant_id: TENANT_B },
         data: expect.objectContaining({
           phone_number_id: FREE_PHONE_ID,
           is_active: false,

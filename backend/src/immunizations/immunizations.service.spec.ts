@@ -311,6 +311,10 @@ describe('ImmunizationsService', () => {
       expect(
         prisma.immunization_records.update.mock.calls[0][0].data.verified,
       ).toBe(true);
+      // The write carries the tenant predicate itself (INV-TENANCY-001).
+      expect(prisma.immunization_records.update.mock.calls[0][0].where).toEqual(
+        { id: 'im-1', tenant_id: TENANT },
+      );
       expect(res.verified).toBe(true);
     });
   });

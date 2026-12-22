@@ -31,23 +31,16 @@ export class UsersNotificationPreferencesService {
    * exists yet, so the UI renders the same state a fresh upsert would produce.
    */
   async getForUser(userId: string, tenantId?: string) {
+    // INV-TENANCY-001: a tenant-less session reads only tenant-less rows; it
+    // never sees a row another session bound to a tenant.
     const [prefs, profile] = await Promise.all([
-      tenantId
-        ? this.prisma.notification_preferences.findFirst({
-            where: { user_id: userId, tenant_id: tenantId },
-          })
-        : this.prisma.notification_preferences.findUnique({
-            where: { user_id: userId },
-          }),
-      tenantId
-        ? this.prisma.profiles.findFirst({
-            where: { id: userId, tenant_id: tenantId },
-            select: { consents: true },
-          })
-        : this.prisma.profiles.findUnique({
-            where: { id: userId },
-            select: { consents: true },
-          }),
+      this.prisma.notification_preferences.findFirst({
+        where: { user_id: userId, tenant_id: tenantId ?? null },
+      }),
+      this.prisma.profiles.findFirst({
+        where: { id: userId, tenant_id: tenantId ?? null },
+        select: { consents: true },
+      }),
     ]);
 
     const consents =
@@ -104,60 +97,53 @@ export class UsersNotificationPreferencesService {
         sms_enabled: smsEnabled ?? false,
         whatsapp_enabled: whatsappEnabled ?? false,
       };
+      // INV-TENANCY-001: a tenant-less session (tenantId absent) is scoped to
+      // tenant-less rows exactly as a tenant session is to its own tenant's.
+      const scopeTenant = tenantId ?? null;
       let prefs;
-      if (!tenantId) {
-        // Internal/legacy callers without a tenant retain the globally unique
-        // user_id upsert behavior; authenticated routes always provide one.
-        prefs = await tx.notification_preferences.upsert({
-          where: { user_id: userId },
-          update: channelUpdate,
-          create: createData,
+      // Inspect only rows that are either already owned by this scope or
+      // legacy NULL rows.  A foreign-tenant row is intentionally invisible;
+      // attempting a create then yields a conflict without exposing it.
+      const existing = await tx.notification_preferences.findFirst({
+        where: {
+          user_id: userId,
+          OR: [{ tenant_id: scopeTenant }, { tenant_id: null }],
+        },
+      });
+      if (existing && existing.tenant_id === scopeTenant) {
+        prefs = await tx.notification_preferences.update({
+          where: { id: existing.id, user_id: userId, tenant_id: scopeTenant },
+          data: channelUpdate,
+        });
+      } else if (existing && existing.tenant_id == null) {
+        const claimed = await tx.notification_preferences.updateMany({
+          where: { id: existing.id, user_id: userId, tenant_id: null },
+          data: { tenant_id: tenantId },
+        });
+        if (claimed.count !== 1) {
+          throw new ForbiddenException(
+            'Notification preferences could not be tenant-bound',
+          );
+        }
+        prefs = await tx.notification_preferences.update({
+          where: { id: existing.id, user_id: userId, tenant_id: tenantId },
+          data: channelUpdate,
         });
       } else {
-        // Inspect only rows that are either already owned by this tenant or
-        // legacy NULL rows.  A foreign-tenant row is intentionally invisible;
-        // attempting a create then yields a conflict without exposing it.
-        const existing = await tx.notification_preferences.findFirst({
-          where: {
-            user_id: userId,
-            OR: [{ tenant_id: tenantId }, { tenant_id: null }],
-          },
-        });
-        if (existing && existing.tenant_id === tenantId) {
-          prefs = await tx.notification_preferences.update({
-            where: { id: existing.id, user_id: userId, tenant_id: tenantId },
-            data: channelUpdate,
+        try {
+          prefs = await tx.notification_preferences.create({
+            data: createData,
           });
-        } else if (existing && existing.tenant_id == null) {
-          const claimed = await tx.notification_preferences.updateMany({
-            where: { id: existing.id, user_id: userId, tenant_id: null },
-            data: { tenant_id: tenantId },
-          });
-          if (claimed.count !== 1) {
+        } catch (error) {
+          if (
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === 'P2002'
+          ) {
             throw new ForbiddenException(
-              'Notification preferences could not be tenant-bound',
+              'Notification preferences are out of scope',
             );
           }
-          prefs = await tx.notification_preferences.update({
-            where: { id: existing.id, user_id: userId, tenant_id: tenantId },
-            data: channelUpdate,
-          });
-        } else {
-          try {
-            prefs = await tx.notification_preferences.create({
-              data: createData,
-            });
-          } catch (error) {
-            if (
-              error instanceof Prisma.PrismaClientKnownRequestError &&
-              error.code === 'P2002'
-            ) {
-              throw new ForbiddenException(
-                'Notification preferences are out of scope',
-              );
-            }
-            throw error;
-          }
+          throw error;
         }
       }
 

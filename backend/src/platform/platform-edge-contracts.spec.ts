@@ -90,7 +90,7 @@ describe('platform JSON settings concurrency edges', () => {
       }),
     ).resolves.toEqual({ success: true });
     expect(tx.system_settings.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'setting-1' } }),
+      expect.objectContaining({ where: { id: 'setting-1', tenant_id: null } }),
     );
     expect(tx.system_settings.create).not.toHaveBeenCalled();
   });

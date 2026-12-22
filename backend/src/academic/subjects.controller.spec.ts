@@ -353,7 +353,7 @@ describe('SubjectsController', () => {
         }),
       );
       expect(mockPrisma.student_course_enrollments.delete).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'e1' } }),
+        expect.objectContaining({ where: { id: 'e1', tenant_id: 't1' } }),
       );
     });
   });

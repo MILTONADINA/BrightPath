@@ -54,8 +54,18 @@ export class FakeReplayDb {
           });
           staged.set(data.key, { ...data, response: null, status_code: null });
         },
-        update: ({ where, data }: { where: { key: string }; data: Row }) => {
-          const base = staged.get(where.key) ?? this.rows.get(where.key);
+        update: ({
+          where,
+          data,
+        }: {
+          where: { key: string; tenant_id: string };
+          data: Row;
+        }) => {
+          const found = staged.get(where.key) ?? this.rows.get(where.key);
+          // Like Prisma's extended unique where: a row of another tenant (or a
+          // where without the tenant predicate) matches nothing (INV-TENANCY-001).
+          const base =
+            found && found.tenant_id === where.tenant_id ? found : undefined;
           if (!base)
             return Promise.reject(
               new Error(`missing idempotency row ${where.key}`),

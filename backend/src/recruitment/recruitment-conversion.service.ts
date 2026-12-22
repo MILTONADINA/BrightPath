@@ -78,7 +78,11 @@ export class RecruitmentConversionService {
         );
         const conversion = existing
           ? await tx.recruitment_employment_conversions.update({
-              where: { id: existing.id },
+              where: {
+                id: existing.id,
+                tenant_id: actor.tenantId,
+                organization_id: offer.organization_id,
+              },
               data: {
                 state: CONVERSION_STATE.COMPLETED,
                 employment_id: employment.id,

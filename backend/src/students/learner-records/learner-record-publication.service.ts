@@ -82,6 +82,17 @@ export class LearnerRecordPublicationService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Asked again under the grant lock: withdrawn since means refused.
+        if (
+          !(await this.authority.isNamedApprover(
+            scope.organizationId,
+            family,
+            actorUserId,
+            tx,
+          ))
+        ) {
+          throw new LearnerRecordRefusal('LEARNER_RECORD.APPROVER.NOT_NAMED');
+        }
         const publication = await tx.learner_record_publications.create({
           data: {
             tenant_id: tenantId,

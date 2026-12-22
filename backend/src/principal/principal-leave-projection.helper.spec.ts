@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { asPrisma } from '../common/testing/in-memory-where';
 import { PrincipalApprovalsListController } from './principal-approvals-list.controller';
 import { PrincipalApprovalsListService } from './principal-approvals-list.service';
 import { PrincipalApprovalsService } from './principal-approvals.service';
@@ -58,7 +59,7 @@ describe('J097 governed dashboard boundary', () => {
       const { prisma, grants } = setup();
       grants.scopeFor.mockResolvedValue(grant);
       const service = new PrincipalApprovalsListService(
-        prisma as never,
+        asPrisma(prisma),
         grants,
       );
       await expect(
@@ -79,7 +80,7 @@ describe('J097 governed dashboard boundary', () => {
       const { prisma, grants } = setup();
       prisma.profiles.findUnique.mockResolvedValue(null);
       await expect(
-        requirePrincipalLeaveScope(prisma as never, grants, actor),
+        requirePrincipalLeaveScope(asPrisma(prisma), grants, actor),
       ).rejects.toMatchObject({ status: 403 });
       expect(grants.scopeFor).not.toHaveBeenCalled();
     },
@@ -90,7 +91,7 @@ describe('J097 governed dashboard boundary', () => {
     grants.scopeFor.mockRejectedValue(new Error('grant source unavailable'));
     await expect(
       new PrincipalApprovalsService(
-        prisma as never,
+        asPrisma(prisma),
         grants,
       ).leaveRequestsCountForUser('caller-1'),
     ).rejects.toThrow('grant source unavailable');
@@ -100,12 +101,12 @@ describe('J097 governed dashboard boundary', () => {
   it('ships deny-by-default bindings for both list and count', async () => {
     const { prisma } = setup();
     await expect(
-      new PrincipalApprovalsListService(prisma as never).pendingLeaveRequests(
+      new PrincipalApprovalsListService(asPrisma(prisma)).pendingLeaveRequests(
         'admin-1',
       ),
     ).rejects.toMatchObject({ status: 403 });
     await expect(
-      new PrincipalApprovalsService(prisma as never).leaveRequestsCountForUser(
+      new PrincipalApprovalsService(asPrisma(prisma)).leaveRequestsCountForUser(
         'owner-1',
       ),
     ).rejects.toMatchObject({ status: 403 });
@@ -122,7 +123,7 @@ describe('J097 governed dashboard boundary', () => {
 
   it('reads native policy-bound pending and appealed records under the named reader scope', async () => {
     const { prisma, grants } = setup();
-    const service = new PrincipalApprovalsService(prisma as never, grants);
+    const service = new PrincipalApprovalsService(asPrisma(prisma), grants);
     await expect(
       service.leaveRequestsCountForUser('reader-1'),
     ).resolves.toEqual({ count: 0 });
@@ -148,9 +149,9 @@ describe('J097 governed dashboard boundary', () => {
 
   it('returns an honest empty page without reading staff', async () => {
     const { prisma } = setup();
-    await expect(pendingGovernedLeave(prisma as never, scope)).resolves.toEqual(
-      [],
-    );
+    await expect(
+      pendingGovernedLeave(asPrisma(prisma), scope),
+    ).resolves.toEqual([]);
     expect(prisma.staff.findMany).not.toHaveBeenCalled();
   });
 
@@ -161,14 +162,17 @@ describe('J097 governed dashboard boundary', () => {
       organizationIds: [],
     });
     await new PrincipalApprovalsService(
-      prisma as never,
+      asPrisma(prisma),
       grants,
     ).leaveRequestsCountForUser('reader-1');
     expect(
       prisma.leave_requests.count.mock.calls[0][0].where,
     ).not.toHaveProperty('organization_id');
     prisma.leave_requests.findMany.mockResolvedValue([row]);
-    await pendingGovernedLeave(prisma as never, { ...scope, tenantWide: true });
+    await pendingGovernedLeave(asPrisma(prisma), {
+      ...scope,
+      tenantWide: true,
+    });
     expect(
       prisma.leave_requests.findMany.mock.calls[0][0].where,
     ).not.toHaveProperty('organization_id');

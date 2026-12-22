@@ -6,10 +6,7 @@ import {
   LEARNER_RECORD_AUTHORITY,
   type LearnerRecordAuthorityPort,
 } from './learner-record-authority.port';
-import {
-  VERSION_CONTENT_INCLUDE,
-  versionContent,
-} from './learner-record-content.helper';
+import { versionContent } from './learner-record-content.helper';
 import { versionView } from './learner-record.view';
 import { LearnerRecordRefusal } from './learner-record.refusal';
 import type { LearnerRecordFamily } from './learner-record.types';
@@ -43,7 +40,7 @@ export class LearnerRecordListService {
     const [rows, total] = await Promise.all([
       this.prisma.learner_record_versions.findMany({
         where,
-        include: VERSION_CONTENT_INCLUDE,
+        include: { publication: true },
         orderBy: [{ drafted_at: 'desc' }, { id: 'desc' }],
         take,
         ...cursorArgs,
@@ -51,6 +48,11 @@ export class LearnerRecordListService {
       this.prisma.learner_record_versions.count({ where }),
     ]);
     const { data, meta } = toIdCursorPage(rows, limit, total);
+    const content = await this.contentOf(family, {
+      tenant_id: tenantId,
+      organization_id: { in: schools },
+      version_id: { in: data.map((row) => row.id) },
+    });
     return {
       data: data.map((row) => ({
         ...versionView(row),
@@ -58,10 +60,41 @@ export class LearnerRecordListService {
         drafted_by: row.drafted_by,
         drafted_at: row.drafted_at,
         published_at: row.publication?.published_at ?? null,
-        content: versionContent(row),
+        content: content.get(row.id),
       })),
       meta,
     };
+  }
+
+  /**
+   * The family's content rows of one page, by version. The reads stay in this
+   * class so the wire-contract inventory sees which date columns it returns.
+   */
+  private async contentOf(
+    family: LearnerRecordFamily,
+    where: {
+      tenant_id: string;
+      organization_id: { in: string[] };
+      version_id: { in: string[] };
+    },
+  ) {
+    const take = where.version_id.in.length;
+    const rows =
+      family === 'student-achievement'
+        ? await this.prisma.learner_achievement_details.findMany({
+            where,
+            take,
+          })
+        : family === 'student-certificate'
+          ? await this.prisma.learner_certificate_details.findMany({
+              where,
+              take,
+            })
+          : await this.prisma.learner_team_membership_details.findMany({
+              where,
+              take,
+            });
+    return new Map(rows.map((row) => [row.version_id, versionContent(row)]));
   }
 
   /**

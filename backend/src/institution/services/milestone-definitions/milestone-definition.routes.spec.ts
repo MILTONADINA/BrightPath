@@ -54,7 +54,7 @@ describe('milestone definition routes', () => {
     }
   });
 
-  it('SR-AC2 takes the actor from the principal and binds only refusing ports', async () => {
+  it('SR-AC2 takes the actor from the principal and refuses where nothing is granted', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [MilestoneDefinitionModule, PrismaModule],
     })
@@ -63,7 +63,8 @@ describe('milestone definition routes', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .compile();
-    const controller = moduleRef.get(MilestoneDefinitionController);
+    // Request-scoped since the approver grant is bound: resolve, not get.
+    const controller = await moduleRef.resolve(MilestoneDefinitionController);
     const req = {
       user: { sub: W.drafterUser, tenant_id: W.tenant },
     } as Request;

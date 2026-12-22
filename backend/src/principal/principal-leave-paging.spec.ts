@@ -58,19 +58,26 @@ type Args = {
  * the documented Prisma keyset does: order, start at the cursor row, skip.
  * Real-database behaviour is not exercised here.
  */
+type LeaveTable = {
+  findMany: (args: Args | Pick<Args, 'where'>) => Promise<Row[]>;
+};
+
+const isLeaveTable = (value: unknown): value is LeaveTable =>
+  typeof value === 'object' && value !== null && 'findMany' in value;
+
 function paged(double: ExamsPrismaDouble) {
-  const prisma = double.build() as Record<string, unknown>;
-  const table = prisma.leave_requests as {
-    findMany: (a: { where: Record<string, unknown> }) => Promise<Row[]>;
-  };
+  const prisma: Record<string, unknown> = double.build();
+  const table = prisma.leave_requests;
+  if (!isLeaveTable(table)) throw new Error('no leave_requests delegate');
   const filtered = table.findMany;
-  table.findMany = async (args: Args | { where: Args['where'] }) => {
-    const { where, orderBy, take, cursor, skip } = args as Args;
+  table.findMany = async (args) => {
+    if (!('orderBy' in args)) return filtered(args);
+    const { where, orderBy, take, cursor, skip } = args;
     const rows = [...(await filtered({ where }))].sort((a, b) => {
       for (const order of orderBy) {
         const [key, direction] = Object.entries(order)[0];
-        const left = String((a[key as keyof Row] as Date | string).valueOf());
-        const right = String((b[key as keyof Row] as Date | string).valueOf());
+        const left = String(Reflect.get(a, key).valueOf());
+        const right = String(Reflect.get(b, key).valueOf());
         if (left !== right)
           return left.localeCompare(right) * (direction === 'asc' ? 1 : -1);
       }

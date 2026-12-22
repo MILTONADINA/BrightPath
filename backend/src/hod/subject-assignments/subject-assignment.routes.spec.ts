@@ -51,7 +51,7 @@ describe('staff subject assignment routes', () => {
     }
   });
 
-  it('SR-AC2 takes the actor from the principal and binds only refusing ports', async () => {
+  it('SR-AC2 takes the actor from the principal and refuses where nothing is granted', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [SubjectAssignmentModule, PrismaModule],
     })
@@ -60,8 +60,9 @@ describe('staff subject assignment routes', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .compile();
-    const controller = moduleRef.get(SubjectAssignmentController);
-    const service = moduleRef.get(SubjectAssignmentService);
+    // Request-scoped since the approver grant is bound: resolve, not get.
+    const controller = await moduleRef.resolve(SubjectAssignmentController);
+    const service = await moduleRef.resolve(SubjectAssignmentService);
     const req = {
       user: { sub: W.drafterUser, tenant_id: W.tenant },
     } as Request;

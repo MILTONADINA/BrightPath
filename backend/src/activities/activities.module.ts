@@ -41,6 +41,7 @@ import {
 } from './activities-operations';
 import { PrismaModule } from '../prisma/prisma.module';
 import { familyControllersInBuild } from '../common/department-family-release.helper';
+import { LearnerRecordsModule } from '../students/learner-records/learner-records.module';
 
 /**
  * Feature 13 FR-003 (LB-06-F15): the activities family (BP-DEPT-ACTIVITY-001) is
@@ -68,7 +69,9 @@ export const ACTIVITIES_CONTROLLERS = familyControllersInBuild(
 );
 
 @Module({
-  imports: [PrismaModule],
+  // Feature 03 FR-016: LearnerRecordsModule binds governed memberships into
+  // the sports reads.
+  imports: [PrismaModule, LearnerRecordsModule],
   controllers: [...ACTIVITIES_CONTROLLERS],
   providers: [
     ActivitiesService,

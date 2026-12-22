@@ -192,6 +192,16 @@ export class SchoolRecordLifecycle<Input extends SchoolRecordDraftInput> {
       throw refuse('STALE_VERSION');
     try {
       await this.prisma.$transaction(async (tx) => {
+        // Asked again under the grant lock: withdrawn since means refused.
+        if (
+          !(await this.approvers.isNamedApprover(
+            input.school_id,
+            family,
+            actor.userId,
+            tx,
+          ))
+        )
+          throw refuse('APPROVER_NOT_NAMED');
         await tx.school_record_publications.create({
           data: {
             version_id: version.id,

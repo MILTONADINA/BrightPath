@@ -1,5 +1,6 @@
 import { PrincipalApprovalsService } from './principal-approvals.service';
 import { requirePrincipalApprovalScope } from './principal-approval-scope.helper';
+import { asPrisma } from '../common/testing/in-memory-where';
 
 jest.mock('./principal-approval-scope.helper', () => ({
   requirePrincipalApprovalScope: jest.fn(),
@@ -15,7 +16,7 @@ function setup() {
   };
   return {
     prisma,
-    svc: new PrincipalApprovalsService(prisma as never, {
+    svc: new PrincipalApprovalsService(asPrisma(prisma), {
       scopeFor: () => scopeOf(),
     }),
   };

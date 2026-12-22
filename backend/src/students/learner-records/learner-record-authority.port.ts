@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import {
   ACTIVITY_CAPABILITY_GRANTS,
   type ActivityCapabilityGrantPort,
@@ -15,11 +16,15 @@ export interface LearnerRecordAuthorityPort {
     actorUserId: string,
     family: LearnerRecordFamily,
   ): Promise<string | null>;
-  /** Whether the school named this person to publish this family (FR-013). */
+  /**
+   * Whether the school named this person to publish this family (FR-013). A
+   * write made on the answer passes its transaction.
+   */
   isNamedApprover(
     schoolId: string,
     family: LearnerRecordFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 
@@ -36,8 +41,9 @@ export const LEARNER_RECORD_DRAFT_CAPABILITY: Readonly<
 };
 
 /**
- * Default binding: drafting follows the activity capability grants (which deny
- * until a grant source is bound) and nobody is a named approver.
+ * Drafting follows the activity capability grants (which deny until a grant
+ * source is bound). On its own it names nobody as approver; the module binds
+ * NamedLearnerRecordAuthority for that.
  */
 @Injectable()
 export class DefaultLearnerRecordAuthority implements LearnerRecordAuthorityPort {

@@ -78,10 +78,10 @@ describe('department membership routes', () => {
       payload: { staff_id: W.member },
     };
     for (const handler of ['draft', 'publish', 'list'] as const) {
-      const dto = Reflect.getMetadata(
+      const dto: Type<unknown> = Reflect.getMetadata(
         RESPONSE_DTO_KEY,
         DepartmentMembershipController.prototype[handler],
-      ) as Type<unknown>;
+      );
       const value =
         handler === 'list'
           ? { data: [version], meta: { limit: 1, nextCursor: null } }
@@ -172,13 +172,13 @@ describe('department membership routes', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .compile();
+    // Request-scoped since the approver grant is bound: resolve, not get.
+    const service = await moduleRef.resolve(DepartmentMembershipService);
     await expect(
-      moduleRef
-        .get(DepartmentMembershipService)
-        .publish({ tenantId: W.tenant, userId: uuid(1) }, uuid(2), {
-          school_id: W.schoolA,
-          intent_id: uuid(3),
-        }),
+      service.publish({ tenantId: W.tenant, userId: uuid(1) }, uuid(2), {
+        school_id: W.schoolA,
+        intent_id: uuid(3),
+      }),
     ).rejects.toMatchObject({
       response: { code: 'SCHOOL_RECORD.APPROVER_NOT_NAMED' },
     });

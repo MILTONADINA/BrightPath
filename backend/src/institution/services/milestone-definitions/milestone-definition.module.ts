@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
+import { ApproverGrantsModule } from '../../../approver-grants/approver-grants.module';
+import { SchoolNamedApprovers } from '../../../departments/school-records/school-named-approvers';
 import {
-  DenyAllSchoolRecordApprovers,
   DenyAllSchoolRecordDrafters,
   SCHOOL_RECORD_APPROVERS,
 } from '../../../departments/school-records/school-record.types';
@@ -13,10 +14,11 @@ import {
 
 /**
  * Not imported by the application module yet (registration has one owner).
- * Deny-by-default: no drafting capability exists and no approver is bound.
+ * Publishing asks the school-named approver grant. Drafting stays refused: no
+ * drafting capability exists.
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   controllers: [MilestoneDefinitionController],
   providers: [
     MilestoneDefinitionService,
@@ -24,10 +26,8 @@ import {
       provide: MILESTONE_DEFINITION_DRAFTERS,
       useClass: DenyAllSchoolRecordDrafters,
     },
-    {
-      provide: SCHOOL_RECORD_APPROVERS,
-      useClass: DenyAllSchoolRecordApprovers,
-    },
+    SchoolNamedApprovers,
+    { provide: SCHOOL_RECORD_APPROVERS, useExisting: SchoolNamedApprovers },
   ],
 })
 export class MilestoneDefinitionModule {}

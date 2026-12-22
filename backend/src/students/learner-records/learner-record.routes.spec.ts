@@ -297,7 +297,8 @@ describe('learner record wiring', () => {
       .overrideProvider(PrismaService)
       .useValue({})
       .compile();
-    const authority = moduleRef.get<LearnerRecordAuthorityPort>(
+    // Request-scoped since the approver grant is bound: resolve, not get.
+    const authority = await moduleRef.resolve<LearnerRecordAuthorityPort>(
       LEARNER_RECORD_AUTHORITY,
     );
     await expect(

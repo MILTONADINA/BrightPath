@@ -116,12 +116,12 @@ export type LearnerRecordVersionRow = Prisma.learner_record_versionsGetPayload<{
   include: typeof VERSION_CONTENT_INCLUDE;
 }>;
 
-/** The family content of a stored version without its scope columns. */
-export function versionContent(
-  row: LearnerRecordVersionRow,
-): Record<string, unknown> | null {
-  const stored = row.achievement ?? row.certificate ?? row.membership;
-  if (!stored) return null;
+/** A stored content row without its scope columns. */
+export function versionContent(stored: {
+  version_id: string;
+  tenant_id: string;
+  organization_id: string;
+}): Record<string, unknown> {
   const {
     version_id: _version,
     tenant_id: _tenant,

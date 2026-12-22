@@ -5,11 +5,14 @@
  */
 import 'reflect-metadata';
 import { type Type, ValidationPipe } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
+import { Test } from '@nestjs/testing';
 import { ReleaseOperationGuard } from '../../common/guards/release-operation.guard';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../../release-catalogue/release-catalogue.tokens';
+import { ReleaseCatalogueAdmissionService } from '../../release-catalogue/release-catalogue-admission.service';
 import { ReleaseCatalogueGateService } from '../../release-catalogue/release-catalogue-gate.service';
+import { ReleaseDisableStateService } from '../../release-control/release-disable-state.service';
 
 const pipe = new ValidationPipe({
   whitelist: true,
@@ -21,19 +24,33 @@ export const validate = (
   metatype: Type<object>,
   value: object,
   type: 'body' | 'query' = 'body',
-) => pipe.transform(value, { type, metatype }) as Promise<object>;
+): Promise<object> => pipe.transform(value, { type, metatype });
 
 /** The release guard's answer for one handler in a release runtime. */
 export async function releaseAnswer(
   controller: Type<object>,
   handler: string,
 ): Promise<unknown> {
-  const guard = new ReleaseOperationGuard(
-    new Reflector(),
-    { isDisabledFresh: () => Promise.resolve(false) } as never,
-    new ReleaseCatalogueGateService(RELEASE_CATALOGUE_ENTRIES, {} as never),
-  );
-  const method: unknown = Reflect.get(controller.prototype as object, handler);
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      ReleaseOperationGuard,
+      ReleaseCatalogueGateService,
+      {
+        provide: ReleaseDisableStateService,
+        useValue: { isDisabledFresh: () => Promise.resolve(false) },
+      },
+      { provide: ReleaseCatalogueAdmissionService, useValue: {} },
+      {
+        provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
+        useValue: RELEASE_CATALOGUE_ENTRIES,
+      },
+    ],
+  }).compile();
+  const guard = moduleRef.get(ReleaseOperationGuard);
+  const prototype: unknown = controller.prototype;
+  if (typeof prototype !== 'object' || !prototype)
+    throw new Error(`no prototype for ${handler}`);
+  const method: unknown = Reflect.get(prototype, handler);
   if (typeof method !== 'function') throw new Error(`no handler ${handler}`);
   const context = new ExecutionContextHost([{}], controller, method);
   const previous = process.env.NODE_ENV;

@@ -80,7 +80,9 @@ export function achievementScenarios(
       { student_id: t.world.learner },
     );
     expect(held.meta.total).toBe(3);
-    expect(held.data.filter((row) => row.content === null)).toHaveLength(1);
+    expect(held.data.filter((row) => row.content === undefined)).toHaveLength(
+      1,
+    );
     expect(held.data.map((row) => row.content?.achievement_date)).toContain(
       '2026-03-01',
     );

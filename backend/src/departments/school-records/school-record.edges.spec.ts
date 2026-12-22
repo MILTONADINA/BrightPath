@@ -73,9 +73,6 @@ describe('governed school records: edges', () => {
   });
 
   it('SR-AC3 the department announcement reaches the governed member', async () => {
-    jest
-      .spyOn(db.prisma.announcements, 'create')
-      .mockResolvedValue({ id: uuid(703) } as never);
     await createDepartmentAnnouncement(
       db.prisma,
       {

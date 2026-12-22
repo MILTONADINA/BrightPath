@@ -87,7 +87,9 @@ export function certificateScenarios(
     await t.publish(revoke.version_id);
     await expect(t.read()).resolves.toMatchObject({ data: [] });
     const held = await t.lists.list(t.world.tenant, t.approver, family, {});
-    expect(held.data.map((row) => [row.version, row.content === null])).toEqual(
+    expect(
+      held.data.map((row) => [row.version, row.content === undefined]),
+    ).toEqual(
       expect.arrayContaining([
         [1, false],
         [2, true],

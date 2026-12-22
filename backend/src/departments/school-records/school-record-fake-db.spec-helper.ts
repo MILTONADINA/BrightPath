@@ -6,7 +6,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
-import type { PrismaService } from '../../prisma/prisma.service';
+import { asPrisma } from '../../common/testing/in-memory-where';
 
 type Row = Record<string, unknown>;
 interface Args {
@@ -166,8 +166,18 @@ export function fakeDb() {
       return Promise.resolve([]);
     },
   };
-  /** All or nothing, as the database is: a throw removes what was inserted. */
-  const transaction = async (work: (tx: unknown) => unknown) => {
+  /**
+   * All or nothing, as the database is: a throw removes what was inserted.
+   * Transactions run one after another, so one rollback cannot remove what
+   * another committed.
+   */
+  let queue: Promise<unknown> = Promise.resolve();
+  const transaction = (work: (tx: unknown) => unknown) => {
+    const result = queue.then(() => run(work));
+    queue = result.catch(() => undefined);
+    return result;
+  };
+  const run = async (work: (tx: unknown) => unknown) => {
     const before = Object.entries(tables).map(
       ([name, held]) => [name, held.length] as const,
     );
@@ -190,5 +200,5 @@ export function fakeDb() {
       return delegates.get(name);
     },
   });
-  return { prisma: client as PrismaService, tables, sql, census };
+  return { prisma: asPrisma(client), tables, sql, census };
 }

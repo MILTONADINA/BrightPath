@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { StudentRecordPageMetaDto } from '../../dto/student-record-page-response.dto';
 import { LEARNER_RECORD_ACTIONS } from '../learner-record.types';
+import { LearnerRecordContentDto } from './learner-record-content.dto';
 
 export class LearnerRecordVersionViewDto {
   @ApiProperty({ format: 'uuid' })
@@ -49,13 +50,11 @@ export class LearnerRecordListItemDto extends LearnerRecordVersionViewDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   published_at!: Date | null;
 
-  @ApiProperty({
-    type: 'object',
-    additionalProperties: true,
-    nullable: true,
-    description: 'Content of the version; null for a revocation',
-  })
-  content!: Record<string, unknown> | null;
+  // The content of the version; absent (not null) for a revocation. Nothing
+  // but the type is declared, so the schema is a plain $ref: the wire-contract
+  // inventory follows that, not the allOf a description or nullable produces.
+  @ApiPropertyOptional({ type: () => LearnerRecordContentDto })
+  content?: LearnerRecordContentDto;
 }
 
 export class LearnerRecordListDto {

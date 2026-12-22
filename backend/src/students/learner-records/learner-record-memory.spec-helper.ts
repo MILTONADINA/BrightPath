@@ -17,7 +17,7 @@ function holds(row: Row, where: Row = {}): boolean {
     if (cond === null || typeof cond !== 'object') return value === cond;
     return Object.entries(cond).every(([operator, arg]) => {
       const a = value as Date | string | number;
-      if (operator === 'in') return (arg as unknown[]).includes(value);
+      if (operator === 'in') return Array.isArray(arg) && arg.includes(value);
       if (operator === 'lt') return a < (arg as typeof a);
       if (operator === 'lte') return a <= (arg as typeof a);
       if (operator === 'gt') return a > (arg as typeof a);
@@ -40,6 +40,8 @@ function table(options: {
   unique?: string[][];
   defaults?: () => Row;
   join?: (row: Row) => Row;
+  /** The content tables are keyed by version_id and have no `id` column. */
+  noId?: boolean;
 }) {
   const rows: Row[] = [];
   const select = (query: Query = {}) => {
@@ -75,7 +77,7 @@ function table(options: {
       ),
     create: ({ data }: { data: Row }) => {
       const row: Row = {
-        id: randomUUID(),
+        ...(options.noId ? {} : { id: randomUUID() }),
         ...options.defaults?.(),
         ...data,
       };
@@ -102,11 +104,12 @@ export function memoryPrisma(world: LearnerWorld) {
   const publications = table({
     unique: [['version_id'], ['tenant_id', 'intent_id']],
   });
-  const achievements = table({});
+  const achievements = table({ noId: true });
   const certificates = table({
+    noId: true,
     defaults: () => ({ description: null, certificate_number: null }),
   });
-  const memberships = table({});
+  const memberships = table({ noId: true });
   const tenants = table({});
   tenants.rows.push({ id: world.tenant, timezone: 'Africa/Nairobi' });
   const students = table({});

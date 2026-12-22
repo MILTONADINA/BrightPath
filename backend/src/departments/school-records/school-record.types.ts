@@ -11,16 +11,20 @@ export type SchoolRecordFamily =
 
 export const SCHOOL_RECORD_APPROVERS = 'SCHOOL_RECORD_APPROVERS';
 
-/** SR-003: who the school named to publish a family. */
+/**
+ * SR-003: who the school named to publish a family. A write made on the answer
+ * passes its transaction, so a withdrawal cannot slip between the two.
+ */
 export interface SchoolRecordApprovers {
   isNamedApprover(
     schoolId: string,
     family: SchoolRecordFamily,
     personId: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 
-/** Default binding until a school-named approver grant source exists. */
+/** Refuses everyone; the feature modules bind the school-named grant. */
 export class DenyAllSchoolRecordApprovers implements SchoolRecordApprovers {
   isNamedApprover(): Promise<boolean> {
     return Promise.resolve(false);

@@ -30,6 +30,7 @@ import { admitAcademicPolicy } from './academic-publication-policy-actor.helper'
 import { AcademicPublicationPolicyService } from './academic-publication-policy.service';
 import { AcademicPublicationPolicyDraftDto } from './dto/academic-publication-policy.dto';
 import {
+  AcademicPublicationPolicyCurrentDto,
   AcademicPublicationPolicyResponseDto,
   AcademicPublicationPolicyTemplateDto,
 } from './dto/academic-publication-policy-response.dto';
@@ -53,6 +54,16 @@ export class AcademicPublicationPolicyController {
     private readonly prisma: PrismaService,
     private readonly policies: AcademicPublicationPolicyService,
   ) {}
+
+  @Get('current')
+  @ApiOperation({
+    summary:
+      'Read the current signed school publication policy, or explicit null',
+  })
+  @ProjectedResponse(AcademicPublicationPolicyCurrentDto)
+  async current(@Req() req: AcademicPublicationRequest) {
+    return this.policies.current(await admitAcademicPolicy(this.prisma, req));
+  }
 
   @Get('template')
   @ApiOperation({

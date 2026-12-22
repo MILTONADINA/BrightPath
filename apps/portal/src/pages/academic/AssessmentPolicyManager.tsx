@@ -17,6 +17,7 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
+import { PublicationPolicySection } from '@/components/academic-publication-policy/PublicationPolicySection';
 import { backendApi } from '@/lib/backend-api';
 import {
   OFFLINE_COPY,
@@ -43,7 +44,7 @@ function currentVersionOf(items: AssessmentPolicyVersion[]): AssessmentPolicyVer
   return items.find((policy) => policy.effective_to === null);
 }
 
-export default function AssessmentPolicyManager() {
+function GradingPolicySection() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
   const queryClient = useQueryClient();
@@ -147,7 +148,7 @@ export default function AssessmentPolicyManager() {
 
   return (
     <Stack spacing={3} sx={{ p: 3 }}>
-      <Typography variant="h5" component="h1">
+      <Typography variant="h5" component="h2">
         Grading policy
       </Typography>
 
@@ -282,4 +283,15 @@ export default function AssessmentPolicyManager() {
       />
     </Stack>
   );
+}
+
+export default function AssessmentPolicyManager() {
+  const { getCurrentOrganizationId } = useAuth();
+  const organizationId = getCurrentOrganizationId();
+  if (!organizationId) return <Alert severity="warning">No school is selected for this account.</Alert>;
+  return <Stack spacing={3}>
+    <Typography variant="h5" component="h1">Assessment policies</Typography>
+    <PublicationPolicySection key={organizationId} organizationId={organizationId} />
+    <GradingPolicySection key={`grading-${organizationId}`} />
+  </Stack>;
 }

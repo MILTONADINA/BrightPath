@@ -26,6 +26,7 @@ import {
   ENGAGEMENT_COHORT_FLOOR,
   modelInterpretation,
 } from './tertiary-rule-shape.helper';
+import { suppressStates } from './tertiary-engagement-suppression.helper';
 
 const CAPABILITY = 'tertiary.analytics.engagement.read';
 
@@ -82,24 +83,22 @@ export class TertiaryEngagementComputeService {
         };
         if (model.purposeWithdrawn || !model.biasEvidenceValid)
           return unavailable('MODEL_SUPPRESSED');
-        const source = await recordedAttendance(tx, actor, dto.offering_id);
-        if (source.learners === 0) return unavailable('NOT_RECORDED');
-        if (
-          source.learners <
-          Math.max(ENGAGEMENT_COHORT_FLOOR, model.minimumCohort)
-        )
-          return unavailable('GROUP_TOO_SMALL');
+        const floor = Math.max(ENGAGEMENT_COHORT_FLOOR, model.minimumCohort);
+        const source = await recordedAttendance(
+          tx,
+          actor,
+          dto.offering_id,
+          floor,
+        );
+        if (source.recorded === 0) return unavailable('NOT_RECORDED');
+        if (source.learners < floor) return unavailable('GROUP_TOO_SMALL');
         const computed = {
           cohort_size: source.learners,
           source_complete: source.missing === 0,
           indicator: {
             measured: true,
             sessions: source.sessions,
-            recorded_marks: Object.values(source.byState).reduce(
-              (total, n) => total + n,
-              0,
-            ),
-            by_state: source.byState,
+            ...suppressStates(source.cells, floor),
           },
           interpretation,
         };

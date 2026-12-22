@@ -1,11 +1,16 @@
 import { Prisma } from '@prisma/client';
 import type { TertiaryActor } from './tertiary-attendance-decisions.helper';
+import type { StateCell } from './tertiary-engagement-suppression.helper';
 
 export interface RecordedAttendance {
+  /** Distinct learners and sessions of the qualifying sessions only. */
   learners: number;
   sessions: number;
+  /** Rostered learners without a mark, over every held session. */
   missing: number;
-  byState: Record<string, number>;
+  /** Marks of any held session, whether or not the session qualifies. */
+  recorded: number;
+  cells: StateCell[];
 }
 
 type SourceTx = Pick<Prisma.TransactionClient, '$queryRaw'>;
@@ -13,12 +18,15 @@ type SourceTx = Pick<Prisma.TransactionClient, '$queryRaw'>;
 /**
  * SL-ENGAGE: the recorded course attendance of one offering of the actor's
  * school. Latest correction wins; `unmarked` is not a measurement; capture
- * signals are never read. Every table is filtered by tenant and school.
+ * signals are never read. Every table is filtered by tenant and school. A
+ * session recording fewer distinct learners than the floor is left out of every
+ * published figure, so one small session cannot be read as a difference.
  */
 export async function recordedAttendance(
   tx: SourceTx,
   actor: TertiaryActor,
   offeringId: string,
+  floor: number,
 ): Promise<RecordedAttendance> {
   const scoped = (alias: string) =>
     Prisma.sql`${Prisma.raw(alias)}.tenant_id = ${actor.tenantId}::uuid
@@ -42,18 +50,32 @@ export async function recordedAttendance(
         ORDER BY x.version DESC LIMIT 1
       ) c ON true
       WHERE ${scoped('a')} AND COALESCE(c.state, a.state) <> 'unmarked'
+    ), qualifying AS (
+      SELECT session_id FROM marks GROUP BY session_id
+      HAVING COUNT(DISTINCT learner_id) >= ${floor}
+    ), counted AS (
+      SELECT m.* FROM marks m JOIN qualifying q ON q.session_id = m.session_id
     )`;
-  const states = await tx.$queryRaw<{ by_state: string; marks: number }[]>(
+  const states = await tx.$queryRaw<
+    { by_state: string; marks: number; learners: number }[]
+  >(
     Prisma.sql`${source}
-      SELECT state AS by_state, COUNT(*)::int AS marks FROM marks
+      SELECT state AS by_state, COUNT(*)::int AS marks,
+        COUNT(DISTINCT learner_id)::int AS learners FROM counted
       GROUP BY state ORDER BY state`,
   );
   const summary = await tx.$queryRaw<
-    { learners: number; sessions: number; missing: number }[]
+    {
+      learners: number;
+      sessions: number;
+      missing: number;
+      recorded: number;
+    }[]
   >(Prisma.sql`${source}
     SELECT
-      (SELECT COUNT(DISTINCT learner_id)::int FROM marks) AS learners,
-      (SELECT COUNT(*)::int FROM held) AS sessions,
+      (SELECT COUNT(DISTINCT learner_id)::int FROM counted) AS learners,
+      (SELECT COUNT(*)::int FROM qualifying) AS sessions,
+      (SELECT COUNT(*)::int FROM marks) AS recorded,
       (SELECT COUNT(*)::int FROM held h
         JOIN public.course_session_roster_entries e ON ${scoped('e')}
           AND e.session_id = h.id AND e.roster_version = h.roster_version
@@ -62,6 +84,10 @@ export async function recordedAttendance(
           WHERE m.session_id = h.id AND m.learner_id = e.learner_id)) AS missing`);
   return {
     ...summary[0],
-    byState: Object.fromEntries(states.map((r) => [r.by_state, r.marks])),
+    cells: states.map((r) => ({
+      state: r.by_state,
+      marks: r.marks,
+      learners: r.learners,
+    })),
   };
 }

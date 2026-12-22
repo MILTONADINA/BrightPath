@@ -205,7 +205,8 @@ try {
     const [row] = await stored();
     assert.equal(row.cohort_size, 5);
     assert.equal(row.source_complete, true);
-    assert.deepEqual(row.indicator, { measured: true, sessions: 1, recorded_marks: 5, by_state: { absent: 1, late: 1, present: 3 } });
+    // Every state rests on fewer than five learners: no count and no total.
+    assert.deepEqual(row.indicator, { measured: true, sessions: 1, by_state: {}, states_withheld: true });
     const page = await reader.list(me, { model_rule_id: m.id });
     assert.equal(page.availability, 'AVAILABLE');
     assert.equal(page.data[0].published, true);
@@ -217,6 +218,24 @@ try {
     await ask(46);
     assert.equal(await audits(), before);
     assert.equal((await stored()).length, 1);
+  });
+  await check('J149 suppression counts distinct learners, not marks, and leaves small sessions out', async () => {
+    await db.exec('RESET ROLE');
+    // learners[4] is the only one ever absent: five marks, one person.
+    for (let day = 10; day < 15; day += 1) {
+      const id = await session(`2026-03-${day}`, 'published', 'completed');
+      for (const [index, learner] of learners.entries()) await mark(id, learner, index === 4 && day !== 10 ? 'absent' : 'present');
+    }
+    const small = await session('2026-03-20', 'published', 'completed');
+    await mark(small, learners[0], 'excused');
+    await mark(small, learners[1], 'excused');
+    await db.exec('SET ROLE service_role');
+    assert.equal((await ask(50)).availability, 'AVAILABLE');
+    const [row] = await stored();
+    // Six qualifying sessions (not the two-person one); present rests on five
+    // learners but is withheld with the small states, so nothing subtracts.
+    assert.deepEqual(row.indicator, { measured: true, sessions: 6, by_state: {}, states_withheld: true });
+    assert.equal(row.source_complete, false);
   });
   await check('J149 an unrecorded ended session marks the source incomplete', async () => {
     await db.exec('RESET ROLE');

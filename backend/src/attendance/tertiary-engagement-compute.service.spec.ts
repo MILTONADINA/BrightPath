@@ -39,9 +39,15 @@ const dto = {
 const measured = {
   measured: true,
   sessions: 3,
-  recorded_marks: 24,
-  by_state: { absent: 4, present: 20 },
+  recorded_marks: 29,
+  by_state: { absent: 9, present: 20 },
+  states_withheld: false,
 };
+type Cell = { by_state: string; marks: number; learners: number };
+const whole: Cell[] = [
+  { by_state: 'present', marks: 20, learners: 8 },
+  { by_state: 'absent', marks: 9, learners: 8 },
+];
 
 describe('SL-ENGAGE engagement indicators from recorded attendance', () => {
   let prisma: LifecycleMock;
@@ -52,24 +58,78 @@ describe('SL-ENGAGE engagement indicators from recorded attendance', () => {
       update: jest.Mock;
     };
 
-  function facts(learners: number, missing = 0) {
+  function facts(learners: number, missing = 0, cells: Cell[] = whole) {
     // Replace the facts of an earlier call: the first matching row set answers.
     const own = ['FROM public.course_offerings', 'AS by_state', 'AS learners'];
     prisma.raw = prisma.raw.filter(([f]) => !own.includes(f));
     prisma.raw.push(
       ['FROM public.course_offerings', [{ id: OFFERING }]],
-      [
-        'AS by_state',
-        learners === 0
-          ? []
-          : [
-              { by_state: 'present', marks: 20 },
-              { by_state: 'absent', marks: 4 },
-            ],
-      ],
-      ['AS learners', [{ learners, sessions: 3, missing }]],
+      ['AS by_state', learners === 0 ? [] : cells],
+      ['AS learners', [{ learners, sessions: 3, missing, recorded: learners }]],
     );
   }
+
+  const storedIndicator = async (cells: Cell[]) => {
+    facts(30, 0, cells);
+    await service.compute(actor(), dto);
+    const calls = table().create.mock.calls as Array<
+      [{ data: { indicator: Record<string, unknown> } }]
+    >;
+    return calls[calls.length - 1][0].data.indicator;
+  };
+  const cell = (by_state: string, marks: number, learners: number): Cell => ({
+    by_state,
+    marks,
+    learners,
+  });
+
+  it('J149 one learner in a state publishes no count and nothing to subtract from', async () => {
+    const indicator = await storedIndicator([
+      cell('present', 87, 30),
+      cell('absent', 12, 1),
+      cell('late', 9, 9),
+    ]);
+    // The small cell and, with it, the smallest other cell; no total at all.
+    expect(indicator).toEqual({
+      measured: true,
+      sessions: 3,
+      by_state: { present: 87 },
+      states_withheld: true,
+    });
+  });
+
+  it('J149 with two states, one of them small, no state count is published', async () => {
+    await expect(
+      storedIndicator([cell('present', 89, 30), cell('absent', 1, 1)]),
+    ).resolves.toEqual({
+      measured: true,
+      sessions: 3,
+      by_state: {},
+      states_withheld: true,
+    });
+  });
+
+  it('J149 small states alone are withheld together with a sizeable one', async () => {
+    await expect(
+      storedIndicator([
+        cell('present', 80, 30),
+        cell('absent', 2, 2),
+        cell('excused', 1, 1),
+        cell('late', 10, 9),
+      ]),
+    ).resolves.toMatchObject({ by_state: { present: 80 } });
+  });
+
+  it('J149 sessions recording fewer people than the floor are left out of the source', async () => {
+    facts(8);
+    await service.compute(actor(), dto);
+    const [query] = prisma.$queryRaw.mock.calls
+      .map(([q]: [{ sql: string; values: unknown[] }]) => q)
+      .filter((q) => q.sql.includes('AS by_state'));
+    expect(query.sql).toContain('COUNT(DISTINCT learner_id) >= ?');
+    expect(query.sql).toContain('COUNT(DISTINCT learner_id)::int AS learners');
+    expect(query.values).toContain(MODEL.minimum_cohort);
+  });
 
   beforeEach(() => {
     prisma = lifecycleMock();

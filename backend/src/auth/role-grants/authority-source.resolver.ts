@@ -24,10 +24,7 @@ import {
   nominationRefusal,
   ownerRefusal,
 } from './authority-source.rules.helper';
-import {
-  isLiveOperatorProfile,
-  type RoleGrantClient,
-} from './role-grant.resolver';
+import { liveProfiles, type RoleGrantClient } from './role-grant.resolver';
 
 export interface AuthorityQuestion {
   capability: string;
@@ -113,13 +110,8 @@ export class AuthoritySourceResolver {
   private async callerTenant(personId: string): Promise<string | undefined> {
     if (!personId) return undefined;
     try {
-      const [profile] = await this.prisma.profiles.findMany({
-        where: { id: { in: [personId] } },
-        select: { tenant_id: true, status: true, archived_at: true },
-        take: 1,
-      });
-      if (!isLiveOperatorProfile(profile)) return undefined;
-      return profile.tenant_id ?? undefined;
+      const [profile] = await liveProfiles(this.prisma, [personId]);
+      return profile?.tenant_id ?? undefined;
     } catch {
       return undefined;
     }
@@ -135,10 +127,10 @@ export class AuthoritySourceResolver {
     if (!personId) return 'PERSON_MISSING';
     if (entry.approves && q.drafterId === personId)
       return 'DRAFTER_CANNOT_APPROVE';
-    if (entry.scope !== 'PLATFORM' && !tenantId) return 'TENANT_NOT_BOUND';
 
     if (entry.holder === 'SCHOOL_NAMED') {
-      if (!schoolId || !tenantId) return 'SCHOOL_MISSING';
+      if (!tenantId) return 'TENANT_NOT_BOUND';
+      if (!schoolId) return 'SCHOOL_MISSING';
       const found = await this.nominations.nominationsFor(
         schoolId,
         capability,
@@ -169,6 +161,7 @@ export class AuthoritySourceResolver {
         now,
       });
     }
+    if (entry.scope === 'TENANT' && !tenantId) return 'TENANT_NOT_BOUND';
     const refusal = operatorRosterRefusal(
       await this.roster.current(tx),
       personId,
@@ -176,12 +169,8 @@ export class AuthoritySourceResolver {
       now,
     );
     if (refusal) return refusal;
-    const [profile] = await tx.profiles.findMany({
-      where: { id: { in: [personId] } },
-      select: { status: true, archived_at: true },
-      take: 1,
-    });
-    return isLiveOperatorProfile(profile) ? null : 'PROFILE_NOT_LIVE';
+    const live = await liveProfiles(tx, [personId]);
+    return live.length > 0 ? null : 'PROFILE_NOT_LIVE';
   }
 
   /** FR-047: closed words only; no person, tenant, school or payload. */

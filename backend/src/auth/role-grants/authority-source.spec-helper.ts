@@ -64,6 +64,8 @@ interface RosterOptions {
   unsigned?: boolean;
   issuedAt?: Date;
   expiresAt?: Date;
+  /** Replaces the whole entry list before signing. */
+  rawEntries?: unknown[];
 }
 
 /** A roster signed with a throwaway key, and anchors that name that key. */
@@ -90,7 +92,7 @@ export function rosterFixture(options: RosterOptions = {}) {
     schema: OPERATOR_ROSTER_SCHEMA,
     issued_at: (options.issuedAt ?? at(-120_000)).toISOString(),
     expires_at: (options.expiresAt ?? at(3_600_000)).toISOString(),
-    entries: [
+    entries: options.rawEntries ?? [
       {
         person_id: options.personId ?? 'op-1',
         capabilities: options.capabilities ?? ['release.manifest.admit'],

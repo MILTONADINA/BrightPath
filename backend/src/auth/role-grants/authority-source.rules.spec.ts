@@ -174,6 +174,27 @@ describe('AS-AC4 platform operator roster (FR-043)', () => {
   });
 });
 
+describe('AS-AC4 an unreadable roster', () => {
+  const ask = (record: string) =>
+    operatorRosterRefusal(
+      { ...rosterFixture().current(), record },
+      'op-1',
+      'release.manifest.admit',
+      NOW,
+    );
+
+  it('refuses bytes that are not an envelope', () => {
+    expect(ask('not json')).toBe('OPERATOR_ROSTER_UNVERIFIED');
+  });
+
+  it('refuses a signed roster whose entry is not an object', () => {
+    const current = rosterFixture({ rawEntries: [null] }).current();
+    expect(
+      operatorRosterRefusal(current, 'op-1', 'release.manifest.admit', NOW),
+    ).toBe('OPERATOR_ROSTER_UNVERIFIED');
+  });
+});
+
 describe('FR-046 the shipped ports answer nothing', () => {
   it('each default refuses', async () => {
     await expect(new NoSchoolNominations().nominationsFor()).resolves.toEqual(

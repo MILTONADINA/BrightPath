@@ -14,6 +14,7 @@ import {
   HOLDER,
   OPERATOR_PERSON,
 } from './authority-source.world.spec-helper';
+import { AuthoritySourceResolver } from './authority-source.resolver';
 
 /**
  * Feature 30 AS-AC1 and AS-AC5: every mapped capability, one row each. `port`
@@ -70,7 +71,14 @@ const COMMERCIAL: Row[] = [
   ['saas.catalog.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
-const ROWS: Row[] = [...RESEARCH, ...PROFILE, ...OPS, ...RELEASE, ...LIFECYCLE];
+const ROWS: Row[] = [
+  ...RESEARCH,
+  ...PROFILE,
+  ...OPS,
+  ...RELEASE,
+  ...LIFECYCLE,
+  ...COMMERCIAL,
+];
 
 beforeAll(() => {
   jest.useFakeTimers({ now: NOW });
@@ -243,5 +251,62 @@ describe('AS-AC4 / FR-044 the drafter cannot approve', () => {
       code: 'SAAS.OFFER.APPROVAL_CONFLICT',
     });
     expect(updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('FR-045 / FR-046 a missing input or a dead profile refuses', () => {
+  it.each([
+    ['school.create', { personId: '' }, 'PERSON_MISSING'],
+    ['school.create', { tenantId: undefined }, 'TENANT_NOT_BOUND'],
+    ['research.grant.issue', { tenantId: undefined }, 'TENANT_NOT_BOUND'],
+    ['research.grant.issue', { schoolId: undefined }, 'SCHOOL_MISSING'],
+    ['profile.claims.read', { tenantId: undefined }, 'TENANT_NOT_BOUND'],
+  ] as const)('%s with %j', async (capability, missing, reason) => {
+    const world = authorityWorld();
+    world.grant(capability);
+    await expect(
+      world.resolver.decide({
+        capability,
+        personId: HOLDER,
+        tenantId: 't1',
+        schoolId: 's1',
+        ...missing,
+      }),
+    ).resolves.toEqual({ granted: false, reason });
+  });
+
+  it('refuses a port path with no person or an unreadable profile', async () => {
+    const world = authorityWorld();
+    world.grant('school.create');
+    await expect(
+      world.resolver.holdsForCaller('', 'school.create'),
+    ).resolves.toBe(false);
+    world.profiles.findMany.mockRejectedValue(new Error('unreachable'));
+    await expect(
+      world.resolver.holdsForCaller(HOLDER, 'school.create'),
+    ).resolves.toBe(false);
+  });
+
+  it('refuses a rostered operator whose profile is not live', async () => {
+    const world = authorityWorld();
+    world.grant('saas.suspend');
+    world.state.profiles[1].status = 'disabled';
+    await expect(world.ask('saas.suspend', OPERATOR_PERSON)).resolves.toEqual({
+      granted: false,
+      reason: 'PROFILE_NOT_LIVE',
+    });
+  });
+
+  it('refuses every mapped capability with the shipped ports', async () => {
+    const resolver = new AuthoritySourceResolver({} as never);
+    for (const [capability] of ROWS) {
+      const decision = await resolver.decide({
+        capability,
+        personId: HOLDER,
+        tenantId: 't1',
+        schoolId: 's1',
+      });
+      expect(decision.granted).toBe(false);
+    }
   });
 });

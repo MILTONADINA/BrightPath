@@ -15,6 +15,7 @@ const SECTIONS = [
   'one event id settles one payment only',
   'the database refuses paid over a review reason',
   'the database refuses paid on an unconfirmed callback reference',
+  'a quote overtaken by another payment is refused at collection',
   'a mismatch record persists and refuses paid',
   'a reservation prompted elsewhere is not quoted or loaded',
   'a dispatched or paid reservation gets no second prompt or intent',

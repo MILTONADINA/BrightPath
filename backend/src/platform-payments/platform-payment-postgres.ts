@@ -29,7 +29,10 @@ export interface PlatformPaymentPool extends PlatformPaymentSql {
 const SETTLEMENT_INDEX = 'platform_payment_one_settlement_per_event';
 
 /** A guard trigger's own refusal reaches the caller as a stable code. */
-const GUARD_REFUSALS = ['PLATFORM_PAYMENT_ALREADY_PROMPTED'];
+const GUARD_REFUSALS = [
+  'PLATFORM_PAYMENT_ALREADY_PROMPTED',
+  'PLATFORM_PAYMENT_QUOTE_STALE',
+];
 
 function guardRefusal(error: unknown): string | undefined {
   return error instanceof Error

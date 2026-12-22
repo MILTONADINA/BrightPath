@@ -303,6 +303,50 @@ try {
       await insert(k, observed(paid('query:k')), 'mpesa', '174379');
     },
   );
+  await section(
+    'a quote overtaken by another payment is refused at collection',
+    async () => {
+      const a = await seed();
+      await ledger.reserve(a, 'stripe', 'acct_test1');
+      // 60.00 of the 100.00 invoice is completed elsewhere after publication.
+      await db.query(
+        `INSERT INTO public.subscription_payments
+         (id,tenant_id,invoice_id,amount,currency,payment_method,payment_reference,status)
+         VALUES ($1,$2,$3,60,'USD','bank_transfer','elsewhere','completed')`,
+        [id((next += 1)), a.tenantId, a.invoiceId],
+      );
+      await assert.rejects(
+        asService(() => ledger.claim(a)),
+        (error) => error.code === 'PLATFORM_PAYMENT_QUOTE_STALE',
+      );
+      assert.deepEqual(
+        (await rows(a)).map((e) => e.kind),
+        ['reserved'],
+      );
+      assert.match(await referenceOf(a), /^stripe-reservation:/);
+      // Claimed while current, overtaken before the dispatch: nothing is sent.
+      const b = await seed();
+      await ledger.reserve(b, 'stripe', 'acct_test1');
+      await ledger.claim(b);
+      await db.query(
+        `INSERT INTO public.subscription_payments
+         (id,tenant_id,invoice_id,amount,currency,payment_method,payment_reference,status)
+         VALUES ($1,$2,$3,0.01,'USD','bank_transfer','elsewhere','completed')`,
+        [id((next += 1)), b.tenantId, b.invoiceId],
+      );
+      await assert.rejects(dispatch(b), /PLATFORM_PAYMENT_QUOTE_STALE/);
+      assert.ok(!(await rows(b)).some((e) => e.kind === 'dispatched'));
+      // A verified provider fact for money already collected is still recorded.
+      const c = await seed();
+      await open(c, 'ref-after-collect');
+      await db.query(
+        `UPDATE public.subscription_invoices SET status='paid' WHERE tenant_id=$1 AND id=$2`,
+        [c.tenantId, c.invoiceId],
+      );
+      await ledger.append(c, paid('evt-after-collect'));
+      assert.equal((await ledger.get(c)).status, 'paid');
+    },
+  );
   await section('a mismatch record persists and refuses paid', async () => {
     const a = await seed();
     await open(a, 'ref-mismatch');

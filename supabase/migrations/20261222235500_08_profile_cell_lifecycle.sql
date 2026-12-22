@@ -9,6 +9,10 @@
 -- profile_cell_drafts (export their rows first; published cells stay in
 -- profile_cells). A wrong publication is corrected by publishing a new version,
 -- never by editing rows.
+--
+-- Scope classes (closed catalogue; no tenant column, server-derived platform scope):
+--   profile_cell_drafts        CONTROL_PLANE  owner: release authority (feature 08); backend only
+--   profile_cell_publications  CONTROL_PLANE  owner: release authority (feature 08); backend only
 
 --   profile_cell_drafts  CONTROL_PLANE  owner: release authority (feature 08)
 CREATE TABLE IF NOT EXISTS public.profile_cell_drafts (

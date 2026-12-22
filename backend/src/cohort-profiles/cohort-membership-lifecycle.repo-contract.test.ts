@@ -268,6 +268,26 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
     await reconnect(db);
   });
 
+  it('reads cohort_members alone while the version table is not applied', async () => {
+    const move = async (from: string, to: string) => {
+      await sql(`ALTER TABLE public.${from} RENAME TO ${to}`);
+    };
+    await move('cohort_membership_versions', 'cohort_versions_away');
+    try {
+      // coh.old is REMOVED by a version; without the table the row decides.
+      const page = await listCohortMembers(db.prisma, { limit: 100 });
+      await reconnect(db);
+      const old = page.items.find(
+        (m) => m.tenant_id === A && m.cohort_key === 'coh.old',
+      );
+      expect(old?.status).toBe('ACTIVE');
+      expect(await cohortOf(A)).toBe('coh.old');
+      await reconnect(db);
+    } finally {
+      await move('cohort_versions_away', 'cohort_membership_versions');
+    }
+  });
+
   it.each(['cohort_membership_drafts', 'cohort_membership_versions'])(
     'keeps %s append-only, row secured and closed to client roles',
     async (table) => {

@@ -13,6 +13,7 @@ import type { RoleCapabilities } from "./types";
 import { capabilityRouteOwnsPath, isUniversalAuthenticatedRoute, ROLE_CAPABILITIES } from "./capability-route-policy";
 import { useCapabilityProjection } from "@/components/navigation/capability-projection/useCapabilityProjection";
 import { grantHomeRoute, routeAdmittedByGrant } from "@/components/navigation/capability-projection/grantRouting";
+import { portalRouteInBuild } from '@/routes/release-profile-routes';
 
 export function useCapabilities() {
   const { roles, hasRole } = useAuth();
@@ -63,6 +64,7 @@ export function useCapabilities() {
   }, [roles, delegatedHod.data?.verifyGrades]);
 
   const canAccessRoute = (route: string): boolean => {
+    if (!portalRouteInBuild(route)) return false;
     if (isUniversalAuthenticatedRoute(route)) return true;
     if (capabilities.routes.some((allowedRoute) => capabilityRouteOwnsPath(allowedRoute, route))) return true;
     return routeAdmittedByGrant(route, projection);
@@ -79,7 +81,7 @@ export function useCapabilities() {
     return capabilities.actions.includes(action);
   };
 
-  const getHomeRoute = (): string => {
+  const selectHomeRoute = (): string => {
     if (hasRole("platform_admin")) return "/platform-admin";
     if (hasRole("vendor")) return "/vendor/dashboard";
     if (hasRole("school_owner") || hasRole("owner")) return "/owner/dashboard";
@@ -126,6 +128,11 @@ export function useCapabilities() {
     if (hasRole("student")) return "/student/home";
 
     return grantHomeRoute(projection) ?? "/dashboard";
+  };
+
+  const getHomeRoute = (): string => {
+    const candidate = selectHomeRoute();
+    return portalRouteInBuild(candidate) ? candidate : grantHomeRoute(projection) ?? '/dashboard';
   };
 
   return {

@@ -33,6 +33,7 @@ import { academicVersionRoutes } from "./academic-versions.routes";
 import { cohortExportRoutes } from "./exports.routes";
 import { admissionsRoutes } from "./admissions.routes";
 import { identityPublicRoutes } from "./identity.routes";
+import { routesInBuild } from './release-profile-routes';
 
 // Layout wrapper for public pages
 function PublicPageLayout({ children }: { children: React.ReactNode }) {
@@ -125,7 +126,7 @@ export function AppRoutes() {
   return (
     <ErrorBoundary>
       <Suspense fallback={<LoadingSpinner fullScreen />}>
-        {useRoutes(routesConfig)}
+        {useRoutes(routesInBuild(routesConfig))}
       </Suspense>
     </ErrorBoundary>
   );

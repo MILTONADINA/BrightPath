@@ -375,7 +375,7 @@ describe('BoardingCateringController HTTP contract', () => {
     await app.close();
   });
 
-  it('serves the routed catering dashboard reads under /boarding/catering', async () => {
+  it('serves operational catering reads but refuses the unapproved dietary projection', async () => {
     const stats = await request(app.getHttpServer())
       .get('/boarding/catering/stats')
       .expect(200);
@@ -388,18 +388,23 @@ describe('BoardingCateringController HTTP contract', () => {
 
     const dietary = await request(app.getHttpServer())
       .get('/boarding/catering/dietary-requirements')
-      .expect(200);
-    expect(dietary.body).toEqual(DIETARY);
+      .expect(503);
+    expect(dietary.body).toMatchObject({
+      success: false,
+      data: null,
+      error: {
+        code: 'BOARDING_DIETARY_PROJECTION_NOT_AVAILABLE',
+        client_transition: 'unavailable',
+        retryable: false,
+      },
+    });
 
     expect(service.getStats).toHaveBeenCalledWith(HTTP_TENANT, SCHOOL_A_SCOPE);
     expect(service.listInventory).toHaveBeenCalledWith(
       HTTP_TENANT,
       SCHOOL_A_SCOPE,
     );
-    expect(service.listDietaryRequirements).toHaveBeenCalledWith(
-      HTTP_TENANT,
-      SCHOOL_A_SCOPE,
-    );
+    expect(service.listDietaryRequirements).not.toHaveBeenCalled();
   });
 
   it('defaults limit to 14 when the query param is absent', async () => {

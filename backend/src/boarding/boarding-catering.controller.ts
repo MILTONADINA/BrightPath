@@ -22,6 +22,7 @@ import {
   boardingRequestScope,
 } from './boarding-request-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
+import { BoardingDietaryProjectionUnavailableGuard } from './boarding-owner-boundary.guard';
 
 /**
  * BoardingCateringController — Catering Dashboard endpoints (R5-03), wired to
@@ -88,6 +89,7 @@ export class BoardingCateringController {
   }
 
   @Get('catering/dietary-requirements')
+  @UseGuards(BoardingDietaryProjectionUnavailableGuard)
   @Roles(...CATERING_READ_ROLES)
   @ApiOperation({ summary: 'Aggregate per-student dietary requirements' })
   @ApiResponse({ status: 200, description: 'Dietary requirement counts' })

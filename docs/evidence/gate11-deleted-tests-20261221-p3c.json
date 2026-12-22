@@ -11,10 +11,10 @@
     "backend/src/users/users.controller.spec.ts",
     "backend/src/activities/activities.service.spec.ts",
     "backend/src/enrollments/enrollments.service.spec.ts",
-    "backend/src/common/guards/subscription.guard.spec.ts"
+    "backend/src/common/guards/subscription.guard.spec.ts",
+    "backend/src/alumni/alumni.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/alumni/alumni.service.spec.ts",
     "backend/src/institution/services/jss.service.spec.ts",
     "backend/src/alumni/alumni-contributions.controller.spec.ts",
     "backend/src/boarding/boarding-mess.controller.spec.ts",
@@ -27,8 +27,8 @@
     "backend/src/library/library-fines.controller.spec.ts"
   ],
   "folded": 21,
-  "renamed": 2,
-  "deleted_with_reason": 32,
+  "renamed": 4,
+  "deleted_with_reason": 34,
   "deleted_without_reason": 15,
   "restored": {
     "count": 15,
@@ -54,7 +54,8 @@
     "f7a9fc63c5",
     "658ed3f0e7",
     "63fdd513e3",
-    "84958aee1c"
+    "84958aee1c",
+    "89aff6835d"
   ],
   "tests": [
     {
@@ -112,6 +113,10 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/common/guards/subscription.guard.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-9.json",
       "last_line": "Tests:       34 passed, 34 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/alumni/alumni.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-10.json",
+      "last_line": "Tests:       77 passed, 77 total"
     }
   ],
   "follow_ups": [],
@@ -12241,6 +12246,1709 @@
             "line": 618
           },
           "reason": "clearCache is not a SubscriptionGuard API, so this optional call never executed. The spurious block was removed in aec5e17c33. Real eviction only runs after a set (not on an empty cache) and is asserted by the named overflow test."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/alumni/alumni.service.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "AlumniService > should be defined",
+          "occurrence": 0,
+          "line": 193,
+          "direct": true
+        },
+        {
+          "title": "should return all alumni",
+          "path": "AlumniService > findAllAlumni > should return all alumni",
+          "occurrence": 0,
+          "line": 198,
+          "direct": true
+        },
+        {
+          "title": "should filter by graduation year",
+          "path": "AlumniService > findAllAlumni > should filter by graduation year",
+          "occurrence": 0,
+          "line": 211,
+          "direct": true
+        },
+        {
+          "title": "prefers a current employer and pushes unknown start dates last",
+          "path": "AlumniService > findAllAlumni > prefers a current employer and pushes unknown start dates last",
+          "occurrence": 0,
+          "line": 226,
+          "direct": true
+        },
+        {
+          "title": "should return alumni statistics",
+          "path": "AlumniService > getAlumniStats > should return alumni statistics",
+          "occurrence": 0,
+          "line": 243,
+          "direct": true
+        },
+        {
+          "title": "should create an alumni record after validating the student in-tenant",
+          "path": "AlumniService > createAlumni > should create an alumni record after validating the student in-tenant",
+          "occurrence": 0,
+          "line": 260,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign student_id without creating the alumni record",
+          "path": "AlumniService > createAlumni > rejects a foreign student_id without creating the alumni record",
+          "occurrence": 0,
+          "line": 294,
+          "direct": true
+        },
+        {
+          "title": "should return alumni with all includes",
+          "path": "AlumniService > findAlumniById > should return alumni with all includes",
+          "occurrence": 0,
+          "line": 309,
+          "direct": true
+        },
+        {
+          "title": "does NOT eager-include alumni_contributions (donor financial PII) — R55-01",
+          "path": "AlumniService > findAlumniById > does NOT eager-include alumni_contributions (donor financial PII) — R55-01",
+          "occurrence": 0,
+          "line": 338,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni not found",
+          "path": "AlumniService > findAlumniById > should throw NotFoundException when alumni not found",
+          "occurrence": 0,
+          "line": 350,
+          "direct": true
+        },
+        {
+          "title": "should update alumni after verifying existence",
+          "path": "AlumniService > updateAlumni > should update alumni after verifying existence",
+          "occurrence": 0,
+          "line": 360,
+          "direct": true
+        },
+        {
+          "title": "FR-008 refuses a staff write of a contact copy (contact partition only)",
+          "path": "AlumniService > updateAlumni > FR-008 refuses a staff write of a contact copy (contact partition only)",
+          "occurrence": 0,
+          "line": 389,
+          "direct": true
+        },
+        {
+          "title": "FR-005 refuses a graduation year edit with ALUMNI.AWARD.AUTHORITY_ONLY",
+          "path": "AlumniService > updateAlumni > FR-005 refuses a graduation year edit with ALUMNI.AWARD.AUTHORITY_ONLY",
+          "occurrence": 0,
+          "line": 400,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni to update not found",
+          "path": "AlumniService > updateAlumni > should throw NotFoundException when alumni to update not found",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true
+        },
+        {
+          "title": "should delete alumni after verifying existence and no contributions",
+          "path": "AlumniService > deleteAlumni > should delete alumni after verifying existence and no contributions",
+          "occurrence": 0,
+          "line": 419,
+          "direct": true
+        },
+        {
+          "title": "should throw 409 ConflictException when financial contributions exist",
+          "path": "AlumniService > deleteAlumni > should throw 409 ConflictException when financial contributions exist",
+          "occurrence": 0,
+          "line": 448,
+          "direct": true
+        },
+        {
+          "title": "returns 409 when a contribution commits after the friendly pre-check",
+          "path": "AlumniService > deleteAlumni > returns 409 when a contribution commits after the friendly pre-check",
+          "occurrence": 0,
+          "line": 475,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni to delete not found",
+          "path": "AlumniService > deleteAlumni > should throw NotFoundException when alumni to delete not found",
+          "occurrence": 0,
+          "line": 490,
+          "direct": true
+        },
+        {
+          "title": "should add employment record after verifying alumni tenant",
+          "path": "AlumniService > addEmployment > should add employment record after verifying alumni tenant",
+          "occurrence": 0,
+          "line": 500,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni not in tenant",
+          "path": "AlumniService > addEmployment > should throw NotFoundException when alumni not in tenant",
+          "occurrence": 0,
+          "line": 524,
+          "direct": true
+        },
+        {
+          "title": "should delete employment after verifying tenant ownership",
+          "path": "AlumniService > deleteEmployment > should delete employment after verifying tenant ownership",
+          "occurrence": 0,
+          "line": 534,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when employment record not found",
+          "path": "AlumniService > deleteEmployment > should throw NotFoundException when employment record not found",
+          "occurrence": 0,
+          "line": 547,
+          "direct": true
+        },
+        {
+          "title": "marks the thank-you sent after verifying tenant ownership",
+          "path": "AlumniService > markContributionAcknowledged > marks the thank-you sent after verifying tenant ownership",
+          "occurrence": 0,
+          "line": 559,
+          "direct": true
+        },
+        {
+          "title": "throws NotFound when the donation is not in the tenant",
+          "path": "AlumniService > markContributionAcknowledged > throws NotFound when the donation is not in the tenant",
+          "occurrence": 0,
+          "line": 587,
+          "direct": true
+        },
+        {
+          "title": "stamps acknowledgment_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "path": "AlumniService > markContributionAcknowledged > stamps acknowledgment_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "occurrence": 0,
+          "line": 597,
+          "direct": true
+        },
+        {
+          "title": "should create an alumni event",
+          "path": "AlumniService > createEvent > should create an alumni event",
+          "occurrence": 0,
+          "line": 625,
+          "direct": true
+        },
+        {
+          "title": "404s on a foreign-tenant organizer_id without creating the event",
+          "path": "AlumniService > createEvent > 404s on a foreign-tenant organizer_id without creating the event",
+          "occurrence": 0,
+          "line": 644,
+          "direct": true
+        },
+        {
+          "title": "creates the event when an in-tenant organizer_id is supplied",
+          "path": "AlumniService > createEvent > creates the event when an in-tenant organizer_id is supplied",
+          "occurrence": 0,
+          "line": 666,
+          "direct": true
+        },
+        {
+          "title": "should return all events for tenant",
+          "path": "AlumniService > findAllEvents > should return all events for tenant",
+          "occurrence": 0,
+          "line": 687,
+          "direct": true
+        },
+        {
+          "title": "should filter upcoming events",
+          "path": "AlumniService > findAllEvents > should filter upcoming events",
+          "occurrence": 0,
+          "line": 702,
+          "direct": true
+        },
+        {
+          "title": "should return event with registrations",
+          "path": "AlumniService > findEventById > should return event with registrations",
+          "occurrence": 0,
+          "line": 718,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event not found",
+          "path": "AlumniService > findEventById > should throw NotFoundException when event not found",
+          "occurrence": 0,
+          "line": 741,
+          "direct": true
+        },
+        {
+          "title": "should register alumni for event",
+          "path": "AlumniService > registerForEvent > should register alumni for event",
+          "occurrence": 0,
+          "line": 751,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni not found",
+          "path": "AlumniService > registerForEvent > should throw NotFoundException when alumni not found",
+          "occurrence": 0,
+          "line": 801,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event not found",
+          "path": "AlumniService > registerForEvent > should throw NotFoundException when event not found",
+          "occurrence": 0,
+          "line": 809,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when already registered",
+          "path": "AlumniService > registerForEvent > should throw BadRequestException when already registered",
+          "occurrence": 0,
+          "line": 821,
+          "direct": true
+        },
+        {
+          "title": "R65: rejects when the event is at capacity (max_attendees reached)",
+          "path": "AlumniService > registerForEvent > R65: rejects when the event is at capacity (max_attendees reached)",
+          "occurrence": 0,
+          "line": 839,
+          "direct": true
+        },
+        {
+          "title": "R65: reactivates a cancelled registration on re-register (not a fresh insert)",
+          "path": "AlumniService > registerForEvent > R65: reactivates a cancelled registration on re-register (not a fresh insert)",
+          "occurrence": 0,
+          "line": 857,
+          "direct": true
+        },
+        {
+          "title": "should convert a student to alumni",
+          "path": "AlumniService > convertToAlumni > should convert a student to alumni",
+          "occurrence": 0,
+          "line": 894,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when student not found",
+          "path": "AlumniService > convertToAlumni > should throw NotFoundException when student not found",
+          "occurrence": 0,
+          "line": 922,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when the student is soft-deleted (R73 #16)",
+          "path": "AlumniService > convertToAlumni > should throw NotFoundException when the student is soft-deleted (R73 #16)",
+          "occurrence": 0,
+          "line": 930,
+          "direct": true
+        },
+        {
+          "title": "US-50.1 a replayed conversion returns the first identity and creates nothing",
+          "path": "AlumniService > convertToAlumni > US-50.1 a replayed conversion returns the first identity and creates nothing",
+          "occurrence": 0,
+          "line": 945,
+          "direct": true
+        },
+        {
+          "title": "FR-001 conversion writes no consent and reports every purpose as NONE",
+          "path": "AlumniService > convertToAlumni > FR-001 conversion writes no consent and reports every purpose as NONE",
+          "occurrence": 0,
+          "line": 960,
+          "direct": true
+        },
+        {
+          "title": "should update event after verifying existence",
+          "path": "AlumniService > updateEvent > should update event after verifying existence",
+          "occurrence": 0,
+          "line": 991,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event to update not found",
+          "path": "AlumniService > updateEvent > should throw NotFoundException when event to update not found",
+          "occurrence": 0,
+          "line": 1009,
+          "direct": true
+        },
+        {
+          "title": "404s when the update re-points to a foreign organizer_id",
+          "path": "AlumniService > updateEvent > 404s when the update re-points to a foreign organizer_id",
+          "occurrence": 0,
+          "line": 1019,
+          "direct": true
+        },
+        {
+          "title": "should delete event after verifying existence",
+          "path": "AlumniService > deleteEvent > should delete event after verifying existence",
+          "occurrence": 0,
+          "line": 1037,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event to delete not found",
+          "path": "AlumniService > deleteEvent > should throw NotFoundException when event to delete not found",
+          "occurrence": 0,
+          "line": 1052,
+          "direct": true
+        },
+        {
+          "title": "should create a contribution record after verifying alumni tenant",
+          "path": "AlumniService > addContribution > should create a contribution record after verifying alumni tenant",
+          "occurrence": 0,
+          "line": 1065,
+          "direct": true
+        },
+        {
+          "title": "should reject a contribution against a foreign/unknown alumni (no write)",
+          "path": "AlumniService > addContribution > should reject a contribution against a foreign/unknown alumni (no write)",
+          "occurrence": 0,
+          "line": 1096,
+          "direct": true
+        },
+        {
+          "title": "should return the existing contribution on a recent duplicate (no double-count)",
+          "path": "AlumniService > addContribution > should return the existing contribution on a recent duplicate (no double-count)",
+          "occurrence": 0,
+          "line": 1120,
+          "direct": true
+        },
+        {
+          "title": "should return contributions for a tenant",
+          "path": "AlumniService > findContributions > should return contributions for a tenant",
+          "occurrence": 0,
+          "line": 1162,
+          "direct": true
+        },
+        {
+          "title": "should filter by alumniId",
+          "path": "AlumniService > findContributions > should filter by alumniId",
+          "occurrence": 0,
+          "line": 1172,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: nested donor student projects name only, never banned columns",
+          "path": "AlumniService > findContributions > PII clamp: nested donor student projects name only, never banned columns",
+          "occurrence": 0,
+          "line": 1184,
+          "direct": true
+        },
+        {
+          "title": "should filter by type",
+          "path": "AlumniService > findContributions > should filter by type",
+          "occurrence": 0,
+          "line": 1199,
+          "direct": true
+        },
+        {
+          "title": "should filter by date range",
+          "path": "AlumniService > findContributions > should filter by date range",
+          "occurrence": 0,
+          "line": 1211,
+          "direct": true
+        },
+        {
+          "title": "should update employment after verifying ownership",
+          "path": "AlumniService > updateEmployment > should update employment after verifying ownership",
+          "occurrence": 0,
+          "line": 1233,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when employment record not found",
+          "path": "AlumniService > updateEmployment > should throw NotFoundException when employment record not found",
+          "occurrence": 0,
+          "line": 1249,
+          "direct": true
+        },
+        {
+          "title": "should cancel event registration",
+          "path": "AlumniService > cancelEventRegistration > should cancel event registration",
+          "occurrence": 0,
+          "line": 1264,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when registration not found",
+          "path": "AlumniService > cancelEventRegistration > should throw NotFoundException when registration not found",
+          "occurrence": 0,
+          "line": 1292,
+          "direct": true
+        },
+        {
+          "title": "should filter by the displayed student identity only, never a contact point",
+          "path": "AlumniService > findAllAlumni — search > should filter by the displayed student identity only, never a contact point",
+          "occurrence": 0,
+          "line": 1307,
+          "direct": true
+        },
+        {
+          "title": "should return zero contribution amount when no contributions",
+          "path": "AlumniService > getAlumniStats — contribution totals > should return zero contribution amount when no contributions",
+          "occurrence": 0,
+          "line": 1361,
+          "direct": true
+        },
+        {
+          "title": "returns tagged contribution amounts by currency instead of a fictitious scalar",
+          "path": "AlumniService > getAlumniStats — contribution totals > returns tagged contribution amounts by currency instead of a fictitious scalar",
+          "occurrence": 0,
+          "line": 1375,
+          "direct": true
+        },
+        {
+          "title": "preserves Decimal contribution aggregates as exact transport strings",
+          "path": "AlumniService > getAlumniStats — contribution totals > preserves Decimal contribution aggregates as exact transport strings",
+          "occurrence": 0,
+          "line": 1430,
+          "direct": true
+        },
+        {
+          "title": "getContributions without date filters (L168,L169 if arm1)",
+          "path": "AlumniService > branch coverage — fallback arms > getContributions without date filters (L168,L169 if arm1)",
+          "occurrence": 0,
+          "line": 1467,
+          "direct": true
+        },
+        {
+          "title": "getContributions without dates (L168,L169)",
+          "path": "AlumniService > no date filter fallbacks > getContributions without dates (L168,L169)",
+          "occurrence": 0,
+          "line": 1479,
+          "direct": true
+        },
+        {
+          "title": "should apply fromDate and toDate (L168,L169)",
+          "path": "AlumniService > getContributions — with date filters > should apply fromDate and toDate (L168,L169)",
+          "occurrence": 0,
+          "line": 1491,
+          "direct": true
+        },
+        {
+          "title": "should set only toDate on contribution_date",
+          "path": "AlumniService > findContributions branch: toDate only (no fromDate) > should set only toDate on contribution_date",
+          "occurrence": 0,
+          "line": 1504,
+          "direct": true
+        },
+        {
+          "title": "should set only fromDate on contribution_date",
+          "path": "AlumniService > findContributions branch: fromDate only (no toDate) > should set only fromDate on contribution_date",
+          "occurrence": 0,
+          "line": 1514,
+          "direct": true
+        },
+        {
+          "title": "primitive BP-BLUEPRINT-0687-AC-001 links multiple programme awards to one alumnus as separate scoped immutable associations",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > primitive BP-BLUEPRINT-0687-AC-001 links multiple programme awards to one alumnus as separate scoped immutable associations",
+          "occurrence": 0,
+          "line": 1571,
+          "direct": true
+        },
+        {
+          "title": "primitive BP-BLUEPRINT-0691-AC-001 keeps a new profile private and versions eligible published suspended withdrawn and corrected transitions",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > primitive BP-BLUEPRINT-0691-AC-001 keeps a new profile private and versions eligible published suspended withdrawn and corrected transitions",
+          "occurrence": 0,
+          "line": 1665,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0684-AC-001 converting a student to an alumnus creates no directory, fundraising or mentorship membership and every purpose reads as opt-out",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0684-AC-001 converting a student to an alumnus creates no directory, fundraising or mentorship membership and every purpose reads as opt-out",
+          "occurrence": 0,
+          "line": 1742,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0688-AC-001 a discoverable basic profile does not release ungranted employment or location fields",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0688-AC-001 a discoverable basic profile does not release ungranted employment or location fields",
+          "occurrence": 0,
+          "line": 1846,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0692-AC-001 each ungranted field stays denied until its own field audience and purpose grant exists",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0692-AC-001 each ungranted field stays denied until its own field audience and purpose grant exists",
+          "occurrence": 0,
+          "line": 1888,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0694-AC-001 revising contacts leaves the immutable graduation history unchanged",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0694-AC-001 revising contacts leaves the immutable graduation history unchanged",
+          "occurrence": 0,
+          "line": 1947,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected",
+          "path": "graph-alumni-contribution-model D4 behaviour > BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected",
+          "occurrence": 0,
+          "line": 2068,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority",
+          "path": "graph-alumni-contribution-model D4 behaviour > BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority",
+          "occurrence": 0,
+          "line": 2141,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review",
+          "path": "graph-alumni-directory-mentorship D4 behaviour > BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review",
+          "occurrence": 0,
+          "line": 2427,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "path": "graph-alumni-directory-mentorship D4 behaviour > BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "occurrence": 0,
+          "line": 2501,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should return all alumni",
+          "path": "AlumniService > findAllAlumni > should return all alumni",
+          "occurrence": 0,
+          "line": 194,
+          "direct": true
+        },
+        {
+          "title": "should filter by graduation year",
+          "path": "AlumniService > findAllAlumni > should filter by graduation year",
+          "occurrence": 0,
+          "line": 207,
+          "direct": true
+        },
+        {
+          "title": "prefers a current employer and pushes unknown start dates last",
+          "path": "AlumniService > findAllAlumni > prefers a current employer and pushes unknown start dates last",
+          "occurrence": 0,
+          "line": 222,
+          "direct": true
+        },
+        {
+          "title": "should return alumni statistics",
+          "path": "AlumniService > getAlumniStats > should return alumni statistics",
+          "occurrence": 0,
+          "line": 239,
+          "direct": true
+        },
+        {
+          "title": "should create an alumni record after validating the student in-tenant",
+          "path": "AlumniService > createAlumni > should create an alumni record after validating the student in-tenant",
+          "occurrence": 0,
+          "line": 256,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign student_id without creating the alumni record",
+          "path": "AlumniService > createAlumni > rejects a foreign student_id without creating the alumni record",
+          "occurrence": 0,
+          "line": 290,
+          "direct": true
+        },
+        {
+          "title": "should return alumni with all includes",
+          "path": "AlumniService > findAlumniById > should return alumni with all includes",
+          "occurrence": 0,
+          "line": 305,
+          "direct": true
+        },
+        {
+          "title": "does NOT eager-include alumni_contributions (donor financial PII) — R55-01",
+          "path": "AlumniService > findAlumniById > does NOT eager-include alumni_contributions (donor financial PII) — R55-01",
+          "occurrence": 0,
+          "line": 334,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni not found",
+          "path": "AlumniService > findAlumniById > should throw NotFoundException when alumni not found",
+          "occurrence": 0,
+          "line": 346,
+          "direct": true
+        },
+        {
+          "title": "should update alumni after verifying existence",
+          "path": "AlumniService > updateAlumni > should update alumni after verifying existence",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "FR-008 refuses a staff write of a contact copy (contact partition only)",
+          "path": "AlumniService > updateAlumni > FR-008 refuses a staff write of a contact copy (contact partition only)",
+          "occurrence": 0,
+          "line": 385,
+          "direct": true
+        },
+        {
+          "title": "FR-005 refuses a graduation year edit with ALUMNI.AWARD.AUTHORITY_ONLY",
+          "path": "AlumniService > updateAlumni > FR-005 refuses a graduation year edit with ALUMNI.AWARD.AUTHORITY_ONLY",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni to update not found",
+          "path": "AlumniService > updateAlumni > should throw NotFoundException when alumni to update not found",
+          "occurrence": 0,
+          "line": 405,
+          "direct": true
+        },
+        {
+          "title": "should delete alumni after verifying existence and no contributions",
+          "path": "AlumniService > deleteAlumni > should delete alumni after verifying existence and no contributions",
+          "occurrence": 0,
+          "line": 415,
+          "direct": true
+        },
+        {
+          "title": "should throw 409 ConflictException when financial contributions exist",
+          "path": "AlumniService > deleteAlumni > should throw 409 ConflictException when financial contributions exist",
+          "occurrence": 0,
+          "line": 444,
+          "direct": true
+        },
+        {
+          "title": "returns 409 when a contribution commits after the friendly pre-check",
+          "path": "AlumniService > deleteAlumni > returns 409 when a contribution commits after the friendly pre-check",
+          "occurrence": 0,
+          "line": 471,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni to delete not found",
+          "path": "AlumniService > deleteAlumni > should throw NotFoundException when alumni to delete not found",
+          "occurrence": 0,
+          "line": 486,
+          "direct": true
+        },
+        {
+          "title": "should add employment record after verifying alumni tenant",
+          "path": "AlumniService > addEmployment > should add employment record after verifying alumni tenant",
+          "occurrence": 0,
+          "line": 496,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni not in tenant",
+          "path": "AlumniService > addEmployment > should throw NotFoundException when alumni not in tenant",
+          "occurrence": 0,
+          "line": 520,
+          "direct": true
+        },
+        {
+          "title": "should delete employment after verifying tenant ownership",
+          "path": "AlumniService > deleteEmployment > should delete employment after verifying tenant ownership",
+          "occurrence": 0,
+          "line": 530,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when employment record not found",
+          "path": "AlumniService > deleteEmployment > should throw NotFoundException when employment record not found",
+          "occurrence": 0,
+          "line": 543,
+          "direct": true
+        },
+        {
+          "title": "marks the thank-you sent after verifying tenant ownership",
+          "path": "AlumniService > markContributionAcknowledged > marks the thank-you sent after verifying tenant ownership",
+          "occurrence": 0,
+          "line": 555,
+          "direct": true
+        },
+        {
+          "title": "throws NotFound when the donation is not in the tenant",
+          "path": "AlumniService > markContributionAcknowledged > throws NotFound when the donation is not in the tenant",
+          "occurrence": 0,
+          "line": 583,
+          "direct": true
+        },
+        {
+          "title": "stamps acknowledgment_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "path": "AlumniService > markContributionAcknowledged > stamps acknowledgment_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "occurrence": 0,
+          "line": 593,
+          "direct": true
+        },
+        {
+          "title": "should create an alumni event",
+          "path": "AlumniService > createEvent > should create an alumni event",
+          "occurrence": 0,
+          "line": 621,
+          "direct": true
+        },
+        {
+          "title": "404s on a foreign-tenant organizer_id without creating the event",
+          "path": "AlumniService > createEvent > 404s on a foreign-tenant organizer_id without creating the event",
+          "occurrence": 0,
+          "line": 640,
+          "direct": true
+        },
+        {
+          "title": "creates the event when an in-tenant organizer_id is supplied",
+          "path": "AlumniService > createEvent > creates the event when an in-tenant organizer_id is supplied",
+          "occurrence": 0,
+          "line": 662,
+          "direct": true
+        },
+        {
+          "title": "should return all events for tenant",
+          "path": "AlumniService > findAllEvents > should return all events for tenant",
+          "occurrence": 0,
+          "line": 683,
+          "direct": true
+        },
+        {
+          "title": "should filter upcoming events",
+          "path": "AlumniService > findAllEvents > should filter upcoming events",
+          "occurrence": 0,
+          "line": 698,
+          "direct": true
+        },
+        {
+          "title": "should return event with registrations",
+          "path": "AlumniService > findEventById > should return event with registrations",
+          "occurrence": 0,
+          "line": 714,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event not found",
+          "path": "AlumniService > findEventById > should throw NotFoundException when event not found",
+          "occurrence": 0,
+          "line": 737,
+          "direct": true
+        },
+        {
+          "title": "should register alumni for event",
+          "path": "AlumniService > registerForEvent > should register alumni for event",
+          "occurrence": 0,
+          "line": 747,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni not found",
+          "path": "AlumniService > registerForEvent > should throw NotFoundException when alumni not found",
+          "occurrence": 0,
+          "line": 797,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event not found",
+          "path": "AlumniService > registerForEvent > should throw NotFoundException when event not found",
+          "occurrence": 0,
+          "line": 805,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when already registered",
+          "path": "AlumniService > registerForEvent > should throw BadRequestException when already registered",
+          "occurrence": 0,
+          "line": 817,
+          "direct": true
+        },
+        {
+          "title": "R65: rejects when the event is at capacity (max_attendees reached)",
+          "path": "AlumniService > registerForEvent > R65: rejects when the event is at capacity (max_attendees reached)",
+          "occurrence": 0,
+          "line": 835,
+          "direct": true
+        },
+        {
+          "title": "R65: reactivates a cancelled registration on re-register (not a fresh insert)",
+          "path": "AlumniService > registerForEvent > R65: reactivates a cancelled registration on re-register (not a fresh insert)",
+          "occurrence": 0,
+          "line": 853,
+          "direct": true
+        },
+        {
+          "title": "should convert a student to alumni",
+          "path": "AlumniService > convertToAlumni > should convert a student to alumni",
+          "occurrence": 0,
+          "line": 890,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when student not found",
+          "path": "AlumniService > convertToAlumni > should throw NotFoundException when student not found",
+          "occurrence": 0,
+          "line": 918,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when the student is soft-deleted (R73 #16)",
+          "path": "AlumniService > convertToAlumni > should throw NotFoundException when the student is soft-deleted (R73 #16)",
+          "occurrence": 0,
+          "line": 926,
+          "direct": true
+        },
+        {
+          "title": "US-50.1 a replayed conversion returns the first identity and creates nothing",
+          "path": "AlumniService > convertToAlumni > US-50.1 a replayed conversion returns the first identity and creates nothing",
+          "occurrence": 0,
+          "line": 941,
+          "direct": true
+        },
+        {
+          "title": "FR-001 conversion writes no consent and reports every purpose as NONE",
+          "path": "AlumniService > convertToAlumni > FR-001 conversion writes no consent and reports every purpose as NONE",
+          "occurrence": 0,
+          "line": 956,
+          "direct": true
+        },
+        {
+          "title": "should update event after verifying existence",
+          "path": "AlumniService > updateEvent > should update event after verifying existence",
+          "occurrence": 0,
+          "line": 987,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event to update not found",
+          "path": "AlumniService > updateEvent > should throw NotFoundException when event to update not found",
+          "occurrence": 0,
+          "line": 1005,
+          "direct": true
+        },
+        {
+          "title": "404s when the update re-points to a foreign organizer_id",
+          "path": "AlumniService > updateEvent > 404s when the update re-points to a foreign organizer_id",
+          "occurrence": 0,
+          "line": 1015,
+          "direct": true
+        },
+        {
+          "title": "should delete event after verifying existence",
+          "path": "AlumniService > deleteEvent > should delete event after verifying existence",
+          "occurrence": 0,
+          "line": 1033,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event to delete not found",
+          "path": "AlumniService > deleteEvent > should throw NotFoundException when event to delete not found",
+          "occurrence": 0,
+          "line": 1048,
+          "direct": true
+        },
+        {
+          "title": "should create a contribution record after verifying alumni tenant",
+          "path": "AlumniService > addContribution > should create a contribution record after verifying alumni tenant",
+          "occurrence": 0,
+          "line": 1061,
+          "direct": true
+        },
+        {
+          "title": "should reject a contribution against a foreign/unknown alumni (no write)",
+          "path": "AlumniService > addContribution > should reject a contribution against a foreign/unknown alumni (no write)",
+          "occurrence": 0,
+          "line": 1092,
+          "direct": true
+        },
+        {
+          "title": "should return the existing contribution on a recent duplicate (no double-count)",
+          "path": "AlumniService > addContribution > should return the existing contribution on a recent duplicate (no double-count)",
+          "occurrence": 0,
+          "line": 1116,
+          "direct": true
+        },
+        {
+          "title": "should return contributions for a tenant",
+          "path": "AlumniService > findContributions > should return contributions for a tenant",
+          "occurrence": 0,
+          "line": 1158,
+          "direct": true
+        },
+        {
+          "title": "should filter by alumniId",
+          "path": "AlumniService > findContributions > should filter by alumniId",
+          "occurrence": 0,
+          "line": 1168,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: nested donor student projects name only, never banned columns",
+          "path": "AlumniService > findContributions > PII clamp: nested donor student projects name only, never banned columns",
+          "occurrence": 0,
+          "line": 1180,
+          "direct": true
+        },
+        {
+          "title": "should filter by type",
+          "path": "AlumniService > findContributions > should filter by type",
+          "occurrence": 0,
+          "line": 1195,
+          "direct": true
+        },
+        {
+          "title": "should filter by date range",
+          "path": "AlumniService > findContributions > should filter by date range",
+          "occurrence": 0,
+          "line": 1207,
+          "direct": true
+        },
+        {
+          "title": "should update employment after verifying ownership",
+          "path": "AlumniService > updateEmployment > should update employment after verifying ownership",
+          "occurrence": 0,
+          "line": 1229,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when employment record not found",
+          "path": "AlumniService > updateEmployment > should throw NotFoundException when employment record not found",
+          "occurrence": 0,
+          "line": 1245,
+          "direct": true
+        },
+        {
+          "title": "should cancel event registration",
+          "path": "AlumniService > cancelEventRegistration > should cancel event registration",
+          "occurrence": 0,
+          "line": 1260,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when registration not found",
+          "path": "AlumniService > cancelEventRegistration > should throw NotFoundException when registration not found",
+          "occurrence": 0,
+          "line": 1292,
+          "direct": true
+        },
+        {
+          "title": "should filter by the displayed student identity only, never a contact point",
+          "path": "AlumniService > findAllAlumni — search > should filter by the displayed student identity only, never a contact point",
+          "occurrence": 0,
+          "line": 1307,
+          "direct": true
+        },
+        {
+          "title": "should return zero contribution amount when no contributions",
+          "path": "AlumniService > getAlumniStats — contribution totals > should return zero contribution amount when no contributions",
+          "occurrence": 0,
+          "line": 1361,
+          "direct": true
+        },
+        {
+          "title": "returns tagged contribution amounts by currency instead of a fictitious scalar",
+          "path": "AlumniService > getAlumniStats — contribution totals > returns tagged contribution amounts by currency instead of a fictitious scalar",
+          "occurrence": 0,
+          "line": 1375,
+          "direct": true
+        },
+        {
+          "title": "preserves Decimal contribution aggregates as exact transport strings",
+          "path": "AlumniService > getAlumniStats — contribution totals > preserves Decimal contribution aggregates as exact transport strings",
+          "occurrence": 0,
+          "line": 1430,
+          "direct": true
+        },
+        {
+          "title": "without dates: tenant predicate, no contribution_date, take 100",
+          "path": "AlumniService > findContributions — date filters under the tenant predicate > without dates: tenant predicate, no contribution_date, take 100",
+          "occurrence": 0,
+          "line": 1473,
+          "direct": true
+        },
+        {
+          "title": "applies fromDate and toDate as gte/lte",
+          "path": "AlumniService > findContributions — date filters under the tenant predicate > applies fromDate and toDate as gte/lte",
+          "occurrence": 0,
+          "line": 1483,
+          "direct": true
+        },
+        {
+          "title": "should set only toDate on contribution_date",
+          "path": "AlumniService > findContributions branch: toDate only (no fromDate) > should set only toDate on contribution_date",
+          "occurrence": 0,
+          "line": 1499,
+          "direct": true
+        },
+        {
+          "title": "should set only fromDate on contribution_date",
+          "path": "AlumniService > findContributions branch: fromDate only (no toDate) > should set only fromDate on contribution_date",
+          "occurrence": 0,
+          "line": 1509,
+          "direct": true
+        },
+        {
+          "title": "primitive BP-BLUEPRINT-0687-AC-001 links multiple programme awards to one alumnus as separate scoped immutable associations",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > primitive BP-BLUEPRINT-0687-AC-001 links multiple programme awards to one alumnus as separate scoped immutable associations",
+          "occurrence": 0,
+          "line": 1566,
+          "direct": true
+        },
+        {
+          "title": "primitive BP-BLUEPRINT-0691-AC-001 keeps a new profile private and versions eligible published suspended withdrawn and corrected transitions",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > primitive BP-BLUEPRINT-0691-AC-001 keeps a new profile private and versions eligible published suspended withdrawn and corrected transitions",
+          "occurrence": 0,
+          "line": 1660,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0684-AC-001 converting a student to an alumnus creates no directory, fundraising or mentorship membership and every purpose reads as opt-out",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0684-AC-001 converting a student to an alumnus creates no directory, fundraising or mentorship membership and every purpose reads as opt-out",
+          "occurrence": 0,
+          "line": 1737,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0688-AC-001 a discoverable basic profile does not release ungranted employment or location fields",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0688-AC-001 a discoverable basic profile does not release ungranted employment or location fields",
+          "occurrence": 0,
+          "line": 1841,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0692-AC-001 each ungranted field stays denied until its own field audience and purpose grant exists",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0692-AC-001 each ungranted field stays denied until its own field audience and purpose grant exists",
+          "occurrence": 0,
+          "line": 1883,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0694-AC-001 revising contacts leaves the immutable graduation history unchanged",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0694-AC-001 revising contacts leaves the immutable graduation history unchanged",
+          "occurrence": 0,
+          "line": 1942,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected",
+          "path": "graph-alumni-contribution-model D4 behaviour > BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected",
+          "occurrence": 0,
+          "line": 2063,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority",
+          "path": "graph-alumni-contribution-model D4 behaviour > BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority",
+          "occurrence": 0,
+          "line": 2136,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review",
+          "path": "graph-alumni-directory-mentorship D4 behaviour > BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review",
+          "occurrence": 0,
+          "line": 2422,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "path": "graph-alumni-directory-mentorship D4 behaviour > BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "occurrence": 0,
+          "line": 2496,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should return all alumni",
+          "path": "AlumniService > findAllAlumni > should return all alumni",
+          "occurrence": 0,
+          "line": 194,
+          "direct": true
+        },
+        {
+          "title": "should filter by graduation year",
+          "path": "AlumniService > findAllAlumni > should filter by graduation year",
+          "occurrence": 0,
+          "line": 207,
+          "direct": true
+        },
+        {
+          "title": "prefers a current employer and pushes unknown start dates last",
+          "path": "AlumniService > findAllAlumni > prefers a current employer and pushes unknown start dates last",
+          "occurrence": 0,
+          "line": 222,
+          "direct": true
+        },
+        {
+          "title": "should return alumni statistics",
+          "path": "AlumniService > getAlumniStats > should return alumni statistics",
+          "occurrence": 0,
+          "line": 239,
+          "direct": true
+        },
+        {
+          "title": "should create an alumni record after validating the student in-tenant",
+          "path": "AlumniService > createAlumni > should create an alumni record after validating the student in-tenant",
+          "occurrence": 0,
+          "line": 256,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign student_id without creating the alumni record",
+          "path": "AlumniService > createAlumni > rejects a foreign student_id without creating the alumni record",
+          "occurrence": 0,
+          "line": 290,
+          "direct": true
+        },
+        {
+          "title": "should return alumni with all includes",
+          "path": "AlumniService > findAlumniById > should return alumni with all includes",
+          "occurrence": 0,
+          "line": 305,
+          "direct": true
+        },
+        {
+          "title": "does NOT eager-include alumni_contributions (donor financial PII) — R55-01",
+          "path": "AlumniService > findAlumniById > does NOT eager-include alumni_contributions (donor financial PII) — R55-01",
+          "occurrence": 0,
+          "line": 334,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni not found",
+          "path": "AlumniService > findAlumniById > should throw NotFoundException when alumni not found",
+          "occurrence": 0,
+          "line": 346,
+          "direct": true
+        },
+        {
+          "title": "should update alumni after verifying existence",
+          "path": "AlumniService > updateAlumni > should update alumni after verifying existence",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "FR-008 refuses a staff write of a contact copy (contact partition only)",
+          "path": "AlumniService > updateAlumni > FR-008 refuses a staff write of a contact copy (contact partition only)",
+          "occurrence": 0,
+          "line": 385,
+          "direct": true
+        },
+        {
+          "title": "FR-005 refuses a graduation year edit with ALUMNI.AWARD.AUTHORITY_ONLY",
+          "path": "AlumniService > updateAlumni > FR-005 refuses a graduation year edit with ALUMNI.AWARD.AUTHORITY_ONLY",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni to update not found",
+          "path": "AlumniService > updateAlumni > should throw NotFoundException when alumni to update not found",
+          "occurrence": 0,
+          "line": 405,
+          "direct": true
+        },
+        {
+          "title": "should delete alumni after verifying existence and no contributions",
+          "path": "AlumniService > deleteAlumni > should delete alumni after verifying existence and no contributions",
+          "occurrence": 0,
+          "line": 415,
+          "direct": true
+        },
+        {
+          "title": "should throw 409 ConflictException when financial contributions exist",
+          "path": "AlumniService > deleteAlumni > should throw 409 ConflictException when financial contributions exist",
+          "occurrence": 0,
+          "line": 444,
+          "direct": true
+        },
+        {
+          "title": "returns 409 when a contribution commits after the friendly pre-check",
+          "path": "AlumniService > deleteAlumni > returns 409 when a contribution commits after the friendly pre-check",
+          "occurrence": 0,
+          "line": 471,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni to delete not found",
+          "path": "AlumniService > deleteAlumni > should throw NotFoundException when alumni to delete not found",
+          "occurrence": 0,
+          "line": 486,
+          "direct": true
+        },
+        {
+          "title": "should add employment record after verifying alumni tenant",
+          "path": "AlumniService > addEmployment > should add employment record after verifying alumni tenant",
+          "occurrence": 0,
+          "line": 496,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni not in tenant",
+          "path": "AlumniService > addEmployment > should throw NotFoundException when alumni not in tenant",
+          "occurrence": 0,
+          "line": 520,
+          "direct": true
+        },
+        {
+          "title": "should delete employment after verifying tenant ownership",
+          "path": "AlumniService > deleteEmployment > should delete employment after verifying tenant ownership",
+          "occurrence": 0,
+          "line": 530,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when employment record not found",
+          "path": "AlumniService > deleteEmployment > should throw NotFoundException when employment record not found",
+          "occurrence": 0,
+          "line": 543,
+          "direct": true
+        },
+        {
+          "title": "marks the thank-you sent after verifying tenant ownership",
+          "path": "AlumniService > markContributionAcknowledged > marks the thank-you sent after verifying tenant ownership",
+          "occurrence": 0,
+          "line": 555,
+          "direct": true
+        },
+        {
+          "title": "throws NotFound when the donation is not in the tenant",
+          "path": "AlumniService > markContributionAcknowledged > throws NotFound when the donation is not in the tenant",
+          "occurrence": 0,
+          "line": 583,
+          "direct": true
+        },
+        {
+          "title": "stamps acknowledgment_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "path": "AlumniService > markContributionAcknowledged > stamps acknowledgment_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)",
+          "occurrence": 0,
+          "line": 593,
+          "direct": true
+        },
+        {
+          "title": "should create an alumni event",
+          "path": "AlumniService > createEvent > should create an alumni event",
+          "occurrence": 0,
+          "line": 621,
+          "direct": true
+        },
+        {
+          "title": "404s on a foreign-tenant organizer_id without creating the event",
+          "path": "AlumniService > createEvent > 404s on a foreign-tenant organizer_id without creating the event",
+          "occurrence": 0,
+          "line": 640,
+          "direct": true
+        },
+        {
+          "title": "creates the event when an in-tenant organizer_id is supplied",
+          "path": "AlumniService > createEvent > creates the event when an in-tenant organizer_id is supplied",
+          "occurrence": 0,
+          "line": 662,
+          "direct": true
+        },
+        {
+          "title": "should return all events for tenant",
+          "path": "AlumniService > findAllEvents > should return all events for tenant",
+          "occurrence": 0,
+          "line": 683,
+          "direct": true
+        },
+        {
+          "title": "should filter upcoming events",
+          "path": "AlumniService > findAllEvents > should filter upcoming events",
+          "occurrence": 0,
+          "line": 698,
+          "direct": true
+        },
+        {
+          "title": "should return event with registrations",
+          "path": "AlumniService > findEventById > should return event with registrations",
+          "occurrence": 0,
+          "line": 714,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event not found",
+          "path": "AlumniService > findEventById > should throw NotFoundException when event not found",
+          "occurrence": 0,
+          "line": 737,
+          "direct": true
+        },
+        {
+          "title": "should register alumni for event",
+          "path": "AlumniService > registerForEvent > should register alumni for event",
+          "occurrence": 0,
+          "line": 747,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when alumni not found",
+          "path": "AlumniService > registerForEvent > should throw NotFoundException when alumni not found",
+          "occurrence": 0,
+          "line": 797,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event not found",
+          "path": "AlumniService > registerForEvent > should throw NotFoundException when event not found",
+          "occurrence": 0,
+          "line": 805,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when already registered",
+          "path": "AlumniService > registerForEvent > should throw BadRequestException when already registered",
+          "occurrence": 0,
+          "line": 817,
+          "direct": true
+        },
+        {
+          "title": "R65: rejects when the event is at capacity (max_attendees reached)",
+          "path": "AlumniService > registerForEvent > R65: rejects when the event is at capacity (max_attendees reached)",
+          "occurrence": 0,
+          "line": 835,
+          "direct": true
+        },
+        {
+          "title": "R65: reactivates a cancelled registration on re-register (not a fresh insert)",
+          "path": "AlumniService > registerForEvent > R65: reactivates a cancelled registration on re-register (not a fresh insert)",
+          "occurrence": 0,
+          "line": 853,
+          "direct": true
+        },
+        {
+          "title": "should convert a student to alumni",
+          "path": "AlumniService > convertToAlumni > should convert a student to alumni",
+          "occurrence": 0,
+          "line": 890,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when student not found",
+          "path": "AlumniService > convertToAlumni > should throw NotFoundException when student not found",
+          "occurrence": 0,
+          "line": 918,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when the student is soft-deleted (R73 #16)",
+          "path": "AlumniService > convertToAlumni > should throw NotFoundException when the student is soft-deleted (R73 #16)",
+          "occurrence": 0,
+          "line": 926,
+          "direct": true
+        },
+        {
+          "title": "US-50.1 a replayed conversion returns the first identity and creates nothing",
+          "path": "AlumniService > convertToAlumni > US-50.1 a replayed conversion returns the first identity and creates nothing",
+          "occurrence": 0,
+          "line": 941,
+          "direct": true
+        },
+        {
+          "title": "FR-001 conversion writes no consent and reports every purpose as NONE",
+          "path": "AlumniService > convertToAlumni > FR-001 conversion writes no consent and reports every purpose as NONE",
+          "occurrence": 0,
+          "line": 956,
+          "direct": true
+        },
+        {
+          "title": "should update event after verifying existence",
+          "path": "AlumniService > updateEvent > should update event after verifying existence",
+          "occurrence": 0,
+          "line": 987,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event to update not found",
+          "path": "AlumniService > updateEvent > should throw NotFoundException when event to update not found",
+          "occurrence": 0,
+          "line": 1005,
+          "direct": true
+        },
+        {
+          "title": "404s when the update re-points to a foreign organizer_id",
+          "path": "AlumniService > updateEvent > 404s when the update re-points to a foreign organizer_id",
+          "occurrence": 0,
+          "line": 1015,
+          "direct": true
+        },
+        {
+          "title": "should delete event after verifying existence",
+          "path": "AlumniService > deleteEvent > should delete event after verifying existence",
+          "occurrence": 0,
+          "line": 1033,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when event to delete not found",
+          "path": "AlumniService > deleteEvent > should throw NotFoundException when event to delete not found",
+          "occurrence": 0,
+          "line": 1048,
+          "direct": true
+        },
+        {
+          "title": "should create a contribution record after verifying alumni tenant",
+          "path": "AlumniService > addContribution > should create a contribution record after verifying alumni tenant",
+          "occurrence": 0,
+          "line": 1061,
+          "direct": true
+        },
+        {
+          "title": "should reject a contribution against a foreign/unknown alumni (no write)",
+          "path": "AlumniService > addContribution > should reject a contribution against a foreign/unknown alumni (no write)",
+          "occurrence": 0,
+          "line": 1092,
+          "direct": true
+        },
+        {
+          "title": "should return the existing contribution on a recent duplicate (no double-count)",
+          "path": "AlumniService > addContribution > should return the existing contribution on a recent duplicate (no double-count)",
+          "occurrence": 0,
+          "line": 1116,
+          "direct": true
+        },
+        {
+          "title": "should return contributions for a tenant",
+          "path": "AlumniService > findContributions > should return contributions for a tenant",
+          "occurrence": 0,
+          "line": 1158,
+          "direct": true
+        },
+        {
+          "title": "should filter by alumniId",
+          "path": "AlumniService > findContributions > should filter by alumniId",
+          "occurrence": 0,
+          "line": 1168,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: nested donor student projects name only, never banned columns",
+          "path": "AlumniService > findContributions > PII clamp: nested donor student projects name only, never banned columns",
+          "occurrence": 0,
+          "line": 1180,
+          "direct": true
+        },
+        {
+          "title": "should filter by type",
+          "path": "AlumniService > findContributions > should filter by type",
+          "occurrence": 0,
+          "line": 1195,
+          "direct": true
+        },
+        {
+          "title": "should filter by date range",
+          "path": "AlumniService > findContributions > should filter by date range",
+          "occurrence": 0,
+          "line": 1207,
+          "direct": true
+        },
+        {
+          "title": "should update employment after verifying ownership",
+          "path": "AlumniService > updateEmployment > should update employment after verifying ownership",
+          "occurrence": 0,
+          "line": 1229,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when employment record not found",
+          "path": "AlumniService > updateEmployment > should throw NotFoundException when employment record not found",
+          "occurrence": 0,
+          "line": 1245,
+          "direct": true
+        },
+        {
+          "title": "should cancel event registration",
+          "path": "AlumniService > cancelEventRegistration > should cancel event registration",
+          "occurrence": 0,
+          "line": 1260,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when registration not found",
+          "path": "AlumniService > cancelEventRegistration > should throw NotFoundException when registration not found",
+          "occurrence": 0,
+          "line": 1292,
+          "direct": true
+        },
+        {
+          "title": "should filter by the displayed student identity only, never a contact point",
+          "path": "AlumniService > findAllAlumni — search > should filter by the displayed student identity only, never a contact point",
+          "occurrence": 0,
+          "line": 1307,
+          "direct": true
+        },
+        {
+          "title": "should return zero contribution amount when no contributions",
+          "path": "AlumniService > getAlumniStats — contribution totals > should return zero contribution amount when no contributions",
+          "occurrence": 0,
+          "line": 1361,
+          "direct": true
+        },
+        {
+          "title": "returns tagged contribution amounts by currency instead of a fictitious scalar",
+          "path": "AlumniService > getAlumniStats — contribution totals > returns tagged contribution amounts by currency instead of a fictitious scalar",
+          "occurrence": 0,
+          "line": 1375,
+          "direct": true
+        },
+        {
+          "title": "preserves Decimal contribution aggregates as exact transport strings",
+          "path": "AlumniService > getAlumniStats — contribution totals > preserves Decimal contribution aggregates as exact transport strings",
+          "occurrence": 0,
+          "line": 1430,
+          "direct": true
+        },
+        {
+          "title": "without dates: tenant predicate, no contribution_date, take 100",
+          "path": "AlumniService > findContributions — date filters under the tenant predicate > without dates: tenant predicate, no contribution_date, take 100",
+          "occurrence": 0,
+          "line": 1473,
+          "direct": true
+        },
+        {
+          "title": "applies fromDate and toDate as gte/lte",
+          "path": "AlumniService > findContributions — date filters under the tenant predicate > applies fromDate and toDate as gte/lte",
+          "occurrence": 0,
+          "line": 1483,
+          "direct": true
+        },
+        {
+          "title": "should set only toDate on contribution_date",
+          "path": "AlumniService > findContributions branch: toDate only (no fromDate) > should set only toDate on contribution_date",
+          "occurrence": 0,
+          "line": 1499,
+          "direct": true
+        },
+        {
+          "title": "should set only fromDate on contribution_date",
+          "path": "AlumniService > findContributions branch: fromDate only (no toDate) > should set only fromDate on contribution_date",
+          "occurrence": 0,
+          "line": 1509,
+          "direct": true
+        },
+        {
+          "title": "primitive BP-BLUEPRINT-0687-AC-001 links multiple programme awards to one alumnus as separate scoped immutable associations",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > primitive BP-BLUEPRINT-0687-AC-001 links multiple programme awards to one alumnus as separate scoped immutable associations",
+          "occurrence": 0,
+          "line": 1566,
+          "direct": true
+        },
+        {
+          "title": "primitive BP-BLUEPRINT-0691-AC-001 keeps a new profile private and versions eligible published suspended withdrawn and corrected transitions",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > primitive BP-BLUEPRINT-0691-AC-001 keeps a new profile private and versions eligible published suspended withdrawn and corrected transitions",
+          "occurrence": 0,
+          "line": 1660,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0684-AC-001 converting a student to an alumnus creates no directory, fundraising or mentorship membership and every purpose reads as opt-out",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0684-AC-001 converting a student to an alumnus creates no directory, fundraising or mentorship membership and every purpose reads as opt-out",
+          "occurrence": 0,
+          "line": 1737,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0688-AC-001 a discoverable basic profile does not release ungranted employment or location fields",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0688-AC-001 a discoverable basic profile does not release ungranted employment or location fields",
+          "occurrence": 0,
+          "line": 1841,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0692-AC-001 each ungranted field stays denied until its own field audience and purpose grant exists",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0692-AC-001 each ungranted field stays denied until its own field audience and purpose grant exists",
+          "occurrence": 0,
+          "line": 1883,
+          "direct": true
+        },
+        {
+          "title": "journey BP-BLUEPRINT-0694-AC-001 revising contacts leaves the immutable graduation history unchanged",
+          "path": "BPB-ALUMNI-PROFILE-CONSENT > journey BP-BLUEPRINT-0694-AC-001 revising contacts leaves the immutable graduation history unchanged",
+          "occurrence": 0,
+          "line": 1942,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected",
+          "path": "graph-alumni-contribution-model D4 behaviour > BP-BLUEPRINT-0696-AC-001 Ambiguous family or stale relationship is rejected",
+          "occurrence": 0,
+          "line": 2063,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority",
+          "path": "graph-alumni-contribution-model D4 behaviour > BP-BLUEPRINT-0699-AC-001 Tax treatment needs an approved valuation and tax authority",
+          "occurrence": 0,
+          "line": 2136,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review",
+          "path": "graph-alumni-directory-mentorship D4 behaviour > BP-BLUEPRINT-0717-AC-001 Mentor match needs human safeguarding review",
+          "occurrence": 0,
+          "line": 2422,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "path": "graph-alumni-directory-mentorship D4 behaviour > BP-BLUEPRINT-0719-AC-001 A mentorship outcome cannot become a public success story",
+          "occurrence": 0,
+          "line": 2496,
+          "direct": true
+        }
+      ],
+      "rewritten": 2,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "AlumniService > should be defined",
+          "occurrence": 0,
+          "line": 193,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/alumni/alumni.service.spec.ts",
+            "title": "should return all alumni",
+            "path": "AlumniService > findAllAlumni > should return all alumni",
+            "line": 194
+          },
+          "reason": "Presence-only service check is superseded by a real alumni read and exact result assertions."
+        },
+        {
+          "title": "getContributions without date filters (L168,L169 if arm1)",
+          "path": "AlumniService > branch coverage — fallback arms > getContributions without date filters (L168,L169 if arm1)",
+          "occurrence": 0,
+          "line": 1467,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/alumni/alumni.service.spec.ts",
+            "title": "without dates: tenant predicate, no contribution_date, take 100",
+            "path": "AlumniService > findContributions — date filters under the tenant predicate > without dates: tenant predicate, no contribution_date, take 100",
+            "line": 1473
+          },
+          "reason": "getContributions is absent from the facade; its optional call never ran. Spurious declaration removal is b1b221f58f, not a production-method retirement. The real no-date contribution list is asserted by the named test."
+        },
+        {
+          "title": "getContributions without dates (L168,L169)",
+          "path": "AlumniService > no date filter fallbacks > getContributions without dates (L168,L169)",
+          "occurrence": 0,
+          "line": 1479,
+          "direct": true,
+          "classification": "RENAMED",
+          "target": {
+            "file": "backend/src/alumni/alumni.service.spec.ts",
+            "title": "without dates: tenant predicate, no contribution_date, take 100",
+            "path": "AlumniService > findContributions — date filters under the tenant predicate > without dates: tenant predicate, no contribution_date, take 100",
+            "line": 1473
+          },
+          "reason": "Same findContributions(t1,{}) call now asserts [] plus tenant predicate, absence of a date condition and the bounded take."
+        },
+        {
+          "title": "should apply fromDate and toDate (L168,L169)",
+          "path": "AlumniService > getContributions — with date filters > should apply fromDate and toDate (L168,L169)",
+          "occurrence": 0,
+          "line": 1491,
+          "direct": true,
+          "classification": "RENAMED",
+          "target": {
+            "file": "backend/src/alumni/alumni.service.spec.ts",
+            "title": "applies fromDate and toDate as gte/lte",
+            "path": "AlumniService > findContributions — date filters under the tenant predicate > applies fromDate and toDate as gte/lte",
+            "line": 1483
+          },
+          "reason": "Same tenant and two dates now assert exact gte/lte contribution_date filters under the tenant predicate."
         }
       ]
     }

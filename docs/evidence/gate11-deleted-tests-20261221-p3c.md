@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 9 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 10 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 21; RENAMED 2; DELETED WITH REASON 32; DELETED WITHOUT REASON 15; restored scenarios 15.
+FOLDED 21; RENAMED 4; DELETED WITH REASON 34; DELETED WITHOUT REASON 15; restored scenarios 15.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -177,6 +177,17 @@ Declarations base / launch / after: 37 / 34 / 34; rewritten retained callbacks: 
 - Base :740 SubscriptionGuard > evictCache branch: empty cache > should handle empty cache when evicting (occurrence 0): DELETED WITH REASON. clearCache is not a SubscriptionGuard API, so this optional call never executed. The spurious block was removed in aec5e17c33. Real eviction only runs after a set (not on an empty cache) and is asserted by the named overflow test.
   Current backend/src/common/guards/subscription.guard.spec.ts:618: SubscriptionGuard > memory cache eviction > actually evicts the first key when memoryCache exceeds 10_000 entries.
 
+### backend/src/alumni/alumni.service.spec.ts
+Declarations base / launch / after: 79 / 77 / 77; rewritten retained callbacks: 2.
+- Base :193 AlumniService > should be defined (occurrence 0): DELETED WITH REASON. Presence-only service check is superseded by a real alumni read and exact result assertions.
+  Current backend/src/alumni/alumni.service.spec.ts:194: AlumniService > findAllAlumni > should return all alumni.
+- Base :1467 AlumniService > branch coverage — fallback arms > getContributions without date filters (L168,L169 if arm1) (occurrence 0): DELETED WITH REASON. getContributions is absent from the facade; its optional call never ran. Spurious declaration removal is b1b221f58f, not a production-method retirement. The real no-date contribution list is asserted by the named test.
+  Current backend/src/alumni/alumni.service.spec.ts:1473: AlumniService > findContributions — date filters under the tenant predicate > without dates: tenant predicate, no contribution_date, take 100.
+- Base :1479 AlumniService > no date filter fallbacks > getContributions without dates (L168,L169) (occurrence 0): RENAMED. Same findContributions(t1,{}) call now asserts [] plus tenant predicate, absence of a date condition and the bounded take.
+  Current backend/src/alumni/alumni.service.spec.ts:1473: AlumniService > findContributions — date filters under the tenant predicate > without dates: tenant predicate, no contribution_date, take 100.
+- Base :1491 AlumniService > getContributions — with date filters > should apply fromDate and toDate (L168,L169) (occurrence 0): RENAMED. Same tenant and two dates now assert exact gte/lte contribution_date filters under the tenant predicate.
+  Current backend/src/alumni/alumni.service.spec.ts:1483: AlumniService > findContributions — date filters under the tenant predicate > applies fromDate and toDate as gte/lte.
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
@@ -222,12 +233,14 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/common/guards/subscription.guard.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-9.json
     Tests:       34 passed, 34 total
 
+    nice -n 10 pnpm --filter backend exec jest src/alumni/alumni.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-10.json
+    Tests:       77 passed, 77 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/alumni/alumni.service.spec.ts
 backend/src/institution/services/jss.service.spec.ts
 backend/src/alumni/alumni-contributions.controller.spec.ts
 backend/src/boarding/boarding-mess.controller.spec.ts

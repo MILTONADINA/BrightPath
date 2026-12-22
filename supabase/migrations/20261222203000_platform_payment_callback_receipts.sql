@@ -2,6 +2,7 @@
 -- CONTROL_PLANE intake receipts: an uncorrelated delivery has no tenant scope.
 -- Correlated rows retain tenant_id/school_id/payment_id, derived from dispatch;
 -- these records never authorize money effects or a tenant-facing global read.
+-- Forward recovery: additive audit table and constraint, receipts are never dropped; stop callback intake and repair with a later migration.
 BEGIN;
 ALTER TABLE public.platform_payment_journal ADD CONSTRAINT platform_payment_callback_digest_shape
   CHECK (NOT (entry ? 'callbackDigest') OR

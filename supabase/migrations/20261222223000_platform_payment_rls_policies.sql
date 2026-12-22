@@ -4,6 +4,7 @@
 -- tenant and school); the restrictive policy refuses every client role even if
 -- a later grant or permissive policy would otherwise admit one.
 -- TENANT transactional: quotes and journal. CONTROL_PLANE: callback receipts.
+-- Forward recovery: policies only, no data; a later migration replaces a policy, and no client role is ever admitted to recover.
 BEGIN;
 CREATE POLICY platform_payment_quotes_service_read ON public.platform_payment_quotes
   FOR SELECT TO service_role USING (true);

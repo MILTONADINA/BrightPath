@@ -1,6 +1,7 @@
 -- INV-MONEY-271, INV-MONEY-027 and INV-TENANCY-030: replaces the journal trigger
 -- function so every read names tenant and school and a replayed contradiction
 -- appends nothing. The committed migration 20261222191000 is unchanged.
+-- Forward recovery: replaces a trigger function and adds one index, no row moves; stop the platform writers and re-create the function in a later migration.
 BEGIN;
 -- A settling event id may settle one intent only, without the trigger ever
 -- reading another tenant's row.

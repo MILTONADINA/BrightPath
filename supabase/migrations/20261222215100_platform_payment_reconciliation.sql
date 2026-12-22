@@ -1,5 +1,6 @@
 -- INV-MONEY-271, INV-SEC-036 and INV-CONC-014: review facts and callback-learned
 -- references on the existing TENANT transactional append-only journal.
+-- Forward recovery: a check constraint and a guard trigger, no row changes; a wrong refusal holds a payment, and a later migration replaces the guard.
 BEGIN;
 ALTER TABLE public.platform_payment_journal ADD CONSTRAINT platform_payment_mpesa_review_shape
 CHECK (NOT (entry->'observation' ? 'mpesa') OR (

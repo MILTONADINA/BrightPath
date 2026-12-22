@@ -2,6 +2,7 @@
 -- Tenant transactional data, NOT a school-fee ledger or shared webhook store.
 -- Provider callbacks are CONTROL_PLANE application reads with server-derived
 -- scope; independent route/capability admission belongs to the integration owner.
+-- Forward recovery: additive tables, never dropped once money is journalled; keep the history, stop the platform writers and repair with a later migration.
 BEGIN;
 CREATE TABLE public.platform_payment_quotes (
   payment_id uuid PRIMARY KEY REFERENCES public.subscription_payments(id) ON DELETE RESTRICT,

@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 17 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 18 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 23; RENAMED 9; DELETED WITH REASON 51; DELETED WITHOUT REASON 9; restored declarations 9. Detector after: None.
+Totals: FOLDED 23; RENAMED 14; DELETED WITH REASON 52; DELETED WITHOUT REASON 9; restored declarations 9. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -367,6 +367,29 @@ Base → launch → after declarations: 39 → 38 → 38; retained unchanged/cha
   RENAMED. Retitled the same edge-case block and replaced its presence-only assertion with a real ghost-user status read. It asserts empty data, total/hasMore and exact user_id scope; the old block never exercised nonexistent-user behavior.
   Current backend/src/onboarding/onboarding.service.spec.ts:564: OnboardingService > getOnboardingStatus edge case > returns an empty page, read only for that user, when the user has no onboarding state (formerly: should return null for nonexistent user).
 
+## 18. backend/src/search/search.controller.spec.ts
+
+Base → launch → after declarations: 13 → 12 → 12; retained unchanged/changed 7/0.
+
+- Base :28 SearchController > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by the actual structured global-search result.
+  Current backend/src/search/search.controller.spec.ts:66: SearchController > endpoint methods > globalSearch returns structured results.
+- Base :147 SearchController > branch coverage with working mocks > globalSearch with limit=0 (L43/49/55 arm=1) (occurrence 0)
+  RENAMED. Same query/request values and real handler remain under a descriptive title. The replacement asserts exact tenant/school-scope/query/paging delegation, or the explicit 400 Invalid tenant context refusal and no search, instead of swallowing the outcome.
+  Current backend/src/search/search.controller.spec.ts:153: SearchController > branch coverage with working mocks > globalSearch keeps an explicit limit=0 and binds the JWT tenant and a closed scope.
+- Base :159 SearchController > branch coverage with working mocks > globalSearch with limit=undefined (L43/49/55 arm=1) (occurrence 0)
+  RENAMED. Same query/request values and real handler remain under a descriptive title. The replacement asserts exact tenant/school-scope/query/paging delegation, or the explicit 400 Invalid tenant context refusal and no search, instead of swallowing the outcome.
+  Current backend/src/search/search.controller.spec.ts:166: SearchController > branch coverage with working mocks > globalSearch defaults an absent limit to 10.
+- Base :171 SearchController > branch coverage with working mocks > searchStudents with offset provided (L87 arm=0) (occurrence 0)
+  RENAMED. Same query/request values and real handler remain under a descriptive title. The replacement asserts exact tenant/school-scope/query/paging delegation, or the explicit 400 Invalid tenant context refusal and no search, instead of swallowing the outcome.
+  Current backend/src/search/search.controller.spec.ts:178: SearchController > branch coverage with working mocks > searchStudents forwards status, limit and offset under the JWT tenant.
+- Base :183 SearchController > branch coverage with working mocks > searchStudents with offset=undefined (L87 arm=0 else) (occurrence 0)
+  RENAMED. Same query/request values and real handler remain under a descriptive title. The replacement asserts exact tenant/school-scope/query/paging delegation, or the explicit 400 Invalid tenant context refusal and no search, instead of swallowing the outcome.
+  Current backend/src/search/search.controller.spec.ts:193: SearchController > branch coverage with working mocks > searchStudents leaves absent paging to the service.
+- Base :195 SearchController > branch coverage with working mocks > searchStudents with null tenant_id (L84 arm=1) (occurrence 0)
+  RENAMED. Same query/request values and real handler remain under a descriptive title. The replacement asserts exact tenant/school-scope/query/paging delegation, or the explicit 400 Invalid tenant context refusal and no search, instead of swallowing the outcome.
+  Current backend/src/search/search.controller.spec.ts:205: SearchController > branch coverage with working mocks > searchStudents with no tenant claim is 400 Invalid tenant context and never searches.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -496,6 +519,10 @@ Tests:       311 passed, 311 total
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/onboarding/onboarding.service.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/onboarding/onboarding.service.spec.ts".
 Tests:       39 passed, 39 total
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/search/search.controller.spec.ts" "--maxWorkers=2" "--colors=false"
+Exit 0; Ran all test suites within paths "src/search/search.controller.spec.ts".
+Tests:       12 passed, 12 total
 
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
@@ -878,7 +905,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/search/search.controller.spec.ts
 - backend/src/teacher/teacher.controller.spec.ts
 - backend/src/tvet/tvet.controller.spec.ts
 

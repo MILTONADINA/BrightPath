@@ -19,16 +19,16 @@
     "backend/src/calendar/calendar.controller.spec.ts",
     "backend/src/feature-flags/feature-flag.guard.spec.ts",
     "backend/src/institution/institution.controller.spec.ts",
-    "backend/src/onboarding/onboarding.service.spec.ts"
+    "backend/src/onboarding/onboarding.service.spec.ts",
+    "backend/src/search/search.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/search/search.controller.spec.ts",
     "backend/src/teacher/teacher.controller.spec.ts",
     "backend/src/tvet/tvet.controller.spec.ts"
   ],
   "folded": 23,
-  "renamed": 9,
-  "deleted_with_reason": 51,
+  "renamed": 14,
+  "deleted_with_reason": 52,
   "deleted_without_reason": 9,
   "restored": {
     "count": 9,
@@ -357,6 +357,18 @@
         "Ran all test suites within paths \"src/onboarding/onboarding.service.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-16.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/search/search.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/search/search.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       12 passed, 12 total",
+        "Time:        2.697 s",
+        "Ran all test suites within paths \"src/search/search.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-17.log"
     }
   ],
   "checks": [
@@ -23190,6 +23202,403 @@
             "line": 564,
             "direct": true,
             "file": "backend/src/onboarding/onboarding.service.spec.ts"
+          }
+        }
+      ]
+    },
+    {
+      "rank": 18,
+      "file": "backend/src/search/search.controller.spec.ts",
+      "status": "DONE",
+      "base_declarations": 13,
+      "launch_declarations": 12,
+      "after_declarations": 12,
+      "retained_unchanged": 7,
+      "retained_changed": 0,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "SearchController > should be defined",
+          "occurrence": 0,
+          "line": 28,
+          "direct": true
+        },
+        {
+          "title": "rejects a non-UUID tenant context (SEC-2 filter-injection guard)",
+          "path": "SearchController > endpoint methods > rejects a non-UUID tenant context (SEC-2 filter-injection guard)",
+          "occurrence": 0,
+          "line": 33,
+          "direct": true
+        },
+        {
+          "title": "globalSearch returns structured results",
+          "path": "SearchController > endpoint methods > globalSearch returns structured results",
+          "occurrence": 0,
+          "line": 69,
+          "direct": true
+        },
+        {
+          "title": "searchStudents delegates to service",
+          "path": "SearchController > endpoint methods > searchStudents delegates to service",
+          "occurrence": 0,
+          "line": 78,
+          "direct": true
+        },
+        {
+          "title": "getStats returns stats",
+          "path": "SearchController > endpoint methods > getStats returns stats",
+          "occurrence": 0,
+          "line": 96,
+          "direct": true
+        },
+        {
+          "title": "denies database-wide search stats to everyone, operator included (FR-002)",
+          "path": "SearchController > endpoint methods > denies database-wide search stats to everyone, operator included (FR-002)",
+          "occurrence": 0,
+          "line": 100,
+          "direct": true
+        },
+        {
+          "title": "health returns ok when healthy",
+          "path": "SearchController > endpoint methods > health returns ok when healthy",
+          "occurrence": 0,
+          "line": 110,
+          "direct": true
+        },
+        {
+          "title": "health returns error when unhealthy",
+          "path": "SearchController > endpoint methods > health returns error when unhealthy",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "globalSearch with limit=0 (L43/49/55 arm=1)",
+          "path": "SearchController > branch coverage with working mocks > globalSearch with limit=0 (L43/49/55 arm=1)",
+          "occurrence": 0,
+          "line": 147,
+          "direct": true
+        },
+        {
+          "title": "globalSearch with limit=undefined (L43/49/55 arm=1)",
+          "path": "SearchController > branch coverage with working mocks > globalSearch with limit=undefined (L43/49/55 arm=1)",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "searchStudents with offset provided (L87 arm=0)",
+          "path": "SearchController > branch coverage with working mocks > searchStudents with offset provided (L87 arm=0)",
+          "occurrence": 0,
+          "line": 171,
+          "direct": true
+        },
+        {
+          "title": "searchStudents with offset=undefined (L87 arm=0 else)",
+          "path": "SearchController > branch coverage with working mocks > searchStudents with offset=undefined (L87 arm=0 else)",
+          "occurrence": 0,
+          "line": 183,
+          "direct": true
+        },
+        {
+          "title": "searchStudents with null tenant_id (L84 arm=1)",
+          "path": "SearchController > branch coverage with working mocks > searchStudents with null tenant_id (L84 arm=1)",
+          "occurrence": 0,
+          "line": 195,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "rejects a non-UUID tenant context (SEC-2 filter-injection guard)",
+          "path": "SearchController > endpoint methods > rejects a non-UUID tenant context (SEC-2 filter-injection guard)",
+          "occurrence": 0,
+          "line": 30,
+          "direct": true
+        },
+        {
+          "title": "globalSearch returns structured results",
+          "path": "SearchController > endpoint methods > globalSearch returns structured results",
+          "occurrence": 0,
+          "line": 66,
+          "direct": true
+        },
+        {
+          "title": "searchStudents delegates to service",
+          "path": "SearchController > endpoint methods > searchStudents delegates to service",
+          "occurrence": 0,
+          "line": 75,
+          "direct": true
+        },
+        {
+          "title": "getStats returns stats",
+          "path": "SearchController > endpoint methods > getStats returns stats",
+          "occurrence": 0,
+          "line": 93,
+          "direct": true
+        },
+        {
+          "title": "denies database-wide search stats to everyone, operator included (FR-002)",
+          "path": "SearchController > endpoint methods > denies database-wide search stats to everyone, operator included (FR-002)",
+          "occurrence": 0,
+          "line": 97,
+          "direct": true
+        },
+        {
+          "title": "health returns ok when healthy",
+          "path": "SearchController > endpoint methods > health returns ok when healthy",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true
+        },
+        {
+          "title": "health returns error when unhealthy",
+          "path": "SearchController > endpoint methods > health returns error when unhealthy",
+          "occurrence": 0,
+          "line": 111,
+          "direct": true
+        },
+        {
+          "title": "globalSearch keeps an explicit limit=0 and binds the JWT tenant and a closed scope",
+          "path": "SearchController > branch coverage with working mocks > globalSearch keeps an explicit limit=0 and binds the JWT tenant and a closed scope",
+          "occurrence": 0,
+          "line": 153,
+          "direct": true
+        },
+        {
+          "title": "globalSearch defaults an absent limit to 10",
+          "path": "SearchController > branch coverage with working mocks > globalSearch defaults an absent limit to 10",
+          "occurrence": 0,
+          "line": 166,
+          "direct": true
+        },
+        {
+          "title": "searchStudents forwards status, limit and offset under the JWT tenant",
+          "path": "SearchController > branch coverage with working mocks > searchStudents forwards status, limit and offset under the JWT tenant",
+          "occurrence": 0,
+          "line": 178,
+          "direct": true
+        },
+        {
+          "title": "searchStudents leaves absent paging to the service",
+          "path": "SearchController > branch coverage with working mocks > searchStudents leaves absent paging to the service",
+          "occurrence": 0,
+          "line": 193,
+          "direct": true
+        },
+        {
+          "title": "searchStudents with no tenant claim is 400 Invalid tenant context and never searches",
+          "path": "SearchController > branch coverage with working mocks > searchStudents with no tenant claim is 400 Invalid tenant context and never searches",
+          "occurrence": 0,
+          "line": 205,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "rejects a non-UUID tenant context (SEC-2 filter-injection guard)",
+          "path": "SearchController > endpoint methods > rejects a non-UUID tenant context (SEC-2 filter-injection guard)",
+          "occurrence": 0,
+          "line": 30,
+          "direct": true
+        },
+        {
+          "title": "globalSearch returns structured results",
+          "path": "SearchController > endpoint methods > globalSearch returns structured results",
+          "occurrence": 0,
+          "line": 66,
+          "direct": true
+        },
+        {
+          "title": "searchStudents delegates to service",
+          "path": "SearchController > endpoint methods > searchStudents delegates to service",
+          "occurrence": 0,
+          "line": 75,
+          "direct": true
+        },
+        {
+          "title": "getStats returns stats",
+          "path": "SearchController > endpoint methods > getStats returns stats",
+          "occurrence": 0,
+          "line": 93,
+          "direct": true
+        },
+        {
+          "title": "denies database-wide search stats to everyone, operator included (FR-002)",
+          "path": "SearchController > endpoint methods > denies database-wide search stats to everyone, operator included (FR-002)",
+          "occurrence": 0,
+          "line": 97,
+          "direct": true
+        },
+        {
+          "title": "health returns ok when healthy",
+          "path": "SearchController > endpoint methods > health returns ok when healthy",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true
+        },
+        {
+          "title": "health returns error when unhealthy",
+          "path": "SearchController > endpoint methods > health returns error when unhealthy",
+          "occurrence": 0,
+          "line": 111,
+          "direct": true
+        },
+        {
+          "title": "globalSearch keeps an explicit limit=0 and binds the JWT tenant and a closed scope",
+          "path": "SearchController > branch coverage with working mocks > globalSearch keeps an explicit limit=0 and binds the JWT tenant and a closed scope",
+          "occurrence": 0,
+          "line": 153,
+          "direct": true
+        },
+        {
+          "title": "globalSearch defaults an absent limit to 10",
+          "path": "SearchController > branch coverage with working mocks > globalSearch defaults an absent limit to 10",
+          "occurrence": 0,
+          "line": 166,
+          "direct": true
+        },
+        {
+          "title": "searchStudents forwards status, limit and offset under the JWT tenant",
+          "path": "SearchController > branch coverage with working mocks > searchStudents forwards status, limit and offset under the JWT tenant",
+          "occurrence": 0,
+          "line": 178,
+          "direct": true
+        },
+        {
+          "title": "searchStudents leaves absent paging to the service",
+          "path": "SearchController > branch coverage with working mocks > searchStudents leaves absent paging to the service",
+          "occurrence": 0,
+          "line": 193,
+          "direct": true
+        },
+        {
+          "title": "searchStudents with no tenant claim is 400 Invalid tenant context and never searches",
+          "path": "SearchController > branch coverage with working mocks > searchStudents with no tenant claim is 400 Invalid tenant context and never searches",
+          "occurrence": 0,
+          "line": 205,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "globalSearch returns structured results",
+          "reason": "Construction-only presence is subsumed by the actual structured global-search result.",
+          "old": {
+            "title": "should be defined",
+            "path": "SearchController > should be defined",
+            "occurrence": 0,
+            "line": 28,
+            "direct": true
+          },
+          "target": {
+            "title": "globalSearch returns structured results",
+            "path": "SearchController > endpoint methods > globalSearch returns structured results",
+            "occurrence": 0,
+            "line": 66,
+            "direct": true,
+            "file": "backend/src/search/search.controller.spec.ts"
+          }
+        },
+        {
+          "category": "RENAMED",
+          "target_title": "globalSearch keeps an explicit limit=0 and binds the JWT tenant and a closed scope",
+          "reason": "Same query/request values and real handler remain under a descriptive title. The replacement asserts exact tenant/school-scope/query/paging delegation, or the explicit 400 Invalid tenant context refusal and no search, instead of swallowing the outcome.",
+          "old": {
+            "title": "globalSearch with limit=0 (L43/49/55 arm=1)",
+            "path": "SearchController > branch coverage with working mocks > globalSearch with limit=0 (L43/49/55 arm=1)",
+            "occurrence": 0,
+            "line": 147,
+            "direct": true
+          },
+          "target": {
+            "title": "globalSearch keeps an explicit limit=0 and binds the JWT tenant and a closed scope",
+            "path": "SearchController > branch coverage with working mocks > globalSearch keeps an explicit limit=0 and binds the JWT tenant and a closed scope",
+            "occurrence": 0,
+            "line": 153,
+            "direct": true,
+            "file": "backend/src/search/search.controller.spec.ts"
+          }
+        },
+        {
+          "category": "RENAMED",
+          "target_title": "globalSearch defaults an absent limit to 10",
+          "reason": "Same query/request values and real handler remain under a descriptive title. The replacement asserts exact tenant/school-scope/query/paging delegation, or the explicit 400 Invalid tenant context refusal and no search, instead of swallowing the outcome.",
+          "old": {
+            "title": "globalSearch with limit=undefined (L43/49/55 arm=1)",
+            "path": "SearchController > branch coverage with working mocks > globalSearch with limit=undefined (L43/49/55 arm=1)",
+            "occurrence": 0,
+            "line": 159,
+            "direct": true
+          },
+          "target": {
+            "title": "globalSearch defaults an absent limit to 10",
+            "path": "SearchController > branch coverage with working mocks > globalSearch defaults an absent limit to 10",
+            "occurrence": 0,
+            "line": 166,
+            "direct": true,
+            "file": "backend/src/search/search.controller.spec.ts"
+          }
+        },
+        {
+          "category": "RENAMED",
+          "target_title": "searchStudents forwards status, limit and offset under the JWT tenant",
+          "reason": "Same query/request values and real handler remain under a descriptive title. The replacement asserts exact tenant/school-scope/query/paging delegation, or the explicit 400 Invalid tenant context refusal and no search, instead of swallowing the outcome.",
+          "old": {
+            "title": "searchStudents with offset provided (L87 arm=0)",
+            "path": "SearchController > branch coverage with working mocks > searchStudents with offset provided (L87 arm=0)",
+            "occurrence": 0,
+            "line": 171,
+            "direct": true
+          },
+          "target": {
+            "title": "searchStudents forwards status, limit and offset under the JWT tenant",
+            "path": "SearchController > branch coverage with working mocks > searchStudents forwards status, limit and offset under the JWT tenant",
+            "occurrence": 0,
+            "line": 178,
+            "direct": true,
+            "file": "backend/src/search/search.controller.spec.ts"
+          }
+        },
+        {
+          "category": "RENAMED",
+          "target_title": "searchStudents leaves absent paging to the service",
+          "reason": "Same query/request values and real handler remain under a descriptive title. The replacement asserts exact tenant/school-scope/query/paging delegation, or the explicit 400 Invalid tenant context refusal and no search, instead of swallowing the outcome.",
+          "old": {
+            "title": "searchStudents with offset=undefined (L87 arm=0 else)",
+            "path": "SearchController > branch coverage with working mocks > searchStudents with offset=undefined (L87 arm=0 else)",
+            "occurrence": 0,
+            "line": 183,
+            "direct": true
+          },
+          "target": {
+            "title": "searchStudents leaves absent paging to the service",
+            "path": "SearchController > branch coverage with working mocks > searchStudents leaves absent paging to the service",
+            "occurrence": 0,
+            "line": 193,
+            "direct": true,
+            "file": "backend/src/search/search.controller.spec.ts"
+          }
+        },
+        {
+          "category": "RENAMED",
+          "target_title": "searchStudents with no tenant claim is 400 Invalid tenant context and never searches",
+          "reason": "Same query/request values and real handler remain under a descriptive title. The replacement asserts exact tenant/school-scope/query/paging delegation, or the explicit 400 Invalid tenant context refusal and no search, instead of swallowing the outcome.",
+          "old": {
+            "title": "searchStudents with null tenant_id (L84 arm=1)",
+            "path": "SearchController > branch coverage with working mocks > searchStudents with null tenant_id (L84 arm=1)",
+            "occurrence": 0,
+            "line": 195,
+            "direct": true
+          },
+          "target": {
+            "title": "searchStudents with no tenant claim is 400 Invalid tenant context and never searches",
+            "path": "SearchController > branch coverage with working mocks > searchStudents with no tenant claim is 400 Invalid tenant context and never searches",
+            "occurrence": 0,
+            "line": 205,
+            "direct": true,
+            "file": "backend/src/search/search.controller.spec.ts"
           }
         }
       ]

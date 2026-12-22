@@ -127,6 +127,19 @@ describe('generated finance response schemas', () => {
   );
 
   it('publishes bounded pagination and explicit nullable cursor fields', () => {
+    expect(schemas.InvoiceListPageMetaResponseDto.properties).toMatchObject({
+      limit: { minimum: 1, maximum: 100 },
+      has_more: { type: 'boolean' },
+      next_cursor: { type: 'string', nullable: true },
+      prev_cursor: { type: 'string', nullable: true },
+      timestamp: { type: 'string', format: 'date-time' },
+    });
+    expect(
+      schemas.InvoiceListPageMetaResponseDto.properties,
+    ).not.toHaveProperty('total');
+    expect(
+      schemas.InvoiceListPageResponseDto.properties?.success,
+    ).toBeDefined();
     expect(schemas.FinanceGenerationPageMetaDto.properties).toMatchObject({
       limit: { minimum: 1, maximum: 100 },
       nextCursor: { type: 'string', nullable: true },

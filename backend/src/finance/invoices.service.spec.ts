@@ -1346,7 +1346,7 @@ describe('InvoicesService', () => {
 
       await expect(
         service.findOne(userId, 'school-b-invoice', actorScope),
-      ).resolves.toBeNull();
+      ).rejects.toMatchObject({ status: 404, message: 'Invoice not found' });
       expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -1404,12 +1404,13 @@ describe('InvoicesService', () => {
       );
     });
 
-    it('should return null when user has no tenant', async () => {
+    it('should refuse detail when user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(profileNoTenant);
 
-      const result = await service.findOne(userId, 'inv-1');
-
-      expect(result).toBeNull();
+      await expect(service.findOne(userId, 'inv-1')).rejects.toMatchObject({
+        status: 404,
+        message: 'Invoice not found',
+      });
     });
   });
 

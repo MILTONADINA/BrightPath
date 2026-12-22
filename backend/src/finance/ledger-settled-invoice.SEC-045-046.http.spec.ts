@@ -159,7 +159,8 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
     );
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual([]);
-    expect(res.body.meta.total).toBe(0);
+    expect(res.body.meta.has_more).toBe(false);
+    expect(res.body.meta.total).toBeUndefined();
   });
 
   it('includes ledger-settled invoices in paid filters before pagination and count', async () => {
@@ -169,7 +170,8 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(1);
     expect(res.body.data[0].status).toBe('paid');
-    expect(res.body.meta.total).toBe(1);
+    expect(res.body.meta.has_more).toBe(false);
+    expect(res.body.meta.total).toBeUndefined();
   });
 
   it('collection-rate analytics includes allocated settlement without changing legacy paid', async () => {
@@ -207,7 +209,8 @@ describe('SEC-045/046 ledger settlement against stale legacy invoice over HTTP',
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(1);
     expect(res.body.data[0].status).toBe('pending');
-    expect(res.body.meta.total).toBe(1);
+    expect(res.body.meta.has_more).toBe(false);
+    expect(res.body.meta.total).toBeUndefined();
   });
 
   it('nets unwinds in both analytics views without losing the collectible remainder', async () => {

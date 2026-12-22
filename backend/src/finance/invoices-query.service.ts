@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import type { InvoiceStatsScope } from './invoice-stats.helper';
@@ -54,7 +54,7 @@ export class InvoicesQueryService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) {
-      return null;
+      throw new NotFoundException('Invoice not found');
     }
     const tenantId = user.tenant_id;
     const invoice = await readFinanceCohortSnapshot(
@@ -99,7 +99,8 @@ export class InvoicesQueryService {
         )[0];
       },
     );
-    if (invoice) assertInvoicePaymentRelationIdentity(invoice);
+    if (!invoice) throw new NotFoundException('Invoice not found');
+    assertInvoicePaymentRelationIdentity(invoice);
     return invoice;
   }
 

@@ -17,6 +17,7 @@ import type {
   TenantOwnerRecord,
   TenantOwnerStepUp,
 } from './authority-source.ports';
+import { verifyOperatorRoster } from './authority-operator-roster.helper';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import {
   NOW,
@@ -100,13 +101,19 @@ export function authorityWorld() {
     platform_grant_revocations: empty,
     release_manifests: manifests,
   };
+  const marks = memoryRosterMark();
+  /** As an earlier write path did: a read admits only a recorded roster. */
+  const record = () => {
+    const verified = verifyOperatorRoster(state.roster, NOW);
+    if (verified) void marks.raise(verified, {} as never);
+  };
   const resolver = new AuthoritySourceResolver(
     prisma as never,
     { nominationsFor: async () => state.nominations },
     { ownerOf: async () => state.owner },
     { latestStepUp: async () => state.stepUp },
     { current: async () => state.roster },
-    memoryRosterMark(),
+    marks,
   );
   const roles = new RoleGrantResolver(prisma as never);
   const tenancy = new TenancyLifecycleAuthority(
@@ -138,8 +145,10 @@ export function authorityWorld() {
         state.owner = ownerRecord();
         state.stepUp = stepUp({ capability });
       }
-      if (holder === 'PLATFORM_OPERATOR')
+      if (holder === 'PLATFORM_OPERATOR') {
         state.roster = rosterFixture({ capabilities: [capability] }).current();
+        record();
+      }
     },
     revoke(capability: SourcedCapability) {
       const holder = authoritySourceOf(capability)?.holder;
@@ -149,11 +158,14 @@ export function authorityWorld() {
         ];
       if (holder === 'TENANT_OWNER')
         state.owner = ownerRecord({ endedAt: NOW });
-      if (holder === 'PLATFORM_OPERATOR')
+      if (holder === 'PLATFORM_OPERATOR') {
         state.roster = rosterFixture({
+          sequence: 2,
           capabilities: [capability],
           entry: { revoked: true },
         }).current();
+        record();
+      }
     },
     ask(capability: string, personId: string) {
       return resolver.decide({

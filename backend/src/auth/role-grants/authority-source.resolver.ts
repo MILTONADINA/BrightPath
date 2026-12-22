@@ -43,6 +43,8 @@ export interface AuthorityQuestion {
   request?: Request;
   now?: Date;
   tx?: RoleGrantClient;
+  /** A write path, which may record the roster order (FR-056). */
+  records?: boolean;
 }
 
 export type AuthorityDecision =
@@ -51,8 +53,8 @@ export type AuthorityDecision =
 /**
  * Feature 30 FR-040..FR-047: the one answer for a capability outside the
  * first-school grant list. Nothing is cached, so a revocation is seen at the
- * next check. The only write is the roster mark of a newer roster (FR-053),
- * through its port; a retry changes nothing.
+ * next check. The only write is the roster mark of a newer roster, through its
+ * port and on a write path only (FR-056); a retry changes nothing.
  */
 @Injectable()
 export class AuthoritySourceResolver {
@@ -98,16 +100,16 @@ export class AuthoritySourceResolver {
   async holdsForCaller(
     personId: string,
     capability: string,
-    acting: { request?: Request; tenantId?: string } = {},
+    acting: { request?: Request; tenantId?: string; records?: boolean } = {},
   ): Promise<boolean> {
     const entry = authoritySourceOf(capability);
-    const { request } = acting;
+    const { request, records } = acting;
     let tenantId = acting.tenantId;
     if (!tenantId && entry?.routeBindsCallerTenant) {
       tenantId = await this.callerTenant(personId, request);
     }
-    return (await this.decide({ capability, personId, tenantId, request }))
-      .granted;
+    const question = { capability, personId, tenantId, request, records };
+    return (await this.decide(question)).granted;
   }
 
   /** The signature of the research capability check, bound by its service. */
@@ -190,7 +192,13 @@ export class AuthoritySourceResolver {
     if (entry.scope === 'TENANT' && !tenantId) return 'TENANT_NOT_BOUND';
     return operatorRefusal(
       { roster: this.roster, marks: this.marks },
-      { personId, capability, now, tx },
+      {
+        personId,
+        capability,
+        now,
+        tx,
+        records: entry.writes === true || q.records === true,
+      },
     );
   }
 

@@ -27,6 +27,11 @@ export interface AuthoritySourceEntry {
   approves?: true;
   /** A stored record names the drafter; without it there is no admission (FR-051). */
   requiresDrafter?: true;
+  /**
+   * Its routes change something, so its check may record the roster order
+   * (FR-056). The lifecycle write paths say so per call instead.
+   */
+  writes?: true;
 }
 
 const ownerOfCallerTenant: AuthoritySourceEntry = {
@@ -54,28 +59,40 @@ export const AUTHORITY_SOURCES: Readonly<
   'research.grant.issue': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },
   // Read in the caller's own verified tenant.
   'profile.claims.read': { holder: 'PLATFORM_OPERATOR', scope: 'TENANT' },
-  'profile.claims.check': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
-  'profile.budget.record': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  'profile.claims.check': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
+  'profile.budget.record': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
   'profile.locale.admit': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     approves: true,
+    writes: true,
   },
   'ops.signal_inventory.approve': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     approves: true,
+    writes: true,
   },
   'release.manifest.admit': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     approves: true,
+    writes: true,
   },
   'release.manifest.transition': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     approves: true,
     requiresDrafter: true,
+    writes: true,
   },
   'release.manifest.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'release.cohort.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },

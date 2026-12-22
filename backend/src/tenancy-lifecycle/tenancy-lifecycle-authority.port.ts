@@ -27,6 +27,8 @@ export interface TenancyLifecycleGrantPort {
 export interface LifecycleActing {
   request?: Request;
   tenantId?: string;
+  /** Set by `assert`, the write path (feature 30 FR-056). */
+  records?: boolean;
 }
 
 @Injectable()
@@ -102,7 +104,8 @@ export class TenancyLifecycleAuthority {
     request?: Request,
     tenantId?: string,
   ): Promise<void> {
-    await this.assertGranted(actorUserId, capability, request, tenantId);
+    const acting = { request, tenantId, records: true };
+    await this.requireGrant(actorUserId, capability, acting);
     if (
       !(await this.stepUp.hasFreshElevation(actorUserId, capability, request))
     ) {
@@ -122,6 +125,14 @@ export class TenancyLifecycleAuthority {
     tenantId?: string,
   ): Promise<void> {
     const acting = { request, tenantId };
+    await this.requireGrant(actorUserId, capability, acting);
+  }
+
+  private async requireGrant(
+    actorUserId: string,
+    capability: TenancyLifecycleCapability,
+    acting: LifecycleActing,
+  ): Promise<void> {
     if (!(await this.grants.isGranted(actorUserId, capability, acting))) {
       throw new DomainException(
         ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,

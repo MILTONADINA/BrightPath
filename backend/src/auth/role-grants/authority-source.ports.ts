@@ -98,16 +98,22 @@ export interface RosterMark {
 }
 
 export interface OperatorRosterMarkStore {
+  /** FR-056: the mark as it stands, null when none or unknown. Writes nothing. */
+  read(tx: RoleGrantClient): Promise<RosterMark | null>;
   /**
-   * Bound to a store shared by every instance. Atomically records `verified`
-   * when its sequence is higher than the mark, never lowers the mark, keeps
-   * the first digest of a sequence, and answers the mark as it then stands;
-   * null when that is unknown.
+   * Write paths only, after the signature verified. Bound to a store shared by
+   * every instance. Atomically records `verified` when its sequence is higher
+   * than the mark, never lowers the mark, keeps the first digest of a
+   * sequence, and answers the mark as it then stands; null when unknown.
    */
   raise(verified: RosterMark, tx: RoleGrantClient): Promise<RosterMark | null>;
 }
 
 export class NoOperatorRosterMark implements OperatorRosterMarkStore {
+  read(): Promise<RosterMark | null> {
+    return Promise.resolve(null);
+  }
+
   raise(): Promise<RosterMark | null> {
     return Promise.resolve(null);
   }

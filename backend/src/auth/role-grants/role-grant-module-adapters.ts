@@ -184,7 +184,7 @@ export class RoleGrantTenancyLifecycleGrants implements TenancyLifecycleGrantPor
   isGranted(
     actorUserId: string,
     capability: TenancyLifecycleCapability,
-    acting?: { request?: Request; tenantId?: string },
+    acting?: { request?: Request; tenantId?: string; records?: boolean },
   ): Promise<boolean> {
     const operation = TENANCY_LIFECYCLE_LIST_A[capability];
     if (operation) return this.resolver.holdsOnPlatform(actorUserId, operation);

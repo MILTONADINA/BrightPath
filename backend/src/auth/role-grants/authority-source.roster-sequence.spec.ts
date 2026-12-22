@@ -21,17 +21,22 @@ afterAll(() => {
   jest.restoreAllMocks();
 });
 
+// A write capability: only a write path records the order (FR-056).
+const WRITE = 'profile.budget.record';
+const READ = 'release.manifest.read';
+
 const roster = (sequence: unknown, entry?: Record<string, unknown>) =>
   rosterFixture({
     sequence,
     entry,
-    capabilities: ['release.manifest.read'],
+    capabilities: [WRITE, READ],
   }).current();
 
 /** Two instances of the backend that share one mark. */
 function instance(
   current: () => OperatorRoster,
   marks: OperatorRosterMarkStore,
+  capability: string = WRITE,
 ) {
   const resolver = new AuthoritySourceResolver(
     {
@@ -46,8 +51,7 @@ function instance(
     { current: () => Promise.resolve(current()) },
     marks,
   );
-  return () =>
-    resolver.decide({ capability: 'release.manifest.read', personId: 'op-1' });
+  return () => resolver.decide({ capability, personId: 'op-1' });
 }
 
 const refused = (reason: string) => ({ granted: false, reason });
@@ -110,10 +114,37 @@ describe('AS-R2-AC5 roster sequence', () => {
   it('refuses when the mark cannot be read', async () => {
     const one = roster(1);
     const broken: OperatorRosterMarkStore = {
+      read: () => Promise.reject(new Error('unreachable')),
       raise: () => Promise.reject(new Error('unreachable')),
     };
-    await expect(instance(() => one, broken)()).resolves.toEqual(
-      refused('SOURCE_UNAVAILABLE'),
+    for (const capability of [WRITE, READ]) {
+      await expect(instance(() => one, broken, capability)()).resolves.toEqual(
+        refused('SOURCE_UNAVAILABLE'),
+      );
+    }
+  });
+});
+
+describe('AS-R3-AC2 a read path never records the order', () => {
+  it('admits only the recorded roster and never calls raise', async () => {
+    const marks = memoryRosterMark();
+    const raise = jest.spyOn(marks, 'raise');
+    const one = roster(1);
+    const two = roster(2);
+    const read = (current: OperatorRoster) =>
+      instance(() => current, marks, READ)();
+
+    await expect(read(one)).resolves.toEqual(
+      refused('ROSTER_SEQUENCE_UNKNOWN'),
     );
+    expect(raise).not.toHaveBeenCalled();
+    await instance(() => one, marks)();
+    await expect(read(one)).resolves.toEqual({ granted: true });
+    await expect(read(two)).resolves.toEqual(
+      refused('ROSTER_SEQUENCE_UNKNOWN'),
+    );
+    await instance(() => two, marks)();
+    await expect(read(one)).resolves.toEqual(refused('ROSTER_SUPERSEDED'));
+    expect(raise).toHaveBeenCalledTimes(2);
   });
 });

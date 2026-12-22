@@ -8,7 +8,6 @@ import {
 } from './role-grant-module-adapters';
 import {
   NoOperatorRoster,
-  NoOperatorRosterMark,
   NoSchoolNominations,
   NoTenantOwnerRecords,
   OPERATOR_ROSTER_MARK,
@@ -19,6 +18,7 @@ import {
 } from './authority-source.ports';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import { ManifestTransitionAuthority } from './manifest-transition-authority';
+import { PrismaOperatorRosterMark } from './operator-roster-mark.store';
 import { SessionElevationTenantOwnerStepUp } from './session-elevation-owner-step-up';
 
 /** OWNER-GRANT-001 Option A role grants on the FEATURE-30 grant store. */
@@ -39,7 +39,8 @@ import { SessionElevationTenantOwnerStepUp } from './session-elevation-owner-ste
       useClass: SessionElevationTenantOwnerStepUp,
     },
     { provide: OPERATOR_ROSTER_SOURCE, useClass: NoOperatorRoster },
-    { provide: OPERATOR_ROSTER_MARK, useClass: NoOperatorRosterMark },
+    // FR-056: durable and shared, so an older roster stays refused.
+    { provide: OPERATOR_ROSTER_MARK, useClass: PrismaOperatorRosterMark },
     AuthoritySourceResolver,
     ManifestTransitionAuthority,
   ],

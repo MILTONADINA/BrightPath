@@ -21710,6 +21710,15 @@ model platform_grant_revocations {
   @@schema("public")
 }
 
+/// Feature 30 FR-056: control plane, append-only; the highest row is the mark.
+model platform_operator_roster_marks {
+  sequence    BigInt   @id
+  digest      String   @db.VarChar(64)
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
 /// FEATURE-30 notification delivery facts, separate from grant state.
 model access_grant_deliveries {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

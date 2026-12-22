@@ -60,6 +60,7 @@ export function stepUp(
 export function memoryRosterMark(): OperatorRosterMarkStore {
   let mark: RosterMark | null = null;
   return {
+    read: () => Promise.resolve(mark),
     raise: (verified) => {
       if (!mark || verified.sequence > mark.sequence) mark = { ...verified };
       return Promise.resolve(mark);

@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 3 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 4 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 17; RENAMED 0; DELETED WITH REASON 14; DELETED WITHOUT REASON 1; restored scenarios 1.
+FOLDED 17; RENAMED 1; DELETED WITH REASON 21; DELETED WITHOUT REASON 3; restored scenarios 3.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -83,6 +83,29 @@ Declarations base / launch / after: 69 / 61 / 62; rewritten retained callbacks: 
 - Base :1564 AdvancedAnalyticsService > calculateStatistics branch: empty scores > should handle empty scores array (occurrence 0): DELETED WITH REASON. getPerformanceAnalytics is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call.
   Current backend/src/analytics/advanced-analytics.service.spec.ts:1550: AdvancedAnalyticsService > getPerformanceTrends — empty scores array > should return 0 average when no scores exist for a course.
 
+### backend/src/students/students.service.spec.ts
+Declarations base / launch / after: 80 / 72 / 74; rewritten retained callbacks: 2.
+- Base :168 StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > should be defined (occurrence 0): DELETED WITH REASON. Construction-only presence check is replaced by an actual student create with exact result and seat reservation/commit assertions.
+  Current backend/src/students/students.service.spec.ts:170: StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create a student with minimal data.
+- Base :2223 StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll — branch edge cases (occurrence 0): RENAMED. The replacement invokes the same findAll() omitted-options call and asserts tenant refusal before any profile lookup.
+  Current backend/src/students/students.service.spec.ts:2210: StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll edge case > refuses without querying when no actor is supplied.
+- Base :2229 StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile — branch edge cases (occurrence 0): DELETED WITHOUT REASON → RESTORED. Restored the omitted-arguments call, asserting null plus the complete profile/tenant/deleted_at lookup and select.
+  Current backend/src/students/students.service.spec.ts:2237: StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile — omitted arguments returns null for no matching student.
+- Base :2237 StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create — null field || fallbacks and if branches > resolves organization_id when not provided (occurrence 0): DELETED WITH REASON. The old arbitrary-school lookup fixture did not provide an authorized profile school or required dates. The current school authority contract refuses an unresolved organization, as the named typed-error test asserts; successful profile-school creation is asserted by should create a student with minimal data.
+  Current backend/src/students/students.service.spec.ts:470: StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > throws DomainException when organization cannot be resolved (L37).
+- Base :2273 StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create — null field || fallbacks and if branches > creates guardian when not found (guardian not exists branch) (occurrence 0): DELETED WITHOUT REASON → RESTORED. No retained test asserted the null-phone/default-relationship guardian values. Restored this scenario with valid required dates and asserted exact scoped collision lookup, guardian/link writes, result, and no medical record.
+  Current backend/src/students/students.service.spec.ts:2253: StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create — null guardian phone and relationship use explicit defaults without a medical record.
+- Base :2329 StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > branch coverage — fallback arms > create with null organization_id resolves from DB (L44 if arm1) (occurrence 0): DELETED WITH REASON. The body organization_id, whether null or supplied, does not select school authority. The named test asserts exact profile-derived organization/tenant predicates and written organization_id; arbitrary tenant-only school fallback is not the current contract.
+  Current backend/src/students/students.service.spec.ts:290: StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > ignores a client-supplied tenant_id and derives tenant from the caller profile.
+- Base :2360 StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > branch coverage — fallback arms > create with guardian not found creates new guardian (L134 if arm1) (occurrence 0): DELETED WITH REASON. The same missing-guardian branch creates and links a guardian, with an exact student result and explicit guardian/create-link call assertions.
+  Current backend/src/students/students.service.spec.ts:589: StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create student with guardian data.
+- Base :2402 StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > branch coverage — fallback arms > findAll with undefined options (L241 || arm) (occurrence 0): DELETED WITH REASON. Explicit undefined options and omitted options enter the same missing-options refusal; the named test asserts its message and zero profile lookups.
+  Current backend/src/students/students.service.spec.ts:2210: StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll edge case > refuses without querying when no actor is supplied.
+- Base :2422 StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createStudent — falsy field fallbacks > should create guardian when not found (L134) (occurrence 0): DELETED WITH REASON. createStudent is not a StudentsService method at the audit base or launch. Its swallowed TypeError test was removed by c1d53f3e3e, not a product-method retirement. The actual create guardian path is asserted by the named test.
+  Current backend/src/students/students.service.spec.ts:589: StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create student with guardian data.
+- Base :2459 StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: guardian found (L134 arm=1) > should skip guardian creation when existing guardian found (occurrence 0): DELETED WITH REASON. Automatic reuse by contact is forbidden by the existing guardian-link contract. The replacement asserts DomainException with the exact collision message instead of blessing silent identity linking.
+  Current backend/src/students/students.service.spec.ts:2344: StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: guardian found (L134 arm=1) > refuses to silently reuse an existing guardian matched by phone or email (the caller must select guardian_id).
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
@@ -98,12 +121,17 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/analytics/advanced-analytics.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-3.json
     Tests:       62 passed, 62 total
 
+    nice -n 10 pnpm --filter backend exec eslint src/students/students.service.spec.ts --max-warnings=0
+    G11 ESLINT students.service.spec.ts PASS
+
+    nice -n 10 pnpm --filter backend exec jest src/students/students.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-4.json
+    Tests:       79 passed, 79 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/students/students.service.spec.ts
 backend/src/export/export.service.spec.ts
 backend/src/users/users.controller.spec.ts
 backend/src/activities/activities.service.spec.ts

@@ -5,10 +5,10 @@
   "files_done": [
     "backend/src/alumni/alumni.controller.spec.ts",
     "backend/src/owner/owner.controller.spec.ts",
-    "backend/src/analytics/advanced-analytics.service.spec.ts"
+    "backend/src/analytics/advanced-analytics.service.spec.ts",
+    "backend/src/students/students.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/students/students.service.spec.ts",
     "backend/src/export/export.service.spec.ts",
     "backend/src/users/users.controller.spec.ts",
     "backend/src/activities/activities.service.spec.ts",
@@ -27,13 +27,14 @@
     "backend/src/library/library-fines.controller.spec.ts"
   ],
   "folded": 17,
-  "renamed": 0,
-  "deleted_with_reason": 14,
-  "deleted_without_reason": 1,
+  "renamed": 1,
+  "deleted_with_reason": 21,
+  "deleted_without_reason": 3,
   "restored": {
-    "count": 1,
+    "count": 3,
     "files": [
-      "backend/src/analytics/advanced-analytics.service.spec.ts"
+      "backend/src/analytics/advanced-analytics.service.spec.ts",
+      "backend/src/students/students.service.spec.ts"
     ]
   },
   "detector_count_after": null,
@@ -44,7 +45,8 @@
   },
   "commits": [
     "e19f0bf570",
-    "3304f68187"
+    "3304f68187",
+    "76026b863b"
   ],
   "tests": [
     {
@@ -62,6 +64,14 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/analytics/advanced-analytics.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-3.json",
       "last_line": "Tests:       62 passed, 62 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/students/students.service.spec.ts --max-warnings=0",
+      "last_line": "G11 ESLINT students.service.spec.ts PASS"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/students/students.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-4.json",
+      "last_line": "Tests:       79 passed, 79 total"
     }
   ],
   "follow_ups": [],
@@ -3480,6 +3490,1752 @@
             "line": 1550
           },
           "reason": "getPerformanceAnalytics is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/students/students.service.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > should be defined",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true
+        },
+        {
+          "title": "should create a student with minimal data",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create a student with minimal data",
+          "occurrence": 0,
+          "line": 173,
+          "direct": true
+        },
+        {
+          "title": "audits only the committed student when a P2034 replays the create callback",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > audits only the committed student when a P2034 replays the create callback",
+          "occurrence": 0,
+          "line": 224,
+          "direct": true
+        },
+        {
+          "title": "ignores a client-supplied tenant_id and derives tenant from the caller profile",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > ignores a client-supplied tenant_id and derives tenant from the caller profile",
+          "occurrence": 0,
+          "line": 293,
+          "direct": true
+        },
+        {
+          "title": "propagates a child-consent enforcement rejection (422) before writing",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > propagates a child-consent enforcement rejection (422) before writing",
+          "occurrence": 0,
+          "line": 357,
+          "direct": true
+        },
+        {
+          "title": "records the consent basis inside the tx for an enabled minor",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > records the consent basis inside the tx for an enabled minor",
+          "occurrence": 0,
+          "line": 401,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when tenant cannot be resolved",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should throw DomainException when tenant cannot be resolved",
+          "occurrence": 0,
+          "line": 454,
+          "direct": true
+        },
+        {
+          "title": "throws DomainException when organization cannot be resolved (L37)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > throws DomainException when organization cannot be resolved (L37)",
+          "occurrence": 0,
+          "line": 473,
+          "direct": true
+        },
+        {
+          "title": "rejects a blank date_of_birth with a clean DomainException (no 500)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a blank date_of_birth with a clean DomainException (no 500)",
+          "occurrence": 0,
+          "line": 504,
+          "direct": true
+        },
+        {
+          "title": "rejects a malformed date_of_birth with a clean DomainException (no 500)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a malformed date_of_birth with a clean DomainException (no 500)",
+          "occurrence": 0,
+          "line": 534,
+          "direct": true
+        },
+        {
+          "title": "rejects a blank enrollment_date with a clean DomainException (no 500)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a blank enrollment_date with a clean DomainException (no 500)",
+          "occurrence": 0,
+          "line": 563,
+          "direct": true
+        },
+        {
+          "title": "should create student with guardian data",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create student with guardian data",
+          "occurrence": 0,
+          "line": 592,
+          "direct": true
+        },
+        {
+          "title": "should create enrollment when class_section_id and academic_year_id provided",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create enrollment when class_section_id and academic_year_id provided",
+          "occurrence": 0,
+          "line": 652,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant class_section_id with NotFound and writes no enrollment",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a foreign-tenant class_section_id with NotFound and writes no enrollment",
+          "occurrence": 0,
+          "line": 722,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant academic_year_id with NotFound and writes no enrollment",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a foreign-tenant academic_year_id with NotFound and writes no enrollment",
+          "occurrence": 0,
+          "line": 778,
+          "direct": true
+        },
+        {
+          "title": "should return paginated students for the user tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should return paginated students for the user tenant",
+          "occurrence": 0,
+          "line": 835,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user tenant not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should throw DomainException when user tenant not found",
+          "occurrence": 0,
+          "line": 857,
+          "direct": true
+        },
+        {
+          "title": "should apply search filter across first_name, last_name, admission_number",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should apply search filter across first_name, last_name, admission_number",
+          "occurrence": 0,
+          "line": 867,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should apply status filter",
+          "occurrence": 0,
+          "line": 894,
+          "direct": true
+        },
+        {
+          "title": "should apply classId filter via student_enrollments",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should apply classId filter via student_enrollments",
+          "occurrence": 0,
+          "line": 915,
+          "direct": true
+        },
+        {
+          "title": "should correctly calculate hasMore for pagination",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should correctly calculate hasMore for pagination",
+          "occurrence": 0,
+          "line": 945,
+          "direct": true
+        },
+        {
+          "title": "publishes a mutation-sensitive snapshot version for native page joins",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > publishes a mutation-sensitive snapshot version for native page joins",
+          "occurrence": 0,
+          "line": 963,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: list uses a narrow select (no include) projecting only list columns",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > PII clamp: list uses a narrow select (no include) projecting only list columns",
+          "occurrence": 0,
+          "line": 1002,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: list select omits national_id / date_of_birth / guardian PII columns",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > PII clamp: list select omits national_id / date_of_birth / guardian PII columns",
+          "occurrence": 0,
+          "line": 1027,
+          "direct": true
+        },
+        {
+          "title": "keeps the WARDEN identity picker inside school A while preserving broader roles",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > keeps the WARDEN identity picker inside school A while preserving broader roles",
+          "occurrence": 0,
+          "line": 1066,
+          "direct": true
+        },
+        {
+          "title": "refuses a request tenant that differs from the profile tenant on findOne, updateStatus and remove",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > refuses a request tenant that differs from the profile tenant on findOne, updateStatus and remove",
+          "occurrence": 0,
+          "line": 1127,
+          "direct": true
+        },
+        {
+          "title": "binds a school-scoped caller read to its schools inside the query",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > binds a school-scoped caller read to its schools inside the query",
+          "occurrence": 0,
+          "line": 1159,
+          "direct": true
+        },
+        {
+          "title": "404s a school-2 student for a school-1 caller (query matches nothing)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > 404s a school-2 student for a school-1 caller (query matches nothing)",
+          "occurrence": 0,
+          "line": 1179,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the caller carries no school scope",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > fails closed when the caller carries no school scope",
+          "occurrence": 0,
+          "line": 1205,
+          "direct": true
+        },
+        {
+          "title": "should return a student with full includes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > should return a student with full includes",
+          "occurrence": 0,
+          "line": 1224,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: detail uses an explicit scalar allowlist that excludes legacy medical notes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > PII clamp: detail uses an explicit scalar allowlist that excludes legacy medical notes",
+          "occurrence": 0,
+          "line": 1246,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when student not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > should throw DomainException when student not found",
+          "occurrence": 0,
+          "line": 1292,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user tenant not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > should throw DomainException when user tenant not found",
+          "occurrence": 0,
+          "line": 1304,
+          "direct": true
+        },
+        {
+          "title": "should update a student after verifying ownership",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > update > should update a student after verifying ownership",
+          "occurrence": 0,
+          "line": 1316,
+          "direct": true
+        },
+        {
+          "title": "should throw when student not found during update",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > update > should throw when student not found during update",
+          "occurrence": 0,
+          "line": 1358,
+          "direct": true
+        },
+        {
+          "title": "should soft delete by setting deleted_at",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > remove > should soft delete by setting deleted_at",
+          "occurrence": 0,
+          "line": 1375,
+          "direct": true
+        },
+        {
+          "title": "should throw when student not found during remove",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > remove > should throw when student not found during remove",
+          "occurrence": 0,
+          "line": 1455,
+          "direct": true
+        },
+        {
+          "title": "should return student statistics for the tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStats > should return student statistics for the tenant",
+          "occurrence": 0,
+          "line": 1469,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user has no tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStats > should throw DomainException when user has no tenant",
+          "occurrence": 0,
+          "line": 1492,
+          "direct": true
+        },
+        {
+          "title": "counts tenant students filtered by enrollment status",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > countStudents > counts tenant students filtered by enrollment status",
+          "occurrence": 0,
+          "line": 1504,
+          "direct": true
+        },
+        {
+          "title": "throws when the caller has no tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > countStudents > throws when the caller has no tenant",
+          "occurrence": 0,
+          "line": 1524,
+          "direct": true
+        },
+        {
+          "title": "should update student status",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > should update student status",
+          "occurrence": 0,
+          "line": 1535,
+          "direct": true
+        },
+        {
+          "title": "withdraws active memberships atomically while retaining terminal enrollment history",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > withdraws active memberships atomically while retaining terminal enrollment history",
+          "occurrence": 0,
+          "line": 1574,
+          "direct": true
+        },
+        {
+          "title": "maps terminal student status %s to enrollment status %s and releases memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > maps terminal student status %s to enrollment status %s and releases memberships",
+          "occurrence": 0,
+          "line": 1649,
+          "direct": false
+        },
+        {
+          "title": "preserves the original withdrawal day on a retry while healing active memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > preserves the original withdrawal day on a retry while healing active memberships",
+          "occurrence": 0,
+          "line": 1710,
+          "direct": true
+        },
+        {
+          "title": "preserves the original graduation day on a retry while completing stray active memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > preserves the original graduation day on a retry while completing stray active memberships",
+          "occurrence": 0,
+          "line": 1752,
+          "direct": true
+        },
+        {
+          "title": "rejects changing a withdrawn student to %s",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > rejects changing a withdrawn student to %s",
+          "occurrence": 0,
+          "line": 1792,
+          "direct": false
+        },
+        {
+          "title": "rejects a stale status write before touching memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > rejects a stale status write before touching memberships",
+          "occurrence": 0,
+          "line": 1817,
+          "direct": true
+        },
+        {
+          "title": "should return student by profile ID with active enrollments",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getByProfile > should return student by profile ID with active enrollments",
+          "occurrence": 0,
+          "line": 1859,
+          "direct": true
+        },
+        {
+          "title": "should return null when profile has no student record",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getByProfile > should return null when profile has no student record",
+          "occurrence": 0,
+          "line": 1881,
+          "direct": true
+        },
+        {
+          "title": "delegates to the profile sub-service",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getByProfileWithEnrollments > delegates to the profile sub-service",
+          "occurrence": 0,
+          "line": 1891,
+          "direct": true
+        },
+        {
+          "title": "should return certificates for a student",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCertificates > should return certificates for a student",
+          "occurrence": 0,
+          "line": 1903,
+          "direct": true
+        },
+        {
+          "title": "should return achievements for a student",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getAchievements > should return achievements for a student",
+          "occurrence": 0,
+          "line": 1915,
+          "direct": true
+        },
+        {
+          "title": "should return sessions filtered by studentId",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCounselingSessions > should return sessions filtered by studentId",
+          "occurrence": 0,
+          "line": 1927,
+          "direct": true
+        },
+        {
+          "title": "should return sessions filtered by counselorId",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCounselingSessions > should return sessions filtered by counselorId",
+          "occurrence": 0,
+          "line": 1941,
+          "direct": true
+        },
+        {
+          "title": "should create a counseling session (FK ids validated in-tenant)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > should create a counseling session (FK ids validated in-tenant)",
+          "occurrence": 0,
+          "line": 1963,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant student_id with 404 and never writes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > rejects a foreign-tenant student_id with 404 and never writes",
+          "occurrence": 0,
+          "line": 1995,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant counselor_id with 404 and never writes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > rejects a foreign-tenant counselor_id with 404 and never writes",
+          "occurrence": 0,
+          "line": 2017,
+          "direct": true
+        },
+        {
+          "title": "should throw when user has no tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > should throw when user has no tenant",
+          "occurrence": 0,
+          "line": 2042,
+          "direct": true
+        },
+        {
+          "title": "should return count of class subjects for enrolled student",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCoursesCount > should return count of class subjects for enrolled student",
+          "occurrence": 0,
+          "line": 2053,
+          "direct": true
+        },
+        {
+          "title": "should return 0 when student has no enrollment",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCoursesCount > should return 0 when student has no enrollment",
+          "occurrence": 0,
+          "line": 2067,
+          "direct": true
+        },
+        {
+          "title": "should return student id when found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile > should return student id when found",
+          "occurrence": 0,
+          "line": 2077,
+          "direct": true
+        },
+        {
+          "title": "should return null when not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile > should return null when not found",
+          "occurrence": 0,
+          "line": 2086,
+          "direct": true
+        },
+        {
+          "title": "should report successful and failed imports",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > bulkImport > should report successful and failed imports",
+          "occurrence": 0,
+          "line": 2097,
+          "direct": true
+        },
+        {
+          "title": "maps a known Prisma P2002 failure to a friendly, non-leaking message",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > bulkImport > maps a known Prisma P2002 failure to a friendly, non-leaking message",
+          "occurrence": 0,
+          "line": 2159,
+          "direct": true
+        },
+        {
+          "title": "should throw for invalid user",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll edge case > should throw for invalid user",
+          "occurrence": 0,
+          "line": 2204,
+          "direct": true
+        },
+        {
+          "title": "refuses without querying when no actor is supplied",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll edge case > refuses without querying when no actor is supplied",
+          "occurrence": 0,
+          "line": 2213,
+          "direct": true
+        },
+        {
+          "title": "findAll — branch edge cases",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll — branch edge cases",
+          "occurrence": 0,
+          "line": 2223,
+          "direct": true
+        },
+        {
+          "title": "getStudentIdByProfile — branch edge cases",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile — branch edge cases",
+          "occurrence": 0,
+          "line": 2229,
+          "direct": true
+        },
+        {
+          "title": "resolves organization_id when not provided",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create — null field || fallbacks and if branches > resolves organization_id when not provided",
+          "occurrence": 0,
+          "line": 2237,
+          "direct": true
+        },
+        {
+          "title": "creates guardian when not found (guardian not exists branch)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create — null field || fallbacks and if branches > creates guardian when not found (guardian not exists branch)",
+          "occurrence": 0,
+          "line": 2273,
+          "direct": true
+        },
+        {
+          "title": "handles null options parameter",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll — null options > handles null options parameter",
+          "occurrence": 0,
+          "line": 2317,
+          "direct": true
+        },
+        {
+          "title": "create with null organization_id resolves from DB (L44 if arm1)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > branch coverage — fallback arms > create with null organization_id resolves from DB (L44 if arm1)",
+          "occurrence": 0,
+          "line": 2329,
+          "direct": true
+        },
+        {
+          "title": "create with guardian not found creates new guardian (L134 if arm1)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > branch coverage — fallback arms > create with guardian not found creates new guardian (L134 if arm1)",
+          "occurrence": 0,
+          "line": 2360,
+          "direct": true
+        },
+        {
+          "title": "findAll with undefined options (L241 || arm)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > branch coverage — fallback arms > findAll with undefined options (L241 || arm)",
+          "occurrence": 0,
+          "line": 2402,
+          "direct": true
+        },
+        {
+          "title": "should create guardian when not found (L134)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createStudent — falsy field fallbacks > should create guardian when not found (L134)",
+          "occurrence": 0,
+          "line": 2422,
+          "direct": true
+        },
+        {
+          "title": "should skip guardian creation when existing guardian found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: guardian found (L134 arm=1) > should skip guardian creation when existing guardian found",
+          "occurrence": 0,
+          "line": 2459,
+          "direct": true
+        },
+        {
+          "title": "should set blood_group and genotype to null when empty",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: empty blood_group and genotype (L178/179 arm=1) > should set blood_group and genotype to null when empty",
+          "occurrence": 0,
+          "line": 2515,
+          "direct": true
+        },
+        {
+          "title": "rejects with VALIDATION_FIELD_INVALID and skips the enrollment write when the section has no grade_level_id",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: no grade_level_id on class_sections row > rejects with VALIDATION_FIELD_INVALID and skips the enrollment write when the section has no grade_level_id",
+          "occurrence": 0,
+          "line": 2570,
+          "direct": true
+        },
+        {
+          "title": "rejects a student create whose initial class section is full",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: initial class capacity > rejects a student create whose initial class section is full",
+          "occurrence": 0,
+          "line": 2633,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should create a student with minimal data",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create a student with minimal data",
+          "occurrence": 0,
+          "line": 170,
+          "direct": true
+        },
+        {
+          "title": "audits only the committed student when a P2034 replays the create callback",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > audits only the committed student when a P2034 replays the create callback",
+          "occurrence": 0,
+          "line": 221,
+          "direct": true
+        },
+        {
+          "title": "ignores a client-supplied tenant_id and derives tenant from the caller profile",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > ignores a client-supplied tenant_id and derives tenant from the caller profile",
+          "occurrence": 0,
+          "line": 290,
+          "direct": true
+        },
+        {
+          "title": "propagates a child-consent enforcement rejection (422) before writing",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > propagates a child-consent enforcement rejection (422) before writing",
+          "occurrence": 0,
+          "line": 354,
+          "direct": true
+        },
+        {
+          "title": "records the consent basis inside the tx for an enabled minor",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > records the consent basis inside the tx for an enabled minor",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when tenant cannot be resolved",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should throw DomainException when tenant cannot be resolved",
+          "occurrence": 0,
+          "line": 451,
+          "direct": true
+        },
+        {
+          "title": "throws DomainException when organization cannot be resolved (L37)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > throws DomainException when organization cannot be resolved (L37)",
+          "occurrence": 0,
+          "line": 470,
+          "direct": true
+        },
+        {
+          "title": "rejects a blank date_of_birth with a clean DomainException (no 500)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a blank date_of_birth with a clean DomainException (no 500)",
+          "occurrence": 0,
+          "line": 501,
+          "direct": true
+        },
+        {
+          "title": "rejects a malformed date_of_birth with a clean DomainException (no 500)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a malformed date_of_birth with a clean DomainException (no 500)",
+          "occurrence": 0,
+          "line": 531,
+          "direct": true
+        },
+        {
+          "title": "rejects a blank enrollment_date with a clean DomainException (no 500)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a blank enrollment_date with a clean DomainException (no 500)",
+          "occurrence": 0,
+          "line": 560,
+          "direct": true
+        },
+        {
+          "title": "should create student with guardian data",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create student with guardian data",
+          "occurrence": 0,
+          "line": 589,
+          "direct": true
+        },
+        {
+          "title": "should create enrollment when class_section_id and academic_year_id provided",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create enrollment when class_section_id and academic_year_id provided",
+          "occurrence": 0,
+          "line": 649,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant class_section_id with NotFound and writes no enrollment",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a foreign-tenant class_section_id with NotFound and writes no enrollment",
+          "occurrence": 0,
+          "line": 719,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant academic_year_id with NotFound and writes no enrollment",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a foreign-tenant academic_year_id with NotFound and writes no enrollment",
+          "occurrence": 0,
+          "line": 775,
+          "direct": true
+        },
+        {
+          "title": "should return paginated students for the user tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should return paginated students for the user tenant",
+          "occurrence": 0,
+          "line": 832,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user tenant not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should throw DomainException when user tenant not found",
+          "occurrence": 0,
+          "line": 854,
+          "direct": true
+        },
+        {
+          "title": "should apply search filter across first_name, last_name, admission_number",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should apply search filter across first_name, last_name, admission_number",
+          "occurrence": 0,
+          "line": 864,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should apply status filter",
+          "occurrence": 0,
+          "line": 891,
+          "direct": true
+        },
+        {
+          "title": "should apply classId filter via student_enrollments",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should apply classId filter via student_enrollments",
+          "occurrence": 0,
+          "line": 912,
+          "direct": true
+        },
+        {
+          "title": "should correctly calculate hasMore for pagination",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should correctly calculate hasMore for pagination",
+          "occurrence": 0,
+          "line": 942,
+          "direct": true
+        },
+        {
+          "title": "publishes a mutation-sensitive snapshot version for native page joins",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > publishes a mutation-sensitive snapshot version for native page joins",
+          "occurrence": 0,
+          "line": 960,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: list uses a narrow select (no include) projecting only list columns",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > PII clamp: list uses a narrow select (no include) projecting only list columns",
+          "occurrence": 0,
+          "line": 999,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: list select omits national_id / date_of_birth / guardian PII columns",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > PII clamp: list select omits national_id / date_of_birth / guardian PII columns",
+          "occurrence": 0,
+          "line": 1024,
+          "direct": true
+        },
+        {
+          "title": "keeps the WARDEN identity picker inside school A while preserving broader roles",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > keeps the WARDEN identity picker inside school A while preserving broader roles",
+          "occurrence": 0,
+          "line": 1063,
+          "direct": true
+        },
+        {
+          "title": "refuses a request tenant that differs from the profile tenant on findOne, updateStatus and remove",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > refuses a request tenant that differs from the profile tenant on findOne, updateStatus and remove",
+          "occurrence": 0,
+          "line": 1124,
+          "direct": true
+        },
+        {
+          "title": "binds a school-scoped caller read to its schools inside the query",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > binds a school-scoped caller read to its schools inside the query",
+          "occurrence": 0,
+          "line": 1156,
+          "direct": true
+        },
+        {
+          "title": "404s a school-2 student for a school-1 caller (query matches nothing)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > 404s a school-2 student for a school-1 caller (query matches nothing)",
+          "occurrence": 0,
+          "line": 1176,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the caller carries no school scope",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > fails closed when the caller carries no school scope",
+          "occurrence": 0,
+          "line": 1202,
+          "direct": true
+        },
+        {
+          "title": "should return a student with full includes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > should return a student with full includes",
+          "occurrence": 0,
+          "line": 1221,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: detail uses an explicit scalar allowlist that excludes legacy medical notes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > PII clamp: detail uses an explicit scalar allowlist that excludes legacy medical notes",
+          "occurrence": 0,
+          "line": 1243,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when student not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > should throw DomainException when student not found",
+          "occurrence": 0,
+          "line": 1289,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user tenant not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > should throw DomainException when user tenant not found",
+          "occurrence": 0,
+          "line": 1301,
+          "direct": true
+        },
+        {
+          "title": "should update a student after verifying ownership",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > update > should update a student after verifying ownership",
+          "occurrence": 0,
+          "line": 1313,
+          "direct": true
+        },
+        {
+          "title": "should throw when student not found during update",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > update > should throw when student not found during update",
+          "occurrence": 0,
+          "line": 1355,
+          "direct": true
+        },
+        {
+          "title": "should soft delete by setting deleted_at",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > remove > should soft delete by setting deleted_at",
+          "occurrence": 0,
+          "line": 1372,
+          "direct": true
+        },
+        {
+          "title": "should throw when student not found during remove",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > remove > should throw when student not found during remove",
+          "occurrence": 0,
+          "line": 1452,
+          "direct": true
+        },
+        {
+          "title": "should return student statistics for the tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStats > should return student statistics for the tenant",
+          "occurrence": 0,
+          "line": 1466,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user has no tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStats > should throw DomainException when user has no tenant",
+          "occurrence": 0,
+          "line": 1489,
+          "direct": true
+        },
+        {
+          "title": "counts tenant students filtered by enrollment status",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > countStudents > counts tenant students filtered by enrollment status",
+          "occurrence": 0,
+          "line": 1501,
+          "direct": true
+        },
+        {
+          "title": "throws when the caller has no tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > countStudents > throws when the caller has no tenant",
+          "occurrence": 0,
+          "line": 1521,
+          "direct": true
+        },
+        {
+          "title": "should update student status",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > should update student status",
+          "occurrence": 0,
+          "line": 1532,
+          "direct": true
+        },
+        {
+          "title": "withdraws active memberships atomically while retaining terminal enrollment history",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > withdraws active memberships atomically while retaining terminal enrollment history",
+          "occurrence": 0,
+          "line": 1571,
+          "direct": true
+        },
+        {
+          "title": "maps terminal student status %s to enrollment status %s and releases memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > maps terminal student status %s to enrollment status %s and releases memberships",
+          "occurrence": 0,
+          "line": 1646,
+          "direct": false
+        },
+        {
+          "title": "preserves the original withdrawal day on a retry while healing active memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > preserves the original withdrawal day on a retry while healing active memberships",
+          "occurrence": 0,
+          "line": 1707,
+          "direct": true
+        },
+        {
+          "title": "preserves the original graduation day on a retry while completing stray active memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > preserves the original graduation day on a retry while completing stray active memberships",
+          "occurrence": 0,
+          "line": 1749,
+          "direct": true
+        },
+        {
+          "title": "rejects changing a withdrawn student to %s",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > rejects changing a withdrawn student to %s",
+          "occurrence": 0,
+          "line": 1789,
+          "direct": false
+        },
+        {
+          "title": "rejects a stale status write before touching memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > rejects a stale status write before touching memberships",
+          "occurrence": 0,
+          "line": 1814,
+          "direct": true
+        },
+        {
+          "title": "should return student by profile ID with active enrollments",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getByProfile > should return student by profile ID with active enrollments",
+          "occurrence": 0,
+          "line": 1856,
+          "direct": true
+        },
+        {
+          "title": "should return null when profile has no student record",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getByProfile > should return null when profile has no student record",
+          "occurrence": 0,
+          "line": 1878,
+          "direct": true
+        },
+        {
+          "title": "delegates to the profile sub-service",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getByProfileWithEnrollments > delegates to the profile sub-service",
+          "occurrence": 0,
+          "line": 1888,
+          "direct": true
+        },
+        {
+          "title": "should return certificates for a student",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCertificates > should return certificates for a student",
+          "occurrence": 0,
+          "line": 1900,
+          "direct": true
+        },
+        {
+          "title": "should return achievements for a student",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getAchievements > should return achievements for a student",
+          "occurrence": 0,
+          "line": 1912,
+          "direct": true
+        },
+        {
+          "title": "should return sessions filtered by studentId",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCounselingSessions > should return sessions filtered by studentId",
+          "occurrence": 0,
+          "line": 1924,
+          "direct": true
+        },
+        {
+          "title": "should return sessions filtered by counselorId",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCounselingSessions > should return sessions filtered by counselorId",
+          "occurrence": 0,
+          "line": 1938,
+          "direct": true
+        },
+        {
+          "title": "should create a counseling session (FK ids validated in-tenant)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > should create a counseling session (FK ids validated in-tenant)",
+          "occurrence": 0,
+          "line": 1960,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant student_id with 404 and never writes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > rejects a foreign-tenant student_id with 404 and never writes",
+          "occurrence": 0,
+          "line": 1992,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant counselor_id with 404 and never writes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > rejects a foreign-tenant counselor_id with 404 and never writes",
+          "occurrence": 0,
+          "line": 2014,
+          "direct": true
+        },
+        {
+          "title": "should throw when user has no tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > should throw when user has no tenant",
+          "occurrence": 0,
+          "line": 2039,
+          "direct": true
+        },
+        {
+          "title": "should return count of class subjects for enrolled student",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCoursesCount > should return count of class subjects for enrolled student",
+          "occurrence": 0,
+          "line": 2050,
+          "direct": true
+        },
+        {
+          "title": "should return 0 when student has no enrollment",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCoursesCount > should return 0 when student has no enrollment",
+          "occurrence": 0,
+          "line": 2064,
+          "direct": true
+        },
+        {
+          "title": "should return student id when found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile > should return student id when found",
+          "occurrence": 0,
+          "line": 2074,
+          "direct": true
+        },
+        {
+          "title": "should return null when not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile > should return null when not found",
+          "occurrence": 0,
+          "line": 2083,
+          "direct": true
+        },
+        {
+          "title": "should report successful and failed imports",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > bulkImport > should report successful and failed imports",
+          "occurrence": 0,
+          "line": 2094,
+          "direct": true
+        },
+        {
+          "title": "maps a known Prisma P2002 failure to a friendly, non-leaking message",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > bulkImport > maps a known Prisma P2002 failure to a friendly, non-leaking message",
+          "occurrence": 0,
+          "line": 2156,
+          "direct": true
+        },
+        {
+          "title": "should throw for invalid user",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll edge case > should throw for invalid user",
+          "occurrence": 0,
+          "line": 2201,
+          "direct": true
+        },
+        {
+          "title": "refuses without querying when no actor is supplied",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll edge case > refuses without querying when no actor is supplied",
+          "occurrence": 0,
+          "line": 2210,
+          "direct": true
+        },
+        {
+          "title": "getStudentIdByProfile reads the student by profile id under the caller tenant and returns only its id",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile reads the student by profile id under the caller tenant and returns only its id",
+          "occurrence": 0,
+          "line": 2218,
+          "direct": true
+        },
+        {
+          "title": "handles null options parameter",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll — null options > handles null options parameter",
+          "occurrence": 0,
+          "line": 2238,
+          "direct": true
+        },
+        {
+          "title": "refuses to silently reuse an existing guardian matched by phone or email (the caller must select guardian_id)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: guardian found (L134 arm=1) > refuses to silently reuse an existing guardian matched by phone or email (the caller must select guardian_id)",
+          "occurrence": 0,
+          "line": 2254,
+          "direct": true
+        },
+        {
+          "title": "should set blood_group and genotype to null when empty",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: empty blood_group and genotype (L178/179 arm=1) > should set blood_group and genotype to null when empty",
+          "occurrence": 0,
+          "line": 2348,
+          "direct": true
+        },
+        {
+          "title": "rejects with VALIDATION_FIELD_INVALID and skips the enrollment write when the section has no grade_level_id",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: no grade_level_id on class_sections row > rejects with VALIDATION_FIELD_INVALID and skips the enrollment write when the section has no grade_level_id",
+          "occurrence": 0,
+          "line": 2439,
+          "direct": true
+        },
+        {
+          "title": "rejects a student create whose initial class section is full",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: initial class capacity > rejects a student create whose initial class section is full",
+          "occurrence": 0,
+          "line": 2502,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should create a student with minimal data",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create a student with minimal data",
+          "occurrence": 0,
+          "line": 170,
+          "direct": true
+        },
+        {
+          "title": "audits only the committed student when a P2034 replays the create callback",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > audits only the committed student when a P2034 replays the create callback",
+          "occurrence": 0,
+          "line": 221,
+          "direct": true
+        },
+        {
+          "title": "ignores a client-supplied tenant_id and derives tenant from the caller profile",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > ignores a client-supplied tenant_id and derives tenant from the caller profile",
+          "occurrence": 0,
+          "line": 290,
+          "direct": true
+        },
+        {
+          "title": "propagates a child-consent enforcement rejection (422) before writing",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > propagates a child-consent enforcement rejection (422) before writing",
+          "occurrence": 0,
+          "line": 354,
+          "direct": true
+        },
+        {
+          "title": "records the consent basis inside the tx for an enabled minor",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > records the consent basis inside the tx for an enabled minor",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when tenant cannot be resolved",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should throw DomainException when tenant cannot be resolved",
+          "occurrence": 0,
+          "line": 451,
+          "direct": true
+        },
+        {
+          "title": "throws DomainException when organization cannot be resolved (L37)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > throws DomainException when organization cannot be resolved (L37)",
+          "occurrence": 0,
+          "line": 470,
+          "direct": true
+        },
+        {
+          "title": "rejects a blank date_of_birth with a clean DomainException (no 500)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a blank date_of_birth with a clean DomainException (no 500)",
+          "occurrence": 0,
+          "line": 501,
+          "direct": true
+        },
+        {
+          "title": "rejects a malformed date_of_birth with a clean DomainException (no 500)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a malformed date_of_birth with a clean DomainException (no 500)",
+          "occurrence": 0,
+          "line": 531,
+          "direct": true
+        },
+        {
+          "title": "rejects a blank enrollment_date with a clean DomainException (no 500)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a blank enrollment_date with a clean DomainException (no 500)",
+          "occurrence": 0,
+          "line": 560,
+          "direct": true
+        },
+        {
+          "title": "should create student with guardian data",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create student with guardian data",
+          "occurrence": 0,
+          "line": 589,
+          "direct": true
+        },
+        {
+          "title": "should create enrollment when class_section_id and academic_year_id provided",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create enrollment when class_section_id and academic_year_id provided",
+          "occurrence": 0,
+          "line": 649,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant class_section_id with NotFound and writes no enrollment",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a foreign-tenant class_section_id with NotFound and writes no enrollment",
+          "occurrence": 0,
+          "line": 719,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant academic_year_id with NotFound and writes no enrollment",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > rejects a foreign-tenant academic_year_id with NotFound and writes no enrollment",
+          "occurrence": 0,
+          "line": 775,
+          "direct": true
+        },
+        {
+          "title": "should return paginated students for the user tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should return paginated students for the user tenant",
+          "occurrence": 0,
+          "line": 832,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user tenant not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should throw DomainException when user tenant not found",
+          "occurrence": 0,
+          "line": 854,
+          "direct": true
+        },
+        {
+          "title": "should apply search filter across first_name, last_name, admission_number",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should apply search filter across first_name, last_name, admission_number",
+          "occurrence": 0,
+          "line": 864,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should apply status filter",
+          "occurrence": 0,
+          "line": 891,
+          "direct": true
+        },
+        {
+          "title": "should apply classId filter via student_enrollments",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should apply classId filter via student_enrollments",
+          "occurrence": 0,
+          "line": 912,
+          "direct": true
+        },
+        {
+          "title": "should correctly calculate hasMore for pagination",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > should correctly calculate hasMore for pagination",
+          "occurrence": 0,
+          "line": 942,
+          "direct": true
+        },
+        {
+          "title": "publishes a mutation-sensitive snapshot version for native page joins",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > publishes a mutation-sensitive snapshot version for native page joins",
+          "occurrence": 0,
+          "line": 960,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: list uses a narrow select (no include) projecting only list columns",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > PII clamp: list uses a narrow select (no include) projecting only list columns",
+          "occurrence": 0,
+          "line": 999,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: list select omits national_id / date_of_birth / guardian PII columns",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > PII clamp: list select omits national_id / date_of_birth / guardian PII columns",
+          "occurrence": 0,
+          "line": 1024,
+          "direct": true
+        },
+        {
+          "title": "keeps the WARDEN identity picker inside school A while preserving broader roles",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll > keeps the WARDEN identity picker inside school A while preserving broader roles",
+          "occurrence": 0,
+          "line": 1063,
+          "direct": true
+        },
+        {
+          "title": "refuses a request tenant that differs from the profile tenant on findOne, updateStatus and remove",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > refuses a request tenant that differs from the profile tenant on findOne, updateStatus and remove",
+          "occurrence": 0,
+          "line": 1124,
+          "direct": true
+        },
+        {
+          "title": "binds a school-scoped caller read to its schools inside the query",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > binds a school-scoped caller read to its schools inside the query",
+          "occurrence": 0,
+          "line": 1156,
+          "direct": true
+        },
+        {
+          "title": "404s a school-2 student for a school-1 caller (query matches nothing)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > 404s a school-2 student for a school-1 caller (query matches nothing)",
+          "occurrence": 0,
+          "line": 1176,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the caller carries no school scope",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > fails closed when the caller carries no school scope",
+          "occurrence": 0,
+          "line": 1202,
+          "direct": true
+        },
+        {
+          "title": "should return a student with full includes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > should return a student with full includes",
+          "occurrence": 0,
+          "line": 1221,
+          "direct": true
+        },
+        {
+          "title": "PII clamp: detail uses an explicit scalar allowlist that excludes legacy medical notes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > PII clamp: detail uses an explicit scalar allowlist that excludes legacy medical notes",
+          "occurrence": 0,
+          "line": 1243,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when student not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > should throw DomainException when student not found",
+          "occurrence": 0,
+          "line": 1289,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user tenant not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findOne > should throw DomainException when user tenant not found",
+          "occurrence": 0,
+          "line": 1301,
+          "direct": true
+        },
+        {
+          "title": "should update a student after verifying ownership",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > update > should update a student after verifying ownership",
+          "occurrence": 0,
+          "line": 1313,
+          "direct": true
+        },
+        {
+          "title": "should throw when student not found during update",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > update > should throw when student not found during update",
+          "occurrence": 0,
+          "line": 1355,
+          "direct": true
+        },
+        {
+          "title": "should soft delete by setting deleted_at",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > remove > should soft delete by setting deleted_at",
+          "occurrence": 0,
+          "line": 1372,
+          "direct": true
+        },
+        {
+          "title": "should throw when student not found during remove",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > remove > should throw when student not found during remove",
+          "occurrence": 0,
+          "line": 1452,
+          "direct": true
+        },
+        {
+          "title": "should return student statistics for the tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStats > should return student statistics for the tenant",
+          "occurrence": 0,
+          "line": 1466,
+          "direct": true
+        },
+        {
+          "title": "should throw DomainException when user has no tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStats > should throw DomainException when user has no tenant",
+          "occurrence": 0,
+          "line": 1489,
+          "direct": true
+        },
+        {
+          "title": "counts tenant students filtered by enrollment status",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > countStudents > counts tenant students filtered by enrollment status",
+          "occurrence": 0,
+          "line": 1501,
+          "direct": true
+        },
+        {
+          "title": "throws when the caller has no tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > countStudents > throws when the caller has no tenant",
+          "occurrence": 0,
+          "line": 1521,
+          "direct": true
+        },
+        {
+          "title": "should update student status",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > should update student status",
+          "occurrence": 0,
+          "line": 1532,
+          "direct": true
+        },
+        {
+          "title": "withdraws active memberships atomically while retaining terminal enrollment history",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > withdraws active memberships atomically while retaining terminal enrollment history",
+          "occurrence": 0,
+          "line": 1571,
+          "direct": true
+        },
+        {
+          "title": "maps terminal student status %s to enrollment status %s and releases memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > maps terminal student status %s to enrollment status %s and releases memberships",
+          "occurrence": 0,
+          "line": 1646,
+          "direct": false
+        },
+        {
+          "title": "preserves the original withdrawal day on a retry while healing active memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > preserves the original withdrawal day on a retry while healing active memberships",
+          "occurrence": 0,
+          "line": 1707,
+          "direct": true
+        },
+        {
+          "title": "preserves the original graduation day on a retry while completing stray active memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > preserves the original graduation day on a retry while completing stray active memberships",
+          "occurrence": 0,
+          "line": 1749,
+          "direct": true
+        },
+        {
+          "title": "rejects changing a withdrawn student to %s",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > rejects changing a withdrawn student to %s",
+          "occurrence": 0,
+          "line": 1789,
+          "direct": false
+        },
+        {
+          "title": "rejects a stale status write before touching memberships",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > updateStatus > rejects a stale status write before touching memberships",
+          "occurrence": 0,
+          "line": 1814,
+          "direct": true
+        },
+        {
+          "title": "should return student by profile ID with active enrollments",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getByProfile > should return student by profile ID with active enrollments",
+          "occurrence": 0,
+          "line": 1856,
+          "direct": true
+        },
+        {
+          "title": "should return null when profile has no student record",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getByProfile > should return null when profile has no student record",
+          "occurrence": 0,
+          "line": 1878,
+          "direct": true
+        },
+        {
+          "title": "delegates to the profile sub-service",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getByProfileWithEnrollments > delegates to the profile sub-service",
+          "occurrence": 0,
+          "line": 1888,
+          "direct": true
+        },
+        {
+          "title": "should return certificates for a student",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCertificates > should return certificates for a student",
+          "occurrence": 0,
+          "line": 1900,
+          "direct": true
+        },
+        {
+          "title": "should return achievements for a student",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getAchievements > should return achievements for a student",
+          "occurrence": 0,
+          "line": 1912,
+          "direct": true
+        },
+        {
+          "title": "should return sessions filtered by studentId",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCounselingSessions > should return sessions filtered by studentId",
+          "occurrence": 0,
+          "line": 1924,
+          "direct": true
+        },
+        {
+          "title": "should return sessions filtered by counselorId",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCounselingSessions > should return sessions filtered by counselorId",
+          "occurrence": 0,
+          "line": 1938,
+          "direct": true
+        },
+        {
+          "title": "should create a counseling session (FK ids validated in-tenant)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > should create a counseling session (FK ids validated in-tenant)",
+          "occurrence": 0,
+          "line": 1960,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant student_id with 404 and never writes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > rejects a foreign-tenant student_id with 404 and never writes",
+          "occurrence": 0,
+          "line": 1992,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign-tenant counselor_id with 404 and never writes",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > rejects a foreign-tenant counselor_id with 404 and never writes",
+          "occurrence": 0,
+          "line": 2014,
+          "direct": true
+        },
+        {
+          "title": "should throw when user has no tenant",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createCounselingSession > should throw when user has no tenant",
+          "occurrence": 0,
+          "line": 2039,
+          "direct": true
+        },
+        {
+          "title": "should return count of class subjects for enrolled student",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCoursesCount > should return count of class subjects for enrolled student",
+          "occurrence": 0,
+          "line": 2050,
+          "direct": true
+        },
+        {
+          "title": "should return 0 when student has no enrollment",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getCoursesCount > should return 0 when student has no enrollment",
+          "occurrence": 0,
+          "line": 2064,
+          "direct": true
+        },
+        {
+          "title": "should return student id when found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile > should return student id when found",
+          "occurrence": 0,
+          "line": 2074,
+          "direct": true
+        },
+        {
+          "title": "should return null when not found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile > should return null when not found",
+          "occurrence": 0,
+          "line": 2083,
+          "direct": true
+        },
+        {
+          "title": "should report successful and failed imports",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > bulkImport > should report successful and failed imports",
+          "occurrence": 0,
+          "line": 2094,
+          "direct": true
+        },
+        {
+          "title": "maps a known Prisma P2002 failure to a friendly, non-leaking message",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > bulkImport > maps a known Prisma P2002 failure to a friendly, non-leaking message",
+          "occurrence": 0,
+          "line": 2156,
+          "direct": true
+        },
+        {
+          "title": "should throw for invalid user",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll edge case > should throw for invalid user",
+          "occurrence": 0,
+          "line": 2201,
+          "direct": true
+        },
+        {
+          "title": "refuses without querying when no actor is supplied",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll edge case > refuses without querying when no actor is supplied",
+          "occurrence": 0,
+          "line": 2210,
+          "direct": true
+        },
+        {
+          "title": "getStudentIdByProfile reads the student by profile id under the caller tenant and returns only its id",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile reads the student by profile id under the caller tenant and returns only its id",
+          "occurrence": 0,
+          "line": 2218,
+          "direct": true
+        },
+        {
+          "title": "getStudentIdByProfile — omitted arguments returns null for no matching student",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile — omitted arguments returns null for no matching student",
+          "occurrence": 0,
+          "line": 2237,
+          "direct": true
+        },
+        {
+          "title": "create — null guardian phone and relationship use explicit defaults without a medical record",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create — null guardian phone and relationship use explicit defaults without a medical record",
+          "occurrence": 0,
+          "line": 2253,
+          "direct": true
+        },
+        {
+          "title": "handles null options parameter",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll — null options > handles null options parameter",
+          "occurrence": 0,
+          "line": 2328,
+          "direct": true
+        },
+        {
+          "title": "refuses to silently reuse an existing guardian matched by phone or email (the caller must select guardian_id)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: guardian found (L134 arm=1) > refuses to silently reuse an existing guardian matched by phone or email (the caller must select guardian_id)",
+          "occurrence": 0,
+          "line": 2344,
+          "direct": true
+        },
+        {
+          "title": "should set blood_group and genotype to null when empty",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: empty blood_group and genotype (L178/179 arm=1) > should set blood_group and genotype to null when empty",
+          "occurrence": 0,
+          "line": 2438,
+          "direct": true
+        },
+        {
+          "title": "rejects with VALIDATION_FIELD_INVALID and skips the enrollment write when the section has no grade_level_id",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: no grade_level_id on class_sections row > rejects with VALIDATION_FIELD_INVALID and skips the enrollment write when the section has no grade_level_id",
+          "occurrence": 0,
+          "line": 2529,
+          "direct": true
+        },
+        {
+          "title": "rejects a student create whose initial class section is full",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: initial class capacity > rejects a student create whose initial class section is full",
+          "occurrence": 0,
+          "line": 2592,
+          "direct": true
+        }
+      ],
+      "rewritten": 2,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > should be defined",
+          "occurrence": 0,
+          "line": 168,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/students/students.service.spec.ts",
+            "title": "should create a student with minimal data",
+            "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create a student with minimal data",
+            "line": 170
+          },
+          "reason": "Construction-only presence check is replaced by an actual student create with exact result and seat reservation/commit assertions."
+        },
+        {
+          "title": "findAll — branch edge cases",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll — branch edge cases",
+          "occurrence": 0,
+          "line": 2223,
+          "direct": true,
+          "classification": "RENAMED",
+          "target": {
+            "file": "backend/src/students/students.service.spec.ts",
+            "title": "refuses without querying when no actor is supplied",
+            "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll edge case > refuses without querying when no actor is supplied",
+            "line": 2210
+          },
+          "reason": "The replacement invokes the same findAll() omitted-options call and asserts tenant refusal before any profile lookup."
+        },
+        {
+          "title": "getStudentIdByProfile — branch edge cases",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile — branch edge cases",
+          "occurrence": 0,
+          "line": 2229,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/students/students.service.spec.ts",
+            "title": "getStudentIdByProfile — omitted arguments returns null for no matching student",
+            "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > getStudentIdByProfile — omitted arguments returns null for no matching student",
+            "line": 2237
+          },
+          "reason": "Restored the omitted-arguments call, asserting null plus the complete profile/tenant/deleted_at lookup and select.",
+          "restored": true
+        },
+        {
+          "title": "resolves organization_id when not provided",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create — null field || fallbacks and if branches > resolves organization_id when not provided",
+          "occurrence": 0,
+          "line": 2237,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/students/students.service.spec.ts",
+            "title": "throws DomainException when organization cannot be resolved (L37)",
+            "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > throws DomainException when organization cannot be resolved (L37)",
+            "line": 470
+          },
+          "reason": "The old arbitrary-school lookup fixture did not provide an authorized profile school or required dates. The current school authority contract refuses an unresolved organization, as the named typed-error test asserts; successful profile-school creation is asserted by should create a student with minimal data."
+        },
+        {
+          "title": "creates guardian when not found (guardian not exists branch)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create — null field || fallbacks and if branches > creates guardian when not found (guardian not exists branch)",
+          "occurrence": 0,
+          "line": 2273,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/students/students.service.spec.ts",
+            "title": "create — null guardian phone and relationship use explicit defaults without a medical record",
+            "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create — null guardian phone and relationship use explicit defaults without a medical record",
+            "line": 2253
+          },
+          "reason": "No retained test asserted the null-phone/default-relationship guardian values. Restored this scenario with valid required dates and asserted exact scoped collision lookup, guardian/link writes, result, and no medical record.",
+          "restored": true
+        },
+        {
+          "title": "create with null organization_id resolves from DB (L44 if arm1)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > branch coverage — fallback arms > create with null organization_id resolves from DB (L44 if arm1)",
+          "occurrence": 0,
+          "line": 2329,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/students/students.service.spec.ts",
+            "title": "ignores a client-supplied tenant_id and derives tenant from the caller profile",
+            "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > ignores a client-supplied tenant_id and derives tenant from the caller profile",
+            "line": 290
+          },
+          "reason": "The body organization_id, whether null or supplied, does not select school authority. The named test asserts exact profile-derived organization/tenant predicates and written organization_id; arbitrary tenant-only school fallback is not the current contract."
+        },
+        {
+          "title": "create with guardian not found creates new guardian (L134 if arm1)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > branch coverage — fallback arms > create with guardian not found creates new guardian (L134 if arm1)",
+          "occurrence": 0,
+          "line": 2360,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/students/students.service.spec.ts",
+            "title": "should create student with guardian data",
+            "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create student with guardian data",
+            "line": 589
+          },
+          "reason": "The same missing-guardian branch creates and links a guardian, with an exact student result and explicit guardian/create-link call assertions."
+        },
+        {
+          "title": "findAll with undefined options (L241 || arm)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > branch coverage — fallback arms > findAll with undefined options (L241 || arm)",
+          "occurrence": 0,
+          "line": 2402,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/students/students.service.spec.ts",
+            "title": "refuses without querying when no actor is supplied",
+            "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > findAll edge case > refuses without querying when no actor is supplied",
+            "line": 2210
+          },
+          "reason": "Explicit undefined options and omitted options enter the same missing-options refusal; the named test asserts its message and zero profile lookups."
+        },
+        {
+          "title": "should create guardian when not found (L134)",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > createStudent — falsy field fallbacks > should create guardian when not found (L134)",
+          "occurrence": 0,
+          "line": 2422,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/students/students.service.spec.ts",
+            "title": "should create student with guardian data",
+            "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create > should create student with guardian data",
+            "line": 589
+          },
+          "reason": "createStudent is not a StudentsService method at the audit base or launch. Its swallowed TypeError test was removed by c1d53f3e3e, not a product-method retirement. The actual create guardian path is asserted by the named test."
+        },
+        {
+          "title": "should skip guardian creation when existing guardian found",
+          "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: guardian found (L134 arm=1) > should skip guardian creation when existing guardian found",
+          "occurrence": 0,
+          "line": 2459,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/students/students.service.spec.ts",
+            "title": "refuses to silently reuse an existing guardian matched by phone or email (the caller must select guardian_id)",
+            "path": "StudentsService [PENDING MIGRATION — NOT DEPLOYED: transport_trip_assignments] > create branch: guardian found (L134 arm=1) > refuses to silently reuse an existing guardian matched by phone or email (the caller must select guardian_id)",
+            "line": 2344
+          },
+          "reason": "Automatic reuse by contact is forbidden by the existing guardian-link contract. The replacement asserts DomainException with the exact collision message instead of blessing silent identity linking."
         }
       ]
     }

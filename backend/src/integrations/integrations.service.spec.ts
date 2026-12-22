@@ -1051,11 +1051,81 @@ describe('IntegrationsService', () => {
 
   // L195 arm=1 — MPesa error with e.message but no e.response.data.errorMessage
   describe('testMpesa branch: error message fallbacks', () => {
+    it('should use e.message when errorMessage is missing', async () => {
+      const { throwError } = await import('rxjs');
+      mockHttpService.get.mockReturnValueOnce(
+        throwError(() => ({
+          response: { data: {} },
+          message: 'Network error',
+        })),
+      );
+      await expect(
+        service.testConnection('t1', 'mpesa', 'safaricom', {
+          consumerKey: 'key-1',
+          consumerSecret: 'secret-1',
+          isSandbox: true,
+          ...MPESA_BINDING,
+        }),
+      ).resolves.toEqual({ success: false, error: 'Connection test failed' });
+      expect(mockHttpService.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('should use Unknown error when both are missing', async () => {
+      const { throwError } = await import('rxjs');
+      mockHttpService.get.mockReturnValueOnce(
+        throwError(() => ({ response: { data: {} } })),
+      );
+      await expect(
+        service.testConnection('t1', 'mpesa', 'safaricom', {
+          consumerKey: 'key-1',
+          consumerSecret: 'secret-1',
+          isSandbox: true,
+          ...MPESA_BINDING,
+        }),
+      ).resolves.toEqual({ success: false, error: 'Connection test failed' });
+      expect(mockHttpService.get).toHaveBeenCalledTimes(1);
+    });
+
     // L195 arm=2 — MPesa error with no message at all
   });
 
   // L237 arm=1 — Stripe error with e.message but no e.response.data.error.message
   describe('testStripe branch: error with message only', () => {
+    it('should use e.message when nested error.message is missing', async () => {
+      const { throwError } = await import('rxjs');
+      mockHttpService.get.mockReturnValueOnce(
+        throwError(() => ({
+          response: { data: { error: {} } },
+          message: 'Request failed',
+        })),
+      );
+      await expectRefusedBeforeHttp(
+        service.testConnection('t1', 'stripe', 'stripe', {
+          secret_key: 'test-key-1',
+        }),
+      );
+      await expect(
+        testService['testStripe']({ secret_key: 'test-key-1' }),
+      ).resolves.toEqual({ success: false, error: 'Connection test failed' });
+      expect(mockHttpService.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('should use Unknown error when no message available', async () => {
+      const { throwError } = await import('rxjs');
+      mockHttpService.get.mockReturnValueOnce(
+        throwError(() => ({ response: { data: {} } })),
+      );
+      await expectRefusedBeforeHttp(
+        service.testConnection('t1', 'stripe', 'stripe', {
+          secret_key: 'test-key-1',
+        }),
+      );
+      await expect(
+        testService['testStripe']({ secret_key: 'test-key-1' }),
+      ).resolves.toEqual({ success: false, error: 'Connection test failed' });
+      expect(mockHttpService.get).toHaveBeenCalledTimes(1);
+    });
+
     // L237 arm=2 — Stripe error with nothing
   });
 

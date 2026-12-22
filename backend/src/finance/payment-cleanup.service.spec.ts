@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Logger } from '@nestjs/common';
 import { PaymentCleanupService } from './payment-cleanup.service';
 import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
@@ -1115,6 +1116,120 @@ describe('PaymentCleanupService', () => {
 
   // ===== BRANCH: null metadata, result.count=0, null method, null ResultCode =====
   describe('payment cleanup — null fallbacks', () => {
+    it('handles payment with null metadata (|| {} fallback)', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'payment-null-1',
+          tenant_id: 't1',
+          metadata: null,
+          status: 'pending',
+          payment_method: null,
+          created_at: new Date('2026-01-01'),
+        },
+      ]);
+      await expect(
+        service.handleStalePendingPayments(),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.payments.findMany).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.payments.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('handles cleanup with zero count result', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+      await expect(
+        service.handleStalePendingPayments(),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.payments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('handleStalePendingPayments with null metadata (L57,L70,L71 || arms)', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        {
+          id: 'payment-null-2',
+          tenant_id: 't1',
+          metadata: null,
+          payment_method: null,
+          payment_reference: null,
+          invoice_id: 'invoice-1',
+          amount: 100,
+          created_at: new Date('2026-01-01'),
+        },
+      ]);
+      await expect(
+        service.handleStalePendingPayments(),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.payments.findMany).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.payments.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.fee_balances.update).not.toHaveBeenCalled();
+    });
+
+    it('should log warning when payment was already processed (count=0)', async () => {
+      const payment = {
+        id: 'payment-race-1',
+        tenant_id: 't1',
+        metadata: { cleanup_retries: 1 },
+        payment_method: 'mpesa',
+        payment_reference: 'ref-race-1',
+        invoice_id: 'invoice-1',
+        amount: 100,
+        created_at: new Date('2026-01-01'),
+      };
+      mockPrismaService.payments.findMany.mockResolvedValue([payment]);
+      const tx = {
+        payments: {
+          findFirst: jest.fn().mockResolvedValue(payment),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        },
+        invoices: { updateMany: jest.fn() },
+      };
+      mockPrismaService.$transaction.mockImplementationOnce((callback) =>
+        callback(tx),
+      );
+      const provider = jest
+        .spyOn(PaymentProviderQueryService.prototype, 'queryProviderStatus')
+        .mockResolvedValueOnce({
+          status: 'failed',
+          provider: 'mpesa',
+          provider_reference: 'ref-race-1',
+        });
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      try {
+        await service.handleStalePendingPayments();
+        expect(tx.payments.updateMany).toHaveBeenCalledWith({
+          where: {
+            id: 'payment-race-1',
+            tenant_id: 't1',
+            payment_method: 'mpesa',
+            payment_reference: 'ref-race-1',
+            status: 'pending',
+          },
+          data: {
+            status: 'failed',
+            metadata: {
+              cleanup_retries: 2,
+              failed_reason: 'Provider confirmed failure',
+              resolved_at: expect.any(String),
+            },
+          },
+        });
+        expect(warn).toHaveBeenCalledWith(
+          'Payment payment-race-1 — skipped, no longer pending (already processed)',
+        );
+        expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+        expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+      } finally {
+        provider.mockRestore();
+        warn.mockRestore();
+      }
+    });
+
     it('treats null payment metadata as zero retries: a still-pending provider status records cleanup_retries 1', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([
         {

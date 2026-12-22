@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { GdprService } from './gdpr.service';
 import { GdprConsentsService } from './gdpr-consents.service';
 import { GdprDataService } from './gdpr-data.service';
@@ -707,6 +707,103 @@ describe('GdprService', () => {
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+  it('findConsentsByUser — branch edge cases', async () => {
+    await expect(
+      Reflect.apply(service.findConsentsByUser, service, []),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.tenant_settings.findMany).not.toHaveBeenCalled();
+  });
+
+  it('upsertConsent — branch edge cases', async () => {
+    await expect(
+      Reflect.apply(service.upsertConsent, service, []),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.tenant_settings.create).not.toHaveBeenCalled();
+    expect(prisma.tenant_settings.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('updateConsent — branch edge cases', async () => {
+    await expect(
+      Reflect.apply(service.updateConsent, service, []),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.tenant_settings.findFirst).not.toHaveBeenCalled();
+    expect(prisma.tenant_settings.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('requestDataExport — branch edge cases', async () => {
+    prisma.students.findMany.mockResolvedValue([]);
+    prisma.profiles.findFirst.mockResolvedValue(null);
+    for (const delegate of [
+      prisma.student_enrollments,
+      prisma.grades,
+      prisma.attendance_entries,
+      prisma.student_medical_records,
+      prisma.parental_consents,
+      prisma.notifications,
+      prisma.tenant_settings,
+    ]) {
+      delegate.findMany.mockResolvedValue([]);
+    }
+    await expect(
+      Reflect.apply(service.requestDataExport, service, []),
+    ).resolves.toMatchObject({
+      success: true,
+      data: {
+        profile: null,
+        enrollments: [],
+        grades: [],
+        attendance: [],
+        medicalRecords: [],
+        notifications: [],
+        consents: [],
+        parentalConsents: [],
+        restricted: [],
+        format: undefined,
+      },
+    });
+    expect(prisma.profiles.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: undefined, tenant_id: undefined },
+      }),
+    );
+  });
+
+  it('recordConsent with null existing version (L95)', async () => {
+    prisma.user_roles.findFirst.mockResolvedValue({ id: 'role' });
+    prisma.tenant_settings.findFirst.mockResolvedValue({
+      id: 'consent-1',
+      settings: { version: null },
+    });
+    await expect(
+      service.upsertConsent('u1', 'marketing', true, 'tn1', CONSENT_ACTOR),
+    ).resolves.toEqual({
+      id: 'consent-1',
+      consent_type: 'marketing',
+      granted: true,
+      granted_at: expect.any(String),
+      legal_basis: 'consent',
+      version: 1,
+    });
+    expect(prisma.tenant_settings.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'consent-1',
+        tenant_id: 'tn1',
+        setting_category: 'user_consent_u1_marketing',
+        settings: { path: ['version'], equals: 0 },
+      },
+      data: {
+        settings: {
+          consent_type: 'marketing',
+          granted: true,
+          granted_at: expect.any(String),
+          legal_basis: 'consent',
+          version: 1,
+        },
+        updated_at: expect.any(Date),
+      },
+    });
+  });
 
   // ===== BRANCH: null data fields (?? fallbacks), granted=false, profile=null =====
   describe('gdpr — null field ?? fallbacks', () => {

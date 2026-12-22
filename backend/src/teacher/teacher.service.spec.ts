@@ -2416,6 +2416,79 @@ describe('TeacherService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  it('getTimetable — branch edge cases', async () => {
+    mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      Reflect.apply(service.getTimetable, service, []),
+    ).rejects.toThrow(NotFoundException);
+    expect(mockPrismaService.timetable_entries.findMany).not.toHaveBeenCalled();
+  });
+
+  it('createHomework — branch edge cases', async () => {
+    await expect(
+      Reflect.apply(service.createHomework, service, []),
+    ).rejects.toThrow(TypeError);
+    expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
+  });
+
+  it('getMyClasses — branch edge cases', async () => {
+    mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      Reflect.apply(service.getMyClasses, service, []),
+    ).rejects.toThrow(NotFoundException);
+    expect(mockPrismaService.timetable_entries.findMany).not.toHaveBeenCalled();
+  });
+
+  it('getClassRoster — branch edge cases', async () => {
+    mockPrismaService.student_enrollments.findMany.mockResolvedValueOnce([]);
+    await expect(
+      Reflect.apply(service.getClassRoster, service, []),
+    ).resolves.toEqual([]);
+    expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          deleted_at: null,
+          class_section_id: undefined,
+          tenant_id: undefined,
+          status: { in: ['active', 'enrolled'] },
+        },
+      }),
+    );
+  });
+
+  it('getTeacherCourses — branch edge cases', async () => {
+    mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      Reflect.apply(service.getTeacherCourses, service, []),
+    ).rejects.toThrow(NotFoundException);
+    expect(mockPrismaService.timetable_entries.findMany).not.toHaveBeenCalled();
+  });
+
+  it('createAssessment — branch edge cases', async () => {
+    await expect(
+      Reflect.apply(service.createAssessment, service, []),
+    ).rejects.toThrow(TypeError);
+    expect(mockPrismaService.assessments.create).not.toHaveBeenCalled();
+  });
+
+  it('getAssessmentRoster — branch edge cases', async () => {
+    mockPrismaService.assessments.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      Reflect.apply(service.getAssessmentRoster, service, []),
+    ).rejects.toThrow(NotFoundException);
+    expect(
+      mockPrismaService.student_enrollments.findMany,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('getAnalyticsPerformance — branch edge cases', async () => {
+    mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      Reflect.apply(service.getAnalyticsPerformance, service, []),
+    ).rejects.toThrow(NotFoundException);
+    expect(mockPrismaService.grades.groupBy).not.toHaveBeenCalled();
+  });
+
   // ===== BRANCH: subject mapping and class_section branches =====
   // getTeacherCourses / getClassesAndSubjects fold the canonical teaching
   // assignments (TeacherClassesService.getTeacherClasses); that read is

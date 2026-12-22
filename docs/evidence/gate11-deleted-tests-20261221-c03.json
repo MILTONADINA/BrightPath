@@ -6,22 +6,23 @@
   "branch": "test/gate11-deleted-tests-c03-20261222",
   "files_done": [
     "backend/src/grades/assessments/assessments.controller.spec.ts",
-    "backend/src/parents/parents.service.spec.ts"
+    "backend/src/parents/parents.service.spec.ts",
+    "backend/src/messages/messages.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/messages/messages.controller.spec.ts",
     "backend/src/activities/activities.controller.spec.ts",
     "backend/src/supabase/supabase.service.spec.ts",
     "backend/src/assignments/assignments.controller.spec.ts"
   ],
   "folded": 6,
   "renamed": 2,
-  "deleted_with_reason": 5,
-  "deleted_without_reason": 2,
+  "deleted_with_reason": 6,
+  "deleted_without_reason": 7,
   "restored": {
-    "count": 2,
+    "count": 7,
     "files": [
-      "backend/src/parents/parents.service.spec.ts"
+      "backend/src/parents/parents.service.spec.ts",
+      "backend/src/messages/messages.controller.spec.ts"
     ]
   },
   "detector_count_after": null,
@@ -32,7 +33,8 @@
     "samples": []
   },
   "commits": [
-    "8e7b705d54"
+    "8e7b705d54",
+    "026e86ed5e"
   ],
   "tests": [
     {
@@ -113,12 +115,101 @@
           "pct": 100
         }
       }
+    },
+    {
+      "command": "cd /Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/messages/messages.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/messages-base.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-messages-base\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=messages/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "last_line": "Tests:       10 passed, 10 total",
+      "exit": 0,
+      "coverage": {
+        "lines": {
+          "total": 1262,
+          "covered": 277,
+          "skipped": 0,
+          "pct": 21.94
+        },
+        "statements": {
+          "total": 1392,
+          "covered": 294,
+          "skipped": 0,
+          "pct": 21.12
+        },
+        "functions": {
+          "total": 268,
+          "covered": 10,
+          "skipped": 0,
+          "pct": 3.73
+        },
+        "branches": {
+          "total": 805,
+          "covered": 88,
+          "skipped": 0,
+          "pct": 10.93
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      }
+    },
+    {
+      "command": "cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/messages/messages.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/messages-current.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-messages-current\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=messages/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "last_line": "Tests:       15 passed, 15 total",
+      "exit": 0,
+      "coverage": {
+        "lines": {
+          "total": 1262,
+          "covered": 277,
+          "skipped": 0,
+          "pct": 21.94
+        },
+        "statements": {
+          "total": 1392,
+          "covered": 294,
+          "skipped": 0,
+          "pct": 21.12
+        },
+        "functions": {
+          "total": 268,
+          "covered": 10,
+          "skipped": 0,
+          "pct": 3.73
+        },
+        "branches": {
+          "total": 805,
+          "covered": 88,
+          "skipped": 0,
+          "pct": 10.93
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      }
     }
   ],
   "checks": [
     {
       "command": "nice -n 10 pnpm --filter backend exec eslint src/parents/parents.service.spec.ts --max-warnings=0 && printf 'G11 LINT parents.service.spec.ts PASS\\n'",
       "last_line": "G11 LINT parents.service.spec.ts PASS",
+      "exit": 0
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/messages/messages.controller.spec.ts --max-warnings=0 && printf 'G11 LINT messages.controller.spec.ts PASS\\n'",
+      "last_line": "G11 LINT messages.controller.spec.ts PASS",
+      "exit": 0
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "last_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "exit": 0
+    },
+    {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "last_line": "\u2139 pass 15",
       "exit": 0
     }
   ],
@@ -189,6 +280,74 @@
         }
       },
       "selector": "src/parents/parents.service.spec.ts on both sides; diagnostic single-spec coverage of parents/**/*.ts",
+      "uncovered_changed_production_lines": []
+    },
+    "messages": {
+      "base": {
+        "lines": {
+          "total": 1262,
+          "covered": 277,
+          "skipped": 0,
+          "pct": 21.94
+        },
+        "statements": {
+          "total": 1392,
+          "covered": 294,
+          "skipped": 0,
+          "pct": 21.12
+        },
+        "functions": {
+          "total": 268,
+          "covered": 10,
+          "skipped": 0,
+          "pct": 3.73
+        },
+        "branches": {
+          "total": 805,
+          "covered": 88,
+          "skipped": 0,
+          "pct": 10.93
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "current": {
+        "lines": {
+          "total": 1262,
+          "covered": 277,
+          "skipped": 0,
+          "pct": 21.94
+        },
+        "statements": {
+          "total": 1392,
+          "covered": 294,
+          "skipped": 0,
+          "pct": 21.12
+        },
+        "functions": {
+          "total": 268,
+          "covered": 10,
+          "skipped": 0,
+          "pct": 3.73
+        },
+        "branches": {
+          "total": 805,
+          "covered": 88,
+          "skipped": 0,
+          "pct": 10.93
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "selector": "src/messages/messages.controller.spec.ts on both sides; diagnostic single-spec coverage of messages/**/*.ts",
       "uncovered_changed_production_lines": []
     }
   },
@@ -2034,11 +2193,355 @@
           }
         }
       ]
+    },
+    {
+      "file": "backend/src/messages/messages.controller.spec.ts",
+      "counts": {
+        "base": 11,
+        "launch": 6,
+        "current": 11
+      },
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "RealTimeMessagesController > should be defined",
+          "occurrence": 0,
+          "line": 48,
+          "direct": true
+        },
+        {
+          "title": "should send a message",
+          "path": "RealTimeMessagesController > POST sendMessage > should send a message",
+          "occurrence": 0,
+          "line": 53,
+          "direct": true
+        },
+        {
+          "title": "should list messages",
+          "path": "RealTimeMessagesController > GET endpoints > should list messages",
+          "occurrence": 0,
+          "line": 61,
+          "direct": true
+        },
+        {
+          "title": "should list conversations",
+          "path": "RealTimeMessagesController > GET endpoints > should list conversations",
+          "occurrence": 0,
+          "line": 67,
+          "direct": true
+        },
+        {
+          "title": "should get conversation by id",
+          "path": "RealTimeMessagesController > GET endpoints > should get conversation by id",
+          "occurrence": 0,
+          "line": 72,
+          "direct": true
+        },
+        {
+          "title": "should mark messages as read",
+          "path": "RealTimeMessagesController > PATCH markAsRead > should mark messages as read",
+          "occurrence": 0,
+          "line": 81,
+          "direct": true
+        },
+        {
+          "title": "listMessages with null tenant_id",
+          "path": "RealTimeMessagesController > null tenant_id branch coverage > listMessages with null tenant_id",
+          "occurrence": 0,
+          "line": 99,
+          "direct": true
+        },
+        {
+          "title": "listConversations with null tenant_id",
+          "path": "RealTimeMessagesController > null tenant_id branch coverage > listConversations with null tenant_id",
+          "occurrence": 0,
+          "line": 111,
+          "direct": true
+        },
+        {
+          "title": "markAsRead with null tenant_id",
+          "path": "RealTimeMessagesController > null tenant_id branch coverage > markAsRead with null tenant_id",
+          "occurrence": 0,
+          "line": 118,
+          "direct": true
+        },
+        {
+          "title": "sendMessage with null tenant_id",
+          "path": "RealTimeMessagesController > null tenant_id branch coverage > sendMessage with null tenant_id",
+          "occurrence": 0,
+          "line": 132,
+          "direct": true
+        },
+        {
+          "title": "getConversation with null tenant_id",
+          "path": "RealTimeMessagesController > null tenant_id branch coverage > getConversation with null tenant_id",
+          "occurrence": 0,
+          "line": 139,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should send a message",
+          "path": "RealTimeMessagesController > POST sendMessage > should send a message",
+          "occurrence": 0,
+          "line": 53,
+          "direct": true
+        },
+        {
+          "title": "should list messages",
+          "path": "RealTimeMessagesController > GET endpoints > should list messages",
+          "occurrence": 0,
+          "line": 61,
+          "direct": true
+        },
+        {
+          "title": "should list conversations",
+          "path": "RealTimeMessagesController > GET endpoints > should list conversations",
+          "occurrence": 0,
+          "line": 67,
+          "direct": true
+        },
+        {
+          "title": "should get conversation by id",
+          "path": "RealTimeMessagesController > GET endpoints > should get conversation by id",
+          "occurrence": 0,
+          "line": 72,
+          "direct": true
+        },
+        {
+          "title": "should mark messages as read",
+          "path": "RealTimeMessagesController > PATCH markAsRead > should mark messages as read",
+          "occurrence": 0,
+          "line": 81,
+          "direct": true
+        },
+        {
+          "title": "%s is refused with 403 and never reaches the service",
+          "path": "RealTimeMessagesController > a request without tenant_id > %s is refused with 403 and never reaches the service",
+          "occurrence": 0,
+          "line": 100,
+          "direct": false
+        }
+      ],
+      "current": [
+        {
+          "title": "should send a message",
+          "path": "RealTimeMessagesController > POST sendMessage > should send a message",
+          "occurrence": 0,
+          "line": 53,
+          "direct": true
+        },
+        {
+          "title": "should list messages",
+          "path": "RealTimeMessagesController > GET endpoints > should list messages",
+          "occurrence": 0,
+          "line": 61,
+          "direct": true
+        },
+        {
+          "title": "should list conversations",
+          "path": "RealTimeMessagesController > GET endpoints > should list conversations",
+          "occurrence": 0,
+          "line": 67,
+          "direct": true
+        },
+        {
+          "title": "should get conversation by id",
+          "path": "RealTimeMessagesController > GET endpoints > should get conversation by id",
+          "occurrence": 0,
+          "line": 72,
+          "direct": true
+        },
+        {
+          "title": "should mark messages as read",
+          "path": "RealTimeMessagesController > PATCH markAsRead > should mark messages as read",
+          "occurrence": 0,
+          "line": 81,
+          "direct": true
+        },
+        {
+          "title": "listMessages with null tenant_id",
+          "path": "RealTimeMessagesController > null tenant_id branch coverage > listMessages with null tenant_id",
+          "occurrence": 0,
+          "line": 112,
+          "direct": true
+        },
+        {
+          "title": "listConversations with null tenant_id",
+          "path": "RealTimeMessagesController > null tenant_id branch coverage > listConversations with null tenant_id",
+          "occurrence": 0,
+          "line": 118,
+          "direct": true
+        },
+        {
+          "title": "markAsRead with null tenant_id",
+          "path": "RealTimeMessagesController > null tenant_id branch coverage > markAsRead with null tenant_id",
+          "occurrence": 0,
+          "line": 124,
+          "direct": true
+        },
+        {
+          "title": "sendMessage with null tenant_id",
+          "path": "RealTimeMessagesController > null tenant_id branch coverage > sendMessage with null tenant_id",
+          "occurrence": 0,
+          "line": 134,
+          "direct": true
+        },
+        {
+          "title": "getConversation with null tenant_id",
+          "path": "RealTimeMessagesController > null tenant_id branch coverage > getConversation with null tenant_id",
+          "occurrence": 0,
+          "line": 140,
+          "direct": true
+        },
+        {
+          "title": "%s is refused with 403 and never reaches the service",
+          "path": "RealTimeMessagesController > a request without tenant_id > %s is refused with 403 and never reaches the service",
+          "occurrence": 0,
+          "line": 152,
+          "direct": false
+        }
+      ],
+      "dispositions": [
+        {
+          "old": {
+            "title": "should be defined",
+            "path": "RealTimeMessagesController > should be defined",
+            "occurrence": 0,
+            "line": 48,
+            "direct": true,
+            "calls": [],
+            "assertions": [
+              "expect(controller).toBeDefined()"
+            ]
+          },
+          "status": "DELETED WITH REASON",
+          "restored": false,
+          "reason": "The surviving send-message test constructs the injected controller and asserts the returned message, which subsumes an instance-defined check.",
+          "current": {
+            "file": "backend/src/messages/messages.controller.spec.ts",
+            "line": 53,
+            "title": "RealTimeMessagesController > POST sendMessage > should send a message"
+          }
+        },
+        {
+          "old": {
+            "title": "listMessages with null tenant_id",
+            "path": "RealTimeMessagesController > null tenant_id branch coverage > listMessages with null tenant_id",
+            "occurrence": 0,
+            "line": 99,
+            "direct": true,
+            "calls": [
+              "service.listMessages.mockResolvedValue({\n        data: [],\n        total: 0,\n        page: 1,\n        limit: 20,\n      })",
+              "controller.listMessages({} as any, nullTenantReq)"
+            ],
+            "assertions": []
+          },
+          "status": "DELETED WITHOUT REASON",
+          "restored": true,
+          "reason": "The replacement matrix supplied an absent tenant_id, not the original explicit null claim; this declaration is restored with an explicit-null fixture, typed ForbiddenException/message assertion and zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/messages/messages.controller.spec.ts",
+            "line": 112,
+            "title": "RealTimeMessagesController > null tenant_id branch coverage > listMessages with null tenant_id"
+          }
+        },
+        {
+          "old": {
+            "title": "listConversations with null tenant_id",
+            "path": "RealTimeMessagesController > null tenant_id branch coverage > listConversations with null tenant_id",
+            "occurrence": 0,
+            "line": 111,
+            "direct": true,
+            "calls": [
+              "service.listConversations.mockResolvedValue([])",
+              "conversationsController.listConversations(nullTenantReq)"
+            ],
+            "assertions": []
+          },
+          "status": "DELETED WITHOUT REASON",
+          "restored": true,
+          "reason": "The replacement matrix supplied an absent tenant_id, not the original explicit null claim; this declaration is restored with an explicit-null fixture, typed ForbiddenException/message assertion and zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/messages/messages.controller.spec.ts",
+            "line": 118,
+            "title": "RealTimeMessagesController > null tenant_id branch coverage > listConversations with null tenant_id"
+          }
+        },
+        {
+          "old": {
+            "title": "markAsRead with null tenant_id",
+            "path": "RealTimeMessagesController > null tenant_id branch coverage > markAsRead with null tenant_id",
+            "occurrence": 0,
+            "line": 118,
+            "direct": true,
+            "calls": [
+              "service.markAsRead.mockResolvedValue({\n        success: true,\n        readAt: new Date().toISOString(),\n      })",
+              "conversationsController.markAsRead(\n          'c1',\n          { lastReadMessageId: 'm1' } as any,\n          nullTenantReq,\n        )"
+            ],
+            "assertions": []
+          },
+          "status": "DELETED WITHOUT REASON",
+          "restored": true,
+          "reason": "The replacement matrix supplied an absent tenant_id, not the original explicit null claim; this declaration is restored with an explicit-null fixture, typed ForbiddenException/message assertion and zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/messages/messages.controller.spec.ts",
+            "line": 124,
+            "title": "RealTimeMessagesController > null tenant_id branch coverage > markAsRead with null tenant_id"
+          }
+        },
+        {
+          "old": {
+            "title": "sendMessage with null tenant_id",
+            "path": "RealTimeMessagesController > null tenant_id branch coverage > sendMessage with null tenant_id",
+            "occurrence": 0,
+            "line": 132,
+            "direct": true,
+            "calls": [
+              "service.sendMessage.mockResolvedValue({ id: 'm1' })",
+              "controller.sendMessage({} as any, nullTenantReq)"
+            ],
+            "assertions": []
+          },
+          "status": "DELETED WITHOUT REASON",
+          "restored": true,
+          "reason": "The replacement matrix supplied an absent tenant_id, not the original explicit null claim; this declaration is restored with an explicit-null fixture, typed ForbiddenException/message assertion and zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/messages/messages.controller.spec.ts",
+            "line": 134,
+            "title": "RealTimeMessagesController > null tenant_id branch coverage > sendMessage with null tenant_id"
+          }
+        },
+        {
+          "old": {
+            "title": "getConversation with null tenant_id",
+            "path": "RealTimeMessagesController > null tenant_id branch coverage > getConversation with null tenant_id",
+            "occurrence": 0,
+            "line": 139,
+            "direct": true,
+            "calls": [
+              "service.getConversation.mockResolvedValue({})",
+              "conversationsController.getConversation('c1', nullTenantReq)"
+            ],
+            "assertions": []
+          },
+          "status": "DELETED WITHOUT REASON",
+          "restored": true,
+          "reason": "The replacement matrix supplied an absent tenant_id, not the original explicit null claim; this declaration is restored with an explicit-null fixture, typed ForbiddenException/message assertion and zero calls to every service mock.",
+          "current": {
+            "file": "backend/src/messages/messages.controller.spec.ts",
+            "line": 140,
+            "title": "RealTimeMessagesController > null tenant_id branch coverage > getConversation with null tenant_id"
+          }
+        }
+      ]
     }
   ],
   "lessons": [
     "Paginated JSON was initially parsed as complete | read every page before parsing | scratch report.py:read_all, not a repository defect | reject empty intermediate pages and let JSON reject truncated input | full six-file inventory now parses; the initial truncated parse raised JSONDecodeError.",
     "Hand-wrapped expect failed Prettier | corrected wrapping without changing the assertion | backend ESLint prettier/prettier | package-local lint refuses before tests/commit | initial 1077:20 prettier/prettier error, then G11 LINT parents.service.spec.ts PASS.",
-    "Long JSON diagnostic lines are clipped by file presentation | keep scalar summaries separate from full Jest reports | scratch run.mjs result serializer | independent coverage-summary.json and five header fields avoid clipped diagnostics | current/base results parsed without rerunning passing tests."
+    "Long JSON diagnostic lines are clipped by file presentation | keep scalar summaries separate from full Jest reports | scratch run.mjs result serializer | independent coverage-summary.json and five header fields avoid clipped diagnostics | current/base results parsed without rerunning passing tests.",
+    "An absent claim was substituted for explicit null | restored all five null-tenant handlers | messages.controller.spec.ts null-tenant fixtures were replaced by noTenantReq | nullTenantReq asserts its exact runtime shape before the controller refusal | all five explicit-null tests and all five pre-existing absent-claim rows pass."
   ]
 }

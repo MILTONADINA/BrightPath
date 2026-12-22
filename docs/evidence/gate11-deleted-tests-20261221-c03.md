@@ -6,7 +6,7 @@ Base: `6743a871c1499c1cf7385fac111bff9083cc9f2e`. Launch: `0ff3060c915a2bd9f4fa8
 
 Four totals classify declarations absent at launch; restored cases stay in DELETED WITHOUT REASON to preserve the before/after audit trail. Construction-only declarations are not behavioural folds. AST declarations count it.each/loop bodies once, not runtime rows. Unchanged retained declarations are listed separately.
 
-Reviewed files: 2; left in c03: 4; FOLDED 6; RENAMED 2; DELETED WITH REASON 5; DELETED WITHOUT REASON 2; restored 2.
+Reviewed files: 3; left in c03: 3; FOLDED 6; RENAMED 2; DELETED WITH REASON 6; DELETED WITHOUT REASON 7; restored 7.
 
 Detector count after: None. Floor, detector, baselines and ratchets remain outside the edit scope.
 
@@ -212,6 +212,53 @@ Declarations: base 60; launch 54; current 56.
 - Base L1132 `getLinkedStudents with null names (L81)` — DELETED WITH REASON. The surviving linked-student test invokes the same facade with both names null and asserts both empty-string fallbacks instead of only checking a defined result.
   Surviving test: `backend/src/parents/parents.service.spec.ts:196` — ParentsService > getParentLinkedStudents > should default to empty strings when student names are null.
 
+## backend/src/messages/messages.controller.spec.ts
+
+Declarations: base 11; launch 6; current 11.
+
+### Base declarations
+
+- L48: RealTimeMessagesController > should be defined [occurrence 0]
+- L53: RealTimeMessagesController > POST sendMessage > should send a message [occurrence 0]
+- L61: RealTimeMessagesController > GET endpoints > should list messages [occurrence 0]
+- L67: RealTimeMessagesController > GET endpoints > should list conversations [occurrence 0]
+- L72: RealTimeMessagesController > GET endpoints > should get conversation by id [occurrence 0]
+- L81: RealTimeMessagesController > PATCH markAsRead > should mark messages as read [occurrence 0]
+- L99: RealTimeMessagesController > null tenant_id branch coverage > listMessages with null tenant_id [occurrence 0]
+- L111: RealTimeMessagesController > null tenant_id branch coverage > listConversations with null tenant_id [occurrence 0]
+- L118: RealTimeMessagesController > null tenant_id branch coverage > markAsRead with null tenant_id [occurrence 0]
+- L132: RealTimeMessagesController > null tenant_id branch coverage > sendMessage with null tenant_id [occurrence 0]
+- L139: RealTimeMessagesController > null tenant_id branch coverage > getConversation with null tenant_id [occurrence 0]
+
+### Current declarations
+
+- L53: RealTimeMessagesController > POST sendMessage > should send a message [occurrence 0]
+- L61: RealTimeMessagesController > GET endpoints > should list messages [occurrence 0]
+- L67: RealTimeMessagesController > GET endpoints > should list conversations [occurrence 0]
+- L72: RealTimeMessagesController > GET endpoints > should get conversation by id [occurrence 0]
+- L81: RealTimeMessagesController > PATCH markAsRead > should mark messages as read [occurrence 0]
+- L112: RealTimeMessagesController > null tenant_id branch coverage > listMessages with null tenant_id [occurrence 0]
+- L118: RealTimeMessagesController > null tenant_id branch coverage > listConversations with null tenant_id [occurrence 0]
+- L124: RealTimeMessagesController > null tenant_id branch coverage > markAsRead with null tenant_id [occurrence 0]
+- L134: RealTimeMessagesController > null tenant_id branch coverage > sendMessage with null tenant_id [occurrence 0]
+- L140: RealTimeMessagesController > null tenant_id branch coverage > getConversation with null tenant_id [occurrence 0]
+- L152: RealTimeMessagesController > a request without tenant_id > %s is refused with 403 and never reaches the service [occurrence 0]
+
+### Absent-at-launch dispositions
+
+- Base L48 `should be defined` — DELETED WITH REASON. The surviving send-message test constructs the injected controller and asserts the returned message, which subsumes an instance-defined check.
+  Surviving test: `backend/src/messages/messages.controller.spec.ts:53` — RealTimeMessagesController > POST sendMessage > should send a message.
+- Base L99 `listMessages with null tenant_id` — DELETED WITHOUT REASON; RESTORED. The replacement matrix supplied an absent tenant_id, not the original explicit null claim; this declaration is restored with an explicit-null fixture, typed ForbiddenException/message assertion and zero calls to every service mock.
+  Surviving test: `backend/src/messages/messages.controller.spec.ts:112` — RealTimeMessagesController > null tenant_id branch coverage > listMessages with null tenant_id.
+- Base L111 `listConversations with null tenant_id` — DELETED WITHOUT REASON; RESTORED. The replacement matrix supplied an absent tenant_id, not the original explicit null claim; this declaration is restored with an explicit-null fixture, typed ForbiddenException/message assertion and zero calls to every service mock.
+  Surviving test: `backend/src/messages/messages.controller.spec.ts:118` — RealTimeMessagesController > null tenant_id branch coverage > listConversations with null tenant_id.
+- Base L118 `markAsRead with null tenant_id` — DELETED WITHOUT REASON; RESTORED. The replacement matrix supplied an absent tenant_id, not the original explicit null claim; this declaration is restored with an explicit-null fixture, typed ForbiddenException/message assertion and zero calls to every service mock.
+  Surviving test: `backend/src/messages/messages.controller.spec.ts:124` — RealTimeMessagesController > null tenant_id branch coverage > markAsRead with null tenant_id.
+- Base L132 `sendMessage with null tenant_id` — DELETED WITHOUT REASON; RESTORED. The replacement matrix supplied an absent tenant_id, not the original explicit null claim; this declaration is restored with an explicit-null fixture, typed ForbiddenException/message assertion and zero calls to every service mock.
+  Surviving test: `backend/src/messages/messages.controller.spec.ts:134` — RealTimeMessagesController > null tenant_id branch coverage > sendMessage with null tenant_id.
+- Base L139 `getConversation with null tenant_id` — DELETED WITHOUT REASON; RESTORED. The replacement matrix supplied an absent tenant_id, not the original explicit null claim; this declaration is restored with an explicit-null fixture, typed ForbiddenException/message assertion and zero calls to every service mock.
+  Surviving test: `backend/src/messages/messages.controller.spec.ts:140` — RealTimeMessagesController > null tenant_id branch coverage > getConversation with null tenant_id.
+
 ## Executed verification
 
 Command: `python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/grades/assessments/assessments.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile="$G11_C03_SCRATCH/grades.json"`
@@ -226,15 +273,37 @@ Command: `cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backe
 
     Tests:       56 passed, 56 total
 
+Command: `cd /Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/messages/messages.controller.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/messages-base.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-messages-base" "--coverageReporters=json-summary" "--coverageReporters=json" "--coverageReporters=text-summary" "--collectCoverageFrom=messages/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"`
+
+    Tests:       10 passed, 10 total
+
+Command: `cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/messages/messages.controller.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/messages-current.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-messages-current" "--coverageReporters=json-summary" "--coverageReporters=json" "--coverageReporters=text-summary" "--collectCoverageFrom=messages/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"`
+
+    Tests:       15 passed, 15 total
+
 Command: `nice -n 10 pnpm --filter backend exec eslint src/parents/parents.service.spec.ts --max-warnings=0 && printf 'G11 LINT parents.service.spec.ts PASS\n'`
 
     G11 LINT parents.service.spec.ts PASS
+
+Command: `nice -n 10 pnpm --filter backend exec eslint src/messages/messages.controller.spec.ts --max-warnings=0 && printf 'G11 LINT messages.controller.spec.ts PASS\n'`
+
+    G11 LINT messages.controller.spec.ts PASS
+
+Command: `node scripts/check-backend-jest-mount-scope.mjs`
+
+    PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)
+
+Command: `node --test scripts/script-tests-registered.test.mjs`
+
+    ℹ pass 15
 
 ## Module coverage (diagnostic single-spec selectors)
 
 No non-test production statements/functions were added or modified; uncovered changed production lines: none. Whole-backend canonical coverage is not claimed.
 
 parents: {"base": {"lines": {"total": 379, "covered": 123, "skipped": 0, "pct": 32.45}, "statements": {"total": 432, "covered": 143, "skipped": 0, "pct": 33.1}, "functions": {"total": 85, "covered": 41, "skipped": 0, "pct": 48.23}, "branches": {"total": 306, "covered": 99, "skipped": 0, "pct": 32.35}, "branchesTrue": {"total": 0, "covered": 0, "skipped": 0, "pct": 100}}, "current": {"lines": {"total": 379, "covered": 123, "skipped": 0, "pct": 32.45}, "statements": {"total": 432, "covered": 143, "skipped": 0, "pct": 33.1}, "functions": {"total": 85, "covered": 41, "skipped": 0, "pct": 48.23}, "branches": {"total": 306, "covered": 99, "skipped": 0, "pct": 32.35}, "branchesTrue": {"total": 0, "covered": 0, "skipped": 0, "pct": 100}}, "selector": "src/parents/parents.service.spec.ts on both sides; diagnostic single-spec coverage of parents/**/*.ts", "uncovered_changed_production_lines": []}
+
+messages: {"base": {"lines": {"total": 1262, "covered": 277, "skipped": 0, "pct": 21.94}, "statements": {"total": 1392, "covered": 294, "skipped": 0, "pct": 21.12}, "functions": {"total": 268, "covered": 10, "skipped": 0, "pct": 3.73}, "branches": {"total": 805, "covered": 88, "skipped": 0, "pct": 10.93}, "branchesTrue": {"total": 0, "covered": 0, "skipped": 0, "pct": 100}}, "current": {"lines": {"total": 1262, "covered": 277, "skipped": 0, "pct": 21.94}, "statements": {"total": 1392, "covered": 294, "skipped": 0, "pct": 21.12}, "functions": {"total": 268, "covered": 10, "skipped": 0, "pct": 3.73}, "branches": {"total": 805, "covered": 88, "skipped": 0, "pct": 10.93}, "branchesTrue": {"total": 0, "covered": 0, "skipped": 0, "pct": 100}}, "selector": "src/messages/messages.controller.spec.ts on both sides; diagnostic single-spec coverage of messages/**/*.ts", "uncovered_changed_production_lines": []}
 
 ## Fixed-rule folded sample
 
@@ -255,3 +324,4 @@ Held: 0/20. Failing runs must name the selected tests and real matcher failures;
 - Paginated JSON was initially parsed as complete | read every page before parsing | scratch report.py:read_all, not a repository defect | reject empty intermediate pages and let JSON reject truncated input | full six-file inventory now parses; the initial truncated parse raised JSONDecodeError.
 - Hand-wrapped expect failed Prettier | corrected wrapping without changing the assertion | backend ESLint prettier/prettier | package-local lint refuses before tests/commit | initial 1077:20 prettier/prettier error, then G11 LINT parents.service.spec.ts PASS.
 - Long JSON diagnostic lines are clipped by file presentation | keep scalar summaries separate from full Jest reports | scratch run.mjs result serializer | independent coverage-summary.json and five header fields avoid clipped diagnostics | current/base results parsed without rerunning passing tests.
+- An absent claim was substituted for explicit null | restored all five null-tenant handlers | messages.controller.spec.ts null-tenant fixtures were replaced by noTenantReq | nullTenantReq asserts its exact runtime shape before the controller refusal | all five explicit-null tests and all five pre-existing absent-claim rows pass.

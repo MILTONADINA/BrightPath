@@ -41,6 +41,7 @@ export function lifecycleCases(family: GovernanceFamily) {
           subject_id: f.source.subjectId,
           version_no: 1,
         }),
+        expect.any(Function),
       );
       if (family === 'lms_capability_profile')
         expect(f.approvers.isNamedApprover).not.toHaveBeenCalled();
@@ -49,6 +50,7 @@ export function lifecycleCases(family: GovernanceFamily) {
           actor.schoolId,
           family,
           actor.personId,
+          undefined,
         );
     });
     it('reads the current version without changing an earlier evaluation', async () => {
@@ -208,6 +210,7 @@ export function lifecycleCases(family: GovernanceFamily) {
         actor,
         f.command,
         expect.objectContaining({ state: 'withdrawn', values: {} }),
+        expect.any(Function),
       );
     });
     it('accepts an explicitly empty published set, not defaults', async () => {
@@ -218,6 +221,7 @@ export function lifecycleCases(family: GovernanceFamily) {
         actor,
         f.command,
         expect.objectContaining({ values: { entries: [] } }),
+        expect.any(Function),
       );
     });
     it.each([

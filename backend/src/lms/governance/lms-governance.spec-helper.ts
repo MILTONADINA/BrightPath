@@ -118,6 +118,7 @@ export function fixture(family: GovernanceFamily) {
           GovernanceActor,
           GovernanceCommand,
           Prisma.lms_governance_versionsUncheckedCreateInput,
+          (transaction: Prisma.TransactionClient) => Promise<void>,
         ]
       >()
       .mockResolvedValue(row),

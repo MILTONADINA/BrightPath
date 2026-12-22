@@ -68,6 +68,8 @@ export interface NamedLmsApproverPort {
     schoolOrInstitutionId: string,
     family: GovernanceFamily,
     personId: string,
+    /** With a transaction, revalidate and lock the grant in THAT transaction. */
+    transaction?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 

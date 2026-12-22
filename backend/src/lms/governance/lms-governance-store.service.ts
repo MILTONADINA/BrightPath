@@ -39,9 +39,12 @@ export class LmsGovernanceStore implements GovernanceStore {
     actor: GovernanceActor,
     command: GovernanceCommand,
     data: Prisma.lms_governance_versionsUncheckedCreateInput,
+    revalidate: (transaction: Prisma.TransactionClient) => Promise<void>,
   ) {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // School grant lock first, audit lock later: the issuer's own order.
+        await revalidate(tx);
         const prior = await tx.lms_governance_versions.findFirst({
           where: {
             tenant_id: actor.tenantId,

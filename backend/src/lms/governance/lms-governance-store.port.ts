@@ -20,6 +20,8 @@ export interface GovernanceStore {
     actor: GovernanceActor,
     command: GovernanceCommand,
     data: Prisma.lms_governance_versionsUncheckedCreateInput,
+    /** Rechecks authority on the append's own transaction; it throws to refuse. */
+    revalidate: (transaction: Prisma.TransactionClient) => Promise<void>,
   ): Promise<GovernanceVersion>;
 }
 

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { scopeCoversOrganization } from '../../common/organization-scope.helper';
 import {
   governanceOperation,
@@ -78,15 +79,19 @@ export class LmsGovernanceService {
       command.baseVersion < 0
     )
       unavailable('GOVERNANCE_REQUEST_INVALID');
-    if (
-      command.family !== 'lms_capability_profile' &&
-      !(await this.approvers.isNamedApprover(
-        actor.schoolId,
-        command.family,
-        actor.personId,
-      ))
-    )
-      unavailable('NAMED_APPROVER_REQUIRED');
+    const approved = async (transaction?: Prisma.TransactionClient) => {
+      if (
+        command.family !== 'lms_capability_profile' &&
+        !(await this.approvers.isNamedApprover(
+          actor.schoolId,
+          command.family,
+          actor.personId,
+          transaction,
+        ))
+      )
+        unavailable('NAMED_APPROVER_REQUIRED');
+    };
+    await approved();
     const replay = await this.store.findIntent(actor, command.intentId);
     if (replay) {
       if (!sameIntent(replay, actor, command))
@@ -123,25 +128,30 @@ export class LmsGovernanceService {
     )
       unavailable('GOVERNANCE_SELF_APPROVAL_DENIED');
     await validateGovernanceValues(source, profile, this.storage);
-    return this.store.append(actor, command, {
-      tenant_id: actor.tenantId,
-      organization_id: actor.schoolId,
-      family: command.family,
-      version_no: command.baseVersion + 1,
-      intent_id: command.intentId,
-      source_ref: command.sourceRef,
-      actor_id: actor.personId,
-      subject_id: source.subjectId,
-      reason: command.reason,
-      profile_version: source.profileVersion,
-      artifact_ref: source.artifactRef,
-      provenance: source.provenance,
-      state: source.state,
-      effective_from: source.effectiveFrom,
-      effective_to: source.effectiveTo,
-      values: source.values,
-      operation_id: governanceOperation(command.family, 'publish'),
-    });
+    return this.store.append(
+      actor,
+      command,
+      {
+        tenant_id: actor.tenantId,
+        organization_id: actor.schoolId,
+        family: command.family,
+        version_no: command.baseVersion + 1,
+        intent_id: command.intentId,
+        source_ref: command.sourceRef,
+        actor_id: actor.personId,
+        subject_id: source.subjectId,
+        reason: command.reason,
+        profile_version: source.profileVersion,
+        artifact_ref: source.artifactRef,
+        provenance: source.provenance,
+        state: source.state,
+        effective_from: source.effectiveFrom,
+        effective_to: source.effectiveTo,
+        values: source.values,
+        operation_id: governanceOperation(command.family, 'publish'),
+      },
+      approved,
+    );
   }
 
   /** Latest-first: an expired or withdrawn latest version never resurrects an older one. */

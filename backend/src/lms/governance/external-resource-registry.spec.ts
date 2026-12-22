@@ -47,6 +47,7 @@ it.each([
       actor,
       f.command,
       expect.objectContaining({ values: { entries: [entry] } }),
+      expect.any(Function),
     );
   },
 );

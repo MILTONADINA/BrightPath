@@ -31,7 +31,8 @@ async function storeFixture() {
   }).compile();
   const store = module.get(LmsGovernanceStore);
   const data = { ...f.row, values: {} };
-  return { ...f, tx, prisma, module, store, data };
+  const revalidate = jest.fn(() => Promise.resolve());
+  return { ...f, tx, prisma, module, store, data, revalidate };
 }
 
 beforeEach(() => jest.mocked(writeAuditWithFact).mockReset());
@@ -62,7 +63,10 @@ it.each([null, { version_no: 1 }])(
     const f = await storeFixture();
     f.tx.lms_governance_versions.findFirst.mockResolvedValue(prior);
     const command = { ...f.command, baseVersion: prior?.version_no ?? 0 };
-    await expect(f.store.append(actor, command, f.data)).resolves.toBe(f.row);
+    await expect(
+      f.store.append(actor, command, f.data, f.revalidate),
+    ).resolves.toBe(f.row);
+    expect(f.revalidate).toHaveBeenCalledWith(f.tx);
     expect(f.tx.lms_governance_versions.create).toHaveBeenCalledWith({
       data: f.data,
     });
@@ -80,7 +84,9 @@ it.each([null, { version_no: 1 }])(
 it('rejects a stale base inside the transaction before inserting', async () => {
   const f = await storeFixture();
   f.tx.lms_governance_versions.findFirst.mockResolvedValue({ version_no: 2 });
-  await expect(f.store.append(actor, f.command, f.data)).rejects.toMatchObject({
+  await expect(
+    f.store.append(actor, f.command, f.data, f.revalidate),
+  ).rejects.toMatchObject({
     response: { code: 'GOVERNANCE_BASE_VERSION_STALE' },
   });
   expect(f.tx.lms_governance_versions.create).not.toHaveBeenCalled();
@@ -91,9 +97,9 @@ it('propagates audit failure out of the transaction', async () => {
   jest
     .mocked(writeAuditWithFact)
     .mockRejectedValue(new Error('audit-unavailable'));
-  await expect(f.store.append(actor, f.command, f.data)).rejects.toThrow(
-    'audit-unavailable',
-  );
+  await expect(
+    f.store.append(actor, f.command, f.data, f.revalidate),
+  ).rejects.toThrow('audit-unavailable');
   await f.module.close();
 });
 it.each([
@@ -105,7 +111,9 @@ it.each([
 ])('does not turn a non-unique storage error into replay', async (error) => {
   const f = await storeFixture();
   f.tx.lms_governance_versions.create.mockRejectedValue(error);
-  await expect(f.store.append(actor, f.command, f.data)).rejects.toBe(error);
+  await expect(
+    f.store.append(actor, f.command, f.data, f.revalidate),
+  ).rejects.toBe(error);
   await f.module.close();
 });
 it.each(['replay', 'conflict', 'stale'])(
@@ -126,12 +134,12 @@ it.each(['replay', 'conflict', 'stale'])(
           : f.row,
     );
     if (result === 'replay')
-      await expect(f.store.append(actor, f.command, f.data)).resolves.toBe(
-        f.row,
-      );
+      await expect(
+        f.store.append(actor, f.command, f.data, f.revalidate),
+      ).resolves.toBe(f.row);
     else
       await expect(
-        f.store.append(actor, f.command, f.data),
+        f.store.append(actor, f.command, f.data, f.revalidate),
       ).rejects.toMatchObject({
         response: {
           code:

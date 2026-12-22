@@ -21,9 +21,11 @@ export class DraftEvidenceHoldDto {
   @IsIn(['PLACE', 'RELEASE'])
   action!: 'PLACE' | 'RELEASE';
 
-  @ApiProperty({ enum: ['file_object', 'conversation_message'] })
-  @IsIn(['file_object', 'conversation_message'])
-  targetType!: 'file_object' | 'conversation_message';
+  @ApiProperty({
+    enum: ['file_object', 'file_record', 'conversation_message'],
+  })
+  @IsIn(['file_object', 'file_record', 'conversation_message'])
+  targetType!: 'file_object' | 'file_record' | 'conversation_message';
 
   @ApiProperty({ format: 'uuid' })
   @IsUUID()

@@ -183,6 +183,39 @@ describe('GR-07 hold against cleanup', () => {
     expect(s.remove).not.toHaveBeenCalled();
   });
 
+  const attempt = (outcome: string, at: Date) => ({
+    id: randomUUID(),
+    object_id: FILE,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    outcome,
+    created_at: at,
+  });
+
+  it('GR-13 refuses a hold when the latest cleanup attempt is indeterminate', async () => {
+    const s = setup();
+    const draft = await s.draft();
+    s.db.file_cleanup_attempts.rows.push(
+      attempt('INDETERMINATE', new Date(START.getTime() - HOUR)),
+      attempt('PROVIDER_FAILED', new Date(START.getTime() - 2 * HOUR)),
+    );
+    expect(await code(s.publish(draft.id))).toBe(
+      'EVIDENCE_HOLD_CLEANUP_INDETERMINATE',
+    );
+    expect(s.db.evidence_holds.rows).toEqual([]);
+  });
+
+  it('GR-13 accepts a hold once a later attempt ended otherwise', async () => {
+    const s = setup();
+    const draft = await s.draft();
+    s.db.file_cleanup_attempts.rows.push(
+      attempt('INDETERMINATE', new Date(START.getTime() - 2 * HOUR)),
+      attempt('PROVIDER_FAILED', new Date(START.getTime() - HOUR)),
+    );
+    expect(await code(s.publish(draft.id))).toBe('NO_REFUSAL');
+    expect(s.db.evidence_holds.rows).toHaveLength(1);
+  });
+
   it('cleanup does not delete once its claim is close to lapsing', async () => {
     const s = setup();
     s.whenLocked(() =>

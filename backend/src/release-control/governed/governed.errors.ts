@@ -39,6 +39,10 @@ const REFUSALS = {
     409,
     'This file is being cleaned up. Retry the publication shortly.',
   ],
+  EVIDENCE_HOLD_CLEANUP_INDETERMINATE: [
+    409,
+    'The last cleanup of this file did not confirm whether its bytes remain.',
+  ],
   EXAM_RESULT_LEARNER_UNKNOWN: [422, 'No current learner of this school.'],
   EXAM_RESULT_SUBJECT_UNKNOWN: [422, 'No such subject.'],
   CATALOGUE_OPERATION_NOT_COMPILED: [

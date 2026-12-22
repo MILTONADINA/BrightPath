@@ -114,8 +114,8 @@ and which version a reader may use. It enables, admits and activates nothing.
   defaulted. Publishing writes the next version of the existing policy table that the purge reads.
   With none published the webhook purge answers `no_retention_policy` and the job purge refuses
   the queue, exactly as before.
-- **GR-07 Evidence holds** are school records over a file object, a conversation or a message of
-  that school. Publishing writes the `evidence_holds` row the purge and retraction paths already
+- **GR-07 Evidence holds** are school records over a file object, a legacy file record or a
+  message of that school. Publishing writes the `evidence_holds` row the purge and retraction paths already
   read. A tenant-wide hold cannot be drafted through the school routes. A release is its own
   drafted and published version and is applied through the table's one permitted change (expiry);
   a legal hold is not released (`EVIDENCE_HOLD_LEGAL_NOT_RELEASABLE`). A placement is checked
@@ -134,12 +134,26 @@ and which version a reader may use. It enables, admits and activates nothing.
   existing student scope rules. No grade or points vocabulary is defined here.
 - **GR-10 Routes.** Every route has a validated DTO, lists are keyset-paginated at 100 at most,
   and every route is refused in a release runtime until the operation catalogue admits it.
+- **GR-11 No delete under a hold.** The legacy purge and the rejected-upload delete remove no
+  stored bytes, and drop no file record, while a hold is in force on any record that names those
+  bytes: a file record (by path or promoted path) or a file object (by server path, its
+  `legal_hold` flag included). The check and the delete run in one database transaction that
+  locks those rows; a hold publication locks the same row. A legal hold never lapses; any other
+  hold is in force until its expiry. A held record does not use up the purge's batch.
+- **GR-12 Holds and retraction.** A retraction locks the message row before it reads anything,
+  reads holds after that lock, and publishing a message hold takes the same lock. So a hold is
+  either seen by the retraction or published after it.
+- **GR-13 Unknown bytes.** A file object whose latest cleanup attempt ended `INDETERMINATE` may
+  no longer have its bytes, so a placement on it is refused
+  (`EVIDENCE_HOLD_CLEANUP_INDETERMINATE`) until a later attempt ends otherwise.
 
 Acceptance criteria: **GR-AC1** every reference to each table is traced in
 `docs/evidence/nb-platform-ops-report.json`; **GR-AC2** draft, publish, supersede with each refusal
 of GR-02 and the database refusals of GR-01; **GR-AC3** GR-04 per reader; **GR-AC4** another tenant
 or school reads and writes nothing; **GR-AC5** GR-03 and GR-10; **GR-AC6** persistence proven on an
-in-process PostgreSQL replaying the migrations: row security on, client roles granted nothing.
+in-process PostgreSQL replaying the migrations: row security on, client roles granted nothing;
+**GR-AC9** GR-11, one test per delete path; **GR-AC10** GR-12 with a hold published between the
+retraction's read and its write; **GR-AC11** GR-13.
 
 ---
 

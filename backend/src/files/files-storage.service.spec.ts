@@ -115,3 +115,80 @@ describe('FilesStorageService — delete is recoverable, not destructive', () =>
     expect(update).not.toHaveBeenCalled();
   });
 });
+
+/** Feature 55 GR-11: a rejected upload is not deleted while it is held. */
+describe('FilesStorageService — rejected upload under an evidence hold', () => {
+  const TENANT = 'tenant-1';
+  const PATH = 'tenant-1/document/2026/held.pdf';
+
+  const confirmHtml = async (held: boolean) => {
+    const remove = jest.fn().mockResolvedValue({ data: [], error: null });
+    const list = jest.fn().mockResolvedValue({
+      data: [
+        { name: 'held.pdf', metadata: { mimetype: 'text/html', size: 10 } },
+      ],
+      error: null,
+    });
+    const tx = {
+      $queryRaw: (sql: TemplateStringsArray) =>
+        Promise.resolve(
+          sql.join('?').includes('file_objects')
+            ? [{ id: 'o1', organization_id: 'school-1', legal_hold: false }]
+            : [],
+        ),
+      evidence_holds: {
+        findFirst: () => Promise.resolve(held ? { id: 'hold-1' } : null),
+      },
+    };
+    const module = await Test.createTestingModule({
+      providers: [
+        FilesStorageService,
+        {
+          provide: SupabaseService,
+          useValue: {
+            getClient: () => ({ storage: { from: () => ({ remove, list }) } }),
+          },
+        },
+        {
+          provide: PrismaService,
+          useValue: {
+            file_records: { findFirst: () => Promise.resolve(null) },
+            file_upload_intents: {
+              findFirst: () => Promise.resolve({ id: 'intent-1' }),
+            },
+            $transaction: (run: (client: object) => unknown) => run(tx),
+          },
+        },
+      ],
+    }).compile();
+    const refused = module
+      .get(FilesStorageService)
+      .confirmUpload(
+        { path: PATH, category: 'document' },
+        TENANT,
+        'user-1',
+        'held.pdf',
+        'application/pdf',
+        10,
+      );
+    return { refused, remove };
+  };
+
+  it('refuses the upload and keeps the held bytes', async () => {
+    const { refused, remove } = await confirmHtml(true);
+    await expect(refused).rejects.toMatchObject({
+      code: ErrorCode.FILE_TYPE_NOT_ALLOWED,
+      details: { objectRemoved: false },
+    });
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('deletes the rejected bytes when nothing holds them', async () => {
+    const { refused, remove } = await confirmHtml(false);
+    await expect(refused).rejects.toMatchObject({
+      code: ErrorCode.FILE_TYPE_NOT_ALLOWED,
+      details: { objectRemoved: true },
+    });
+    expect(remove).toHaveBeenCalledWith([PATH]);
+  });
+});

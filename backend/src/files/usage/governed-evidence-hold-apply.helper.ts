@@ -26,7 +26,7 @@ export const EVIDENCE_HOLD_FAMILY = 'evidence_hold';
 
 export interface EvidenceHoldContent {
   action: 'PLACE' | 'RELEASE';
-  targetType: 'file_object' | 'conversation_message';
+  targetType: 'file_object' | 'file_record' | 'conversation_message';
   targetId: string;
   holdRef: string;
   purpose: string;
@@ -36,7 +36,7 @@ export interface EvidenceHoldContent {
 
 export const isEvidenceHoldContent = contentGuard<EvidenceHoldContent>({
   action: oneOf('PLACE', 'RELEASE'),
-  targetType: oneOf('file_object', 'conversation_message'),
+  targetType: oneOf('file_object', 'file_record', 'conversation_message'),
   targetId: isText,
   holdRef: isText,
   purpose: isText,
@@ -55,6 +55,12 @@ export async function assertHoldTarget(
   let found: unknown;
   if (content.targetType === 'file_object') {
     found = await db.file_objects.findFirst({
+      where: { id: content.targetId, tenant_id, organization_id },
+      select: { id: true },
+    });
+  } else if (content.targetType === 'file_record') {
+    // A soft-deleted record still has its bytes, so it can be held.
+    found = await db.file_records.findFirst({
       where: { id: content.targetId, tenant_id, organization_id },
       select: { id: true },
     });
@@ -100,6 +106,49 @@ export function assertReleasable(
 }
 
 /**
+ * The lock the legacy purge takes on a file record and a retraction takes on a
+ * message, so whoever deletes or retracts either sees this hold or ran first.
+ */
+async function lockNamedRow(
+  tx: Prisma.TransactionClient,
+  scope: SchoolScope,
+  content: EvidenceHoldContent,
+): Promise<void> {
+  const id = content.targetId;
+  const rows =
+    content.targetType === 'file_record'
+      ? await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM public.file_records
+           WHERE id = ${id}::uuid AND tenant_id = ${scope.tenantId}::uuid
+             AND organization_id = ${scope.organizationId}::uuid
+           FOR UPDATE`
+      : // A message has no school column; assertHoldTarget matched its sender's.
+        await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM public.conversation_messages
+           WHERE id = ${id}::uuid AND tenant_id = ${scope.tenantId}::uuid
+           FOR UPDATE`;
+  if (rows.length === 0) throw refusal('EVIDENCE_HOLD_TARGET_UNKNOWN');
+}
+
+/** GR-13: after an indeterminate attempt the bytes may already be gone. */
+async function assertBytesKnown(
+  tx: Prisma.TransactionClient,
+  file: { id: string; tenant_id: string; organization_id: string },
+): Promise<void> {
+  const latest = await tx.file_cleanup_attempts.findFirst({
+    where: {
+      object_id: file.id,
+      tenant_id: file.tenant_id,
+      organization_id: file.organization_id,
+    },
+    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    select: { outcome: true },
+  });
+  if (latest?.outcome === 'INDETERMINATE')
+    throw refusal('EVIDENCE_HOLD_CLEANUP_INDETERMINATE');
+}
+
+/**
  * A placement is checked again at publication, before the hold in force is
  * touched. A file is locked with cleanup's own row lock: cleanup inserts its
  * claim first and re-reads holds under that lock, so either this sees the claim
@@ -130,6 +179,9 @@ async function assertStillPlaceable(
       select: { id: true },
     });
     if (claim) throw refusal('EVIDENCE_HOLD_CLEANUP_RUNNING');
+    await assertBytesKnown(tx, file);
+  } else {
+    await lockNamedRow(tx, scope, content);
   }
   if (!content.expiresAt) return;
   // The database clock, read after any wait for the lock.

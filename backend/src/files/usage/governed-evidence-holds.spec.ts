@@ -55,12 +55,15 @@ function setup(port: SchoolRecordAuthority | undefined = authority) {
   const db = Object.assign(
     governedMemory({ ...tables, file_cleanup_attempts: new MemoryTable() }),
     {
-      $queryRaw: (strings: TemplateStringsArray, id: string) =>
-        Promise.resolve(
-          strings.join('?').includes('clock_timestamp')
-            ? [{ at: new Date() }]
-            : tables.file_objects.rows.filter((row) => row.id === id),
-        ),
+      $queryRaw: (strings: TemplateStringsArray, id: string) => {
+        const sql = strings.join('?');
+        if (sql.includes('clock_timestamp'))
+          return Promise.resolve([{ at: new Date() }]);
+        const locked = sql.includes('conversation_messages')
+          ? tables.conversation_messages
+          : tables.file_objects;
+        return Promise.resolve(locked.rows.filter((row) => row.id === id));
+      },
     },
   );
   const prisma = asPrisma(db);

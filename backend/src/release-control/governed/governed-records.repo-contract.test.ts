@@ -17,6 +17,7 @@ import { WebhookRetentionPoliciesService } from '../../queues/governed-webhook-r
 import { JobRetentionPoliciesService } from '../../queues/governed-job-retention.service';
 import { currentRetentionPolicy } from '../../queues/webhook-retention.helper';
 import { hasBlockingHold } from '../../files/usage/files-cleanup.helper';
+import { legacyBytesHeld } from '../../files/usage/files-legacy-hold.helper';
 import { EvidenceHoldsService } from '../../files/usage/governed-evidence-holds.service';
 import { OperationCatalogueEntriesService } from '../governed-operation-catalogue.service';
 import { governedKcseRows } from '../../analytics/governed-kcse-rows.helper';
@@ -181,6 +182,59 @@ describe('GR-AC6 governed tables', () => {
     await refused(
       `UPDATE public.school_record_publications SET published_by = drafted_by`,
       /append-only/,
+    );
+  });
+
+  it('GR-11 to GR-13 the hold check, the row locks and the indeterminate refusal run on the schema', async () => {
+    const school = randomUUID();
+    const record = randomUUID();
+    const file = randomUUID();
+    const message = randomUUID();
+    const conversation = randomUUID();
+    const path = `${TENANT}/document/${record}.pdf`;
+    for (const statement of [
+      `INSERT INTO public.organizations (id, tenant_id, name, type) VALUES ('${school}', '${TENANT}', 'S', 'group')`,
+      `INSERT INTO public.file_records (id, tenant_id, organization_id, path, file_name) VALUES ('${record}', '${TENANT}', '${school}', '${path}', 'a.pdf')`,
+      `INSERT INTO public.file_objects (id, tenant_id, organization_id, server_path, purpose, bytes, checksum, content_type, created_by)
+       VALUES ('${file}', '${TENANT}', '${school}', 'q/${file}', 'document', 1, repeat('a', 64), 'application/pdf', '${DRAFTER}')`,
+      `INSERT INTO auth.users (id, email) VALUES ('${DRAFTER}', 'd@example.test') ON CONFLICT DO NOTHING`,
+      `INSERT INTO public.profiles (id, tenant_id, organization_id, email) VALUES ('${DRAFTER}', '${TENANT}', '${school}', 'd@example.test') ON CONFLICT (id) DO UPDATE SET tenant_id = '${TENANT}', organization_id = '${school}'`,
+      `INSERT INTO public.conversations (id, tenant_id, created_by) VALUES ('${conversation}', '${TENANT}', '${DRAFTER}')`,
+      `INSERT INTO public.conversation_messages (id, tenant_id, conversation_id, sender_id, content) VALUES ('${message}', '${TENANT}', '${conversation}', '${DRAFTER}', 'm')`,
+    ])
+      await prisma.$executeRawUnsafe(statement);
+    const scope = { tenantId: TENANT, organizationId: school };
+    const service = new EvidenceHoldsService(prisma, records, {
+      canDraft: async () => true,
+      isNamedApprover: async () => true,
+    });
+    const place = async (
+      targetType: 'file_record' | 'file_object' | 'conversation_message',
+      targetId: string,
+    ) => {
+      const draft = await service.draft(scope, DRAFTER, randomUUID(), {
+        organizationId: school,
+        action: 'PLACE',
+        targetType,
+        targetId,
+        holdRef: 'case-1',
+        purpose: 'inquiry',
+        legalHold: false,
+      });
+      return service.publish(scope, APPROVER, randomUUID(), draft.id);
+    };
+    const held = () =>
+      prisma.$transaction((tx) => legacyBytesHeld(tx, TENANT, [path]));
+    expect(await held()).toBe(false);
+    await place('file_record', record);
+    expect(await held()).toBe(true);
+    await place('conversation_message', message);
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.file_cleanup_attempts (object_id, tenant_id, organization_id, claim_token, outcome, observed_state, observed_checksum, lease_expires_at, completed_at)
+       VALUES ('${file}', '${TENANT}', '${school}', gen_random_uuid(), 'INDETERMINATE', 'EXPIRED', repeat('a', 64), now(), now())`,
+    );
+    expect(await code(place('file_object', file))).toBe(
+      'EVIDENCE_HOLD_CLEANUP_INDETERMINATE',
     );
   });
 

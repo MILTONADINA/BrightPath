@@ -11,10 +11,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -24,6 +22,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { ALUMNI_OUTCOMES_CAPABILITIES as CAP } from '../common/capabilities/alumni-outcomes.capabilities';
 import {
   AlumniOutcomesActivationGuard,
@@ -61,7 +60,7 @@ export class AlumniWirePrerequisitesController {
     capability: CAP.WIRE_RECONCILE_READ,
   })
   @ApiOperation({ summary: 'Wire prerequisite drafts and published versions' })
-  @ApiOkResponse({ type: AlumniWirePrerequisitePageDto })
+  @ProjectedResponse(AlumniWirePrerequisitePageDto)
   list(
     @Query() query: AlumniWirePrerequisiteListQueryDto,
     @Req() req: RoleScopedRequest,
@@ -77,7 +76,7 @@ export class AlumniWirePrerequisitesController {
     capability: CAP.WIRE_INITIATE,
   })
   @ApiOperation({ summary: 'Draft a wire prerequisite (no authority yet)' })
-  @ApiCreatedResponse({ type: AlumniWirePrerequisiteDraftResultDto })
+  @ProjectedResponse(AlumniWirePrerequisiteDraftResultDto, { created: true })
   draft(
     @Body() dto: AlumniWirePrerequisiteDraftDto,
     @Req() req: RoleScopedRequest,
@@ -96,7 +95,7 @@ export class AlumniWirePrerequisitesController {
     summary: 'A different school-named approver publishes the exact draft',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiCreatedResponse({ type: AlumniWirePrerequisitePublishResultDto })
+  @ProjectedResponse(AlumniWirePrerequisitePublishResultDto, { created: true })
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AlumniWirePrerequisitePublishDto,

@@ -4,7 +4,17 @@ import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  projectResponse,
+  RESPONSE_DTO_KEY,
+  undeclaredResponseKeys,
+} from '../common/validation/response-projection';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  build,
+  ctx,
+  reviewer,
+} from './governed-evidence/evidence-fixtures.spec';
 import { AlumniOutcomesActivationGuard } from './alumni-outcomes-activation.guard';
 import { AlumniOutcomesModule } from './alumni-outcomes.module';
 import { AlumniWirePrerequisitesController } from './alumni-wire-prerequisites.controller';
@@ -121,6 +131,28 @@ describe('FR-018 wire prerequisite routes', () => {
         request as never,
       ),
     ).rejects.toThrow();
+  });
+
+  it('AC6 each route projects exactly what the lifecycle returns onto its response DTO', async () => {
+    const h = await build();
+    const service = new AlumniWirePrerequisitesService(
+      h.prisma as never,
+      h.approvers,
+      h.admission,
+    );
+    const drafted = await service.draft(ctx, { ...BODY, intent_id: ID });
+    const published = await service.publish(reviewer, ID);
+    const page = await service.list(ctx, {});
+    const prototype = AlumniWirePrerequisitesController.prototype;
+    for (const [handler, result] of [
+      [prototype.draft, drafted],
+      [prototype.publish, published],
+      [prototype.list, page],
+    ] as const) {
+      const dto = Reflect.getMetadata(RESPONSE_DTO_KEY, handler);
+      expect(undeclaredResponseKeys(dto, result)).toEqual([]);
+      expect(projectResponse(dto, result)).toEqual(result);
+    }
   });
 
   it('AC6 every route is refused while its register row is not activatable', () => {

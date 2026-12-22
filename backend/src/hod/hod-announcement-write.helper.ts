@@ -8,6 +8,7 @@ import {
 } from '../common/pending-schema.helper';
 import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 import { governedMemberships } from '../departments/school-records/department-membership.readers';
+import { governedSubjectStaffIds } from './subject-assignments/subject-assignment.readers';
 
 /**
  * INV-CONTRACT-008: department-scoped announcements need THREE objects that the
@@ -130,12 +131,14 @@ export async function createDepartmentAnnouncement(
           tenantId: input.tenantId,
           departmentId: department.id,
         });
-        const recipients = await recipientIds(
+        const teachers = await governedSubjectStaffIds(
           tx,
-          input,
-          department.name,
-          members.map((m) => m.staff_id),
+          input.tenantId,
+          department.id,
         );
+        const recipients = await recipientIds(tx, input, department.name, [
+          ...new Set([...members.map((m) => m.staff_id), ...teachers]),
+        ]);
         const announcement = await tx.announcements.create({
           data: {
             tenant_id: input.tenantId,

@@ -33,6 +33,7 @@ export const W = {
   deptB: uuid(42),
   deptLegacy: uuid(43),
   subject: uuid(51),
+  subjectLegacy: uuid(52),
   classA: uuid(61),
   classB: uuid(62),
   year: uuid(71),
@@ -140,6 +141,52 @@ export async function seedWorld(prisma: PrismaService) {
       tenant_id: W.tenant,
       staff_id: W.member,
       department_id: W.deptLegacy,
+    },
+  });
+  for (const [id, name, department_id] of [
+    [W.subject, 'Mathematics', W.deptA],
+    [W.subjectLegacy, 'History', W.deptA],
+  ]) {
+    await prisma.subjects.create({
+      data: {
+        id,
+        tenant_id: W.tenant,
+        name,
+        code: id.slice(-2),
+        department_id,
+      },
+    });
+  }
+  for (const [id, organization_id] of [
+    [W.classA, W.schoolA],
+    [W.classB, W.schoolB],
+  ]) {
+    await prisma.classes.create({
+      data: {
+        id,
+        tenant_id: W.tenant,
+        organization_id,
+        academic_year_id: W.year,
+        grade_level_id: uuid(72),
+        name: id.slice(-2),
+      },
+    });
+  }
+  await prisma.academic_years.create({
+    data: {
+      id: W.year,
+      tenant_id: W.tenant,
+      name: '2026',
+      start_date: new Date('2026-01-01'),
+      end_date: new Date('2026-12-01'),
+      status: 'active',
+    },
+  });
+  await prisma.staff_subject_assignments.create({
+    data: {
+      tenant_id: W.tenant,
+      staff_id: W.member,
+      subject_id: W.subjectLegacy,
     },
   });
 }

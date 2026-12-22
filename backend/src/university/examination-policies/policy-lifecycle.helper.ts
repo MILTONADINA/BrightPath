@@ -50,6 +50,11 @@ export function policyTransitionPayload(
         'RESEARCH.POLICY.NOT_AVAILABLE',
         'No publication is available to withdraw',
       );
+    if (head.actor_id === actorId)
+      policyRefusal(
+        'RESEARCH.POLICY.SELF_APPROVAL',
+        'An independent approver must withdraw the publication',
+      );
     return { ...policyValues(command.family, head.payload) };
   }
   if (!draft || draft.previous_id !== command.expectedHeadId)

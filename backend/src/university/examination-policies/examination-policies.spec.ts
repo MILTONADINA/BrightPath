@@ -39,11 +39,7 @@ describe.each(POLICY_FAMILIES)('%s publication lifecycle', (family) => {
         payload: expect.objectContaining({ family }),
       }),
     });
-    expect(approvers.isNamedApprover).toHaveBeenCalledWith(
-      ids.school,
-      family,
-      ids.approver,
-    );
+    expect(approvers.isNamedApprover).not.toHaveBeenCalled();
     expect(tx.$queryRaw.mock.calls[0].slice(1)).toEqual([
       ids.tenant,
       ids.school,
@@ -62,7 +58,7 @@ describe.each(POLICY_FAMILIES)('%s publication lifecycle', (family) => {
   });
 
   it('publishes the exact independently reviewed draft and appends the family projection', async () => {
-    const { service, events, tx } = await setup();
+    const { service, events, tx, approvers } = await setup();
     const input = {
       ...command(family),
       transition: 'publish' as const,
@@ -82,6 +78,13 @@ describe.each(POLICY_FAMILIES)('%s publication lifecycle', (family) => {
     });
     events.create.mockResolvedValue(publication);
     expect(await service.transition(context, input)).toEqual(publication);
+    expect(approvers.isNamedApprover).toHaveBeenCalledWith(
+      ids.school,
+      family,
+      ids.approver,
+      ids.tenant,
+      tx,
+    );
     expect(tx[family].create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         id: ids.published,
@@ -99,7 +102,11 @@ describe.each(POLICY_FAMILIES)('%s publication lifecycle', (family) => {
     events.findFirst.mockResolvedValue(null);
     events.create.mockResolvedValue(row(family));
     await expect(
-      service.transition(context, command(family)),
+      service.transition(context, {
+        ...command(family),
+        transition: 'publish',
+        draftId: ids.draft,
+      }),
     ).rejects.toMatchObject({
       response: { code: 'RESEARCH.POLICY.APPROVER_REQUIRED' },
     });

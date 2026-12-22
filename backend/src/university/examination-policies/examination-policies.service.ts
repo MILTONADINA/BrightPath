@@ -40,10 +40,13 @@ export class ExaminationPoliciesService {
       if (!programmes.length)
         policyRefusal('RESEARCH.POLICY.NOT_FOUND', 'Programme not available');
       if (
+        command.transition !== 'draft' &&
         !(await this.approvers.isNamedApprover(
           command.organizationId,
           command.family,
           context.userId,
+          context.tenantId,
+          tx,
         ))
       )
         policyRefusal(

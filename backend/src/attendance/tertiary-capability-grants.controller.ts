@@ -12,9 +12,7 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
-  ApiCreatedResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiServiceUnavailableResponse,
@@ -24,6 +22,7 @@ import { Throttle } from '@nestjs/throttler';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   TertiaryCapabilityGrantPageDto,
@@ -60,7 +59,7 @@ export class TertiaryCapabilityGrantsController {
   @Get()
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({ summary: 'List the capability grants of the school' })
-  @ApiOkResponse({ type: TertiaryCapabilityGrantPageDto })
+  @ProjectedResponse(TertiaryCapabilityGrantPageDto)
   async list(
     @Req() req: RoleScopedRequest,
     @Query() query: TertiaryAttendanceDecisionPageQueryDto,
@@ -76,7 +75,7 @@ export class TertiaryCapabilityGrantsController {
   @ApiOperation({
     summary: 'Grant another person one capability for a bounded window',
   })
-  @ApiCreatedResponse({ type: TertiaryCapabilityGrantViewDto })
+  @ProjectedResponse(TertiaryCapabilityGrantViewDto, { created: true })
   @ApiConflictResponse({
     description:
       'STATE.CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
@@ -92,7 +91,7 @@ export class TertiaryCapabilityGrantsController {
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Revoke a grant (append-only, once)' })
   @ApiParam({ name: 'grantId', format: 'uuid' })
-  @ApiCreatedResponse({ type: TertiaryCapabilityGrantViewDto })
+  @ProjectedResponse(TertiaryCapabilityGrantViewDto, { created: true })
   @ApiNotFoundResponse({
     description: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
   })

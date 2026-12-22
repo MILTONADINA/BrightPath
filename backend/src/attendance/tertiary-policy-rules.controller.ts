@@ -12,9 +12,7 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
-  ApiCreatedResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiServiceUnavailableResponse,
@@ -24,6 +22,7 @@ import { Throttle } from '@nestjs/throttler';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   TertiaryDraftRuleDto,
@@ -60,7 +59,7 @@ export class TertiaryPolicyRulesController {
   @Get()
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({ summary: 'List the attendance rule versions of the school' })
-  @ApiOkResponse({ type: TertiaryRulePageDto })
+  @ProjectedResponse(TertiaryRulePageDto)
   async list(
     @Req() req: RoleScopedRequest,
     @Query() query: TertiaryRuleQueryDto,
@@ -71,7 +70,7 @@ export class TertiaryPolicyRulesController {
   @Post()
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Draft the next version of a rule' })
-  @ApiCreatedResponse({ type: TertiaryRuleViewDto })
+  @ProjectedResponse(TertiaryRuleViewDto, { created: true })
   @ApiConflictResponse({
     description:
       'STATE.CONFLICT or IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
@@ -87,7 +86,7 @@ export class TertiaryPolicyRulesController {
   @Throttle({ long: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Publish a draft written by another person' })
   @ApiParam({ name: 'ruleId', format: 'uuid' })
-  @ApiCreatedResponse({ type: TertiaryRuleViewDto })
+  @ProjectedResponse(TertiaryRuleViewDto, { created: true })
   @ApiNotFoundResponse({
     description: 'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND',
   })

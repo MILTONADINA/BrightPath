@@ -27,6 +27,8 @@ import { TertiaryCapabilityGrantsController } from './tertiary-capability-grants
 import { TertiaryGrantLifecycleService } from './tertiary-grant-lifecycle.service';
 import { TertiaryPolicyRulesController } from './tertiary-policy-rules.controller';
 import { TertiaryRuleLifecycleService } from './tertiary-rule-lifecycle.service';
+import { TertiaryEngagementComputeController } from './tertiary-engagement-compute.controller';
+import { TertiaryEngagementComputeService } from './tertiary-engagement-compute.service';
 
 /**
  * BPB-TERTIARY-ATTENDANCE-DECISIONS (feature 86). Lives beside the school
@@ -46,6 +48,7 @@ import { TertiaryRuleLifecycleService } from './tertiary-rule-lifecycle.service'
     TertiaryNoticeDispatchCronController,
     TertiaryCapabilityGrantsController,
     TertiaryPolicyRulesController,
+    TertiaryEngagementComputeController,
   ],
   providers: [
     // No school-named approver grant exists yet: every approval refuses.
@@ -55,6 +58,7 @@ import { TertiaryRuleLifecycleService } from './tertiary-rule-lifecycle.service'
     },
     TertiaryGrantLifecycleService,
     TertiaryRuleLifecycleService,
+    TertiaryEngagementComputeService,
     TertiaryEligibilityService,
     TertiaryExamEligibilityService,
     TertiaryLatePolicyService,

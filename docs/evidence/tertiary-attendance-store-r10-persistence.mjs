@@ -138,6 +138,118 @@ try {
     await refused(db.query(`INSERT INTO tertiary_attendance_policy_rules(tenant_id,organization_id,kind,version_no,status,rule,drafted_by,draft_intent_id,draft_digest)
       VALUES($1,$2,'EXCUSE',3,'DRAFT','{}',$3,$4,'d')`, [t, o, actor, uuid(29)]), /version_unscoped_key/);
   });
+
+  // ---- J149 engagement indicators ----
+  const { TertiaryEngagementComputeService } = require(source('tertiary-engagement-compute.service.ts'));
+  const { TertiaryEngagementService } = require(source('tertiary-engagement.service.ts'));
+  const compute = new TertiaryEngagementComputeService(prisma);
+  const reader = new TertiaryEngagementService(prisma);
+  await db.exec('RESET ROLE');
+  const offering = h.offering;
+  await db.query("INSERT INTO user_roles(user_id,tenant_id,organization_id,role) VALUES($1,$2,$3,'registrar')", [actor, t, o]);
+  const learners = [];
+  for (let n = 1; n <= 5; n += 1) {
+    learners.push((await one("INSERT INTO students(tenant_id,organization_id,admission_number,first_name,last_name) VALUES($1,$2,$3,'Test','Learner') RETURNING id", [t, o, `R10-${n}`])).id);
+  }
+  const batch = (await one(`INSERT INTO course_session_batches(tenant_id,organization_id,offering_id,period_id,timetable_version,idempotency_key,intent_id,payload_digest,created_by,sessions)
+    VALUES($1,$2,$3,$4,1,'r10','r10','d',$5,'[]') RETURNING id`, [t, o, offering, h.period, actor])).id;
+  async function session(day, ...states) {
+    const id = (await one(`INSERT INTO course_sessions(tenant_id,organization_id,batch_id,offering_id,period_id,session_kind,starts_at,ends_at,timezone,calendar_version,session_data,lifecycle_version)
+      VALUES($1,$2,$3,$4,$5,'lecture',$6,$7,'Africa/Nairobi','c','{}',$8) RETURNING id`,
+      [t, o, batch, offering, h.period, `${day}T08:00:00Z`, `${day}T09:00:00Z`, states.length])).id;
+    for (const [index, state] of states.entries()) {
+      await db.query(`INSERT INTO course_session_versions(tenant_id,organization_id,session_id,version,state,supersedes_version,changed_by,reason)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, [t, o, id, index + 1, state, index ? index : null, actor, index ? 'r' : null]);
+    }
+    for (const learner of learners) {
+      await db.query(`INSERT INTO course_session_roster_entries(tenant_id,organization_id,session_id,roster_version,learner_id,unit_key,registered_kinds,added_by)
+        VALUES($1,$2,$3,1,$4,'offering','{lecture}',$5)`, [t, o, id, learner, actor]);
+    }
+    return id;
+  }
+  async function mark(sessionId, learner, state) {
+    return (await one(`INSERT INTO course_attendance(tenant_id,organization_id,session_id,learner_id,state,roster_version,policy_version,base_version,intent_id,decided_by,capture_time)
+      VALUES($1,$2,$3,$4,$5,1,1,1,$6,$7,'{}') RETURNING id`, [t, o, sessionId, learner, state, `${sessionId}-${learner}`, actor])).id;
+  }
+  const held = await session('2026-03-02', 'published', 'completed');
+  const draftSession = await session('2026-03-03', 'draft');
+  const cancelled = await session('2026-03-04', 'published', 'cancelled');
+  await mark(draftSession, learners[0], 'present');
+  await mark(cancelled, learners[0], 'present');
+  const records = [];
+  for (const learner of learners.slice(0, 4)) records.push(await mark(held, learner, 'present'));
+  await db.exec('SET ROLE service_role');
+
+  const model = { purpose: 'learner-support', minimum_cohort: 5, purpose_withdrawn: false, bias_evidence_valid: true, interpretation: 'Recorded attendance; prompts a conversation.' };
+  const m = await rules.draft(drafter, { intent_id: uuid(40), kind: 'ENGAGEMENT_MODEL', rule: model });
+  await rules.publish(me, m.id, { intent_id: uuid(41), reason: 'Approved model' });
+  await grants.grant({ ...me, userId: second }, { intent_id: uuid(42), user_id: actor, capability, expires_at: '2099-01-01T00:00:00Z', reason: 'Analytics duty' });
+  const ask = n => compute.compute(me, { intent_id: uuid(n), model_rule_id: m.id, offering_id: offering });
+  const stored = async () => (await db.query('SELECT * FROM engagement_indicators')).rows;
+  await check('J149 four recorded learners are too few: nothing stored', async () => {
+    assert.deepEqual(await ask(43), { availability: 'NOT_AVAILABLE', indicator_id: null, reason: 'GROUP_TOO_SMALL' });
+    assert.equal((await stored()).length, 0);
+    assert.equal((await reader.list(me, { model_rule_id: m.id })).availability, 'NOT_AVAILABLE');
+  });
+  await check('J149 counts come from held sessions only; unmarked is not a measurement', async () => {
+    await mark(held, learners[4], 'unmarked');
+    assert.equal((await ask(44)).reason, 'GROUP_TOO_SMALL');
+    assert.equal((await stored()).length, 0);
+    await db.exec('RESET ROLE');
+    await db.query(`INSERT INTO course_attendance_corrections(tenant_id,organization_id,record_id,version,prior_version,state,reason,intent_id,corrected_by,capture_time)
+      SELECT tenant_id,organization_id,id,2,1,'absent','Register fix','fix-1',$1,'{}' FROM course_attendance WHERE session_id=$2 AND learner_id=$3`, [actor, held, learners[4]]);
+    await db.query(`INSERT INTO course_attendance_corrections(tenant_id,organization_id,record_id,version,prior_version,state,reason,intent_id,corrected_by,capture_time)
+      VALUES($1,$2,$3,2,1,'late','Register fix','fix-2',$4,'{}')`, [t, o, records[0], actor]);
+    await db.exec('SET ROLE service_role');
+    assert.equal((await ask(45)).availability, 'AVAILABLE');
+    const [row] = await stored();
+    assert.equal(row.cohort_size, 5);
+    assert.equal(row.source_complete, true);
+    assert.deepEqual(row.indicator, { measured: true, sessions: 1, recorded_marks: 5, by_state: { absent: 1, late: 1, present: 3 } });
+    const page = await reader.list(me, { model_rule_id: m.id });
+    assert.equal(page.availability, 'AVAILABLE');
+    assert.equal(page.data[0].published, true);
+  });
+  await check('J149 a repeat writes nothing', async () => {
+    const audits = async () => (await one("SELECT count(*)::int n FROM audit_logs WHERE action='tertiary.engagement.compute'")).n;
+    const before = await audits();
+    await ask(45);
+    await ask(46);
+    assert.equal(await audits(), before);
+    assert.equal((await stored()).length, 1);
+  });
+  await check('J149 an unrecorded ended session marks the source incomplete', async () => {
+    await db.exec('RESET ROLE');
+    await session('2026-03-05', 'published');
+    await db.exec('SET ROLE service_role');
+    await ask(47);
+    const [row] = await stored();
+    assert.equal(row.source_complete, false);
+    assert.equal((await reader.list(me, { model_rule_id: m.id })).data[0].indicator, null);
+  });
+  await check('J149 another tenant and another school read and write nothing', async () => {
+    for (const who of foreign) {
+      await refused(compute.compute(who, { intent_id: uuid(48), model_rule_id: m.id, offering_id: offering }), /CAPABILITY|Not found/);
+      await refused(reader.list(who, { model_rule_id: m.id }), /NOT_FOUND|Not found/);
+    }
+    assert.equal((await stored()).length, 1);
+  });
+  await check('J149 the database refuses a figure for fewer than five', async () => {
+    await refused(db.query('UPDATE engagement_indicators SET cohort_size=4'), /cohort_floor/);
+  });
+
+  await check('AC4 the projected response DTOs keep every field a route returns', async () => {
+    const { undeclaredResponseKeys } = require(source('../common/validation/response-projection.ts'));
+    const grantDtos = require(source('dto/tertiary-capability-grant.dto.ts'));
+    const ruleDtos = require(source('dto/tertiary-policy-rule.dto.ts'));
+    const { TertiaryEngagementComputationDto } = require(source('dto/tertiary-engagement.dto.ts'));
+    const grantPage = await grants.list(me, {});
+    const rulePage = await rules.list(me, {});
+    assert.ok(grantPage.data.length > 0 && rulePage.data.length > 0);
+    assert.deepEqual(undeclaredResponseKeys(grantDtos.TertiaryCapabilityGrantPageDto, grantPage), []);
+    assert.deepEqual(undeclaredResponseKeys(ruleDtos.TertiaryRulePageDto, rulePage), []);
+    assert.deepEqual(undeclaredResponseKeys(TertiaryEngagementComputationDto, await ask(49)), []);
+  });
 } finally {
   await db.exec('RESET ROLE').catch(() => {});
   await prisma.$disconnect();

@@ -52,6 +52,7 @@ export const AUTHORITY_SOURCES: Readonly<
     holder: 'SCHOOL_NAMED',
     scope: 'SCHOOL',
     approves: true,
+    requiresDrafter: true,
   },
   'research.supervisor.assign': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },
   'research.result.issue': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },
@@ -69,22 +70,27 @@ export const AUTHORITY_SOURCES: Readonly<
     scope: 'PLATFORM',
     writes: true,
   },
+  // FR-059: no stored record names who drafted the evidence, the inventory or
+  // the manifest, so these three refuse everyone until one does.
   'profile.locale.admit': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     approves: true,
+    requiresDrafter: true,
     writes: true,
   },
   'ops.signal_inventory.approve': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     approves: true,
+    requiresDrafter: true,
     writes: true,
   },
   'release.manifest.admit': {
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     approves: true,
+    requiresDrafter: true,
     writes: true,
   },
   'release.manifest.transition': {

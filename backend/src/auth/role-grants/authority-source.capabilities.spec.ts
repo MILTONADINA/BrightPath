@@ -22,11 +22,17 @@ import { AuthoritySourceResolver } from './authority-source.resolver';
  * says what the existing grant port of the asserting route can carry;
  * ADMITS_ONCE_BOUND is admitted once the nomination port has a binder.
  */
-type Port = 'ADMITS' | 'NO_TARGET' | 'NO_TARGET_TENANT' | 'ADMITS_ONCE_BOUND';
+type Port =
+  | 'ADMITS'
+  | 'NO_DRAFTER'
+  | 'NO_TARGET'
+  | 'NO_TARGET_TENANT'
+  | 'ADMITS_ONCE_BOUND';
 type Row = [SourcedCapability, string, string, Port];
 
 const RESEARCH: Row[] = [
-  ['research.ethics.approve', 'SCHOOL_NAMED', 'SCHOOL', 'ADMITS_ONCE_BOUND'],
+  // NO_DRAFTER: the asserting route has no record naming one (FR-059).
+  ['research.ethics.approve', 'SCHOOL_NAMED', 'SCHOOL', 'NO_DRAFTER'],
   ['research.supervisor.assign', 'SCHOOL_NAMED', 'SCHOOL', 'ADMITS_ONCE_BOUND'],
   ['research.result.issue', 'SCHOOL_NAMED', 'SCHOOL', 'ADMITS_ONCE_BOUND'],
   ['research.examiner.appoint', 'SCHOOL_NAMED', 'SCHOOL', 'ADMITS_ONCE_BOUND'],
@@ -37,15 +43,20 @@ const PROFILE: Row[] = [
   ['profile.claims.read', 'PLATFORM_OPERATOR', 'TENANT', 'ADMITS'],
   ['profile.claims.check', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['profile.budget.record', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
-  ['profile.locale.admit', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['profile.locale.admit', 'PLATFORM_OPERATOR', 'PLATFORM', 'NO_DRAFTER'],
 ];
 
 const OPS: Row[] = [
-  ['ops.signal_inventory.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  [
+    'ops.signal_inventory.approve',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'NO_DRAFTER',
+  ],
 ];
 
 const RELEASE: Row[] = [
-  ['release.manifest.admit', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['release.manifest.admit', 'PLATFORM_OPERATOR', 'PLATFORM', 'NO_DRAFTER'],
   // The route port carries no manifest, so no drafter (FR-051).
   ['release.manifest.transition', 'PLATFORM_OPERATOR', 'PLATFORM', 'NO_TARGET'],
   ['release.manifest.read', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
@@ -342,7 +353,8 @@ describe('AS-AC5 current route blockers', () => {
           capability as never,
           's1',
         ),
-      ).resolves.toBe(true);
+        // The research service names no drafter, so ethics approval is refused.
+      ).resolves.toBe(capability !== 'research.ethics.approve');
     },
   );
 });

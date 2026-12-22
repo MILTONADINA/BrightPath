@@ -1,0 +1,213 @@
+{
+ "verdict": "PARTIAL",
+ "why_partial": [
+  "AC2: with GEMINI_API_KEY present and the provider call failing, insights.service.ts still returns rule-based data as insights; an existing test asserts it and the response has no source field",
+  "AC4: three compiled-in portal addresses remain outside the lane",
+  "OUT-OF-LANE environment files below do not yet provide the newly mandatory settings"
+ ],
+ "out_of_lane": [
+  "scripts/check-openapi-freshness.mjs:113-138 export env lacks TRUST_PROXY_HOPS and SUPABASE_INTERNAL_URL (read, not run: the export would refuse to boot)",
+  "backend/openapi.json needs regeneration: round 1 removed the built-in 'Local development' server entry",
+  ".github/workflows/backend-deploy.yml:108-118 integration env lacks TRUST_PROXY_HOPS, API_PUBLIC_URL, SUPABASE_INTERNAL_URL",
+  "deploy/selfhost/docker-compose.yml, docker-compose.staging.yml, .env.example do not name TRUST_PROXY_HOPS, BFF_LOGIN_ATTEMPT_SECONDS, BFF_REFRESH_ATTEMPT_SECONDS, BFF_PROVIDER_TIMEOUT_MS, WEBAUTHN_RP_ID, WEBAUTHN_RP_NAME, WEBAUTHN_ORIGIN, APP_VERSION_ANDROID_CURRENT, AFRICASTALKING_SENDER_ID (staging also lacks SUPABASE_INTERNAL_URL): a self-host boot would refuse",
+  "apps/portal/src/components/analytics/InsightsPanel.tsx shows the new 503 as a generic load failure",
+  "docs/deployment/DEPLOYMENT_GUIDE.md:780 still calls SUPABASE_INTERNAL_URL local-stack-specific; it is now mandatory"
+ ],
+ "commits": [
+  "f101367411 spec(INV-TRUTH-247): an absent provider or deployment setting refuses",
+  "95c6350ac4 fix(analytics): refuse AI insights without a configured account",
+  "41cccb49e7 fix(finance): refuse unconfigured provider queries, status checks and reminder sends",
+  "3a3a8c1148 fix(communication): no built-in portal or sender; never simulate delivery in a release runtime",
+  "2b54aaf894 fix(auth): require explicit relying party, internal route and portal address",
+  "b2ada29b85 test(config): give older fixtures explicit synthetic deployment settings",
+  "7c480ba861 test(config): source scan for compiled-in stand-ins",
+  "ef6eb58f1a spec(INV-TRUTH-247): cite the refusal tests",
+  "b166144386 docs(evidence): keep the round two diagnostic script",
+  "ebeb4bf794 test(auth): passkey refusal cases reach the defect they name"
+ ],
+ "fixed": [
+  {
+   "finding": "F-007 caller",
+   "file": "backend/src/analytics/insights.service.ts",
+   "test": "backend/src/analytics/insights.service.config-refusal.spec.ts"
+  },
+  {
+   "finding": "F-009/F-010 tenant query path",
+   "file": "backend/src/finance/payment-provider-query-http.helper.ts",
+   "test": "backend/src/finance/payment-provider-query-http.helper.config-refusal.spec.ts"
+  },
+  {
+   "finding": "F-009 status",
+   "file": "backend/src/financial/financial-mpesa-status.service.ts",
+   "test": "backend/src/financial/financial-mpesa-status.service.config-refusal.spec.ts"
+  },
+  {
+   "finding": "F-013 reminder",
+   "file": "backend/src/finance/finance-reminder-delivery.helper.ts",
+   "test": "backend/src/finance/finance-reminder-delivery.helper.config-refusal.spec.ts"
+  },
+  {
+   "finding": "auth client and transport",
+   "file": "backend/src/auth/auth.module.ts, provider-internal-transport.helper.ts",
+   "test": "their config-refusal specs"
+  },
+  {
+   "finding": "portal address",
+   "file": "signup-intents.service.ts and the three system-email resolver providers",
+   "test": "their config-refusal specs"
+  },
+  {
+   "finding": "F-015 backend relying party",
+   "file": "backend/src/auth/passkey-config.helper.ts",
+   "test": "backend/src/auth/passkey-config.helper.config-refusal.spec.ts"
+  },
+  {
+   "finding": "SMS account presence and release simulation",
+   "file": "sms-provider-adapter.ts, sms-sender-dispatch.helper.ts",
+   "test": "their config-refusal specs"
+  },
+  {
+   "finding": "email release simulation (found this round)",
+   "file": "backend/src/communication/email/email-sender.service.ts",
+   "test": "email-sender.service.config-refusal.spec.ts"
+  }
+ ],
+ "not_fixed": [
+  {
+   "finding": "AC2 provider-error fallback",
+   "why": "changing it needs a response-shape or refusal decision and rewrites an existing assertion; insights.service.ts catch block"
+  },
+  {
+   "finding": "F-025 edge portion",
+   "why": "supabase/functions is out of lane"
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "AC1",
+   "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "payment-provider-query-http.helper.config-refusal.spec.ts and one config-refusal spec per flagged file",
+   "red": "'refuses absent, empty and whitespace MPESA_CONSUMER_KEY before provider I/O' Expected number of calls: 0 (5 failed, 5 total)",
+   "green": "Tests: 5 passed, 5 total",
+   "code": "backend/src/financial/financial-mpesa-status.service.ts"
+  },
+  {
+   "criterion": "AC2",
+   "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "insights.service.config-refusal.spec.ts :: refuses absent Gemini configuration",
+   "red": "'refuses absent Gemini configuration undefined before cache, rate limit or fallback' (4 failed, 4 total)",
+   "green": "Tests: 4 passed, 4 total",
+   "code": "backend/src/analytics/insights.service.ts"
+  },
+  {
+   "criterion": "AC3",
+   "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "payment-provider-query-http.helper.config-refusal.spec.ts :: reads the %s merchant environment of a stored tenant gateway",
+   "red": "'reads the sandbox merchant environment of a stored tenant gateway' failed on the unfinished round's code",
+   "green": "final run of changed specs: 1583 of 1584 passed, the one red inherited",
+   "code": "backend/src/finance/payment-provider-query-http.helper.ts"
+  },
+  {
+   "criterion": "AC4",
+   "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "server-runtime.helper.config-refusal-source.spec.ts :: keeps no built-in stand-in for a deployment setting",
+   "red": "'keeps no built-in stand-in for a deployment setting' - Expected - 1 (1 failed, 1 passed)",
+   "green": "Tests: 2 passed, 2 total",
+   "code": "backend/src/finance/finance-reminder-delivery.helper.ts (mutated file)"
+  },
+  {
+   "criterion": "AC5",
+   "clause": "INV-TRUTH-247, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+   "test": "sms-sender-dispatch.helper.config-refusal.spec.ts and email-sender.service.config-refusal.spec.ts :: never simulates in a Vercel or preview runtime",
+   "red": "'never simulates delivery in a Vercel runtime without a provider account' - Expected - 2 (2 failed, 6 passed)",
+   "green": "Tests: 8 passed, 8 total",
+   "code": "sms-sender-dispatch.helper.ts, email-sender.service.ts"
+  }
+ ],
+ "mutation_proofs": "14 source files reverted to e934550aec one at a time, each red then green after exact restore (sha256 equal)",
+ "checks": {
+  "tsc": "npx tsc --noEmit --incremental false -> exit 0",
+  "eslint": "eslint on changed backend files --max-warnings=0 -> exit 0",
+  "traceability": "557 clauses, 0 UNENFORCED, PASS",
+  "env_census": "PASS: production env census (8019 source files, 205 names)",
+  "mount_scope": "PASS: 7094 backend jest specs read only inside backend/",
+  "script_registration": "pass 15, fail 0",
+  "security_inventories": "current",
+  "changed_specs": "Test Suites: 1 failed, 103 passed, 104 total; Tests: 1 failed, 1583 passed, 1584 total",
+  "repo_contract": "Test Suites: 1 failed, 88 passed, 89 total; Tests: 1 failed, 515 passed, 516 total",
+  "changed_line_coverage": "uncovered changed statements/functions: none in 20 module files; app-setup.ts and server-runtime.helper.ts are outside the module selectors (round 1 reported none)",
+  "module_statements_base_to_branch": {
+   "analytics": "3960/4017 -> 3962/4019",
+   "search": "187/198 -> 192/203",
+   "supabase": "17/23 -> 24/30",
+   "app-version": "121/121 -> 114/114",
+   "financial": "1142/1184 -> 1143/1185",
+   "communication": "7293/7466 -> 7309/7482",
+   "auth": "9137/9690 -> 9144/9703 before the passkey spec fix, which restored 6 statements (helper 100%); auth module not rerun whole after it",
+   "finance": "14723/15021 -> 14745/15043"
+  }
+ },
+ "inherited_reds": [
+  "SEC-046 statement test (ledger-settled-invoice): Expected 200 Received 500, same on a8ab815ae7",
+  "BP-GRANT-REBIND-RATCHET lists finance/finance-students.controller.ts, same on a8ab815ae7",
+  "production-mode-admission-census (2 tests) and v1-effect-fence G2-6 (1 test), same test names fail on a8ab815ae7",
+  "surface-repo-conformance dart digest drift: packages/ and openapi.json unchanged from a8ab815ae7 (not run on base)",
+  "finance-settlement-custody-holder postgres integration needs SEC119_POSTGRES_URL (no Docker in this job)"
+ ],
+ "not_run": [
+  "backend/test e2e and integration suites (need a database)",
+  "whole backend suite",
+  "tenancy checker passed by exit summary only"
+ ],
+ "behaviour_changes_for_review": [
+  "newly mandatory: TRUST_PROXY_HOPS, API_PUBLIC_URL, SUPABASE_INTERNAL_URL, BFF_*_SECONDS/MS, FRONTEND_URL, WEBAUTHN_RP_ID/NAME/ORIGIN, MAIL_FROM or EMAIL_FROM, AFRICASTALKING_SENDER_ID, APP_VERSION_* and APP_STORE_URL_*, MEILISEARCH_HOST/API_KEY, provider credentials and environment",
+  "preview/Vercel runtimes no longer simulate email or SMS",
+  "tenant gateway environment declarations that disagree now refuse; stored merchant_environment is now read",
+  "MTN environment accepts only sandbox or production (UNCONFIRMED: the edge initiator sends any non-empty value)",
+  "rewritten old-fallback assertions: unknown/default result -> refusal in payment-cleanup, app-version (controller, integration), supabase-internal-url and auth.module specs"
+ ],
+ "siblings_outside_lane": [
+  "backend/src/onboarding/onboarding.service.ts:103 built-in portal address",
+  "backend/src/onboarding/invitation-reissue-delivery.helper.ts:23 built-in portal address",
+  "backend/src/communication/email/system-email/resolvers/signup-resume-link.template.ts:12 unused DEFAULT_PORTAL_BASE_URL, delete",
+  "backend/src/finance/finance-gateway-settings.service.ts:96-97 null test_mode becomes sandbox",
+  "backend/src/communication/email/email-sandbox-transport.ts:54 gates on development/test only, not on the release-restricted switch",
+  "supabase/functions/_shared/source-ip-allowlist.ts:43 callback hop default"
+ ],
+ "lane_note": "older spec and spec-helper files outside the listed lanes were edited only to give explicit synthetic settings or to replace assertions of removed fallbacks",
+ "ports": [],
+ "rows_not_built": [],
+ "follow_ups": [
+  "decide the provider-error answer for insights (refuse, or label rule-based data)",
+  "apply the out_of_lane list before this joins a batch"
+ ],
+ "LESSONS": [
+  {
+   "at": "2026-12-22 07:40 CST",
+   "agent": "config refusal r3",
+   "anomaly": "passkey refusal cases passed for the wrong reason after three more settings became mandatory",
+   "instance_fix": "gave every refusal case otherwise complete settings",
+   "tool_cause": "resolvePasskeyRelyingParty raises one opaque refusal for every defect (backend/src/auth/passkey-config.helper.ts), so toThrow cannot tell causes apart",
+   "class_check": "per-file base-versus-branch uncovered-statement comparison: it showed 6 newly uncovered validation lines",
+   "proof": "removing the HTTPS check now fails 2 of 18 passkey tests"
+  },
+  {
+   "at": "2026-12-22 07:40 CST",
+   "agent": "config refusal r3",
+   "anomaly": "17+ spec files outside the touched modules were red from the earlier rounds' new required settings",
+   "instance_fix": "gave each explicit synthetic settings",
+   "tool_cause": "rounds 1 and 2 ran only the touched modules; no step selects specs that import app-setup or SupabaseService",
+   "class_check": "run every spec that imports a changed boot file (grep list), plus jest.repo-contract.config.js",
+   "proof": "the grep list run went from 17 failed suites to the inherited ones only"
+  },
+  {
+   "at": "2026-12-22 07:40 CST",
+   "agent": "config refusal r3",
+   "anomaly": "FR-003 module graph reported 'class-validator package is missing' and process.exit",
+   "instance_fix": "added SUPABASE_INTERNAL_URL to its placeholder environment",
+   "tool_cause": "backend/src/release-artifact/FR-003.release-module-graph.repo-contract.test.ts: a rejected provider factory is masked by later lazy loads calling process.exit",
+   "class_check": "not added; the exact change would be to resolve the factory failure first in that test",
+   "proof": "suite passes 2/2 with the setting, passes on base"
+  }
+ ]
+}

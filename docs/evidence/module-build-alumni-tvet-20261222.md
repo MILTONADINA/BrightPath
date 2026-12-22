@@ -511,3 +511,216 @@ returned `PASS persistence probe syntax`.
 - Formatting failures in new files | applied the three requested formatting
   repairs | repository Prettier enforcement | changed-file package ESLint |
   initial three errors followed by the passing ESLint marker.
+
+## Round 4 — J160/J162 creator-to-reviewer backend lifecycles
+
+Base: 2b7cc373fc9d882bc5dad4f153d0d87a1474caf1. Only J160 and J162 are
+assigned in this round. Earlier evidence is historical, not a rerun claim.
+Bounded backend implementation is supplied for both jobs; overall verdict is
+PARTIAL because route/client integration, shared registration/catalogue admission
+and the Docker-only real-PostgreSQL verification are not completed here.
+
+### Requirements and implementation
+
+Decision page Q3; standing answers A1-A4/A6; feature 91 FR-001/005/008/012/015/016.
+Blueprint 18.3 is design input reconciled through feature 91, not release evidence.
+Existing patterns: institution-rules-certification.service.ts:79-107 (immutable
+version + audit), tvet-logbook-correct.helper.ts:47-76 (retained correction),
+tvet-competency-units.service.ts:36-51 (server-resolved operational leaf).
+Existing tenancy, concurrency and history requirements are enforced, not replaced
+by a new invariant, issuer, policy vocabulary or role-based approval grant.
+
+- `tvet-governed-producers.service.ts`: authenticated actor / tenant / leaf scope
+  resolution for submission, independent review, own/reviewer request history,
+  retained rule history and invalidation review. Only creators need the scoped
+  staff relationship. Named approvers need their family port; administrators and
+  platform operators gain nothing from their labels. This is an internal Nest
+  application boundary, NOT a new mounted HTTP or CLI bypass.
+- `tvet-producer-submission.types.ts` and `.helper.ts`: closed, decoded immutable
+  creator requests with normalized persisted dates. Creator identity must match
+  the submission author. A request has NO effective rule/invalidation side effect.
+  Approve/reject uses the persisted request, never a replacement caller payload.
+  Current named-approver authority and separation are rechecked even on retries.
+  Rejection records reason/evidence without applying an effect. Approval invokes
+  the predecessor's real producer in the SAME transaction as review and audit.
+  Stale source/base conflicts and audit failures cannot leave half an approval.
+  A rejected request stays rejected; a correction is another immutable request.
+- Both creator and reviewer reads expose retained payload, decision, reviewer,
+  reason/evidence and exclusive max-100 pagination. Empty is empty. Failed grant,
+  source, database or audit operations are not converted to success.
+- `tvet-invalidation-review.helper.ts`: independently authorized retained human
+  downstream review with original outcome/rule, evidence, reason and an explicit
+  follow-up reference. Recorded review is NOT an award correction, release grant
+  or claim that the follow-up was externally verified. Award action remains its
+  separate governed operation. Review history is paged; an exhausted cursor does
+  not falsely change RECORDED back to REQUIRED. No original outcome is rewritten.
+- `tvet-competency-awards.helper.ts:36`: sibling new-evaluation reader now checks
+  the selected publication window, just as new-unit adoption already does. A
+  future/expired/malformed selected publication refuses with the existing stable
+  COMPETENCY.RULE.NOT_EFFECTIVE code; no fallback rule or values are invented.
+  Exact historical rule loading is unchanged, including after publication expiry.
+- New additive migration:
+  `supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql`.
+  Adds only submission/review stores, their scope FKs, immutable-history and
+  database self-review guards, index, RLS and service_role SELECT/INSERT grants.
+  No existing migration, object or stored record is edited or reconciled.
+  Prisma adds only the two corresponding models. Owner-generated migration
+  review declarations/restore notes are deliberately not written in this lane.
+
+### Executed verification in this session
+
+Install before tests:
+`CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline`:
+`Done in 1m 29.2s`.
+Heavy runs used memory admission, nice -n 10 and Jest --maxWorkers=3.
+No Docker, hosted provider, whole backend suite, whole-project typecheck,
+deployment or production migration apply was executed.
+
+Identical-selector base/final coverage command (only coverageDirectory differs):
+
+`nice -n 10 env NODE_PATH="$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules" pnpm --filter backend exec jest src/tvet --testRegex='.*\.(spec\.ts|repo-contract\.test\.ts)$' --maxWorkers=3 --coverage --coverageDirectory="$TMPDIR/cov-tvet-r4-final-1222" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='tvet/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'`
+
+Base directory: `$TMPDIR/cov-tvet-r4-base-1222`.
+Base: `Statements   : 99.31% ( 5400/5437 )`,
+`Branches     : 83.93% ( 2895/3449 )`, `Functions    : 100% ( 800/800 )`,
+`Lines        : 99.72% ( 4999/5013 )`,
+`Test Suites: 122 passed, 122 total`, `Tests:       1737 passed, 1737 total`.
+
+Final: `Statements   : 99.33% ( 5541/5578 )`,
+`Branches     : 84.35% ( 2992/3547 )`, `Functions    : 100% ( 824/824 )`,
+`Lines        : 99.72% ( 5132/5146 )`,
+`Test Suites: 126 passed, 126 total`, `Tests:       1796 passed, 1796 total`.
+Last line: `Ran all test suites matching src/tvet.`
+
+New behavioral files collected: tvet-producer-submission.spec.ts,
+tvet-invalidation-review.spec.ts, tvet-governed-producers.service.spec.ts and
+tvet-award-publication-window.spec.ts. They assert the exact application handoff
+fields, creator scope, independent/revoked/default authority, pending/approved/
+rejected/empty/error states, retry substitution, retained provenance and windows.
+
+`node docs/evidence/module-build-alumni-tvet-coverage-20261222.mjs`:
+`PASS TVET statement coverage non-regression: base 5400/5437; final 5541/5578`
+`PASS changed TVET lifecycle coverage: 141 statements / 24 new functions covered; award adoption guard covered; uncovered changed lines: none`
+No coverage config, exclusion, floor, baseline or ratchet was changed.
+
+### Break-and-restore proofs
+
+Removed `requireProducerApprover(ctx, row.family, row.author_id, approvers)`
+from the new review handoff. Both expected failing commands used the standard
+NODE_PATH/nice prefix and Jest --maxWorkers=3:
+
+- J160: `pnpm --filter backend exec jest src/tvet/competency/tvet-producer-submission.spec.ts --maxWorkers=3 --testNamePattern='competency_rule_versions.*unauthorized rejection'`.
+  `Tests:       1 failed, 37 skipped, 38 total`;
+  `Received promise resolved instead of rejected`.
+- J162: same command with
+  `--testNamePattern='competency_outcome_invalidations.*unauthorized rejection'`.
+  `Tests:       1 failed, 37 skipped, 38 total`;
+  `Received promise resolved instead of rejected`.
+
+The skips above are runner name selection for the mutation proof, not skipped
+source tests. Guard restored before the passing complete module runs.
+
+Additional J162 downstream-read/write guard removal:
+`pnpm --filter backend exec jest src/tvet/competency/tvet-invalidation-review.spec.ts --maxWorkers=3`:
+`Tests:       1 failed, 8 passed, 9 total`. The test requires the precise authority
+refusal before a protected query; the removed guard instead reached the database
+double. Both calls restored; standalone rerun: `Tests:       9 passed, 9 total`.
+
+Additional J160 sibling-reader mutation removed its publication-window check:
+`pnpm --filter backend exec jest src/tvet/competency/tvet-award-publication-window.spec.ts --maxWorkers=3`:
+`Tests:       3 failed, 2 passed, 5 total`, with
+`Received promise resolved instead of rejected`.
+The check was restored; the final 126-suite module run passes all cases.
+
+### Real persistence and readback
+
+`nice -n 10 node docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs`
+replays the entire chain in PGlite and invokes the actual application service
+and producer functions through a SQL transport as service_role. Synthetic fixtures
+provide source parents, not a substitute request/review creator. No schema guard,
+constraint, RLS or privilege is disabled. The final outputs include:
+
+`REPLAY files=736 failures=0`
+`PASS J160 creator-to-reviewer persistence: pending has no effect; independent approval publishes exact request; rejection, replay, history and scope isolation hold`
+`PASS J160 persisted new award rule selection rejects future publication while historical rule stays pinned`
+`PASS J162 creator-to-reviewer persistence: independent invalidation, atomic rollback, pinned original outcome/rule and retained downstream human review with faithful replay`
+`PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial`
+
+This proves in-process persistence, atomic rollback and readback, not independent
+PostgreSQL-session contention. The probe also checks submission audit rollback,
+reviewer evidence readback, exact tenant/school predicates, and end-of-history state.
+
+### Compiler, lint and source checks
+
+`nice -n 10 env NODE_OPTIONS=--max-old-space-size=16384 pnpm --filter backend exec tsc --noEmit --incremental false -p ../docs/evidence/module-build-alumni-tvet-typecheck-20261222.json`
+uses the committed focused config, including changed specs:
+`PASS focused TVET lifecycle TypeScript`.
+Initial check caught TS4053 (exported service return referenced a non-exported
+interface); exporting that interface fixed it, and the check was rerun successfully.
+
+Package ESLint on all ten changed/new TypeScript files, --max-warnings=0:
+`PASS changed-file TVET lifecycle eslint`.
+Initial lint caught four formatting errors and one unnecessary type assertion;
+all were fixed and lint rerun successfully. No suppression was added.
+
+`node scripts/check-tenancy-invariants.mjs --selftest`:
+`selftest OK: 38 probe and ratchet cases hold`.
+`node scripts/check-tenancy-invariants.mjs`:
+`tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9287 tenant-scoped calls scanned`.
+`node scripts/security-inventories.mjs --check`: `security inventories: current`.
+`node scripts/check-backend-jest-mount-scope.mjs`:
+`PASS: 7080 backend jest specs read only inside backend/ (INV-VERIFY-097)`.
+`node --test scripts/script-tests-registered.test.mjs`: `ℹ pass 15`, `ℹ fail 0`.
+`node --check` on both evidence scripts: `PASS lifecycle evidence JavaScript syntax`.
+`git diff --check`: `PASS diff whitespace check`.
+
+### Handoff and exact remaining boundaries
+
+- verdict: PARTIAL (bounded backend lifecycles supplied; no product/release claim).
+- jobs_built: J160 and J162 internal creator/reviewer mechanisms, persistence,
+  retained reads and focused proofs described above.
+- rows_not_built: J160/J162 public API and surface integration. Current brief
+  assigns shared registration, catalogue and projections to other owners, and
+  apps/portal/** is outside this lane. No owner policy-value question blocks the
+  backend mechanism. Other module jobs are not assigned in this round.
+- module_registration_needed: add TvetGovernedProducersService and bind
+  TVET_PRODUCER_APPROVERS to the shared school-named approver checker, not a
+  permissive default. backend/src/tvet/tvet.module.ts is deliberately untouched.
+- ports: existing NamedProducerApprovers.isNamedApprover(schoolOrInstitutionId,
+  family, personId), for competency_rule_versions and
+  competency_outcome_invalidations. Shared issuer/binding remains its own builder.
+- catalogue_entries_needed: submission, approve/reject, creator/reviewer request
+  history, rule history and invalidation read/downstream-review operations need
+  owner-approved route identifiers, DTOs, generated projections and catalogue
+  admission before mounting/release. No operation identifier is invented here.
+- migrations: [supabase/migrations/20261222211000_tvet_producer_submission_reviews.sql].
+- follow_ups: owner-generated migration review declarations and restore notes;
+  controlled HTTP/client/screen integration with loading/empty/error/refusal and
+  accessible invite/name-approver prompt; whole-batch canonical verification.
+- Required real-PostgreSQL regression was NOT run: the inspected
+  scripts/run-r124-finance-postgres-regression.sh starts Docker at line 463;
+  this task's explicit no-Docker boundary prevents that runner. Coverage diagnostic
+  prints: `NOT RUN real-PostgreSQL regression: scripts/run-r124-finance-postgres-regression.sh starts Docker; this task explicitly forbids Docker`.
+  PGlite results are not represented as a substitute PostgreSQL gate PASS.
+
+### LESSONS (round 4)
+
+- Producer primitive was not a creator/reviewer handoff | added immutable scoped
+  submissions and independent atomic approve/reject | submission helper:94-154 |
+  rejection requires the same named authority as approval | removing that guard
+  makes each job's unauthorized rejection test resolve; restored module passes.
+- New-evaluation sibling ignored effective windows | reused existing publication
+  guard in award reader | tvet-competency-awards.helper.ts:36 | new future/expired/
+  malformed-window tests plus pinned historical read | mutation three failures,
+  restored module and persisted future-rule refusal pass.
+- End-of-page emptiness is not absence of a prior human review | separated retained
+  recorded-state EXISTS predicate from the history cursor | invalidation review
+  helper:41-88 | populated and exhausted-history assertions | nine review tests
+  pass, and real persisted exhausted history remains RECORDED.
+- Exported service exposed a private return type | exported InvalidationSource |
+  focused no-incremental declaration-aware compiler | same config checks source
+  and specs | initial TS4053 followed by passing compiler.
+- A fuzzy patch matched the neighboring method | corrected recordReview and passed
+  beforeId only to the read | use method-sized exact context for adjacent wrappers |
+  service handoff tests assert target and exact arguments | final compiler and
+  transport assertions pass.

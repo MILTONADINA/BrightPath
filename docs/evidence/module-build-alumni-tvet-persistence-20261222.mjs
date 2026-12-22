@@ -9,6 +9,11 @@ require('ts-node').register({ transpileOnly: true, project: resolve(root, 'backe
 const { publishCompetencyRule } = require(resolve(root, 'backend/src/tvet/competency/tvet-rule-publication.helper.ts'));
 const { listCompetencyRulePublications } = require(resolve(root, 'backend/src/tvet/competency/tvet-rule-publication-history.helper.ts'));
 const { invalidateCompetencyOutcome } = require(resolve(root, 'backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts'));
+const { TvetGovernedProducersService } = require(resolve(root, 'backend/src/tvet/competency/tvet-governed-producers.service.ts'));
+const { listProducerRequests } = require(resolve(root, 'backend/src/tvet/competency/tvet-producer-submission.helper.ts'));
+const { readInvalidationReview } = require(resolve(root, 'backend/src/tvet/competency/tvet-invalidation-review.helper.ts'));
+const { loadTvetAwardRule } = require(resolve(root, 'backend/src/tvet/competency/tvet-competency-awards.helper.ts'));
+const { loadTvetCompetencyRule } = require(resolve(root, 'backend/src/tvet/competency/tvet-competency-scope.ts'));
 const id = (n) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const { db, files, failures } = await replayChain(resolve(root, 'supabase/migrations'));
 console.log(`REPLAY files=${files.length} failures=${failures.length}`);
@@ -106,4 +111,113 @@ try {
   const review = (await db.query(`SELECT changes->'evidence'->>'downstream_review' AS state FROM public.audit_logs WHERE resource_id=$1`,[id(28)])).rows[0];
   assert.equal(review.state,'REQUIRED');
   console.log('PASS J162 whole-chain persisted invalidation, exact replay, changed-request refusal, original outcome retained and durable downstream review');
+  // Round 4: real creator -> immutable submission -> independent reviewer ->
+  // effective record, through the application service and real SQL transport.
+  const prisma = { ...store,
+    organizations: { findFirst: async ({where}) => (await db.query(`SELECT o.id FROM public.organizations o
+      JOIN public.schools s ON s.organization_id=o.id AND s.tenant_id=o.tenant_id
+      WHERE o.tenant_id=$1 AND o.id=$2 AND o.is_active AND s.is_active AND o.type<>'group'`,[where.tenant_id,where.id])).rows[0] ?? null },
+    staff: { findFirst: async ({where}) => (await db.query(`SELECT id FROM public.staff
+      WHERE tenant_id=$1 AND organization_id=$2 AND user_id=$3 AND deleted_at IS NULL`,[where.tenant_id,where.organization_id,where.user_id])).rows[0] ?? null },
+  };
+  const service = new TvetGovernedProducersService(prisma,approvers);
+  const defaultService = new TvetGovernedProducersService(prisma);
+  const actor = (person) => ({userId:id(person),roles:[],scope:{tenantWide:false,organizationIds:[id(2)]}});
+  const call = (method,person,...args) => service[method](id(1),id(2),...args,actor(person));
+  const submission = {family:'competency_rule_versions',input:{...input,intentId:id(50),baseVersion:2}};
+  const request = await defaultService.submit(id(1),id(2),submission,actor(4));
+  assert.equal(request.decision,null);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM public.competency_rule_versions WHERE id=$1',[id(50)])).rows[0].n,0);
+  assert.deepEqual(await call('submit',4,submission),request);
+  await assert.rejects(call('submit',4,{...submission,input:{...submission.input,reason:'substituted'}}));
+  await assert.rejects(call('submit',3,submission));
+  const approval={intentId:id(51),submissionId:id(50),decision:'approve',reason:'Independent source review',evidenceRef:'review-1'};
+  await assert.rejects(defaultService.review(id(1),id(2),approval,actor(3)),e=>e.response.code==='PRODUCER.NAMED_APPROVER.REQUIRED');
+  await assert.rejects(call('review',4,approval),e=>e.response.code==='PRODUCER.SELF_APPROVAL.REFUSED');
+  const approved=await call('review',3,approval);
+  assert.deepEqual(await call('review',3,approval),approved);
+  await assert.rejects(call('review',3,{...approval,decision:'reject'}));
+  const published=(await call('rules',3,{programmeId:id(6),ruleKey:'rule-1',limit:1})).data[0];
+  assert.equal(published.id,id(50));
+  assert.equal(published.definition.publication.author_id,id(4));
+  assert.equal(published.definition.publication.supersedes,id(15));
+  const rejectedInput={...submission,input:{...submission.input,intentId:id(52),baseVersion:3}};
+  await call('submit',4,rejectedInput);
+  await call('review',3,{...approval,intentId:id(53),submissionId:id(52),decision:'reject'});
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM public.competency_rule_versions WHERE id=$1',[id(52)])).rows[0].n,0);
+  const ownPage=await call('requests',4,submission.family,{own:true,limit:1});
+  assert.equal(ownPage.data[0].id,id(50));
+  assert.equal(ownPage.data[0].decision,'approve');
+  assert.equal(ownPage.data[0].review_reason,approval.reason);
+  assert.equal(ownPage.data[0].review_evidence_ref,approval.evidenceRef);
+  assert.equal(ownPage.data[0].reviewer_id,id(3));
+  assert.equal(ownPage.next_cursor,id(50));
+  assert.equal((await call('requests',4,submission.family,{own:true,afterId:ownPage.next_cursor,limit:1})).data[0].decision,'reject');
+  assert.deepEqual((await call('requests',3,submission.family,{own:true})).data,[]);
+  await assert.rejects(service.requests(id(1),id(999),submission.family,{},actor(3)));
+  for (const wrong of [{...ctx,tenantId:id(999)},{...ctx,organizationId:id(999)}]) {
+    assert.deepEqual((await listProducerRequests(store,wrong,submission.family,{},approvers)).data,[]);
+  }
+  const brokenSubmissionService=new TvetGovernedProducersService({...prisma,...brokenAuditStore},approvers);
+  await assert.rejects(brokenSubmissionService.submit(id(1),id(2),{...submission,input:{...submission.input,intentId:id(54)}},actor(4)),/audit unavailable/);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM public.tvet_producer_submissions WHERE id=$1',[id(54)])).rows[0].n,0);
+  console.log('PASS J160 creator-to-reviewer persistence: pending has no effect; independent approval publishes exact request; rejection, replay, history and scope isolation hold');
+  const ruleReader = { competency_rule_versions: { findFirst: async ({where}) =>
+    (await db.query(`SELECT id,version_no,definition FROM public.competency_rule_versions
+      WHERE tenant_id=$1 AND organization_id=$2 AND approved_at IS NOT NULL
+        AND ($3::uuid IS NULL OR program_id=$3::uuid) AND ($4::uuid IS NULL OR id=$4::uuid)
+      ORDER BY approved_at DESC,version_no DESC LIMIT 1`,
+    [where.tenant_id,where.organization_id,where.program_id ?? null,where.id ?? null])).rows[0] ?? null } };
+  assert.equal(await loadTvetAwardRule(ruleReader,ctx,id(6)),null);
+  const future={family:submission.family,input:{...submission.input,intentId:id(71),baseVersion:3,effectiveFrom:new Date('2099-01-01T00:00:00Z')}};
+  await call('submit',4,future);
+  await call('review',3,{...approval,intentId:id(72),submissionId:id(71)});
+  await assert.rejects(loadTvetAwardRule(ruleReader,ctx,id(6)),e=>e.response.code==='COMPETENCY.RULE.NOT_EFFECTIVE');
+  assert.equal((await loadTvetCompetencyRule(ruleReader,ctx,id(5))).id,id(5));
+  console.log('PASS J160 persisted new award rule selection rejects future publication while historical rule stays pinned');
+  // A real new attempt/outcome, not a rewrite or import of the prior evidence.
+  await db.query(`INSERT INTO public.competency_attempts(id,tenant_id,organization_id,student_id,unit_version_id,rule_version_id,attempt_no,policy_snapshot,appeal_state,opened_by,intent_id,request_digest)
+    VALUES($1,$2,$3,$4,$5,$6,2,'{}','none',$7,$8,'digest-1')`,[id(60),id(1),id(2),id(21),id(23),id(5),id(4),id(62)]);
+  await db.query(`INSERT INTO public.competency_component_outcomes(id,tenant_id,organization_id,attempt_id,student_id,unit_version_id,rule_version_id,component_key,value,assessor_staff_id,evidence_form,evidence_refs,intent_id,request_digest)
+    VALUES($1,$2,$3,$4,$5,$6,$7,'practical','C',$8,'practical','[]',$9,'digest-1')`,[id(61),id(1),id(2),id(60),id(21),id(23),id(5),id(22),id(63)]);
+  const invalidationSubmission={family:'competency_outcome_invalidations',input:{...correction,intentId:id(64),outcomeId:id(61)}};
+  await call('submit',4,invalidationSubmission);
+  const invalidateApproval={...approval,intentId:id(65),submissionId:id(64)};
+  // Fail audit after the effective insert: BOTH effect and approval must roll back.
+  const brokenService=new TvetGovernedProducersService({...prisma,...brokenAuditStore},approvers);
+  await assert.rejects(brokenService.review(id(1),id(2),invalidateApproval,actor(3)),/audit unavailable/);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM public.competency_outcome_invalidations WHERE id=$1',[id(64)])).rows[0].n,0);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM public.tvet_producer_reviews WHERE submission_id=$1',[id(64)])).rows[0].n,0);
+  await assert.rejects(defaultService.review(id(1),id(2),invalidateApproval,actor(3)),e=>e.response.code==='PRODUCER.NAMED_APPROVER.REQUIRED');
+  await call('review',3,invalidateApproval);
+  assert.equal((await call('invalidation',3,id(64))).review_state,'REQUIRED');
+  const downstream={intentId:id(66),invalidationId:id(64),reason:'Retained original evidence reviewed',evidenceRef:'review-evidence-1',followUpRef:'separate-award-review-1'};
+  await assert.rejects(call('recordReview',4,downstream),e=>e.response.code==='PRODUCER.SELF_APPROVAL.REFUSED');
+  const receipt=await call('recordReview',3,downstream);
+  assert.deepEqual(await call('recordReview',3,downstream),receipt);
+  await assert.rejects(call('recordReview',3,{...downstream,followUpRef:'substitution'}));
+  const reviewed=await call('invalidation',3,id(64));
+  assert.equal(reviewed.review_state,'RECORDED');
+  assert.equal(reviewed.invalidation.rule_version_id,id(5));
+  assert.equal(reviewed.reviews.length,1);
+  assert.equal(reviewed.reviews[0].changes.evidence.follow_up_ref,downstream.followUpRef);
+  const exhausted=await readInvalidationReview(store,ctx,id(64),approvers,id(0));
+  assert.deepEqual(exhausted.reviews,[]);
+  assert.equal(exhausted.review_state,'RECORDED');
+  for (const wrong of [{...ctx,tenantId:id(999)},{...ctx,organizationId:id(999)}]) {
+    await assert.rejects(readInvalidationReview(store,wrong,id(64),approvers),/Not found/);
+  }
+  assert.equal((await db.query('SELECT value FROM public.competency_component_outcomes WHERE id=$1',[id(61)])).rows[0].value,'C');
+  console.log('PASS J162 creator-to-reviewer persistence: independent invalidation, atomic rollback, pinned original outcome/rule and retained downstream human review with faithful replay');
+  // Database protections are exercised without disabling triggers or constraints.
+  await assert.rejects(db.query('UPDATE public.tvet_producer_submissions SET payload=payload WHERE id=$1',[id(50)]));
+  await db.exec('RESET ROLE');
+  await assert.rejects(db.query('DELETE FROM public.tvet_producer_submissions WHERE id=$1',[id(50)]),/TVET_PRODUCER_HISTORY_APPEND_ONLY/);
+  await assert.rejects(db.exec('TRUNCATE public.tvet_producer_reviews'),/TVET_PRODUCER_HISTORY_APPEND_ONLY/);
+  await assert.rejects(db.query(`INSERT INTO public.tvet_producer_reviews(id,tenant_id,organization_id,submission_id,reviewer_id,decision,reason,evidence_ref,request_digest)
+    VALUES($1,$2,$3,$4,$5,'approve','reason-1','evidence-1','digest-1')`,[id(70),id(1),id(2),id(52),id(4)]),/PRODUCER.SELF_APPROVAL.REFUSED/);
+  await db.exec('SET ROLE authenticated');
+  await assert.rejects(db.query('SELECT * FROM public.tvet_producer_submissions'));
+  await db.exec('RESET ROLE');
+  console.log('PASS new request/review stores: service_role insert/read only; immutable row/truncate guards, database self-review refusal and authenticated denial');
 } finally { await db.close(); }

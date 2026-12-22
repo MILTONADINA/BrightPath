@@ -5,6 +5,7 @@ import { writeTvetCompetencyAudit } from './tvet-competency-audit.helper';
 import type { TvetAwardDecisionPlan } from './tvet-competency-award';
 import type { TvetCompetencyRuleVersion } from './tvet-competency-rule';
 import { parseTvetCompetencyRule } from './tvet-competency-rule-parse';
+import { assertCompetencyPublicationCurrent } from './tvet-rule-publication.helper';
 import {
   tvetCompetencyJson,
   type TvetCompetencySchool,
@@ -14,6 +15,7 @@ import {
  * FR-012: the award rule in force for a programme is the highest approved
  * rule version of this school bound to that programme that carries an award
  * rule. None -> null, which the caller reports as "no_rule".
+ * A selected publication outside its window refuses; no fallback policy is invented.
  */
 export async function loadTvetAwardRule(
   prisma: PrismaService,
@@ -31,6 +33,7 @@ export async function loadTvetAwardRule(
     select: { id: true, version_no: true, definition: true },
   });
   if (!row) return null;
+  assertCompetencyPublicationCurrent(row.definition);
   const rule = parseTvetCompetencyRule(row.id, row.version_no, row.definition);
   return rule.awardRule ? rule : null;
 }

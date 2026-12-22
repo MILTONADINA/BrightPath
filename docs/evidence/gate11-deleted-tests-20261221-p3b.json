@@ -11,10 +11,10 @@
     "backend/src/timetable/timetable-entries.controller.spec.ts",
     "backend/src/institution/services/primary.service.spec.ts",
     "backend/src/boarding/boarding.service.spec.ts",
-    "backend/src/grades/grades-read.controller.spec.ts"
+    "backend/src/grades/grades-read.controller.spec.ts",
+    "backend/src/academic/terms.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/academic/terms.service.spec.ts",
     "backend/src/classes/classes.service.spec.ts",
     "backend/src/search/indexers/student.indexer.spec.ts",
     "backend/src/auth/roles.controller.spec.ts",
@@ -28,14 +28,15 @@
   ],
   "folded": 23,
   "renamed": 8,
-  "deleted_with_reason": 41,
-  "deleted_without_reason": 6,
+  "deleted_with_reason": 42,
+  "deleted_without_reason": 7,
   "restored": {
-    "count": 6,
-    "runtime_cases": 7,
+    "count": 7,
+    "runtime_cases": 8,
     "files": [
       "backend/src/finance/invoices.service.spec.ts",
-      "backend/src/assessments/assessments.service.spec.ts"
+      "backend/src/assessments/assessments.service.spec.ts",
+      "backend/src/academic/terms.service.spec.ts"
     ],
     "definition": "Count is original unexplained declarations repaired; runtime_cases separately counts parameterized test cases."
   },
@@ -198,6 +199,38 @@
         "Ran all test suites within paths \"src/grades/grades-read.controller.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-8.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/terms.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-9\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/academic/terms.service.spec.ts\".",
+      "summary": [
+        "Statements   : 4.96% ( 171/3446 )",
+        "Branches     : 4.08% ( 74/1813 )",
+        "Functions    : 5.81% ( 32/550 )",
+        "Lines        : 5.2% ( 165/3169 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       29 passed, 29 total",
+        "Time:        12.025 s",
+        "Ran all test suites within paths \"src/academic/terms.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-9.log"
+    },
+    {
+      "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/terms.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-9\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/academic/terms.service.spec.ts\".",
+      "summary": [
+        "Statements   : 4.96% ( 171/3446 )",
+        "Branches     : 4.08% ( 74/1813 )",
+        "Functions    : 5.81% ( 32/550 )",
+        "Lines        : 5.2% ( 165/3169 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       28 passed, 28 total",
+        "Time:        14.103 s",
+        "Ran all test suites within paths \"src/academic/terms.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-9.log"
     }
   ],
   "checks": [
@@ -210,6 +243,11 @@
       "command": "pnpm --filter backend exec eslint src/assessments/assessments.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT assessments.service.spec.ts PASS\\n'",
       "exit": 0,
       "last_line": "G11_ESLINT assessments.service.spec.ts PASS"
+    },
+    {
+      "command": "pnpm --filter backend exec eslint src/academic/terms.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT terms.service.spec.ts PASS\\n'",
+      "exit": 0,
+      "last_line": "G11_ESLINT terms.service.spec.ts PASS"
     }
   ],
   "follow_ups": [],
@@ -11597,6 +11635,673 @@
           }
         }
       ]
+    },
+    {
+      "rank": 10,
+      "file": "backend/src/academic/terms.service.spec.ts",
+      "status": "DONE",
+      "base_declarations": 30,
+      "launch_declarations": 28,
+      "after_declarations": 29,
+      "retained_unchanged": 28,
+      "retained_changed": 0,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "TermsService > should be defined",
+          "occurrence": 0,
+          "line": 49,
+          "direct": true
+        },
+        {
+          "title": "should throw if academic year not found",
+          "path": "TermsService > create > should throw if academic year not found",
+          "occurrence": 0,
+          "line": 54,
+          "direct": true
+        },
+        {
+          "title": "SECURITY: academic_year lookup is scoped to the (JWT) tenant_id — a foreign academic_year_id 404s, no cross-tenant write",
+          "path": "TermsService > create > SECURITY: academic_year lookup is scoped to the (JWT) tenant_id — a foreign academic_year_id 404s, no cross-tenant write",
+          "occurrence": 0,
+          "line": 66,
+          "direct": true
+        },
+        {
+          "title": "SECURITY: create persists the term under the supplied (JWT-stamped) tenant_id",
+          "path": "TermsService > create > SECURITY: create persists the term under the supplied (JWT-stamped) tenant_id",
+          "occurrence": 0,
+          "line": 86,
+          "direct": true
+        },
+        {
+          "title": "should throw if start date is after end date",
+          "path": "TermsService > create > should throw if start date is after end date",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "should throw when term dates fall outside academic year",
+          "path": "TermsService > create > should throw when term dates fall outside academic year",
+          "occurrence": 0,
+          "line": 126,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when term overlaps with existing term",
+          "path": "TermsService > create > should throw ConflictException when term overlaps with existing term",
+          "occurrence": 0,
+          "line": 144,
+          "direct": true
+        },
+        {
+          "title": "should create term successfully when no overlap",
+          "path": "TermsService > create > should create term successfully when no overlap",
+          "occurrence": 0,
+          "line": 163,
+          "direct": true
+        },
+        {
+          "title": "R17-04: creating a current term unsets the tenant’s other current terms (atomic, one current)",
+          "path": "TermsService > create > R17-04: creating a current term unsets the tenant’s other current terms (atomic, one current)",
+          "occurrence": 0,
+          "line": 186,
+          "direct": true
+        },
+        {
+          "title": "serializes a non-current term create but does not unset other terms",
+          "path": "TermsService > create > serializes a non-current term create but does not unset other terms",
+          "occurrence": 0,
+          "line": 213,
+          "direct": true
+        },
+        {
+          "title": "should create term when no dates provided (skips date validation)",
+          "path": "TermsService > create > should create term when no dates provided (skips date validation)",
+          "occurrence": 0,
+          "line": 237,
+          "direct": true
+        },
+        {
+          "title": "should throw when user has no tenant",
+          "path": "TermsService > findAll > should throw when user has no tenant",
+          "occurrence": 0,
+          "line": 256,
+          "direct": true
+        },
+        {
+          "title": "should return terms for tenant",
+          "path": "TermsService > findAll > should return terms for tenant",
+          "occurrence": 0,
+          "line": 264,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004: 101 terms give a newest-first page of 100 with hasMore",
+          "path": "TermsService > findAll > INV-TRUTH-004: 101 terms give a newest-first page of 100 with hasMore",
+          "occurrence": 0,
+          "line": 275,
+          "direct": true
+        },
+        {
+          "title": "should filter by academicYearId when provided",
+          "path": "TermsService > findAll > should filter by academicYearId when provided",
+          "occurrence": 0,
+          "line": 304,
+          "direct": true
+        },
+        {
+          "title": "should return term when found",
+          "path": "TermsService > findOne > should return term when found",
+          "occurrence": 0,
+          "line": 321,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "TermsService > findOne > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 329,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when new start >= end",
+          "path": "TermsService > update > should throw BadRequestException when new start >= end",
+          "occurrence": 0,
+          "line": 339,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when parent academic year is missing",
+          "path": "TermsService > update > should throw NotFoundException when parent academic year is missing",
+          "occurrence": 0,
+          "line": 360,
+          "direct": true
+        },
+        {
+          "title": "R-update-invariant: PATCH cannot push term dates outside academic year (4xx, no write)",
+          "path": "TermsService > update > R-update-invariant: PATCH cannot push term dates outside academic year (4xx, no write)",
+          "occurrence": 0,
+          "line": 374,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when update causes overlap",
+          "path": "TermsService > update > should throw ConflictException when update causes overlap",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "should update term when no overlap",
+          "path": "TermsService > update > should update term when no overlap",
+          "occurrence": 0,
+          "line": 425,
+          "direct": true
+        },
+        {
+          "title": "R17-04: setting a 2nd term current unsets the 1st (excludes self, one current)",
+          "path": "TermsService > update > R17-04: setting a 2nd term current unsets the 1st (excludes self, one current)",
+          "occurrence": 0,
+          "line": 449,
+          "direct": true
+        },
+        {
+          "title": "R17-04: a non-current update does NOT unset others (no transaction)",
+          "path": "TermsService > update > R17-04: a non-current update does NOT unset others (no transaction)",
+          "occurrence": 0,
+          "line": 488,
+          "direct": true
+        },
+        {
+          "title": "should delete term after verifying it exists and has no dependents",
+          "path": "TermsService > remove > should delete term after verifying it exists and has no dependents",
+          "occurrence": 0,
+          "line": 543,
+          "direct": true
+        },
+        {
+          "title": "R9-10: should block delete when dependent grades exist (no cascade-wipe)",
+          "path": "TermsService > remove > R9-10: should block delete when dependent grades exist (no cascade-wipe)",
+          "occurrence": 0,
+          "line": 553,
+          "direct": true
+        },
+        {
+          "title": "blocks delete when the graded record (report cards / summaries) exists",
+          "path": "TermsService > remove > blocks delete when the graded record (report cards / summaries) exists",
+          "occurrence": 0,
+          "line": 563,
+          "direct": true
+        },
+        {
+          "title": "R9-10: should block delete when dependent invoices exist",
+          "path": "TermsService > remove > R9-10: should block delete when dependent invoices exist",
+          "occurrence": 0,
+          "line": 573,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when term not found",
+          "path": "TermsService > remove > should throw NotFoundException when term not found",
+          "occurrence": 0,
+          "line": 583,
+          "direct": true
+        },
+        {
+          "title": "update — branch edge cases",
+          "path": "TermsService > update — branch edge cases",
+          "occurrence": 0,
+          "line": 594,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should throw if academic year not found",
+          "path": "TermsService > create > should throw if academic year not found",
+          "occurrence": 0,
+          "line": 50,
+          "direct": true
+        },
+        {
+          "title": "SECURITY: academic_year lookup is scoped to the (JWT) tenant_id — a foreign academic_year_id 404s, no cross-tenant write",
+          "path": "TermsService > create > SECURITY: academic_year lookup is scoped to the (JWT) tenant_id — a foreign academic_year_id 404s, no cross-tenant write",
+          "occurrence": 0,
+          "line": 62,
+          "direct": true
+        },
+        {
+          "title": "SECURITY: create persists the term under the supplied (JWT-stamped) tenant_id",
+          "path": "TermsService > create > SECURITY: create persists the term under the supplied (JWT-stamped) tenant_id",
+          "occurrence": 0,
+          "line": 82,
+          "direct": true
+        },
+        {
+          "title": "should throw if start date is after end date",
+          "path": "TermsService > create > should throw if start date is after end date",
+          "occurrence": 0,
+          "line": 104,
+          "direct": true
+        },
+        {
+          "title": "should throw when term dates fall outside academic year",
+          "path": "TermsService > create > should throw when term dates fall outside academic year",
+          "occurrence": 0,
+          "line": 122,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when term overlaps with existing term",
+          "path": "TermsService > create > should throw ConflictException when term overlaps with existing term",
+          "occurrence": 0,
+          "line": 140,
+          "direct": true
+        },
+        {
+          "title": "should create term successfully when no overlap",
+          "path": "TermsService > create > should create term successfully when no overlap",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "R17-04: creating a current term unsets the tenant’s other current terms (atomic, one current)",
+          "path": "TermsService > create > R17-04: creating a current term unsets the tenant’s other current terms (atomic, one current)",
+          "occurrence": 0,
+          "line": 182,
+          "direct": true
+        },
+        {
+          "title": "serializes a non-current term create but does not unset other terms",
+          "path": "TermsService > create > serializes a non-current term create but does not unset other terms",
+          "occurrence": 0,
+          "line": 209,
+          "direct": true
+        },
+        {
+          "title": "should create term when no dates provided (skips date validation)",
+          "path": "TermsService > create > should create term when no dates provided (skips date validation)",
+          "occurrence": 0,
+          "line": 233,
+          "direct": true
+        },
+        {
+          "title": "should throw when user has no tenant",
+          "path": "TermsService > findAll > should throw when user has no tenant",
+          "occurrence": 0,
+          "line": 252,
+          "direct": true
+        },
+        {
+          "title": "should return terms for tenant",
+          "path": "TermsService > findAll > should return terms for tenant",
+          "occurrence": 0,
+          "line": 260,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004: 101 terms give a newest-first page of 100 with hasMore",
+          "path": "TermsService > findAll > INV-TRUTH-004: 101 terms give a newest-first page of 100 with hasMore",
+          "occurrence": 0,
+          "line": 271,
+          "direct": true
+        },
+        {
+          "title": "should filter by academicYearId when provided",
+          "path": "TermsService > findAll > should filter by academicYearId when provided",
+          "occurrence": 0,
+          "line": 300,
+          "direct": true
+        },
+        {
+          "title": "should return term when found",
+          "path": "TermsService > findOne > should return term when found",
+          "occurrence": 0,
+          "line": 317,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "TermsService > findOne > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 325,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when new start >= end",
+          "path": "TermsService > update > should throw BadRequestException when new start >= end",
+          "occurrence": 0,
+          "line": 335,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when parent academic year is missing",
+          "path": "TermsService > update > should throw NotFoundException when parent academic year is missing",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "R-update-invariant: PATCH cannot push term dates outside academic year (4xx, no write)",
+          "path": "TermsService > update > R-update-invariant: PATCH cannot push term dates outside academic year (4xx, no write)",
+          "occurrence": 0,
+          "line": 370,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when update causes overlap",
+          "path": "TermsService > update > should throw ConflictException when update causes overlap",
+          "occurrence": 0,
+          "line": 392,
+          "direct": true
+        },
+        {
+          "title": "should update term when no overlap",
+          "path": "TermsService > update > should update term when no overlap",
+          "occurrence": 0,
+          "line": 421,
+          "direct": true
+        },
+        {
+          "title": "R17-04: setting a 2nd term current unsets the 1st (excludes self, one current)",
+          "path": "TermsService > update > R17-04: setting a 2nd term current unsets the 1st (excludes self, one current)",
+          "occurrence": 0,
+          "line": 445,
+          "direct": true
+        },
+        {
+          "title": "R17-04: a non-current update does NOT unset others (no transaction)",
+          "path": "TermsService > update > R17-04: a non-current update does NOT unset others (no transaction)",
+          "occurrence": 0,
+          "line": 484,
+          "direct": true
+        },
+        {
+          "title": "should delete term after verifying it exists and has no dependents",
+          "path": "TermsService > remove > should delete term after verifying it exists and has no dependents",
+          "occurrence": 0,
+          "line": 539,
+          "direct": true
+        },
+        {
+          "title": "R9-10: should block delete when dependent grades exist (no cascade-wipe)",
+          "path": "TermsService > remove > R9-10: should block delete when dependent grades exist (no cascade-wipe)",
+          "occurrence": 0,
+          "line": 549,
+          "direct": true
+        },
+        {
+          "title": "blocks delete when the graded record (report cards / summaries) exists",
+          "path": "TermsService > remove > blocks delete when the graded record (report cards / summaries) exists",
+          "occurrence": 0,
+          "line": 559,
+          "direct": true
+        },
+        {
+          "title": "R9-10: should block delete when dependent invoices exist",
+          "path": "TermsService > remove > R9-10: should block delete when dependent invoices exist",
+          "occurrence": 0,
+          "line": 569,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when term not found",
+          "path": "TermsService > remove > should throw NotFoundException when term not found",
+          "occurrence": 0,
+          "line": 579,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should throw if academic year not found",
+          "path": "TermsService > create > should throw if academic year not found",
+          "occurrence": 0,
+          "line": 50,
+          "direct": true
+        },
+        {
+          "title": "SECURITY: academic_year lookup is scoped to the (JWT) tenant_id — a foreign academic_year_id 404s, no cross-tenant write",
+          "path": "TermsService > create > SECURITY: academic_year lookup is scoped to the (JWT) tenant_id — a foreign academic_year_id 404s, no cross-tenant write",
+          "occurrence": 0,
+          "line": 62,
+          "direct": true
+        },
+        {
+          "title": "SECURITY: create persists the term under the supplied (JWT-stamped) tenant_id",
+          "path": "TermsService > create > SECURITY: create persists the term under the supplied (JWT-stamped) tenant_id",
+          "occurrence": 0,
+          "line": 82,
+          "direct": true
+        },
+        {
+          "title": "should throw if start date is after end date",
+          "path": "TermsService > create > should throw if start date is after end date",
+          "occurrence": 0,
+          "line": 104,
+          "direct": true
+        },
+        {
+          "title": "should throw when term dates fall outside academic year",
+          "path": "TermsService > create > should throw when term dates fall outside academic year",
+          "occurrence": 0,
+          "line": 122,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when term overlaps with existing term",
+          "path": "TermsService > create > should throw ConflictException when term overlaps with existing term",
+          "occurrence": 0,
+          "line": 140,
+          "direct": true
+        },
+        {
+          "title": "should create term successfully when no overlap",
+          "path": "TermsService > create > should create term successfully when no overlap",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "R17-04: creating a current term unsets the tenant’s other current terms (atomic, one current)",
+          "path": "TermsService > create > R17-04: creating a current term unsets the tenant’s other current terms (atomic, one current)",
+          "occurrence": 0,
+          "line": 182,
+          "direct": true
+        },
+        {
+          "title": "serializes a non-current term create but does not unset other terms",
+          "path": "TermsService > create > serializes a non-current term create but does not unset other terms",
+          "occurrence": 0,
+          "line": 209,
+          "direct": true
+        },
+        {
+          "title": "should create term when no dates provided (skips date validation)",
+          "path": "TermsService > create > should create term when no dates provided (skips date validation)",
+          "occurrence": 0,
+          "line": 233,
+          "direct": true
+        },
+        {
+          "title": "should throw when user has no tenant",
+          "path": "TermsService > findAll > should throw when user has no tenant",
+          "occurrence": 0,
+          "line": 252,
+          "direct": true
+        },
+        {
+          "title": "should return terms for tenant",
+          "path": "TermsService > findAll > should return terms for tenant",
+          "occurrence": 0,
+          "line": 260,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004: 101 terms give a newest-first page of 100 with hasMore",
+          "path": "TermsService > findAll > INV-TRUTH-004: 101 terms give a newest-first page of 100 with hasMore",
+          "occurrence": 0,
+          "line": 271,
+          "direct": true
+        },
+        {
+          "title": "should filter by academicYearId when provided",
+          "path": "TermsService > findAll > should filter by academicYearId when provided",
+          "occurrence": 0,
+          "line": 300,
+          "direct": true
+        },
+        {
+          "title": "should return term when found",
+          "path": "TermsService > findOne > should return term when found",
+          "occurrence": 0,
+          "line": 317,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when not found",
+          "path": "TermsService > findOne > should throw NotFoundException when not found",
+          "occurrence": 0,
+          "line": 325,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when new start >= end",
+          "path": "TermsService > update > should throw BadRequestException when new start >= end",
+          "occurrence": 0,
+          "line": 335,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when parent academic year is missing",
+          "path": "TermsService > update > should throw NotFoundException when parent academic year is missing",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "R-update-invariant: PATCH cannot push term dates outside academic year (4xx, no write)",
+          "path": "TermsService > update > R-update-invariant: PATCH cannot push term dates outside academic year (4xx, no write)",
+          "occurrence": 0,
+          "line": 370,
+          "direct": true
+        },
+        {
+          "title": "should throw ConflictException when update causes overlap",
+          "path": "TermsService > update > should throw ConflictException when update causes overlap",
+          "occurrence": 0,
+          "line": 392,
+          "direct": true
+        },
+        {
+          "title": "should update term when no overlap",
+          "path": "TermsService > update > should update term when no overlap",
+          "occurrence": 0,
+          "line": 421,
+          "direct": true
+        },
+        {
+          "title": "R17-04: setting a 2nd term current unsets the 1st (excludes self, one current)",
+          "path": "TermsService > update > R17-04: setting a 2nd term current unsets the 1st (excludes self, one current)",
+          "occurrence": 0,
+          "line": 445,
+          "direct": true
+        },
+        {
+          "title": "R17-04: a non-current update does NOT unset others (no transaction)",
+          "path": "TermsService > update > R17-04: a non-current update does NOT unset others (no transaction)",
+          "occurrence": 0,
+          "line": 484,
+          "direct": true
+        },
+        {
+          "title": "should delete term after verifying it exists and has no dependents",
+          "path": "TermsService > remove > should delete term after verifying it exists and has no dependents",
+          "occurrence": 0,
+          "line": 539,
+          "direct": true
+        },
+        {
+          "title": "R9-10: should block delete when dependent grades exist (no cascade-wipe)",
+          "path": "TermsService > remove > R9-10: should block delete when dependent grades exist (no cascade-wipe)",
+          "occurrence": 0,
+          "line": 549,
+          "direct": true
+        },
+        {
+          "title": "blocks delete when the graded record (report cards / summaries) exists",
+          "path": "TermsService > remove > blocks delete when the graded record (report cards / summaries) exists",
+          "occurrence": 0,
+          "line": 559,
+          "direct": true
+        },
+        {
+          "title": "R9-10: should block delete when dependent invoices exist",
+          "path": "TermsService > remove > R9-10: should block delete when dependent invoices exist",
+          "occurrence": 0,
+          "line": 569,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when term not found",
+          "path": "TermsService > remove > should throw NotFoundException when term not found",
+          "occurrence": 0,
+          "line": 579,
+          "direct": true
+        },
+        {
+          "title": "update with no arguments rejects the missing patch before any lookup or write",
+          "path": "TermsService > update with no arguments rejects the missing patch before any lookup or write",
+          "occurrence": 0,
+          "line": 588,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should create term successfully when no overlap",
+          "reason": "Construction-only presence is subsumed by actual successful term creation and the tenant/date write assertions.",
+          "old": {
+            "title": "should be defined",
+            "path": "TermsService > should be defined",
+            "occurrence": 0,
+            "line": 49,
+            "direct": true
+          },
+          "target": {
+            "title": "should create term successfully when no overlap",
+            "path": "TermsService > create > should create term successfully when no overlap",
+            "occurrence": 0,
+            "line": 159,
+            "direct": true,
+            "file": "backend/src/academic/terms.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITHOUT REASON",
+          "target_title": "update with no arguments rejects the missing patch before any lookup or write",
+          "reason": "RESTORED the omitted-argument call, asserting TypeError and no term lookup, write or transaction.",
+          "old": {
+            "title": "update — branch edge cases",
+            "path": "TermsService > update — branch edge cases",
+            "occurrence": 0,
+            "line": 594,
+            "direct": true
+          },
+          "target": {
+            "title": "update with no arguments rejects the missing patch before any lookup or write",
+            "path": "TermsService > update with no arguments rejects the missing patch before any lookup or write",
+            "occurrence": 0,
+            "line": 588,
+            "direct": true,
+            "file": "backend/src/academic/terms.service.spec.ts"
+          }
+        }
+      ]
     }
   ],
   "lessons": [
@@ -11763,6 +12468,77 @@
       },
       "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "uncovered_changed_non_test_lines": []
+    },
+    {
+      "spec": "backend/src/academic/terms.service.spec.ts",
+      "selection": "Identical single-spec selector; academic/**/*.ts collected. Diagnostic only, no non-test changes.",
+      "base": {
+        "lines": {
+          "total": 3169,
+          "covered": 165,
+          "skipped": 0,
+          "pct": 5.2
+        },
+        "statements": {
+          "total": 3446,
+          "covered": 171,
+          "skipped": 0,
+          "pct": 4.96
+        },
+        "functions": {
+          "total": 550,
+          "covered": 32,
+          "skipped": 0,
+          "pct": 5.81
+        },
+        "branches": {
+          "total": 1813,
+          "covered": 74,
+          "skipped": 0,
+          "pct": 4.08
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "current": {
+        "lines": {
+          "total": 3169,
+          "covered": 165,
+          "skipped": 0,
+          "pct": 5.2
+        },
+        "statements": {
+          "total": 3446,
+          "covered": 171,
+          "skipped": 0,
+          "pct": 4.96
+        },
+        "functions": {
+          "total": 550,
+          "covered": 32,
+          "skipped": 0,
+          "pct": 5.81
+        },
+        "branches": {
+          "total": 1813,
+          "covered": 74,
+          "skipped": 0,
+          "pct": 4.08
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/terms.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-9\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/terms.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-9\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "uncovered_changed_non_test_lines": []
     }
   ]

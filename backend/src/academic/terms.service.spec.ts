@@ -584,4 +584,13 @@ describe('TermsService', () => {
       );
     });
   });
+
+  it('update with no arguments rejects the missing patch before any lookup or write', async () => {
+    await expect(Reflect.apply(service.update, service, [])).rejects.toThrow(
+      TypeError,
+    );
+    expect(mockPrismaService.terms.findFirst).not.toHaveBeenCalled();
+    expect(mockPrismaService.terms.update).not.toHaveBeenCalled();
+    expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+  });
 });

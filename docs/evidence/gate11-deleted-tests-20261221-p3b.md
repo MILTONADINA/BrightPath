@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 9 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 10 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 23; RENAMED 8; DELETED WITH REASON 41; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
+Totals: FOLDED 23; RENAMED 8; DELETED WITH REASON 42; DELETED WITHOUT REASON 7; restored declarations 7. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -285,6 +285,17 @@ Base → launch → after declarations: 14 → 11 → 11; retained unchanged/cha
   FOLDED. Same handler, ids, empty query and empty user claims now execute in it.each, asserting the exact ForbiddenException message and no service call. The added authorizedRoles does not bypass the tenant-first refusal.
   Current backend/src/grades/grades-read.controller.spec.ts:225: GradesReadController > %s — empty user object is 403 Tenant context required. Row {"method": "calculateAverage", "shape": "empty user object", "table_line": 228, "callback_line": 225}.
 
+## 10. backend/src/academic/terms.service.spec.ts
+
+Base → launch → after declarations: 30 → 28 → 29; retained unchanged/changed 28/0.
+
+- Base :49 TermsService > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by actual successful term creation and the tenant/date write assertions.
+  Current backend/src/academic/terms.service.spec.ts:159: TermsService > create > should create term successfully when no overlap.
+- Base :594 TermsService > update — branch edge cases (occurrence 0)
+  DELETED WITHOUT REASON. RESTORED the omitted-argument call, asserting TypeError and no term lookup, write or transaction.
+  Current backend/src/academic/terms.service.spec.ts:588: TermsService > update with no arguments rejects the missing patch before any lookup or write.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -347,11 +358,30 @@ Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backe
 Exit 0; Ran all test suites within paths "src/grades/grades-read.controller.spec.ts".
 Tests:       13 passed, 13 total
 
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/academic/terms.service.spec.ts" "--maxWorkers=2" "--colors=false" "--coverage" "--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-9" "--coverageReporters=json" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=academic/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+Exit 0; Ran all test suites within paths "src/academic/terms.service.spec.ts".
+Statements   : 4.96% ( 171/3446 )
+Branches     : 4.08% ( 74/1813 )
+Functions    : 5.81% ( 32/550 )
+Lines        : 5.2% ( 165/3169 )
+Tests:       29 passed, 29 total
+
+Command: cd "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/academic/terms.service.spec.ts" "--maxWorkers=2" "--colors=false" "--coverage" "--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-9" "--coverageReporters=json" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=academic/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+Exit 0; Ran all test suites within paths "src/academic/terms.service.spec.ts".
+Statements   : 4.96% ( 171/3446 )
+Branches     : 4.08% ( 74/1813 )
+Functions    : 5.81% ( 32/550 )
+Lines        : 5.2% ( 165/3169 )
+Tests:       28 passed, 28 total
+
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
 
 Command: pnpm --filter backend exec eslint src/assessments/assessments.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT assessments.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT assessments.service.spec.ts PASS
+
+Command: pnpm --filter backend exec eslint src/academic/terms.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT terms.service.spec.ts PASS\n'
+Exit 0; G11_ESLINT terms.service.spec.ts PASS
 
 ## Coverage (diagnostic selection)
 
@@ -497,6 +527,77 @@ Exit 0; G11_ESLINT assessments.service.spec.ts PASS
     "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
     "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
     "uncovered_changed_non_test_lines": []
+  },
+  {
+    "spec": "backend/src/academic/terms.service.spec.ts",
+    "selection": "Identical single-spec selector; academic/**/*.ts collected. Diagnostic only, no non-test changes.",
+    "base": {
+      "lines": {
+        "total": 3169,
+        "covered": 165,
+        "skipped": 0,
+        "pct": 5.2
+      },
+      "statements": {
+        "total": 3446,
+        "covered": 171,
+        "skipped": 0,
+        "pct": 4.96
+      },
+      "functions": {
+        "total": 550,
+        "covered": 32,
+        "skipped": 0,
+        "pct": 5.81
+      },
+      "branches": {
+        "total": 1813,
+        "covered": 74,
+        "skipped": 0,
+        "pct": 4.08
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "current": {
+      "lines": {
+        "total": 3169,
+        "covered": 165,
+        "skipped": 0,
+        "pct": 5.2
+      },
+      "statements": {
+        "total": 3446,
+        "covered": 171,
+        "skipped": 0,
+        "pct": 4.96
+      },
+      "functions": {
+        "total": 550,
+        "covered": 32,
+        "skipped": 0,
+        "pct": 5.81
+      },
+      "branches": {
+        "total": 1813,
+        "covered": 74,
+        "skipped": 0,
+        "pct": 4.08
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/terms.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-9\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+    "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/terms.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-9\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+    "uncovered_changed_non_test_lines": []
   }
 ]
 
@@ -506,7 +607,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/academic/terms.service.spec.ts
 - backend/src/classes/classes.service.spec.ts
 - backend/src/search/indexers/student.indexer.spec.ts
 - backend/src/auth/roles.controller.spec.ts

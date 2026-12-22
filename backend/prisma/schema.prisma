@@ -29564,6 +29564,15 @@ model school_signup_policy_versions {
   max_schools_per_email   Int
   duplicate_name_action  String
   created_at             DateTime @default(now()) @db.Timestamptz(6)
+/// PLATFORM_CATALOGUE; append-only SQL publication functions own all writes.
+model platform_price_list_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
 
   @@schema("public")
 }
@@ -29584,6 +29593,15 @@ model self_signup_registrations {
   attempts           Int       @default(0)
   verified_at        DateTime? @db.Timestamptz(6)
   created_at         DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+/// PLATFORM_CATALOGUE; country-to-region mapping is published, never edited.
+model platform_region_map_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
 
   @@schema("public")
 }
@@ -29691,5 +29709,43 @@ model school_trial_reminders {
   channel    String
 
   @@id([tenant_id, school_id, kind, period_end, point])
+/// PLATFORM_CATALOGUE; trial activation remains owned by BP-SAAS-TRIAL-001.
+model platform_trial_term_versions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version      Int      @unique
+  effective_at DateTime @unique @db.Timestamptz(6)
+  published_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  published_by String
+  tax          Json?
+  payload      Json
+
+  @@schema("public")
+}
+
+/// PLATFORM_CATALOGUE; publication facts are appended in the same transaction.
+model platform_pricing_publications {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind         String
+  version_id   String   @db.Uuid
+  version      Int
+  published_by String
+  recorded_at  DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@unique([kind, version_id])
+  @@schema("public")
+}
+
+/// Tenant/school commercial history; SQL owns FKs, scope and immutability.
+model platform_accepted_quotes {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  school_id        String   @db.Uuid
+  period_starts_at DateTime @db.Timestamptz(6)
+  period_ends_at   DateTime @db.Timestamptz(6)
+  accepted_by      String
+  accepted_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  quote            Json
+
+  @@unique([tenant_id, school_id, period_starts_at])
   @@schema("public")
 }

@@ -114,7 +114,6 @@ export function PasswordInput({
                   onClick={() => setShowPassword(!showPassword)}
                   edge="end"
                   size="small"
-                  tabIndex={-1}
                 >
                   {showPassword ? (
                     <VisibilityOffIcon sx={{ fontSize: 18 }} />

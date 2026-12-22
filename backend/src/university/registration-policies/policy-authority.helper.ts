@@ -5,7 +5,8 @@ import { scopeCoversOrganization } from '../../common/organization-scope.helper'
 import type { UniversityAuthorizationContext } from '../university-authorization-context.helper';
 import type { PolicyFamily } from './policy-contract';
 import { requirePolicyProposer } from '../university-governance-roles';
-import { requireSchoolNamedApprover } from '../../approver-grants/named-approver-check.helper';
+import { requireSchoolNamedApproverForWrite } from '../../approver-grants/named-approver-check.helper';
+import { lockApproverSchool } from '../../approver-grants/approver-grants-clock.helper';
 
 export interface PolicyActor extends UniversityAuthorizationContext {
   readonly mfaVerified: boolean;
@@ -25,7 +26,6 @@ export async function requirePolicyAuthority(
   organizationId: string,
   family: PolicyFamily,
   action: 'draft' | 'publish' | 'withdraw',
-  at: Date,
 ): Promise<void> {
   if (
     actor.impersonated ||
@@ -35,12 +35,15 @@ export async function requirePolicyAuthority(
   await assertLeafSchool(tx, actor.tenantId, organizationId);
   // Drafting needs a proposing role here, not approval; publication still
   // rejects its author and requires the school-named approver.
-  if (action === 'draft') return requirePolicyProposer(actor, organizationId);
-  await requireSchoolNamedApprover(tx, {
+  // Every writer takes the school grant lock before it reads the ledger.
+  if (action === 'draft') {
+    await lockApproverSchool(tx, actor.tenantId, organizationId);
+    return requirePolicyProposer(actor, organizationId);
+  }
+  await requireSchoolNamedApproverForWrite(tx, {
     tenantId: actor.tenantId,
     organizationId,
     personId: actor.userId,
     family: `tertiary.policy.${family}`,
-    at,
   });
 }

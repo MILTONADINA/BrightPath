@@ -42,8 +42,10 @@ export class ResearchGovernanceService {
     try {
       return await this.prisma.$transaction(
         async (tx) => {
+          // Takes the school grant lock: every writer of this ledger is
+          // serialized per school before its first read.
+          const grantId = await requireGovernanceApprover(tx, context, c);
           const now = new Date();
-          const grantId = await requireGovernanceApprover(tx, context, c, now);
           const staffId = await requireGovernanceSubject(
             tx,
             context.tenantId,
@@ -113,7 +115,7 @@ export class ResearchGovernanceService {
           });
           return decision;
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
       );
     } catch (error) {
       if (

@@ -48,6 +48,12 @@ function command(
 
 function fixture() {
   const db = {
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([
+        { epoch_ms: now.getTime(), isolation: 'read committed' },
+      ]),
     access_grants: {
       findMany: jest.fn().mockResolvedValue([
         {
@@ -181,7 +187,7 @@ describe('J016/J017 independent research governance under A2/A3', () => {
         id: 'decision-1',
       });
       expect(f.root.$transaction).toHaveBeenCalledWith(expect.any(Function), {
-        isolationLevel: 'Serializable',
+        isolationLevel: 'ReadCommitted',
       });
       expect(f.db.research_governance_decisions.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -369,8 +375,14 @@ describe('J016/J017 independent research governance under A2/A3', () => {
   it.each(['member', 'project', 'staff'])(
     'unknown or out-of-scope %s uses the same non-disclosing refusal',
     async (missing) => {
+      // Only the subject is missing: the approver stays a member (FR-022).
       if (missing === 'member')
-        f.db.user_roles.findFirst.mockResolvedValue(null);
+        f.db.user_roles.findFirst.mockImplementation(
+          ({ where }: { where: { user_id: string } }) =>
+            Promise.resolve(
+              where.user_id === 'subject-1' ? null : { id: 'membership-1' },
+            ),
+        );
       if (missing === 'project')
         f.db.research_projects.findFirst.mockResolvedValue(null);
       if (missing === 'staff') f.db.staff.findFirst.mockResolvedValue(null);

@@ -101,6 +101,7 @@ async function harness() {
     'profiles',
     'tertiary_programme_versions',
     'audit_logs',
+    'user_roles',
   ]) {
     rows[name] = [];
     tables[name] = {
@@ -148,6 +149,12 @@ async function harness() {
       archived_at: null,
       status: 'active',
     });
+    rows.user_roles.push({
+      id: `role-${who.userId}`,
+      tenant_id: 'tenant-a',
+      organization_id: 'school-a',
+      user_id: who.userId,
+    });
     for (const family of POLICY_FAMILIES) {
       rows.access_grants.push({
         id: `${who.userId}-${family}`,
@@ -170,6 +177,13 @@ async function harness() {
     ...tables,
     ...auditFactsFake(),
     $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest
+      .fn()
+      .mockImplementation(() =>
+        Promise.resolve([
+          { epoch_ms: Date.now(), isolation: 'read committed' },
+        ]),
+      ),
   };
   const prisma = {
     $transaction: jest.fn(async (fn: (db: typeof tx) => Promise<unknown>) => {
@@ -282,7 +296,7 @@ describe('institution policy lifecycle J152 J153 J154 J157 J158 J159', () => {
       expect(h.rows.audit_logs).toHaveLength(5);
       expect(published.fact.values).toEqual(values[family]);
       expect(h.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
-        isolationLevel: 'Serializable',
+        isolationLevel: 'ReadCommitted',
       });
     },
   );

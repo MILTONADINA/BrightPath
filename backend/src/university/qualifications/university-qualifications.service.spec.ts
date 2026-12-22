@@ -122,6 +122,7 @@ async function harness() {
   ]);
   const facts = table();
   const tx = {
+    $executeRaw: jest.fn().mockResolvedValue(1),
     university_qualification_policies: policies,
     university_qualification_facts: facts,
     organizations: table([
@@ -317,7 +318,7 @@ describe('Q5 governed qualifications and independent attestations', () => {
         }),
       );
       expect(h.transaction).toHaveBeenCalledWith(expect.any(Function), {
-        isolationLevel: 'Serializable',
+        isolationLevel: 'ReadCommitted',
       });
     },
   );

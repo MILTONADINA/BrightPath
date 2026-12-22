@@ -103,6 +103,16 @@ export function lifecycleDatabase() {
     ],
   };
   const cache = new Map<string, ReturnType<typeof model>>();
+  // What PostgreSQL would report for the open transaction.
+  let isolation = 'read committed';
+  /** Runs when the school grant lock is taken: a writer that committed while
+   * this transaction waited for the lock. */
+  const locked: { run: () => void } = { run: () => undefined };
+  const isolationName: Record<string, string> = {
+    Serializable: 'serializable',
+    RepeatableRead: 'repeatable read',
+    ReadCommitted: 'read committed',
+  };
   const model = (name: string) => {
     const select = ({
       where = {},
@@ -144,9 +154,7 @@ export function lifecycleDatabase() {
     ) =>
       // A composed statement is the approver adapter's database clock read.
       'sql' in statement
-        ? Promise.resolve([
-            { epoch_ms: Date.now(), isolation: 'read committed' },
-          ])
+        ? Promise.resolve([{ epoch_ms: Date.now(), isolation }])
         : Promise.resolve(
             tables.programs.filter(
               (row) =>
@@ -161,12 +169,19 @@ export function lifecycleDatabase() {
     {
       get: (_target, name: string) => {
         if (name === 'then') return undefined;
-        if (name === '$executeRaw') return () => Promise.resolve(1);
+        if (name === '$executeRaw')
+          return () => {
+            locked.run();
+            return Promise.resolve(1);
+          };
         if (name === '$queryRaw') return query;
         if (name === '$transaction')
           return async (
             run: (tx: ReturnType<typeof asTx>) => Promise<unknown>,
+            options?: { isolationLevel?: string },
           ) => {
+            isolation =
+              isolationName[options?.isolationLevel ?? 'ReadCommitted'];
             const snapshot = structuredClone(tables);
             try {
               return await run(asTx(db));
@@ -198,7 +213,7 @@ export function lifecycleDatabase() {
       effective_to: null,
     });
   }
-  return { tables, prisma: asPrisma(db), nominate, query };
+  return { tables, prisma: asPrisma(db), nominate, query, locked };
 }
 export async function lifecycleApp(
   release = false,

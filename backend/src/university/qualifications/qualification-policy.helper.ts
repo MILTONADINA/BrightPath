@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
+import { lockApproverSchool } from '../../approver-grants/approver-grants-clock.helper';
 import {
   QualificationApproverPort,
   requireApprover,
@@ -103,14 +104,23 @@ export async function qualificationAudit(
   });
 }
 
+/** Read committed, serialized per school by the grant lock taken first: the
+ * approver check then sees every committed revocation, and each later
+ * statement sees what the previous lock holder wrote.
+ */
 export async function qualificationTransaction<T>(
   prisma: PrismaService,
+  scope: QualificationScope,
   run: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
   try {
-    return await prisma.$transaction(run, {
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    });
+    return await prisma.$transaction(
+      async (tx) => {
+        await lockApproverSchool(tx, scope.tenant_id, scope.organization_id);
+        return run(tx);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&

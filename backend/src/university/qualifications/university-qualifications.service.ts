@@ -29,6 +29,7 @@ import {
   refuse,
   type FactInput,
   type PolicyInput,
+  type QualificationScope,
 } from './qualification-contract';
 
 /** Q5: append-only verification, independent conflict review and retained policy binding. */
@@ -46,7 +47,7 @@ export class UniversityQualificationsService {
     now = new Date(),
   ) {
     const scope = qualificationScope(context, organizationId, input);
-    return this.transaction((tx) =>
+    return this.transaction(scope, (tx) =>
       publishQualificationPolicy(
         tx,
         this.approvers,
@@ -68,7 +69,7 @@ export class UniversityQualificationsService {
     assertEvidence(input.reason, input.evidence);
     if (!input.criterion.trim() || input.criterion.length > 128)
       refuse('QUALIFICATION_CRITERION_INVALID');
-    return this.transaction(async (tx) => {
+    return this.transaction(scope, async (tx) => {
       await requireProgramme(tx, scope, input.family, input.programme_id);
       const person = await subjectPerson(
         tx,
@@ -172,7 +173,7 @@ export class UniversityQualificationsService {
       tenant_id: context.tenantId,
       organization_id: organizationId,
     };
-    return this.transaction((tx) =>
+    return this.transaction(scope, (tx) =>
       readQualificationFact(
         tx,
         this.approvers,
@@ -185,8 +186,9 @@ export class UniversityQualificationsService {
   }
 
   private transaction<T>(
+    scope: QualificationScope,
     run: (tx: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {
-    return qualificationTransaction(this.prisma, run);
+    return qualificationTransaction(this.prisma, scope, run);
   }
 }

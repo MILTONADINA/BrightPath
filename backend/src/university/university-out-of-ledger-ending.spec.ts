@@ -43,7 +43,8 @@ function fixture() {
     status: 'active',
     archived_at: null,
   });
-  db.tables.user_roles = [{ id: 'member', user_id: holder, ...scope }];
+  // Appended: the named approvers must stay members of the school (FR-022).
+  db.tables.user_roles.push({ id: 'member', user_id: holder, ...scope });
   db.tables.staff = [
     { id: staffId, user_id: holder, deleted_at: null, ...scope },
   ];
@@ -202,7 +203,9 @@ it.each(['end', 'revoke'] as const)(
 /** The holder left: no role row, an archived profile and a closed staff row. */
 function departed() {
   const f = fixture();
-  f.db.tables.user_roles = [];
+  f.db.tables.user_roles = f.db.tables.user_roles.filter(
+    (row) => row.user_id !== holder,
+  );
   Object.assign(
     f.db.tables.profiles.find((row) => row.id === holder)!,
     {

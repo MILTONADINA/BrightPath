@@ -1,8 +1,15 @@
 import { ForbiddenException, Logger } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { approverOperation } from './approver-families';
+import {
+  assertTransaction,
+  databaseNow,
+  lockApproverSchool,
+} from './approver-grants-clock.helper';
 import {
   activePerson,
   nominations,
+  schoolMember,
   type ApproverClient,
 } from './approver-grants-read.helper';
 
@@ -48,12 +55,38 @@ export async function schoolNamedApprover(
       row.granted_by !== row.principal_id && row.mfa_condition === 'NONE',
   );
   const grant = rows.find((row) => row.principal_id === input.personId) ?? null;
+  // A nomination outlives a departure; approval does not (feature-30 FR-022).
+  if (
+    grant &&
+    !(await schoolMember(
+      client,
+      input.tenantId,
+      input.organizationId,
+      input.personId,
+    ))
+  )
+    return { code: 'APPROVER_NOT_NAMED' as ApproverDecision, grant: null };
   const code: ApproverDecision = grant
     ? 'NAMED_APPROVER'
     : rows.length === 0
       ? 'APPROVER_NOT_NAMED_YET'
       : 'APPROVER_NOT_NAMED';
   return { code, grant };
+}
+
+/** For a write that rests on the answer: the caller's read-committed
+ * transaction holds the school grant lock until it commits, so a revocation is
+ * either seen here or waits, and the database clock decides (FR-026).
+ */
+export async function requireSchoolNamedApproverForWrite(
+  tx: Prisma.TransactionClient,
+  input: Omit<NamedApproverScope, 'at'>,
+) {
+  assertTransaction(tx);
+  await lockApproverSchool(tx, input.tenantId, input.organizationId);
+  const at = await databaseNow(tx);
+  if (!at) namedApproverRefused('APPROVER_NOT_NAMED', input.family);
+  return requireSchoolNamedApprover(tx, { ...input, at });
 }
 
 export function namedApproverRefused(

@@ -54,7 +54,6 @@ export async function changePolicy(
     input.organization_id,
     input.family,
     kind === 'draft' ? 'draft' : kind === 'published' ? 'publish' : 'withdraw',
-    at,
   );
   if (
     'effective_from' in input &&

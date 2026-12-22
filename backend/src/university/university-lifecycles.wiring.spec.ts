@@ -184,9 +184,11 @@ it('the request-scoped binding uses the provided transaction, not a stale root s
   const current = lifecycleDatabase();
   const stale = lifecycleDatabase();
   stale.nominate('staff_research_qualification');
-  const adapter = new QualificationNamedApprover(stale.prisma, {
-    user: { tenant_id: ids.tenant },
-  });
+  const request = { user: { tenant_id: ids.tenant } };
+  const adapter = new QualificationNamedApprover(
+    new NamedApproverService(stale.prisma, request),
+    request,
+  );
   await expect(
     adapter.isNamedApprover(
       ids.school,

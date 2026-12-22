@@ -65,7 +65,9 @@ export class UniversityPolicyLifecycleService {
     try {
       return await this.prisma.$transaction(
         (tx) => changePolicy(tx, actor, kind, input, new Date()),
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        // Writers are serialized per school by the grant lock, which the
+        // authority check takes first; read committed sees every revocation.
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
       );
     } catch (error) {
       if (

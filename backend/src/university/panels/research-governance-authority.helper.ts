@@ -3,13 +3,12 @@ import type { Prisma } from '@prisma/client';
 import type { UniversityAuthorizationContext } from '../university-authorization-context.helper';
 import { assertScopeCoversOrganization } from '../../common/organization-scope.helper';
 import type { ResearchGovernanceCommand } from './research-governance-command';
-import { requireSchoolNamedApprover } from '../../approver-grants/named-approver-check.helper';
+import { requireSchoolNamedApproverForWrite } from '../../approver-grants/named-approver-check.helper';
 
 export async function requireGovernanceApprover(
   tx: Prisma.TransactionClient,
   context: UniversityAuthorizationContext,
   c: ResearchGovernanceCommand,
-  now: Date,
 ) {
   if (!context.tenantId || !context.userId) {
     throw new ForbiddenException({
@@ -20,7 +19,7 @@ export async function requireGovernanceApprover(
   if (context.userId === c.subjectUserId) {
     throw new ForbiddenException({ code: 'RESEARCH_GOVERNANCE_SELF_DECISION' });
   }
-  const grant = await requireSchoolNamedApprover(tx, {
+  const grant = await requireSchoolNamedApproverForWrite(tx, {
     tenantId: context.tenantId,
     organizationId: c.organizationId,
     personId: context.userId,
@@ -28,7 +27,6 @@ export async function requireGovernanceApprover(
       c.action === 'appoint' || c.action === 'end'
         ? 'university.research_panels'
         : 'university.research_capabilities',
-    at: now,
   });
   return grant.id;
 }

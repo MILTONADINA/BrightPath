@@ -9,6 +9,11 @@ import {
   schoolNamedApprover,
 } from '../approver-grants/named-approver-check.helper';
 import { UniversityModule } from './university.module';
+import { UniversityResearchPoliciesController } from './university-research-policies.controller';
+import { UniversityRegistrationPoliciesController } from './university-registration-policies.controller';
+import { UniversityResearchDecisionsController } from './university-research-decisions.controller';
+import { UniversityQualificationPoliciesController } from './university-qualification-policies.controller';
+import { UniversityQualificationFactsController } from './university-qualification-facts.controller';
 import { UniversityLifecyclesModule } from './university-lifecycles.module';
 import { PolicyApproverPort } from './examination-policies/policy-approver.port';
 import { POLICY_FAMILIES as RESEARCH_FAMILIES } from './examination-policies/policy-values.helper';
@@ -28,6 +33,20 @@ import {
 import { UniversityPolicyLifecycleService } from './registration-policies/policy-lifecycle.service';
 import { registrationPolicyView } from './university-lifecycle-http.helper';
 import { universityTestContext } from './university-test-context.spec-helper';
+
+it('UniversityModule registers every governance controller of the lifecycles', () => {
+  expect(
+    Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, UniversityModule),
+  ).toEqual(
+    expect.arrayContaining([
+      UniversityResearchPoliciesController,
+      UniversityRegistrationPoliciesController,
+      UniversityResearchDecisionsController,
+      UniversityQualificationPoliciesController,
+      UniversityQualificationFactsController,
+    ]),
+  );
+});
 
 const families = [
   ...RESEARCH_FAMILIES,

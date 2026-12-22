@@ -1,0 +1,222 @@
+{
+  "verdict": "DONE",
+  "scope": "Local implementation and focused verification of SEC-133; not release admission, deployment, or canonical whole-backend closure.",
+  "base": "63fd42fbbc",
+  "cause": {
+    "historical_finding": "The original unconditional 503 was raised by MfaCeremony itself before calling the provider, not by a failed GoTrue HTTP request. Commit 529d96e6a0 already replaced it with ownership -> FACTOR_CHANGE -> 404 on the launch base.",
+    "history_evidence_command": "git log -1 --format='%h %s' -- backend/src/auth/web-ceremonies/mfa-ceremony.helper.ts && git show 529d96e6a0 -- backend/src/auth/web-ceremonies/mfa-ceremony.helper.ts",
+    "history_evidence_log_line": "529d96e6a0 fix(auth): three low-severity authentication defects (INV-SEC-274..276)",
+    "remaining_defect": "On the launch base, verify of a pending replacement returned the disabled refusal before checking enrolled browser/session/tenant custody, continued ownership of the old ACTIVE factor, or fresh FACTOR_CHANGE elevation.",
+    "base_source_lines": "backend/src/auth/web-ceremonies/mfa-ceremony.helper.ts:165-166",
+    "provider_limit": "GoTrueCeremonyProvider extends GoTrueMfaProvider, which inherits DisabledWebCeremonyProvider.removeFactor. That method rejects with AUTH.CEREMONY.UNAVAILABLE (503) without a transport call; no atomic replacement/remove-and-revoke implementation exists in these adapters.",
+    "provider_source_lines": [
+      "backend/src/auth/web-ceremonies/gotrue-ceremony-provider.helper.ts:52",
+      "backend/src/auth/web-ceremonies/gotrue-mfa-provider.helper.ts:32",
+      "backend/src/auth/web-ceremonies/ceremony-provider.port.ts:121-126"
+    ],
+    "failing_first_evidence_log_line": "Tests:       18 failed, 16 passed, 34 total"
+  },
+  "chosen": {
+    "decision": "documented refusal",
+    "why": "The installed GoTrue adapter cannot provide guarded, failure-atomic removal and revocation. Do not emulate atomicity by deleting the old factor first or by swallowing a removal failure.",
+    "contract": "Unknown or foreign binding/old ACTIVE factor: 409 AUTH.MFA.FACTOR_NOT_PENDING. Swapped pending enrolment custody: 403 AUTH.MFA.BINDING_MISMATCH. Missing or stale FACTOR_CHANGE proof: 403 AUTH.ELEVATION.REQUIRED. Only after these checks: 404 RELEASE.OPERATION.DISABLED, with no provider enrolment, activation, removal or session revocation.",
+    "implementation": "backend/src/auth/web-ceremonies/mfa-ceremony.helper.ts:168-204",
+    "existing_invariant": "INV-SEC-274, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:20182-20213; no new invariant or specification change.",
+    "client_compatibility": "Existing portal mappings already recognize AUTH.MFA.BINDING_MISMATCH, AUTH.MFA.FACTOR_NOT_PENDING, AUTH.ELEVATION.REQUIRED and RELEASE.OPERATION.DISABLED (apps/portal/src/lib/web-session/bff-ceremonies-client.ts:110-114). No route, DTO, request field or refusal code was added. Portal tests were not run in this backend-only lane."
+  },
+  "commits": {
+    "resolution_command": "git log -1 --format=%H -- docs/evidence/sec-133-mfa-replace-20261222.json",
+    "note": "The final worker response supplies the resulting commit hash; this receipt cannot embed its own commit hash."
+  },
+  "files": [
+    "backend/src/auth/web-ceremonies/mfa-ceremony.helper.ts",
+    "backend/src/auth/web-ceremonies/mfa-ceremony.helper.cov.spec.ts",
+    "backend/src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts",
+    "docs/evidence/sec-133-mfa-replace-20261222.json"
+  ],
+  "test_setup": {
+    "install_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+    "evidence_log_line": "Lockfile is up to date, resolution step is skipped",
+    "memory_guard": "Each Jest invocation and the final typecheck were preceded by the instructed memory guard. Each returned OK rather than HIGH.",
+    "coverage_command_prefix": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest",
+    "coverage_command_suffix": "--maxWorkers=2 --coverage --coverageDirectory=\"$TMPDIR/sec-133-<stage>-<suffix>\" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='auth/web-ceremonies/mfa-ceremony.helper.ts' --coverageThreshold='{}'",
+    "coverage_scope": "Diagnostic helper coverage only; thresholds/configuration in the repository were not edited. The job prohibits folder/whole-suite Jest runs, so whole-auth-module coverage is unrun. Both sides use the identical three literal single-spec selectors. No repo-contract test exists for this helper among these selectors. The failing-first base run is included honestly, not described as passing.",
+    "scratch": "/Users/milton/.hermes/cache/scratch"
+  },
+  "tests": [
+    {
+      "stage": "base failing-first",
+      "selector": "src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts",
+      "coverage_directory_suffix": "base-new",
+      "evidence_log_line": "Tests:       18 failed, 16 passed, 34 total",
+      "last_jest_line": "Ran all test suites matching src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts.",
+      "reason": "Expected 403 for stale/missing elevation or swapped custody, and 409 for an absent old factor; received premature 404. Fresh verify never consulted elevation.",
+      "coverage_summary": [
+        "Statements   : 53.33% ( 48/90 )",
+        "Branches     : 50% ( 30/60 )",
+        "Functions    : 40% ( 6/15 )",
+        "Lines        : 53.08% ( 43/81 )"
+      ]
+    },
+    {
+      "stage": "base existing coverage spec",
+      "selector": "src/auth/web-ceremonies/mfa-ceremony.helper.cov.spec.ts",
+      "coverage_directory_suffix": "base-cov",
+      "evidence_log_line": "Tests:       13 passed, 13 total",
+      "last_jest_line": "Ran all test suites matching src/auth/web-ceremonies/mfa-ceremony.helper.cov.spec.ts.",
+      "coverage_summary": [
+        "Statements   : 63.33% ( 57/90 )",
+        "Branches     : 60% ( 36/60 )",
+        "Functions    : 73.33% ( 11/15 )",
+        "Lines        : 62.96% ( 51/81 )"
+      ]
+    },
+    {
+      "stage": "base existing helper spec",
+      "selector": "src/auth/web-ceremonies/mfa-ceremony.helper.spec.ts",
+      "coverage_directory_suffix": "base-helper",
+      "evidence_log_line": "Tests:       24 passed, 24 total",
+      "last_jest_line": "Ran all test suites matching src/auth/web-ceremonies/mfa-ceremony.helper.spec.ts.",
+      "coverage_summary": [
+        "Statements   : 78.88% ( 71/90 )",
+        "Branches     : 81.66% ( 49/60 )",
+        "Functions    : 60% ( 9/15 )",
+        "Lines        : 80.24% ( 65/81 )"
+      ]
+    },
+    {
+      "stage": "mutation (expected failure)",
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts --maxWorkers=2 --silent",
+      "mutation": "Removed the newly added old-factor ownership and fresh FACTOR_CHANGE checks from pending verification, leaving custody validation and the disabled refusal intact.",
+      "evidence_log_line": "Tests:       13 failed, 21 passed, 34 total",
+      "restoration": "Restored both checks with the exact inverse patch before the passing run below. No mutation was committed."
+    },
+    {
+      "stage": "restored passing regression spec",
+      "selector": "src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts",
+      "extra_flags": "--verbose",
+      "coverage_directory_suffix": "final-new",
+      "evidence_log_line": "Tests:       34 passed, 34 total",
+      "last_jest_line": "Ran all test suites matching src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts.",
+      "coverage_summary": [
+        "Statements   : 59.37% ( 57/96 )",
+        "Branches     : 54.68% ( 35/64 )",
+        "Functions    : 43.75% ( 7/16 )",
+        "Lines        : 59.3% ( 51/86 )"
+      ]
+    },
+    {
+      "stage": "final existing coverage spec",
+      "selector": "src/auth/web-ceremonies/mfa-ceremony.helper.cov.spec.ts",
+      "coverage_directory_suffix": "final-cov",
+      "evidence_log_line": "Tests:       13 passed, 13 total",
+      "last_jest_line": "Ran all test suites matching src/auth/web-ceremonies/mfa-ceremony.helper.cov.spec.ts.",
+      "coverage_summary": [
+        "Statements   : 63.54% ( 61/96 )",
+        "Branches     : 59.37% ( 38/64 )",
+        "Functions    : 75% ( 12/16 )",
+        "Lines        : 62.79% ( 54/86 )"
+      ]
+    },
+    {
+      "stage": "final existing helper spec",
+      "selector": "src/auth/web-ceremonies/mfa-ceremony.helper.spec.ts",
+      "coverage_directory_suffix": "final-helper",
+      "evidence_log_line": "Tests:       24 passed, 24 total",
+      "last_jest_line": "Ran all test suites matching src/auth/web-ceremonies/mfa-ceremony.helper.spec.ts.",
+      "coverage_summary": [
+        "Statements   : 73.95% ( 71/96 )",
+        "Branches     : 76.56% ( 49/64 )",
+        "Functions    : 56.25% ( 9/16 )",
+        "Lines        : 75.58% ( 65/86 )"
+      ]
+    },
+    {
+      "stage": "controller regression",
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/auth/web-ceremonies/mfa-ceremony.controller.spec.ts --maxWorkers=2",
+      "evidence_log_line": "Tests:       4 passed, 4 total",
+      "last_jest_line": "Ran all test suites matching src/auth/web-ceremonies/mfa-ceremony.controller.spec.ts."
+    },
+    {
+      "stage": "post-format exact-test-tree verification",
+      "selector": "src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts",
+      "extra_flags": "--no-cache",
+      "coverage_directory_suffix": "final-new",
+      "evidence_log_line": "Tests:       34 passed, 34 total",
+      "last_jest_line": "Ran all test suites matching src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts.",
+      "note": "Only the new regression spec was repeated after removing an unused import and applying required formatting; this is not counted as additional distinct tests."
+    }
+  ],
+  "coverage_comparison": {
+    "command": "python3 /Users/milton/.hermes/cache/scratch/sec-133-coverage-check.py",
+    "evidence_log_lines": [
+      "SEC-133 helper base statements: 88/90 (97.78%)",
+      "SEC-133 helper base functions: 15/15 (100.00%)",
+      "SEC-133 helper base branches: 59/60 (98.33%)",
+      "SEC-133 helper final statements: 94/96 (97.92%)",
+      "SEC-133 helper final functions: 16/16 (100.00%)",
+      "SEC-133 helper final branches: 63/64 (98.44%)",
+      "SEC-133 uncovered changed statements/functions: none",
+      "SEC-133 coverage scope: identical three single-spec selectors; helper only, not whole auth module"
+    ],
+    "method": "Sum Istanbul counts for identical statement/function maps across each side's three coverage-final.json files; compare coverage ratios and intersect final uncovered statement/function locations with git diff --unified=0 changed source ranges.",
+    "uncovered_changed_lines": []
+  },
+  "checks": [
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/auth/web-ceremonies/mfa-ceremony.helper.ts src/auth/web-ceremonies/mfa-ceremony.helper.cov.spec.ts src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts --max-warnings=0 && printf 'SEC-133 changed-file ESLint: PASS\\n'",
+      "evidence_log_line": "SEC-133 changed-file ESLint: PASS"
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "evidence_log_line": "PASS: 7057 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "evidence_log_line": "ℹ pass 15",
+      "failure_line": "ℹ fail 0",
+      "last_line": "ℹ duration_ms 201.472666"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && cd backend && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json && printf 'SEC-133 backend typecheck: PASS (incremental false)\\n'",
+      "evidence_log_line": "SEC-133 backend typecheck: PASS (incremental false)"
+    }
+  ],
+  "catalogue_entries_needed": [],
+  "catalogue_note": "The replace operation already exists as auth.bff.web_session_mfa_replace (backend/src/release-catalogue/release-catalogue.entries.ts:1852-1882). No catalogue file was changed. Operator-assisted recovery needs its own future admitted contract/profile evidence; the existing generic resume recovery_path is not evidence of a working GoTrue replacement/recovery journey.",
+  "regen_needed": [],
+  "regen_note": "No controller, DTO, OpenAPI source, generated contract, release-catalogue entry, baseline, pin, gate script or migration changed.",
+  "follow_ups": [
+    "PROPOSED, NOT IMPLEMENTED: specify an operator-assisted lost-authenticator journey with independent identity proof, explicit server-authorized operator capability and fresh operator step-up, anti-social-engineering review/dual control where required, durable no-secret audit and principal notification.",
+    "PROPOSED, NOT IMPLEMENTED: define provider and database atomicity or a durable fail-closed reconciliation protocol for factor reset plus revocation of every provider/native/BFF session and purpose elevation. An interrupted recovery must not silently remove the only usable factor or leave stale assurance live.",
+    "PROPOSED, NOT IMPLEMENTED: admit that recovery operation in an approved release profile/catalogue with opaque refusals, bounded abuse controls, single-use intent, interruption/replay/concurrency/provider-outage evidence and a measured recovery runbook. Do not reuse or weaken the user's FACTOR_CHANGE step-up to cover a lost authenticator."
+  ],
+  "unrun": [
+    "Whole backend/auth-module Jest suites and canonical backend verification: explicitly prohibited for this job; canonical coverage/release closure remains with the orchestrator.",
+    "Docker, local/hosted Supabase, real provider calls, migrations, browser/portal/native journeys, deployment and external writes: not performed.",
+    "OpenAPI/client regeneration and route/catalogue census batteries: not applicable to unchanged routes, DTOs and catalogue sources."
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "The brief's unconditional-503 premise was stale on the specified base.",
+      "instance_fix": "Retain the existing replace refusal and close the remaining pending-verify ordering gap instead of duplicating or undoing the earlier repair.",
+      "tool_cause": "Assigned prompt.md:22-38 omitted the existing 529d96e6a0 repair; read git history and current code before selecting a patch.",
+      "class_check": "Local regression matrix covers both initial replace and resumed pending verify using the real GoTrue adapter and actual elevation policy.",
+      "proof": "Base: Tests:       18 failed, 16 passed, 34 total; guard-removal mutation: Tests:       13 failed, 21 passed, 34 total; restored: Tests:       34 passed, 34 total."
+    },
+    {
+      "anomaly": "The first changed-file ESLint run rejected an unused import and formatting in the new spec.",
+      "instance_fix": "Remove the unused SessionElevationStore import and apply the reported formatting with a targeted patch.",
+      "tool_cause": "New mfa-replacement-refusal.spec.ts:9 imported a store not used by its policy-based fixture; long parameterized-test callbacks were not formatted to repository conventions.",
+      "class_check": "Run package-local zero-warning ESLint over every changed backend file before committing.",
+      "proof": "Initial: ✖ 29 problems (29 errors, 0 warnings); repaired: SEC-133 changed-file ESLint: PASS; exact formatted regression spec: Tests:       34 passed, 34 total."
+    },
+    {
+      "anomaly": "The terminal's inherited TMPDIR differed from the scratch location advertised by the runtime context.",
+      "instance_fix": "Move the first coverage directory into the declared scratch directory, explicitly export TMPDIR=/Users/milton/.hermes/cache/scratch, and keep subsequent temporary outputs there.",
+      "tool_cause": "The assigned prompt.md:161 relies on $TMPDIR, while the CLI environment's inherited value was a macOS temporary directory; the runtime context separately mandated the Hermes scratch path.",
+      "class_check": "Explicitly bind and print the approved scratch directory before subsequent diagnostic writes.",
+      "proof": "SEC-133 scratch directory: /Users/milton/.hermes/cache/scratch"
+    }
+  ]
+}

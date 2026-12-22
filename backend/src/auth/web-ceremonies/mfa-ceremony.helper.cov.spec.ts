@@ -182,6 +182,7 @@ describe('MfaCeremony provider-assurance adapters', () => {
   it('refuses to verify a replacement binding when the provider owns assurance (disabled, never 5xx)', async () => {
     const t = build({ assure: true });
     t.bindings.find.mockResolvedValue(row({ replacesBindingId: 'old' }));
+    t.bindings.active.mockResolvedValue([row({ id: 'old', status: 'ACTIVE' })]);
 
     await expect(codeOf(t.svc.verify(ctx(), 'b1', '123456'))).resolves.toBe(
       ErrorCode.RELEASE_OPERATION_DISABLED,

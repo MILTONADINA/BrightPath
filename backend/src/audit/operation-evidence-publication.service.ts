@@ -16,6 +16,7 @@ import {
   OPERATION_EVIDENCE_COLLECTORS,
   evidencePublicationUnavailable,
   evidenceLinkDigest,
+  requireSomeCollector,
   validateEvidencePublication,
   type EvidenceCollectorActor,
   type OperationEvidenceCollectors,
@@ -61,6 +62,7 @@ export class OperationEvidencePublicationService {
           tenant_id: actor.tenantId,
           organization_id: actor.schoolId,
         };
+        await requireSomeCollector(collectors, actor.schoolId);
         const collector = await tx.profiles.findFirst({
           where: { ...scope, id: actor.userId },
           select: { id: true },

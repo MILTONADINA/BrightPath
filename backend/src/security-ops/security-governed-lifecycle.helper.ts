@@ -23,7 +23,7 @@ export type SecurityLifecycleOperation =
  * Resolves a CURRENT school appointment on this transaction, including the
  * grantor's current delegation ceiling. No adapter is bound by this change.
  */
-export interface SecurityLifecycleAuthoritySource {
+export interface SecurityLifecycleAuthoritySource extends NamedApproverDirectory {
   resolve(
     tx: Prisma.TransactionClient,
     actor: SecurityActor,
@@ -62,6 +62,28 @@ export function validAuthorityReference(value: string): boolean {
   return /^[a-zA-Z][a-zA-Z0-9_.:-]{0,159}$/.test(value);
 }
 
+/** A source that can tell "nobody is named" from "you are not the one". */
+export interface NamedApproverDirectory {
+  hasNamedApprover?(
+    schoolOrInstitutionId: string,
+    family: string,
+  ): Promise<boolean>;
+}
+
+/** FR-027: gives the screen what it needs to prompt for naming an approver. */
+export async function requireSomeoneNamed(
+  source: NamedApproverDirectory,
+  schoolId: string,
+  family: string,
+  code: string,
+): Promise<void> {
+  if (
+    source.hasNamedApprover &&
+    !(await source.hasNamedApprover(schoolId, family))
+  )
+    throw new ForbiddenException({ code, prompt: 'name_approver', family });
+}
+
 export async function requireLifecycleAuthority(
   source: SecurityLifecycleAuthoritySource | undefined,
   tx: Prisma.TransactionClient,
@@ -71,6 +93,12 @@ export async function requireLifecycleAuthority(
 ): Promise<string> {
   if (!source)
     lifecycleUnavailable('SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE');
+  await requireSomeoneNamed(
+    source,
+    actor.schoolId,
+    operation,
+    'SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED',
+  );
   const grant = await source.resolve(tx, actor, operation, now);
   if (
     !grant ||

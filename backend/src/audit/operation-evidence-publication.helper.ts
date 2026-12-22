@@ -4,6 +4,10 @@ import {
 } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import type { Prisma } from '@prisma/client';
+import {
+  requireSomeoneNamed,
+  type NamedApproverDirectory,
+} from '../security-ops/security-governed-lifecycle.helper';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import {
   CHAIN_LINK_KINDS,
@@ -14,6 +18,17 @@ import {
 } from './api-provider-observability.helper';
 
 export const OPERATION_EVIDENCE_COLLECTORS = 'OPERATION_EVIDENCE_COLLECTORS';
+
+export const requireSomeCollector = (
+  collectors: NamedApproverDirectory,
+  schoolId: string,
+) =>
+  requireSomeoneNamed(
+    collectors,
+    schoolId,
+    'operation_evidence_collection',
+    'OPERATION_EVIDENCE_COLLECTOR_NOT_NAMED',
+  );
 
 /** A validated publication seals the legacy link's effect-defining fields.
  * No legacy table/row is rewritten: later tampering fails closed on read.
@@ -61,7 +76,7 @@ export interface OperationEvidencePublication {
  * The shared grant builder owns the issuer and the production binding.
  * Validation must inspect the retained result for the exact artifact/reference.
  */
-export interface OperationEvidenceCollectors {
+export interface OperationEvidenceCollectors extends NamedApproverDirectory {
   isNamedApprover(
     schoolOrInstitutionId: string,
     family: 'operation_evidence_collection',

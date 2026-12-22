@@ -73,6 +73,7 @@
 - **FR-015** (BP-BLUEPRINT-0414-001): Evidence publications MUST be append-only (the database refuses update, delete and truncate, and client database roles cannot read them): a correction supersedes exactly the current publication of its slot; failed and invalid results are retained, recorded as a denied audit fact and returned as errors; the link, its publication and the audit fact commit together or not at all; a retry replays only for the same actor and command; competing writers serialize. A request from another school or tenant MUST NOT replay, supersede or add to a slot a school holds, and writes nothing. (Which school may hold a control-plane operation's slot is OPEN.)
 - **FR-016** (BP-BLUEPRINT-0415-001): The completion evaluator MUST count only a publication that passed, is inside its effective window, is not superseded and whose link still matches the digest sealed at publication; a link with no publication, and a superseded success behind a failed correction, count as missing.
 - **FR-017** (BP-BLUEPRINT-0414-001): Publication MUST be reachable only through `POST /audit/operation-evidence/publications`, with a validated DTO that takes no tenant, school, actor or time from the caller, and the school's own publications readable only through `GET` on the same path by a named collector, as keyset pages of at most 100 rows of the caller's tenant and school without digests. A refused collector on the route MUST leave a denied audit fact with no target identifier. With no binding both routes refuse.
+- **FR-018** (BP-BLUEPRINT-0414-001): When the bound source says the school has named no evidence collector, publication and the list MUST refuse with `OPERATION_EVIDENCE_COLLECTOR_NOT_NAMED`, carrying `prompt: name_approver` and the family, and write no publication.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -530,7 +531,7 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 - [ ] isolation / authorization negative tests pass
 - [ ] UX states + accessibility verified; docs and living reference updated
 - [ ] graph product completion recorded; release-profile status updated
-- [ ] every FR (FR-001 to FR-017) is satisfied and every Success Criterion (SC-001 to SC-007) is met, with retained evidence
+- [ ] every FR (FR-001 to FR-018) is satisfied and every Success Criterion (SC-001 to SC-007) is met, with retained evidence
 - [ ] mutation proof (revert, watch fail, restore, watch pass) is retained for each control named in the Success Criteria
 - [ ] every OPEN item has a recorded decision id or stays denied/disabled; nothing here is claimed ENABLED or released
 - [ ] no provider callback is enabled in the V1 build, signals use only the LB-26 channels, and abuse-budget numbers are cited as provisional until LB-34 calibration

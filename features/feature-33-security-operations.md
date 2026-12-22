@@ -91,6 +91,7 @@
 - **FR-024** (BP-FACILITY-WORK-ORDER-001): The assignee or completer of a work order MUST NOT record its safety decision (`SECURITY_LIFECYCLE_SELF_DECISION`); nobody certifies their own work.
 - **FR-025** (BP-FACILITY-WORK-ORDER-001, BP-SECURITY-ROUND-001, BP-SECURITY-VISITOR-ENTRY-001, BP-SECURITY-INCIDENT-001): Every governed lifecycle operation above MUST be reachable only through an authenticated NestJS route, gated by the school-named appointment or approver port (deny by default) and, where an existing capability names the family (type publication and reads of types and decisions), by that capability too, with a validated DTO that takes no tenant, school, actor or time from the caller; its lists are keyset pages of at most 100 rows of the caller's own tenant and school; the routes are registered with the security family's controllers, so a release-restricted runtime has none of them.
 - **FR-026** (BP-SECURITY-OPERATION-PRIVACY-001): A refused lifecycle or round-assignment authority on a route MUST also leave a denied audit receipt holding the operation only, with no target identifier and no command content.
+- **FR-027** (BP-FACILITY-WORK-ORDER-001, BP-SECURITY-ROUND-001): When the bound source says the school has named nobody for the family or operation, the step MUST refuse with `SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED` or `SECURITY_ROUND_APPROVER_NOT_NAMED`, carrying `prompt: name_approver` and the family, so a screen can offer to invite and name one; nothing is written.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -550,7 +551,7 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 - [ ] visitor over-collection migration rehearsed (quarantine, restore) with no value in receipts
 - [ ] outage and manual-procedure panel verified on native and portal with a copy gate that forbids any completion language (FR-008, FR-009)
 - [ ] every operation is in the ADR-007 catalogue as disabled-by-default and absent from OpenAPI discovery under FIRST_SCHOOL_PORTAL_V1
-- [ ] all 26 functional requirements (FR-001..FR-026) and all Success Criteria (SC-001..SC-005) satisfied
+- [ ] all 27 functional requirements (FR-001..FR-027) and all Success Criteria (SC-001..SC-005) satisfied
 - [ ] Test Coverage Map complete: 5 requirement/criterion rows x 5 graph tasks = 25 anchors, none renamed
 
 ---

@@ -7,6 +7,9 @@ const DENIALS: Record<string, string> = {
   SECURITY_LIFECYCLE_SELF_DECISION: 'self_decision',
   SECURITY_ROUND_APPROVER_REQUIRED: 'approver_required',
   OPERATION_EVIDENCE_COLLECTOR_REQUIRED: 'collector_required',
+  SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED: 'appointee_not_named',
+  SECURITY_ROUND_APPROVER_NOT_NAMED: 'approver_not_named',
+  OPERATION_EVIDENCE_COLLECTOR_NOT_NAMED: 'collector_not_named',
 };
 
 function denialReason(error: unknown): string | undefined {

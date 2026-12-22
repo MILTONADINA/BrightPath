@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   OPERATION_EVIDENCE_COLLECTORS,
   evidencePublicationUnavailable,
+  requireSomeCollector,
   type EvidenceCollectorActor,
   type OperationEvidenceCollectors,
 } from './operation-evidence-publication.helper';
@@ -53,6 +54,7 @@ export class OperationEvidencePublicationReader {
     query: { limit?: number; cursor?: string },
   ) {
     if (!this.collectors) evidencePublicationUnavailable();
+    await requireSomeCollector(this.collectors, actor.schoolId);
     const scope = {
       tenant_id: actor.tenantId,
       organization_id: actor.schoolId,

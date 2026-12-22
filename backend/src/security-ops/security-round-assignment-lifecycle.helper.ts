@@ -8,7 +8,9 @@ import {
   invalidLifecycleCommand,
   lifecycleScope,
   lifecycleUnavailable,
+  requireSomeoneNamed,
   validAuthorityReference,
+  type NamedApproverDirectory,
 } from './security-governed-lifecycle.helper';
 import {
   principalInSchool,
@@ -16,7 +18,7 @@ import {
 } from './security-operations.helper';
 
 export const SECURITY_ROUND_APPROVERS = 'SECURITY_ROUND_APPROVERS';
-export interface SecurityRoundApprovers {
+export interface SecurityRoundApprovers extends NamedApproverDirectory {
   isNamedApprover(
     schoolOrInstitutionId: string,
     family: 'security_round_assignments',
@@ -78,6 +80,7 @@ export async function requireRoundApprover(
   officerId: string,
 ): Promise<void> {
   if (!source) lifecycleUnavailable('SECURITY_ROUND_APPROVER_NOT_AVAILABLE');
+  await requireRoundSomeoneNamed(source, actor);
   if (
     actor.userId === officerId ||
     !(await principalInSchool(tx, actor, actor.userId)) ||
@@ -93,6 +96,17 @@ export async function requireRoundApprover(
   }
 }
 
+const requireRoundSomeoneNamed = (
+  source: SecurityRoundApprovers,
+  actor: SecurityActor,
+) =>
+  requireSomeoneNamed(
+    source,
+    actor.schoolId,
+    'security_round_assignments',
+    'SECURITY_ROUND_APPROVER_NOT_NAMED',
+  );
+
 /** Reading assignments needs the same named approver, with no subject officer. */
 export async function requireRoundReader(
   source: SecurityRoundApprovers | undefined,
@@ -100,6 +114,7 @@ export async function requireRoundReader(
   actor: SecurityActor,
 ): Promise<void> {
   if (!source) lifecycleUnavailable('SECURITY_ROUND_APPROVER_NOT_AVAILABLE');
+  await requireRoundSomeoneNamed(source, actor);
   if (
     !(await principalInSchool(prisma, actor, actor.userId)) ||
     !(await source.isNamedApprover(

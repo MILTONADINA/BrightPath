@@ -36,6 +36,8 @@ const { SIGNUP_PERSON_BFF_RUNTIME } = load('signup-integration/signup-person-bff
 const { SignupSchoolHandoff } = load('signup-integration/signup-school-handoff.helper.ts');
 const { signupVerifiedOwner } = load('signup-integration/signup-trial-opening.helper.ts');
 const { Test } = require('@nestjs/testing');
+const { ValidationPipe } = require('@nestjs/common');
+const { HttpExceptionFilter } = load('common/filters/http-exception.filter.ts');
 const request = require('supertest');
 
 test('release runtime refuses both person registration composition and the joined trial before effects', async () => {
@@ -87,10 +89,13 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
   const sessions = new SignupPreSchoolStore({ $queryRaw: prisma.tx.$queryRaw }, bffCrypto, 'practice-v1', 86400);
   const policy = new BffHttpPolicy('https://practice.test', 86400, bffCrypto);
   const personBff = new SignupPersonBffService(sessions, person, store);
+  const bffRuntime = { service: personBff, bff: { policy }, admission: runtime, openSchool: null };
   const module = await Test.createTestingModule({ controllers: [SignupPersonBffController], providers: [
-    { provide: SIGNUP_PERSON_BFF_RUNTIME, useValue: { service: personBff, bff: { policy }, admission: runtime } },
+    { provide: SIGNUP_PERSON_BFF_RUNTIME, useValue: bffRuntime },
   ] }).compile();
   const app = module.createNestApplication();
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalFilters(new HttpExceptionFilter());
   await app.init();
   t.after(() => app.close());
   const headers = { Origin: 'https://practice.test', 'Sec-Fetch-Site': 'same-origin', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Dest': 'empty' };
@@ -110,7 +115,7 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
       .send({ code: capture.message.text }).expect(200, { stage: 'school_details' });
     const row = await store.readEmail(email);
     assert.equal(row.state, 'confirmed');
-    founders.push({ ...row, preSchoolHandle });
+    founders.push({ ...row, preSchoolHandle, browser });
     await pg.query('INSERT INTO profiles(id,email,full_name) VALUES ($1,$2,$3) ON CONFLICT(id) DO NOTHING', [row.subject_id, email, 'Synthetic founder']);
   }
   const grantor = randomUUID();
@@ -162,9 +167,35 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
     },
   }, { validateProviderAccessToken: async (access) => ({ userId: credentials.get(access), tenant_id: null }) },
   schoolSignupTrial(opening, runtime, clock), runtime, { idleMs: 600_000, absoluteMs: 600_000 });
-  // AC4: both founders open their school at the same time.
-  const handles = await Promise.all(founders.map((founder) => handoff.open(
-    founder.preSchoolHandle, ['Test', 'only', '0001', '!'].join('-'), 'idem-0001', { ...input, name: founder.email })));
+  // AC1/AC4: both founders open their school over HTTP with the real handoff, overlapping.
+  bffRuntime.openSchool = handoff;
+  const realIssue = PolicySignupFounderIssuer.prototype.issue;
+  let secondIssueRefused = 0;
+  PolicySignupFounderIssuer.prototype.issue = async function issueTwice(tx, scope, subject) {
+    const grant = await realIssue.call(this, tx, scope, subject);
+    // AC2: the same creating transaction cannot obtain a second grant.
+    await assert.rejects(realIssue.call(this, tx, scope, subject), /SCHOOL_SIGNUP_POLICY_ISSUER_REFUSED/);
+    secondIssueRefused += 1;
+    return grant;
+  };
+  let replies;
+  try {
+    replies = await Promise.all(founders.map((founder) => request(app.getHttpServer())
+      .post('/practice/signup/school').set(founder.browser).set('Idempotency-Key', 'idem-0001')
+      .send({ ...input, name: founder.email, password: ['Test', 'only', '0001', '!'].join('-') }).expect(200)));
+  } finally { PolicySignupFounderIssuer.prototype.issue = realIssue; }
+  assert.equal(secondIssueRefused, 2);
+  const handles = [];
+  for (const [index, reply] of replies.entries()) {
+    assert.deepEqual(Object.keys(reply.body).sort(), ['stage', 'trialEndsAt']);
+    const handle = reply.headers['set-cookie'][0].split(';')[0].split('=')[1];
+    assert.equal(reply.headers['x-bp-csrf'], policy.csrfToken(handle));
+    const commit = (await pg.query('SELECT result FROM school_signup_commits WHERE founder_subject=$1',
+      [founders[index].subject_id])).rows[0];
+    assert.equal(reply.body.trialEndsAt, commit.result.trialEndsAt);
+    handles.push({ handle, result: commit.result });
+  }
+  console.log('SIGNUP_HTTP_SCHOOL register_confirm_school=served schools=2 reply_fields=stage,trialEndsAt second_grant=refused');
   const normalSessions = new BffSessionStore({ $queryRaw: prisma.tx.$queryRaw }, bffCrypto);
   for (const [index, normal] of handles.entries()) {
     const founder = founders[index];
@@ -227,6 +258,12 @@ test('joined signup, persisted atomic school trial, simulator readback, expiry a
     if (mode === 'trial') await access.requireWrite(request, opened[0]);
     else await assert.rejects(access.requireWrite(request, opened[0]), /School is read-only/);
   }
+  // A snapshot taken before the end never authorizes a write after it.
+  at = new Date(endsAt - 1);
+  const held = {};
+  assert.equal((await access.forRequest(held, opened[0])).mode, 'trial');
+  at = new Date(endsAt);
+  await assert.rejects(access.requireWrite(held, opened[0]), /School is read-only/);
   assert.deepEqual(await retainedRows(), beforeExpiry);
   console.log('SIGNUP_TRIAL_BOUNDARY minus_1ms=trial end=read_only plus_1ms=read_only guard=snapshot deleted=0');
   at = new Date(opened[0].trialEndsAt);

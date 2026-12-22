@@ -12,6 +12,9 @@ import type {
   SignupTrialPort,
 } from './school-signup.ports';
 
+/** O-53-4: clients discriminate by code; the message repeats it for logs. */
+const refusal = (code: string) => ({ code, message: code });
+
 /** Dark NestJS application path, separate from operator provisioning and legacy Edge/RPC. */
 export class SchoolSignupService<Tx> {
   constructor(
@@ -72,7 +75,7 @@ export class SchoolSignupService<Tx> {
           input.country_code,
         ))
       ) {
-        throw new ConflictException('SCHOOL_SIGNUP_DUPLICATE_SCHOOL');
+        throw new ConflictException(refusal('SCHOOL_SIGNUP_DUPLICATE_SCHOOL'));
       }
       if (
         (counts.person >= policy.maxSchoolsPerPerson ||
@@ -80,7 +83,7 @@ export class SchoolSignupService<Tx> {
         !decisionId
       ) {
         throw new ForbiddenException(
-          'SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED',
+          refusal('SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED'),
         );
       }
       const duplicateReviewRequired = await tx.duplicate(

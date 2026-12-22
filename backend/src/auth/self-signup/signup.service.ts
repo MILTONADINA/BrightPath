@@ -146,7 +146,10 @@ export class SelfSignupService {
         this.deps.crypto.budget('global', 'self-signup'),
       ))
     )
-      throw new ServiceUnavailableException('SELF_SIGNUP_TRY_LATER');
+      throw new ServiceUnavailableException({
+        code: 'SELF_SIGNUP_TRY_LATER',
+        message: 'SELF_SIGNUP_TRY_LATER',
+      });
   }
 
   private async opaque(

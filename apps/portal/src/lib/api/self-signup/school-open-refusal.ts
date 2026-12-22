@@ -18,8 +18,8 @@ const isCode = (value: unknown): value is SchoolOpenRefusalCode =>
 
 export function schoolOpenRefusal(status: number, body: unknown, headers?: Headers): WebSessionError {
   const nested = typeof body === 'object' && body !== null && 'error' in body ? body.error : undefined;
-  const message = typeof nested === 'object' && nested !== null && 'message' in nested ? nested.message : undefined;
-  return isCode(message)
-    ? new SchoolOpenRefusedError(message, status, headers)
+  const code = typeof nested === 'object' && nested !== null && 'code' in nested ? nested.code : undefined;
+  return isCode(code)
+    ? new SchoolOpenRefusedError(code, status, headers)
     : new WebSessionError(classifyFailure(status, body), status, headers);
 }

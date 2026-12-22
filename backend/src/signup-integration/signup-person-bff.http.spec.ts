@@ -6,6 +6,13 @@ import {
 import { Test } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
 import request from 'supertest';
+import { ServiceUnavailableException } from '@nestjs/common';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import { SchoolSignupService } from '../school-signup/school-signup.service';
+import {
+  schoolInput,
+  SignupFake,
+} from '../school-signup/school-signup.spec-helper';
 import { SignupPersonBffController } from './signup-person-bff.controller';
 import { SIGNUP_PERSON_BFF_RUNTIME } from './signup-person-bff.runtime';
 import {
@@ -27,6 +34,62 @@ const headers = {
   'Sec-Fetch-Mode': 'cors',
   'Sec-Fetch-Dest': 'empty',
 };
+/** The exact refusal bodies a browser receives: the real global filter. */
+describe('served pre-school refusals on the wire', () => {
+  it.each([
+    [
+      503,
+      'SCHOOL_TRIAL_OFFER_UNAVAILABLE',
+      new ServiceUnavailableException({
+        code: 'SCHOOL_TRIAL_OFFER_UNAVAILABLE',
+        message: 'SCHOOL_TRIAL_OFFER_UNAVAILABLE',
+      }),
+    ],
+    [409, 'SCHOOL_SIGNUP_DUPLICATE_SCHOOL', undefined],
+    [403, 'SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED', undefined],
+  ])('keeps %s %s as the error code', async (status, code, thrown) => {
+    const f = bffFixture();
+    f.query.mockResolvedValue([sessionRow()]);
+    if (thrown) f.runtime.openSchool = null;
+    else {
+      // The exact exception the school service throws for this refusal.
+      const fake = new SignupFake();
+      const service = new SchoolSignupService(
+        fake,
+        { confirmedEmail: () => Promise.resolve('a@example.test') },
+        fake.trial,
+        { assertPractice: () => undefined },
+      );
+      await service.create('founder-a', 'idem-0000', schoolInput);
+      f.openSchool.open.mockImplementation(() =>
+        service.create('founder-a', 'idem-0001', {
+          ...schoolInput,
+          name: status === 409 ? schoolInput.name : 'Another School',
+        }),
+      );
+    }
+    const module = await Test.createTestingModule({
+      controllers: [SignupPersonBffController],
+      providers: [{ provide: SIGNUP_PERSON_BFF_RUNTIME, useValue: f.runtime }],
+    }).compile();
+    const wire = module.createNestApplication();
+    wire.useGlobalFilters(new HttpExceptionFilter());
+    await wire.init();
+    try {
+      const response = await request(wire.getHttpServer())
+        .post('/practice/signup/school')
+        .set(headers)
+        .set('Cookie', `__Host-bp_session=${f.handle}`)
+        .set('X-BP-CSRF', f.policy.csrfToken(f.handle))
+        .send({ ...schoolInput, password: 'test-password-1!' })
+        .expect(status);
+      const body = response.body as { error: { code: string } };
+      expect(body.error.code).toBe(code);
+    } finally {
+      await wire.close();
+    }
+  });
+});
 describe('served pre-school BFF transport', () => {
   let app: INestApplication;
   const f = bffFixture();

@@ -35,7 +35,7 @@ describe('practice person entry',() => {
     expect(JSON.parse(String(transport.mock.calls[1][1]?.body))).toEqual({name:'Founders School',country_code:'KE',institution_type:'PRIMARY',topology:'standalone',expected_student_count:80,password:'test-password-1!'});
   });
   it('says school opening is unavailable when the server has no trial offer',async () => {
-    await submitSchool(new Response(JSON.stringify({error:{message:'SCHOOL_TRIAL_OFFER_UNAVAILABLE'}}),{status:503}));
+    await submitSchool(new Response(JSON.stringify({error:{code:'SCHOOL_TRIAL_OFFER_UNAVAILABLE'}}),{status:503}));
     expect(await screen.findByRole('alert')).toHaveTextContent('No trial offer is published yet');
     expect(screen.queryByText(/Your school is open/)).not.toBeInTheDocument();
   });

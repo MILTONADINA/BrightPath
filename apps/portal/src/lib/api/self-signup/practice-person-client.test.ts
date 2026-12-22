@@ -49,7 +49,7 @@ describe('practice person BFF wire contract',() => {
     expect(sent.has('authorization')).toBe(false);
   });
   it('reports only the closed school-opening refusals',async () => {
-    const refused=(status:number,message:string)=>new Response(JSON.stringify({success:false,error:{code:'X',message}}),{status});
+    const refused=(status:number,message:string)=>new Response(JSON.stringify({success:false,error:{code:message,message:'redacted'}}),{status});
     const transport=vi.fn<typeof fetch>().mockResolvedValueOnce(response('school_details'))
       .mockResolvedValueOnce(refused(503,'SCHOOL_TRIAL_OFFER_UNAVAILABLE'))
       .mockResolvedValueOnce(refused(409,'SCHOOL_SIGNUP_DUPLICATE_SCHOOL'))

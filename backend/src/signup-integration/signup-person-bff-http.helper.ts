@@ -16,7 +16,11 @@ function live(
   res: Response,
 ): SignupPersonBffRuntime {
   res.set(BFF_PRIVATE_HEADERS);
-  if (!runtime) throw new NotFoundException('RELEASE.OPERATION.DISABLED');
+  if (!runtime)
+    throw new NotFoundException({
+      code: 'RELEASE.OPERATION.DISABLED',
+      message: 'RELEASE.OPERATION.DISABLED',
+    });
   runtime.admission.assertPractice();
   return runtime;
 }
@@ -80,7 +84,10 @@ export async function openSignupSchool(
   const { runtime, handle } = signupRequest(value, req, res);
   // No bound offer authority: refuse before the password reaches the provider.
   if (!runtime.openSchool) {
-    throw new ServiceUnavailableException('SCHOOL_TRIAL_OFFER_UNAVAILABLE');
+    throw new ServiceUnavailableException({
+      code: 'SCHOOL_TRIAL_OFFER_UNAVAILABLE',
+      message: 'SCHOOL_TRIAL_OFFER_UNAVAILABLE',
+    });
   }
   const { password, ...school } = dto;
   const opened = await runtime.openSchool.open(handle, password, intent, {

@@ -1,5 +1,5 @@
 -- Exact, explicit source linkage. No legacy offering or period is inferred/imported.
--- Recovery is additive correction via a successor pin; no destructive backfill.
+-- Forward recovery: additive correction via a successor pin; no destructive backfill.
 BEGIN;
 CREATE TABLE public.course_attendance_source_pins (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

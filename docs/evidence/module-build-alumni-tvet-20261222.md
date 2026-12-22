@@ -170,3 +170,211 @@ Summary: `ℹ pass 15`, `ℹ fail 0`, `ℹ skipped 0`.
 - Producer-gap candidates already have generic-table writers | retained existing field/purpose creators rather than adding competing CRUD | producer trace must follow the table-name dispatch at alumni-grant-versioning.helper.ts:54-58 and the service/controller callers | both streams share the receipt-binding regression battery | final mutation: fourteen fail; restored module: 1604 pass.
 - Receipt replay bound a partition but not the full subject choice | bound actor, windows, base version and operation kind in the shared writer | root cause at alumni-grant-versioning.helper.ts:165-179; applies to both field and purpose streams | every new test exercises a changed-payload refusal as well as relevant state/audit assertions | fourteen fail with bindings removed, restored module passes.
 - Transpile-only Jest accepted an invented fixture audience | corrected the fixture to the declared STAFF vocabulary | backend/package.json:186-196 uses the transpilation path and cannot establish type validity | focused no-incremental TypeScript check | initial TS2345, repaired check passes. No production policy vocabulary was invented.
+
+## Round 2 continuation — producer boundaries, still PARTIAL
+
+This section records this continuation only, based on b2ec95d1b22116f95e22b5bac50ab8f722b3999d.
+The preceding sections are preserved historical evidence, not checks rerun here.
+The seven-job assignment is NOT complete. Two backend producer boundaries are
+implemented and exercised; public creator routes, caller registration and review
+screens are not supplied. The other five authorized producers remain unfinished,
+not owner-blocked. No earlier grant-hardening work is redone.
+
+### Changes and approved pattern
+
+- J160: `backend/src/tvet/competency/tvet-rule-publication.helper.ts` appends
+  `competency_rule_versions`, with a programme-pinned version stream, exact
+  same-scope certification/regulator/vocabulary source joins, explicit mapping
+  evidence, provenance, reason, immutable effective window, predecessor and
+  full-request replay binding. The school-named approver differs from the stored
+  source author. The source and competency definitions are NOT treated as aliases.
+  Reuses `institution-rules-certification.service.ts:79-107`'s append pattern.
+- `tvet-competency-units.helper.ts:60` checks the new publication window only
+  when adopting a rule for a NEW unit. Historical projection loading stays pinned
+  to its recorded version, including after expiry. No unit, programme reference,
+  attempt, outcome, award or existing rule is remapped or updated.
+- J162: `backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts:29`
+  appends one outcome invalidation, with same-scope outcome/assessor/learner
+  checks, exact original rule binding, author/subject separation, provenance,
+  reason and faithful replay. Future or expiring invalidations are explicitly
+  refused because existing projections apply invalidations immediately.
+  The original outcome is retained. An atomic audit receipt records downstream
+  review REQUIRED; this is not an automatic rewrite of any award decision or a
+  claim that a review UI has been implemented. Existing projection consumer:
+  `tvet-competency-projection.helper.ts:96-103`. Correction pattern:
+  `tvet-logbook-correct.helper.ts:47-76`.
+- `tvet-producer-governance.helper.ts` supplies the A2
+  `isNamedApprover(schoolOrInstitutionId, family, personId)` port. Its default
+  refuses. No administrator/operator role grants authority. Denials log only
+  bounded codes, with a stable invite/name-approver prompt. Existing transactional
+  audit writer reused: `alumni-outcomes-scope.helper.ts:64-83`.
+- A1: no institutional vocabulary, threshold, rule or quiet-hours values are
+  selected. A3: append-only decisions and attributable evidence. A4: recorded
+  evaluations keep version N. A5: owner/data reconciliation boundaries unchanged.
+  A6: no route, catalogue entry, generated client or release activation added.
+
+### Checks actually executed in this continuation
+
+Before testing: `CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline`.
+Output: `Done in 2m 23.8s`.
+Every heavy invocation was preceded by the required memory admission and used
+nice -n 10. Jest used --maxWorkers=3. No Docker, migration application, hosted
+service, whole backend suite or whole-project typecheck was run.
+
+Base and final identical-selector coverage command (only directory differs):
+
+`nice -n 10 env NODE_PATH="$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules" pnpm --filter backend exec jest src/tvet --testRegex='.*\.(spec\.ts|repo-contract\.test\.ts)$' --maxWorkers=3 --coverage --coverageDirectory="$TMPDIR/cov-tvet-r2-final-1222" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='tvet/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'`
+
+Base directory: `$TMPDIR/cov-tvet-r2-base-1222`.
+Base output: `Statements   : 99.3% ( 5291/5328 )`,
+`Branches     : 83.42% ( 2789/3343 )`, `Functions    : 100% ( 785/785 )`,
+`Lines        : 99.71% ( 4892/4906 )`,
+`Test Suites: 118 passed, 118 total`, `Tests:       1669 passed, 1669 total`.
+
+Final output: `Statements   : 99.31% ( 5385/5422 )`,
+`Branches     : 83.84% ( 2876/3430 )`, `Functions    : 100% ( 798/798 )`,
+`Lines        : 99.71% ( 4984/4998 )`,
+`Test Suites: 121 passed, 121 total`, `Tests:       1722 passed, 1722 total`.
+Last line: `Ran all test suites matching src/tvet.`
+The collected new behavioral specs are `tvet-rule-publication.spec.ts`,
+`tvet-rule-publication-window.spec.ts` and `tvet-outcome-invalidation.spec.ts`.
+
+Coverage map inspection command:
+`node /Users/milton/.hermes/cache/scratch/alumni-tvet-r2-coverage.mjs`.
+Output: `PASS TVET statement coverage non-regression: base 5291/5328 = 99.31%; final 5385/5422 = 99.32%`.
+Output: `PASS changed TVET producer coverage: 92 new-source statements / 13 functions covered; unit-adoption guard covered; uncovered changed statements: none`.
+The exact ratios explain the difference from Jest's truncated displayed percentages.
+No threshold, configuration, exclusion or baseline file was changed. These are
+module diagnostics, not a canonical backend-convergence receipt.
+
+### Break-and-restore proofs
+
+J160 command:
+`nice -n 10 env NODE_PATH="$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules" pnpm --filter backend exec jest src/tvet/competency/tvet-rule-publication.spec.ts --maxWorkers=3`.
+Removing its named-approver invocation produced
+`Tests:       3 failed, 21 passed, 24 total`.
+The invocation was restored; the final module run above passes the restored
+guard and the subsequently added programme-pinning test.
+
+J162 command:
+`nice -n 10 env NODE_PATH="$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules" pnpm --filter backend exec jest src/tvet/competency/tvet-outcome-invalidation.spec.ts --maxWorkers=3`.
+Removing its named-approver invocation produced the final expected mutation
+line `Tests:       3 failed, 10 passed, 13 total`, including
+`Received promise resolved instead of rejected` for an unbound approver.
+An earlier mutation attempt also exposed a malformed it.each fixture; that
+fixture was repaired and the expected mutation rerun before restoration.
+The invocation was restored; final module run passes all three new specs.
+
+### Real persistence, privileges and rollback
+
+Command: `nice -n 10 node docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs`.
+The checked-in probe invokes the actual production functions through a SQL
+transport over the repository's whole-chain PGlite replay, not a duplicate writer.
+Production writes execute as service_role. Synthetic parent fixtures do not
+disable any constraint, trigger, RLS rule or role privilege.
+
+Final output:
+
+`REPLAY files=735 failures=0`
+
+`PASS J160 whole-chain persisted publication, exact replay, window substitution refusal, supersession and atomic audit: 2 versions / 2 audits`
+
+`PASS J160 service_role write privileges, missing-approver refusal and audit-failure transaction rollback`
+
+`PASS J162 whole-chain persisted invalidation, exact replay, changed-request refusal, original outcome retained and durable downstream review`
+
+`node --check docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs`
+returned exit 0; command marker: `PASS persistence probe JavaScript syntax`.
+The first probe failed with `error: non-group organization must have exactly one school profile`;
+the fixture was corrected to create the required organization/school pair in
+one transaction, then rerun successfully. This was a fixture defect, not a
+reason to weaken the real schema.
+
+### Type, lint and source gates
+
+Focused compiler command:
+`nice -n 10 env NODE_OPTIONS=--max-old-space-size=16384 pnpm --filter backend exec tsc --noEmit --incremental false -p /Users/milton/.hermes/cache/scratch/alumni-tvet-r2-tsconfig.json`.
+The config explicitly lists the eight changed backend files and uses backend
+compiler options. Final marker: `PASS focused TVET producer TypeScript`.
+An initial TS2352 in the new test helper was fixed by reusing the repository's
+typed Prisma test double instead of an invalid partial-delegate cast.
+
+Changed-file ESLint from backend (the eight changed TVET files), --max-warnings=0:
+`PASS changed-file TVET producer eslint`.
+The initial lint run caught an async-without-await default, an unbound test
+method and stripped final newlines; these were fixed and lint rerun.
+
+`node scripts/check-tenancy-invariants.mjs --selftest`:
+`selftest OK: 38 probe and ratchet cases hold`.
+`node scripts/check-tenancy-invariants.mjs`: exit 0, last line
+`tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9287 tenant-scoped calls scanned`.
+`node scripts/security-inventories.mjs --check`: `security inventories: current`.
+`node scripts/check-backend-jest-mount-scope.mjs`:
+`PASS: 7075 backend jest specs read only inside backend/ (INV-VERIFY-097)`.
+`node --test scripts/script-tests-registered.test.mjs`:
+`ℹ pass 15`, `ℹ fail 0`, `ℹ skipped 0`.
+`git diff --check`: exit 0; `PASS diff whitespace check`.
+
+### Current handoff, in assignment order
+
+- verdict: PARTIAL
+- jobs_built: [] (no claim of a complete mounted, catalogued, screen-to-database lifecycle)
+- producer_boundaries_implemented: J160 and J162, with the tests/proofs above
+- J085: NOT BUILT; requires reconciling stored attachment_placements and
+  industry_attachments references, IDs and past evaluations; A5 prohibits it.
+- J137: NOT BUILT; explicitly owner-reserved directory disclosure policy.
+- J160: producer implemented; controlled creator caller/route and user-facing
+  publication/history workflow remain unimplemented and unregistered.
+- J161: NOT BUILT; explicitly owner-reserved assessor qualifications.
+- J162: producer implemented; controlled correction caller/route and downstream
+  human-review workflow remain unimplemented and unregistered. The durable audit
+  signal is not a substitute for that workflow.
+- J173: NOT BUILT; authorized publication mechanism remains unfinished here.
+  Missing school values or approver wiring are NOT claimed as blockers.
+- J174: NOT BUILT; explicitly owner-reserved paid-channel cost approvals.
+- J176: NOT BUILT; subject-only event grant/withdrawal lifecycle remains unfinished.
+  Attendance still supplies no permission. No stored grant is rewritten.
+- J177: NOT BUILT; definition-gated reproducible aggregate producer remains
+  unfinished. No collection inventory, denominator, purpose or totals selected.
+- J178: NOT BUILT; consent-aware coarse geography producer remains unfinished.
+  No person-location map or disclosure threshold selected.
+- J179: NOT BUILT; authentic journey-receipt importer remains unfinished.
+- J180: NOT BUILT; Q8 owner money/legal/provider boundary remains; no wire
+  prerequisite satisfaction or settlement path introduced.
+- J181/J182: predecessor's committed producers/hardening retained, not rerun here.
+- catalogue_entries_needed: competency-rule publication and outcome invalidation
+  need owner-catalogued operation identifiers before any future release caller.
+  None is invented or activated in this continuation.
+- module_registration_needed: no new module/controller/provider exists to
+  register; controlled creator callers still need to be implemented and mounted
+  by the appropriate route/registration owner. Do not expose these functions as
+  unguarded CLI or HTTP operations.
+- migrations: [] (existing stores and append-only audit provenance reused)
+- ports: NamedProducerApprovers.isNamedApprover for competency_rule_versions
+  and competency_outcome_invalidations; shared approver-grant builder must bind
+  the real issuer/check. The compiled default remains refusing.
+- follow_ups: finish J173/J176/J177/J178/J179; complete the J160/J162 caller,
+  review and screen paths; catalogue new operations and bind the real A2 port;
+  retain every owner/data-reconciliation boundary. These are unfinished work,
+  not new decision questions and not a claim of release readiness.
+
+### LESSONS (continuation)
+
+- Serializer drops Date semantics | normalize instants before shared requestDigest |
+  alumni-outcomes-intent.helper.ts:14-26 enumerates object properties rather than
+  calling Date.toJSON | changed-window replay assertions | real persisted retry
+  refuses a substituted effective date.
+- Organization-only fixture violates school-pair constraint | paired transactional
+  school fixture | persistence probe seed | whole-chain schema is the earliest
+  refusal | initial exact constraint error, then zero replay failures and real writes.
+- Partial Prisma delegate cast was invalid | reuse typed repository double |
+  tvet-producer.spec-helper.ts | focused strict compiler | initial TS2352 then pass.
+- Nested it.each rows were unpacked | named rows field in the case object |
+  tvet-outcome-invalidation.spec.ts | mutation followed by restored full module |
+  final mutation three failures, restored module 1722 pass.
+- Tool move directive did not move the file | explicit tracked create/delete |
+  patch Move-to handling left the destination absent | focused compiler/import
+  resolution and file-specific lint | final eight-file compiler and lint pass.
+- Formatter output lost final newline through terminal output | preserve newline
+  in the write wrapper | terminal-output normalization | changed-file ESLint |
+  initial newline diagnostics then zero errors/warnings.

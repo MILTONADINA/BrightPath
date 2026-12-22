@@ -1,0 +1,122 @@
+{
+  "nothing_enabled": "No catalogue entry, admission or activation was added. New routes stay refused in a release runtime.",
+  "branches": {
+    "bld-approver-grants": {
+      "app_module_imports": [],
+      "app_module_note": "ApproverGrantsModule (backend/src/approver-grants/approver-grants.module) reaches the application through the university modules; it has no controller.",
+      "catalogue_entries_disabled": [],
+      "allowlist_tables": [],
+      "forbidden_file_changes_held_back": [
+        "docs/security/inventories/crypto-inventory.json: add backend/src/approver-grants/approver-grants-lifecycle.helper.ts (csprng-uuid); regenerate with node scripts/security-inventories.mjs --write"
+      ],
+      "owed_outside_this_wave": [
+        "backend/src/auth/principal-exit-fence.helper.ts and backend/src/gdpr/gdpr-canonical-membership.helper.ts still update nomination rows in place; the database refuses that, so exit or erasure of a named approver fails (exact change in docs/evidence/approver-grants-r3-report.json, adapters)",
+        "docs/evidence/approver-grants-persistence.test.mjs and approver-grants-lock-race.test.mjs are in no gate"
+      ]
+    },
+    "int-university-wiring": {
+      "app_module_imports": [],
+      "app_module_note": "UniversityModule, already imported, registers the five controllers and UniversityLifecyclesModule.",
+      "catalogue_entries_disabled": [
+        "POST /api/v1/university/governance/research-policies/:family/drafts",
+        "POST /api/v1/university/governance/research-policies/:family/publications",
+        "POST /api/v1/university/governance/research-policies/:family/withdrawals",
+        "GET /api/v1/university/governance/research-policies/:family/current",
+        "GET /api/v1/university/governance/research-policies/:family/versions/:id",
+        "POST /api/v1/university/governance/registration-policies/:family/drafts",
+        "POST /api/v1/university/governance/registration-policies/:family/publications",
+        "POST /api/v1/university/governance/registration-policies/:family/withdrawals",
+        "GET /api/v1/university/governance/registration-policies/:family/current",
+        "GET /api/v1/university/governance/registration-policies/:family/versions/:id",
+        "POST /api/v1/university/governance/research-decisions/appointments",
+        "POST /api/v1/university/governance/research-decisions/endings",
+        "POST /api/v1/university/governance/research-decisions/capability-issues",
+        "POST /api/v1/university/governance/research-decisions/capability-revocations",
+        "GET /api/v1/university/governance/research-decisions/current",
+        "GET /api/v1/university/governance/research-decisions/versions/:id",
+        "POST /api/v1/university/governance/qualifications/:family/policies",
+        "GET /api/v1/university/governance/qualifications/:family/policies/current",
+        "GET /api/v1/university/governance/qualifications/:family/policies/versions/:id",
+        "POST /api/v1/university/governance/qualifications/:family/facts",
+        "GET /api/v1/university/governance/qualifications/:family/facts/current",
+        "GET /api/v1/university/governance/qualifications/:family/facts/versions/:id"
+      ],
+      "allowlist_tables": [
+        "research_governance_decisions",
+        "research_policy_events",
+        "tertiary_policy_facts",
+        "university_qualification_policies",
+        "university_qualification_facts"
+      ],
+      "persistence_contract_registrations": [
+        "the five tables above"
+      ],
+      "json_column_registrations": [
+        "research_policy_events.evidence",
+        "research_policy_events.payload",
+        "research_policy_events.request",
+        "tertiary_policy_facts.values",
+        "tertiary_policy_facts.request",
+        "university_qualification_policies.evidence",
+        "university_qualification_facts.evidence",
+        "university_qualification_facts.details"
+      ],
+      "issuer_catalogue": "backend/src/auth/role-grants/first-school-role.catalogue.ts: the new approver families",
+      "forbidden_file_changes_held_back": [
+        "scripts/ci-local-gates.sh: a node_test_floor 'university qualification whole-chain persistence (INV-VERIFY-010)' for backend/src/university/qualifications/qualification-persistence.test.mjs, followed by its own status check",
+        "scripts/ci-local-gates.sh: a jest --runTestsByPath block in section [83] naming the university lifecycle specs and approver-grants.spec.ts; add university-named-approver.binding.spec.ts and university-named-approver.parity.spec.ts",
+        "docs/security/inventories/crypto-inventory.json: regenerate"
+      ],
+      "migration_review_owed": [
+        "20261222151000: POLICY_MISSING and RESTORE_PATH_MISSING",
+        "20261222152000: RESTORE_PATH_MISSING",
+        "20261222153000: RESTORE_PATH_MISSING",
+        "20261222154000: POLICY_MISSING and RESTORE_PATH_MISSING for both tables"
+      ],
+      "pins_to_move": [
+        "release-operation-disabled.census.G5.5.spec.ts compiled binding counts",
+        "preflight-g3-4.helper.mjs census.operations.length when entries are added",
+        "dto-invariants authority-field baseline: ResearchDecisionView.organization_id, LifecycleSchoolQueryDto.organization_id"
+      ],
+      "other_branches": [
+        "research capability line and programme-version lookup: named by the brief as other branches' work; neither university report identifies them further"
+      ]
+    },
+    "fix-config-refusal-backend": {
+      "app_module_imports": [],
+      "catalogue_entries_disabled": [],
+      "forbidden_file_changes_held_back": [
+        "backend/src/release-authority/boot-baseline-sign-in.repo-contract.test.ts: set process.env.TRUST_PROXY_HOPS='1' and API_PUBLIC_URL='https://api.example.test'",
+        "backend/src/release-authority/control-plane-prerequisites.repo-contract.test.ts: same two settings",
+        "backend/src/release-catalogue/adr007-unregistered-route.helper.spec.ts: same",
+        "backend/src/release-catalogue/adr007-unregistered-route.indistinguishable.spec.ts: same",
+        "backend/src/release-catalogue/adr007-unregistered-route.practice.repo-contract.test.ts: same",
+        "scripts/check-openapi-freshness.mjs: add SUPABASE_INTERNAL_URL and TRUST_PROXY_HOPS to the export environment",
+        "scripts/check-openapi-freshness.test.mjs: two new tests and a requireEnv fixture option",
+        "scripts/release-artifact-http-census.test.mjs and release-artifact-http-revocation.test.mjs: add SUPABASE_INTERNAL_URL, TRUST_PROXY_HOPS, API_PUBLIC_URL"
+      ],
+      "apply_held_back_from": "git diff a8ab815ae7 7a2837a6b7 -- <file>",
+      "pins_to_move": [
+        "common/fr-020-no-direct-secret-env.spec.ts: drop the stale entry auth/auth.module.ts::SUPABASE_SERVICE_ROLE_KEY"
+      ],
+      "empty_portal_address_callers": [
+        "backend/src/staff/staff-core.service.ts:74",
+        "backend/src/guardians/guardian-import.service.ts:70",
+        "backend/src/misc/misc-staff-profile-provisioning.helper.ts:73"
+      ],
+      "deployment_settings": "docs/evidence/config-refusal-backend-r5-report.json, settings_for_workflow_and_deployment_owner: set before this deploys"
+    },
+    "bld-module-build-boarding": {
+      "merged": false,
+      "candidate": "refs/archive/clones/w-bld-module-take-boarding-people-1222/feature/module-build-boarding-people-20261222 at 35b033afa7"
+    },
+    "bld-billing-periods": {
+      "merged": false,
+      "candidate": "refs/archive/clones/w-bld-platform-billing-periods-1222/feature/platform-billing-periods-20261222 at f98ec0c86a"
+    }
+  },
+  "regeneration": [
+    "backend/operation-catalogue.json (checked STALE)",
+    "backend/openapi.json, TypeScript projection and Dart SDKs (new routes and response bounds; not checked here)"
+  ]
+}

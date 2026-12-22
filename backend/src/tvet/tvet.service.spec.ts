@@ -88,6 +88,9 @@ describe('TvetService', () => {
     attachment_placements: {
       count: jest.fn(),
     },
+    tvet_placement_record_versions: {
+      count: jest.fn().mockResolvedValue(0),
+    },
     programs: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

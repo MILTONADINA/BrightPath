@@ -69,6 +69,9 @@ describe('TvetIndustryFacade', () => {
       count: jest.fn(),
       findMany: jest.fn(),
     },
+    tvet_placement_record_versions: {
+      count: jest.fn().mockResolvedValue(0),
+    },
     tvet_unit_instructor_assignments: {
       findMany: jest.fn(),
     },
@@ -502,6 +505,11 @@ describe('TvetIndustryFacade', () => {
   // ===== PLACEMENTS =====
 
   describe('getPlacements', () => {
+    // No school has a published placement record (feature 92 FR-019).
+    beforeEach(() => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+    });
+
     it('should return tenant placements with student & partner relations', async () => {
       const rows = [
         {

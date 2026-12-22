@@ -1,6 +1,12 @@
 /** GR-01/GR-03: races, store failures and reading past one page. */
 import { randomUUID } from 'crypto';
 import type { PrismaService } from '../../prisma/prisma.service';
+import {
+  declaredResponseKeys,
+  projectResponse,
+  undeclaredResponseKeys,
+} from '../../common/validation/response-projection';
+import { GovernedPageDto, GovernedViewDto } from './governed.responses';
 import { GovernedRecords } from './governed-records.service';
 import { inForceUnder } from './governed.stores';
 import { governedMemory } from './testing/governed-memory.spec-helper';
@@ -62,6 +68,17 @@ describe('GR-01 races and failures', () => {
     s.db.platform_record_publications.create = down;
     await expect(draft(s.records, 'other')).rejects.toThrow('store down');
     await expect(publish(s.records, id)).rejects.toThrow('store down');
+  });
+});
+
+describe('GR-10 response projection', () => {
+  it('declares exactly the keys a view and a page carry', async () => {
+    const s = setup();
+    const view = await draft(s.records);
+    const page = await s.records.list('platform', 'f', {});
+    expect(declaredResponseKeys(GovernedViewDto)).toEqual(Object.keys(view));
+    expect(undeclaredResponseKeys(GovernedPageDto, page)).toEqual([]);
+    expect(projectResponse(GovernedPageDto, page)).toEqual(page);
   });
 });
 

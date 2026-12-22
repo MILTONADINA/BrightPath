@@ -26,6 +26,11 @@ import {
   IdempotencyKey,
   platformActor,
 } from '../release-control/governed/governed-http';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  GovernedPageDto,
+  GovernedViewDto,
+} from '../release-control/governed/governed.responses';
 import { DraftCallbackAccountDto } from './dto/governed-callback-accounts.dto';
 import { ProviderCallbackAccountsService } from './governed-callback-accounts.service';
 
@@ -41,6 +46,7 @@ export class ProviderCallbackAccountsController {
   constructor(private readonly service: ProviderCallbackAccountsService) {}
 
   @Get()
+  @ProjectedResponse(GovernedPageDto)
   @ApiOperation({ summary: 'List callback account versions' })
   list(@Req() req: GovernedRequest, @Query() query: GovernedPageQueryDto) {
     return this.service.list(platformActor(req), query);
@@ -48,6 +54,7 @@ export class ProviderCallbackAccountsController {
 
   @Post('drafts')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Draft a callback account version' })
   draft(
     @Req() req: GovernedRequest,
@@ -59,6 +66,7 @@ export class ProviderCallbackAccountsController {
 
   @Post('drafts/:draftId/publication')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Publish a drafted callback account version' })
   publish(
     @Req() req: GovernedRequest,

@@ -26,6 +26,11 @@ import {
   IdempotencyKey,
   platformActor,
 } from '../release-control/governed/governed-http';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  GovernedPageDto,
+  GovernedViewDto,
+} from '../release-control/governed/governed.responses';
 import { DraftJobRetentionDto } from './dto/governed-job-retention.dto';
 import { JobRetentionPoliciesService } from './governed-job-retention.service';
 
@@ -41,6 +46,7 @@ export class JobRetentionPoliciesController {
   constructor(private readonly service: JobRetentionPoliciesService) {}
 
   @Get()
+  @ProjectedResponse(GovernedPageDto)
   @ApiOperation({ summary: 'List job retention versions' })
   list(@Req() req: GovernedRequest, @Query() query: GovernedPageQueryDto) {
     return this.service.list(platformActor(req), query);
@@ -48,6 +54,7 @@ export class JobRetentionPoliciesController {
 
   @Post('drafts')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Draft a job retention version' })
   draft(
     @Req() req: GovernedRequest,
@@ -59,6 +66,7 @@ export class JobRetentionPoliciesController {
 
   @Post('drafts/:draftId/publication')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Publish a drafted job retention version' })
   publish(
     @Req() req: GovernedRequest,

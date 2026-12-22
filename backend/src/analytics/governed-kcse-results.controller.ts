@@ -27,6 +27,11 @@ import {
   SchoolPublishDto,
   schoolActor,
 } from '../release-control/governed/governed-http';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  GovernedPageDto,
+  GovernedViewDto,
+} from '../release-control/governed/governed.responses';
 import { DraftKcseResultDto } from './dto/governed-kcse-results.dto';
 import { KcseResultsService } from './governed-kcse-results.service';
 
@@ -43,6 +48,7 @@ export class KcseResultsController {
   ) {}
 
   @Get()
+  @ProjectedResponse(GovernedPageDto)
   @ApiOperation({ summary: 'List exam result versions of a school' })
   async list(@Req() req: GovernedRequest, @Query() query: SchoolPageQueryDto) {
     const { scope, actorId } = await schoolActor(
@@ -55,6 +61,7 @@ export class KcseResultsController {
 
   @Post('drafts')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Draft an exam result version' })
   async draft(
     @Req() req: GovernedRequest,
@@ -71,6 +78,7 @@ export class KcseResultsController {
 
   @Post('drafts/:draftId/publication')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Publish a drafted exam result version' })
   async publish(
     @Req() req: GovernedRequest,

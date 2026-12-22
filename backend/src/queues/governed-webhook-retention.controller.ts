@@ -26,6 +26,11 @@ import {
   IdempotencyKey,
   platformActor,
 } from '../release-control/governed/governed-http';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  GovernedPageDto,
+  GovernedViewDto,
+} from '../release-control/governed/governed.responses';
 import { DraftWebhookRetentionDto } from './dto/governed-webhook-retention.dto';
 import { WebhookRetentionPoliciesService } from './governed-webhook-retention.service';
 
@@ -41,6 +46,7 @@ export class WebhookRetentionPoliciesController {
   constructor(private readonly service: WebhookRetentionPoliciesService) {}
 
   @Get()
+  @ProjectedResponse(GovernedPageDto)
   @ApiOperation({ summary: 'List webhook retention versions' })
   list(@Req() req: GovernedRequest, @Query() query: GovernedPageQueryDto) {
     return this.service.list(platformActor(req), query);
@@ -48,6 +54,7 @@ export class WebhookRetentionPoliciesController {
 
   @Post('drafts')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Draft a webhook retention version' })
   draft(
     @Req() req: GovernedRequest,
@@ -59,6 +66,7 @@ export class WebhookRetentionPoliciesController {
 
   @Post('drafts/:draftId/publication')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Publish a drafted webhook retention version' })
   publish(
     @Req() req: GovernedRequest,

@@ -26,6 +26,11 @@ import {
   IdempotencyKey,
   platformActor,
 } from './governed/governed-http';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  GovernedPageDto,
+  GovernedViewDto,
+} from './governed/governed.responses';
 import { DraftCatalogueEntryDto } from './dto/governed-operation-catalogue.dto';
 import { OperationCatalogueEntriesService } from './governed-operation-catalogue.service';
 
@@ -41,6 +46,7 @@ export class OperationCatalogueEntriesController {
   constructor(private readonly service: OperationCatalogueEntriesService) {}
 
   @Get()
+  @ProjectedResponse(GovernedPageDto)
   @ApiOperation({ summary: 'List drafted and published catalogue entries' })
   list(@Req() req: GovernedRequest, @Query() query: GovernedPageQueryDto) {
     return this.service.list(platformActor(req), query);
@@ -48,6 +54,7 @@ export class OperationCatalogueEntriesController {
 
   @Post('drafts')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Draft the entry of a compiled operation' })
   draft(
     @Req() req: GovernedRequest,
@@ -59,6 +66,7 @@ export class OperationCatalogueEntriesController {
 
   @Post('drafts/:draftId/publication')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Publish a drafted catalogue entry' })
   publish(
     @Req() req: GovernedRequest,

@@ -27,6 +27,11 @@ import {
   SchoolPublishDto,
   schoolActor,
 } from '../../release-control/governed/governed-http';
+import { ProjectedResponse } from '../../common/validation/response-projection';
+import {
+  GovernedPageDto,
+  GovernedViewDto,
+} from '../../release-control/governed/governed.responses';
 import { DraftEvidenceHoldDto } from './dto/governed-evidence-holds.dto';
 import { EvidenceHoldsService } from './governed-evidence-holds.service';
 
@@ -43,6 +48,7 @@ export class EvidenceHoldsController {
   ) {}
 
   @Get()
+  @ProjectedResponse(GovernedPageDto)
   @ApiOperation({ summary: 'List evidence hold versions of a school' })
   async list(@Req() req: GovernedRequest, @Query() query: SchoolPageQueryDto) {
     const { scope, actorId } = await schoolActor(
@@ -55,6 +61,7 @@ export class EvidenceHoldsController {
 
   @Post('drafts')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Draft a hold or a release' })
   async draft(
     @Req() req: GovernedRequest,
@@ -71,6 +78,7 @@ export class EvidenceHoldsController {
 
   @Post('drafts/:draftId/publication')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ProjectedResponse(GovernedViewDto, { created: true })
   @ApiOperation({ summary: 'Publish a drafted hold or release' })
   async publish(
     @Req() req: GovernedRequest,

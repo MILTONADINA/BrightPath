@@ -1,0 +1,134 @@
+import { ExecutionContext, ValidationPipe } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
+import { ROLES_KEY } from '../auth/roles.decorator';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { SubjectCatalogueController } from './subject-catalogue.controller';
+import {
+  DraftSubjectCatalogueDto,
+  ListSubjectCatalogueDto,
+} from './dto/subject-catalogue.dto';
+import { APPROVER, DRAFTER, SCHOOL_A, SCHOOL_B } from './subject-catalogue.spec-helper';
+
+const svc = { draft: jest.fn(), publish: jest.fn(), list: jest.fn() };
+const controller = new SubjectCatalogueController(svc as never);
+const request = (sub: string, key?: string) => ({
+  user: { sub },
+  headers: key === undefined ? {} : { 'idempotency-key': key },
+  organizationScope: { tenantWide: false, organizationIds: [SCHOOL_A] },
+});
+const body = {
+  organization_id: SCHOOL_A,
+  subject_code: 'MATH',
+  is_core: true,
+  base_version: 0,
+  reason: 'Minute 4',
+};
+const parse = (metatype: new () => object, value: object) =>
+  new ValidationPipe({
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  }).transform(value, { type: 'body', metatype });
+
+describe('STRUCT-SUBJ-004 routes', () => {
+  afterEach(() => jest.clearAllMocks());
+
+  it('hands the actor, body and Idempotency-Key to the service', () => {
+    controller.draft(request(DRAFTER, 'k1'), body);
+    controller.publish(
+      request(APPROVER, 'k2'),
+      'd',
+      { organization_id: SCHOOL_A },
+    );
+    controller.list(request(DRAFTER), { organization_id: SCHOOL_A });
+    expect(svc.draft).toHaveBeenCalledWith(DRAFTER, body, 'k1');
+    expect(svc.publish).toHaveBeenCalledWith(
+      APPROVER,
+      'd',
+      { organization_id: SCHOOL_A },
+      'k2',
+    );
+    expect(svc.list).toHaveBeenCalledWith(DRAFTER, {
+      organization_id: SCHOOL_A,
+    });
+  });
+
+  it.each([[undefined], ['  '], ['x'.repeat(129)]])(
+    'refuses a write with Idempotency-Key %p',
+    (key) => {
+      expect(() => controller.draft(request(DRAFTER, key), body)).toThrow(
+        'Idempotency-Key',
+      );
+      expect(() =>
+        controller.publish(request(APPROVER, key), 'd', {
+          organization_id: SCHOOL_A,
+        }),
+      ).toThrow('Idempotency-Key');
+      expect(svc.draft).not.toHaveBeenCalled();
+      expect(svc.publish).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses drafting and listing for a school outside the role scope', () => {
+    const other = { organization_id: SCHOOL_B };
+    expect(() =>
+      controller.draft(request(DRAFTER, 'k'), { ...body, ...other }),
+    ).toThrow('not scoped');
+    expect(() => controller.list(request(DRAFTER), other)).toThrow(
+      'not scoped',
+    );
+    expect(svc.draft).not.toHaveBeenCalled();
+    expect(svc.list).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a non-uuid school', { organization_id: 'x' }],
+    ['a blank subject', { subject_code: ' ' }],
+    ['a text boolean', { is_core: 'yes' }],
+    ['a negative base', { base_version: -1 }],
+    ['a blank reason', { reason: '' }],
+    ['an unknown field', { published_by: DRAFTER }],
+  ])('rejects a draft with %s', async (_label, over) => {
+    await expect(
+      parse(DraftSubjectCatalogueDto, { ...body, ...over }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('caps a page at 100', async () => {
+    await expect(
+      parse(ListSubjectCatalogueDto, {
+        organization_id: SCHOOL_A,
+        limit: 101,
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('gates drafting by role and leaves publishing to the named approver', () => {
+    const reflector = new Reflector();
+    const proto = SubjectCatalogueController.prototype;
+    expect(reflector.get(ROLES_KEY, proto.draft)).toEqual(['admin']);
+    expect(reflector.get(SKIP_ROLES_KEY, proto.publish)).toBe(true);
+  });
+
+  it.each(['draft', 'publish', 'list'] as const)(
+    'is refused in a release runtime: %s',
+    (route) => {
+      const environment = process.env;
+      process.env = { ...environment, NODE_ENV: 'production' };
+      try {
+        const guard = new ReleaseAdmissionGuard(new Reflector());
+        expect(() =>
+          guard.canActivate({
+            getHandler: () => SubjectCatalogueController.prototype[route],
+            getClass: () => SubjectCatalogueController,
+          } as ExecutionContext),
+        ).toThrow(
+          expect.objectContaining({ status: 503 }) as unknown as Error,
+        );
+      } finally {
+        process.env = environment;
+      }
+    },
+  );
+});

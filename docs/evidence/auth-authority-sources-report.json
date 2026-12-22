@@ -60,7 +60,7 @@
       "clause": "FR-042, FR-045 / AS-AC3",
       "test": "authority-source.rules.spec.ts :: AS-AC3 tenant owner; authority-source.capabilities.spec.ts :: AS-AC3 / FR-045",
       "red": "mutant owner-person: 1 failed, 41 passed (refuses another person as owner); caller-tenant-bound: 3 failed (tenant.cancel NO_TARGET_TENANT)",
-      "green": "Tests: 44 passed, 44 total; Tests: 140 passed, 140 total",
+      "green": "Tests: 44 passed, 44 total; Tests: 151 passed, 151 total",
       "code": "backend/src/auth/role-grants/authority-source.rules.helper.ts, authority-source.resolver.ts"
     },
     {
@@ -68,7 +68,7 @@
       "clause": "FR-043, FR-044 / AS-AC4",
       "test": "authority-source.rules.spec.ts :: AS-AC4 platform operator roster; authority-source.capabilities.spec.ts :: AS-AC4 / FR-044",
       "red": "mutant signature: 5 failed, 37 passed (refuses a record altered after signing); drafter: 3 failed, 137 passed",
-      "green": "Tests: 44 passed, 44 total; Tests: 140 passed, 140 total",
+      "green": "Tests: 44 passed, 44 total; Tests: 151 passed, 151 total",
       "code": "backend/src/auth/role-grants/authority-operator-roster.helper.ts, authority-source.resolver.ts"
     },
     {

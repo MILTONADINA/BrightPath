@@ -65,15 +65,13 @@ describe('api/storage', () => {
 
   // ---- listFiles ----
 
-  it('listFiles calls GET /storage/list with bucket and path params', async () => {
+  it('listFiles refuses generic discovery without requesting or returning bucket contents', async () => {
     const files = [{ name: 'img1.png', id: 'f1' }, { name: 'img2.png', id: 'f2' }];
     mockGet.mockResolvedValue({ data: files });
-    const result = await listFiles('images', 'gallery/');
-    expect(mockGet).toHaveBeenCalledWith('/storage/list', {
-      params: { bucket: 'images', path: 'gallery/' },
-    });
-    expect(result).toHaveLength(2);
-    expect(result[0].name).toBe('img1.png');
+    await expect(listFiles('images', 'gallery/')).rejects.toThrow('Storage listing is not available.');
+    expect(mockGet).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(mockDelete).not.toHaveBeenCalled();
   });
 
   // ---- createSignedUrl ----

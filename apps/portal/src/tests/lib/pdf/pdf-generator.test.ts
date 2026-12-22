@@ -361,29 +361,31 @@ describe('PDFGenerator', () => {
       ],
     };
 
-    it('fetches data from backend and returns a Blob', async () => {
+    it('refuses invoice PDF generation without fetching data or rendering bytes', async () => {
       mockBackendApi.get.mockResolvedValueOnce({ data: mockInvoiceData });
       const generator = new PDFGenerator();
-      const result = await generator.generateInvoice('inv-001');
-      expect(mockBackendApi.get).toHaveBeenCalledWith(
-        expect.stringContaining('/reports/invoice-data/inv-001')
-      );
-      expect(result).toBeInstanceOf(Blob);
+      await expect(generator.generateInvoice('inv-001')).rejects.toThrow('Invoice PDF is not available.');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
     });
 
-    it('throws when invoice is not found', async () => {
+    it('does not mislabel unavailable invoice disclosure as invoice not found', async () => {
       mockBackendApi.get.mockResolvedValueOnce({ data: null });
       const generator = new PDFGenerator();
-      await expect(generator.generateInvoice('inv-bad')).rejects.toThrow('Invoice not found');
+      await expect(generator.generateInvoice('inv-bad')).rejects.toThrow('Invoice PDF is not available.');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
 
-    it('handles zero discount amount', async () => {
+    it('does not render a zero-discount invoice while disclosure is unavailable', async () => {
       mockBackendApi.get.mockResolvedValueOnce({
         data: { ...mockInvoiceData, invoice: { ...mockInvoiceData.invoice, discount_amount: 0 } },
       });
       const generator = new PDFGenerator();
-      const result = await generator.generateInvoice('inv-002');
-      expect(result).toBeInstanceOf(Blob);
+      await expect(generator.generateInvoice('inv-002')).rejects.toThrow('Invoice PDF is not available.');
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
     });
   });
 

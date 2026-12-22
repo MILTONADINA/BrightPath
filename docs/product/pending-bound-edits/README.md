@@ -22,7 +22,7 @@ All three targets are content-bound:
   once.
 - `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` is pinned by
   whole-file SHA-256 `44ff67b6…` at
-  `docs/product/release-profiles/k14-tools/reconcile.py:51` and in the K14
+  `docs/product/release-profiles/k14-tools/reconcile.py:55` and in the K14
   review records, the reconciliation record and PROFILE-R1 section 8. A direct
   edit makes `reconcile.py --check` report drift and stales those recorded
   digests, including the as-drafted digest the receipt binds.

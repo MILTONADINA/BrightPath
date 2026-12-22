@@ -9,12 +9,11 @@ import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { censusSources, ROOT } from './lib/preflight-g3-4-census.mjs';
 import { MIGRATION_FILE } from './lib/pglite-whole-chain-replay.mjs';
+import { singleTapCounts } from './lib/node-test-count.mjs';
 
 export function requireProofSummary(output, status, domain, tables) {
-  const metric = (name) => {
-    const matches = [...output.matchAll(new RegExp(`^# ${name} (\\d+)$`, 'gm'))];
-    return matches.length === 1 ? Number(matches[0][1]) : NaN;
-  };
+  const counts = singleTapCounts(output);
+  const metric = (name) => counts[name] ?? NaN;
   const summaries = [
     ...output.matchAll(
       /^# G3\.4 ([a-z-]+): engine=postgresql migrations=(\d+) replay_failures=0 tables=(\d+)$/gm

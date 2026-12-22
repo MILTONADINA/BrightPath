@@ -29,6 +29,21 @@ RULESET_REST_FIXTURE = json.loads(
 )
 
 
+def node_suite_meets(result: subprocess.CompletedProcess[str], expected: int) -> bool:
+    """INV-VERIFY-223: counts come from scripts/lib/node-test-count.mjs, never a substring of the TAP."""
+    parsed = subprocess.run(
+        ["node", "scripts/lib/node-test-count.mjs", "--parse"],
+        cwd=REPO_ROOT,
+        input=result.stdout,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0 or parsed.returncode != 0:
+        return False
+    tests, passed, failed, skipped, todo, cancelled = map(int, parsed.stdout.split())
+    return (tests, passed, failed, skipped, todo, cancelled) == (expected, expected, 0, 0, 0, 0)
+
+
 def read(relative_path: str) -> str:
     path = REPO_ROOT / relative_path
     if not path.is_file():
@@ -2091,7 +2106,7 @@ def check_branch_topology_wiring() -> None:
         capture_output=True,
         text=True,
     )
-    if contract_test.returncode != 0 or "# tests 105" not in contract_test.stdout:
+    if not node_suite_meets(contract_test, 105):
         failures.append(
             "pr-spec-contract.yml: behavioral contract suite is not 105/105 green"
         )
@@ -2107,7 +2122,7 @@ def check_branch_topology_wiring() -> None:
         capture_output=True,
         text=True,
     )
-    if maintenance_test.returncode != 0 or "# tests 25" not in maintenance_test.stdout:
+    if not node_suite_meets(maintenance_test, 25):
         failures.append(
             "branch-governance-maintenance.mjs: behavioral suite is not 25/25 green"
         )

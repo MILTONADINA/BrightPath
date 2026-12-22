@@ -234,12 +234,17 @@ node_test_floor() {
     *) _ntf_out=$(node --test --test-reporter=tap "$_ntf_file" 2>&1) ;;
   esac
   _ntf_status=$?
-  _ntf_tests=$(printf '%s\n' "$_ntf_out" | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-  _ntf_pass=$(printf '%s\n' "$_ntf_out" | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-  _ntf_tests=${_ntf_tests:-0}; _ntf_pass=${_ntf_pass:-0}
-  if [ "$_ntf_status" -ne 0 ] \
+  # Counts come from the one canonical TAP parser (INV-VERIFY-223); it exits 1 when a summary line is
+  # missing, which fails the floor like a short count.
+  _ntf_counts=$(printf '%s\n' "$_ntf_out" | node scripts/lib/node-test-count.mjs --parse)
+  _ntf_parse=$?
+  read -r _ntf_tests _ntf_pass _ntf_fail _ntf_rest <<NTF_COUNTS
+$_ntf_counts
+NTF_COUNTS
+  _ntf_tests=${_ntf_tests:-0}; _ntf_pass=${_ntf_pass:-0}; _ntf_fail=${_ntf_fail:-0}
+  if [ "$_ntf_status" -ne 0 ] || [ "$_ntf_parse" -ne 0 ] \
       || [ "$_ntf_tests" -lt "$_ntf_floor" ] \
-      || [ "$_ntf_pass" -ne "$_ntf_tests" ]; then
+      || [ "$_ntf_pass" -ne "$_ntf_tests" ] || [ "$_ntf_fail" -ne 0 ]; then
     echo "FAIL: $_ntf_label (exit $_ntf_status, $_ntf_pass/$_ntf_tests, floor $_ntf_floor):"
     printf '%s\n' "$_ntf_out"
     return 1
@@ -479,7 +484,7 @@ echo "     baseline row that is no longer unmapped fails (the baseline only shri
 node_test_floor 'release catalogue unmapped-route ratchet' scripts/check-release-catalogue-unmapped.test.mjs 10
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-169: portal release-call census detectors, retained inventory and mutation proof."
-node_test_floor 'portal release-call census' scripts/check-portal-release-calls.test.mjs 19
+node_test_floor 'portal release-call census' scripts/check-portal-release-calls.test.mjs 21
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
@@ -546,6 +551,9 @@ node scripts/check-direct-db-calls.mjs --selftest \
   && node scripts/check-direct-db-calls.mjs
 [ $? -ne 0 ] && fail=1
 node_test_floor 'agent configuration rejection and preservation' scripts/agent-tool-config.test.mjs 27
+[ $? -ne 0 ] && fail=1
+# INV-SEC-127: the seven guard mutations, replayed on copies (ran in no gate and was broken until 2026-12-18).
+node scripts/run-agent-tool-config-mutations.mjs
 [ $? -ne 0 ] && fail=1
 node --test scripts/check-portal-csv-encoding.test.mjs \
   && node scripts/check-portal-csv-encoding.mjs
@@ -1096,24 +1104,8 @@ hr; echo "[18] PreToolUse safety-rail regression suites (dangerous-bash, god-fil
 # `totalPages: number` declarations while admitting `amount!: number`, the
 # dominant spelling of the money field it exists to catch. A registered hook
 # that nothing exercises is the same dead check as an unrun suite.
-DANGEROUS_BASH_OUT=$(node --test --test-reporter=tap \
-  .claude/hooks/guard-dangerous-bash.test.mjs 2>&1)
-DANGEROUS_BASH_STATUS=$?
-DANGEROUS_BASH_TESTS=$(printf '%s\n' "$DANGEROUS_BASH_OUT" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-DANGEROUS_BASH_PASSES=$(printf '%s\n' "$DANGEROUS_BASH_OUT" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-DANGEROUS_BASH_TESTS=${DANGEROUS_BASH_TESTS:-0}
-DANGEROUS_BASH_PASSES=${DANGEROUS_BASH_PASSES:-0}
-if [ "$DANGEROUS_BASH_STATUS" -ne 0 ] \
-    || [ "$DANGEROUS_BASH_TESTS" -lt 275 ] \
-    || [ "$DANGEROUS_BASH_PASSES" -ne "$DANGEROUS_BASH_TESTS" ]; then
-  echo "FAIL: dangerous-bash regression tests (exit $DANGEROUS_BASH_STATUS):"
-  printf '%s\n' "$DANGEROUS_BASH_OUT"
-  fail=1
-else
-  echo "PASS ($DANGEROUS_BASH_PASSES/$DANGEROUS_BASH_TESTS)"
-fi
+node_test_floor 'dangerous-bash regression tests' .claude/hooks/guard-dangerous-bash.test.mjs 275
+[ $? -ne 0 ] && fail=1
 node_test_floor 'INV-SEC-270 hosted project owner refusals and stubbed advisor' scripts/hosted-project-guard.test.mjs 27
 [ $? -ne 0 ] && fail=1
 node_test_floor 'god-file guard regression suite' .claude/hooks/god-files-guard.test.mjs 15
@@ -1128,24 +1120,8 @@ hr; echo "[19] Offline service-worker E2E policy regression suite."
 # production-worker coverage, but no package script or CI gate invoked it.
 # Require all three branches so deleting the fail-closed assertion cannot turn
 # the check green.
-OFFLINE_POLICY_OUT=$(node --test --test-reporter=tap \
-  apps/portal/e2e/offline-service-worker-policy.check.ts 2>&1)
-OFFLINE_POLICY_STATUS=$?
-OFFLINE_POLICY_TESTS=$(printf '%s\n' "$OFFLINE_POLICY_OUT" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-OFFLINE_POLICY_PASSES=$(printf '%s\n' "$OFFLINE_POLICY_OUT" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-OFFLINE_POLICY_TESTS=${OFFLINE_POLICY_TESTS:-0}
-OFFLINE_POLICY_PASSES=${OFFLINE_POLICY_PASSES:-0}
-if [ "$OFFLINE_POLICY_STATUS" -ne 0 ] \
-    || [ "$OFFLINE_POLICY_TESTS" -lt 3 ] \
-    || [ "$OFFLINE_POLICY_PASSES" -ne "$OFFLINE_POLICY_TESTS" ]; then
-  echo "FAIL: offline service-worker policy tests (exit $OFFLINE_POLICY_STATUS):"
-  printf '%s\n' "$OFFLINE_POLICY_OUT"
-  fail=1
-else
-  echo "PASS ($OFFLINE_POLICY_PASSES/$OFFLINE_POLICY_TESTS)"
-fi
+node_test_floor 'offline service-worker policy tests' apps/portal/e2e/offline-service-worker-policy.check.ts 3
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[19b] Supabase target guard: local tooling and E2E refuse a hosted or production project by default (INV-SEC-053)."
 node_test_floor 'supabase target guard (tooling)' scripts/supabase-target-guard.test.mjs 13
@@ -1157,24 +1133,8 @@ hr; echo "[20] Loop-graph orchestrator regression suite."
 # The loop runner's resume, scope, evidence, and exclusive-lock behavior had 23
 # tests but nothing required them. Gate the file and its minimum count so an
 # emptied or partially disconnected suite cannot silently pass.
-LOOP_GRAPH_OUT=$(node --test --test-reporter=tap \
-  scripts/loop-graph/graph.test.mjs 2>&1)
-LOOP_GRAPH_STATUS=$?
-LOOP_GRAPH_TESTS=$(printf '%s\n' "$LOOP_GRAPH_OUT" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-LOOP_GRAPH_PASSES=$(printf '%s\n' "$LOOP_GRAPH_OUT" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-LOOP_GRAPH_TESTS=${LOOP_GRAPH_TESTS:-0}
-LOOP_GRAPH_PASSES=${LOOP_GRAPH_PASSES:-0}
-if [ "$LOOP_GRAPH_STATUS" -ne 0 ] \
-    || [ "$LOOP_GRAPH_TESTS" -lt 25 ] \
-    || [ "$LOOP_GRAPH_PASSES" -ne "$LOOP_GRAPH_TESTS" ]; then
-  echo "FAIL: loop-graph regression tests (exit $LOOP_GRAPH_STATUS):"
-  printf '%s\n' "$LOOP_GRAPH_OUT"
-  fail=1
-else
-  echo "PASS ($LOOP_GRAPH_PASSES/$LOOP_GRAPH_TESTS)"
-fi
+node_test_floor 'loop-graph regression tests' scripts/loop-graph/graph.test.mjs 27
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[21] Web surfaces build from this tree and their real suites pass."
 # The old include was rooted at src/tests/, so colocated tests under hooks/ and
@@ -1772,15 +1732,17 @@ hr; echo "[33] Portal tests may not vi.mock the module under test."
 SELF_MOCK_TEST_OUT=$(node --test --test-reporter=tap \
   scripts/check-portal-self-mocks.test.mjs 2>&1)
 SELF_MOCK_TEST_STATUS=$?
-SELF_MOCK_TESTS=$(printf '%s\n' "$SELF_MOCK_TEST_OUT" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-SELF_MOCK_PASSES=$(printf '%s\n' "$SELF_MOCK_TEST_OUT" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+SELF_MOCK_COUNTS=$(printf '%s\n' "$SELF_MOCK_TEST_OUT" | node scripts/lib/node-test-count.mjs --parse)
+SELF_MOCK_PARSE=$?
+read -r SELF_MOCK_TESTS SELF_MOCK_PASSES SELF_MOCK_FAILS _ <<SELF_MOCK_EOF
+$SELF_MOCK_COUNTS
+SELF_MOCK_EOF
 SELF_MOCK_TESTS=${SELF_MOCK_TESTS:-0}
 SELF_MOCK_PASSES=${SELF_MOCK_PASSES:-0}
-if [ "$SELF_MOCK_TEST_STATUS" -ne 0 ] \
+SELF_MOCK_FAILS=${SELF_MOCK_FAILS:-0}
+if [ "$SELF_MOCK_TEST_STATUS" -ne 0 ] || [ "$SELF_MOCK_PARSE" -ne 0 ] \
     || [ "$SELF_MOCK_TESTS" -lt 18 ] \
-    || [ "$SELF_MOCK_PASSES" -ne "$SELF_MOCK_TESTS" ]; then
+    || [ "$SELF_MOCK_PASSES" -ne "$SELF_MOCK_TESTS" ] || [ "$SELF_MOCK_FAILS" -ne 0 ]; then
   echo "FAIL: self-mock guard regression tests (exit $SELF_MOCK_TEST_STATUS):"
   printf '%s\n' "$SELF_MOCK_TEST_OUT"
   fail=1
@@ -2009,6 +1971,15 @@ node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-t
 [ $? -ne 0 ] && fail=1
 
 node_test_floor 'G6.2 Blueprint fixtures' scripts/g62-blueprint.test.mjs 2
+[ $? -ne 0 ] && fail=1
+
+# INV-VERIFY-221 / 222 / 223 (tooling debts, 2026-12-18): a pinned-output tool never writes by default,
+# every path the instruction files cite is tracked, and node TAP counts have one parser.
+node_test_floor 'pinned reconciliation tool refuses an implicit write (INV-VERIFY-221)' scripts/reconcile-cli.test.mjs 9
+[ $? -ne 0 ] && fail=1
+node_test_floor 'CLAUDE.md and AGENTS.md cite only tracked paths (INV-VERIFY-222)' scripts/check-instruction-paths.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'one canonical node TAP count parser and its census (INV-VERIFY-223)' scripts/lib/node-test-count.test.mjs 7
 [ $? -ne 0 ] && fail=1
 
 # INV-VERIFY-003: totals are derived from row identities, not a handwritten aggregate.
@@ -2544,7 +2515,7 @@ node_test_floor 'platform grantee is separate and tenant-less (INV-AUTHZ-174)' d
 [ $? -ne 0 ] && fail=1
 node_test_floor 'list-A retained capacity and headroom (INV-VERIFY-086)' deploy/selfhost/tests/list-a-capacity.test.mjs 10
 [ $? -ne 0 ] && fail=1
-node_test_floor 'fixture/seed/proof clients send every server-derived bound step-up (INV-SEC-268)' deploy/selfhost/tests/fixture-client-contracts.test.mjs 5
+node_test_floor 'fixture/seed/proof clients send every server-derived bound step-up (INV-SEC-268)' deploy/selfhost/tests/fixture-client-contracts.test.mjs 8
 [ $? -ne 0 ] && fail=1
 node_test_floor 'setup/complete neutral; portal always accepts, only ALREADY_ACCEPTED proceeds (INV-AUTHZ-170)' deploy/selfhost/tests/setup-grant-contract.test.mjs 6
 [ $? -ne 0 ] && fail=1
@@ -2600,11 +2571,14 @@ node_test_floor 'bounded provider auth outside-in probe parser (INV-SEC-146)' sc
 # mount forms and named-volume xattrs. Floor 3, every test passing, none skipped.
 selfhost_backup_out=$(bash scripts/run-selfhost-backup-restore-proof.sh deploy/selfhost/tests/backup-restore.test.mjs 2>&1)
 selfhost_backup_status=$?
-selfhost_backup_tests=$(printf '%s\n' "$selfhost_backup_out" | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-selfhost_backup_pass=$(printf '%s\n' "$selfhost_backup_out" | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-selfhost_backup_tests=${selfhost_backup_tests:-0}; selfhost_backup_pass=${selfhost_backup_pass:-0}
-if [ "$selfhost_backup_status" -ne 0 ] || [ "$selfhost_backup_tests" -lt 3 ] \
-    || [ "$selfhost_backup_pass" -ne "$selfhost_backup_tests" ]; then
+selfhost_backup_counts=$(printf '%s\n' "$selfhost_backup_out" | node scripts/lib/node-test-count.mjs --parse)
+selfhost_backup_parse=$?
+read -r selfhost_backup_tests selfhost_backup_pass selfhost_backup_fail _ <<SELFHOST_BACKUP_EOF
+$selfhost_backup_counts
+SELFHOST_BACKUP_EOF
+selfhost_backup_tests=${selfhost_backup_tests:-0}; selfhost_backup_pass=${selfhost_backup_pass:-0}; selfhost_backup_fail=${selfhost_backup_fail:-0}
+if [ "$selfhost_backup_status" -ne 0 ] || [ "$selfhost_backup_parse" -ne 0 ] || [ "$selfhost_backup_tests" -lt 3 ] \
+    || [ "$selfhost_backup_pass" -ne "$selfhost_backup_tests" ] || [ "$selfhost_backup_fail" -ne 0 ]; then
   echo "FAIL: self-host backup/restore proof (exit $selfhost_backup_status, $selfhost_backup_pass/$selfhost_backup_tests, floor 3):"
   printf '%s\n' "$selfhost_backup_out"
   fail=1

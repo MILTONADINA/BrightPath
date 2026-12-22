@@ -450,7 +450,8 @@ test('the hook gate validates the executable mode stored in Git', () => {
 });
 
 test('the dangerous-bash proof floor is ratcheted to the complete suite', () => {
-  assert.match(gates, /DANGEROUS_BASH_TESTS" -lt 275/);
+  // Re-targeted 2026-12-18 (INV-VERIFY-223): the hand-rolled block became a node_test_floor call.
+  assert.match(gates, /node_test_floor 'dangerous-bash regression tests' \.claude\/hooks\/guard-dangerous-bash\.test\.mjs 275\n\[ \$\? -ne 0 \] && fail=1/);
 });
 
 test('all post-edit hooks prove checkout resolution outside the root cwd', () => {
@@ -775,7 +776,8 @@ test('the full-schema PostgreSQL proof executes every high-risk production finan
 });
 
 test('the loop-graph proof floor is ratcheted to its complete suite', () => {
-  assert.match(gates, /LOOP_GRAPH_TESTS" -lt 25/);
+  // Re-targeted 2026-12-18 (INV-VERIFY-223): the hand-rolled block became a node_test_floor call.
+  assert.match(gates, /node_test_floor 'loop-graph regression tests' scripts\/loop-graph\/graph\.test\.mjs 27\n\[ \$\? -ne 0 \] && fail=1/);
 });
 
 test('clean-checkout Dart gates generate every ignored part before compiling', () => {

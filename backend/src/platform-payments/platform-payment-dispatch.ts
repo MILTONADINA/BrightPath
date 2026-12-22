@@ -18,6 +18,7 @@ export class PlatformSandboxDispatch {
     tenantId: string,
     invoiceId: string,
     expected?: PlatformPaymentExpected,
+    callbackDigest?: string,
   ) {
     if (this.runtime.mode !== 'practice') refuse('PROVIDER_NOT_CONFIGURED');
     if (
@@ -45,6 +46,7 @@ export class PlatformSandboxDispatch {
         entries: [
           {
             kind: 'dispatched',
+            ...(callbackDigest ? { callbackDigest } : {}),
             actor: 'server',
             at: this.runtime.now().toISOString(),
           },

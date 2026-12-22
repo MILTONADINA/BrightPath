@@ -17,7 +17,9 @@
     "platform-payment-dispatch.ts",
     "stripe-sandbox-subscription.ts",
     "mpesa-sandbox-subscription.ts",
-    "platform-payment-custody.ts"
+    "platform-payment-custody.ts",
+    "mpesa-platform-callback.ts",
+    "mpesa-platform-callback-postgres.ts"
   ],
   "include": []
 }

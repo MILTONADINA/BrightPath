@@ -5,11 +5,13 @@ import { PlatformPaymentJournalLedger } from './platform-payment-ledger';
 import { PlatformPaymentService } from './platform-payment.service';
 import { StripePlatformPaymentAdapter } from './stripe-platform-payment.adapter';
 import { MpesaPlatformPaymentAdapter } from './mpesa-platform-payment.adapter';
+import { MpesaPlatformCallbackIntake } from './mpesa-platform-callback';
 import type { PlatformPaymentTransport } from './platform-payment-contract';
 import {
   expected,
   kenya,
   MemoryJournal,
+  MemoryMpesaCallbacks,
   runtime,
   stripeCustody,
   mpesaCustody,
@@ -192,19 +194,24 @@ describe('concrete sandbox initiation bindings using the existing subscription h
   });
   it('collects M-Pesa with exact original reservation, correlated callback and server amount, then verifies through the independent confirmation port', async () => {
     const f = setup(kenya);
+    const adapter = new MpesaPlatformPaymentAdapter(
+      runtime,
+      mpesaCustody,
+      f.mpesa,
+      f.transport,
+      mpesaConfirmation,
+    );
     const service = new PlatformPaymentService(
       runtime,
-      [
-        new MpesaPlatformPaymentAdapter(
-          runtime,
-          mpesaCustody,
-          f.mpesa,
-          f.transport,
-          mpesaConfirmation,
-        ),
-      ],
+      [adapter],
       f.quotes,
       f.ledger,
+      new MpesaPlatformCallbackIntake(
+        runtime,
+        adapter,
+        f.ledger,
+        new MemoryMpesaCallbacks(f.journal),
+      ),
     );
     await service.collect(kenya, 'mpesa', '0711111111');
     const post = f.calls.find((call) =>
@@ -234,6 +241,7 @@ describe('concrete sandbox initiation bindings using the existing subscription h
           'mpesa',
           mpesaCallback(),
           mpesaCustody.callbackSecret,
+          url.searchParams.get('correlation')!,
         )
       ).status,
     ).toBe('paid');

@@ -29573,3 +29573,20 @@ model platform_payment_journal {
   @@index([tenant_id, school_id, payment_id], map: "platform_payment_scope")
   @@schema("public")
 }
+
+/// CONTROL_PLANE callback intake audit; correlated scope derives from dispatch.
+model platform_payment_callback_receipts {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String?  @db.Uuid
+  school_id          String?  @db.Uuid
+  payment_id         String?  @db.Uuid
+  merchant           String
+  correlation_digest String
+  body_digest        String
+  disposition        String
+  observed_at        DateTime @db.Timestamptz(6)
+  recorded_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, school_id, payment_id], map: "platform_payment_callback_receipt_scope")
+  @@schema("public")
+}

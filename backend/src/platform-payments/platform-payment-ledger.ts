@@ -16,7 +16,7 @@ export type PlatformPaymentJournalEntry = {
 } & (
   | { kind: 'reserved'; record: PlatformPaymentRecord }
   | { kind: 'claimed' }
-  | { kind: 'dispatched' }
+  | { kind: 'dispatched'; callbackDigest?: string }
   | { kind: 'bound'; binding: PlatformPaymentBinding }
   | { kind: 'observed'; observation: PlatformPaymentObservation }
   | { kind: 'contradicted'; eventId: string; fingerprint: string }
@@ -149,7 +149,10 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
           {
             ...this.audit('server'),
             kind: 'bound',
-            binding: structuredClone(binding),
+            binding: {
+              providerRef: binding.providerRef,
+              merchantRequestId: binding.merchantRequestId,
+            },
           },
         ],
         value: undefined,

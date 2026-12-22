@@ -13,6 +13,33 @@ import type {
   PlatformPaymentJournalPort,
 } from './platform-payment-ledger';
 import { refuse } from './platform-payment-helper';
+import type {
+  MpesaCallbackReceipt,
+  MpesaCallbackStore,
+} from './mpesa-platform-callback';
+
+/** TEST ONLY receipt store; the runtime binding is PostgreSQL. */
+export class MemoryMpesaCallbacks implements MpesaCallbackStore {
+  receipts: MpesaCallbackReceipt[] = [];
+  constructor(private readonly journal: MemoryJournal) {}
+  locate(merchant: string, digest: string) {
+    const first = this.journal.events[0];
+    return Promise.resolve(
+      first?.kind === 'reserved' &&
+        first.record.merchant === merchant &&
+        this.journal.events.some(
+          (entry) =>
+            entry.kind === 'dispatched' && entry.callbackDigest === digest,
+        )
+        ? first.record.expected
+        : null,
+    );
+  }
+  record(receipt: MpesaCallbackReceipt) {
+    this.receipts.push(structuredClone(receipt));
+    return Promise.resolve();
+  }
+}
 
 export const expected: PlatformPaymentExpected = {
   paymentId: '11111111-1111-4111-8111-111111111111',

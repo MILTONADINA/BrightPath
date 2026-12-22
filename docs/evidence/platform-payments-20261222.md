@@ -1,8 +1,8 @@
-OUT-OF-LANE: scripts/lib/outbound-site-census.mjs needs review of the two new sandbox HTTP consumers and the existing M-Pesa helper's reduced site count; docs/security/inventories/egress-inventory.json needs canonical regeneration afterwards. backend/src/app.module.ts, HTTP routes/DTOs, catalogue/activation bindings, migration review declarations and restore notes remain integration-owner work. No release admission is requested.
+OUT-OF-LANE: scripts/lib/outbound-site-census.mjs and docs/security/inventories/egress-inventory.json retain the R3 egress review/regeneration need; docs/security/inventories/crypto-inventory.json additionally needs canonical regeneration for the R4 random callback correlation. backend/src/app.module.ts, HTTP routes/DTOs, catalogue/activation bindings, migration review declarations, restore notes and real-Postgres verification remain integration-owner work. No release admission is requested.
 
 # Platform payment candidates — 2026-12-22
 
-Current verdict: PARTIAL. The R3 continuation below supersedes the historical R2 implementation limitations where explicitly proved. This remains a dormant practice candidate, not a release path or production receipt. The containing commit is identified in the final git report rather than self-referenced here.
+Current verdict: PARTIAL. The R4 continuation at the end supersedes the historical R2/R3 limitations only where explicitly proved. Independent provider-authenticated M-Pesa financial confirmation remains unimplemented. This remains a dormant practice candidate, not a release path or production receipt. The containing commit is identified in the final git report rather than self-referenced here.
 
 The following sections through the first integration-handoff JSON preserve the R2 record. Their invalid migration prefix, unavailable persistence and earlier test totals are historical, not the current R3 result.
 
@@ -458,6 +458,248 @@ individual condition or a Stryker receipt. The exhaustive row remains open.
     "Close malformed/dropped-reference event contradiction intake before activation, and complete the exhaustive guard-mutation inventory",
     "Wire module/HTTP/catalogue/activation separately; no release catalogue, signed receipt or generated API source changed in this lane",
     "Retire stripe-webhook, create-stripe-payment-intent, initiate-mpesa-payment and mpesa-webhook Edge money paths after their NestJS equivalents are fully integrated and independently proved"
+  ]
+}
+```
+
+## R4 continuation — correlated reference recovery and durable refusal intake
+
+Baseline: c67f0121a1, current branch feature/platform-payments-20261222.
+This continuation changes the dormant M-Pesa callback path, not a controller,
+DTO, release catalogue, generated client, trial policy or activation authority.
+No production/hosted provider request or Docker command was run.
+
+### Specification and implementation boundary
+
+The assigned R4 brief names two remaining behaviours. One is delivered here:
+callback-assisted recovery of an M-Pesa reference after initiation response
+loss, plus durable intake of malformed, dropped and contradictory references.
+The other is still NOT delivered: an independent provider-authenticated source
+of captured amount and receipt. No fixture or bare query is substituted for it.
+
+Source trace: BLUEPRINT.md:879-918 separates recoverable server transitions
+from entitlement activation; features/feature-93-workflow-account-release-recovery.md:99-104
+requires reconcilable intents and forbids provider acceptance as settlement.
+Existing clauses applied: INV-CONC-014/021, INV-SEC-036, INV-MONEY-027 and
+INV-TENANCY-030. No normative clause, threshold or baseline was changed.
+The task's independent financial-confirmation requirement is stricter than
+INV-SEC-036's historical callback-metadata settlement description: that older
+description is NOT used to turn this candidate's STK success into paid evidence.
+
+The caller-visible callback correlation is a new random value generated with
+node:crypto randomUUID. Only its SHA-256 digest enters the durable dispatch
+fact, before provider I/O. The existing subscription request helper transmits
+the correlation in the exact callback URL together with its original reservation
+fields. Intake ignores caller-supplied tenant/invoice hints: the dedicated
+PostgresMpesaCallbackStore derives scope from provider, immutable merchant and
+the stored dispatch digest. Historical dispatches without that digest are not
+backfilled or adopted; their unresolved state remains visible.
+
+MpesaPlatformCallbackIntake authenticates the configured callback custody,
+enforces practice mode and bounded input, records a receipt, checks both
+references and re-queries the configured sandbox merchant BEFORE reference
+repair. It never reissues initiation. A duplicate binding is unchanged; a
+different binding is refused. Fresh reconciliation still requires the existing
+independent MpesaPlatformConfirmation before returning paid. With a null source,
+even STK ResultCode 0 stays indeterminate. The coordinator refuses M-Pesa
+callbacks without the durable intake binding instead of silently using the old
+reference-only path.
+
+Malformed/dropped references, contradictory references and uncorrelated
+deliveries have append-only dispositions. These unsigned hints never become
+money events or dispute already verified money. Raw callback bodies, telephone
+numbers, callback capabilities and provider credentials are not stored in the
+receipt table. Oversized/unauthenticated inputs refuse before intake work.
+The ledger also projects every binding to its two reference fields so a typed
+hint cannot accidentally persist unsigned event metadata through structural
+TypeScript assignment.
+
+### New persistence and ports
+
+New additive migration:
+supabase/migrations/20261222203000_platform_payment_callback_receipts.sql.
+No existing migration was edited. The additive Prisma model is
+platform_payment_callback_receipts. It is explicitly CONTROL_PLANE, including
+tenant-less uncorrelated records, with nullable MATCH FULL tenant/school/payment
+scope for correlated records. Its trigger independently checks merchant,
+dispatch and scope. It has RLS, server-only SELECT/INSERT privileges and
+UPDATE/DELETE/TRUNCATE refusal. The existing journal receives only an additive
+optional callback digest constraint and unique correlation index.
+
+Ports/bindings:
+- MpesaPlatformCallbackHandler is the coordinator's required M-Pesa intake port.
+- MpesaCallbackStore has locate and record operations;
+  PostgresMpesaCallbackStore is its concrete runtime binding.
+- PlatformPaymentPool remains the dedicated server-owned SQL pool port.
+- MpesaPlatformConfirmation remains required and UNIMPLEMENTED as a concrete
+  authenticated financial source; tests that supply it are explicitly fakes.
+- Integration must pass the exact callback correlation query value to
+  PlatformPaymentService.callback's fourth argument. It must not infer scope
+  from reservation_tenant/reservation_invoice/reservation_id query parameters.
+
+### Official documentation review in THIS R4 session
+
+node docs/evidence/platform-payments-documents.mjs retrieved the official STK
+initiation, STK Query and Transaction Status pages again, plus the Stripe
+documents listed in R3. Exact output includes:
+
+    OFFICIAL https://developer.safaricom.co.ke/apis/TransactionStatus read 2026-12-22: HTTP 200, unauthenticated portal shell; full request/response/callback conformance UNVERIFIED
+
+A separate unauthenticated public-page probe of PullTransaction and
+PullTransactionQuery also returned the shell, not an operation response contract:
+
+    OFFICIAL PullTransaction HTTP 200; isAuthenticated=false; public portal shell, not an authenticated financial response contract
+    OFFICIAL PullTransactionQuery HTTP 200; isAuthenticated=false; public portal shell, not an authenticated financial response contract
+
+No authentication boundary was bypassed. This is NOT evidence that an adequate
+Daraja product does not exist; it is the exact retrieval limitation in this
+session. A reviewed official operation/version with authenticated amount,
+receipt and checkout/reservation correlation is still needed to implement the
+first remaining row without inventing an API or relabelling unsigned bytes.
+No key or new account was requested as a building prerequisite.
+
+The M-Pesa simulator remains provisional against the existing repository STK
+request/query contract, not certified against unavailable official response
+sections. It makes no claim to simulate an implemented independent receipt API.
+
+### Executed checks and exact output
+
+Dependencies: CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline
+returned "Lockfile is up to date, resolution step is skipped". Heavy commands
+used the assigned mem-guard and nice -n 10. Jest used --maxWorkers=3.
+
+Identical base/current selector (base was run before source edits):
+
+    pnpm --filter backend exec jest src/platform-payments --maxWorkers=3 --testRegex='.*\.(spec\.ts|repo-contract\.test\.ts)$' --coverage --coverageDirectory=<base-or-current-scratch-directory> --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='platform-payments/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'
+
+Base directory: /Users/milton/.hermes/cache/scratch/platform-payments-r4-base-coverage.
+Current directory: /Users/milton/.hermes/cache/scratch/platform-payments-r4-current-coverage.
+Base: "Tests:       174 passed, 174 total". Restored current output:
+
+    Statements   : 100% ( 573/573 )
+    Branches     : 98.78% ( 407/412 )
+    Functions    : 100% ( 102/102 )
+    Lines        : 100% ( 533/533 )
+    Test Suites: 8 passed, 8 total
+    Tests:       191 passed, 191 total
+    Ran all test suites matching src/platform-payments.
+
+python3 docs/evidence/platform-payments-r4-verification.py --base-coverage
+/Users/milton/.hermes/cache/scratch/platform-payments-r4-base-coverage/coverage-final.json
+--coverage /Users/milton/.hermes/cache/scratch/platform-payments-r4-current-coverage/coverage-final.json:
+
+    BASE platform-payments: statements=100.00000% (504/504); functions=93/93
+    CURRENT platform-payments: statements=100.00000% (573/573); functions=102/102
+    PASS R4 uncovered changed production statements/functions: []; module statements remain 100%
+
+pnpm exec tsx docs/evidence/platform-payments-r4-database.mjs:
+
+    PASS R4 whole-chain PGlite replay: 737 migrations, 0 failures
+    PASS R4 platform-payment Prisma scalar parity: 0 mismatches
+    PASS R4 persisted lost-reply reference recovery, exact transport fields, restart and duplicate: one prompt, no invented paid evidence
+    PASS R4 persisted malformed, dropped, contradictory and uncorrelated intake: receipts recorded, monetary journal unchanged
+    PASS R4 database receipt scope/correlation guards, MATCH FULL, digest constraints, append-only history, RLS and service-role write
+    PASS R4 database proofs (PGlite only; real PostgreSQL contention not claimed)
+
+Other checks:
+- pnpm --filter backend exec eslint 'src/platform-payments/*.ts' --max-warnings=0:
+  "PASS R4 platform-payments ESLint" (wrapper after exit 0).
+- NODE_OPTIONS=--max-old-space-size=16384 pnpm --filter backend exec tsc --noEmit
+  --incremental false -p src/platform-payments/tsconfig.check.json:
+  "PASS R4 scoped TypeScript roots (not whole backend)" (wrapper after exit 0).
+- DOTENV_CONFIG_PATH=/dev/null DATABASE_URL=postgresql://localhost:1/unused
+  DIRECT_URL=postgresql://localhost:1/unused pnpm --filter backend exec prisma validate:
+  "The schema at prisma/schema.prisma is valid 🚀". This does not connect to a database.
+- node scripts/check-tenancy-invariants.mjs --selftest:
+  "selftest OK: 38 probe and ratchet cases hold".
+- node scripts/check-tenancy-invariants.mjs:
+  "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9287 tenant-scoped calls scanned".
+- node scripts/check-backend-jest-mount-scope.mjs:
+  "PASS: 7079 backend jest specs read only inside backend/ (INV-VERIFY-097)".
+- node --test scripts/script-tests-registered.test.mjs: "ℹ pass 15";
+  last line "ℹ duration_ms 368.468458".
+- git diff --check: "PASS R4 git diff --check" (wrapper after exit 0).
+- node --check docs/evidence/platform-payments-r4-database.mjs: exit 0, no stdout.
+- node scripts/security-inventories.mjs --check remains FAIL:
+  "docs/security/inventories/egress-inventory.json is stale: run node scripts/security-inventories.mjs --write";
+  "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write".
+  Those paths and the egress census are outside the strict lane; no generator
+  write or baseline edit was used to conceal this red.
+
+### Break-and-restore evidence
+
+Each production mutation used the single new callback spec with --maxWorkers=3
+and the stated --testNamePattern. Expected failing runs are NOT passing claims.
+The restored 191-test run above is the separate passing proof.
+
+| Mutation | Test name pattern | Exact expected failing-run output |
+| --- | --- | --- |
+| Remove reference binding | recovers a lost initiation reference | MUTATION recovery-binding jest_exit=1 (expected 1) |
+| Admit malformed reference spelling | records malformed or dropped references | MUTATION malformed-reference jest_exit=1 (expected 1) |
+| Remove contradiction disposition | records contradictory | MUTATION contradictory-reference jest_exit=1 (expected 1) |
+| Remove contradiction guard | records contradictory | MUTATION contradiction-guard-removed jest_exit=1 (expected 1) |
+| Remove authoritative query before repair | does not bind a reference that the authoritative query contradicts | MUTATION query-before-repair jest_exit=1 (expected 1) |
+| Remove practice-only guard | refuses missing durable intake | MUTATION intake-practice-only jest_exit=1 (expected 1) |
+| Remove receipt write before effects | retries safely after a committed binding acknowledgement | MUTATION receipt-before-effect jest_exit=1 (expected 1) |
+| Reintroduce unprojected ledger bindings | projects all ledger bindings | MUTATION ledger-projection jest_exit=1 (expected 1) |
+| Drop receipt-scope trigger in disposable PGlite only | database script --mutation-receipt-scope | MUTATION database-receipt-scope exit=1 (expected 1) |
+
+The DB mutant reported "AssertionError [ERR_ASSERTION]: Missing expected rejection."
+The restored database command replayed a fresh chain and passed as shown above.
+No committed migration was mutated. This remains sampled behavioural mutation
+evidence, not exhaustive per-condition mutation certification.
+
+### LESSONS — R4
+
+| Anomaly | Instance fix | Tool/source cause | Earliest class check | Proof |
+| --- | --- | --- | --- | --- |
+| A typed callback hint was persisted with unsigned event metadata in its binding | Project both intake and ledger binding to reference fields | Structural assignment in mpesa-platform-callback.ts and structuredClone in platform-payment-ledger.ts | Exact binding equality plus generic ledger projection test | Initial Jest: "Tests:       2 failed, 187 passed, 189 total"; ledger-projection mutant fails; restored 191 tests pass |
+| MATCH FULL refusal was hidden by the earlier scope trigger, then its detail was mistaken for the error message | Exercise payment_id null and assert PostgreSQL code 23503 plus exact detail | New database probe originally matched /MATCH FULL/ against Error.message | Full-chain real insert and predicate over code/detail | Initial "'error: PLATFORM_PAYMENT_CALLBACK_UNCORRELATED'", then detail "MATCH FULL does not allow mixing of null and nonnull key values."; restored database proof passes |
+| Promise-only fake methods were unnecessarily async | Return Promise.resolve explicitly | MemoryMpesaCallbacks in platform-payment.spec-helper.ts | Package-scoped ESLint | Initial "Async method 'locate' has no 'await' expression"; restored ESLint wrapper passes |
+
+### R4 integration handoff
+
+The final session JSON supplies the containing commit id. This source document
+does not attempt to predict its own commit hash.
+
+```json
+{
+  "verdict": "PARTIAL",
+  "commits": [],
+  "built": [
+    { "point": 1, "tests": "Coordinator requires concrete durable M-Pesa callback intake; existing interface and quote/reservation flow retained" },
+    { "point": 2, "tests": "Callback-assisted M-Pesa reference recovery after lost initiation reply, query-before-repair, no re-prompt, duplicate/interleaved/early/late/out-of-order and acknowledgement-loss tests" },
+    { "point": 3, "tests": "Separate append-only CONTROL_PLANE receipt store with server-derived nullable tenant scope, exact dispatch correlation, RLS and SQL guards; whole-chain PGlite persistence proof" },
+    { "point": 4, "tests": "191 focused tests, 100% statements/functions, unchanged module statement coverage, sampled code/database break-and-restore proofs" }
+  ],
+  "not_built": [
+    { "point": 2, "why": "No concrete independent provider-authenticated M-Pesa amount/receipt source: the official STK/TransactionStatus/PullTransaction pages retrieved in this session expose unauthenticated shells, not the required response/correlation contract. No API or paid result was invented." },
+    { "point": 2, "why": "Recovery here requires a valid later M-Pesa callback with its exact persisted dispatch correlation. If the provider never delivers it, or drops both the reference and correlation permanently, the attempt remains indeterminate and is never reissued. Historical dispatches are not backfilled. No broader Stripe lost-reference or signed malformed-reference intake implementation is claimed by R4." },
+    { "point": 3, "why": "No real-Postgres regression/contention receipt: the mandatory runner starts Docker, explicitly forbidden by this job. No hosted migration or live provider evidence." },
+    { "point": 4, "why": "Security inventory regeneration/review is outside strict lanes; canonical whole-backend verification and exhaustive mutation certification remain integration-owner work." }
+  ],
+  "ports": [
+    "MpesaPlatformCallbackHandler -> MpesaPlatformCallbackIntake",
+    "MpesaCallbackStore -> PostgresMpesaCallbackStore over dedicated PlatformPaymentPool",
+    "MpesaPlatformConfirmation still requires a concrete independently authenticated financial source; no runtime memory fallback",
+    "Integration must forward the exact callback correlation query value as callback argument four; untrusted reservation scope fields confer no authority"
+  ],
+  "catalogue_entries_needed": [
+    "Exact collect, transient checkout read, Stripe callback, correlated M-Pesa callback, scoped reconciliation and verified-evidence read operations",
+    "Independent callback CONTROL_PLANE admission, budgets and server-derived scope; owner chooses typed operation ids; nothing enabled in release"
+  ],
+  "module_registration_needed": [
+    "backend/src/app.module.ts: integration-owned module/factories bind coordinator, adapters, custody, dedicated SQL pool, quote/journal/receipt stores, transport and financial confirmation",
+    "Integration-owned callback routes/DTOs preserve raw bytes, callback custody and correlation; canonical API projections afterwards",
+    "Activation/renewal consumes only conclusive matching evidence, preserves restrictions and invalidates standing caches"
+  ],
+  "migrations": ["supabase/migrations/20261222203000_platform_payment_callback_receipts.sql"],
+  "follow_ups": [
+    "Owner reviews scripts/lib/outbound-site-census.mjs and canonically regenerates docs/security/inventories/egress-inventory.json and crypto-inventory.json",
+    "Obtain reviewed official independent M-Pesa financial-confirmation operation/version and implement its authenticated amount/receipt/correlation path; keys alone do not complete it",
+    "Owner regenerates migration review/restore declarations and runs scripts/run-r124-finance-postgres-regression.sh under Docker authorization",
+    "Complete HTTP/module/catalogue/activation wiring outside this lane; keep new candidates dark",
+    "Retire stripe-webhook, create-stripe-payment-intent, initiate-mpesa-payment and mpesa-webhook Edge effects only after complete NestJS parity and independent proof"
   ]
 }
 ```

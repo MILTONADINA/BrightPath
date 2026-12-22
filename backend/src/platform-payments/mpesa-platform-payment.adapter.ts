@@ -70,10 +70,14 @@ export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
     };
   }
 
-  callback(raw: Buffer, signature?: string) {
+  authenticateCallback(signature?: string) {
     this.assertConfigured();
     if (!signature || !equal(signature, this.custody!.callbackSecret))
       return refuse('PLATFORM_PAYMENT_UNVERIFIED');
+  }
+
+  callback(raw: Buffer, signature?: string) {
+    this.authenticateCallback(signature);
     const callback = object(object(parseCallback(raw).Body).stkCallback);
     const providerRef = text(callback.CheckoutRequestID);
     return {
@@ -97,13 +101,7 @@ export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
       refuse('WHOLE_KES_REQUIRED');
     if (BigInt(expected.amountMinor) > 1000000000n)
       refuse('PROVIDER_AMOUNT_INVALID');
-    const query = await this.query(binding);
-    if (
-      query.CheckoutRequestID !== binding.providerRef ||
-      query.MerchantRequestID !== binding.merchantRequestId ||
-      query.ResponseCode !== '0'
-    )
-      return refuse('PLATFORM_PAYMENT_UNVERIFIED');
+    const query = await this.verifyReference(binding);
     const digest = fingerprint(JSON.stringify(query));
     if (query.ResultCode === '0' || query.ResultCode === 0) {
       const evidence = await this.confirmation.read(binding);
@@ -136,6 +134,20 @@ export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
       eventId: `query:${digest}`,
       fingerprint: digest,
     };
+  }
+
+  async verifyReference(binding: PlatformPaymentBinding) {
+    this.assertConfigured();
+    text(binding.providerRef);
+    text(binding.merchantRequestId);
+    const query = await this.query(binding);
+    if (
+      query.CheckoutRequestID !== binding.providerRef ||
+      query.MerchantRequestID !== binding.merchantRequestId ||
+      query.ResponseCode !== '0'
+    )
+      return refuse('PLATFORM_PAYMENT_UNVERIFIED');
+    return query;
   }
 
   private async query(binding: PlatformPaymentBinding) {

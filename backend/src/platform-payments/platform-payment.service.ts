@@ -6,6 +6,7 @@ import type {
   PlatformPaymentRuntime,
   PlatformPaymentScope,
 } from './platform-payment-contract';
+import type { MpesaPlatformCallbackHandler } from './mpesa-platform-callback';
 import {
   fingerprint,
   refuse,
@@ -19,6 +20,7 @@ export class PlatformPaymentService {
     private readonly providers: readonly PlatformPaymentProvider[],
     private readonly quotes: PlatformPaymentQuotePort,
     private readonly ledger: PlatformPaymentLedger,
+    private readonly mpesaCallbacks?: MpesaPlatformCallbackHandler,
   ) {}
 
   async collect(
@@ -69,8 +71,17 @@ export class PlatformPaymentService {
     return this.ledger.get(scope);
   }
 
-  async callback(providerId: string, raw: Buffer, signature?: string) {
+  async callback(
+    providerId: string,
+    raw: Buffer,
+    signature?: string,
+    correlation?: string,
+  ) {
     const provider = this.provider(providerId);
+    if (provider.id === 'mpesa') {
+      if (!this.mpesaCallbacks) return refuse('PROVIDER_NOT_CONFIGURED');
+      return this.mpesaCallbacks.receive(raw, signature, correlation);
+    }
     const hint = provider.callback(raw, signature);
     const row = await this.ledger.locate(provider.id, provider.merchant, hint);
     const scope = row.expected;

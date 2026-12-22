@@ -2,6 +2,8 @@ import { PlatformPaymentService } from './platform-payment.service';
 import { PlatformPaymentJournalLedger } from './platform-payment-ledger';
 import { StripePlatformPaymentAdapter } from './stripe-platform-payment.adapter';
 import { MpesaPlatformPaymentAdapter } from './mpesa-platform-payment.adapter';
+import { MpesaPlatformCallbackIntake } from './mpesa-platform-callback';
+import { fingerprint } from './platform-payment-helper';
 import type {
   PlatformPaymentObservation,
   PlatformPaymentQuotePort,
@@ -10,6 +12,7 @@ import {
   expected,
   kenya,
   MemoryJournal,
+  MemoryMpesaCallbacks,
   mpesaCallback,
   mpesaConfirmation,
   mpesaCustody,
@@ -214,14 +217,27 @@ describe('one platform collection interface', () => {
       [provider],
       quotes,
       ledger,
+      new MpesaPlatformCallbackIntake(
+        runtime,
+        provider,
+        ledger,
+        new MemoryMpesaCallbacks(journal),
+      ),
     );
     await service.collect(kenya, 'mpesa', '0711111111');
+    journal.events.push({
+      kind: 'dispatched',
+      actor: 'server',
+      at: runtime.now().toISOString(),
+      callbackDigest: fingerprint('callback-1'),
+    });
     jest.mocked(mpesaConfirmation.read).mockResolvedValue(null);
     await expect(
       service.callback(
         'mpesa',
         mpesaCallback(0, 1),
         mpesaCustody.callbackSecret,
+        'callback-1',
       ),
     ).resolves.toMatchObject({ status: 'indeterminate' });
     expect(journal.events.filter((e) => e.kind === 'observed')).toHaveLength(1);
@@ -230,6 +246,7 @@ describe('one platform collection interface', () => {
         'mpesa',
         mpesaCallback(0, 2),
         mpesaCustody.callbackSecret,
+        'callback-1',
       ),
     ).resolves.toMatchObject({ status: 'indeterminate' });
     expect(journal.events.filter((e) => e.kind === 'observed')).toHaveLength(1);

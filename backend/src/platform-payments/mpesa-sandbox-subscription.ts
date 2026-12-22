@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { requestMpesaSubscriptionCollection } from '../finance/subscription-mpesa-provider.helper';
 import type {
   MpesaPlatformInitiation,
@@ -10,7 +11,12 @@ import type { MpesaPlatformCustody } from './mpesa-platform-payment.adapter';
 import type { PlatformPaymentJournalPort } from './platform-payment-ledger';
 import { PlatformSandboxDispatch } from './platform-payment-dispatch';
 import { assertMpesaSandboxCustody } from './platform-payment-custody';
-import { equal, refuse, validateExpected } from './platform-payment-helper';
+import {
+  equal,
+  fingerprint,
+  refuse,
+  validateExpected,
+} from './platform-payment-helper';
 
 /** Reuse the existing Daraja subscription request/response and correlation helper. */
 export class MpesaSandboxSubscriptionInitiation implements MpesaPlatformInitiation {
@@ -78,7 +84,13 @@ export class MpesaSandboxSubscriptionInitiation implements MpesaPlatformInitiati
   ) {
     if (!this.assertSandbox(this.custody)) refuse('PROVIDER_NOT_CONFIGURED');
     assertMpesaSandboxCustody(this.runtime, this.custody);
-    const stored = await this.dispatch.take(tenantId, invoiceId, expected);
+    const correlation = randomUUID();
+    const stored = await this.dispatch.take(
+      tenantId,
+      invoiceId,
+      expected,
+      fingerprint(correlation),
+    );
     validateExpected(stored);
     const amount = BigInt(stored.amountMinor);
     if (
@@ -96,8 +108,10 @@ export class MpesaSandboxSubscriptionInitiation implements MpesaPlatformInitiati
       invoiceId,
       localReference: `mpesa-reservation:${stored.paymentId}`,
     };
+    const callback = new URL(this.custody.callbackUrl);
+    callback.searchParams.set('correlation', correlation);
     const response = await requestMpesaSubscriptionCollection({
-      config: this.custody,
+      config: { ...this.custody, callbackUrl: callback.toString() },
       identity,
       phoneNumber: phone,
       amount: Number(amount / 100n),

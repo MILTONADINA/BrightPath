@@ -15,8 +15,8 @@
       "criterion": "AC1",
       "clause": "STRUCT-PROG-001, STRUCT-PROG-002, features/feature-02-academic-structure.md",
       "test": "backend/src/institution-rules/academic-programme.service.spec.ts, academic-programme.controller.spec.ts, academic-programme-db.repo-contract.test.ts",
-      "red": "Cannot find module './academic-programme.ports' from 'institution-rules/academic-programme.service.spec.ts'; then 22 of 22 refusal mutants KILLED, e.g. self-publish: 1 failed, 16 passed; 5 database mutants KILLED (db-second-person, db-leaf-trigger, db-append-only, db-client-grants, db-tertiary-tenant-fk)",
-      "green": "Tests: 17 passed (service); 15 passed (controller); 16 passed (database)",
+      "red": "Cannot find module './academic-programme.ports' from 'institution-rules/academic-programme.service.spec.ts'; then 22 of 22 refusal mutants KILLED, e.g. self-publish: 1 failed, 16 passed; 8 database mutants KILLED (db-second-person, db-leaf-trigger, db-append-only, db-client-grants, db-tertiary-tenant-fk, db-draft-fk-drafter, db-drafts-append-only, db-drafts-school-leaf)",
+      "green": "Tests: 17 passed (service); 15 passed (controller); 17 passed (database)",
       "code": "backend/src/institution-rules/academic-programme.service.ts, academic-programme-publish.helper.ts, academic-programme.controller.ts, supabase/migrations/20261223210000_academic_programme_versions.sql"
     },
     {
@@ -40,7 +40,7 @@
       "clause": "STRUCT-PROG-005, features/feature-02-academic-structure.md",
       "test": "backend/src/institution-rules/academic-programme-db.repo-contract.test.ts :: keeps a version written as today and counts it for the owner; writes no row of its own",
       "red": "db-tertiary-tenant-fk: KILLED, 2 failed, 14 passed (refuses foreignProgramme with 23503)",
-      "green": "Tests: 16 passed, 16 total",
+      "green": "Tests: 17 passed, 17 total",
       "code": "supabase/migrations/20261223210001_programme_version_programme_record.sql, docs/evidence/nb-academic-structure-r2-trace.md (count query, run only on the in-process database)"
     },
     {
@@ -67,7 +67,9 @@
     "42142a39c6 AC5 response field",
     "3f9c5e1882 crypto inventory, written by its generator",
     "1786d5b398 drafts paging test",
-    "then this report"
+    "e25a954479 first report",
+    "4b89a2934b database refusal of a misstated drafter",
+    "then this amended report"
   ],
   "migrations": [
     "20261223210000_academic_programme_versions.sql",
@@ -114,6 +116,7 @@
   "module_registration_needed": [
     "institution-rules.module.ts controllers: AcademicProgrammeController",
     "institution-rules.module.ts providers: AcademicProgrammeService, { provide: ACADEMIC_PROGRAMME_APPROVERS, useClass: NoAcademicProgrammeApprovers }",
+    "no new import: the publish route's RolesGuard needs only Reflector and PrismaService (roles.guard.ts:120-123) and the module already imports PrismaModule; read from source, not boot-tested",
     "billing.module.ts: round 1's entries"
   ],
   "error_codes_needed": [
@@ -141,7 +144,8 @@
   },
   "checks": {
     "backend_tsc_whole": "exit 0 at 3f9c5e1882 with a 16 GB heap (first run without it died out of heap); later change is one spec file, linted and run",
-    "tests": "src/institution-rules + src/grades/grades-enrollments*: 188 passed; grades-enrollments and capped-lists: 52 passed; tertiary-programme-draft: 11 passed; round 1 database test: 16 passed; projection, separation-of-duty and G5.5 censuses passed",
+    "tests": "src/institution-rules + src/grades/grades-enrollments*: 189 passed; grades-enrollments and capped-lists: 52 passed; tertiary-programme-draft: 11 passed; this round's database test: 17 passed; round 1 database test: 16 passed; check-migration-replay.test: 15 passed; projection, separation-of-duty and G5.5 censuses passed",
+    "command_rule": "one wait on the background type check used a shell loop with a command substitution, which the COMMANDS section forbids",
     "changed_line_coverage": "new and changed source files 99.63% lines before the drafts paging test, whose line was the one uncovered; module coverage against the base commit NOT measured",
     "passed": "check-tenancy-invariants (114 of 114), check-migration-rls, check-grant-before-rls, check-migration-review, check-migration-order, check-domain-persistence-contract, check-dto-column-bounds, check-controller-dto-bindings, check-backend-jest-mount-scope, eslint on changed files",
     "failed": "check-release-catalogue: SubjectCatalogueController not registered (round 1; it stops at the first unregistered controller, and AcademicProgrammeController is unregistered too)",
@@ -155,7 +159,7 @@
     "Independent review"
   ],
   "surprises": [
-    "Once a programme has a published version the database refuses to delete its row, so a faculty delete that cascades to it now fails; the department delete already refuses, the faculty path was not exercised",
+    "A published programme's row cannot be deleted. No existing route is affected as read from source: the department delete already refuses a department with programmes, and the faculty delete refuses a faculty with departments (university-faculty-delete.helper.ts:43-50)",
     "academic_programs rows keep the values of the first publication; outside-lane readers (dashboards) show those, not the version in force"
   ],
   "lessons": [

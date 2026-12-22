@@ -80,4 +80,14 @@ describe('F-013 sender identity is explicit before email effects', () => {
       }),
     ).resolves.toEqual({ success: false, error: 'EMAIL_NOT_CONFIGURED' });
   });
+  it.each<[string, Record<string, string>]>([
+    ['a Vercel runtime', { NODE_ENV: 'development', VERCEL: '1' }],
+    ['a preview deployment', { NODE_ENV: 'test', VERCEL_ENV: 'preview' }],
+  ])('never simulates an unscoped send in %s', async (_name, runtime) => {
+    process.env = { ...runtime, MAIL_FROM: 'sender@example.test' };
+    const service = await build();
+    await expect(
+      service.sendEmail({ to: 'person@example.test', subject: 'test' }),
+    ).resolves.toEqual({ success: false, error: 'EMAIL_NOT_CONFIGURED' });
+  });
 });

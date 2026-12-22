@@ -13,6 +13,9 @@ import {
   hashInvitationToken,
 } from './identity-invitation-token.helper';
 import { resetPurposeKeysForTest } from '../common/purpose-keys.helper';
+
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.MAIL_FROM = 'sender@example.test';
 const args = {
   invitationId: '11111111-1111-4111-8111-111111111111',
   tenantId: '22222222-2222-4222-8222-222222222222',

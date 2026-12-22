@@ -2,6 +2,9 @@ import { SmsSenderService } from './sms-sender.service';
 import { createSmsDispatchContext } from './sms-dispatch-governance.helper';
 import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.AFRICASTALKING_SENDER_ID = 'School';
+
 /**
  * features/feature-09 FR-014 (BP-COMMS-READ-ACK-AC-001, BP-COMMS-PROVIDER-ACCEPT-001):
  * 'delivered' is reported only from a committed provider-acceptance record. Driven

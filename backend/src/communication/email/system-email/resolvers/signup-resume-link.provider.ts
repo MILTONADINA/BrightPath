@@ -1,10 +1,14 @@
-import { Injectable, OnModuleInit, type Provider } from '@nestjs/common';
+import {
+  Injectable,
+  OnModuleInit,
+  ServiceUnavailableException,
+  type Provider,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RedirectAllowlistService } from '../../../../common/security-content/redirect-allowlist.service';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { SystemEmailResolverRegistry } from '../system-email-resolver.registry';
 import { SignupResumeLinkResolver } from './signup-resume-link.resolver';
-import { DEFAULT_PORTAL_BASE_URL } from './signup-resume-link.template';
 
 /**
  * Installs the SIGNUP_RESUME_LINK adapter once, on module init, in its own
@@ -31,11 +35,12 @@ export const SIGNUP_RESUME_LINK_PROVIDERS: Provider[] = [
       redirects: RedirectAllowlistService,
       config: ConfigService,
     ) =>
-      new SignupResumeLinkResolver(
-        prisma,
-        redirects,
-        () => config.get<string>('FRONTEND_URL') || DEFAULT_PORTAL_BASE_URL,
-      ),
+      new SignupResumeLinkResolver(prisma, redirects, () => {
+        const url = config.get<string>('FRONTEND_URL')?.trim();
+        if (!url)
+          throw new ServiceUnavailableException('FRONTEND_NOT_CONFIGURED');
+        return url;
+      }),
   },
   SignupResumeLinkResolverProvider,
 ];

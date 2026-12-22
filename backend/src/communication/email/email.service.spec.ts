@@ -4,6 +4,9 @@ import { EmailSenderService } from './email-sender.service';
 import { EmailTemplatesService } from './email-templates.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.MAIL_FROM = 'sender@example.test';
+
 const T = '11111111-1111-4111-8111-111111111111';
 const O = '22222222-2222-4222-8222-222222222222';
 const ACTOR = '66666666-6666-4666-8666-666666666666';

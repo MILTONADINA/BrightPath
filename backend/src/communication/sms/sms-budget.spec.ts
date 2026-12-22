@@ -6,6 +6,9 @@ import {
   SMS_BUDGET_UNAVAILABLE,
 } from './sms-budget.helper';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.AFRICASTALKING_SENDER_ID = 'School';
+
 /**
  * features/feature-09 FR-017 (BP-COMMS-SMS-DISCLOSURE-AC-001, BP-COMMS-SMS-BUDGET-001).
  *

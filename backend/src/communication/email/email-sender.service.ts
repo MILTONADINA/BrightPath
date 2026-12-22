@@ -1,7 +1,7 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailOptions, EmailResult } from './email.service';
-import { isExplicitDevelopmentOrTest } from '../../common/runtime-environment';
+import { isReleaseRestrictedRuntime } from '../../common/guards/release-admission.guard';
 import { replaceTagsLinear } from '../../common/linear-tag-strip.helper';
 import { ApiReplayEffectBoundaryService } from '../../common/api-replay/api-replay-effect-boundary.service';
 import { SystemEmailBoundaryService } from './system-email/system-email-boundary.service';
@@ -77,7 +77,8 @@ export class EmailSenderService {
       );
     }
     const recipients = Array.isArray(options.to) ? options.to : [options.to];
-    if (isExplicitDevelopmentOrTest()) {
+    // INV-TRUTH-247: a release-restricted runtime never simulates a send.
+    if (!isReleaseRestrictedRuntime(process.env)) {
       const sink = smtpSinkConfig();
       if (sink) {
         // Local staging catcher (Mailpit): a real SMTP delivery to the local

@@ -7,6 +7,8 @@ import { DependentProcessingGate } from '../../privacy-rights/dependent-processi
 import { dispatchDirectSms } from './sms-sender-dispatch.helper';
 import { authorizeSmsDispatch } from './sms-dispatch-governance.helper';
 import { sendSmsThroughProvider } from './sms-sender-provider-send.helper';
+import { createAfricasTalkingClientFromEnv } from './sms-provider-adapter';
+import type { AfricasTalkingClient } from './sms-provider-adapter';
 
 jest.mock('./sms-channel-admission.helper', () => ({
   refuseUnadmittedSmsChannel: jest.fn(async () => null),
@@ -33,7 +35,10 @@ describe('F-034 explicit SMS sender before provider effects', () => {
   afterEach(() => {
     process.env = original;
   });
-  async function send(senderId?: string) {
+  async function send(
+    senderId?: string,
+    client: AfricasTalkingClient | null = { SMS: { send: jest.fn() } },
+  ) {
     const module = await Test.createTestingModule({
       providers: [
         { provide: PrismaService, useValue: {} },
@@ -48,7 +53,7 @@ describe('F-034 explicit SMS sender before provider effects', () => {
       {
         prisma,
         logger: new Logger('test'),
-        africastalking: { SMS: { send: jest.fn() } },
+        africastalking: client,
         entitlements: module.get(EntitlementsService),
         admission: module.get(CommunicationProviderAdmissionService),
         privacyGate: module.get(DependentProcessingGate),
@@ -97,6 +102,28 @@ describe('F-034 explicit SMS sender before provider effects', () => {
           from: 'School',
         },
       );
+    },
+  );
+  it.each<[string, Record<string, string>]>([
+    ['production', { NODE_ENV: 'production' }],
+    ['a Vercel runtime', { NODE_ENV: 'development', VERCEL: '1' }],
+    ['a preview deployment', { NODE_ENV: 'test', VERCEL_ENV: 'preview' }],
+  ])(
+    'never simulates delivery in %s without a provider account',
+    async (_name, runtime) => {
+      process.env = {
+        ...runtime,
+        AFRICASTALKING_API_KEY: '  ',
+        AFRICASTALKING_USERNAME: 'test-user',
+      };
+      const { results, state } = await send(
+        'School',
+        createAfricasTalkingClientFromEnv(),
+      );
+      expect(results).toEqual([
+        { success: false, error: 'SMS_NOT_CONFIGURED' },
+      ]);
+      expect(state.effected).toBe(false);
     },
   );
 });

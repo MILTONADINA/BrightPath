@@ -2035,22 +2035,32 @@ leaves the process, and accepted text MUST produce the same provider request
 and the same verdict as the equal number. The quote table MUST carry an index
 that leads with `tenant_id`.
 One reservation MUST be prompted at most once across the platform path and the
-subscription collection path in `backend/src/finance`. A reservation row that
-already carries a provider reference
-the platform journal did not record MUST NOT be quoted or loaded, and the refusal
-is `PLATFORM_PAYMENT_ALREADY_PROMPTED`. In the same transaction that journals a
-dispatch, the reservation row MUST stop reading as unprompted, and in the same
-transaction that journals a binding it MUST carry the bound reference, so that
-the finance path neither creates a second intent nor sends a second prompt for
-it, whether or not the payment has been verified as paid.
+subscription collection path in `backend/src/finance`. The platform path MUST
+quote, load and claim only a reservation it made itself
+(`platform-reservation:`); every other pending reservation belongs to the school
+finance path, which may have a request in flight that the platform cannot see,
+and the refusal is `PLATFORM_PAYMENT_ALREADY_PROMPTED`, before anything is
+consumed. In the same transaction that journals a dispatch, the reservation row
+MUST stop reading as unprompted, and a binding MUST NOT put the provider
+reference on that row, so that no school-finance reader or cleanup can retire a
+platform intent that is still payable, create a second intent or send a second
+prompt for it.
 The amount outstanding MUST be checked inside the transaction that records the
 claim and the dispatch, under the finance writers' tenant lock: a quote whose
 amount exceeds the invoice total less its completed payments is refused with
-`PLATFORM_PAYMENT_QUOTE_STALE`, records nothing and sends nothing.
-A refusal decided before the claim is taken (a malformed phone number, an
-amount the provider cannot take, a merchant account that cannot be read at that
-point) MUST NOT consume the collection claim: the corrected request sends exactly
-one prompt.
+`PLATFORM_PAYMENT_QUOTE_STALE` and sends nothing; it records no dispatch and no
+provider outcome, and a claim already committed is released.
+A school MUST NOT be left charged, or with its claim used up, without a payment
+going out. A refusal decided before the claim consumes nothing. A failure after
+the claim where nothing was sent, and a definitive provider rejection, MUST
+release the attempt and retire its reservation in the transaction that records
+it, so that the invoice can be reserved and paid again. An outcome that is truly
+unknown MUST keep the claim. A dispatched attempt with no reference after 24
+hours MUST be answered `PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED`, and is
+retired only by a recorded operator decision, never by age alone. A provider's
+terminal failure MUST retire the reservation.
+A provider reference already held by another reservation row of the same invoice
+MUST be refused with `PLATFORM_PAYMENT_REFERENCE_HELD` and binds nothing.
 A provider reference already bound to another payment MUST be refused with
 `PLATFORM_PAYMENT_REFERENCE_IN_USE`, never a raw database error, and the refused
 collection MUST be held as indeterminate.

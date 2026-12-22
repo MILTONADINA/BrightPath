@@ -20,7 +20,7 @@ const openedSchema = z.object({
 export type OpenedSchool = z.infer<typeof openedSchema>;
 
 /** Practice projection only. The backend, not this pathname or build flag, admits custody. */
-export function createPracticePersonClient(fetchImpl: typeof fetch = fetch) {
+export function createPracticePersonClient(fetchImpl?: typeof fetch) {
   let revision = 0;
   let csrf: string | null = null;
   let resuming: Promise<SignupProgress> | null = null;

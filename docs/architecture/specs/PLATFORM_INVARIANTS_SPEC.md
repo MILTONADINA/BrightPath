@@ -5670,6 +5670,23 @@ listed as unable to change school records that changes one.
 
 **Enforced by:** `backend/src/school-standing/read-only-write-census.spec.ts`.
 
+### INV-AUTHZ-560 — In the booted application a read-only write is refused by standing, after authentication intake and before permission
+
+**Applies to:** the complete application module and its global guard chain
+
+**Normative:** A write with no credential MUST be answered by authentication (401), never by the
+standing. A write by a verified principal of a read-only school MUST be refused with the standing
+refusal (402 `SUBSCRIPTION.INACTIVE` naming the school read-only) even where that principal would also
+lack the route's permission. The provider receivers of INV-AUTHZ-559 MUST receive the same standing
+object the global guard uses.
+
+**Falsified by:** a 403 or a generic subscription message for that write; a 402 for an anonymous
+request; a receiver booted without the standing.
+
+**Why:** Each guard passing alone does not prove the order the application composes them in.
+
+**Enforced by:** `backend/src/school-standing/read-only-app-module.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

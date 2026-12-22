@@ -1,9 +1,9 @@
 # Gate [11] continuation c02
 
-Status: PARTIAL; 2/6 assigned files reviewed.
+Status: PARTIAL; 3/6 assigned files reviewed.
 
 Base: 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch: 0ff3060c91.
-FOLDED 2; RENAMED 5; DELETED WITH REASON 14; DELETED WITHOUT REASON 5; RESTORED 5.
+FOLDED 11; RENAMED 5; DELETED WITH REASON 15; DELETED WITHOUT REASON 5; RESTORED 5.
 
 Categories describe launch losses; restored cases are fixed here. Matching follows the existing AST probe, not behavioral equivalence. JSON inventories every declaration at base, launch and after restoration. Folded invocations preserve the handler and exercised branch, not necessarily irrelevant fixture ids. Optional nonexistent facade calls are not credited as equivalent production calls; their intended behavior is linked to a canonical test. No floor, baseline, ratchet, activation, canonical coverage or release decision is made.
 
@@ -47,6 +47,23 @@ Categories describe launch losses; restored cases are fixed here. Matching follo
 | 1836: should handle null amount_paid in revenue calculation | DELETED WITH REASON | backend/src/owner/owner.service.spec.ts:1811 — getDashboardMetrics handles null organization_id and null _sum amounts — Commit 7e4ddf903c replaced raw invoice amount fallback with grouped sums; the surviving strengthened test asserts exact zero rates for null sums and no raw invoice scan. |
 | 1853: should skip invoices without created_at | DELETED WITH REASON | backend/src/owner/owner.service.spec.ts:1181 — should return enrollment count and collection rates — Dashboard metrics does not bucket invoice dates after 7e4ddf903c; its replacement asserts exact grouped collection rates and that undated raw invoices are never read. |
 
+## backend/src/timetable/timetable.controller.spec.ts
+
+{"base":40,"launch":32,"after":32,"unmatched":10,"retained":30,"retained_body_changed":0,"retained_body_unchanged":30}
+
+| Original line/title | Disposition | Surviving test / reason |
+| --- | --- | --- |
+| 34: should be defined | DELETED WITH REASON | backend/src/timetable/timetable.controller.spec.ts:49 — should create timetable with tenant_id — The construction-only assertion is subsumed by a successful create invocation with exact tenant/actor arguments and returned id. |
+| 376: create — falsy tenant/sub | FOLDED | backend/src/timetable/timetable.controller.spec.ts:478; row :404; shape :472 — %s is refused and never reaches the service — identityRoutes create row with CLAIMLESS falsy tenant/sub preserves the create call and asserts ForbiddenException before service invocation; irrelevant identity aliases do not affect the pre-service refusal. |
+| 387: findAll — falsy tenant/sub | FOLDED | backend/src/timetable/timetable.controller.spec.ts:478; row :411; shape :472 — %s is refused and never reaches the service — identityRoutes findAll row with CLAIMLESS falsy tenant/sub makes the same handler call and asserts typed refusal with no service call. |
+| 398: findActive — falsy tenant/sub | FOLDED | backend/src/timetable/timetable.controller.spec.ts:478; row :418; shape :472 — %s is refused and never reaches the service — identityRoutes findActive row with CLAIMLESS falsy tenant/sub invokes lifecycle.findActive and asserts typed refusal with no service call. |
+| 406: getStats — falsy tenant/sub | FOLDED | backend/src/timetable/timetable.controller.spec.ts:478; row :425; shape :472 — %s is refused and never reaches the service — identityRoutes getStats row with CLAIMLESS falsy tenant/sub invokes lifecycle.getStats and asserts typed refusal with no service call. |
+| 414: findOne — falsy tenant/sub | FOLDED | backend/src/timetable/timetable.controller.spec.ts:478; row :432; shape :472 — %s is refused and never reaches the service — identityRoutes findOne row with CLAIMLESS falsy tenant/sub preserves the UUID and handler call and asserts typed refusal before delegation. |
+| 424: update — falsy tenant/sub | FOLDED | backend/src/timetable/timetable.controller.spec.ts:478; row :439; shape :472 — %s is refused and never reaches the service — identityRoutes update row with CLAIMLESS falsy tenant/sub invokes update with the same UUID and empty DTO semantics and asserts typed refusal before delegation. |
+| 436: remove — falsy tenant/sub | FOLDED | backend/src/timetable/timetable.controller.spec.ts:478; row :446; shape :472 — %s is refused and never reaches the service — identityRoutes remove row with CLAIMLESS falsy tenant/sub preserves the UUID and handler call and asserts typed refusal before delegation. |
+| 446: setActive — falsy tenant/sub | FOLDED | backend/src/timetable/timetable.controller.spec.ts:478; row :453; shape :472 — %s is refused and never reaches the service — identityRoutes setActive row with CLAIMLESS falsy tenant/sub preserves lifecycle.setActive and the UUID and asserts typed refusal before delegation. |
+| 456: clearTimetable — falsy tenant/sub | FOLDED | backend/src/timetable/timetable.controller.spec.ts:478; row :460; shape :472 — %s is refused and never reaches the service — identityRoutes clearTimetable row with CLAIMLESS falsy tenant/sub preserves the UUID and handler call and asserts typed refusal before delegation. |
+
 ## Tests
 
 nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/subscriptions/subscription.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-subscriptions-jest.json
@@ -54,6 +71,9 @@ Tests:       34 passed, 34 total
 
 nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/owner/owner.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-owner-jest.json
 Tests:       89 passed, 89 total
+
+nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/timetable/timetable.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-timetable-jest.json
+Tests:       66 passed, 66 total
 
 
 ## folded_sample
@@ -79,7 +99,6 @@ Tests:       89 passed, 89 total
 ## files_left
 
 [
-  "backend/src/timetable/timetable.controller.spec.ts",
   "backend/src/analytics/insights.service.spec.ts",
   "backend/src/feature-flags/feature-flags.service.spec.ts",
   "backend/src/university/university.service.spec.ts"

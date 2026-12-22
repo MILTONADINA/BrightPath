@@ -4,10 +4,10 @@
   "launch_head": "0ff3060c91",
   "files_done": [
     "backend/src/subscriptions/subscription.service.spec.ts",
-    "backend/src/owner/owner.service.spec.ts"
+    "backend/src/owner/owner.service.spec.ts",
+    "backend/src/timetable/timetable.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/timetable/timetable.controller.spec.ts",
     "backend/src/analytics/insights.service.spec.ts",
     "backend/src/feature-flags/feature-flags.service.spec.ts",
     "backend/src/university/university.service.spec.ts"
@@ -2939,6 +2939,10 @@
               "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
               "expect(queries.length).toBeGreaterThan(0)",
               "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+            ],
+            "row_lines": [
+              1680,
+              1742
             ]
           }
         },
@@ -2976,6 +2980,10 @@
               "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
               "expect(queries.length).toBeGreaterThan(0)",
               "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+            ],
+            "row_lines": [
+              1685,
+              1746
             ]
           }
         },
@@ -2995,6 +3003,10 @@
               "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
               "expect(queries.length).toBeGreaterThan(0)",
               "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+            ],
+            "row_lines": [
+              1699,
+              1750
             ]
           }
         },
@@ -3014,6 +3026,10 @@
               "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
               "expect(queries.length).toBeGreaterThan(0)",
               "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+            ],
+            "row_lines": [
+              1707,
+              1754
             ]
           }
         },
@@ -3142,6 +3158,963 @@
               "expect(mockPrisma.invoices.findMany).not.toHaveBeenCalled()",
               "expect(mockPrisma.invoices.groupBy).toHaveBeenCalledWith(\n        expect.objectContaining({\n          by: ['organization_id'],\n          // Draft/cancelled rows previously made this dashboard show 25% while\n          // owner analytics showed 50% for the same tenant.\n          where: {\n            tenant_id: mockTenantId,\n            deleted_at: null,\n            status: { in: ['pending', 'partial', 'overdue', 'paid'] },\n          },\n          _sum: { total_amount: true, amount_paid: true },\n        }),\n      )"
             ]
+          }
+        }
+      ]
+    },
+    {
+      "file": "backend/src/timetable/timetable.controller.spec.ts",
+      "counts": {
+        "base": 40,
+        "launch": 32,
+        "after": 32,
+        "unmatched": 10,
+        "retained": 30,
+        "retained_body_changed": 0,
+        "retained_body_unchanged": 30
+      },
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "TimetableController > should be defined",
+          "occurrence": 0,
+          "line": 34,
+          "direct": true
+        },
+        {
+          "title": "should create timetable with tenant_id",
+          "path": "TimetableController > create > should create timetable with tenant_id",
+          "occurrence": 0,
+          "line": 50,
+          "direct": true
+        },
+        {
+          "title": "should pass filters with isActive true",
+          "path": "TimetableController > findAll > should pass filters with isActive true",
+          "occurrence": 0,
+          "line": 60,
+          "direct": true
+        },
+        {
+          "title": "should pass isActive false",
+          "path": "TimetableController > findAll > should pass isActive false",
+          "occurrence": 0,
+          "line": 78,
+          "direct": true
+        },
+        {
+          "title": "should pass isActive undefined for non-boolean string",
+          "path": "TimetableController > findAll > should pass isActive undefined for non-boolean string",
+          "occurrence": 0,
+          "line": 88,
+          "direct": true
+        },
+        {
+          "title": "isActive=other resolves to undefined",
+          "path": "TimetableController > findAll > isActive=other resolves to undefined",
+          "occurrence": 0,
+          "line": 98,
+          "direct": true
+        },
+        {
+          "title": "should return active timetable",
+          "path": "TimetableController > findActive > should return active timetable",
+          "occurrence": 0,
+          "line": 110,
+          "direct": true
+        },
+        {
+          "title": "should return timetable stats",
+          "path": "TimetableController > getStats > should return timetable stats",
+          "occurrence": 0,
+          "line": 125,
+          "direct": true
+        },
+        {
+          "title": "should find timetable by ID",
+          "path": "TimetableController > findOne > should find timetable by ID",
+          "occurrence": 0,
+          "line": 136,
+          "direct": true
+        },
+        {
+          "title": "should update timetable",
+          "path": "TimetableController > update > should update timetable",
+          "occurrence": 0,
+          "line": 145,
+          "direct": true
+        },
+        {
+          "title": "should delete timetable",
+          "path": "TimetableController > remove > should delete timetable",
+          "occurrence": 0,
+          "line": 158,
+          "direct": true
+        },
+        {
+          "title": "should activate a timetable",
+          "path": "TimetableController > setActive > should activate a timetable",
+          "occurrence": 0,
+          "line": 166,
+          "direct": true
+        },
+        {
+          "title": "should clear all entries from timetable",
+          "path": "TimetableController > clearTimetable > should clear all entries from timetable",
+          "occurrence": 0,
+          "line": 174,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: create with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 189,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: findAll with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 204,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: findActive with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 216,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: getStats with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 226,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: findOne with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 236,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: update with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 246,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: remove with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 258,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: setActive with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 268,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: clearTimetable with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "create with undefined req.user",
+          "path": "TimetableController > create with undefined req.user",
+          "occurrence": 0,
+          "line": 292,
+          "direct": true
+        },
+        {
+          "title": "findAll with undefined req.user",
+          "path": "TimetableController > findAll with undefined req.user",
+          "occurrence": 0,
+          "line": 302,
+          "direct": true
+        },
+        {
+          "title": "findActive with undefined req.user",
+          "path": "TimetableController > findActive with undefined req.user",
+          "occurrence": 0,
+          "line": 315,
+          "direct": true
+        },
+        {
+          "title": "getStats with undefined req.user",
+          "path": "TimetableController > getStats with undefined req.user",
+          "occurrence": 0,
+          "line": 323,
+          "direct": true
+        },
+        {
+          "title": "findOne with undefined req.user",
+          "path": "TimetableController > findOne with undefined req.user",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "update with undefined req.user",
+          "path": "TimetableController > update with undefined req.user",
+          "occurrence": 0,
+          "line": 339,
+          "direct": true
+        },
+        {
+          "title": "remove with undefined req.user",
+          "path": "TimetableController > remove with undefined req.user",
+          "occurrence": 0,
+          "line": 349,
+          "direct": true
+        },
+        {
+          "title": "setActive with undefined req.user",
+          "path": "TimetableController > setActive with undefined req.user",
+          "occurrence": 0,
+          "line": 357,
+          "direct": true
+        },
+        {
+          "title": "clearTimetable with undefined req.user",
+          "path": "TimetableController > clearTimetable with undefined req.user",
+          "occurrence": 0,
+          "line": 365,
+          "direct": true
+        },
+        {
+          "title": "create — falsy tenant/sub",
+          "path": "TimetableController > create — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 376,
+          "direct": true
+        },
+        {
+          "title": "findAll — falsy tenant/sub",
+          "path": "TimetableController > findAll — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 387,
+          "direct": true
+        },
+        {
+          "title": "findActive — falsy tenant/sub",
+          "path": "TimetableController > findActive — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "getStats — falsy tenant/sub",
+          "path": "TimetableController > getStats — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 406,
+          "direct": true
+        },
+        {
+          "title": "findOne — falsy tenant/sub",
+          "path": "TimetableController > findOne — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 414,
+          "direct": true
+        },
+        {
+          "title": "update — falsy tenant/sub",
+          "path": "TimetableController > update — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 424,
+          "direct": true
+        },
+        {
+          "title": "remove — falsy tenant/sub",
+          "path": "TimetableController > remove — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 436,
+          "direct": true
+        },
+        {
+          "title": "setActive — falsy tenant/sub",
+          "path": "TimetableController > setActive — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 446,
+          "direct": true
+        },
+        {
+          "title": "clearTimetable — falsy tenant/sub",
+          "path": "TimetableController > clearTimetable — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 456,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should create timetable with tenant_id",
+          "path": "TimetableController > create > should create timetable with tenant_id",
+          "occurrence": 0,
+          "line": 49,
+          "direct": true
+        },
+        {
+          "title": "should pass filters with isActive true",
+          "path": "TimetableController > findAll > should pass filters with isActive true",
+          "occurrence": 0,
+          "line": 59,
+          "direct": true
+        },
+        {
+          "title": "should pass isActive false",
+          "path": "TimetableController > findAll > should pass isActive false",
+          "occurrence": 0,
+          "line": 77,
+          "direct": true
+        },
+        {
+          "title": "should pass isActive undefined for non-boolean string",
+          "path": "TimetableController > findAll > should pass isActive undefined for non-boolean string",
+          "occurrence": 0,
+          "line": 87,
+          "direct": true
+        },
+        {
+          "title": "isActive=other resolves to undefined",
+          "path": "TimetableController > findAll > isActive=other resolves to undefined",
+          "occurrence": 0,
+          "line": 97,
+          "direct": true
+        },
+        {
+          "title": "should return active timetable",
+          "path": "TimetableController > findActive > should return active timetable",
+          "occurrence": 0,
+          "line": 109,
+          "direct": true
+        },
+        {
+          "title": "should return timetable stats",
+          "path": "TimetableController > getStats > should return timetable stats",
+          "occurrence": 0,
+          "line": 124,
+          "direct": true
+        },
+        {
+          "title": "should find timetable by ID",
+          "path": "TimetableController > findOne > should find timetable by ID",
+          "occurrence": 0,
+          "line": 135,
+          "direct": true
+        },
+        {
+          "title": "should update timetable",
+          "path": "TimetableController > update > should update timetable",
+          "occurrence": 0,
+          "line": 144,
+          "direct": true
+        },
+        {
+          "title": "should delete timetable",
+          "path": "TimetableController > remove > should delete timetable",
+          "occurrence": 0,
+          "line": 157,
+          "direct": true
+        },
+        {
+          "title": "should activate a timetable",
+          "path": "TimetableController > setActive > should activate a timetable",
+          "occurrence": 0,
+          "line": 165,
+          "direct": true
+        },
+        {
+          "title": "should clear all entries from timetable",
+          "path": "TimetableController > clearTimetable > should clear all entries from timetable",
+          "occurrence": 0,
+          "line": 173,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: create with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: findAll with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 203,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: findActive with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 215,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: getStats with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 225,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: findOne with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 235,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: update with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 245,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: remove with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 257,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: setActive with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 267,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: clearTimetable with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 277,
+          "direct": true
+        },
+        {
+          "title": "create with undefined req.user",
+          "path": "TimetableController > create with undefined req.user",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "findAll with undefined req.user",
+          "path": "TimetableController > findAll with undefined req.user",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "findActive with undefined req.user",
+          "path": "TimetableController > findActive with undefined req.user",
+          "occurrence": 0,
+          "line": 314,
+          "direct": true
+        },
+        {
+          "title": "getStats with undefined req.user",
+          "path": "TimetableController > getStats with undefined req.user",
+          "occurrence": 0,
+          "line": 322,
+          "direct": true
+        },
+        {
+          "title": "findOne with undefined req.user",
+          "path": "TimetableController > findOne with undefined req.user",
+          "occurrence": 0,
+          "line": 330,
+          "direct": true
+        },
+        {
+          "title": "update with undefined req.user",
+          "path": "TimetableController > update with undefined req.user",
+          "occurrence": 0,
+          "line": 338,
+          "direct": true
+        },
+        {
+          "title": "remove with undefined req.user",
+          "path": "TimetableController > remove with undefined req.user",
+          "occurrence": 0,
+          "line": 348,
+          "direct": true
+        },
+        {
+          "title": "setActive with undefined req.user",
+          "path": "TimetableController > setActive with undefined req.user",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "clearTimetable with undefined req.user",
+          "path": "TimetableController > clearTimetable with undefined req.user",
+          "occurrence": 0,
+          "line": 364,
+          "direct": true
+        },
+        {
+          "title": "%s is refused and never reaches the service",
+          "path": "TimetableController > request with %s > %s is refused and never reaches the service",
+          "occurrence": 0,
+          "line": 478,
+          "direct": false
+        },
+        {
+          "title": "%s is refused with 401 when the tenant is present but the actor is not",
+          "path": "TimetableController > %s is refused with 401 when the tenant is present but the actor is not",
+          "occurrence": 0,
+          "line": 490,
+          "direct": false
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should create timetable with tenant_id",
+          "path": "TimetableController > create > should create timetable with tenant_id",
+          "occurrence": 0,
+          "line": 49,
+          "direct": true
+        },
+        {
+          "title": "should pass filters with isActive true",
+          "path": "TimetableController > findAll > should pass filters with isActive true",
+          "occurrence": 0,
+          "line": 59,
+          "direct": true
+        },
+        {
+          "title": "should pass isActive false",
+          "path": "TimetableController > findAll > should pass isActive false",
+          "occurrence": 0,
+          "line": 77,
+          "direct": true
+        },
+        {
+          "title": "should pass isActive undefined for non-boolean string",
+          "path": "TimetableController > findAll > should pass isActive undefined for non-boolean string",
+          "occurrence": 0,
+          "line": 87,
+          "direct": true
+        },
+        {
+          "title": "isActive=other resolves to undefined",
+          "path": "TimetableController > findAll > isActive=other resolves to undefined",
+          "occurrence": 0,
+          "line": 97,
+          "direct": true
+        },
+        {
+          "title": "should return active timetable",
+          "path": "TimetableController > findActive > should return active timetable",
+          "occurrence": 0,
+          "line": 109,
+          "direct": true
+        },
+        {
+          "title": "should return timetable stats",
+          "path": "TimetableController > getStats > should return timetable stats",
+          "occurrence": 0,
+          "line": 124,
+          "direct": true
+        },
+        {
+          "title": "should find timetable by ID",
+          "path": "TimetableController > findOne > should find timetable by ID",
+          "occurrence": 0,
+          "line": 135,
+          "direct": true
+        },
+        {
+          "title": "should update timetable",
+          "path": "TimetableController > update > should update timetable",
+          "occurrence": 0,
+          "line": 144,
+          "direct": true
+        },
+        {
+          "title": "should delete timetable",
+          "path": "TimetableController > remove > should delete timetable",
+          "occurrence": 0,
+          "line": 157,
+          "direct": true
+        },
+        {
+          "title": "should activate a timetable",
+          "path": "TimetableController > setActive > should activate a timetable",
+          "occurrence": 0,
+          "line": 165,
+          "direct": true
+        },
+        {
+          "title": "should clear all entries from timetable",
+          "path": "TimetableController > clearTimetable > should clear all entries from timetable",
+          "occurrence": 0,
+          "line": 173,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: create with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: findAll with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 203,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: findActive with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 215,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: getStats with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 225,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: findOne with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 235,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: update with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 245,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: remove with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 257,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: setActive with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 267,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableController > branch: clearTimetable with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 277,
+          "direct": true
+        },
+        {
+          "title": "create with undefined req.user",
+          "path": "TimetableController > create with undefined req.user",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "findAll with undefined req.user",
+          "path": "TimetableController > findAll with undefined req.user",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "findActive with undefined req.user",
+          "path": "TimetableController > findActive with undefined req.user",
+          "occurrence": 0,
+          "line": 314,
+          "direct": true
+        },
+        {
+          "title": "getStats with undefined req.user",
+          "path": "TimetableController > getStats with undefined req.user",
+          "occurrence": 0,
+          "line": 322,
+          "direct": true
+        },
+        {
+          "title": "findOne with undefined req.user",
+          "path": "TimetableController > findOne with undefined req.user",
+          "occurrence": 0,
+          "line": 330,
+          "direct": true
+        },
+        {
+          "title": "update with undefined req.user",
+          "path": "TimetableController > update with undefined req.user",
+          "occurrence": 0,
+          "line": 338,
+          "direct": true
+        },
+        {
+          "title": "remove with undefined req.user",
+          "path": "TimetableController > remove with undefined req.user",
+          "occurrence": 0,
+          "line": 348,
+          "direct": true
+        },
+        {
+          "title": "setActive with undefined req.user",
+          "path": "TimetableController > setActive with undefined req.user",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "clearTimetable with undefined req.user",
+          "path": "TimetableController > clearTimetable with undefined req.user",
+          "occurrence": 0,
+          "line": 364,
+          "direct": true
+        },
+        {
+          "title": "%s is refused and never reaches the service",
+          "path": "TimetableController > request with %s > %s is refused and never reaches the service",
+          "occurrence": 0,
+          "line": 478,
+          "direct": false
+        },
+        {
+          "title": "%s is refused with 401 when the tenant is present but the actor is not",
+          "path": "TimetableController > %s is refused with 401 when the tenant is present but the actor is not",
+          "occurrence": 0,
+          "line": 490,
+          "direct": false
+        }
+      ],
+      "removed": [
+        {
+          "old_line": 34,
+          "old_title": "should be defined",
+          "old_path": "TimetableController > should be defined",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The construction-only assertion is subsumed by a successful create invocation with exact tenant/actor arguments and returned id.",
+          "target": {
+            "file": "backend/src/timetable/timetable.controller.spec.ts",
+            "title": "should create timetable with tenant_id",
+            "path": "TimetableController > create > should create timetable with tenant_id",
+            "line": 49,
+            "calls": [
+              "controller.create(dto as any, mockReq())"
+            ],
+            "assertions": [
+              "expect(getSvc().create).toHaveBeenCalledWith(dto, 'tenant-1', 'u1')",
+              "expect(result.id).toBe('tt1')"
+            ]
+          }
+        },
+        {
+          "old_line": 376,
+          "old_title": "create — falsy tenant/sub",
+          "old_path": "TimetableController > create — falsy tenant/sub",
+          "disposition": "FOLDED",
+          "reason": "identityRoutes create row with CLAIMLESS falsy tenant/sub preserves the create call and asserts ForbiddenException before service invocation; irrelevant identity aliases do not affect the pre-service refusal.",
+          "target": {
+            "file": "backend/src/timetable/timetable.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableController > request with %s > %s is refused and never reaches the service",
+            "line": 478,
+            "calls": [],
+            "assertions": [
+              "expect(\n          Promise.resolve().then(() => call(build())),\n        ).rejects.toThrow(refusal)",
+              "expect(Reflect.get(owner(), method)).not.toHaveBeenCalled()"
+            ],
+            "row_line": 404,
+            "row_call": "[\n      'create',\n      () => controller['timetableService'],\n      'create',\n      (r) => controller.create(new CreateTimetableDto(), r),\n      ForbiddenException,\n    ]",
+            "shape_line": 472
+          }
+        },
+        {
+          "old_line": 387,
+          "old_title": "findAll — falsy tenant/sub",
+          "old_path": "TimetableController > findAll — falsy tenant/sub",
+          "disposition": "FOLDED",
+          "reason": "identityRoutes findAll row with CLAIMLESS falsy tenant/sub makes the same handler call and asserts typed refusal with no service call.",
+          "target": {
+            "file": "backend/src/timetable/timetable.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableController > request with %s > %s is refused and never reaches the service",
+            "line": 478,
+            "calls": [],
+            "assertions": [
+              "expect(\n          Promise.resolve().then(() => call(build())),\n        ).rejects.toThrow(refusal)",
+              "expect(Reflect.get(owner(), method)).not.toHaveBeenCalled()"
+            ],
+            "row_line": 411,
+            "row_call": "[\n      'findAll',\n      () => controller['timetableService'],\n      'findAll',\n      (r) => controller.findAll(r, new TimetableQueryDto()),\n      ForbiddenException,\n    ]",
+            "shape_line": 472
+          }
+        },
+        {
+          "old_line": 398,
+          "old_title": "findActive — falsy tenant/sub",
+          "old_path": "TimetableController > findActive — falsy tenant/sub",
+          "disposition": "FOLDED",
+          "reason": "identityRoutes findActive row with CLAIMLESS falsy tenant/sub invokes lifecycle.findActive and asserts typed refusal with no service call.",
+          "target": {
+            "file": "backend/src/timetable/timetable.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableController > request with %s > %s is refused and never reaches the service",
+            "line": 478,
+            "calls": [],
+            "assertions": [
+              "expect(\n          Promise.resolve().then(() => call(build())),\n        ).rejects.toThrow(refusal)",
+              "expect(Reflect.get(owner(), method)).not.toHaveBeenCalled()"
+            ],
+            "row_line": 418,
+            "row_call": "[\n      'findActive',\n      () => controller['timetableService'],\n      'findActive',\n      (r) => lifecycle.findActive(r),\n      ForbiddenException,\n    ]",
+            "shape_line": 472
+          }
+        },
+        {
+          "old_line": 406,
+          "old_title": "getStats — falsy tenant/sub",
+          "old_path": "TimetableController > getStats — falsy tenant/sub",
+          "disposition": "FOLDED",
+          "reason": "identityRoutes getStats row with CLAIMLESS falsy tenant/sub invokes lifecycle.getStats and asserts typed refusal with no service call.",
+          "target": {
+            "file": "backend/src/timetable/timetable.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableController > request with %s > %s is refused and never reaches the service",
+            "line": 478,
+            "calls": [],
+            "assertions": [
+              "expect(\n          Promise.resolve().then(() => call(build())),\n        ).rejects.toThrow(refusal)",
+              "expect(Reflect.get(owner(), method)).not.toHaveBeenCalled()"
+            ],
+            "row_line": 425,
+            "row_call": "[\n      'getStats',\n      () => controller['timetableService'],\n      'getStats',\n      (r) => lifecycle.getStats(r),\n      ForbiddenException,\n    ]",
+            "shape_line": 472
+          }
+        },
+        {
+          "old_line": 414,
+          "old_title": "findOne — falsy tenant/sub",
+          "old_path": "TimetableController > findOne — falsy tenant/sub",
+          "disposition": "FOLDED",
+          "reason": "identityRoutes findOne row with CLAIMLESS falsy tenant/sub preserves the UUID and handler call and asserts typed refusal before delegation.",
+          "target": {
+            "file": "backend/src/timetable/timetable.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableController > request with %s > %s is refused and never reaches the service",
+            "line": 478,
+            "calls": [],
+            "assertions": [
+              "expect(\n          Promise.resolve().then(() => call(build())),\n        ).rejects.toThrow(refusal)",
+              "expect(Reflect.get(owner(), method)).not.toHaveBeenCalled()"
+            ],
+            "row_line": 432,
+            "row_call": "[\n      'findOne',\n      () => controller['timetableService'],\n      'findById',\n      (r) => controller.findOne(ID, r),\n      ForbiddenException,\n    ]",
+            "shape_line": 472
+          }
+        },
+        {
+          "old_line": 424,
+          "old_title": "update — falsy tenant/sub",
+          "old_path": "TimetableController > update — falsy tenant/sub",
+          "disposition": "FOLDED",
+          "reason": "identityRoutes update row with CLAIMLESS falsy tenant/sub invokes update with the same UUID and empty DTO semantics and asserts typed refusal before delegation.",
+          "target": {
+            "file": "backend/src/timetable/timetable.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableController > request with %s > %s is refused and never reaches the service",
+            "line": 478,
+            "calls": [],
+            "assertions": [
+              "expect(\n          Promise.resolve().then(() => call(build())),\n        ).rejects.toThrow(refusal)",
+              "expect(Reflect.get(owner(), method)).not.toHaveBeenCalled()"
+            ],
+            "row_line": 439,
+            "row_call": "[\n      'update',\n      () => controller['timetableService'],\n      'update',\n      (r) => controller.update(ID, new UpdateTimetableDto(), r),\n      ForbiddenException,\n    ]",
+            "shape_line": 472
+          }
+        },
+        {
+          "old_line": 436,
+          "old_title": "remove — falsy tenant/sub",
+          "old_path": "TimetableController > remove — falsy tenant/sub",
+          "disposition": "FOLDED",
+          "reason": "identityRoutes remove row with CLAIMLESS falsy tenant/sub preserves the UUID and handler call and asserts typed refusal before delegation.",
+          "target": {
+            "file": "backend/src/timetable/timetable.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableController > request with %s > %s is refused and never reaches the service",
+            "line": 478,
+            "calls": [],
+            "assertions": [
+              "expect(\n          Promise.resolve().then(() => call(build())),\n        ).rejects.toThrow(refusal)",
+              "expect(Reflect.get(owner(), method)).not.toHaveBeenCalled()"
+            ],
+            "row_line": 446,
+            "row_call": "[\n      'remove',\n      () => controller['timetableService'],\n      'delete',\n      (r) => controller.remove(ID, r),\n      ForbiddenException,\n    ]",
+            "shape_line": 472
+          }
+        },
+        {
+          "old_line": 446,
+          "old_title": "setActive — falsy tenant/sub",
+          "old_path": "TimetableController > setActive — falsy tenant/sub",
+          "disposition": "FOLDED",
+          "reason": "identityRoutes setActive row with CLAIMLESS falsy tenant/sub preserves lifecycle.setActive and the UUID and asserts typed refusal before delegation.",
+          "target": {
+            "file": "backend/src/timetable/timetable.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableController > request with %s > %s is refused and never reaches the service",
+            "line": 478,
+            "calls": [],
+            "assertions": [
+              "expect(\n          Promise.resolve().then(() => call(build())),\n        ).rejects.toThrow(refusal)",
+              "expect(Reflect.get(owner(), method)).not.toHaveBeenCalled()"
+            ],
+            "row_line": 453,
+            "row_call": "[\n      'setActive',\n      () => controller['timetableService'],\n      'setActive',\n      (r) => lifecycle.setActive(ID, r),\n      ForbiddenException,\n    ]",
+            "shape_line": 472
+          }
+        },
+        {
+          "old_line": 456,
+          "old_title": "clearTimetable — falsy tenant/sub",
+          "old_path": "TimetableController > clearTimetable — falsy tenant/sub",
+          "disposition": "FOLDED",
+          "reason": "identityRoutes clearTimetable row with CLAIMLESS falsy tenant/sub preserves the UUID and handler call and asserts typed refusal before delegation.",
+          "target": {
+            "file": "backend/src/timetable/timetable.controller.spec.ts",
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableController > request with %s > %s is refused and never reaches the service",
+            "line": 478,
+            "calls": [],
+            "assertions": [
+              "expect(\n          Promise.resolve().then(() => call(build())),\n        ).rejects.toThrow(refusal)",
+              "expect(Reflect.get(owner(), method)).not.toHaveBeenCalled()"
+            ],
+            "row_line": 460,
+            "row_call": "[\n      'clearTimetable',\n      () => controller['timetableService'],\n      'clearTimetable',\n      (r) => controller.clearTimetable(ID, r),\n      ForbiddenException,\n    ]",
+            "shape_line": 472
           }
         }
       ]
@@ -3286,6 +4259,80 @@
         "OwnerService branch coverage — fallback arms getSchoolsWithPrincipals with null organization_id (L623 ?? arm)",
         "OwnerService getAggregatedReport — invoice with and without created_at should accumulate revenue for invoices with created_at and skip those without"
       ]
+    },
+    {
+      "file": "backend/src/timetable/timetable.controller.spec.ts",
+      "command": "nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/timetable/timetable.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-timetable-jest.json",
+      "last_line": "Tests:       66 passed, 66 total",
+      "passed": 66,
+      "executed": [
+        "TimetableController create should create timetable with tenant_id",
+        "TimetableController findAll should pass filters with isActive true",
+        "TimetableController findAll should pass isActive false",
+        "TimetableController findAll should pass isActive undefined for non-boolean string",
+        "TimetableController findAll isActive=other resolves to undefined",
+        "TimetableController findActive should return active timetable",
+        "TimetableController getStats should return timetable stats",
+        "TimetableController findOne should find timetable by ID",
+        "TimetableController update should update timetable",
+        "TimetableController remove should delete timetable",
+        "TimetableController setActive should activate a timetable",
+        "TimetableController clearTimetable should clear all entries from timetable",
+        "TimetableController branch: create with no tenant_id should refuse the request and not call the service",
+        "TimetableController branch: findAll with no tenant_id should refuse the request and not call the service",
+        "TimetableController branch: findActive with no tenant_id should refuse the request and not call the service",
+        "TimetableController branch: getStats with no tenant_id should refuse the request and not call the service",
+        "TimetableController branch: findOne with no tenant_id should refuse the request and not call the service",
+        "TimetableController branch: update with no tenant_id should refuse the request and not call the service",
+        "TimetableController branch: remove with no tenant_id should refuse the request and not call the service",
+        "TimetableController branch: setActive with no tenant_id should refuse the request and not call the service",
+        "TimetableController branch: clearTimetable with no tenant_id should refuse the request and not call the service",
+        "TimetableController create with undefined req.user",
+        "TimetableController findAll with undefined req.user",
+        "TimetableController findActive with undefined req.user",
+        "TimetableController getStats with undefined req.user",
+        "TimetableController findOne with undefined req.user",
+        "TimetableController update with undefined req.user",
+        "TimetableController remove with undefined req.user",
+        "TimetableController setActive with undefined req.user",
+        "TimetableController clearTimetable with undefined req.user",
+        "TimetableController request with user absent create is refused and never reaches the service",
+        "TimetableController request with user absent findAll is refused and never reaches the service",
+        "TimetableController request with user absent findActive is refused and never reaches the service",
+        "TimetableController request with user absent getStats is refused and never reaches the service",
+        "TimetableController request with user absent findOne is refused and never reaches the service",
+        "TimetableController request with user absent update is refused and never reaches the service",
+        "TimetableController request with user absent remove is refused and never reaches the service",
+        "TimetableController request with user absent setActive is refused and never reaches the service",
+        "TimetableController request with user absent clearTimetable is refused and never reaches the service",
+        "TimetableController request with user empty create is refused and never reaches the service",
+        "TimetableController request with user empty findAll is refused and never reaches the service",
+        "TimetableController request with user empty findActive is refused and never reaches the service",
+        "TimetableController request with user empty getStats is refused and never reaches the service",
+        "TimetableController request with user empty findOne is refused and never reaches the service",
+        "TimetableController request with user empty update is refused and never reaches the service",
+        "TimetableController request with user empty remove is refused and never reaches the service",
+        "TimetableController request with user empty setActive is refused and never reaches the service",
+        "TimetableController request with user empty clearTimetable is refused and never reaches the service",
+        "TimetableController request with falsy tenant/sub create is refused and never reaches the service",
+        "TimetableController request with falsy tenant/sub findAll is refused and never reaches the service",
+        "TimetableController request with falsy tenant/sub findActive is refused and never reaches the service",
+        "TimetableController request with falsy tenant/sub getStats is refused and never reaches the service",
+        "TimetableController request with falsy tenant/sub findOne is refused and never reaches the service",
+        "TimetableController request with falsy tenant/sub update is refused and never reaches the service",
+        "TimetableController request with falsy tenant/sub remove is refused and never reaches the service",
+        "TimetableController request with falsy tenant/sub setActive is refused and never reaches the service",
+        "TimetableController request with falsy tenant/sub clearTimetable is refused and never reaches the service",
+        "TimetableController create is refused with 401 when the tenant is present but the actor is not",
+        "TimetableController findAll is refused with 401 when the tenant is present but the actor is not",
+        "TimetableController findActive is refused with 401 when the tenant is present but the actor is not",
+        "TimetableController getStats is refused with 401 when the tenant is present but the actor is not",
+        "TimetableController findOne is refused with 401 when the tenant is present but the actor is not",
+        "TimetableController update is refused with 401 when the tenant is present but the actor is not",
+        "TimetableController remove is refused with 401 when the tenant is present but the actor is not",
+        "TimetableController setActive is refused with 401 when the tenant is present but the actor is not",
+        "TimetableController clearTimetable is refused with 401 when the tenant is present but the actor is not"
+      ]
     }
   ],
   "commits": [],
@@ -3300,9 +4347,9 @@
     "rule": "First twenty FOLDED removed rows in assigned file order then original line; frozen before mutation execution",
     "rows": []
   },
-  "folded": 2,
+  "folded": 11,
   "renamed": 5,
-  "deleted_with_reason": 14,
+  "deleted_with_reason": 15,
   "deleted_without_reason": 5,
   "restored": {
     "count": 5,
@@ -3351,6 +4398,10 @@
             "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
             "expect(queries.length).toBeGreaterThan(0)",
             "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+          ],
+          "row_lines": [
+            1680,
+            1742
           ]
         }
       },
@@ -3371,6 +4422,10 @@
             "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
             "expect(queries.length).toBeGreaterThan(0)",
             "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+          ],
+          "row_lines": [
+            1685,
+            1746
           ]
         }
       },
@@ -3391,6 +4446,10 @@
             "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
             "expect(queries.length).toBeGreaterThan(0)",
             "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+          ],
+          "row_lines": [
+            1699,
+            1750
           ]
         }
       },
@@ -3411,6 +4470,10 @@
             "expect(call(await serviceOver(prisma))).resolves.toEqual(expected)",
             "expect(queries.length).toBeGreaterThan(0)",
             "expect(arg).toHaveProperty('where.tenant_id', undefined)"
+          ],
+          "row_lines": [
+            1707,
+            1754
           ]
         }
       }

@@ -1,0 +1,92 @@
+{
+  "verdict": "DONE",
+  "verdict_note": "AC1-AC4 are met for the component and client. The component is not mounted: no product file imports DepartmentAnalytics, so no user can reach it until its route owner wires it (routes_needed). Earlier rounds' open rows are unchanged.",
+  "base_commit": "8d813d696f",
+  "commits": [
+    "a9783f20b7 fix(portal): restore department name, coverage and course count; mean score stays unavailable",
+    "9c78859d6d test(portal): pin every retired portal call against the published API",
+    "the commit that adds this file (cannot name itself)"
+  ],
+  "brief_reading": "AC1 names the coverage route as the source of the department name and courses count. That route returns neither (it lists only subjects that have assessments). The name is read from GET /hod/department and the count from GET /hod/department/:id/courses/list, as the screen did before round 4.",
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md); features/feature-35-surface-contracts.md FR-008 for the axe assertion",
+      "test": "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: shows the department name, coverage charts and table, and the course count from the backend",
+      "red": "against 8d813d696f: TestingLibraryElementError: Unable to find role=\"heading\" and name \"Sciences Department\" (14 of 14 failed)",
+      "green": "Tests  14 passed (14)",
+      "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx; apps/portal/src/lib/api/hod/analytics.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-TRUTH-001, INV-TRUTH-015 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+      "test": "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: DepartmentAnalytics loading, empty, error and refusal states (11 cases, axe in each state, keyboard to Retry or the dashboard link)",
+      "red": "against 8d813d696f all failed; mutation removing the 403 branch: shows a refused coverage/course count/department read as a refusal with no retry failed; mutation dropping tenant_id from the query key: does not show a cached department of another school failed",
+      "green": "Tests  14 passed (14)",
+      "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+      "test": "apps/portal/src/tests/bindings-2/department-analytics-unavailable.test.tsx :: shows Not available for the mean score only...; :: shows the department name, coverage charts and table...",
+      "red": "mean score replaced by 55.0%: 'Expected element to have text content: Not available, Received: Mean score55.0%' (1 failed); coverage read replaced by an empty array: 'Unable to find role=\"table\" and name \"Assessment coverage by subject\"' (1 failed)",
+      "green": "after restoring (git status clean): Tests  14 passed (14)",
+      "code": "apps/portal/src/components/department-head/DepartmentAnalytics.tsx"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-TRUTH-001 (docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md)",
+      "test": "apps/portal/src/tests/bindings-2/retired-calls.test.ts :: has no backend operation behind any of them",
+      "red": "coverage path planted in RETIRED: AssertionError: expected [ Array(1) ] to deeply equal [] (1 failed, 1 passed)",
+      "green": "Tests  2 passed (2)",
+      "code": "apps/portal/src/tests/bindings-2/retired-calls.test.ts"
+    }
+  ],
+  "sweep": [
+    {"screen": "DepartmentAnalytics", "removed_call": "GET /hod/department", "exists": true, "restored": true},
+    {"screen": "DepartmentAnalytics", "removed_call": "GET /hod/department/:id/analytics/coverage", "exists": true, "restored": true},
+    {"screen": "DepartmentAnalytics", "removed_call": "GET /hod/department/:id/courses/list", "exists": true, "restored": true},
+    {"screen": "DepartmentAnalytics", "removed_call": "GET /hod/department/:id/analytics/mean-scores", "exists": false, "restored": false},
+    {"screen": "MeanScoresDashboard", "removed_call": "GET /grades/mean-scores, POST /grades/mean-scores/compute", "exists": false, "restored": false, "note": "never sent: the base screen had MEAN_SCORES_AVAILABLE = false"},
+    {"screen": "MeanScoresDashboard", "removed_call": "GET /grades/assessment-coverage", "exists": true, "restored": false, "note": "not wrongly retired by this branch: never sent at a8ab815ae7 (flag false, query disabled). The client also passes a department id as classId (apps/portal/src/hooks/useMeanScores.ts:32, apps/portal/src/lib/api/grades/reports.ts:177-183; backend/src/grades/grades-academic-reports.controller.ts:57-70 takes a class section). See follow_ups."},
+    {"screen": "consent bulk check", "removed_call": "POST /consents/bulk-check", "exists": false, "restored": false, "note": "replaced in round 1 by POST /consents/batch-check"},
+    {"screen": "storage listing client", "removed_call": "GET /storage/list", "exists": false, "restored": false},
+    {"screen": "payment status (three providers)", "removed_call": "GET /payments/status/:id", "exists": false, "restored": false, "note": "GET /payments/by-reference/{reference} is a different operation; round 1 recorded that the adapters do not hold its reference"},
+    {"screen": "invoice PDF generator", "removed_call": "GET /reports/invoice-data/:id", "exists": false, "restored": false, "note": "GET /finance/invoices/{id}/pdf-data is a different operation; invoice disclosure stays with its owner (A5)"},
+    {"screen": "staff current transition field", "removed_call": "GET /staff/:id/employment-transitions/current", "exists": false, "restored": false}
+  ],
+  "not_restored_on_purpose": [
+    "On Track / Behind Schedule and Good / Needs Attention badges: thresholds (70, 50) that no institution published (A1)",
+    "Average coverage tile: a client-made figure whose only use was the badge",
+    "Department Mean, Subject Performance chart and Subjects Tracked: all came from the mean-score call",
+    "term_name: the backend stamps the current term on counts it does not filter by term (backend/src/hod/hod-analytics.service.ts)"
+  ],
+  "routes_needed": ["A route that mounts apps/portal/src/components/department-head/DepartmentAnalytics.tsx for the HOD: no product file imports it"],
+  "enabled_screens_needed": ["The same screen, once routed"],
+  "backend_operations_needed": ["Department mean-score producer, unchanged from round 6"],
+  "follow_ups": [
+    "apps/portal/src/pages/hod/MeanScoresDashboard.tsx says assessment coverage is not available while GET /grades/assessment-coverage exists (class-section scope, not department): its owner should correct the sentence or bind it",
+    "apps/portal/src/tests/bindings-2/verify-r2.py is a point-in-time receipt that has asserted the pre-round-4 component since 6127db2aeb; it is not run by a gate. verify-r4.py was updated to the new behaviour",
+    "retired-calls.test.ts will fail when a backend job publishes one of the retired operations: rebind the screen then"
+  ],
+  "standing_answers": ["A1 (no invented thresholds)", "A5", "A6"],
+  "verification": {
+    "department-analytics-unavailable.test.tsx": "Tests  14 passed (14)",
+    "DepartmentAnalytics.test.tsx": "red on 8d813d696f: Tests  2 failed (2); green: Tests  2 passed (2)",
+    "hod.test.ts": "Tests  17 passed (17)",
+    "unavailable-bindings.test.ts": "Tests  8 passed (8)",
+    "retired-calls.test.ts": "Tests  2 passed (2)",
+    "verify-r4.py": "exit 0, last line: LIMITS: no invoice screens/readers/usePDFGeneration edits; no backend operation or release activation; no whole-project typecheck/build claim",
+    "eslint": "the five changed TypeScript files, --max-warnings=0: no output, exit 0",
+    "not_run": "No type check, build, whole suite, Playwright or Docker. No backend file changed."
+  },
+  "LESSONS": [
+    {
+      "anomaly": "An unavailable screen retired three working reads and its tests locked that in",
+      "instance_fix": "reads restored with states (a9783f20b7)",
+      "tool_cause": "briefs named only the dead mean-score call; nothing compared retired calls with backend/openapi.json",
+      "class_check": "apps/portal/src/tests/bindings-2/retired-calls.test.ts (9c78859d6d)",
+      "proof": "planted coverage path in RETIRED: 1 failed; removed: 2 passed"
+    }
+  ]
+}

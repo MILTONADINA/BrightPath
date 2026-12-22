@@ -1,6 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { type GrantScopeKind } from '../common/capabilities/principal-capabilities.capabilities';
 import { readDutyRulesInForce } from './duty-conflicts/duty-rules-in-force.helper';
+import {
+  type HeldGrantQuery,
+  readHeldGrants,
+} from './duty-conflicts/duty-held-grants.helper';
 
 /** One grant row (FEATURE-30). Authority comes only from these, never a label. */
 export interface GrantRecord {
@@ -77,6 +81,11 @@ export interface GrantStore {
     organizationId: string | null;
     at: Date;
   }): Promise<{ grants: GrantRecord[]; complete: boolean }>;
+  /**
+   * What the person holds for a duty-rule check (feature 82 FR-019). Optional
+   * only so partial test doubles compile; the Prisma store always has it.
+   */
+  findHeldGrants?(query: HeldGrantQuery): Promise<GrantRecord[]>;
   findGrant(tenantId: string, grantId: string): Promise<GrantRecord | null>;
   findGrantByIntent(
     tenantId: string,
@@ -162,6 +171,7 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
         complete: rows.length < LIVE_GRANT_MAX,
       };
     },
+    findHeldGrants: (query) => readHeldGrants(client, query),
     async findGrant(tenantId, grantId) {
       const row = await client.access_grants.findFirst({
         where: { id: grantId, tenant_id: tenantId },

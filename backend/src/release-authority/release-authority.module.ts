@@ -97,6 +97,7 @@ import {
   ],
   exports: [
     ReleaseAuthorityFenceInterceptor,
+    RELEASE_AUTHORITY_BOOT,
     RELEASE_AUTHORITY_GATE,
     ReleaseAuthorityGate,
     ScheduledControlPlaneService,

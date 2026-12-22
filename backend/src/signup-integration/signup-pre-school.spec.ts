@@ -1,0 +1,256 @@
+import {
+  bffFixture,
+  sessionRow,
+  practiceEnvironment,
+  bootFixture,
+} from './signup-integration.spec-helper';
+import { SignupPracticeAdmission } from './signup-practice-admission.helper';
+import { uninstalledBootSource } from '../release-authority/release-authority-gate.helper';
+import {
+  challengeId,
+  subjectId,
+  testPassword,
+} from '../auth/self-signup/signup.spec-helper';
+import { createSignupPersonBffRuntime } from './signup-person-bff.runtime';
+import { SignupStore } from '../auth/self-signup/signup.store';
+import { SignupAdminProvider } from '../auth/self-signup/signup-provider.helper';
+import { registration } from '../auth/self-signup/signup.spec-helper';
+
+describe('pre-school custody and person handoff', () => {
+  it('stores only a keyed handle, published lifetime and server-created intent', async () => {
+    const f = bffFixture();
+    const created = await f.sessions.create();
+    expect(created.session.stage).toBe('register');
+    const sql = f.query.mock.calls[0];
+    expect(sql[0].join('')).toContain('LEAST(registration_ttl_seconds,');
+    expect(sql).not.toContain(created.handle);
+    expect(sql).toContain(f.crypto.digestHandle(created.handle));
+    f.query.mockResolvedValue([]);
+    await expect(f.sessions.create()).rejects.toThrow(
+      'SELF_SIGNUP_POLICY_UNAVAILABLE',
+    );
+  });
+  it('reads only exact nonterminal unexpired custody and refuses absence', async () => {
+    const f = bffFixture();
+    expect((await f.sessions.read(f.handle)).id).toBe(sessionRow().id);
+    expect(f.query.mock.calls[0][0].join('')).toContain(
+      "stage<>'consumed' AND expires_at>clock_timestamp()",
+    );
+    f.query.mockResolvedValue([]);
+    await expect(f.sessions.read(f.handle)).rejects.toThrow(
+      'SIGNUP_CUSTODY_UNAVAILABLE',
+    );
+  });
+  it('claims before registration, keeps the challenge server-held, and resumes', async () => {
+    const f = bffFixture();
+    expect(
+      await f.service.register(
+        f.handle,
+        { email: 'founder@example.test', password: testPassword() },
+        '192.0.2.1',
+      ),
+    ).toEqual({ stage: 'confirm_email' });
+    expect(f.person.register).toHaveBeenCalledWith(
+      {
+        email: 'founder@example.test',
+        password: testPassword(),
+        method: 'email_password',
+      },
+      '192.0.2.1',
+    );
+    expect(f.query.mock.invocationCallOrder[0]).toBeLessThan(
+      f.person.register.mock.invocationCallOrder[0],
+    );
+    expect(f.query.mock.calls[1]).toContain(challengeId);
+    expect(await f.service.resume(f.handle)).toEqual({ stage: 'register' });
+    f.query.mockResolvedValue([sessionRow({ stage: 'registering' })]);
+    await expect(f.service.resume(f.handle)).rejects.toThrow(
+      'SIGNUP_OUTCOME_UNKNOWN',
+    );
+  });
+  it('restores retryable registration after a refusal and never fabricates a confirmation', async () => {
+    const f = bffFixture();
+    f.person.register.mockRejectedValue(new Error('SELF_SIGNUP_TRY_LATER'));
+    await expect(
+      f.service.register(
+        f.handle,
+        { email: 'founder@example.test', password: testPassword() },
+        '192.0.2.1',
+      ),
+    ).rejects.toThrow('SELF_SIGNUP_TRY_LATER');
+    expect(f.query.mock.calls[1]).toContain(null);
+    f.query.mockResolvedValue([]);
+    await expect(
+      f.service.register(
+        f.handle,
+        { email: 'founder@example.test', password: testPassword() },
+        '192.0.2.1',
+      ),
+    ).rejects.toThrow('SIGNUP_CUSTODY_CHANGED');
+    expect(f.person.register).toHaveBeenCalledTimes(1);
+  });
+  it('confirms only its own server-held challenge and verified subject', async () => {
+    const f = bffFixture();
+    f.query.mockResolvedValue([
+      sessionRow({ stage: 'confirm_email', challenge_id: challengeId }),
+    ]);
+    f.registrations.readChallenge.mockResolvedValueOnce(null);
+    expect(await f.service.confirm(f.handle, '000001', '192.0.2.1')).toEqual({
+      stage: 'school_details',
+    });
+    expect(f.person.confirm).toHaveBeenCalledWith(
+      challengeId,
+      '000001',
+      '192.0.2.1',
+    );
+    expect(f.query.mock.calls[1]).toContain(subjectId);
+    f.person.confirm.mockClear();
+    await f.service.confirm(f.handle, '000001', '192.0.2.1');
+    expect(f.person.confirm).not.toHaveBeenCalled();
+    f.registrations.readChallenge.mockResolvedValue(null);
+    await expect(
+      f.service.confirm(f.handle, '000001', '192.0.2.1'),
+    ).rejects.toThrow('SELF_SIGNUP_PROOF_INVALID');
+    f.query.mockResolvedValue([sessionRow()]);
+    await expect(
+      f.service.confirm(f.handle, '000001', '192.0.2.1'),
+    ).rejects.toThrow('SELF_SIGNUP_PROOF_INVALID');
+  });
+  it('CAS fences every late write and terminal consumption uses the school transaction', async () => {
+    const f = bffFixture();
+    const row = sessionRow({
+      stage: 'school_details',
+      subject_id: subjectId,
+      challenge_id: challengeId,
+    });
+    await f.sessions.consume({ $queryRaw: f.query }, row);
+    expect(f.query.mock.calls[0][0].join('')).toContain("stage='consumed'");
+    f.query.mockResolvedValue([]);
+    await expect(
+      f.sessions.consume({ $queryRaw: f.query }, row),
+    ).rejects.toThrow('SIGNUP_CUSTODY_CHANGED');
+    await expect(f.sessions.registered(row, challengeId)).rejects.toThrow(
+      'SIGNUP_CUSTODY_CHANGED',
+    );
+    await expect(f.sessions.confirmed(row, subjectId)).rejects.toThrow(
+      'SIGNUP_CUSTODY_CHANGED',
+    );
+  });
+});
+
+describe('practice installation refuses unless every authority term holds', () => {
+  afterEach(() => jest.restoreAllMocks());
+  it('composes the delivered implementation with explicit policy and local-only capture, refusing missing material', async () => {
+    const f = bffFixture();
+    const db = { $queryRaw: f.query, $transaction: jest.fn() };
+    const boot = bootFixture();
+    const env = {
+      ...practiceEnvironment(),
+      BFF_WEB_SESSION_ENABLED: 'true',
+      BFF_SESSION_ACTIVE_KEY_ID: 'v1',
+      BFF_SESSION_KEYS: 'v1',
+      BFF_IDLE_TIMEOUT_SECONDS: '600',
+      BFF_ABSOLUTE_TIMEOUT_SECONDS: '600',
+      BFF_HANDLE_KEY_V1: Buffer.alloc(32, 1).toString('base64url'),
+      BFF_ENCRYPTION_KEY_V1: Buffer.alloc(32, 2).toString('base64url'),
+      SELF_SIGNUP_HASH_KEY: Buffer.alloc(32, 3).toString('base64url'),
+      SELF_SIGNUP_POLICY_VERSION: 'practice-v1',
+      SUPABASE_URL: 'https://provider.test',
+      SUPABASE_SERVICE_ROLE_KEY: 'test-token-1',
+    };
+    expect(createSignupPersonBffRuntime(db, boot, null, () => env)).toBeNull();
+    expect(
+      createSignupPersonBffRuntime(db, boot, f.runtime.bff, () => ({
+        ...env,
+        SELF_SIGNUP_HASH_KEY: undefined,
+      })),
+    ).toBeNull();
+    expect(
+      createSignupPersonBffRuntime(db, boot, f.runtime.bff, () => ({
+        ...env,
+        SELF_SIGNUP_POLICY_VERSION: undefined,
+      })),
+    ).toBeNull();
+    const runtime = createSignupPersonBffRuntime(
+      db,
+      boot,
+      f.runtime.bff,
+      () => env,
+    );
+    if (!runtime) throw new Error('Expected configured practice runtime');
+    jest.spyOn(SignupStore.prototype, 'charge').mockResolvedValue(true);
+    jest
+      .spyOn(SignupStore.prototype, 'reserve')
+      .mockResolvedValue(registration({ state: 'creating' }));
+    jest
+      .spyOn(SignupStore.prototype, 'issue')
+      .mockResolvedValue(registration());
+    jest.spyOn(SignupAdminProvider.prototype, 'create').mockResolvedValue();
+    jest.spyOn(SignupAdminProvider.prototype, 'read').mockResolvedValue({
+      id: subjectId,
+      email: 'founder@example.test',
+      confirmed: false,
+    });
+    expect(
+      await runtime.service.register(
+        f.handle,
+        { email: 'founder@example.test', password: testPassword() },
+        '192.0.2.1',
+      ),
+    ).toEqual({ stage: 'confirm_email' });
+    expect(runtime.mailbox.take('founder@example.test')?.text).toMatch(/\d{6}/);
+  });
+  it('accepts a verified marked practice boot only with the explicit switch', () => {
+    const env = practiceEnvironment();
+    const boot = bootFixture();
+    expect(() =>
+      new SignupPracticeAdmission(boot, () => env).assertPractice(),
+    ).not.toThrow();
+    for (const patch of [
+      { SELF_SIGNUP_ENABLED: undefined },
+      { NODE_ENV: 'production' },
+      { VERCEL: '1' },
+      { BRIGHTPATH_RELEASE_PRACTICE_STACK: undefined },
+    ]) {
+      expect(() =>
+        new SignupPracticeAdmission(boot, () => ({
+          ...env,
+          ...patch,
+        })).assertPractice(),
+      ).toThrow('RELEASE.OPERATION.DISABLED');
+    }
+    expect(() =>
+      new SignupPracticeAdmission(
+        uninstalledBootSource({}),
+        () => env,
+      ).assertPractice(),
+    ).toThrow('RELEASE.OPERATION.DISABLED');
+  });
+  it('disabled or release configuration reads no provider settings and creates no runtime', () => {
+    const f = bffFixture();
+    const db = { $queryRaw: f.query, $transaction: jest.fn() };
+    expect(
+      createSignupPersonBffRuntime(
+        db,
+        uninstalledBootSource({}),
+        null,
+        () => ({}),
+      ),
+    ).toBeNull();
+    expect(
+      createSignupPersonBffRuntime(
+        db,
+        uninstalledBootSource({}),
+        f.runtime.bff,
+        () => ({ SELF_SIGNUP_ENABLED: 'true', NODE_ENV: 'production' }),
+      ),
+    ).toBeNull();
+    expect(f.query).not.toHaveBeenCalled();
+    const env = practiceEnvironment();
+    const boot = bootFixture();
+    expect(
+      createSignupPersonBffRuntime(db, boot, f.runtime.bff, () => env),
+    ).toBeNull();
+    expect(f.query).not.toHaveBeenCalled();
+  });
+});

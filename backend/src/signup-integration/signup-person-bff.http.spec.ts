@@ -1,0 +1,217 @@
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { Reflector } from '@nestjs/core';
+import request from 'supertest';
+import { SignupPersonBffController } from './signup-person-bff.controller';
+import { SIGNUP_PERSON_BFF_RUNTIME } from './signup-person-bff.runtime';
+import {
+  bffFixture,
+  origin,
+  sessionRow,
+} from './signup-integration.spec-helper';
+import { challengeId } from '../auth/self-signup/signup.spec-helper';
+import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
+import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
+import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
+import { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
+import { RELEASE_CATALOGUE_ENTRIES_TOKEN } from '../release-catalogue/release-catalogue.tokens';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+
+const headers = {
+  Origin: origin,
+  'Sec-Fetch-Site': 'same-origin',
+  'Sec-Fetch-Mode': 'cors',
+  'Sec-Fetch-Dest': 'empty',
+};
+describe('served pre-school BFF transport', () => {
+  let app: INestApplication;
+  const f = bffFixture();
+  beforeEach(async () => {
+    f.query.mockReset().mockResolvedValue([sessionRow()]);
+    f.admission.assertPractice.mockClear();
+    f.person.register.mockClear();
+    f.person.confirm.mockClear();
+    const module = await Test.createTestingModule({
+      controllers: [SignupPersonBffController],
+      providers: [
+        { provide: SIGNUP_PERSON_BFF_RUNTIME, useValue: f.runtime },
+        Reflector,
+        ReleaseOperationGuard,
+        ReleaseCatalogueGateService,
+        {
+          provide: ReleaseDisableStateService,
+          useValue: {
+            isDisabledFresh: () => Promise.resolve(false),
+            isDisabled: () => Promise.resolve(false),
+          },
+        },
+        {
+          provide: ReleaseCatalogueAdmissionService,
+          useValue: { admittedOperationIds: () => Promise.resolve(new Set()) },
+        },
+        {
+          provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
+          useValue: RELEASE_CATALOGUE_ENTRIES,
+        },
+      ],
+    }).compile();
+    app = module.createNestApplication();
+    app.useGlobalGuards(module.get(ReleaseOperationGuard));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
+    await app.init();
+  });
+  afterEach(async () => {
+    await app.close();
+  });
+  it('sets only secure HttpOnly opaque custody and a session-bound CSRF display header', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/practice/signup/bootstrap')
+      .set(headers)
+      .send({})
+      .expect(200);
+    expect(response.body).toEqual({ stage: 'register' });
+    expect(response.headers['set-cookie'][0]).toMatch(
+      /^__Host-bp_session=[A-Za-z0-9_.-]+; Path=\/; Secure; HttpOnly; SameSite=Lax;/,
+    );
+    expect(response.headers['set-cookie'][0]).not.toContain('Domain=');
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(response.headers['x-bp-csrf']).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(JSON.stringify(response.body)).not.toMatch(
+      /challenge|subject|token|credential|handle/i,
+    );
+  });
+  it('transfers exact registration fields and holds the challenge outside the browser', async () => {
+    const csrf = f.policy.csrfToken(f.handle);
+    const cookie = `__Host-bp_session=${f.handle}`;
+    await request(app.getHttpServer())
+      .post('/practice/signup/register')
+      .set(headers)
+      .set('Cookie', cookie)
+      .set('X-BP-CSRF', csrf)
+      .send({ email: 'founder@example.test', password: 'test-password-1!' })
+      .expect(200, { stage: 'confirm_email' });
+    expect(f.person.register).toHaveBeenCalledWith(
+      {
+        email: 'founder@example.test',
+        password: 'test-password-1!',
+        method: 'email_password',
+      },
+      expect.any(String),
+    );
+    f.query.mockResolvedValue([
+      sessionRow({ stage: 'confirm_email', challenge_id: challengeId }),
+    ]);
+    await request(app.getHttpServer())
+      .post('/practice/signup/confirm')
+      .set(headers)
+      .set('Cookie', cookie)
+      .set('X-BP-CSRF', csrf)
+      .send({ code: '000001' })
+      .expect(200, { stage: 'school_details' });
+    f.query.mockResolvedValue([sessionRow({ stage: 'school_details' })]);
+    await request(app.getHttpServer())
+      .get('/practice/signup/resume')
+      .set(headers)
+      .set('Cookie', cookie)
+      .expect(200, { stage: 'school_details' });
+  });
+  it('refuses unsafe, cross-session, malformed and fixation requests before effects', async () => {
+    const cookie = `__Host-bp_session=${f.handle}`;
+    for (const extra of [
+      {},
+      { 'X-BP-CSRF': f.policy.csrfToken(f.crypto.createHandle().handle) },
+      {
+        'X-BP-CSRF': f.policy.csrfToken(f.handle),
+        Origin: 'https://other.test',
+      },
+      {
+        'X-BP-CSRF': f.policy.csrfToken(f.handle),
+        Authorization: 'Bearer test-token-1',
+      },
+    ]) {
+      await request(app.getHttpServer())
+        .post('/practice/signup/register')
+        .set(headers)
+        .set('Cookie', cookie)
+        .set(extra)
+        .send({ email: 'founder@example.test', password: 'test-password-1!' })
+        .expect(403);
+    }
+    await request(app.getHttpServer())
+      .post('/practice/signup/bootstrap')
+      .set(headers)
+      .set('Cookie', cookie)
+      .send({})
+      .expect(403);
+    await request(app.getHttpServer())
+      .post('/practice/signup/bootstrap')
+      .set(headers)
+      .set('Authorization', 'Bearer test-token-1')
+      .send({})
+      .expect(403);
+    await request(app.getHttpServer())
+      .post('/practice/signup/bootstrap')
+      .set(headers)
+      .type('text')
+      .send('x')
+      .expect(403);
+    await request(app.getHttpServer())
+      .post('/practice/signup/bootstrap')
+      .set({ ...headers, Origin: 'https://other.test' })
+      .send({})
+      .expect(403);
+    await request(app.getHttpServer())
+      .post('/practice/signup/confirm')
+      .set(headers)
+      .set('Cookie', cookie)
+      .set('X-BP-CSRF', f.policy.csrfToken(f.handle))
+      .send({ code: '000001', challenge_id: challengeId })
+      .expect(400);
+    await request(app.getHttpServer())
+      .get('/practice/signup/resume')
+      .set(headers)
+      .expect(403);
+    expect(f.query).not.toHaveBeenCalled();
+    expect(f.person.register).not.toHaveBeenCalled();
+  });
+  it('every route is uncatalogued and refused in a release runtime before its own authority', async () => {
+    const prior = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      for (const name of ['bootstrap', 'register', 'confirm', 'resume']) {
+        const call =
+          name === 'resume'
+            ? request(app.getHttpServer()).get(`/practice/signup/${name}`)
+            : request(app.getHttpServer()).post(`/practice/signup/${name}`);
+        await call.set(headers).send({}).expect(404);
+      }
+      expect(f.query).not.toHaveBeenCalled();
+      expect(f.admission.assertPractice).not.toHaveBeenCalled();
+    } finally {
+      process.env.NODE_ENV = prior;
+    }
+  });
+  it('a null runtime is a closed refusal, never an accidental bootstrap', async () => {
+    const module = await Test.createTestingModule({
+      controllers: [SignupPersonBffController],
+      providers: [{ provide: SIGNUP_PERSON_BFF_RUNTIME, useValue: null }],
+    }).compile();
+    const closed = module.createNestApplication();
+    await closed.init();
+    try {
+      await request(closed.getHttpServer())
+        .post('/practice/signup/bootstrap')
+        .set(headers)
+        .send({})
+        .expect(404);
+    } finally {
+      await closed.close();
+    }
+  });
+});

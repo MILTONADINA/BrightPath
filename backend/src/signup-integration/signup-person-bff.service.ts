@@ -1,0 +1,61 @@
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import type { SelfSignupService } from '../auth/self-signup/signup.service';
+import type { SignupStore } from '../auth/self-signup/signup.store';
+import type { SignupPreSchoolStore } from './signup-pre-school.store';
+
+/** The challenge id is server-held; a browser code can only confirm its own intent. */
+export class SignupPersonBffService {
+  constructor(
+    readonly sessions: SignupPreSchoolStore,
+    private readonly person: Pick<SelfSignupService, 'register' | 'confirm'>,
+    private readonly registrations: Pick<SignupStore, 'readChallenge'>,
+  ) {}
+  async resume(handle: string) {
+    const row = await this.sessions.read(handle);
+    if (row.stage === 'registering')
+      throw new ConflictException('SIGNUP_OUTCOME_UNKNOWN');
+    return { stage: row.stage };
+  }
+  async register(
+    handle: string,
+    input: { email: string; password: string },
+    address: string,
+  ) {
+    const row = await this.sessions.claimRegistration(handle);
+    let challengeId: string;
+    try {
+      const accepted = await this.person.register(
+        { ...input, method: 'email_password' },
+        address,
+      );
+      challengeId = accepted.challenge_id;
+    } catch (error) {
+      await this.sessions.registered(row, null);
+      throw error;
+    }
+    await this.sessions.registered(row, challengeId);
+    return { stage: 'confirm_email' as const };
+  }
+  async confirm(handle: string, code: string, address: string) {
+    const row = await this.sessions.read(handle);
+    if (row.stage !== 'confirm_email' || !row.challenge_id) {
+      throw new ForbiddenException('SELF_SIGNUP_PROOF_INVALID');
+    }
+    // A completed provider confirmation with a lost local acknowledgement is
+    // recovered from the bound server record, never by caller email or subject.
+    let registration = await this.registrations.readChallenge(row.challenge_id);
+    if (registration?.state !== 'confirmed') {
+      await this.person.confirm(row.challenge_id, code, address);
+      registration = await this.registrations.readChallenge(row.challenge_id);
+    }
+    if (
+      !registration ||
+      registration.state !== 'confirmed' ||
+      !registration.verified_at
+    ) {
+      throw new ForbiddenException('SELF_SIGNUP_PROOF_INVALID');
+    }
+    await this.sessions.confirmed(row, registration.subject_id);
+    return { stage: 'school_details' as const };
+  }
+}

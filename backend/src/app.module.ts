@@ -199,6 +199,7 @@ import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
+import { SignupIntegrationModule } from './signup-integration/signup-integration.module';
 
 @Module({
   imports: [
@@ -234,6 +235,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     NotificationModule,
     CalendarModule,
     AuthModule,
+    SignupIntegrationModule,
     PrincipalCapabilitiesModule,
     RoleGrantsModule,
     UsersModule,

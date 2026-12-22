@@ -10,7 +10,7 @@
     "command": "nice -n 15 pnpm --filter backend exec jest src/principal src/exams --maxWorkers=2 --coverage with collectCoverageFrom principal/**/*.ts and exams/**/*.ts",
     "after": "Statements 96.25% (1364/1417); Branches 84.68% (680/803); Functions 99.6% (254/255); Lines 96.63% (1234/1277); 54 suites, 766 tests passed",
     "uncovered_changed_lines": "none in principal-leave-projection.helper.ts, principal-approvals-list.controller.ts, principal-approvals-list.service.ts, principal-query.dto.ts, exam-timetable-slots.controller.ts, exam-timetable-slot-roles.ts",
-    "base": "not rerun under the load rule; the round 2 base-commit figures were exams 894/921 and principal 417/443 statements (93.6% to 97.1%)"
+    "base": "not rerun under the load rule; round 2 measured the base commit at exams 894/921 (97.06%) and principal 417/443 (94.13%) statements, 96.11% together"
   },
   "checks": {
     "tsc": "touched files and their imports: exit 0",

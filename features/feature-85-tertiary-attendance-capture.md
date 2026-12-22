@@ -120,7 +120,7 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 - Tertiary attendance is outside FIRST_SCHOOL_PORTAL_V1 (LB-04 Option A: one primary or secondary day school). All ten requirements are `FULL_SCOPE_PROPOSAL_UNAPPROVED`; no availability claim is made.
 - School-level attendance rows (`BP-ATTENDANCE-POLICY-001`, `-SESSION-001`, `-CAPTURE-001`, `-COMMIT-001`, `-CORRECT-001`, `-PROJECTION-001`) are list A for the school profile and are separate operations; the decided school defaults (every learner starts UNMARKED, a register commits only when complete, correction appends with a mandatory reason, portal attendance is online-only) are the model the tertiary lane follows but is not covered by.
-- The existing `attendance` module is class-and-day based (`attendance_records` unique on tenant, class and date; entries unique on record and student; `attendance` table has date-only `@db.Date` and a free status string; `course_enrollments.attendance_percentage` stores a derived percentage on the enrolment). It has no course-session, unmarked, evidence-signal, denominator or per-leaf key. This feature reconciles it rather than appending tables beside it (`BP-BLUEPRINT-0520-001`).
+- The existing `attendance` module is class-and-day based (`attendance_records` unique on tenant, class and date; entries unique on record and student; `attendance` table has date-only `@db.Date` and a free status string; `course_enrollments.attendance_percentage` stores a derived percentage on the enrolment). It has no course-session, unmarked, evidence-signal, denominator or per-leaf key. Reconciliation is decided: a separate course-attendance aggregate sits beside the unchanged school-day register, sharing scope, sealed-record, reasoned append-only correction and atomic audit patterns, not tables (`BP-BLUEPRINT-0520-001`, O-85-1; reaffirmed 2026-12-22).
 - Biometric, QR and NFC are all unapproved; manual capture is the only baseline. Their contracts are specified so no later enablement bypasses the denial rules.
 - Attendance decisions are online ceremonies; the native app MAY later queue an allowlisted bounded roster intent (never arbitrary HTTP) that the server revalidates against the current roster and relationship before commit.
 - No percentage, grace period, late-count conversion or session-type enumeration in BLUEPRINT.md is a default.
@@ -239,7 +239,7 @@ Native (Material 3 / Cupertino) lecturer app is the primary surface for roster c
 
 **Scope columns and delivery path (cross-spec conventions 8, 9 and 18).** Every tenant-scoped table this file proposes or changes (parent, child, fact, event, grant and projection tables alike) carries `tenant_id` and, when school-scoped, the ADR-006 leaf `organization_id`, with composite same-scope foreign keys, even where a row below lists only its distinguishing columns; a `NULL` `organization_id` is never a wildcard, and a table without `tenant_id` must name a proposed closed catalogue class with server-derived scope and independent review. A row below that omits these columns is a defect, not an exemption. Migrations go only through `supabase/migrations/` with RLS enabled; because no D2-D5 task in `PRODUCT_DEVELOPMENT_TASKS.json` declares `supabase/migrations/**`, `backend/prisma/schema.prisma`, `backend/openapi.json` or `packages/**`, delivering any table, column or regenerated client here needs the catalogue-level GRAPH-TASKS rebind first (graph scope rejects undeclared paths; `new_paths` does not widen it).
 
-Release 1 adds no table. The reconciliation (`BP-BLUEPRINT-0520-001`) must precede any migration: decide whether `attendance_records`/`attendance_entries` become the course-attendance aggregate (adding session, school and evidence concepts) or are left to school attendance with a separate course aggregate, and record that decision. Whichever is chosen, migrations in `supabase/migrations/` must be reversible, enable RLS, and carry `tenant_id` AND `organization_id`:
+Release 1 admits no tertiary attendance operation. The reconciliation (`BP-BLUEPRINT-0520-001`, O-85-1; reaffirmed 2026-12-22) is decided: `attendance_records`/`attendance_entries` remain school attendance; a separate course-attendance aggregate uses its own tables. It shares tenant and school scope, sealed-record, mandatory-reason append-only correction and atomic audit patterns, not tables, with school attendance. See `docs/architecture/ADR/ADR-DRAFT-TERTIARY-ATTENDANCE-AGGREGATE.md`. Migrations in `supabase/migrations/` must be reversible, enable RLS, and carry `tenant_id` AND `organization_id`:
 
 | Table | Key rules |
 |-------|-----------|
@@ -333,7 +333,7 @@ Constraints: no stored attendance percentage as a source of truth (derive from n
 | Risk | Proxy attendance via QR/NFC | One-use, session-bound, risk review, human correction. |
 | Risk | Biometric creep via vendor SDK | Disabled; SDK absent from dependencies; telemetry forbidden. |
 | Risk | Offline queue storing arbitrary writes | Allowlisted operation only (CLAUDE.md rule 6). |
-| Open question | Aggregate reconciliation (extend `attendance_records` or new aggregate) | OPEN: engineering lead with domain review, before D3 starts. Recommended default: a separate course-attendance aggregate (`course_sessions` / `course_attendance`) beside the school-day register, because the school-day register is list A in FIRST_SCHOOL_PORTAL_V1 and must not be destabilised by a disabled lane. |
+| Decision | Aggregate reconciliation | DECIDED: O-85-1, reaffirmed by the supervising session for the owner on 2026-12-22: a separate course-attendance aggregate (`course_sessions` / `course_attendance`) beside the unchanged school-day register; share scope, sealed-record, reasoned correction and audit patterns, not tables. This decision admits no release operation. |
 | Open question | Write boundary: no task in `PRODUCT_DEVELOPMENT_TASKS.json` lists `supabase/migrations/**` or `backend/prisma/schema.prisma`, so the tables in Data Model Requirements cannot be delivered inside the current D3-D5 write ceilings | OPEN: engineering lead (graph lane), before D3. Recommended default: add a migration task for this feature, sequenced after the aggregate reconciliation decision; until then D3 implements only pure policy and denial behaviour. |
 | Open question | Signal and evidence retention periods | OPEN: accountable owner under LB-08 (OWNER-LEGAL-001); recommended defaults listed in Non-Functional Requirements (Retention). |
 | Open question | Is a tertiary profile planned? | Owner, LB-04 reversal, post-launch. |
@@ -522,7 +522,7 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 | 2 | The data sketch (line 4514 onward) lists tables with `present`, `absent`, `late`, `excused` and session-type enums. | Resolved: sketch is explicitly not a migration; values are candidate policy values; explicit `unmarked` is mandatory (FR-006). |
 | 3 | BLUEPRINT sketch uses `organization_id` while ADR-006 and the live schema use tenant plus school leaf. | Resolved: keys carry tenant and leaf school (FR-003); naming follows the accepted ADR-006 pairing. |
 | 4 | Biometric, QR and NFC are listed in one subsection; PRODUCT_SPEC splits them into separate operations. | Resolved: separate operations and gates (FR-009 to FR-012). |
-| 5 | The live attendance module is class-and-day based and stores `attendance_percentage`; BLUEPRINT requires sessions and derived projections. | OPEN: aggregate reconciliation decision (extend or separate), to be recorded as a successor to `DECISION::BP-BLUEPRINT-0520-001` (which approves the requirement but not implementation or activation) before any migration; owner of the decision: engineering lead with domain review. |
+| 5 | The live attendance module is class-and-day based and stores `attendance_percentage`; BLUEPRINT requires sessions and derived projections. | Resolved: O-85-1, reaffirmed 2026-12-22, chooses a separate course-attendance aggregate beside the unchanged school-day register, sharing scope, sealed-record, reasoned correction and atomic audit patterns, not tables. The decision approves the aggregate boundary, not activation. |
 | 6 | The release profile has attendance in the portal for a school; BLUEPRINT calls attendance native-primary. | Resolved for the profile by OWNER-UX-001 Q2 (portal, online-only for the school cohort); tertiary stays native-primary in intent, disabled in release 1. |
 | 7 | The profile excludes tertiary institutions. | Resolved: Release Status marks all rows disabled (LB-04). |
 
@@ -781,7 +781,7 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 | All 10 requirements | `FULL_SCOPE_PROPOSAL_UNAPPROVED`; **disabled**: the profile excludes tertiary institutions (LB-04 Option A). |
 | School attendance neighbours | `BP-ATTENDANCE-POLICY-001`, `-SESSION-001`, `-CAPTURE-001`, `-COMMIT-001`, `-CORRECT-001`, `-PROJECTION-001` are list A (portal, online-only per OWNER-UX-001 Q2); `BP-ATTENDANCE-BULK-001` is list B, disabled. They are separate operations this feature does not enable. |
 | Capture methods | QR, NFC and biometric: no manifest row exists; biometric needs eight approvals. |
-| Waiting on owners | Tertiary institution-type decision (LB-04 reversal), legal matrix for any biometric, aggregate reconciliation decision, native threat-model ADR. |
+| Waiting on owners | Tertiary institution-type decision (LB-04 reversal), legal matrix for any biometric, native threat-model ADR. Aggregate reconciliation is decided by O-85-1, reaffirmed 2026-12-22; it enables nothing. |
 | Post-launch | Entire lane. |
 
 Allowed claim: none.
@@ -802,7 +802,7 @@ Allowed claim: none.
 - Honest limit: no approved tertiary profile exists, and the school defaults (LB-07-ATTENDANCE) are agent-decided under delegation, not owner-approved.
 
 **Falsifiers - evidence that would prove this specification wrong:**
-- The aggregate reconciliation shows `attendance_records` can carry course sessions without a second aggregate: FR-003 changes from "new tables" to "extension".
+- Evidence invalidates the separate aggregate boundary chosen by O-85-1: a successor domain decision must precede changing FR-003 or sharing school-attendance tables.
 - A jurisdiction requires a mandatory attendance threshold: it must arrive as an approved policy, not a default; if it requires biometrics the necessity case is made then.
 - Lecturers will not tolerate Unmarked-first capture on large lectures: the UX needs a reviewed bulk-with-confirmation exception rather than default-present.
 - QR/NFC risk review cannot distinguish proxy from genuine presence at acceptable false-positive rates: methods remain evidence-only.
@@ -815,7 +815,7 @@ Traceability chain (requirement -> AC -> decision -> implementation boundary -> 
 | Requirement and AC | Decision | Implementation boundary | Independent evidence | Production signal | Recovery control |
 |---|---|---|---|---|---|
 | `0517-001` / `0517-AC-001` | LB-04 (disabled) | activation flags, D2 `attendanceActivation` | D2/D5 activation matrix | `capture_signals_total{method,outcome}` | Disable the row |
-| `0519-001`, `0520-001` | plan decision ids; reconciliation decision (open) | `attendance-sessions.*`, review gate | unit-policy and migration-gate cases | `roster_conflict` | Pending review; reject migration |
+| `0519-001`, `0520-001` | plan decision ids; O-85-1 (separate aggregate, reaffirmed 2026-12-22) | `attendance-sessions.*`, review gate | unit-policy and migration-gate cases | `roster_conflict` | Pending review; reject migration |
 | `0521-001`, `0523-001` | timetable lane | session service, DTO, batch idempotency | version and replay cases | `session_publication_conflicts_total` | Supersede; keep prior version |
 | `0522-001` | LB-07-ATTENDANCE defaults | mark service, evidence model | signal/decision separation cases | `capture_signal_rejected` | Human correction appends |
 | `0525-001`, `0526-001` | none (disabled) | biometric gate | eight-prerequisite removal cases | `accessible_fallback_used` | Stay disabled |
@@ -840,7 +840,7 @@ A disabled profile row, release guard or kill switch contains current risk but i
 | PRODUCTION-COMPLETE | Not applicable until enabled and observed; nothing in FIRST_SCHOOL_PORTAL_V1 depends on it. |
 
 **Owned follow-ups:**
-- Engineering: record the aggregate reconciliation decision; deprecate the stored percentage.
+- Engineering: implement the separate aggregate decided by O-85-1 and recorded in the draft aggregate ADR; deprecate the stored percentage.
 - Owner: tertiary institution-type decision; any biometric necessity case.
 - Native lane: allowlisted roster intent contract and device measurements.
 

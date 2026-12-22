@@ -1,5 +1,6 @@
 /** Feature 30 FR-051 / AS-R2-AC3: whoever admitted a manifest cannot transition it. */
 import { Logger } from '@nestjs/common';
+import { ManifestTransitionAuthority } from './manifest-transition-authority';
 import { RoleGrantCohortProfilesGrants } from './role-grant-module-adapters';
 import { NOW, authorityWorld } from './authority-source.world.spec-helper';
 
@@ -17,24 +18,28 @@ const CAPABILITY = 'release.manifest.transition';
 function setup() {
   const world = authorityWorld();
   world.grant(CAPABILITY);
+  const check = new ManifestTransitionAuthority(
+    { release_manifests: world.manifests } as never,
+    world.resolver,
+  );
   const adapter = new RoleGrantCohortProfilesGrants(
     {} as never,
     world.resolver,
   );
-  return { world, adapter };
+  return { world, check, adapter };
 }
 
 describe('AS-R2-AC3 manifest transition drafter', () => {
   it('refuses the operator who admitted the manifest', async () => {
-    const { world, adapter } = setup();
+    const { world, check } = setup();
     world.state.manifests = { m1: 'op-1' };
-    await expect(adapter.transitionGranted('op-1', 'm1')).resolves.toBe(false);
+    await expect(check.transitionGranted('op-1', 'm1')).resolves.toBe(false);
   });
 
   it('admits another rostered operator', async () => {
-    const { world, adapter } = setup();
+    const { world, check } = setup();
     world.state.manifests = { m1: 'op-2' };
-    await expect(adapter.transitionGranted('op-1', 'm1')).resolves.toBe(true);
+    await expect(check.transitionGranted('op-1', 'm1')).resolves.toBe(true);
     expect(world.manifests.findUnique).toHaveBeenCalledWith({
       where: { id: 'm1' },
       select: { admitted_by: true },
@@ -42,16 +47,11 @@ describe('AS-R2-AC3 manifest transition drafter', () => {
   });
 
   it('refuses an unknown manifest and an unreadable one', async () => {
-    const { world, adapter } = setup();
-    await expect(adapter.transitionGranted('op-1', 'm9')).resolves.toBe(false);
+    const { world, check } = setup();
+    await expect(check.transitionGranted('op-1', 'm9')).resolves.toBe(false);
     world.state.manifests = { m1: 'op-2' };
     world.manifests.findUnique.mockRejectedValue(new Error('unreachable'));
-    await expect(adapter.transitionGranted('op-1', 'm1')).resolves.toBe(false);
-  });
-
-  it('refuses without the authority source', async () => {
-    const adapter = new RoleGrantCohortProfilesGrants({} as never);
-    await expect(adapter.transitionGranted('op-1', 'm1')).resolves.toBe(false);
+    await expect(check.transitionGranted('op-1', 'm1')).resolves.toBe(false);
   });
 
   it('a check that is given no drafter does not admit', async () => {

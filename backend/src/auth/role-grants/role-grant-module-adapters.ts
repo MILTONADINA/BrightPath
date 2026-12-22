@@ -211,12 +211,6 @@ export class RoleGrantCohortProfilesGrants implements CohortProfilesCapabilityGr
     return this.sources.holdsForCaller(actorUserId, capability);
   }
 
-  /** FR-051: the check the manifest transition route calls with its target. */
-  transitionGranted(actorUserId: string, manifestId: string): Promise<boolean> {
-    if (!this.sources) return Promise.resolve(false);
-    return this.sources.holdsManifestTransition(actorUserId, manifestId);
-  }
-
   /** The tenant is the caller's verified tenant; no list A capability here. */
   async tenantGranted(
     tenantId: string,

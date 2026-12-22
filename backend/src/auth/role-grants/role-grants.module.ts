@@ -18,6 +18,7 @@ import {
   TENANT_OWNER_STEP_UP_SOURCE,
 } from './authority-source.ports';
 import { AuthoritySourceResolver } from './authority-source.resolver';
+import { ManifestTransitionAuthority } from './manifest-transition-authority';
 import { SessionElevationTenantOwnerStepUp } from './session-elevation-owner-step-up';
 
 /** OWNER-GRANT-001 Option A role grants on the FEATURE-30 grant store. */
@@ -40,9 +41,11 @@ import { SessionElevationTenantOwnerStepUp } from './session-elevation-owner-ste
     { provide: OPERATOR_ROSTER_SOURCE, useClass: NoOperatorRoster },
     { provide: OPERATOR_ROSTER_MARK, useClass: NoOperatorRosterMark },
     AuthoritySourceResolver,
+    ManifestTransitionAuthority,
   ],
   exports: [
     AuthoritySourceResolver,
+    ManifestTransitionAuthority,
     RoleGrantResolver,
     RoleGrantTenancyLifecycleGrants,
     RoleGrantCohortProfilesGrants,

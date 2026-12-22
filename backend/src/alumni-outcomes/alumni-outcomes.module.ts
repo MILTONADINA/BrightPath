@@ -13,6 +13,8 @@ import { AlumniRegulatorSubmissionsService } from './alumni-regulator-submission
 import { AlumniInternationalController } from './alumni-international.controller';
 import { AlumniJourneysService } from './alumni-journeys.service';
 import { AlumniWiresService } from './alumni-wires.service';
+import { AlumniWirePrerequisitesController } from './alumni-wire-prerequisites.controller';
+import { AlumniWirePrerequisitesService } from './alumni-wire-prerequisites.service';
 import {
   ALUMNI_OUTCOME_GRANT_READER,
   NoAlumniOutcomeGrantsReader,
@@ -46,6 +48,7 @@ import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alum
     AlumniRegulatorSubmissionsController,
     AlumniChaptersController,
     AlumniInternationalController,
+    AlumniWirePrerequisitesController,
   ],
   providers: [
     AlumniOutcomesActivationGuard,
@@ -82,6 +85,20 @@ import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alum
         admission: EvidenceReleaseAdmission,
       ) =>
         new GovernedAlumniEvidenceService(prisma, reader, approvers, admission),
+    },
+    // FR-018: the same refusing approver and release bindings.
+    {
+      provide: AlumniWirePrerequisitesService,
+      inject: [
+        PrismaService,
+        NAMED_EVIDENCE_APPROVER,
+        EVIDENCE_RELEASE_ADMISSION,
+      ],
+      useFactory: (
+        prisma: PrismaService,
+        approvers: NamedEvidenceApprover,
+        admission: EvidenceReleaseAdmission,
+      ) => new AlumniWirePrerequisitesService(prisma, approvers, admission),
     },
   ],
 })

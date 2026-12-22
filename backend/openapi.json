@@ -245501,6 +245501,12 @@
       "ConfiguredSessionPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "paging_mode": {
             "type": "string",
             "enum": [
@@ -245518,6 +245524,7 @@
           }
         },
         "required": [
+          "pagination",
           "paging_mode",
           "data",
           "meta"
@@ -245548,6 +245555,12 @@
       "ConfiguredRosterPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "paging_mode": {
             "type": "string",
             "enum": [
@@ -245565,6 +245578,7 @@
           }
         },
         "required": [
+          "pagination",
           "paging_mode",
           "data",
           "meta"
@@ -245793,6 +245807,12 @@
       "AttendancePolicyPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "paging_mode": {
             "type": "string",
             "enum": [
@@ -245810,6 +245830,7 @@
           }
         },
         "required": [
+          "pagination",
           "paging_mode",
           "data",
           "meta"
@@ -246007,6 +246028,12 @@
       "CommittedMarkVersionPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "paging_mode": {
             "type": "string",
             "enum": [
@@ -246024,6 +246051,7 @@
           }
         },
         "required": [
+          "pagination",
           "paging_mode",
           "data",
           "meta"
@@ -246032,6 +246060,12 @@
       "CommittedSessionViewDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "commit_id": {
             "type": "string",
             "format": "uuid"
@@ -246075,6 +246109,7 @@
           }
         },
         "required": [
+          "pagination",
           "commit_id",
           "session_id",
           "intent_id",

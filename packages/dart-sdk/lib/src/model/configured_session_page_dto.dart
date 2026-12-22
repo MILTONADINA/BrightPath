@@ -14,6 +14,7 @@ part 'configured_session_page_dto.g.dart';
 /// ConfiguredSessionPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [pagingMode]
 /// * [data]
 /// * [meta]
@@ -21,6 +22,10 @@ part 'configured_session_page_dto.g.dart';
 abstract class ConfiguredSessionPageDto
     implements
         Built<ConfiguredSessionPageDto, ConfiguredSessionPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  ConfiguredSessionPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'paging_mode')
   ConfiguredSessionPageDtoPagingModeEnum get pagingMode;
   // enum pagingModeEnum {  LIVE_KEYSET,  };
@@ -61,6 +66,11 @@ class _$ConfiguredSessionPageDtoSerializer
     ConfiguredSessionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(ConfiguredSessionPageDtoPaginationEnum),
+    );
     yield r'paging_mode';
     yield serializers.serialize(
       object.pagingMode,
@@ -102,6 +112,14 @@ class _$ConfiguredSessionPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(ConfiguredSessionPageDtoPaginationEnum),
+          ) as ConfiguredSessionPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'paging_mode':
           final valueDes = serializers.deserialize(
             value,
@@ -152,6 +170,22 @@ class _$ConfiguredSessionPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class ConfiguredSessionPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const ConfiguredSessionPageDtoPaginationEnum LIVE_KEYSET =
+      _$configuredSessionPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<ConfiguredSessionPageDtoPaginationEnum> get serializer =>
+      _$configuredSessionPageDtoPaginationEnumSerializer;
+
+  const ConfiguredSessionPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<ConfiguredSessionPageDtoPaginationEnum> get values =>
+      _$configuredSessionPageDtoPaginationEnumValues;
+  static ConfiguredSessionPageDtoPaginationEnum valueOf(String name) =>
+      _$configuredSessionPageDtoPaginationEnumValueOf(name);
 }
 
 class ConfiguredSessionPageDtoPagingModeEnum extends EnumClass {

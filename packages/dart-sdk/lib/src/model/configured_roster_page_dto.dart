@@ -14,12 +14,17 @@ part 'configured_roster_page_dto.g.dart';
 /// ConfiguredRosterPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [pagingMode]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class ConfiguredRosterPageDto
     implements Built<ConfiguredRosterPageDto, ConfiguredRosterPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  ConfiguredRosterPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'paging_mode')
   ConfiguredRosterPageDtoPagingModeEnum get pagingMode;
   // enum pagingModeEnum {  LIVE_KEYSET,  };
@@ -60,6 +65,11 @@ class _$ConfiguredRosterPageDtoSerializer
     ConfiguredRosterPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(ConfiguredRosterPageDtoPaginationEnum),
+    );
     yield r'paging_mode';
     yield serializers.serialize(
       object.pagingMode,
@@ -101,6 +111,14 @@ class _$ConfiguredRosterPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(ConfiguredRosterPageDtoPaginationEnum),
+          ) as ConfiguredRosterPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'paging_mode':
           final valueDes = serializers.deserialize(
             value,
@@ -151,6 +169,22 @@ class _$ConfiguredRosterPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class ConfiguredRosterPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const ConfiguredRosterPageDtoPaginationEnum LIVE_KEYSET =
+      _$configuredRosterPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<ConfiguredRosterPageDtoPaginationEnum> get serializer =>
+      _$configuredRosterPageDtoPaginationEnumSerializer;
+
+  const ConfiguredRosterPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<ConfiguredRosterPageDtoPaginationEnum> get values =>
+      _$configuredRosterPageDtoPaginationEnumValues;
+  static ConfiguredRosterPageDtoPaginationEnum valueOf(String name) =>
+      _$configuredRosterPageDtoPaginationEnumValueOf(name);
 }
 
 class ConfiguredRosterPageDtoPagingModeEnum extends EnumClass {

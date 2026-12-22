@@ -14,12 +14,17 @@ part 'attendance_policy_page_dto.g.dart';
 /// AttendancePolicyPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [pagingMode]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class AttendancePolicyPageDto
     implements Built<AttendancePolicyPageDto, AttendancePolicyPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  AttendancePolicyPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'paging_mode')
   AttendancePolicyPageDtoPagingModeEnum get pagingMode;
   // enum pagingModeEnum {  LIVE_KEYSET,  };
@@ -60,6 +65,11 @@ class _$AttendancePolicyPageDtoSerializer
     AttendancePolicyPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(AttendancePolicyPageDtoPaginationEnum),
+    );
     yield r'paging_mode';
     yield serializers.serialize(
       object.pagingMode,
@@ -101,6 +111,14 @@ class _$AttendancePolicyPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(AttendancePolicyPageDtoPaginationEnum),
+          ) as AttendancePolicyPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'paging_mode':
           final valueDes = serializers.deserialize(
             value,
@@ -151,6 +169,22 @@ class _$AttendancePolicyPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class AttendancePolicyPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const AttendancePolicyPageDtoPaginationEnum LIVE_KEYSET =
+      _$attendancePolicyPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<AttendancePolicyPageDtoPaginationEnum> get serializer =>
+      _$attendancePolicyPageDtoPaginationEnumSerializer;
+
+  const AttendancePolicyPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<AttendancePolicyPageDtoPaginationEnum> get values =>
+      _$attendancePolicyPageDtoPaginationEnumValues;
+  static AttendancePolicyPageDtoPaginationEnum valueOf(String name) =>
+      _$attendancePolicyPageDtoPaginationEnumValueOf(name);
 }
 
 class AttendancePolicyPageDtoPagingModeEnum extends EnumClass {

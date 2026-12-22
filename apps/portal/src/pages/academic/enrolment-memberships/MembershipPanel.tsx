@@ -19,6 +19,7 @@ import { LearnerField } from './LearnerField';
 import { ChoiceField, UUID } from './ChoiceField';
 import { FailureNotice, NotAvailable } from './EnrolmentNotices';
 import { useEnrolmentWrite } from './useEnrolmentWrite';
+import { CLASS_LIST_CAPABILITIES, useListAdmission } from './useListAdmission';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -41,9 +42,11 @@ export function MembershipPanel({ organizationId, handoff }: Props) {
   const [effectiveFrom, setEffectiveFrom] = useState('');
   const [recordId, setRecordId] = useState('');
   const [showErrors, setShowErrors] = useState(false);
+  const classListAvailable = useListAdmission(CLASS_LIST_CAPABILITIES);
   const classes = useQuery({
     queryKey: ['enrolment-classes', organizationId],
     queryFn: listPublishedClasses,
+    enabled: classListAvailable,
     retry: false,
   });
   const write = useEnrolmentWrite<Omit<MembershipBody, 'intent_id'>, Membership>(createMembership, () => {
@@ -104,6 +107,7 @@ export function MembershipPanel({ organizationId, handoff }: Props) {
               plural="classes"
               emptyText="No published class yet."
               chooseError="Choose a class."
+              available={classListAvailable}
               query={classes}
               value={cohort}
               onChange={setCohort}

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
 import {
   classPage, COHORT, expectEveryControlNamed, expectOnlyPublishedCalls, httpError, LEARNER, learnerPage,
-  RECORD, ready, renderWithQueries, SCHOOL, type,
+  RECORD, ready, renderWithQueries, SCHOOL, settle, type,
 } from './harness';
 
 const env = vi.hoisted(() => ({
@@ -72,6 +72,7 @@ describe(`${ID} portal single-learner enrolment`, () => {
     renderWithQueries(<EnrolmentMembershipPage />);
     expect(screen.getByText(/no current school/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/school/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(http.get).not.toHaveBeenCalled();
   });
 
@@ -102,6 +103,67 @@ describe(`${ID} portal single-learner enrolment`, () => {
     enrol();
     await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
     expect(sent(0)).toMatchObject({ learner_id: LEARNER, cohort_version_id: COHORT });
+  });
+
+  it(`${ID} reads no list it is not admitted to: with the enrolment operation alone there is no GET`, async () => {
+    env.projection = ready(['BP-ENROLMENT-CREATE-001']);
+    http.post.mockResolvedValue({ data: { id: 'm-1', effective_from: '2027-01-11' } });
+    panel();
+    expect(screen.getAllByText(/is not available to you/)).toHaveLength(2);
+    type('Learner id', LEARNER);
+    type('Class version id', COHORT);
+    type('Start date', '2027-01-11');
+    type('Prerequisite record id', RECORD);
+    enrol();
+    await screen.findByText(/Learner enrolled/);
+    expect(http.get).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['BP-LEARNER-ONBOARD-BATCH-001', '/students'],
+    ['BP-ACADEMIC-COHORT-001', '/academic/cohorts'],
+    ['BP-LEARNER-ONBOARD-001', '/academic/cohorts'],
+  ])(`${ID} with only %s besides enrolment reads only %s`, async (capability, path) => {
+    env.projection = ready(['BP-ENROLMENT-CREATE-001', capability]);
+    panel();
+    await waitFor(() => expect(http.get).toHaveBeenCalled());
+    expect([...new Set(http.get.mock.calls.map((call) => call[0]))]).toEqual([path]);
+  });
+
+  it.each([
+    ['learner', 'Learner', ''],
+    ['class', 'Class', ''],
+    ['start date', 'Start date', ''],
+    ['prerequisite record', 'Prerequisite record id', 'not-an-id'],
+  ])(`${ID} sends nothing while the %s alone is not valid`, async (_name, label, value) => {
+    panel();
+    await fill();
+    type(label, value);
+    enrol();
+    await settle();
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  it.each(['Learner id', 'Class version id'])(`${ID} sends nothing while the typed %s is not an id`, async (label) => {
+    env.projection = ready(['BP-ENROLMENT-CREATE-001']);
+    panel();
+    type('Learner id', LEARNER);
+    type('Class version id', COHORT);
+    type('Start date', '2027-01-11');
+    type('Prerequisite record id', RECORD);
+    type(label, 'abc');
+    enrol();
+    await settle();
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  it(`${ID} sends nothing when the form is submitted offline`, async () => {
+    env.online = false;
+    panel();
+    await fill();
+    fireEvent.submit(screen.getByRole('button', { name: 'Enrol learner' }).closest('form') as HTMLFormElement);
+    await settle();
+    expect(http.post).not.toHaveBeenCalled();
   });
 
   it(`${ID} searches learners through the published list with the typed term`, async () => {
@@ -143,6 +205,7 @@ describe(`${ID} portal single-learner enrolment`, () => {
     await screen.findByRole('option', { name: 'Amina Otieno (ADM-1)' });
     type('Prerequisite record id', 'not-an-id');
     enrol();
+    await settle();
     expect(http.post).not.toHaveBeenCalled();
     const record = screen.getByLabelText('Prerequisite record id');
     expect(record).toHaveAttribute('aria-invalid', 'true');

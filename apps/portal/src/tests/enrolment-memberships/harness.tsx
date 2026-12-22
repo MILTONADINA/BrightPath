@@ -12,7 +12,10 @@ export const COHORT = '33333333-3333-4333-8333-333333333333';
 export const RECORD = '44444444-4444-4444-8444-444444444444';
 export const OPERATION = 'BP-ENROLMENT-CREATE-001';
 
-export const ready = (ids: string[] = [OPERATION]): CapabilityProjection => ({
+/** The learner list and class list are separately guarded operations. */
+export const LIST_OPERATIONS = ['BP-LEARNER-ONBOARD-BATCH-001', 'BP-ACADEMIC-COHORT-001'];
+
+export const ready = (ids: string[] = [OPERATION, ...LIST_OPERATIONS]): CapabilityProjection => ({
   status: 'ready',
   admitted: new Set(ids),
   fetchedAtMs: Date.now(),
@@ -42,6 +45,9 @@ export function renderWithQueries(ui: ReactElement): RenderResult {
 
 export const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+/** A mutation starts on a later tick: wait for it before asserting that nothing was sent. */
+export const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 const published = new Set(Object.values(API_OPERATIONS).map((op) => `${op.method} ${op.path}`));
 

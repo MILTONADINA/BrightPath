@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
+import { untrustedReadView } from '@/components/navigation/capability-projection/capabilityProjectionClient';
 import {
   classPage, expectEveryControlNamed, expectOnlyPublishedCalls, httpError, LEARNER, learnerPage,
-  RECORD, ready, renderWithQueries, SCHOOL, type,
+  RECORD, ready, renderWithQueries, SCHOOL, settle, type,
 } from './harness';
 
 const env = vi.hoisted(() => ({
@@ -52,11 +53,54 @@ describe(`${ID} portal prerequisite authorization`, () => {
   });
 
   it(`${ID} is not available and calls nothing when the projection is unavailable`, () => {
-    env.projection = { status: 'unavailable', failure: 'load_failed', atMs: 0 } as unknown as CapabilityProjection;
+    env.projection = { status: 'unavailable', failure: 'load_failed', view: untrustedReadView(), atMs: 0 };
     renderWithQueries(<EnrolmentMembershipPage />);
     expect(screen.getByRole('alert')).toHaveTextContent('Enrolment is not available');
     expect(screen.queryByRole('button', { name: 'Authorize prerequisite' })).not.toBeInTheDocument();
     expect(http.get).not.toHaveBeenCalled();
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  it(`${ID} reads no learner list it is not admitted to`, async () => {
+    env.projection = ready(['BP-ENROLMENT-CREATE-001']);
+    http.post.mockResolvedValue({ data: record });
+    panel();
+    expect(screen.getByText(/is not available to you/)).toBeInTheDocument();
+    type('Learner id', LEARNER);
+    type('Prerequisite kind', 'ACCEPTED_OFFER');
+    authorize();
+    await screen.findByText(/Prerequisite authorized/);
+    expect(http.get).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['learner', 'Learner', ''],
+    ['kind', 'Prerequisite kind', 'accepted offer'],
+  ])(`${ID} sends nothing while the %s alone is not valid`, async (_name, label, value) => {
+    panel();
+    await fill();
+    type(label, value);
+    authorize();
+    await settle();
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  it(`${ID} sends nothing while the typed learner id is not an id`, async () => {
+    env.projection = ready(['BP-ENROLMENT-CREATE-001']);
+    panel();
+    type('Learner id', 'abc');
+    type('Prerequisite kind', 'ACCEPTED_OFFER');
+    authorize();
+    await settle();
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  it(`${ID} sends nothing when the form is submitted offline`, async () => {
+    env.online = false;
+    panel();
+    await fill();
+    fireEvent.submit(screen.getByRole('button', { name: 'Authorize prerequisite' }).closest('form') as HTMLFormElement);
+    await settle();
     expect(http.post).not.toHaveBeenCalled();
   });
 
@@ -96,6 +140,7 @@ describe(`${ID} portal prerequisite authorization`, () => {
     await screen.findByRole('option', { name: 'Amina Otieno (ADM-1)' });
     type('Prerequisite kind', 'accepted offer');
     authorize();
+    await settle();
     expect(http.post).not.toHaveBeenCalled();
     const kind = screen.getByLabelText('Prerequisite kind');
     expect(kind).toHaveAttribute('aria-invalid', 'true');

@@ -6,6 +6,7 @@ import TextField from '@mui/material/TextField';
 import { useQuery } from '@tanstack/react-query';
 import { searchLearners, type Choice } from '@/lib/api/enrolment-memberships/reads';
 import { ChoiceField } from './ChoiceField';
+import { LEARNER_LIST_CAPABILITIES, useListAdmission } from './useListAdmission';
 
 interface Props {
   organizationId: string;
@@ -18,33 +19,38 @@ interface Props {
 export function LearnerField({ organizationId, value, onChange, showError, disabled }: Props) {
   const [text, setText] = useState('');
   const [term, setTerm] = useState('');
+  const available = useListAdmission(LEARNER_LIST_CAPABILITIES);
   const query = useQuery({
     queryKey: ['enrolment-learners', organizationId, term],
     queryFn: () => searchLearners(term),
+    enabled: available,
     retry: false,
   });
   const search = () => setTerm(text.trim());
 
   return (
     <Stack spacing={2}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-        <TextField
-          label="Find learner"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return;
-            event.preventDefault();
-            search();
-          }}
-          disabled={disabled}
-          fullWidth
-        />
-        <Button onClick={search} disabled={disabled} aria-label="Search learners">
-          Search
-        </Button>
-      </Stack>
+      {available ? (
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+          <TextField
+            label="Find learner"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              search();
+            }}
+            disabled={disabled}
+            fullWidth
+          />
+          <Button onClick={search} disabled={disabled} aria-label="Search learners">
+            Search
+          </Button>
+        </Stack>
+      ) : null}
       <ChoiceField
+        available={available}
         label="Learner"
         typedLabel="Learner id"
         plural="learners"

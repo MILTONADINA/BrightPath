@@ -81,11 +81,12 @@ const publish = (
   draftId: string,
   programme: string,
   by: string,
+  draftedBy = DRAFTER,
 ) =>
   `INSERT INTO public.academic_programme_versions
      (tenant_id, organization_id, programme_id, version_no, draft_id, drafted_by, published_by,
       effective_from, intent_id)
-   VALUES ('${tenantId}', '${orgId}', '${programme}', 1, '${draftId}', '${DRAFTER}', '${by}',
+   VALUES ('${tenantId}', '${orgId}', '${programme}', 1, '${draftId}', '${draftedBy}', '${by}',
       '2026-01-01Z', 'p')`;
 const curriculum = `INSERT INTO public.curriculum_rule_versions
     (tenant_id, organization_id, programme_id, version_no, duration, credit, grading,
@@ -133,6 +134,8 @@ const STEPS = {
   record: `SET ROLE service_role; ${record(PROGRAMME, T1, 1)}; RESET ROLE`,
   selfPublish: publish(T1, ORG1, DRAFT, PROGRAMME, DRAFTER),
   siblingSchool: publish(T1, ORG1B, DRAFT, PROGRAMME, APPROVER),
+  // The drafter publishing their own draft under another drafter's name.
+  misstatedDrafter: publish(T1, ORG1, DRAFT, PROGRAMME, DRAFTER, APPROVER),
   publish: `SET ROLE service_role; ${publish(T1, ORG1, DRAFT, PROGRAMME, APPROVER)}; RESET ROLE`,
   curriculum,
   updateDraft: `UPDATE public.academic_programme_drafts SET name = 'z'`,
@@ -220,6 +223,7 @@ describe('academic programme records in PostgreSQL', () => {
     ['noRecord', '23514'],
     ['selfPublish', '23514'],
     ['siblingSchool', '23514'],
+    ['misstatedDrafter', '23503'],
     ['updateDraft', '55000'],
     ['updateVersion', '55000'],
     ['deleteVersion', '55000'],

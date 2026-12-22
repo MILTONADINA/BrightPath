@@ -32,7 +32,7 @@ describe('practice person BFF wire contract',() => {
     await expect(client.confirm('000001')).rejects.toThrow('Signup custody unavailable');
   });
   const school={name:'Founders School',country_code:'KE',institution_type:'PRIMARY' as const,topology:'standalone' as const,expected_student_count:80,password:'test-password-1!'};
-  const opened={stage:'open',schoolId:'10000000-0000-4000-8000-000000000020',trialEndsAt:'2027-01-21T12:00:00.000Z'};
+  const opened={stage:'open',trialEndsAt:'2027-01-21T12:00:00.000Z'};
   it('opens the school with the exact fields, intent key and CSRF, then adopts the school CSRF',async () => {
     const next='b'.repeat(43);
     const transport=vi.fn<typeof fetch>().mockResolvedValueOnce(response('school_details'))

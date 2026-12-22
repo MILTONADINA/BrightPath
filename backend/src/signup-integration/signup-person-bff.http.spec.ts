@@ -234,7 +234,6 @@ describe('served pre-school BFF transport', () => {
     const response = await addSchool().expect(200);
     expect(response.body).toEqual({
       stage: 'open',
-      schoolId: '10000000-0000-4000-8000-000000000020',
       trialEndsAt: '2027-01-21T12:00:00.000Z',
     });
     expect(f.openSchool.open).toHaveBeenCalledWith(

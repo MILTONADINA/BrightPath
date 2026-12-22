@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   IsEmail,
   IsInt,
+  IsISO8601,
   IsString,
   Matches,
   Max,
@@ -68,10 +69,9 @@ export class SignupBffSchoolOpenedDto {
   @ApiProperty({ enum: ['open'] })
   @IsIn(['open'])
   stage!: 'open';
-  @ApiProperty({ format: 'uuid' })
-  @IsString()
-  schoolId!: string;
-  @ApiProperty({ format: 'date-time' })
-  @IsString()
+  // The school is named by the replaced session, never by a browser field.
+  @ApiProperty({ format: 'date-time', maxLength: 40 })
+  @IsISO8601()
+  @MaxLength(40)
   trialEndsAt!: string;
 }

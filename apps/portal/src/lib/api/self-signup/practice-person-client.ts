@@ -15,7 +15,7 @@ export interface PracticeSchoolInput {
   password: string;
 }
 const openedSchema = z.object({
-  stage: z.literal('open'), schoolId: z.uuid(), trialEndsAt: z.iso.datetime({ offset: true }),
+  stage: z.literal('open'), trialEndsAt: z.iso.datetime({ offset: true }),
 }).strict();
 export type OpenedSchool = z.infer<typeof openedSchema>;
 

@@ -94,7 +94,6 @@ export async function openSignupSchool(
   res.setHeader('X-BP-CSRF', policy.csrfToken(opened.handle));
   return {
     stage: 'open',
-    schoolId: opened.result.schoolId,
     trialEndsAt: opened.result.trialEndsAt,
   };
 }

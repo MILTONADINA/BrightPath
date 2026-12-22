@@ -30,7 +30,7 @@ describe('practice person entry',() => {
     return transport;
   }
   it('opens the school and shows the server trial end',async () => {
-    const transport=await submitSchool(new Response(JSON.stringify({stage:'open',schoolId:'10000000-0000-4000-8000-000000000020',trialEndsAt:'2027-01-21T12:00:00.000Z'}),{headers:{'x-bp-csrf':'b'.repeat(43)}}));
+    const transport=await submitSchool(new Response(JSON.stringify({stage:'open',trialEndsAt:'2027-01-21T12:00:00.000Z'}),{headers:{'x-bp-csrf':'b'.repeat(43)}}));
     expect(await screen.findByText(/Your school is open/)).toHaveTextContent('2027-01-21');
     expect(JSON.parse(String(transport.mock.calls[1][1]?.body))).toEqual({name:'Founders School',country_code:'KE',institution_type:'PRIMARY',topology:'standalone',expected_student_count:80,password:'test-password-1!'});
   });

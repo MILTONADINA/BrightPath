@@ -357,6 +357,12 @@ describe('US-77.11 delivery failure is a delivery state only (UniversityResearch
     expect(mockTx.research_progress_rules.create).not.toHaveBeenCalled();
     // Only the reminder and its audit row are written.
     expect(mockTx.research_reminders.update).toHaveBeenCalledTimes(1);
+    // INV-TENANCY-001: the delivery write carries tenant and school predicates.
+    expect(mockTx.research_reminders.update.mock.calls[0][0].where).toEqual({
+      id: 'reminder-2',
+      tenant_id: TENANT,
+      organization_id: ORG,
+    });
     expect(mockTx.audit_logs.create).toHaveBeenCalledTimes(2);
   });
 

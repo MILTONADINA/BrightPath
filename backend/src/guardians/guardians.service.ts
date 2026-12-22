@@ -131,7 +131,7 @@ export class GuardiansService {
   ) {
     await assertGuardianMutationScope(this.prisma, id, tenantId, scope);
     return this.prisma.guardians.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: guardianUpdateData(updateGuardianDto),
     });
   }

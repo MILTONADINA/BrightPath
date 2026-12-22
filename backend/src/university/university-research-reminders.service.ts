@@ -172,7 +172,11 @@ export class UniversityResearchReminderService {
     }
     return this.prisma.$transaction(async (tx: Db) => {
       const updated = await tx.research_reminders.update({
-        where: { id: reminderId },
+        where: {
+          id: reminderId,
+          tenant_id: context.tenantId,
+          organization_id: organizationId,
+        },
         data: { delivery_state: state },
       });
       await writeAuditWithFact(tx, {

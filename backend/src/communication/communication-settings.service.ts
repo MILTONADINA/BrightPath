@@ -104,7 +104,7 @@ export class CommunicationSettingsService {
     });
     if (existing) {
       await this.prisma.communication_settings.update({
-        where: { id: existing.id },
+        where: { id: existing.id, tenant_id: tenantId },
         data: { is_enabled: isEnabled, updated_at: new Date() },
       });
     } else {

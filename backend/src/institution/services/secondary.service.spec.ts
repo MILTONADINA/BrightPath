@@ -832,7 +832,7 @@ describe('SecondaryService', () => {
 
       expect(result.status).toBe('accepted');
       expect(mockPrisma.university_applications.update).toHaveBeenCalledWith({
-        where: { id: 'ua-1' },
+        where: { id: 'ua-1', tenant_id: 'tenant-1' },
         data: { status: 'accepted', notes: 'Congratulations!' },
       });
     });

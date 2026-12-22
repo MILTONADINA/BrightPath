@@ -75,7 +75,7 @@ export async function upsertOneGrade(
     // Derived grading is recomputed from the new marks (INV-DATA-007). A restored
     // tombstone is a new, unverified record, so its verifier stamp is cleared.
     const grade = await tx.grades.update({
-      where: { id: existing.id },
+      where: { id: existing.id, tenant_id: dto.tenant_id },
       data: {
         marks_obtained: dto.marks_obtained,
         max_marks: lockedServerMax,

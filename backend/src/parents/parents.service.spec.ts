@@ -41,7 +41,9 @@ describe('ParentsService', () => {
     },
     notification_preferences: {
       findFirst: jest.fn(),
-      upsert: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      updateMany: jest.fn(),
     },
   };
 
@@ -789,6 +791,11 @@ describe('ParentsService', () => {
 
       expect(result).not.toBeNull();
       expect((result as any).email_enabled).toBe(true);
+      expect(
+        mockPrismaService.notification_preferences.findFirst,
+      ).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', tenant_id: 'tenant-1' },
+      });
     });
 
     it('should throw NotFoundException when user not in tenant', async () => {
@@ -801,9 +808,12 @@ describe('ParentsService', () => {
   });
 
   describe('updateNotificationPreferences', () => {
-    it('should upsert notification preferences', async () => {
+    it('should create tenant-bound notification preferences', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'user-1' });
-      mockPrismaService.notification_preferences.upsert.mockResolvedValue({
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.notification_preferences.create.mockResolvedValue({
         user_id: 'user-1',
         push_enabled: false,
       });
@@ -818,17 +828,22 @@ describe('ParentsService', () => {
 
       expect(result.push_enabled).toBe(false);
       expect(
-        mockPrismaService.notification_preferences.upsert,
-      ).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { user_id: 'user-1' },
-          update: expect.objectContaining({ push_enabled: false }),
-          create: expect.objectContaining({
-            user_id: 'user-1',
-            push_enabled: false,
-          }),
+        mockPrismaService.notification_preferences.findFirst,
+      ).toHaveBeenCalledWith({
+        where: {
+          user_id: 'user-1',
+          OR: [{ tenant_id: 'tenant-1' }, { tenant_id: null }],
+        },
+      });
+      expect(
+        mockPrismaService.notification_preferences.create,
+      ).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+          push_enabled: false,
         }),
-      );
+      });
     });
 
     it('should throw NotFoundException when user not in tenant', async () => {
@@ -1157,13 +1172,26 @@ describe('ParentsService', () => {
 
     it('updateNotificationPreferences uses ?? fallback when prefs are undefined (L302)', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
-      (mockPrismaService.notification_preferences as any).upsert = jest
-        .fn()
-        .mockResolvedValue({ id: 'np1' });
+      // An earlier test in this block replaces the delegate; restore a full one.
+      mockPrismaService.notification_preferences = {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'np1' }),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+      };
       await service.updateNotificationPreferences('tn1', 'u1', {});
       expect(
-        mockPrismaService.notification_preferences.upsert,
-      ).toHaveBeenCalled();
+        mockPrismaService.notification_preferences.create,
+      ).toHaveBeenCalledWith({
+        data: {
+          user_id: 'u1',
+          tenant_id: 'tn1',
+          email_enabled: true,
+          sms_enabled: true,
+          push_enabled: true,
+          whatsapp_enabled: false,
+        },
+      });
     });
   });
 

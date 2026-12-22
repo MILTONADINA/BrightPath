@@ -135,6 +135,28 @@ describe('R124 finance helper defensive branches B', () => {
       ).rejects.toThrow('M-Pesa settings changed while you were editing');
     });
 
+    it('INV-TENANCY-001: the existing-row CAS is predicated on the caller tenant', async () => {
+      const prisma = {
+        payment_gateway_settings: {
+          findFirst: jest.fn().mockResolvedValue(existing),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      await upsertCanonicalMpesaIntegration(prisma as never, crypto, TENANT, {
+        consumer_key: 'key',
+      });
+      expect(prisma.payment_gateway_settings.updateMany).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(
+        prisma.payment_gateway_settings.updateMany.mock.calls[0][0].where,
+      ).toEqual({
+        id: 'mpesa-r124',
+        tenant_id: TENANT,
+        updated_at: existing.updated_at,
+      });
+    });
+
     it('propagates storage failure and maps a create race to conflict', async () => {
       const storageError = new Error('gateway storage offline');
       const base = {

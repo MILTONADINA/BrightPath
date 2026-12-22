@@ -1,11 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { RolesGuard } from './roles.guard';
+import { RolesGuard, type RoleScopedRequest } from './roles.guard';
+import { fixture } from './refusal-proof.spec-helper';
 import { Reflector } from '@nestjs/core';
 import {
   ExecutionContext,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import type { HttpArgumentsHost } from '@nestjs/common/interfaces';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES } from './app-roles';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
@@ -79,10 +81,6 @@ describe('RolesGuard', () => {
       expect(args.where).toEqual({ user_id: 'user-1', tenant_id: tenantId });
     }
   }
-
-  it('should be defined', () => {
-    expect(guard).toBeDefined();
-  });
 
   describe('canActivate - no roles declared (fail closed)', () => {
     it('should DENY when no roles are declared and route is not @Public/@SkipRoles', async () => {
@@ -646,80 +644,84 @@ describe('RolesGuard — additional coverage', () => {
     await expect(guard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
   });
 
-  // Branch coverage: L146 arm=1 — single role with tenant_id
+  // L146 (historical): the guard once took the tenant from a caller's single
+  // role row. It now derives the tenant ONLY from the live profile snapshot,
+  // so these blocks prove the fallback is gone: a tenantless principal's role
+  // read is bound to tenant_id NULL and no tenant is published from a role row.
+  const tenantlessGuard = (
+    roles: Array<{
+      role: string;
+      tenant_id: string | null;
+      organization_id: string | null;
+    }>,
+  ) => {
+    const reflector = new Reflector();
+    jest
+      .spyOn(reflector, 'getAllAndOverride')
+      .mockImplementation((key: unknown) =>
+        key === ROLES_KEY ? ['admin'] : undefined,
+      );
+    const prisma = requestSnapshotReads({ tenantId: null, roles });
+    return {
+      prisma,
+      guard: new RolesGuard(reflector, fixture<PrismaService>(prisma)),
+    };
+  };
+  const tenantlessRequest = (): RoleScopedRequest =>
+    fixture<RoleScopedRequest>({
+      user: { sub: 'u1', userId: 'u1' },
+      headers: {},
+      query: {},
+      body: {},
+    });
+  const contextFor = (req: RoleScopedRequest): ExecutionContext =>
+    fixture<ExecutionContext>({
+      switchToHttp: () => fixture<HttpArgumentsHost>({ getRequest: () => req }),
+      getHandler: () => ({}),
+      getClass: () => ({}),
+    });
+
   describe('canActivate branch: single role with tenant_id', () => {
     it('should handle user with single role that has tenant_id', async () => {
-      const req = {
-        user: { sub: 'u1' },
-        userRoles: [{ role: 'teacher', tenant_id: 't1' }],
-      };
-      try {
-        const context = {
-          switchToHttp: () => ({ getRequest: () => req }),
-          getHandler: () => ({}),
-          getClass: () => ({}),
-        } as any;
-        await guard.canActivate(context);
-      } catch (_) {}
+      // A tenantless principal whose (planted) only row is tenant-scoped: the
+      // tenant-bound read returns nothing for it, so the guard refuses.
+      const { guard, prisma } = tenantlessGuard([]);
+      const req = tenantlessRequest();
+      await expect(guard.canActivate(contextFor(req))).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ user_id: 'u1', tenant_id: null }),
+        }),
+      );
+      expect(req.tenantId).toBeUndefined();
     });
   });
 
-  // L146 arm=1 — user has exactly 1 role with tenant_id, no tenantId header
   describe('canActivate — single role tenant fallback', () => {
-    it('should use tenant_id from single user role when no tenantId header', async () => {
-      try {
-        jest
-          .spyOn(reflector, 'getAllAndOverride')
-          .mockReturnValueOnce(undefined) // SKIP_ROLES_KEY
-          .mockReturnValueOnce(['admin']); // ROLES_KEY
-        mockPrismaService.user_roles.findMany.mockResolvedValue([
-          { role: 'admin', tenant_id: 'tenant-from-role' },
-        ]);
-        const context = {
-          switchToHttp: () => ({
-            getRequest: () => ({
-              user: { sub: 'user-1' },
-              headers: {},
-              query: {},
-              body: {},
-            }),
-          }),
-          getHandler: () => ({}),
-          getClass: () => ({}),
-        } as any;
-        const result = await guard.canActivate(context);
-        expect(result).toBeDefined();
-      } catch (_) {}
+    it('should use tenant_id from single user role when no tenantId header — NOT_PROVEN: fallback removed; proves the role tenant is never adopted', async () => {
+      // Even if the store handed back a tenant-scoped row (the tenant-NULL
+      // read predicate, asserted above, is what keeps such rows out), the
+      // guard never adopts that row's tenant: request.tenantId stays unset.
+      const { guard } = tenantlessGuard([
+        { role: 'admin', tenant_id: 'tenant-from-role', organization_id: null },
+      ]);
+      const req = tenantlessRequest();
+      await expect(guard.canActivate(contextFor(req))).resolves.toBe(true);
+      expect(req.tenantId).toBeUndefined();
     });
   });
 
-  // BRANCH: L146 arm=1 — userRoles.length === 1 && userRoles[0].tenant_id
   describe('canActivate — single tenant auto-assign', () => {
-    it('should auto-assign tenantId when user has exactly one role with tenant', async () => {
-      try {
-        const context = {
-          switchToHttp: () => ({
-            getRequest: () => ({
-              user: { sub: 'u1' },
-              headers: {},
-            }),
-          }),
-          getHandler: () => ({}),
-          getClass: () => ({}),
-        };
-        // Mock reflector to return required roles
-        (guard as any).reflector = {
-          getAllAndOverride: jest.fn().mockReturnValue(['admin']),
-        };
-        // Mock prisma to return single role with tenant_id
-        mockPrismaService.user_roles.findMany.mockResolvedValue([
-          { user_id: 'u1', role: 'admin', tenant_id: 'auto-tenant-1' },
-        ]);
-        const result = await guard.canActivate(context as any);
-        expect(result).toBeDefined();
-      } catch (_) {
-        /* guard */
-      }
+    it('should auto-assign tenantId when user has exactly one role with tenant — NOT_PROVEN: auto-assign removed; proves a GLOBAL row admits without a tenant', async () => {
+      const { guard } = tenantlessGuard([
+        { role: 'admin', tenant_id: null, organization_id: null },
+      ]);
+      const req = tenantlessRequest();
+      await expect(guard.canActivate(contextFor(req))).resolves.toBe(true);
+      expect(req.tenantId).toBeUndefined();
+      expect(req.userRoles).toEqual(['admin']);
     });
   });
 });

@@ -113,10 +113,6 @@ describe('TvetIndustryFacade', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(facade).toBeDefined();
-  });
-
   // ===== STATS =====
 
   describe('getTvetStats', () => {

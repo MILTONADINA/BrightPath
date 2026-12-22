@@ -5,18 +5,21 @@ import {
   FeatureFlag,
   FEATURE_FLAG_KEY,
 } from './index';
+import { FeatureFlagsModule as SourceModule } from './feature-flags.module';
+import { FeatureFlagsService as SourceService } from './feature-flags.service';
+import { FeatureFlagGuard as SourceGuard } from './feature-flag.guard';
 
 describe('feature-flags barrel exports', () => {
   it('should export FeatureFlagsModule', () => {
-    expect(FeatureFlagsModule).toBeDefined();
+    expect(FeatureFlagsModule).toBe(SourceModule);
   });
 
   it('should export FeatureFlagsService', () => {
-    expect(FeatureFlagsService).toBeDefined();
+    expect(FeatureFlagsService).toBe(SourceService);
   });
 
   it('should export FeatureFlagGuard', () => {
-    expect(FeatureFlagGuard).toBeDefined();
+    expect(FeatureFlagGuard).toBe(SourceGuard);
   });
 
   it('should export FeatureFlag decorator', () => {

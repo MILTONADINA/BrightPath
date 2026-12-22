@@ -12,10 +12,6 @@ describe('RateLimitService', () => {
     service = new RateLimitService(prisma);
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('allows when the incremented count is within the limit', async () => {
     queryRaw.mockResolvedValue([{ count: 3 }]);
     const result = await service.check('ip:1.2.3.4', 5, 60);

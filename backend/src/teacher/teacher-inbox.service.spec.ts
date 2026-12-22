@@ -27,10 +27,6 @@ describe('TeacherInboxService', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('messages', () => {
     it('returns [] with no tenant', async () => {
       withTenant(null);

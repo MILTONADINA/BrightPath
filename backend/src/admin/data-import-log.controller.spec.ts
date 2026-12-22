@@ -45,10 +45,6 @@ describe('DataImportLogController', () => {
     job_id: '11111111-1111-4111-8111-111111111111',
   };
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('derives a mathematically consistent audit outcome from a completed server job', async () => {
     mockPrisma.job_queue.findFirst.mockResolvedValue({
       id: dto.job_id,

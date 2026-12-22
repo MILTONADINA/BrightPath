@@ -30,10 +30,6 @@ describe('TeacherWidgetsController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('classPerformance delegates with req.user.sub', () => {
     mockService.classPerformance.mockReturnValue('perf');
     expect(controller.classPerformance(req)).toBe('perf');

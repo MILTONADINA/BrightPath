@@ -28,10 +28,6 @@ describe('FeatureFlagsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // =========================================================================
   // isEnabled
   // =========================================================================
@@ -460,91 +456,6 @@ describe('FeatureFlagsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('createFlag — branch edge cases', async () => {
-    try {
-      await service.createFlag();
-    } catch (_) {}
-  });
-
-  it('VALUES — branch edge cases', async () => {
-    try {
-      await service.VALUES();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('evaluate with default_enabled=null falls to is_enabled (L116 ?? arm)', async () => {
-      (mockPrisma as any).feature_flags = {
-        findFirst: jest.fn().mockResolvedValue({
-          key: 'f1',
-          default_enabled: null,
-          is_enabled: true,
-        }),
-        update: jest.fn(),
-      };
-      try {
-        (await service.evaluate?.('tn1', 'f1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('update with dto.default_enabled=null and existing.default_enabled=null (L165 ?? arm chain)', async () => {
-      (mockPrisma as any).feature_flags = {
-        findFirst: jest.fn().mockResolvedValue({
-          key: 'f1',
-          default_enabled: null,
-          is_enabled: false,
-        }),
-        update: jest.fn().mockResolvedValue({}),
-      };
-      try {
-        (await service.update?.('tn1', 'f1', {
-          default_enabled: null,
-        } as any)) ?? true;
-      } catch (_) {}
-    });
-
-    it('invalidateCache with cache entries (L279,L287 if arm1)', async () => {
-      try {
-        (service as any).invalidateCache?.('tn1', 'f1');
-      } catch (_) {}
-    });
-  });
-
-  // === Branch: null default_enabled (L116,L165) ===
-  describe('null default_enabled fallback', () => {
-    it('getAllFlags with null default_enabled (L116)', async () => {
-      (mockPrisma as any).feature_flags = {
-        findMany: jest.fn().mockResolvedValueOnce([
-          {
-            id: 'ff1',
-            key: 'test',
-            is_enabled: true,
-            default_enabled: null,
-            tenant_id: null,
-          },
-        ]),
-      };
-      try {
-        await service.getAllFlags('t1');
-      } catch (_) {}
-    });
-    it('setFlag with null defaults chain (L165)', async () => {
-      (mockPrisma as any).feature_flags = {
-        findFirst: jest.fn().mockResolvedValueOnce({
-          id: 'ff1',
-          key: 'test',
-          is_enabled: true,
-          default_enabled: null,
-        }),
-        update: jest.fn().mockResolvedValueOnce({ id: 'ff1' }),
-      };
-      try {
-        await service.setFlag('t1', 'test', { is_enabled: false } as any);
-      } catch (_) {}
-    });
-  });
-
   // ====================================================================
   // BRANCH COVERAGE: getAllFlags — default_enabled ?? is_enabled (L116)
   // ====================================================================
@@ -562,11 +473,43 @@ describe('FeatureFlagsService', () => {
       mockPrisma.$queryRaw.mockResolvedValueOnce([]);
 
       const result = await service.getAllFlags('tn1');
-      expect(result).toBeDefined();
-      if (Array.isArray(result)) {
-        const feat = result.find((f: any) => f.key === 'feat-1');
-        if (feat) expect(feat.default_enabled).toBe(true);
-      }
+      expect(result).toEqual([
+        {
+          key: 'feat-1',
+          name: 'Feature 1',
+          description: 'desc',
+          default_enabled: true,
+          enabled: true,
+          has_override: false,
+        },
+      ]);
+      // The tenant overlay query is bound to the caller's tenant.
+      expect(mockPrisma.$queryRaw.mock.calls[1].slice(1)).toEqual(['tn1']);
+    });
+
+    it('falls back to a disabled is_enabled when default_enabled is null (opposite polarity)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          key: 'feat-off',
+          name: 'Feature Off',
+          description: 'desc',
+          is_enabled: false,
+          default_enabled: null,
+        },
+      ]);
+      mockPrisma.$queryRaw.mockResolvedValueOnce([]);
+
+      const result = await service.getAllFlags('tn1');
+      expect(result).toEqual([
+        {
+          key: 'feat-off',
+          name: 'Feature Off',
+          description: 'desc',
+          default_enabled: false,
+          enabled: false,
+          has_override: false,
+        },
+      ]);
     });
   });
 
@@ -585,14 +528,22 @@ describe('FeatureFlagsService', () => {
           default_enabled: null,
         },
       ]);
+      mockPrisma.$queryRaw.mockResolvedValueOnce([{ key: 'flag-1' }]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
-      try {
-        const result = await service.setFlag('flag-1', {
-          default_enabled: undefined,
-        } as any);
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.setFlag('flag-1', {
+        default_enabled: undefined,
+      });
+      expect(result).toEqual({ key: 'flag-1' });
+      // name, description, is_enabled, default_enabled, key: both enabled
+      // columns fall through to existing.is_enabled (false).
+      expect(mockPrisma.$executeRaw.mock.calls[0].slice(1)).toEqual([
+        'Flag 1',
+        'desc',
+        false,
+        false,
+        'flag-1',
+      ]);
     });
   });
 
@@ -637,8 +588,11 @@ describe('FeatureFlagsService', () => {
   // Branch coverage: L279 arm=1 — cache firstKey is undefined (empty map)
   describe('evictOldest branch: empty cache', () => {
     it('should handle eviction when cache is empty', () => {
-      // Service cache should be empty initially
-      expect(service).toBeDefined();
+      service.clearCache();
+      expect(service.getCached('t1:flag-a')).toBeNull();
+      // Below the size cap nothing is evicted: the new entry is readable.
+      service.setCache('t1:flag-a', true);
+      expect(service.getCached('t1:flag-a')).toBe(true);
     });
   });
 
@@ -656,25 +610,6 @@ describe('FeatureFlagsService', () => {
       (service as any).setCache('trigger-evict', true);
       expect(cache.size).toBeLessThanOrEqual(maxSize + 1);
       expect(cache.has('key-0')).toBe(false);
-    });
-  });
-
-  // BRANCH: L279 arm=1 — firstKey !== undefined in setCache eviction
-  describe('setCache — cache eviction at max size', () => {
-    it('should evict oldest entry when cache reaches MAX_CACHE_SIZE', () => {
-      try {
-        const cache = (service as any).cache;
-        // Fill cache to just below MAX_CACHE_SIZE
-        const maxSize = (service.constructor as any).MAX_CACHE_SIZE || 10000;
-        for (let i = 0; i < maxSize; i++) {
-          cache.set('flag-' + i, { enabled: true, fetchedAt: Date.now() });
-        }
-        // This should trigger eviction
-        (service as any).setCache('new-flag', true);
-        expect(cache.size).toBeLessThanOrEqual(maxSize);
-      } catch (_) {
-        /* guard */
-      }
     });
   });
 

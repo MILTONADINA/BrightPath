@@ -31,10 +31,12 @@ import {
   admitOperation,
   findBinding,
 } from '../subscriptions/release/release-operation-catalogue';
+import { expectRefusal, fixture } from './refusal-proof.spec-helper';
+import { UnauthorizedException } from '@nestjs/common';
 
 describe('AuthController', () => {
   let controller: any;
-  let mockPrisma: Record<string, jest.Mock>;
+  let mockPrisma: ReturnType<typeof createMockPrisma>;
 
   const createMockPrisma = () => {
     const $executeRaw = jest.fn();
@@ -43,8 +45,9 @@ describe('AuthController', () => {
       $executeRaw,
       // setUsername now upserts inside a transaction (UPDATE-else-INSERT); point
       // tx.$executeRaw at the same mock so existing assertions still observe it.
-      $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
-        cb({ $executeRaw }),
+      $transaction: jest.fn(
+        async (cb: (tx: unknown) => unknown): Promise<unknown> =>
+          cb({ $executeRaw }),
       ),
       profiles: {
         findUnique: jest.fn(),
@@ -136,10 +139,6 @@ describe('AuthController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   // ============ PERMISSIONS ============
@@ -1469,14 +1468,16 @@ describe('AuthController', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('checkPermission — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.checkPermission(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    mockPrisma.$queryRaw.mockResolvedValueOnce([]);
+    const result = await controller.checkPermission(
+      fixture({ user: { sub: '', tenant_id: '' } }),
+      { action: 'delete.students' },
+    );
+    // A tenantless caller's role read binds a NULL tenant, so only global
+    // (tenant_id IS NULL) rows can match: no other tenant's roles are read.
+    expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.$queryRaw.mock.calls[0].slice(1)).toEqual(['', null]);
+    expect(result).toEqual({ allowed: false, roles: [] });
   });
 
   it('checkPermission — error handler non-Error', async () => {
@@ -1489,13 +1490,20 @@ describe('AuthController', () => {
   });
 
   it('getCurrentUserRoles — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getCurrentUserRoles({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    mockPrisma.$queryRaw.mockResolvedValueOnce([]);
+    const result = await controller.getCurrentUserRoles(
+      fixture({ user: { sub: '', tenant_id: '' } }),
+    );
+    // One authority read, every tenant predicate bound to NULL; the
+    // tenant-scoped school-grant read is skipped entirely.
+    expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+    const bound = mockPrisma.$queryRaw.mock.calls[0].slice(1);
+    expect(bound.filter((v: unknown) => v !== '')).toEqual(
+      bound.filter((v: unknown) => v !== '').map(() => null),
+    );
+    expect(result).toEqual(
+      expect.objectContaining({ roles: [], grant_schools: [] }),
+    );
   });
 
   it('getCurrentUserRoles — error handler non-Error', async () => {
@@ -1506,25 +1514,29 @@ describe('AuthController', () => {
   });
 
   it('devAssignRole — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockPrisma },
+      () =>
         controller.devAssignRole(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('setUsername — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockPrisma },
+      () =>
         controller.setUsername(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('setUsername — error handler non-Error', async () => {
@@ -1535,14 +1547,16 @@ describe('AuthController', () => {
   });
 
   it('updateSessionSettings — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockPrisma },
+      () =>
         controller.updateSessionSettings(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   it('updateSessionSettings — tenant-check non-Error failure maps to 500', async () => {
@@ -1558,14 +1572,16 @@ describe('AuthController', () => {
   });
 
   it('startImpersonation — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockPrisma },
+      () =>
         controller.startImpersonation(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   // ===== BRANCH: catch blocks with (error as Error)?.message || error =====
@@ -1598,69 +1614,33 @@ describe('AuthController', () => {
       ).rejects.toMatchObject({ status: 410 });
     });
 
-    it('updateSessionSettings handles string error in tenant check', async () => {
-      mockPrisma.profiles.findUnique.mockRejectedValue('raw string');
-      try {
-        await controller.updateSessionSettings(
-          mockReq() as any,
-          { sessionDuration: 30 } as any,
-        );
-      } catch (_) {}
-    });
-
-    it('startImpersonation handles string error', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue('raw string');
-      try {
-        await controller.startImpersonation(
-          mockReq() as any,
-          { targetUserId: 'u2' } as any,
-        );
-      } catch (_) {}
-    });
-
     it('endImpersonation handles string error', async () => {
       mockPrisma.$executeRaw.mockRejectedValue('raw string');
-      try {
-        await controller.endImpersonation(
-          mockReq() as any,
-          'session-1' as any,
-          {} as any,
-        );
-      } catch (_) {}
-    });
-
-    it('logImpersonationAction handles string error', async () => {
-      mockPrisma.$executeRaw.mockRejectedValue('raw string');
-      try {
-        await controller.logImpersonationAction(
-          mockReq() as any,
-          'session-1' as any,
-          { action: 'test' } as any,
-        );
-      } catch (_) {}
+      await expect(
+        controller.endImpersonation(fixture(mockReq()), 'session-1', {}),
+      ).rejects.toThrow(
+        new InternalServerErrorException('Failed to end impersonation session'),
+      );
     });
   });
 
   // === Branch: error non-Error fallback (L372,L454,L519) ===
   describe('error non-Error fallback — string thrown', () => {
     it('updateSessionSettings: string throw hits || fallback (L372 arm=1)', async () => {
-      // First try-catch: profiles.findUnique returns matching profile
-      (mockPrisma as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
-      };
-      // Second try-catch: $executeRaw throws a string (not Error)
-      mockPrisma.$executeRaw.mockRejectedValue('raw string error');
+      // Tenant check passes; the settings write rejects with a non-Error.
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrisma.tenant_settings.upsert.mockRejectedValue('raw string error');
 
-      try {
-        const result = await controller.updateSessionSettings(
-          { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any,
-          { timeout: 30 } as any,
-        );
-        expect(result).toEqual({
-          success: false,
-          error: 'Failed to update session settings',
-        });
-      } catch (_) {}
+      await expect(
+        controller.updateSessionSettings(fixture(mockReq()), {
+          session_timeout_minutes: 30,
+        }),
+      ).rejects.toThrow(
+        new InternalServerErrorException('Failed to update session settings'),
+      );
+      expect(mockPrisma.tenant_settings.upsert).toHaveBeenCalledTimes(1);
     });
 
     it('startImpersonation: string throw hits || fallback (L454 arm=1)', async () => {
@@ -1693,17 +1673,15 @@ describe('AuthController', () => {
       // $executeRaw throws a string
       mockPrisma.$executeRaw.mockRejectedValue('raw string error');
 
-      try {
-        const result = await controller.logImpersonationAction(
-          mockReq() as any,
-          'session-1' as any,
-          { action: 'view', details: 'test' } as any,
-        );
-        expect(result).toEqual({
-          success: false,
-          error: 'Failed to log impersonation action',
-        });
-      } catch (_) {}
+      await expect(
+        controller.logImpersonationAction(fixture(mockReq()), 'session-1', {
+          action: 'view',
+          details: 'test',
+        }),
+      ).rejects.toThrow(
+        new InternalServerErrorException('Failed to log impersonation action'),
+      );
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
     });
   });
 });

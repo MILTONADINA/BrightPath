@@ -4,8 +4,11 @@ import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffService } from './staff.service';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { expectRefusal, fixture } from '../auth/refusal-proof.spec-helper';
+import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('StaffController', () => {
   let controller: StaffController;
@@ -53,10 +56,6 @@ describe('StaffController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
   });
 
   describe('findAll', () => {
@@ -317,242 +316,330 @@ describe('StaffController', () => {
     });
   });
 
-  // ===== BRANCH: req.user with null tenant_id/sub (refused) =====
+  // ===== BRANCH: req.user with no tenant_id (refused) =====
+  // The caller IS authenticated (sub present) but carries no tenant: every
+  // tenant-scoped handler refuses before reaching any service, isolating the
+  // tenant check from the actor check the "falsy tenant/sub" blocks hit.
   describe('staff controller — null tenant_id ?? fallback', () => {
-    const reqNullTenant = { user: { sub: null, tenant_id: null } } as any;
+    const roots = () => ({ mockStaffService, mockCrudService });
+    const noTenant = () =>
+      fixture<RoleScopedRequest>({ user: { sub: 'user-1' } });
+    const TENANT = 'Tenant context required';
+    const EXIT = { effective_at: '2026-01-31', reason: 'Contract ended' };
 
     it('create with null sub and tenant_id', async () => {
-      mockStaffService.create = jest.fn().mockResolvedValue({ id: 's1' });
-      try {
-        await controller.create(reqNullTenant, {} as any);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () =>
+          controller.create(
+            fixture({}),
+            fixture<RoleScopedRequest>({ user: {} }),
+          ),
+        UnauthorizedException,
+        'Authenticated actor required',
+      );
     });
 
     it('getStats with null tenant_id', async () => {
-      mockStaffService.getStats = jest.fn().mockResolvedValue({});
-      try {
-        await controller.getStats(reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () => controller.getStats(noTenant()),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('findOne with null tenant_id', async () => {
-      mockStaffService.findOne = jest.fn().mockResolvedValue({});
-      try {
-        await controller.findOne('s1', reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () => controller.findOne('s1', noTenant()),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('update with null tenant_id', async () => {
-      mockStaffService.update = jest.fn().mockResolvedValue({});
-      try {
-        await controller.update('s1', {} as any, reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () => controller.update('s1', {}, noTenant()),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('remove with null tenant_id', async () => {
-      mockStaffService.remove = jest.fn().mockResolvedValue({});
-      try {
-        await controller.remove('s1', reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () => controller.remove('s1', EXIT, noTenant()),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('assignSubject with null tenant_id', async () => {
-      mockStaffService.assignSubject = jest.fn().mockResolvedValue({});
-      try {
-        await assignmentsController.assignSubject({} as any, reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () =>
+          assignmentsController.assignSubject(
+            fixture({}),
+            fixture({ user: { sub: 'user-1' } }),
+          ),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('removeSubjectAssignment with null tenant_id', async () => {
-      mockStaffService.removeSubjectAssignment = jest
-        .fn()
-        .mockResolvedValue({});
-      try {
-        await assignmentsController.removeAssignment('a1', reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () =>
+          assignmentsController.removeAssignment(
+            'a1',
+            fixture({ user: { sub: 'user-1' } }),
+          ),
+        ForbiddenException,
+        TENANT,
+      );
     });
 
     it('getAssignments with null tenant_id', async () => {
-      mockStaffService.getAssignments = jest.fn().mockResolvedValue([]);
-      try {
-        await assignmentsController.getAssignments('s1', reqNullTenant);
-      } catch (_) {}
+      await expectRefusal(
+        roots(),
+        () =>
+          assignmentsController.getAssignments(
+            's1',
+            fixture({ user: { sub: 'user-1' } }),
+          ),
+        ForbiddenException,
+        TENANT,
+      );
     });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('create — user absent', async () => {
-    try {
-      await Promise.resolve(controller.create({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () => controller.create(fixture({}), fixture({})),
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   it('create — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
         controller.create(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      UnauthorizedException,
+      'Authenticated actor required',
+    );
   });
 
   it('findAll — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAll({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () => controller.findAll(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findAll — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
         controller.findAll(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getStats — user absent', async () => {
-    try {
-      await Promise.resolve(controller.getStats({} as any));
-    } catch (_) {}
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () => controller.getStats(fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
+        controller.getStats(
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findOne — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne('00000000-0000-0000-0000-000000000001', {} as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
+        controller.findOne('00000000-0000-0000-0000-000000000001', fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('findOne — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
+        controller.findOne(
+          '00000000-0000-0000-0000-000000000001',
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('update — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
         controller.update(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          {} as any,
+          fixture({}),
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('update — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
         controller.update(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('remove — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {} as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
+        controller.remove(
+          '00000000-0000-0000-0000-000000000001',
+          { effective_at: '2026-01-31', reason: 'Contract ended' },
+          fixture({}),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('remove — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.remove('00000000-0000-0000-0000-000000000001', {
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
+        controller.remove(
+          '00000000-0000-0000-0000-000000000001',
+          { effective_at: '2026-01-31', reason: 'Contract ended' },
+          fixture({
+            user: { sub: '', tenant_id: '' },
+          }),
+        ),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('assignSubject — user absent', async () => {
-    try {
-      await Promise.resolve(
-        assignmentsController.assignSubject({} as any, {} as any),
-      );
-    } catch (_) {}
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () => assignmentsController.assignSubject(fixture({}), fixture({})),
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('assignSubject — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
         assignmentsController.assignSubject(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({}),
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('removeAssignment — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
         assignmentsController.removeAssignment(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('removeAssignment — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
         assignmentsController.removeAssignment(
           '00000000-0000-0000-0000-000000000001',
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getAssignments — user absent', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
         assignmentsController.getAssignments(
           '00000000-0000-0000-0000-000000000001',
-          {} as any,
+          fixture({}),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 
   it('getAssignments — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    await expectRefusal(
+      { mockStaffService, mockCrudService, mockReq },
+      () =>
         assignmentsController.getAssignments(
           '00000000-0000-0000-0000-000000000001',
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          fixture({ user: { sub: '', tenant_id: '' } }),
         ),
-      );
-    } catch (_) {}
+      ForbiddenException,
+      'Tenant context required',
+    );
   });
 });
 

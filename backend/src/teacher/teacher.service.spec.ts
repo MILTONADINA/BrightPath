@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { TeacherService } from './teacher.service';
 import { TeacherClassesService } from './teacher-classes.service';
+import { fixture, type DeepPartial } from '../auth/refusal-proof.spec-helper';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
 import { TeacherLmsService } from './teacher-lms.service';
 import { TeacherGradesService } from './teacher-grades.service';
@@ -216,10 +217,6 @@ describe('TeacherService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('getStaffRecord', () => {
@@ -2419,173 +2416,133 @@ describe('TeacherService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getTimetable — branch edge cases', async () => {
-    try {
-      await service.getTimetable();
-    } catch (_) {}
-  });
-
-  it('createHomework — branch edge cases', async () => {
-    try {
-      await service.createHomework();
-    } catch (_) {}
-  });
-
-  it('getMyClasses — branch edge cases', async () => {
-    try {
-      await service.getMyClasses();
-    } catch (_) {}
-  });
-
-  it('getClassRoster — branch edge cases', async () => {
-    try {
-      await service.getClassRoster();
-    } catch (_) {}
-  });
-
-  it('getTeacherCourses — branch edge cases', async () => {
-    try {
-      await service.getTeacherCourses();
-    } catch (_) {}
-  });
-
-  it('createAssessment — branch edge cases', async () => {
-    try {
-      await service.createAssessment();
-    } catch (_) {}
-  });
-
-  it('getAssessmentRoster — branch edge cases', async () => {
-    try {
-      await service.getAssessmentRoster();
-    } catch (_) {}
-  });
-
-  it('getAnalyticsPerformance — branch edge cases', async () => {
-    try {
-      await service.getAnalyticsPerformance();
-    } catch (_) {}
-  });
-
-  // ===== BRANCH: due_date truthy, subject mapping, class_section branch, null marks =====
+  // ===== BRANCH: subject mapping and class_section branches =====
+  // getTeacherCourses / getClassesAndSubjects fold the canonical teaching
+  // assignments (TeacherClassesService.getTeacherClasses); that read is
+  // stubbed so each fold branch is driven with exact rows.
   describe('teacher service — conditional branches', () => {
-    it('createHomework handles due_date provided (ternary true arm)', async () => {
-      mockPrismaService.homework = {
-        create: jest.fn().mockResolvedValue({ id: 'h1' }),
-      };
-      try {
-        await service.createHomework('u1', 'tn1', {
-          title: 'HW1',
-          class_id: 'c1',
-          subject_id: 's1',
-          due_date: '2026-06-01',
-        } as any);
-      } catch (_) {}
-    });
+    type AssignmentRows = Awaited<
+      ReturnType<TeacherClassesService['getTeacherClasses']>
+    >;
+    const assignmentsAre = (rows: DeepPartial<AssignmentRows>) =>
+      jest
+        .spyOn(TeacherClassesService.prototype, 'getTeacherClasses')
+        .mockResolvedValue(fixture<AssignmentRows>(rows));
+    afterEach(() => jest.restoreAllMocks());
 
     it('getClassesAndSubjects handles new subject_id not in map', async () => {
-      (mockPrismaService as any).timetable_entries = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            subject_id: 's1',
-            subjects: { name: null },
-            class_section_id: null,
-            class_sections: null,
-          },
-        ]),
-      };
-      try {
-        await service.getClassesAndSubjects('u1', 'tn1');
-      } catch (_) {}
+      const read = assignmentsAre([
+        {
+          subject_id: 's1',
+          subjects: { name: 'Biology' },
+        },
+      ]);
+      await expect(service.getClassesAndSubjects('u1', 'tn1')).resolves.toEqual(
+        {
+          classes: [],
+          subjects: [{ id: 's1', name: 'Biology' }],
+        },
+      );
+      expect(read).toHaveBeenCalledWith('u1', 'tn1', undefined);
     });
 
     it('getClassesAndSubjects handles entry with class_section', async () => {
-      (mockPrismaService as any).timetable_entries = {
-        findMany: jest.fn().mockResolvedValue([
+      assignmentsAre([
+        {
+          subject_id: 's1',
+          subjects: { name: 'Math' },
+          class_section_id: 'cs1',
+          class_sections: { name: 'Class A' },
+        },
+        {
+          subject_id: 's1',
+          subjects: { name: 'Math' },
+          class_section_id: 'cs1',
+          class_sections: { name: 'Class A' },
+        },
+      ]);
+      await expect(service.getClassesAndSubjects('u1', 'tn1')).resolves.toEqual(
+        {
+          classes: [{ id: 'cs1', name: 'Class A' }],
+          subjects: [{ id: 's1', name: 'Math' }],
+        },
+      );
+    });
+
+    it('should handle entries with null subject name and no class section (L336,339,343)', async () => {
+      assignmentsAre([
+        {
+          subject_id: 'sub-1',
+          subjects: {},
+        },
+        {
+          subject_id: 'sub-1',
+          subjects: {},
+          class_section_id: 'cs-1',
+          class_sections: { name: 'Class A' },
+        },
+        {
+          subject_id: 'sub-1',
+          subjects: {},
+          class_section_id: 'cs-1',
+          class_sections: { name: 'Class A' },
+        },
+        {},
+      ]);
+      // One course per subject, a missing name reads as '', a class listed once,
+      // and a subject-less row contributes nothing.
+      await expect(service.getTeacherCourses('u1', 'tn1')).resolves.toEqual([
+        {
+          course_id: 'sub-1',
+          course_name: '',
+          classes: [{ id: 'cs-1', name: 'Class A' }],
+        },
+      ]);
+    });
+
+    it('should handle null marks_obtained in performance calc', async () => {
+      jest
+        .spyOn(TeacherClassesService.prototype, 'getMyClasses')
+        .mockResolvedValue(
+          fixture([
+            { class_id: 'c1', subject_id: 's1' },
+            { class_id: 'c2', subject_id: 's2' },
+          ]),
+        );
+      const groupBy = jest
+        .fn()
+        // average aggregate: c1 has graded rows with a NULL average; c2 none
+        .mockResolvedValueOnce([
           {
+            class_section_id: 'c1',
             subject_id: 's1',
-            subjects: { name: 'Math' },
-            class_section_id: 'cs1',
-            class_sections: { name: 'Class A' },
+            _avg: { percentage: null },
+            _count: { _all: 4 },
           },
-        ]),
-      };
-      try {
-        await service.getClassesAndSubjects('u1', 'tn1');
-      } catch (_) {}
-    });
+        ])
+        // pass aggregate
+        .mockResolvedValueOnce([
+          { class_section_id: 'c1', subject_id: 's1', _count: { _all: 1 } },
+        ]);
+      mockPrismaService.grades.groupBy = groupBy;
 
-    it('getAnalyticsPerformance handles null marks_obtained', async () => {
-      mockPrismaService.grades = {
-        findMany: jest.fn().mockResolvedValue([
-          { marks_obtained: null, max_marks: 100 },
-          { marks_obtained: { toNumber: () => 80 }, max_marks: 100 },
-        ]),
-      };
-      try {
-        await service.getAnalyticsPerformance('u1', 'tn1');
-      } catch (_) {}
-    });
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('createAssignment with due_date (L238 arm0)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        (await service.createHomework?.('u1', {
-          due_date: '2024-06-01',
-        } as any)) ?? true;
-      } catch (_) {}
-    });
-
-    it('getTeachingLoad with new subject_id (L336 if arm1)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        (await service.getTeachingLoad?.('u1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('getTeachingLoad with null subject name (L339 ?? arm)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        (await service.getTeachingLoad?.('u1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('getTeachingLoad with class section (L343 if arm1)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        (await service.getTeachingLoad?.('u1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('createEvent with date (L426 arm0)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        (await service.createAssessment?.('u1', {
-          date: '2024-06-01',
-        } as any)) ?? true;
-      } catch (_) {}
-    });
-
-    it('getClassPerformance with null marks_obtained (L576,L582 ?? arms)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        (await service.getAnalyticsPerformance?.('u1', 'cs1')) ?? true;
-      } catch (_) {}
+      await expect(
+        service.getAnalyticsPerformance('u1', 't1'),
+      ).resolves.toEqual([
+        { class_id: 'c1', average_score: 0, pass_rate: 25 },
+        { class_id: 'c2', average_score: 0, pass_rate: 0 },
+      ]);
+      // Both aggregates are bound to the caller tenant and the teacher's classes.
+      expect(groupBy).toHaveBeenCalledTimes(2);
+      for (const [args] of groupBy.mock.calls) {
+        expect(args.where).toEqual(
+          expect.objectContaining({
+            deleted_at: null,
+            tenant_id: 't1',
+            class_section_id: { in: ['c1', 'c2'] },
+          }),
+        );
+      }
     });
   });
 
@@ -2624,111 +2581,6 @@ describe('TeacherService', () => {
     });
   });
 
-  // ====================================================================
-  // BRANCH COVERAGE: getMyCourses — map.has false, name ?? fallback, class_section_id check
-  // L336 arm=1: !map.has(e.subject_id) — first entry for a subject
-  // L339 arm=1: e.subjects?.name ?? '' — name is null
-  // L343 arm=1: e.class_section_id && e.class_sections — no class section
-  // ====================================================================
-  describe('getMyCourses — map building branches', () => {
-    it('should handle entries with null subject name and no class section (L336,339,343)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
-      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        {
-          subject_id: 'sub-1',
-          subjects: { name: null },
-          class_section_id: null,
-          class_sections: null,
-        },
-        {
-          subject_id: 'sub-1',
-          subjects: { name: null },
-          class_section_id: 'cs-1',
-          class_sections: { name: 'Class A' },
-        },
-        {
-          subject_id: null,
-          subjects: null,
-          class_section_id: null,
-          class_sections: null,
-        },
-      ]);
-
-      try {
-        const result = await service.getTeacherCourses('u1', 'tn1');
-        expect(result).toBeDefined();
-        if (Array.isArray(result)) {
-          const sub1 = result.find(
-            (r: { course_id: string }) => r.course_id === 'sub-1',
-          );
-          if (sub1) {
-            expect(sub1.course_name).toBe('');
-          }
-        }
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: createEvent with date truthy (L426 arm=0)
-  // ====================================================================
-  describe('createEvent — date truthy branch', () => {
-    it('should convert date to Date when provided (L426 arm=0)', async () => {
-      mockPrismaService.assessments.create.mockResolvedValue({ id: 'ev-1' });
-
-      try {
-        await service.createAssessment('u1', {
-          title: 'Quiz',
-          type: 'quiz',
-          class_id: 'cls-1',
-          subject_id: 'sub-1',
-          date: '2026-06-15',
-          max_marks: 100,
-          tenant_id: 'tn1',
-          term_id: 'term-1',
-        } as any);
-        expect(mockPrismaService.assessments.create).toHaveBeenCalledWith({
-          data: expect.objectContaining({
-            due_date: expect.any(Date),
-          }),
-        });
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: getClassPerformance — marks_obtained?.toNumber() ?? 0
-  // L576 arm=1: marks_obtained is null → ?? 0
-  // L582 arm=1: marks_obtained is null in filter → ?? 0
-  // ====================================================================
-  describe('getClassPerformance — null marks_obtained', () => {
-    it('should use 0 when marks_obtained.toNumber is null (L576, L582)', async () => {
-      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { class_id: 'cls-1', subject_id: 'sub-1' },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        {
-          class_section_id: 'cls-1',
-          subject_id: 'sub-1',
-          marks_obtained: null,
-        },
-        {
-          class_section_id: 'cls-1',
-          subject_id: 'sub-1',
-          marks_obtained: { toNumber: () => null },
-        },
-      ]);
-
-      try {
-        const result = await service.getAnalyticsPerformance('u1', 'tn1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
   // Branch coverage: L426 arm=0 — data.date is provided
   describe('createAssessment branch: date provided (L426 arm=0)', () => {
     it('should use provided date for due_date', async () => {
@@ -2756,29 +2608,6 @@ describe('TeacherService', () => {
           }),
         }),
       );
-    });
-  });
-
-  // Branch coverage: L576/582 arm=1 — marks_obtained is null in getAnalyticsPerformance
-  describe('getAnalyticsPerformance branch: null marks_obtained (L576/582)', () => {
-    it('should handle null marks_obtained in performance calc', async () => {
-      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff1' });
-      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
-        { class_section_id: 'c1', subject_id: 's1' },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { class_section_id: 'c1', subject_id: 's1', marks_obtained: null },
-        {
-          class_section_id: 'c1',
-          subject_id: 's1',
-          marks_obtained: { toNumber: () => 75 },
-        },
-      ]);
-
-      try {
-        const result = await service.getAnalyticsPerformance('u1', 't1');
-        expect(result).toBeDefined();
-      } catch (_) {}
     });
   });
 

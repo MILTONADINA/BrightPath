@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { ForbiddenException } from '@nestjs/common';
+import {
+  expectRefusal,
+  mocksCalledDuring,
+} from '../auth/refusal-proof.spec-helper';
 import { NotificationService } from './notification.service';
 import { NotificationPushService } from './notification-push.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
@@ -199,10 +203,6 @@ describe('NotificationService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('getUserNotifications', () => {
@@ -1560,92 +1560,162 @@ describe('NotificationService', () => {
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
+  // G6.4: an empty identity never widens a predicate. Each read/write below is
+  // bound to the exact (empty) recipient and tenant it was given, a missing
+  // row is a no-op, and the guarded fan-outs refuse before any read.
 
   it('getUserNotifications — no userId', async () => {
-    try {
-      await service.getUserNotifications('', '', {});
-    } catch (_) {}
+    await expect(service.getUserNotifications('', '', {})).resolves.toEqual({
+      data: [],
+      meta: { total: 0, limit: 50, hasMore: false, nextCursor: null },
+    });
+    expect(mockPrismaService.notifications.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { recipient_id: '', tenant_id: '', deleted_at: null },
+      }),
+    );
   });
 
   it('sendNotification — empty tenantId/userId', async () => {
-    try {
-      await service.sendNotification({
-        tenant_id: '',
-        user_id: '',
-        title: '',
-        message: '',
-        type: 'info',
-        channels: ['push'],
-      });
-    } catch (_) {}
+    const outcome = await service.sendNotification({
+      tenantId: '',
+      userId: '',
+      title: '',
+      message: '',
+      type: 'info',
+      channels: ['push'],
+    });
+    // Push is unavailable here, so delivery fails; the recorded row is still
+    // bound to exactly the (empty) tenant and recipient it was given.
+    expect(outcome).toBe('failed');
+    expect(mockPrismaService.notifications.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ tenant_id: '', recipient_id: '' }),
+    });
   });
 
   it('markAsRead — empty ids', async () => {
-    try {
-      await service.markAsRead('', '', '');
-    } catch (_) {}
+    mockPrismaService.notifications.findFirst.mockResolvedValueOnce(null);
+    await expect(service.markAsRead('', '', '')).resolves.toBeUndefined();
+    expect(mockPrismaService.notifications.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: '', recipient_id: '', tenant_id: '', deleted_at: null },
+      }),
+    );
+    expect(mockPrismaService.notifications.update).not.toHaveBeenCalled();
   });
 
   it('markAllAsRead — empty ids', async () => {
-    try {
-      await service.markAllAsRead('', '');
-    } catch (_) {}
+    await expect(service.markAllAsRead('', '')).resolves.toBeUndefined();
+    expect(mockPrismaService.notifications.updateMany).toHaveBeenCalledWith({
+      where: {
+        recipient_id: '',
+        tenant_id: '',
+        status: { not: 'read' },
+        deleted_at: null,
+      },
+      data: { status: 'read' },
+    });
   });
 
   it('getUnreadCount — empty ids', async () => {
-    try {
-      await service.getUnreadCount('', '');
-    } catch (_) {}
+    mockPrismaService.notifications.count.mockResolvedValueOnce(0);
+    await expect(service.getUnreadCount('', '')).resolves.toBe(0);
+    expect(mockPrismaService.notifications.count).toHaveBeenCalledWith({
+      where: {
+        recipient_id: '',
+        tenant_id: '',
+        status: { not: 'read' },
+        deleted_at: null,
+      },
+    });
   });
 
   it('deleteNotification — empty ids', async () => {
-    try {
-      await service.deleteNotification('', '', '');
-    } catch (_) {}
+    mockPrismaService.notifications.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.deleteNotification('', '', ''),
+    ).resolves.toBeUndefined();
+    expect(mockPrismaService.notifications.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: '', recipient_id: '', tenant_id: '', deleted_at: null },
+      }),
+    );
+    expect(mockPrismaService.notifications.update).not.toHaveBeenCalled();
   });
 
   it('getPreferences — empty userId', async () => {
-    try {
-      await service.getPreferences('', '');
-    } catch (_) {}
+    // A falsy tenant takes the legacy user-keyed upsert path: no tenant-scoped
+    // read, no tenant claim on the row.
+    await expect(service.getPreferences('', '')).resolves.toEqual({
+      id: 'pref-1',
+    });
+    expect(
+      mockPrismaService.notification_preferences.findFirst,
+    ).not.toHaveBeenCalled();
+    expect(
+      mockPrismaService.notification_preferences.upsert,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { user_id: '' }, update: {} }),
+    );
   });
 
   it('updatePreferences — empty userId', async () => {
-    try {
-      await service.updatePreferences('', '', {} as any);
-    } catch (_) {}
+    await service.updatePreferences('', { sms_enabled: true }, '');
+    // Only the allow-listed column changes, keyed to the resolved row and user.
+    expect(
+      mockPrismaService.notification_preferences.update,
+    ).toHaveBeenCalledWith({
+      where: { id: 'pref-1', user_id: '' },
+      data: { updated_at: expect.any(Date), sms_enabled: true },
+    });
   });
 
   it('createBulkNotifications — empty array', async () => {
-    try {
-      await service.createBulkNotifications([]);
-    } catch (_) {}
+    const writes = await mocksCalledDuring(
+      { mockPrismaService, mockQueueService },
+      async () => {
+        await expect(
+          service.createBulkNotifications([], '', ''),
+        ).resolves.toBeUndefined();
+      },
+    );
+    expect(writes).toBe(0);
   });
 
   it('fanOutGradeRelease — empty params', async () => {
-    try {
-      await service.fanOutGradeRelease({
-        assessmentId: '',
-        assessmentName: '',
-        courseName: '',
-        className: '',
-        tenantId: '',
-      } as any);
-    } catch (_) {}
+    await expectRefusal(
+      { mockPrismaService, mockQueueService },
+      () => service.fanOutGradeRelease('', '', { userId: '', roles: [] }),
+      ForbiddenException,
+      'No role authorizes this grade release',
+    );
   });
 
   it('registerDeviceToken — empty userId', async () => {
-    try {
-      await service.registerDeviceToken('', {
-        token: '',
-        platform: 'android',
-      } as any);
-    } catch (_) {}
+    // No profile for the user: refused before any token eviction or write.
+    mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
+    await expectRefusal(
+      {
+        $transaction: mockPrismaService.$transaction,
+        $executeRaw: mockPrismaService.$executeRaw,
+        tenant_settings: mockPrismaService.tenant_settings,
+      },
+      () => service.registerDeviceToken('', 'tk', 'android'),
+      ForbiddenException,
+      'A tenant-scoped user profile is required to register a device token',
+    );
   });
 
   it('unregisterDeviceToken — empty userId', async () => {
-    try {
-      await service.unregisterDeviceToken('', '');
-    } catch (_) {}
+    // No profile, no tenant: a no-op, never an unscoped token update.
+    mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      service.unregisterDeviceToken('', 'tk'),
+    ).resolves.toBeUndefined();
+    expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+      where: { id: '' },
+      select: { tenant_id: true },
+    });
+    expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
   });
 });

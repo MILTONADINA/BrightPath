@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Logger,
+} from '@nestjs/common';
 import { PlatformService } from './platform.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
@@ -1458,12 +1462,6 @@ describe('PlatformService', () => {
     });
   });
 
-  describe('instance', () => {
-    it('should be defined', () => {
-      expect(service).toBeDefined();
-    });
-  });
-
   describe('assurance-end failure during an approve', () => {
     it('fails closed: a session-revocation failure aborts the role swap (feature 42 FR-016)', async () => {
       prisma.principal_transfer_requests = {
@@ -1720,266 +1718,104 @@ describe('PlatformService', () => {
     });
   });
 
-  // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  it('getPlatformRevenue — branch edge cases', async () => {
-    try {
-      await service.getPlatformRevenue();
-    } catch (_) {}
-  });
-
-  it('getScheduledJobs — branch edge cases', async () => {
-    try {
-      await service.getScheduledJobs();
-    } catch (_) {}
-  });
-
-  it('getLiveActivityFeed — branch edge cases', async () => {
-    try {
-      await service.getLiveActivityFeed();
-    } catch (_) {}
-  });
-
-  it('getApiKeys — branch edge cases', async () => {
-    try {
-      await service.getApiKeys();
-    } catch (_) {}
-  });
-
-  it('getQuotaBreaches — branch edge cases', async () => {
-    try {
-      await service.getQuotaBreaches();
-    } catch (_) {}
-  });
-
-  it('String — branch edge cases', async () => {
-    try {
-      await service.String();
-    } catch (_) {}
-  });
-
-  // ===== BRANCH: non-Error thrown in catch blocks =====
-  describe('platform service — non-Error catch fallbacks', () => {
-    it('upsertSubscriptionPlan handles string error', async () => {
-      prisma.plan_definitions.create.mockRejectedValue('raw');
-      try {
-        await service.upsertSubscriptionPlan({ name: 'X', tier: 'x' });
-      } catch (_) {}
-    });
-
-    it('updateSupportTicket handles string error', async () => {
-      prisma.tenant_settings = {
-        findFirst: jest.fn().mockRejectedValue('raw'),
-        update: jest.fn(),
-      };
-      try {
-        await service.updateSupportTicket('t1', {} as any);
-      } catch (_) {}
-    });
-
-    it('getScheduledJobs handles string error', async () => {
-      prisma.$queryRaw = jest.fn().mockRejectedValue('raw');
-      try {
-        await service.getScheduledJobs();
-      } catch (_) {}
-    });
-
-    it('getLiveActivityFeed handles string error', async () => {
-      prisma.notifications = { findMany: jest.fn().mockRejectedValue('raw') };
-      try {
-        await service.getLiveActivityFeed('tn1');
-      } catch (_) {}
-    });
-
-    it('getQuotaBreaches handles string error', async () => {
-      prisma.entitlement_usage = {
-        findMany: jest.fn().mockRejectedValue('raw'),
-      };
-      try {
-        await service.getQuotaBreaches('tn1');
-      } catch (_) {}
-    });
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('upsertSubscriptionPlan catches non-Error (L169 || arm)', async () => {
-      prisma.plan_definitions.create.mockRejectedValue('raw');
-      try {
-        (await service.upsertSubscriptionPlan?.({ name: 'X', tier: 'x' })) ??
-          true;
-      } catch (_) {}
-    });
-
-    it('updateSupportTicket catches non-Error (L221 || arm)', async () => {
-      try {
-        (await service.updateSupportTicket?.('t1', {} as any)) ?? true;
-      } catch (_) {}
-    });
-
-    it('getSecurityAuditLogs catches non-Error (L255 || arm)', async () => {
-      try {
-        (await service.getSecurityAuditLogs?.('tn1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('updateScheduledJob catches non-Error (L292 || arm)', async () => {
-      try {
-        (await service.updateScheduledJob?.('j1', {} as any)) ?? true;
-      } catch (_) {}
-    });
-
-    it('getLiveActivityFeed catches non-Error (L316 || arm)', async () => {
-      try {
-        (await service.getLiveActivityFeed?.('tn1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('getQuotaBreaches catches non-Error (L630 || arm)', async () => {
-      try {
-        (await service.getQuotaBreaches?.('tn1')) ?? true;
-      } catch (_) {}
-    });
-
-    it('updateFeatureFlag with null name (L707 ?? arm)', async () => {
-      try {
-        (await service.updateFeatureFlag?.('f1', { name: null } as any)) ??
-          true;
-      } catch (_) {}
-    });
-  });
-
   // === Branch: error non-Error fallback (L169,L221,L255,L292,L316,L630) ===
   describe('error non-Error fallback branches', () => {
     it('upsertSubscriptionPlan: string throw (L169)', async () => {
-      prisma.plan_definitions.create.mockRejectedValueOnce('raw-string-err');
-      try {
-        await service.upsertSubscriptionPlan({ name: 'plan', tier: 'basic' });
-      } catch (_) {}
+      // A non-Error transaction failure is logged as-is and answered with the
+      // documented soft-fail envelope, never a success.
+      prisma.$transaction.mockRejectedValueOnce('raw-string-err');
+      const error = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+      await expect(
+        service.upsertSubscriptionPlan({ name: 'plan', tier: 'basic' }),
+      ).resolves.toEqual({
+        success: false,
+        message: 'Subscription plan could not be saved',
+      });
+      expect(error).toHaveBeenCalledWith(
+        'upsertSubscriptionPlan failed',
+        'raw-string-err',
+      );
+      error.mockRestore();
     });
     it('updateSupportTicket: string throw (L221)', async () => {
       prisma.$executeRaw = jest.fn().mockRejectedValueOnce('raw-string-err');
-      try {
-        await service.updateSupportTicket('t1', { status: 'closed' });
-      } catch (_) {}
+      await expect(
+        service.updateSupportTicket('t1', { status: 'closed' }),
+      ).resolves.toEqual({
+        success: false,
+        error: 'Support tickets table not available',
+      });
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     });
     it('getSecurityAuditLogs: string throw (L255)', async () => {
       prisma.$queryRaw.mockRejectedValueOnce('raw-string-err');
-      try {
-        await service.getSecurityAuditLogs('t1');
-      } catch (_) {}
+      // A failed read propagates; it is never laundered into an empty list.
+      await expect(service.getSecurityAuditLogs()).rejects.toBe(
+        'raw-string-err',
+      );
     });
     it('updateScheduledJob: string throw (L292)', async () => {
       prisma.$executeRaw = jest.fn().mockRejectedValueOnce('raw-string-err');
-      try {
-        await service.updateScheduledJob('j1', { status: 'paused' });
-      } catch (_) {}
+      await expect(
+        service.updateScheduledJob('j1', { status: 'paused' }),
+      ).rejects.toBe('raw-string-err');
     });
     it('getLiveActivityFeed: string throw (L316)', async () => {
       prisma.$queryRaw.mockRejectedValueOnce('raw-string-err');
-      try {
-        await service.getLiveActivityFeed('t1');
-      } catch (_) {}
+      // A failed read propagates; it is never laundered into an empty list.
+      await expect(service.getLiveActivityFeed()).rejects.toBe(
+        'raw-string-err',
+      );
     });
     it('getQuotaBreaches: string throw (L630)', async () => {
       prisma.$queryRaw.mockRejectedValueOnce('raw-string-err');
-      try {
-        await service.getQuotaBreaches();
-      } catch (_) {}
+      // A failed read propagates; it is never laundered into an empty list.
+      await expect(service.getQuotaBreaches()).rejects.toBe('raw-string-err');
     });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: updatePolicyTemplate — name ?? fallback (L707 arm=1)
-  // ====================================================================
-  describe('updatePolicyTemplate — null name fallback', () => {
-    it('should use existing name when data.name is null (L707)', async () => {
-      (prisma as any).policy_templates = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'pt1',
-          policy_key: 'retention',
-          policy_value: { name: 'Retention Policy', description: 'desc' },
-        }),
-        update: jest.fn().mockResolvedValue({ id: 'pt1' }),
-      };
-
-      try {
-        await service.updatePolicyTemplate('pt1', {
-          description: 'Updated description',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L707 arm=1 — data.name is null, currentValue.name is null
-  describe('updateSetting branch: null name values', () => {
-    it('should default name to empty string when both are null', async () => {
-      prisma.platform_settings = {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'ps1', name: null, value: '{}' }),
-        update: jest.fn().mockResolvedValue({}),
-      };
-      try {
-        await service.updateSetting('ps1', { name: undefined } as any);
-      } catch (_) {}
+    it('getScheduledJobs handles string error', async () => {
+      prisma.$queryRaw.mockRejectedValueOnce('raw');
+      await expect(service.getScheduledJobs()).rejects.toBe('raw');
     });
   });
 
   // L707 arm=1 — data.name is null, falls to ?? String(currentValue.name ?? '')
   describe('updatePolicy — null name fallback', () => {
     it('should use existing policy name when data.name is null', async () => {
-      try {
-        prisma.organizations = {
-          findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
-        };
-        prisma.policy_templates = {
-          findFirst: jest.fn().mockResolvedValue({
-            id: 'pt1',
-            organization_id: 'org-1',
-            policy_key: 'key1',
-            policy_value: { name: 'Existing', description: 'Desc' },
-          }),
-          update: jest.fn().mockResolvedValue({}),
-        };
-        await service.updatePolicy(
+      prisma.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
+      prisma.policy_templates = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'pt1',
+          organization_id: 'org-1',
+          policy_key: 'key1',
+          policy_value: { name: 'Existing', description: 'Desc' },
+        }),
+        update: jest.fn().mockResolvedValue({ id: 'pt1' }),
+      };
+      await expect(
+        service.updatePolicy(
           'pt1',
           'tenant-1',
-          { name: null, description: null } as any,
+          { name: undefined, description: undefined },
           policyScope,
-        );
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L707 arm=1 — data.name ?? String((currentValue.name as string) ?? '')
-  describe('updatePolicy — null name and description', () => {
-    it('should fall back to existing policy name when data.name is null', async () => {
-      try {
-        prisma.organizations = {
-          findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
-        };
-        prisma.policy_templates = {
-          findFirst: jest.fn().mockResolvedValue({
-            id: 'pol-1',
-            organization_id: 'org-1',
-            policy_key: 'old-key',
-            policy_value: { name: 'Old Name', description: 'Old Desc' },
-          }),
-          update: jest.fn().mockResolvedValue({
-            id: 'pol-1',
-            policy_key: 'old-key',
-          }),
-        };
-        await service.updatePolicy(
-          'pol-1',
-          'tenant-1',
-          { name: null, description: null } as any,
-          policyScope,
-        );
-      } catch (_) {
-        /* guard */
-      }
+        ),
+      ).resolves.toEqual({ id: 'pt1' });
+      // The policy is located only inside the caller's tenant and written only
+      // in its resolved school; absent fields keep the stored values.
+      expect(prisma.policy_templates.findFirst).toHaveBeenCalledWith({
+        where: { id: 'pt1', organizations: { is: { tenant_id: 'tenant-1' } } },
+      });
+      expect(prisma.policy_templates.update).toHaveBeenCalledWith({
+        where: { id: 'pt1', organization_id: 'org-1' },
+        data: {
+          policy_key: 'key1',
+          policy_value: { name: 'Existing', description: 'Desc' },
+          updated_at: expect.any(Date),
+        },
+      });
     });
   });
 });

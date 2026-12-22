@@ -300,16 +300,11 @@ describe('Tertiary API', () => {
   // ============================================================================
 
   describe('updateCourseGrade', () => {
-    it('updates grade for a course registration', async () => {
-      const updated = { id: 'r1', grade: 'A', marks: 88, grade_points: 4.0 };
-      mockPatch.mockResolvedValue({ data: updated });
-      const result = await updateCourseGrade('r1', { marks: 88, grade: 'A', grade_points: 4.0 });
-      expect(mockPatch).toHaveBeenCalledWith('/university/course-registrations/r1/grade', {
-        marks: 88,
-        grade: 'A',
-        grade_points: 4.0,
-      });
-      expect(result.grade).toBe('A');
+    it('refuses the unpublished grade write and reports nothing as graded', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'r1', grade: 'A', marks: 88, grade_points: 4.0 } });
+      await expect(updateCourseGrade('r1', { marks: 88, grade: 'A', grade_points: 4.0 }))
+        .rejects.toThrow('Course grade entry on a registration is not available');
+      expect(mockPatch).not.toHaveBeenCalled();
     });
   });
 

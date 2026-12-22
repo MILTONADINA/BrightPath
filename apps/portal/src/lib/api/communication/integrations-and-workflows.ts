@@ -46,13 +46,11 @@ export async function checkWhatsappConfigured(): Promise<boolean> {
 }
 
 export async function checkAirtelConfigured(): Promise<boolean> {
-  const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/airtel');
-  return data.is_active;
+  throw new Error('Airtel configuration status is not available. No published operation reads it.');
 }
 
 export async function checkMtnConfigured(): Promise<boolean> {
-  const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/mtn');
-  return data.is_active;
+  throw new Error('MTN configuration status is not available. No published operation reads it.');
 }
 
 // ============================================================================

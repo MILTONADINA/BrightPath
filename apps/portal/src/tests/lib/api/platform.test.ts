@@ -809,12 +809,10 @@ describe('Platform API', () => {
   });
 
   describe('runCustomReport', () => {
-    it('should run report', async () => {
-      const result = { columns: ['id'], rows: [], total_rows: 0, execution_time_ms: 50 };
-      mockPost.mockResolvedValue({ data: result });
-      const res = await runCustomReport('r1', { filter: 'active' });
-      expect(mockPost).toHaveBeenCalledWith('/platform/custom-reports/r1/run', { parameters: { filter: 'active' } });
-      expect(res).toEqual(result);
+    it('refuses to run: no result set and no request', async () => {
+      mockPost.mockResolvedValue({ data: { columns: ['id'], rows: [], total_rows: 0, execution_time_ms: 50 } });
+      await expect(runCustomReport('r1', { filter: 'active' })).rejects.toThrow('Running a custom report is not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

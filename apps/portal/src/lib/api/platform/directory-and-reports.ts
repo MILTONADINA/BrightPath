@@ -200,12 +200,8 @@ export interface CustomReportResult {
 }
 
 export async function runCustomReport(
-  reportId: string,
-  parameters?: Record<string, unknown>
+  _reportId: string,
+  _parameters?: Record<string, unknown>
 ): Promise<CustomReportResult> {
-  const { data } = await backendApi.post<CustomReportResult>(
-    `/platform/custom-reports/${reportId}/run`,
-    { parameters }
-  );
-  return data;
+  throw new Error('Running a custom report is not available. No published operation executes a report definition.');
 }

@@ -218,14 +218,10 @@ export async function fetchStudentCourseRegistrations(
  * Update course grade
  */
 export async function updateCourseGrade(
-  registrationId: string,
-  input: { marks: number; grade: string; grade_points: number }
+  _registrationId: string,
+  _input: { marks: number; grade: string; grade_points: number }
 ): Promise<StudentCourseRegistration> {
-  const { data } = await backendApi.patch<StudentCourseRegistration>(
-    `/university/course-registrations/${registrationId}/grade`,
-    input
-  );
-  return data;
+  throw new Error('Course grade entry on a registration is not available. No published operation accepts it.');
 }
 
 /**

@@ -285,31 +285,18 @@ describe('PDFGenerator', () => {
       ],
     };
 
-    it('fetches data from backend and returns a Blob', async () => {
-      mockBackendApi.get.mockResolvedValueOnce({ data: mockTranscriptData });
-      const generator = new PDFGenerator();
-      const result = await generator.generateTranscript('stu-001');
-      expect(mockBackendApi.get).toHaveBeenCalledWith(
-        expect.stringContaining('/reports/transcript-data/stu-001')
+    it.each([
+      ['stu-001', mockTranscriptData],
+      ['stu-bad', null],
+      ['stu-002', { ...mockTranscriptData, cumulative_gpa: null }],
+    ])('refuses without reads or rendering for %s', async (studentId, data) => {
+      mockBackendApi.get.mockResolvedValue({ data });
+      await expect(new PDFGenerator().generateTranscript(studentId)).rejects.toThrow(
+        'Transcript PDF export is not available'
       );
-      expect(result).toBeInstanceOf(Blob);
-    });
-
-    it('throws when transcript data is not found', async () => {
-      mockBackendApi.get.mockResolvedValueOnce({ data: null });
-      const generator = new PDFGenerator();
-      await expect(generator.generateTranscript('stu-bad')).rejects.toThrow(
-        'Transcript data not found'
-      );
-    });
-
-    it('handles null cumulative GPA', async () => {
-      mockBackendApi.get.mockResolvedValueOnce({
-        data: { ...mockTranscriptData, cumulative_gpa: null },
-      });
-      const generator = new PDFGenerator();
-      const result = await generator.generateTranscript('stu-002');
-      expect(result).toBeInstanceOf(Blob);
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+      expect(mockAutoTable).not.toHaveBeenCalled();
+      expect(mockPdfText).not.toHaveBeenCalled();
     });
   });
 

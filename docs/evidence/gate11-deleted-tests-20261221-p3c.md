@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 2 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 3 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 17; RENAMED 0; DELETED WITH REASON 7; DELETED WITHOUT REASON 0; restored scenarios 0.
+FOLDED 17; RENAMED 0; DELETED WITH REASON 14; DELETED WITHOUT REASON 1; restored scenarios 1.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -64,6 +64,25 @@ Declarations base / launch / after: 50 / 41 / 41; rewritten retained callbacks: 
 - Base :766 OwnerController > getOwnerContext user-empty (occurrence 0): FOLDED. The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run.
   Current backend/src/owner/owner.controller.spec.ts:815: OwnerController request with user empty getOwnerContext is refused and never reaches the service.
 
+### backend/src/analytics/advanced-analytics.service.spec.ts
+Declarations base / launch / after: 69 / 61 / 62; rewritten retained callbacks: 5.
+- Base :59 AdvancedAnalyticsService > should be defined (occurrence 0): DELETED WITH REASON. Construction-only presence check is superseded by an exact result and scoped aggregate invocation.
+  Current backend/src/analytics/advanced-analytics.service.spec.ts:70: AdvancedAnalyticsService > getPerformanceTrends > should aggregate grades scoped by tenant_id (full set, DB-side).
+- Base :1153 AdvancedAnalyticsService > getStudentsAtRisk — branch edge cases (occurrence 0): DELETED WITHOUT REASON → RESTORED. No retained test invoked getStudentsAtRisk with an omitted actor. Restored the omitted-argument call and asserted [] plus exact profile lookup and no student scan.
+  Current backend/src/analytics/advanced-analytics.service.spec.ts:1149: AdvancedAnalyticsService > getStudentsAtRisk — omitted actor returns no students without a tenant lookup result.
+- Base :1227 AdvancedAnalyticsService > identifyAtRiskStudents — risk level branches > handles null students array (|| []) (occurrence 0): DELETED WITH REASON. identifyAtRiskStudents is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call.
+  Current backend/src/analytics/advanced-analytics.service.spec.ts:324: AdvancedAnalyticsService > getStudentsAtRisk > should return empty array when no students are active.
+- Base :1247 AdvancedAnalyticsService > getInstitutionKPIs — || fallback branches > handles null marks_obtained and null max_marks and null total_amount (occurrence 0): DELETED WITH REASON. getInstitutionKPIs is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call.
+  Current backend/src/analytics/advanced-analytics.service.spec.ts:1080: AdvancedAnalyticsService > getAdvancedAnalytics > should handle zero grades.
+- Base :1384 AdvancedAnalyticsService > getSchoolOverview — null marks fallbacks > handles grades with null marks_obtained and null max_marks (occurrence 0): DELETED WITH REASON. getSchoolOverview is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call.
+  Current backend/src/analytics/advanced-analytics.service.spec.ts:1486: AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null avg_gpa from the grade aggregate to 0.
+- Base :1465 AdvancedAnalyticsService > branch coverage — fallback arms > getSchoolOverview with marks_obtained=0 and max_marks=0 (L359,L360,L389,L390) (occurrence 0): DELETED WITH REASON. getSchoolOverview is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call.
+  Current backend/src/analytics/advanced-analytics.service.spec.ts:1486: AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null avg_gpa from the grade aggregate to 0.
+- Base :1486 AdvancedAnalyticsService > branch coverage — fallback arms > getSchoolOverview with total_amount=0 in invoices (L378,L383) (occurrence 0): DELETED WITH REASON. getSchoolOverview is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call.
+  Current backend/src/analytics/advanced-analytics.service.spec.ts:1511: AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null invoice sum to 0 collection rate.
+- Base :1564 AdvancedAnalyticsService > calculateStatistics branch: empty scores > should handle empty scores array (occurrence 0): DELETED WITH REASON. getPerformanceAnalytics is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call.
+  Current backend/src/analytics/advanced-analytics.service.spec.ts:1550: AdvancedAnalyticsService > getPerformanceTrends — empty scores array > should return 0 average when no scores exist for a course.
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
@@ -73,12 +92,17 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/owner/owner.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-2.json
     Tests:       69 passed, 69 total
 
+    nice -n 10 pnpm --filter backend exec eslint src/analytics/advanced-analytics.service.spec.ts --max-warnings=0
+    G11 ESLINT advanced-analytics.service.spec.ts PASS
+
+    nice -n 10 pnpm --filter backend exec jest src/analytics/advanced-analytics.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-3.json
+    Tests:       62 passed, 62 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/analytics/advanced-analytics.service.spec.ts
 backend/src/students/students.service.spec.ts
 backend/src/export/export.service.spec.ts
 backend/src/users/users.controller.spec.ts

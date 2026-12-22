@@ -1146,6 +1146,19 @@ describe('AdvancedAnalyticsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  it('getStudentsAtRisk — omitted actor returns no students without a tenant lookup result', async () => {
+    mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
+
+    await expect(
+      Reflect.apply(service.getStudentsAtRisk, service, []),
+    ).resolves.toEqual([]);
+    expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+      where: { id: undefined },
+      select: { tenant_id: true },
+    });
+    expect(mockPrismaService.students.findMany).not.toHaveBeenCalled();
+  });
+
   // Every jest.fn in the (nested) Prisma double.
   function prismaMockFns(value: unknown): jest.Mock[] {
     if (jest.isMockFunction(value)) return [value];

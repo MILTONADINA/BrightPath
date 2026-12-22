@@ -4,10 +4,10 @@
   "launch": "e0d561a051",
   "files_done": [
     "backend/src/alumni/alumni.controller.spec.ts",
-    "backend/src/owner/owner.controller.spec.ts"
+    "backend/src/owner/owner.controller.spec.ts",
+    "backend/src/analytics/advanced-analytics.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/analytics/advanced-analytics.service.spec.ts",
     "backend/src/students/students.service.spec.ts",
     "backend/src/export/export.service.spec.ts",
     "backend/src/users/users.controller.spec.ts",
@@ -28,11 +28,13 @@
   ],
   "folded": 17,
   "renamed": 0,
-  "deleted_with_reason": 7,
-  "deleted_without_reason": 0,
+  "deleted_with_reason": 14,
+  "deleted_without_reason": 1,
   "restored": {
-    "count": 0,
-    "files": []
+    "count": 1,
+    "files": [
+      "backend/src/analytics/advanced-analytics.service.spec.ts"
+    ]
   },
   "detector_count_after": null,
   "folded_sample": {
@@ -41,7 +43,8 @@
     "samples": []
   },
   "commits": [
-    "e19f0bf570"
+    "e19f0bf570",
+    "3304f68187"
   ],
   "tests": [
     {
@@ -51,6 +54,14 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/owner/owner.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-2.json",
       "last_line": "Tests:       69 passed, 69 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/analytics/advanced-analytics.service.spec.ts --max-warnings=0",
+      "last_line": "G11 ESLINT advanced-analytics.service.spec.ts PASS"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/analytics/advanced-analytics.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-3.json",
+      "last_line": "Tests:       62 passed, 62 total"
     }
   ],
   "follow_ups": [],
@@ -1992,6 +2003,1483 @@
             "row": "getOwnerContext / user empty"
           },
           "reason": "The same request identity shape and handler are enumerated in CLAIMLESS × identityRoutes. The promise must reject with the handler-specific ForbiddenException/UnauthorizedException and its exact delegate must not run."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "AdvancedAnalyticsService > should be defined",
+          "occurrence": 0,
+          "line": 59,
+          "direct": true
+        },
+        {
+          "title": "should return empty array if user has no tenant",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should return empty array if user has no tenant",
+          "occurrence": 0,
+          "line": 64,
+          "direct": true
+        },
+        {
+          "title": "should aggregate grades scoped by tenant_id (full set, DB-side)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should aggregate grades scoped by tenant_id (full set, DB-side)",
+          "occurrence": 0,
+          "line": 74,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId when provided (bound as a SQL param)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should filter by studentId when provided (bound as a SQL param)",
+          "occurrence": 0,
+          "line": 96,
+          "direct": true
+        },
+        {
+          "title": "tenant-wide call aggregates the FULL set (no take:100) and returns ALL courses",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > tenant-wide call aggregates the FULL set (no take:100) and returns ALL courses",
+          "occurrence": 0,
+          "line": 113,
+          "direct": true
+        },
+        {
+          "title": "should calculate improving trend when recent score is higher",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should calculate improving trend when recent score is higher",
+          "occurrence": 0,
+          "line": 170,
+          "direct": true
+        },
+        {
+          "title": "should calculate declining trend when recent score is lower",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should calculate declining trend when recent score is lower",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "should report stable trend when scores are close",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should report stable trend when scores are close",
+          "occurrence": 0,
+          "line": 221,
+          "direct": true
+        },
+        {
+          "title": "should skip aggregate rows with no course_id",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should skip aggregate rows with no course_id",
+          "occurrence": 0,
+          "line": 245,
+          "direct": true
+        },
+        {
+          "title": "should handle single month (stable by default)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should handle single month (stable by default)",
+          "occurrence": 0,
+          "line": 259,
+          "direct": true
+        },
+        {
+          "title": "buckets grades.created_at (@db.Timestamptz) by tenant-local month",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > buckets grades.created_at (@db.Timestamptz) by tenant-local month",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user not found",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should return empty when user not found",
+          "occurrence": 0,
+          "line": 310,
+          "direct": true
+        },
+        {
+          "title": "should return empty array if user has no tenant",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should return empty array if user has no tenant",
+          "occurrence": 0,
+          "line": 320,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no students are active",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should return empty array when no students are active",
+          "occurrence": 0,
+          "line": 328,
+          "direct": true
+        },
+        {
+          "title": "should identify high risk student with low grades and poor attendance",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should identify high risk student with low grades and poor attendance",
+          "occurrence": 0,
+          "line": 343,
+          "direct": true
+        },
+        {
+          "title": "should identify medium risk student with below average grades",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should identify medium risk student with below average grades",
+          "occurrence": 0,
+          "line": 378,
+          "direct": true
+        },
+        {
+          "title": "should skip students with riskScore < 40",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should skip students with riskScore < 40",
+          "occurrence": 0,
+          "line": 408,
+          "direct": true
+        },
+        {
+          "title": "should sort results by riskScore descending",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should sort results by riskScore descending",
+          "occurrence": 0,
+          "line": 435,
+          "direct": true
+        },
+        {
+          "title": "does NOT flag a student with zero grades and zero attendance",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > does NOT flag a student with zero grades and zero attendance",
+          "occurrence": 0,
+          "line": 474,
+          "direct": true
+        },
+        {
+          "title": "should return unavailable engagement when user has no tenant",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should return unavailable engagement when user has no tenant",
+          "occurrence": 0,
+          "line": 506,
+          "direct": true
+        },
+        {
+          "title": "should return unavailable engagement when no active students exist",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should return unavailable engagement when no active students exist",
+          "occurrence": 0,
+          "line": 516,
+          "direct": true
+        },
+        {
+          "title": "should calculate attendance score and submission count",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should calculate attendance score and submission count",
+          "occurrence": 0,
+          "line": 528,
+          "direct": true
+        },
+        {
+          "title": "does not infer a trend from a high current attendance score",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > does not infer a trend from a high current attendance score",
+          "occurrence": 0,
+          "line": 564,
+          "direct": true
+        },
+        {
+          "title": "should handle zero grades as an unavailable submission score",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should handle zero grades as an unavailable submission score",
+          "occurrence": 0,
+          "line": 586,
+          "direct": true
+        },
+        {
+          "title": "excludes null marks from the DB-side submission average",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > excludes null marks from the DB-side submission average",
+          "occurrence": 0,
+          "line": 605,
+          "direct": true
+        },
+        {
+          "title": "returns [] and does not query when the caller has no tenant",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > returns [] and does not query when the caller has no tenant",
+          "occurrence": 0,
+          "line": 638,
+          "direct": true
+        },
+        {
+          "title": "scopes the section list AND the grade aggregate to the caller tenant",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > scopes the section list AND the grade aggregate to the caller tenant",
+          "occurrence": 0,
+          "line": 652,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-003 limits class comparison to the authenticated organization",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > INV-TENANCY-003 limits class comparison to the authenticated organization",
+          "occurrence": 0,
+          "line": 680,
+          "direct": true
+        },
+        {
+          "title": "aggregates the FULL grade set DB-side (GROUP BY + COUNT DISTINCT, no row cap)",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > aggregates the FULL grade set DB-side (GROUP BY + COUNT DISTINCT, no row cap)",
+          "occurrence": 0,
+          "line": 706,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no class sections exist",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > should return empty array when no class sections exist",
+          "occurrence": 0,
+          "line": 742,
+          "direct": true
+        },
+        {
+          "title": "should calculate performance for each class section",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > should calculate performance for each class section",
+          "occurrence": 0,
+          "line": 755,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 ranks class sections from every candidate page",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > INV-TRUTH-004 ranks class sections from every candidate page",
+          "occurrence": 0,
+          "line": 791,
+          "direct": true
+        },
+        {
+          "title": "should handle class with no grades",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > should handle class with no grades",
+          "occurrence": 0,
+          "line": 826,
+          "direct": true
+        },
+        {
+          "title": "zero-fills a section with no matching aggregate row",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > zero-fills a section with no matching aggregate row",
+          "occurrence": 0,
+          "line": 844,
+          "direct": true
+        },
+        {
+          "title": "should refuse with a 403 when user has no tenant",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > should refuse with a 403 when user has no tenant",
+          "occurrence": 0,
+          "line": 868,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-003 scopes every school-labelled overview aggregate to the authenticated organization",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > INV-TENANCY-003 scopes every school-labelled overview aggregate to the authenticated organization",
+          "occurrence": 0,
+          "line": 876,
+          "direct": true
+        },
+        {
+          "title": "should calculate overview metrics from full-set aggregates (no row caps)",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > should calculate overview metrics from full-set aggregates (no row caps)",
+          "occurrence": 0,
+          "line": 927,
+          "direct": true
+        },
+        {
+          "title": "counts a PARTIAL invoice (paid 900 of 1000) as 90% collected, not 0%",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > counts a PARTIAL invoice (paid 900 of 1000) as 90% collected, not 0%",
+          "occurrence": 0,
+          "line": 1000,
+          "direct": true
+        },
+        {
+          "title": "INV-MONEY-003 scopes the collection ratio to the tenant currency",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > INV-MONEY-003 scopes the collection ratio to the tenant currency",
+          "occurrence": 0,
+          "line": 1026,
+          "direct": true
+        },
+        {
+          "title": "aligns the pass-rate threshold to the canonical >= 50 (not 60)",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > aligns the pass-rate threshold to the canonical >= 50 (not 60)",
+          "occurrence": 0,
+          "line": 1053,
+          "direct": true
+        },
+        {
+          "title": "should handle zero grades",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > should handle zero grades",
+          "occurrence": 0,
+          "line": 1084,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends - no tenant > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1109,
+          "direct": true
+        },
+        {
+          "title": "should handle empty data",
+          "path": "AdvancedAnalyticsService > edge case > should handle empty data",
+          "occurrence": 0,
+          "line": 1117,
+          "direct": true
+        },
+        {
+          "title": "should exclude grades with negative marks_obtained from valid/passing counts",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics — negative marks excluded by aggregate filter > should exclude grades with negative marks_obtained from valid/passing counts",
+          "occurrence": 0,
+          "line": 1123,
+          "direct": true
+        },
+        {
+          "title": "getStudentsAtRisk — branch edge cases",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk — branch edge cases",
+          "occurrence": 0,
+          "line": 1153,
+          "direct": true
+        },
+        {
+          "title": "getStudentEngagement — branch edge cases",
+          "path": "AdvancedAnalyticsService > getStudentEngagement — branch edge cases",
+          "occurrence": 0,
+          "line": 1159,
+          "direct": true
+        },
+        {
+          "title": "getClassPerformanceComparison — branch edge cases",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison — branch edge cases",
+          "occurrence": 0,
+          "line": 1165,
+          "direct": true
+        },
+        {
+          "title": "handles null course_name and null avg_marks (|| / Number fallbacks)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — || fallback branches > handles null course_name and null avg_marks (|| / Number fallbacks)",
+          "occurrence": 0,
+          "line": 1173,
+          "direct": true
+        },
+        {
+          "title": "reuses the existing course entry across a second month row",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — || fallback branches > reuses the existing course entry across a second month row",
+          "occurrence": 0,
+          "line": 1191,
+          "direct": true
+        },
+        {
+          "title": "returns [] when the aggregate yields no rows",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — || fallback branches > returns [] when the aggregate yields no rows",
+          "occurrence": 0,
+          "line": 1215,
+          "direct": true
+        },
+        {
+          "title": "handles null students array (|| [])",
+          "path": "AdvancedAnalyticsService > identifyAtRiskStudents — risk level branches > handles null students array (|| [])",
+          "occurrence": 0,
+          "line": 1227,
+          "direct": true
+        },
+        {
+          "title": "handles null marks_obtained and null max_marks and null total_amount",
+          "path": "AdvancedAnalyticsService > getInstitutionKPIs — || fallback branches > handles null marks_obtained and null max_marks and null total_amount",
+          "occurrence": 0,
+          "line": 1247,
+          "direct": true
+        },
+        {
+          "title": "coerces a null average_performance from the aggregate to 0",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison — null aggregate > coerces a null average_performance from the aggregate to 0",
+          "occurrence": 0,
+          "line": 1272,
+          "direct": true
+        },
+        {
+          "title": "passes the DB-bucketed month straight through to dates",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — month passthrough and empty scores > passes the DB-bucketed month straight through to dates",
+          "occurrence": 0,
+          "line": 1295,
+          "direct": true
+        },
+        {
+          "title": "handles an empty aggregate (average = 0, no courses)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — month passthrough and empty scores > handles an empty aggregate (average = 0, no courses)",
+          "occurrence": 0,
+          "line": 1313,
+          "direct": true
+        },
+        {
+          "title": "returns high risk when score >= 70",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk — riskLevel branches > returns high risk when score >= 70",
+          "occurrence": 0,
+          "line": 1325,
+          "direct": true
+        },
+        {
+          "title": "returns low risk level at the 40-point threshold",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk — riskLevel branches > returns low risk level at the 40-point threshold",
+          "occurrence": 0,
+          "line": 1346,
+          "direct": true
+        },
+        {
+          "title": "handles null students array with fallback to empty",
+          "path": "AdvancedAnalyticsService > getStudentEngagement — null students fallback > handles null students array with fallback to empty",
+          "occurrence": 0,
+          "line": 1370,
+          "direct": true
+        },
+        {
+          "title": "handles grades with null marks_obtained and null max_marks",
+          "path": "AdvancedAnalyticsService > getSchoolOverview — null marks fallbacks > handles grades with null marks_obtained and null max_marks",
+          "occurrence": 0,
+          "line": 1384,
+          "direct": true
+        },
+        {
+          "title": "getPerformanceTrends with empty aggregate (scores.length === 0)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > getPerformanceTrends with empty aggregate (scores.length === 0)",
+          "occurrence": 0,
+          "line": 1411,
+          "direct": true
+        },
+        {
+          "title": "flags a real grade of 0 (avg 0 from actual data, not a defaulted 0)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > flags a real grade of 0 (avg 0 from actual data, not a defaulted 0)",
+          "occurrence": 0,
+          "line": 1420,
+          "direct": true
+        },
+        {
+          "title": "getStudentsAtRisk risk level medium (50<=riskScore<70)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > getStudentsAtRisk risk level medium (50<=riskScore<70)",
+          "occurrence": 0,
+          "line": 1443,
+          "direct": true
+        },
+        {
+          "title": "getSchoolOverview with marks_obtained=0 and max_marks=0 (L359,L360,L389,L390)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > getSchoolOverview with marks_obtained=0 and max_marks=0 (L359,L360,L389,L390)",
+          "occurrence": 0,
+          "line": 1465,
+          "direct": true
+        },
+        {
+          "title": "getSchoolOverview with total_amount=0 in invoices (L378,L383)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > getSchoolOverview with total_amount=0 in invoices (L378,L383)",
+          "occurrence": 0,
+          "line": 1486,
+          "direct": true
+        },
+        {
+          "title": "should coalesce a null avg_gpa from the grade aggregate to 0",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null avg_gpa from the grade aggregate to 0",
+          "occurrence": 0,
+          "line": 1512,
+          "direct": true
+        },
+        {
+          "title": "should coalesce a null invoice sum to 0 collection rate",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null invoice sum to 0 collection rate",
+          "occurrence": 0,
+          "line": 1537,
+          "direct": true
+        },
+        {
+          "title": "should handle empty scores array",
+          "path": "AdvancedAnalyticsService > calculateStatistics branch: empty scores > should handle empty scores array",
+          "occurrence": 0,
+          "line": 1564,
+          "direct": true
+        },
+        {
+          "title": "should return average=0 when no monthly scores exist",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — empty scores > should return average=0 when no monthly scores exist",
+          "occurrence": 0,
+          "line": 1574,
+          "direct": true
+        },
+        {
+          "title": "should return 0 average when no scores exist for a course",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — empty scores array > should return 0 average when no scores exist for a course",
+          "occurrence": 0,
+          "line": 1588,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should return empty array if user has no tenant",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should return empty array if user has no tenant",
+          "occurrence": 0,
+          "line": 60,
+          "direct": true
+        },
+        {
+          "title": "should aggregate grades scoped by tenant_id (full set, DB-side)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should aggregate grades scoped by tenant_id (full set, DB-side)",
+          "occurrence": 0,
+          "line": 70,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId when provided (bound as a SQL param)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should filter by studentId when provided (bound as a SQL param)",
+          "occurrence": 0,
+          "line": 92,
+          "direct": true
+        },
+        {
+          "title": "tenant-wide call aggregates the FULL set (no take:100) and returns ALL courses",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > tenant-wide call aggregates the FULL set (no take:100) and returns ALL courses",
+          "occurrence": 0,
+          "line": 109,
+          "direct": true
+        },
+        {
+          "title": "should calculate improving trend when recent score is higher",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should calculate improving trend when recent score is higher",
+          "occurrence": 0,
+          "line": 166,
+          "direct": true
+        },
+        {
+          "title": "should calculate declining trend when recent score is lower",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should calculate declining trend when recent score is lower",
+          "occurrence": 0,
+          "line": 193,
+          "direct": true
+        },
+        {
+          "title": "should report stable trend when scores are close",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should report stable trend when scores are close",
+          "occurrence": 0,
+          "line": 217,
+          "direct": true
+        },
+        {
+          "title": "should skip aggregate rows with no course_id",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should skip aggregate rows with no course_id",
+          "occurrence": 0,
+          "line": 241,
+          "direct": true
+        },
+        {
+          "title": "should handle single month (stable by default)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should handle single month (stable by default)",
+          "occurrence": 0,
+          "line": 255,
+          "direct": true
+        },
+        {
+          "title": "buckets grades.created_at (@db.Timestamptz) by tenant-local month",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > buckets grades.created_at (@db.Timestamptz) by tenant-local month",
+          "occurrence": 0,
+          "line": 274,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user not found",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should return empty when user not found",
+          "occurrence": 0,
+          "line": 306,
+          "direct": true
+        },
+        {
+          "title": "should return empty array if user has no tenant",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should return empty array if user has no tenant",
+          "occurrence": 0,
+          "line": 316,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no students are active",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should return empty array when no students are active",
+          "occurrence": 0,
+          "line": 324,
+          "direct": true
+        },
+        {
+          "title": "should identify high risk student with low grades and poor attendance",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should identify high risk student with low grades and poor attendance",
+          "occurrence": 0,
+          "line": 339,
+          "direct": true
+        },
+        {
+          "title": "should identify medium risk student with below average grades",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should identify medium risk student with below average grades",
+          "occurrence": 0,
+          "line": 374,
+          "direct": true
+        },
+        {
+          "title": "should skip students with riskScore < 40",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should skip students with riskScore < 40",
+          "occurrence": 0,
+          "line": 404,
+          "direct": true
+        },
+        {
+          "title": "should sort results by riskScore descending",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should sort results by riskScore descending",
+          "occurrence": 0,
+          "line": 431,
+          "direct": true
+        },
+        {
+          "title": "does NOT flag a student with zero grades and zero attendance",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > does NOT flag a student with zero grades and zero attendance",
+          "occurrence": 0,
+          "line": 470,
+          "direct": true
+        },
+        {
+          "title": "should return unavailable engagement when user has no tenant",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should return unavailable engagement when user has no tenant",
+          "occurrence": 0,
+          "line": 502,
+          "direct": true
+        },
+        {
+          "title": "should return unavailable engagement when no active students exist",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should return unavailable engagement when no active students exist",
+          "occurrence": 0,
+          "line": 512,
+          "direct": true
+        },
+        {
+          "title": "should calculate attendance score and submission count",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should calculate attendance score and submission count",
+          "occurrence": 0,
+          "line": 524,
+          "direct": true
+        },
+        {
+          "title": "does not infer a trend from a high current attendance score",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > does not infer a trend from a high current attendance score",
+          "occurrence": 0,
+          "line": 560,
+          "direct": true
+        },
+        {
+          "title": "should handle zero grades as an unavailable submission score",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should handle zero grades as an unavailable submission score",
+          "occurrence": 0,
+          "line": 582,
+          "direct": true
+        },
+        {
+          "title": "excludes null marks from the DB-side submission average",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > excludes null marks from the DB-side submission average",
+          "occurrence": 0,
+          "line": 601,
+          "direct": true
+        },
+        {
+          "title": "returns [] and does not query when the caller has no tenant",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > returns [] and does not query when the caller has no tenant",
+          "occurrence": 0,
+          "line": 634,
+          "direct": true
+        },
+        {
+          "title": "scopes the section list AND the grade aggregate to the caller tenant",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > scopes the section list AND the grade aggregate to the caller tenant",
+          "occurrence": 0,
+          "line": 648,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-003 limits class comparison to the authenticated organization",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > INV-TENANCY-003 limits class comparison to the authenticated organization",
+          "occurrence": 0,
+          "line": 676,
+          "direct": true
+        },
+        {
+          "title": "aggregates the FULL grade set DB-side (GROUP BY + COUNT DISTINCT, no row cap)",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > aggregates the FULL grade set DB-side (GROUP BY + COUNT DISTINCT, no row cap)",
+          "occurrence": 0,
+          "line": 702,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no class sections exist",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > should return empty array when no class sections exist",
+          "occurrence": 0,
+          "line": 738,
+          "direct": true
+        },
+        {
+          "title": "should calculate performance for each class section",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > should calculate performance for each class section",
+          "occurrence": 0,
+          "line": 751,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 ranks class sections from every candidate page",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > INV-TRUTH-004 ranks class sections from every candidate page",
+          "occurrence": 0,
+          "line": 787,
+          "direct": true
+        },
+        {
+          "title": "should handle class with no grades",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > should handle class with no grades",
+          "occurrence": 0,
+          "line": 822,
+          "direct": true
+        },
+        {
+          "title": "zero-fills a section with no matching aggregate row",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > zero-fills a section with no matching aggregate row",
+          "occurrence": 0,
+          "line": 840,
+          "direct": true
+        },
+        {
+          "title": "should refuse with a 403 when user has no tenant",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > should refuse with a 403 when user has no tenant",
+          "occurrence": 0,
+          "line": 864,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-003 scopes every school-labelled overview aggregate to the authenticated organization",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > INV-TENANCY-003 scopes every school-labelled overview aggregate to the authenticated organization",
+          "occurrence": 0,
+          "line": 872,
+          "direct": true
+        },
+        {
+          "title": "should calculate overview metrics from full-set aggregates (no row caps)",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > should calculate overview metrics from full-set aggregates (no row caps)",
+          "occurrence": 0,
+          "line": 923,
+          "direct": true
+        },
+        {
+          "title": "counts a PARTIAL invoice (paid 900 of 1000) as 90% collected, not 0%",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > counts a PARTIAL invoice (paid 900 of 1000) as 90% collected, not 0%",
+          "occurrence": 0,
+          "line": 996,
+          "direct": true
+        },
+        {
+          "title": "INV-MONEY-003 scopes the collection ratio to the tenant currency",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > INV-MONEY-003 scopes the collection ratio to the tenant currency",
+          "occurrence": 0,
+          "line": 1022,
+          "direct": true
+        },
+        {
+          "title": "aligns the pass-rate threshold to the canonical >= 50 (not 60)",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > aligns the pass-rate threshold to the canonical >= 50 (not 60)",
+          "occurrence": 0,
+          "line": 1049,
+          "direct": true
+        },
+        {
+          "title": "should handle zero grades",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > should handle zero grades",
+          "occurrence": 0,
+          "line": 1080,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends - no tenant > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1105,
+          "direct": true
+        },
+        {
+          "title": "should handle empty data",
+          "path": "AdvancedAnalyticsService > edge case > should handle empty data",
+          "occurrence": 0,
+          "line": 1113,
+          "direct": true
+        },
+        {
+          "title": "should exclude grades with negative marks_obtained from valid/passing counts",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics — negative marks excluded by aggregate filter > should exclude grades with negative marks_obtained from valid/passing counts",
+          "occurrence": 0,
+          "line": 1119,
+          "direct": true
+        },
+        {
+          "title": "getStudentEngagement — branch edge cases",
+          "path": "AdvancedAnalyticsService > getStudentEngagement — branch edge cases",
+          "occurrence": 0,
+          "line": 1182,
+          "direct": true
+        },
+        {
+          "title": "getClassPerformanceComparison — branch edge cases",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison — branch edge cases",
+          "occurrence": 0,
+          "line": 1212,
+          "direct": true
+        },
+        {
+          "title": "handles null course_name and null avg_marks (|| / Number fallbacks)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — || fallback branches > handles null course_name and null avg_marks (|| / Number fallbacks)",
+          "occurrence": 0,
+          "line": 1248,
+          "direct": true
+        },
+        {
+          "title": "reuses the existing course entry across a second month row",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — || fallback branches > reuses the existing course entry across a second month row",
+          "occurrence": 0,
+          "line": 1266,
+          "direct": true
+        },
+        {
+          "title": "returns [] when the aggregate yields no rows",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — || fallback branches > returns [] when the aggregate yields no rows",
+          "occurrence": 0,
+          "line": 1290,
+          "direct": true
+        },
+        {
+          "title": "coerces a null average_performance from the aggregate to 0",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison — null aggregate > coerces a null average_performance from the aggregate to 0",
+          "occurrence": 0,
+          "line": 1302,
+          "direct": true
+        },
+        {
+          "title": "passes the DB-bucketed month straight through to dates",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — month passthrough and empty scores > passes the DB-bucketed month straight through to dates",
+          "occurrence": 0,
+          "line": 1325,
+          "direct": true
+        },
+        {
+          "title": "handles an empty aggregate (average = 0, no courses)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — month passthrough and empty scores > handles an empty aggregate (average = 0, no courses)",
+          "occurrence": 0,
+          "line": 1343,
+          "direct": true
+        },
+        {
+          "title": "returns high risk when score >= 70",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk — riskLevel branches > returns high risk when score >= 70",
+          "occurrence": 0,
+          "line": 1355,
+          "direct": true
+        },
+        {
+          "title": "returns low risk level at the 40-point threshold",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk — riskLevel branches > returns low risk level at the 40-point threshold",
+          "occurrence": 0,
+          "line": 1376,
+          "direct": true
+        },
+        {
+          "title": "handles null students array with fallback to empty",
+          "path": "AdvancedAnalyticsService > getStudentEngagement — null students fallback > handles null students array with fallback to empty",
+          "occurrence": 0,
+          "line": 1400,
+          "direct": true
+        },
+        {
+          "title": "getPerformanceTrends with empty aggregate (scores.length === 0)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > getPerformanceTrends with empty aggregate (scores.length === 0)",
+          "occurrence": 0,
+          "line": 1412,
+          "direct": true
+        },
+        {
+          "title": "flags a real grade of 0 (avg 0 from actual data, not a defaulted 0)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > flags a real grade of 0 (avg 0 from actual data, not a defaulted 0)",
+          "occurrence": 0,
+          "line": 1421,
+          "direct": true
+        },
+        {
+          "title": "getStudentsAtRisk risk level medium (50<=riskScore<70)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > getStudentsAtRisk risk level medium (50<=riskScore<70)",
+          "occurrence": 0,
+          "line": 1444,
+          "direct": true
+        },
+        {
+          "title": "should coalesce a null avg_gpa from the grade aggregate to 0",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null avg_gpa from the grade aggregate to 0",
+          "occurrence": 0,
+          "line": 1473,
+          "direct": true
+        },
+        {
+          "title": "should coalesce a null invoice sum to 0 collection rate",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null invoice sum to 0 collection rate",
+          "occurrence": 0,
+          "line": 1498,
+          "direct": true
+        },
+        {
+          "title": "should return average=0 when no monthly scores exist",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — empty scores > should return average=0 when no monthly scores exist",
+          "occurrence": 0,
+          "line": 1525,
+          "direct": true
+        },
+        {
+          "title": "should return 0 average when no scores exist for a course",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — empty scores array > should return 0 average when no scores exist for a course",
+          "occurrence": 0,
+          "line": 1537,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should return empty array if user has no tenant",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should return empty array if user has no tenant",
+          "occurrence": 0,
+          "line": 60,
+          "direct": true
+        },
+        {
+          "title": "should aggregate grades scoped by tenant_id (full set, DB-side)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should aggregate grades scoped by tenant_id (full set, DB-side)",
+          "occurrence": 0,
+          "line": 70,
+          "direct": true
+        },
+        {
+          "title": "should filter by studentId when provided (bound as a SQL param)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should filter by studentId when provided (bound as a SQL param)",
+          "occurrence": 0,
+          "line": 92,
+          "direct": true
+        },
+        {
+          "title": "tenant-wide call aggregates the FULL set (no take:100) and returns ALL courses",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > tenant-wide call aggregates the FULL set (no take:100) and returns ALL courses",
+          "occurrence": 0,
+          "line": 109,
+          "direct": true
+        },
+        {
+          "title": "should calculate improving trend when recent score is higher",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should calculate improving trend when recent score is higher",
+          "occurrence": 0,
+          "line": 166,
+          "direct": true
+        },
+        {
+          "title": "should calculate declining trend when recent score is lower",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should calculate declining trend when recent score is lower",
+          "occurrence": 0,
+          "line": 193,
+          "direct": true
+        },
+        {
+          "title": "should report stable trend when scores are close",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should report stable trend when scores are close",
+          "occurrence": 0,
+          "line": 217,
+          "direct": true
+        },
+        {
+          "title": "should skip aggregate rows with no course_id",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should skip aggregate rows with no course_id",
+          "occurrence": 0,
+          "line": 241,
+          "direct": true
+        },
+        {
+          "title": "should handle single month (stable by default)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should handle single month (stable by default)",
+          "occurrence": 0,
+          "line": 255,
+          "direct": true
+        },
+        {
+          "title": "buckets grades.created_at (@db.Timestamptz) by tenant-local month",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > buckets grades.created_at (@db.Timestamptz) by tenant-local month",
+          "occurrence": 0,
+          "line": 274,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user not found",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends > should return empty when user not found",
+          "occurrence": 0,
+          "line": 306,
+          "direct": true
+        },
+        {
+          "title": "should return empty array if user has no tenant",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should return empty array if user has no tenant",
+          "occurrence": 0,
+          "line": 316,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no students are active",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should return empty array when no students are active",
+          "occurrence": 0,
+          "line": 324,
+          "direct": true
+        },
+        {
+          "title": "should identify high risk student with low grades and poor attendance",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should identify high risk student with low grades and poor attendance",
+          "occurrence": 0,
+          "line": 339,
+          "direct": true
+        },
+        {
+          "title": "should identify medium risk student with below average grades",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should identify medium risk student with below average grades",
+          "occurrence": 0,
+          "line": 374,
+          "direct": true
+        },
+        {
+          "title": "should skip students with riskScore < 40",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should skip students with riskScore < 40",
+          "occurrence": 0,
+          "line": 404,
+          "direct": true
+        },
+        {
+          "title": "should sort results by riskScore descending",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > should sort results by riskScore descending",
+          "occurrence": 0,
+          "line": 431,
+          "direct": true
+        },
+        {
+          "title": "does NOT flag a student with zero grades and zero attendance",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk > does NOT flag a student with zero grades and zero attendance",
+          "occurrence": 0,
+          "line": 470,
+          "direct": true
+        },
+        {
+          "title": "should return unavailable engagement when user has no tenant",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should return unavailable engagement when user has no tenant",
+          "occurrence": 0,
+          "line": 502,
+          "direct": true
+        },
+        {
+          "title": "should return unavailable engagement when no active students exist",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should return unavailable engagement when no active students exist",
+          "occurrence": 0,
+          "line": 512,
+          "direct": true
+        },
+        {
+          "title": "should calculate attendance score and submission count",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should calculate attendance score and submission count",
+          "occurrence": 0,
+          "line": 524,
+          "direct": true
+        },
+        {
+          "title": "does not infer a trend from a high current attendance score",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > does not infer a trend from a high current attendance score",
+          "occurrence": 0,
+          "line": 560,
+          "direct": true
+        },
+        {
+          "title": "should handle zero grades as an unavailable submission score",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > should handle zero grades as an unavailable submission score",
+          "occurrence": 0,
+          "line": 582,
+          "direct": true
+        },
+        {
+          "title": "excludes null marks from the DB-side submission average",
+          "path": "AdvancedAnalyticsService > getStudentEngagement > excludes null marks from the DB-side submission average",
+          "occurrence": 0,
+          "line": 601,
+          "direct": true
+        },
+        {
+          "title": "returns [] and does not query when the caller has no tenant",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > returns [] and does not query when the caller has no tenant",
+          "occurrence": 0,
+          "line": 634,
+          "direct": true
+        },
+        {
+          "title": "scopes the section list AND the grade aggregate to the caller tenant",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > scopes the section list AND the grade aggregate to the caller tenant",
+          "occurrence": 0,
+          "line": 648,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-003 limits class comparison to the authenticated organization",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > INV-TENANCY-003 limits class comparison to the authenticated organization",
+          "occurrence": 0,
+          "line": 676,
+          "direct": true
+        },
+        {
+          "title": "aggregates the FULL grade set DB-side (GROUP BY + COUNT DISTINCT, no row cap)",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > aggregates the FULL grade set DB-side (GROUP BY + COUNT DISTINCT, no row cap)",
+          "occurrence": 0,
+          "line": 702,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no class sections exist",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > should return empty array when no class sections exist",
+          "occurrence": 0,
+          "line": 738,
+          "direct": true
+        },
+        {
+          "title": "should calculate performance for each class section",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > should calculate performance for each class section",
+          "occurrence": 0,
+          "line": 751,
+          "direct": true
+        },
+        {
+          "title": "INV-TRUTH-004 ranks class sections from every candidate page",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > INV-TRUTH-004 ranks class sections from every candidate page",
+          "occurrence": 0,
+          "line": 787,
+          "direct": true
+        },
+        {
+          "title": "should handle class with no grades",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > should handle class with no grades",
+          "occurrence": 0,
+          "line": 822,
+          "direct": true
+        },
+        {
+          "title": "zero-fills a section with no matching aggregate row",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison > zero-fills a section with no matching aggregate row",
+          "occurrence": 0,
+          "line": 840,
+          "direct": true
+        },
+        {
+          "title": "should refuse with a 403 when user has no tenant",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > should refuse with a 403 when user has no tenant",
+          "occurrence": 0,
+          "line": 864,
+          "direct": true
+        },
+        {
+          "title": "INV-TENANCY-003 scopes every school-labelled overview aggregate to the authenticated organization",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > INV-TENANCY-003 scopes every school-labelled overview aggregate to the authenticated organization",
+          "occurrence": 0,
+          "line": 872,
+          "direct": true
+        },
+        {
+          "title": "should calculate overview metrics from full-set aggregates (no row caps)",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > should calculate overview metrics from full-set aggregates (no row caps)",
+          "occurrence": 0,
+          "line": 923,
+          "direct": true
+        },
+        {
+          "title": "counts a PARTIAL invoice (paid 900 of 1000) as 90% collected, not 0%",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > counts a PARTIAL invoice (paid 900 of 1000) as 90% collected, not 0%",
+          "occurrence": 0,
+          "line": 996,
+          "direct": true
+        },
+        {
+          "title": "INV-MONEY-003 scopes the collection ratio to the tenant currency",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > INV-MONEY-003 scopes the collection ratio to the tenant currency",
+          "occurrence": 0,
+          "line": 1022,
+          "direct": true
+        },
+        {
+          "title": "aligns the pass-rate threshold to the canonical >= 50 (not 60)",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > aligns the pass-rate threshold to the canonical >= 50 (not 60)",
+          "occurrence": 0,
+          "line": 1049,
+          "direct": true
+        },
+        {
+          "title": "should handle zero grades",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics > should handle zero grades",
+          "occurrence": 0,
+          "line": 1080,
+          "direct": true
+        },
+        {
+          "title": "should return empty when user has no tenant",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends - no tenant > should return empty when user has no tenant",
+          "occurrence": 0,
+          "line": 1105,
+          "direct": true
+        },
+        {
+          "title": "should handle empty data",
+          "path": "AdvancedAnalyticsService > edge case > should handle empty data",
+          "occurrence": 0,
+          "line": 1113,
+          "direct": true
+        },
+        {
+          "title": "should exclude grades with negative marks_obtained from valid/passing counts",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics — negative marks excluded by aggregate filter > should exclude grades with negative marks_obtained from valid/passing counts",
+          "occurrence": 0,
+          "line": 1119,
+          "direct": true
+        },
+        {
+          "title": "getStudentsAtRisk — omitted actor returns no students without a tenant lookup result",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk — omitted actor returns no students without a tenant lookup result",
+          "occurrence": 0,
+          "line": 1149,
+          "direct": true
+        },
+        {
+          "title": "getStudentEngagement — branch edge cases",
+          "path": "AdvancedAnalyticsService > getStudentEngagement — branch edge cases",
+          "occurrence": 0,
+          "line": 1195,
+          "direct": true
+        },
+        {
+          "title": "getClassPerformanceComparison — branch edge cases",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison — branch edge cases",
+          "occurrence": 0,
+          "line": 1225,
+          "direct": true
+        },
+        {
+          "title": "handles null course_name and null avg_marks (|| / Number fallbacks)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — || fallback branches > handles null course_name and null avg_marks (|| / Number fallbacks)",
+          "occurrence": 0,
+          "line": 1261,
+          "direct": true
+        },
+        {
+          "title": "reuses the existing course entry across a second month row",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — || fallback branches > reuses the existing course entry across a second month row",
+          "occurrence": 0,
+          "line": 1279,
+          "direct": true
+        },
+        {
+          "title": "returns [] when the aggregate yields no rows",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — || fallback branches > returns [] when the aggregate yields no rows",
+          "occurrence": 0,
+          "line": 1303,
+          "direct": true
+        },
+        {
+          "title": "coerces a null average_performance from the aggregate to 0",
+          "path": "AdvancedAnalyticsService > getClassPerformanceComparison — null aggregate > coerces a null average_performance from the aggregate to 0",
+          "occurrence": 0,
+          "line": 1315,
+          "direct": true
+        },
+        {
+          "title": "passes the DB-bucketed month straight through to dates",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — month passthrough and empty scores > passes the DB-bucketed month straight through to dates",
+          "occurrence": 0,
+          "line": 1338,
+          "direct": true
+        },
+        {
+          "title": "handles an empty aggregate (average = 0, no courses)",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — month passthrough and empty scores > handles an empty aggregate (average = 0, no courses)",
+          "occurrence": 0,
+          "line": 1356,
+          "direct": true
+        },
+        {
+          "title": "returns high risk when score >= 70",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk — riskLevel branches > returns high risk when score >= 70",
+          "occurrence": 0,
+          "line": 1368,
+          "direct": true
+        },
+        {
+          "title": "returns low risk level at the 40-point threshold",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk — riskLevel branches > returns low risk level at the 40-point threshold",
+          "occurrence": 0,
+          "line": 1389,
+          "direct": true
+        },
+        {
+          "title": "handles null students array with fallback to empty",
+          "path": "AdvancedAnalyticsService > getStudentEngagement — null students fallback > handles null students array with fallback to empty",
+          "occurrence": 0,
+          "line": 1413,
+          "direct": true
+        },
+        {
+          "title": "getPerformanceTrends with empty aggregate (scores.length === 0)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > getPerformanceTrends with empty aggregate (scores.length === 0)",
+          "occurrence": 0,
+          "line": 1425,
+          "direct": true
+        },
+        {
+          "title": "flags a real grade of 0 (avg 0 from actual data, not a defaulted 0)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > flags a real grade of 0 (avg 0 from actual data, not a defaulted 0)",
+          "occurrence": 0,
+          "line": 1434,
+          "direct": true
+        },
+        {
+          "title": "getStudentsAtRisk risk level medium (50<=riskScore<70)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > getStudentsAtRisk risk level medium (50<=riskScore<70)",
+          "occurrence": 0,
+          "line": 1457,
+          "direct": true
+        },
+        {
+          "title": "should coalesce a null avg_gpa from the grade aggregate to 0",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null avg_gpa from the grade aggregate to 0",
+          "occurrence": 0,
+          "line": 1486,
+          "direct": true
+        },
+        {
+          "title": "should coalesce a null invoice sum to 0 collection rate",
+          "path": "AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null invoice sum to 0 collection rate",
+          "occurrence": 0,
+          "line": 1511,
+          "direct": true
+        },
+        {
+          "title": "should return average=0 when no monthly scores exist",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — empty scores > should return average=0 when no monthly scores exist",
+          "occurrence": 0,
+          "line": 1538,
+          "direct": true
+        },
+        {
+          "title": "should return 0 average when no scores exist for a course",
+          "path": "AdvancedAnalyticsService > getPerformanceTrends — empty scores array > should return 0 average when no scores exist for a course",
+          "occurrence": 0,
+          "line": 1550,
+          "direct": true
+        }
+      ],
+      "rewritten": 5,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "AdvancedAnalyticsService > should be defined",
+          "occurrence": 0,
+          "line": 59,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+            "title": "should aggregate grades scoped by tenant_id (full set, DB-side)",
+            "path": "AdvancedAnalyticsService > getPerformanceTrends > should aggregate grades scoped by tenant_id (full set, DB-side)",
+            "line": 70
+          },
+          "reason": "Construction-only presence check is superseded by an exact result and scoped aggregate invocation."
+        },
+        {
+          "title": "getStudentsAtRisk — branch edge cases",
+          "path": "AdvancedAnalyticsService > getStudentsAtRisk — branch edge cases",
+          "occurrence": 0,
+          "line": 1153,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+            "title": "getStudentsAtRisk — omitted actor returns no students without a tenant lookup result",
+            "path": "AdvancedAnalyticsService > getStudentsAtRisk — omitted actor returns no students without a tenant lookup result",
+            "line": 1149
+          },
+          "reason": "No retained test invoked getStudentsAtRisk with an omitted actor. Restored the omitted-argument call and asserted [] plus exact profile lookup and no student scan.",
+          "restored": true
+        },
+        {
+          "title": "handles null students array (|| [])",
+          "path": "AdvancedAnalyticsService > identifyAtRiskStudents — risk level branches > handles null students array (|| [])",
+          "occurrence": 0,
+          "line": 1227,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+            "title": "should return empty array when no students are active",
+            "path": "AdvancedAnalyticsService > getStudentsAtRisk > should return empty array when no students are active",
+            "line": 324
+          },
+          "reason": "identifyAtRiskStudents is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call."
+        },
+        {
+          "title": "handles null marks_obtained and null max_marks and null total_amount",
+          "path": "AdvancedAnalyticsService > getInstitutionKPIs — || fallback branches > handles null marks_obtained and null max_marks and null total_amount",
+          "occurrence": 0,
+          "line": 1247,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+            "title": "should handle zero grades",
+            "path": "AdvancedAnalyticsService > getAdvancedAnalytics > should handle zero grades",
+            "line": 1080
+          },
+          "reason": "getInstitutionKPIs is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call."
+        },
+        {
+          "title": "handles grades with null marks_obtained and null max_marks",
+          "path": "AdvancedAnalyticsService > getSchoolOverview — null marks fallbacks > handles grades with null marks_obtained and null max_marks",
+          "occurrence": 0,
+          "line": 1384,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+            "title": "should coalesce a null avg_gpa from the grade aggregate to 0",
+            "path": "AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null avg_gpa from the grade aggregate to 0",
+            "line": 1486
+          },
+          "reason": "getSchoolOverview is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call."
+        },
+        {
+          "title": "getSchoolOverview with marks_obtained=0 and max_marks=0 (L359,L360,L389,L390)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > getSchoolOverview with marks_obtained=0 and max_marks=0 (L359,L360,L389,L390)",
+          "occurrence": 0,
+          "line": 1465,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+            "title": "should coalesce a null avg_gpa from the grade aggregate to 0",
+            "path": "AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null avg_gpa from the grade aggregate to 0",
+            "line": 1486
+          },
+          "reason": "getSchoolOverview is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call."
+        },
+        {
+          "title": "getSchoolOverview with total_amount=0 in invoices (L378,L383)",
+          "path": "AdvancedAnalyticsService > branch coverage — fallback arms > getSchoolOverview with total_amount=0 in invoices (L378,L383)",
+          "occurrence": 0,
+          "line": 1486,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+            "title": "should coalesce a null invoice sum to 0 collection rate",
+            "path": "AdvancedAnalyticsService > getAdvancedAnalytics — null aggregate fallbacks > should coalesce a null invoice sum to 0 collection rate",
+            "line": 1511
+          },
+          "reason": "getSchoolOverview is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call."
+        },
+        {
+          "title": "should handle empty scores array",
+          "path": "AdvancedAnalyticsService > calculateStatistics branch: empty scores > should handle empty scores array",
+          "occurrence": 0,
+          "line": 1564,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/analytics/advanced-analytics.service.spec.ts",
+            "title": "should return 0 average when no scores exist for a course",
+            "path": "AdvancedAnalyticsService > getPerformanceTrends — empty scores array > should return 0 average when no scores exist for a course",
+            "line": 1550
+          },
+          "reason": "getPerformanceAnalytics is not a method of AdvancedAnalyticsService at either audit base 6743a871c1 or launch e0d561a051; the direct nonexistent call only raised a swallowed TypeError. Spurious tests were removed in 24123aa241, not a product-method retirement. The named live test asserts the related real API result, not equivalence to the fictitious call."
         }
       ]
     }

@@ -30,6 +30,12 @@ export class AssignmentHistoryService {
     if (!scopeCoversOrganization(context.scope, context.schoolId)) {
       throw new NotFoundException('Assignment target not found');
     }
+    // A tenant-wide scope covers any id: the school must be this tenant's.
+    const school = await this.prisma.organizations.findFirst({
+      where: { id: context.schoolId, tenant_id: context.tenantId },
+      select: { id: true },
+    });
+    if (!school) throw new NotFoundException('Assignment target not found');
     await requireNamedAssignmentApprover(
       this.approvers,
       context.schoolId,

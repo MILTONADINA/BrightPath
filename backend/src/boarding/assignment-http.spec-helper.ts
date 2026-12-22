@@ -83,12 +83,25 @@ export function decisionBody(family: HttpFamily) {
 export async function assignmentHttpFixture(
   defaultDeny = false,
   throttle = false,
+  entries = RELEASE_CATALOGUE_ENTRIES,
 ) {
   const f = hrAssignmentFixture();
   f.tx.staff.findFirst.mockResolvedValue({
     id: 'staff-1',
     user_id: httpIds.person,
   });
+  // The one school of the one owning tenant; any other pair finds no row.
+  const organizations = {
+    findFirst: jest.fn(
+      ({ where }: { where: { id: string; tenant_id: string } }) =>
+        Promise.resolve(
+          where.id === httpIds.school && where.tenant_id === httpIds.tenant
+            ? { id: where.id }
+            : null,
+        ),
+    ),
+  };
+  const database = Object.assign(f.prisma, { organizations });
   const port = { isNamedApprover: jest.fn(() => Promise.resolve(true)) };
   const boundPort = defaultDeny ? new RefusingAssignmentApprover() : port;
   const identity = {
@@ -119,7 +132,7 @@ export async function assignmentHttpFixture(
       HrStaffAssignmentsController,
     ],
     providers: [
-      { provide: PrismaService, useValue: f.prisma },
+      { provide: PrismaService, useValue: database },
       ...[
         BoardingWelfareAssignmentsService,
         BoardingPlacementAssignmentsService,
@@ -133,7 +146,7 @@ export async function assignmentHttpFixture(
       ReleaseCatalogueGateService,
       {
         provide: RELEASE_CATALOGUE_ENTRIES_TOKEN,
-        useValue: RELEASE_CATALOGUE_ENTRIES,
+        useValue: entries,
       },
       {
         provide: ReleaseCatalogueAdmissionService,
@@ -175,6 +188,7 @@ export async function assignmentHttpFixture(
   return {
     ...f,
     prisma,
+    organizations,
     port,
     identity,
     app,

@@ -1,4 +1,5 @@
 import { type INestApplication } from '@nestjs/common';
+import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import request from 'supertest';
 import { AssignmentHistoryService } from './assignment-history.service';
@@ -129,6 +130,54 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
     expect(res.body.error.code).toBe('ASSIGNMENT_SELF_APPROVAL_REFUSED');
     expect(f.port.isNamedApprover).not.toHaveBeenCalled();
     expect(f.assignments).toHaveLength(0);
+  });
+
+  it('refuses the assigned person correcting or revoking their own assignment', async () => {
+    const body = decisionBody(family);
+    const issued = await request(app.getHttpServer())
+      .post(`${path}/decisions`)
+      .send(body)
+      .expect(201);
+    f.identity.actorId = httpIds.person;
+    for (const action of ['CORRECT', 'REVOKE']) {
+      const res = await request(app.getHttpServer())
+        .post(`${path}/decisions`)
+        .send({
+          ...body,
+          action,
+          prior_id: issued.body.data.id,
+          intent_id: '60000000-0000-4000-8000-000000000009',
+          effective_from: '2026-06-01',
+        })
+        .expect(403);
+      expect(res.body.error.code).toBe('ASSIGNMENT_SELF_APPROVAL_REFUSED');
+    }
+    expect(f.endings).toHaveLength(0);
+    expect(f.audits).toHaveLength(1);
+  });
+
+  it('refuses another tenant reaching the same school id, on read and write, with no effect', async () => {
+    f.identity.tenantId = httpIds.other;
+    const read = await request(app.getHttpServer()).get(path).expect(404);
+    expect(read.body.data).toBeNull();
+    expect(f.organizations.findFirst).toHaveBeenLastCalledWith({
+      where: { id: httpIds.school, tenant_id: httpIds.other },
+      select: { id: true },
+    });
+    // The database finds no locked row under the foreign tenant's predicates.
+    f.tx.$queryRaw.mockResolvedValue([]);
+    await request(app.getHttpServer())
+      .post(`${path}/decisions`)
+      .send(decisionBody(family))
+      .expect(404);
+    expect(f.tx.$queryRaw).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        values: expect.arrayContaining([httpIds.other, httpIds.school]),
+      }),
+    );
+    expect(f.port.isNamedApprover).not.toHaveBeenCalled();
+    expect(f.assignments).toHaveLength(0);
+    expect(f.audits).toHaveLength(0);
   });
 
   it('refuses foreign school and absent authentication before domain queries', async () => {
@@ -285,13 +334,6 @@ describe.each(httpFamilies)('$family public assignment boundary', (family) => {
     ]) {
       await request(app.getHttpServer()).get(`${path}?${suffix}`).expect(400);
     }
-    f.identity.tenantId = httpIds.other;
-    await request(app.getHttpServer()).get(path).expect(200);
-    expect(table.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        where: { tenant_id: httpIds.other, organization_id: httpIds.school },
-      }),
-    );
   });
 
   it('has a validated published contract for both HTTP operations', () => {
@@ -409,6 +451,38 @@ describe('assignment fail-closed defaults and rate limits', () => {
         await request(f.app.getHttpServer()).get(path).expect(429);
         expect(f.assignments).toHaveLength(0);
       } finally {
+        await f.app.close();
+      }
+    },
+  );
+
+  it.each(httpFamilies)(
+    'refuses the $name routes only because they are uncatalogued: compiled entries are deferred, not refused',
+    async (family) => {
+      const path = `/api/v1/${family.route}/schools/${httpIds.school}/${family.name}-assignments`;
+      const pattern = `/api/v1/${family.route}/schools/:schoolId/${family.name}-assignments`;
+      const template = RELEASE_CATALOGUE_ENTRIES.find(
+        (entry) => !entry.deny_only && entry.operation_class !== 'GENERIC_SYNC',
+      );
+      if (!template) throw new Error('No typed catalogue entry to copy');
+      const synthetic = [`GET ${pattern}`, `POST ${pattern}/decisions`].map(
+        (binding, index) => ({
+          ...template,
+          binding,
+          catalogue_operation_id: `test.synthetic.assignment.${index}`,
+        }),
+      );
+      const f = await assignmentHttpFixture(false, false, synthetic);
+      const saved = process.env.NODE_ENV;
+      try {
+        process.env.NODE_ENV = 'production';
+        await request(f.app.getHttpServer()).get(path).expect(200);
+        await request(f.app.getHttpServer())
+          .post(`${path}/decisions`)
+          .send(decisionBody(family))
+          .expect(201);
+      } finally {
+        process.env.NODE_ENV = saved;
         await f.app.close();
       }
     },

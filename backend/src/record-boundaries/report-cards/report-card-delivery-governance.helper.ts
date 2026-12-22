@@ -55,13 +55,7 @@ export async function authorizeDeliveryDecision(
   evidence: DeliveryEvidence,
   approvers: ReportCardDeliveryApprovers,
 ): Promise<void> {
-  if (
-    !actor.tenantId ||
-    !actor.organizationId ||
-    !actor.personId ||
-    !scopeCoversOrganization(actor.scope, actor.organizationId)
-  )
-    throw recordNotFound();
+  assertDeliveryScope(actor);
   if (
     !evidence.reason.trim() ||
     !evidence.evidence.trim() ||

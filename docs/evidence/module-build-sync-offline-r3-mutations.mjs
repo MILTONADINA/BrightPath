@@ -141,6 +141,10 @@ const porcelain = () => execFileSync('git', ['status', '--porcelain'], { encodin
 assert.equal(porcelain(), '', 'start from a clean tree');
 for (const file of targets) assert.deepEqual(typeErrors(file), [], `original ${file} must type-check`);
 
+// A later refactor can duplicate or remove an anchor: refuse before any mutant runs.
+const stale = M.filter(([, , file, find]) => readFileSync(source(file), 'utf8').split(find).length !== 2);
+assert.deepEqual(stale.map(([criterion, label]) => `${criterion} ${label}`), [], 'anchors must each occur exactly once');
+
 const only = process.argv[2] ? new RegExp(`^(${process.argv[2]})$`) : null;
 let failures = 0;
 const lines = [];

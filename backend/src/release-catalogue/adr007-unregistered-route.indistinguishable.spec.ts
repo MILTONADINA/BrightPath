@@ -41,6 +41,10 @@ import { discoverReleaseControllers } from './adr007-release-inventory.helper';
 import { excludeNonAdmittedHandlers } from './adr007-release-exclusion.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.TRUST_PROXY_HOPS = '1';
+process.env.API_PUBLIC_URL = 'https://api.example.test';
+
 /** Compiled, mounted, not a typed catalogue entry: the guard denies it. */
 @Controller('gap3v-uncatalogued')
 class UncataloguedController {

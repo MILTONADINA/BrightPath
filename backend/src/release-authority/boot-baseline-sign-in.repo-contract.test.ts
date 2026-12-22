@@ -49,6 +49,10 @@ import {
   signInRuntime,
 } from './testing/boot-sign-in.fixtures';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.TRUST_PROXY_HOPS = '1';
+process.env.API_PUBLIC_URL = 'https://api.example.test';
+
 jest.setTimeout(120_000);
 const saved = { ...process.env };
 let db: ReleaseAuthorityDb;

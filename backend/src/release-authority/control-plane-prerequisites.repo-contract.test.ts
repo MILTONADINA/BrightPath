@@ -102,6 +102,10 @@ import {
 import type { ReleaseAuthorityBootSource } from './release-authority-gate.helper';
 import type { GeneratedPractice } from './testing/practice-generated-root.fixtures';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.TRUST_PROXY_HOPS = '1';
+process.env.API_PUBLIC_URL = 'https://api.example.test';
+
 const FACTOR = '20000000-0000-4000-8000-000000000003';
 const OTHER = '20000000-0000-4000-8000-000000000004';
 const OTHER_FACTOR = '20000000-0000-4000-8000-000000000005';

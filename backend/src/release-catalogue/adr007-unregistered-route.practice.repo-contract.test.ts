@@ -91,6 +91,10 @@ import { ReleaseCatalogueGateService } from './release-catalogue-gate.service';
 import { ReleaseCatalogueModule } from './release-catalogue.module';
 import { unregisteredRouteRefusal } from './adr007-unregistered-route.helper';
 
+// Explicit synthetic deployment settings: none is compiled in (INV-TRUTH-247).
+process.env.TRUST_PROXY_HOPS = '1';
+process.env.API_PUBLIC_URL = 'https://api.example.test';
+
 /** BFF cookie intake stand-in (as in release-auth-p2-serve.e2e.spec.ts). */
 const mockValidated = new WeakSet<object>();
 jest.mock('../auth/bff-request-intake.guard', () => ({

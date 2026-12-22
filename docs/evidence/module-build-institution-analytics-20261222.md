@@ -1,5 +1,10 @@
 # Institution and analytics build handoff — 2026-12-22
 
+Continuation notice: the original handoff below is historical evidence from
+`1e029446a9`. The current continuation is recorded under "Continuation 04:03
+assignment" at the end. Its status remains PARTIAL; it adds a J117 backend
+mechanism, not a fully wired or released product journey.
+
 Verdict: PARTIAL. No runtime lifecycle is implemented by this change. This is a
 bounded source-trace and dependency handoff, not a release or completion receipt.
 
@@ -287,3 +292,307 @@ implementation claim.
   `backend/src/common/guards/release-operation.guard.ts` and the existing
   disabled decorator; no claim of runtime refusal coverage is made from that
   discovery. Future boundary traces should locate symbols before opening paths.
+
+## Continuation 04:03 assignment
+
+Base: `1e029446a96fb5fb6a5eae8df0064fa3038e7c1c`.
+Prompt: job `20261222-040331-codex-bld-module-build-institution-analytics-r`.
+Verdict: PARTIAL. No release, graph-admission, whole-backend, production-build,
+or completed HTTP/client journey claim is made.
+
+### Ordered dispositions after A1-A6
+
+- J049, J050: skipped as explicitly directed by this continuation; their
+  accepted-branch portal work is not reimplemented or independently reverified.
+- J084: not built. Q3 places canonical programme production in the university
+  boundary, outside this job's write globs (`backend/src/university/**`).
+  A1/A2 remove policy-value and school-approver questions, but do not authorize
+  a second identity producer in institution-rules or movement of existing
+  programme/department/FK history. No absence-of-writer claim is made from a
+  bounded search. The earlier upstream-custody trace is not represented as
+  exhaustive verification.
+- J087: not built. A5 expressly retains child-data retention; Q4 also retains
+  milestone content rights/purpose. No ages, diagnostic interpretations,
+  licensed content, import or child-data schedule is supplied here.
+- J116: not built. A5 expressly retains lawful-import authority. Q5 chooses an
+  attributable examination projection, not an analytics marks editor. No KCSE
+  result is imported, rewritten or backfilled with inferred provenance.
+- J117: backend mechanism implemented and tested as described below, but the
+  job is not vertically complete. HTTP DTOs/controllers, release vocabulary,
+  transport/client screens and shared-module registration are not supplied.
+  No missing policy value or school approver is cited as the blocker: the A2
+  port has been implemented with a refusing default binding.
+- J124: not built. Q7 assigns publication to release authority, not to a school
+  approver. A2's school/institution grant port does not create a control-plane
+  publication grant or a signed profile/version evidence-binding ceremony.
+  Do not substitute a platform-operator title for that authority. The current
+  unavailable projection remains in `profile-claims.helper.ts:34`.
+- J125: not built. A rebind would change existing `cohort_members` active
+  assignments (deactivate/replace the old cohort-to-tenant assignment or repair
+  conflicting ACTIVE memberships). A5 prohibits that movement without the
+  owner decision; no existing membership or manifest is changed.
+- J126: not built. Q8 separates global platform-catalogue admission from school
+  selection. School-named approvers cannot admit a global schema variant.
+  Neither delegated catalogue-admission authority nor its content/evidence
+  ceremony is supplied by A2. Existing admitted-variant refusal is unchanged.
+- J128: not built, as explicitly owner/counsel-gated in the assignment.
+
+For the blocked jobs no new route, UI success, writer, migration or data-moving
+workaround is introduced. The owner-gated client "not available" states have
+not been newly implemented or tested by this backend-only continuation.
+
+### J117 implementation and boundaries
+
+Sources: feature 63 FR-001/FR-002/FR-011, decision-page Q6, continuation A1-A4.
+Reuse: `backend/src/analytics/recognition-definition-prisma.store.ts:27`
+transactional creation; its line 107 scoped approval compare-and-set; and
+`backend/src/academic-publication/academic-publication-policy.service.ts:99`
+draft/sign policy ceremony. The new mechanism uses append-only publication
+rather than recognition's in-place approval update.
+
+Files:
+
+- `backend/src/analytics/participation-definition-approver.port.ts`: closed
+  family `participation_indicator_definition`; `isNamedApprover` has the A2
+  signature. Its default implementation refuses. No issuer is invented.
+- `participation-definition-lifecycle.module.ts`: self-contained bindings for
+  the real store and refusing approver; not imported by a shared module.
+- `participation-definition-lifecycle.service.ts`: scoped grant checks before
+  reads/writes, separate creator/reviewer, evidence requirements, stable refusal
+  codes and no success fallback on unavailable persistence.
+- `participation-definition-lifecycle.helper.ts`: explicit institution-supplied
+  fields, effective window and provenance. Reuses the existing consumer's
+  raw-count formula/input restrictions. The numeric window bounds are the
+  existing database constraint, not a new policy value or default.
+- `participation-definition-persistence.helper.ts`: explicit wire-to-column
+  mappings; malformed stored inputs refuse rather than disappear silently.
+- `participation-definition-prisma.store.ts`: school/tenant-scoped transactions
+  serialized with existing `withNaturalKeyLock`; semantic intent replay;
+  stale-base conflicts; new definition INSERT plus immutable approval receipt
+  and existing `writeAuditWithFact` writer. Retries after the effective date
+  read the same receipt; fresh backdated publication refuses. Old definitions
+  and value references are not rewritten or automatically reevaluated.
+- `participation-definition-lifecycle.spec.ts` and
+  `participation-definition-prisma.store.spec.ts`: behavior tests, DI binding,
+  denial, replay, scope, stale base, evidence and audit-payload assertions.
+- `backend/prisma/schema.prisma`: only additive new model declarations.
+- `supabase/migrations/20261222124000_participation_definition_lifecycle.sql`:
+  two new tenant/school-scoped tables, same-tenant leaf/base foreign keys,
+  separate creator/reviewer CHECK, RLS and revoked direct-client privileges.
+  New evidence tables refuse UPDATE, DELETE and TRUNCATE. No existing table,
+  column or stored row is altered, moved, updated or deleted by this migration.
+- `docs/evidence/module-build-institution-analytics-persistence-20261222.mjs`:
+  reproducible whole-chain PGlite database-contract probe with explicit
+  negative mutation mode. It is a probe under this assigned evidence lane,
+  not a newly registered shared CI gate.
+
+Limits: the Prisma unit tests use transaction doubles and the audit writer is
+mocked there. The PGlite proof executes the complete migration chain and the
+actual target-table write shapes, not a Prisma-to-Postgres transport. It does
+not prove multi-connection advisory-lock concurrency or a full production
+Prisma/audit integration. The existing definition table itself receives no
+new database immutability trigger; this producer has no update/delete method.
+These are explicit integration follow-ups, not substituted seed evidence.
+
+### Executed verification
+
+Dependency prerequisite:
+
+    CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline
+    Lockfile is up to date, resolution step is skipped
+    Already up to date
+
+Prisma generation was rerun after the additive models and database-generated
+draft identifier were finalized; it generated Prisma Client v7.10.0.
+
+Identical analytics module selector on base and current tree (base is a
+`git archive 1e029446a9 backend` scratch copy with the same installed lockfile
+dependencies; no branch switching or reset):
+
+    jest src/analytics --maxWorkers=3 \
+      --testRegex='.*\.(spec\.ts|repo-contract\.test\.ts)$' \
+      --testPathIgnorePatterns='\.integration\.spec\.ts$' --coverage \
+      --coverageDirectory="$TMPDIR/cov-institution-analytics-{base,current}" \
+      --coverageReporters=json --coverageReporters=text-summary \
+      --collectCoverageFrom='analytics/**/*.ts' \
+      --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.test.ts' \
+      --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' \
+      --coverageThreshold='{}'
+
+Base:
+
+    Statements   : 98.58% ( 3960/4017 )
+    Branches     : 83.43% ( 2287/2741 )
+    Functions    : 98.11% ( 675/688 )
+    Lines        : 98.7% ( 3589/3636 )
+    Test Suites: 137 passed, 137 total
+    Tests:       1154 passed, 1154 total
+
+Current, after the audit-payload correction and rerun:
+
+    Statements   : 98.62% ( 4078/4135 )
+    Branches     : 83.82% ( 2368/2825 )
+    Functions    : 98.16% ( 695/708 )
+    Lines        : 98.74% ( 3695/3742 )
+    Test Suites: 139 passed, 139 total
+    Tests:       1198 passed, 1198 total
+
+Coverage JSON and handoff/lane assertions were executed after that final run:
+
+    J117 COVERAGE PASS: all six new production files have zero uncovered statements or functions
+    J117 HANDOFF: backend mechanism only; HTTP/client integration, real approver binding and shared registration remain incomplete
+    JOB DISPOSITIONS: J049/J050 skipped; J084/J087/J116/J124/J125/J126/J128 not built; J117 partial
+    LANE PASS: 12 changed files; Prisma additions only; no out-of-lane edits
+    INHERITED INVENTORY PROOF: all four differing source paths are unchanged from base 1e029446a9
+    WHITESPACE PASS
+
+Module coverage, scoped typechecking and PGlite commands were preceded by the
+memory guard and run with nice priority. No whole-backend suite, whole-project
+typecheck or Docker run was performed. The module comparison does not lower or satisfy the
+separate canonical whole-backend 99/99/99/81 gate.
+
+Static command (only new source/tests and their import graph, not a whole
+backend typecheck; scratch tsconfig extends backend/tsconfig.json):
+
+    pnpm --filter backend exec tsc --noEmit --incremental false -p "$TMPDIR/institution-analytics-tsconfig.json"
+    pnpm --filter backend exec eslint 'src/analytics/participation-definition-*.ts' --max-warnings=0
+    J117 FINAL STATIC PASS: scoped nonincremental typecheck and changed-file eslint
+
+Database probe, restored normal run:
+
+    node --test docs/evidence/module-build-institution-analytics-persistence-20261222.mjs
+    J117 REPLAY PASS: 736 migrations; zero replay failures
+    J117 WRITE PASS: draft, approved definition and provenance receipt persist and read back
+    J117 HISTORY PASS: correction retains prior version; UPDATE DELETE TRUNCATE refused on both new tables
+    J117 ATOMICITY PASS: self approval rejected; definition insert rolled back; cross-tenant leaf rejected
+    J117 RLS PASS: both new tables enforce RLS and refuse direct authenticated access
+    ℹ pass 1
+    ℹ fail 0
+
+Break-and-restore proof 1: inverted the named-approver predicate in the service,
+ran the default-refusal test, then restored the exact predicate and ran the
+complete passing module suite above:
+
+    jest --maxWorkers=3 --runTestsByPath src/analytics/participation-definition-lifecycle.spec.ts -t 'defaults to refusal'
+    Received promise resolved instead of rejected
+    Tests:       1 failed, 24 skipped, 25 total
+
+The filtered-run "skipped" count is selector exclusion, not a source skip.
+The restored complete run has no skipped tests.
+
+Break-and-restore proof 2: remove the new history function's refusal only inside
+a disposable PGlite database; the test must fail. The following normal probe
+replays the original migration/function and passes as recorded above:
+
+    node docs/evidence/module-build-institution-analytics-persistence-20261222.mjs --mutate-history-guard
+    J117 MUTATION ACTIVE: append-only database guard removed in disposable PGlite only
+    AssertionError [ERR_ASSERTION]: Missing expected rejection.
+    ℹ fail 1
+
+Additional regression RED: stricter audit payload assertions caught
+`organization_id` leaking from a business-table scope spread into `audit_logs`
+(whose column is `school_id`). Fixed both draft and publication paths, then
+reran the module suite and static checks above:
+
+    jest --maxWorkers=3 --runTestsByPath src/analytics/participation-definition-prisma.store.spec.ts -t 'inserts a draft|publishes by INSERT'
+    Expected path: not "organization_id"
+    Tests:       2 failed, 16 skipped, 18 total
+
+Other executed checks:
+
+    node scripts/check-tenancy-invariants.mjs --selftest
+    selftest OK: 38 probe and ratchet cases hold
+    node scripts/check-tenancy-invariants.mjs
+    tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9297 tenant-scoped calls scanned
+    node scripts/check-backend-jest-mount-scope.mjs
+    PASS: 7073 backend jest specs read only inside backend/ (INV-VERIFY-097)
+    node --test scripts/script-tests-registered.test.mjs
+    ℹ tests 15
+    ℹ pass 15
+    ℹ fail 0
+
+INHERITED RED: `node scripts/security-inventories.mjs --check` fails with the
+same line on this tree and the base scratch copy (base scripts/backend and
+unchanged source-surface symlinks). The identified differing entries are in
+unchanged `backend/src/assets/journeys/asj-alerts-page.helper.ts` and three
+unchanged portal files, not the new lifecycle source:
+
+    docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write
+
+No inventory, catalogue, generation pin or baseline is edited. The inventory
+owner must regenerate the inherited inventory; this is excluded from this
+change's passing evidence, not called green.
+
+Not run: real-Postgres finance regression (the assignment explicitly forbids
+Docker), canonical whole-backend receipts, Swagger/client regeneration (no
+endpoint/DTO changes), hosted-provider checks, migration application outside
+in-process PGlite, deployment, release admission or owner signatures.
+
+### Structured continuation handoff
+
+```json
+{
+  "verdict": "PARTIAL",
+  "jobs_built": [],
+  "implementation_progress": [{
+    "id": "J117",
+    "scope": "Tested draft/publication service, real Prisma store, refusing approver module and additive schema; not a complete HTTP/client journey",
+    "tests": ["participation-definition-lifecycle.spec.ts", "participation-definition-prisma.store.spec.ts", "module-build-institution-analytics-persistence-20261222.mjs"]
+  }],
+  "rows_not_built": [
+    {"id": "J084", "why": "Canonical university programme producer is outside authorized write globs; do not create duplicate identities or move programme/department/FK history."},
+    {"id": "J087", "why": "A5 child-data retention and Q4 content rights/purpose remain owner inputs."},
+    {"id": "J116", "why": "A5 lawful-import authority and attributable result custody remain owner inputs; no marks editor or provenance backfill."},
+    {"id": "J117", "why": "Backend mechanism only; HTTP/client integration, shared module registration and real approver binding remain uncompleted. Multi-connection Postgres/Prisma-audit proof is outstanding."},
+    {"id": "J124", "why": "Release-control publication/evidence ceremony is separate from A2 school grants; no global publication authority is invented."},
+    {"id": "J125", "why": "Rebind would deactivate/replace existing cohort_members assignments or repair conflicting ACTIVE rows; A5 requires the owner decision before that movement."},
+    {"id": "J126", "why": "Global catalogue admission is not school selection; delegated catalogue authority and attributable admission ceremony remain unbuilt."},
+    {"id": "J128", "why": "Explicitly owner/counsel-gated; not built."}
+  ],
+  "catalogue_entries_needed": ["Reserve and review distinct J117 draft-authoring and publication operation/capability bindings before adding/activating HTTP entry points; no new operation id is claimed as registered."],
+  "module_registration_needed": ["Owner of backend/src/analytics/analytics.module.ts must import ParticipationDefinitionLifecycleModule only as part of the reviewed HTTP integration; no root/shared module list is changed here."],
+  "migrations": ["supabase/migrations/20261222124000_participation_definition_lifecycle.sql"],
+  "ports": [{"family": "participation_indicator_definition", "port": "ParticipationDefinitionApprover.isNamedApprover(schoolOrInstitutionId, family, personId)", "default": "RefuseParticipationDefinitionApprover; bound in ParticipationDefinitionLifecycleModule", "owner": "bld-approver-grants-1222"}],
+  "follow_ups": [
+    "Finish the J117 validated HTTP/transport/client journey; preserve release refusal until exact operations are catalogued and admitted.",
+    "Supply the real scoped approver binding through the shared issuer; retain distinct creator/reviewer and revoked-grant refusal.",
+    "Run real PostgreSQL production-Prisma/audit and advisory-lock concurrency proof in an authorized Docker lane; run the required real-Postgres migration regression there.",
+    "Owner regenerates migration review/restore declarations and inherited security inventories; no shared files were changed here.",
+    "Obtain the retained owner/control-plane inputs per remaining row; do not recast them as missing school-approver policy values.",
+    "Review database-level immutability for the newly published definition rows in the existing definition table before activation."
+  ]
+}
+```
+
+### LESSONS (continuation)
+
+- Audit scope spread | fixed draft and publication audit writes to use explicit
+  tenant_id/school_id | business scope spread does not satisfy another table's
+  closed schema (`backend/prisma/schema.prisma:1129`) | added assertions on
+  both writer calls | two RED cases above, restored complete module GREEN.
+- Whole-chain school fixture | replaced organization-only seed with atomic
+  organization-plus-school CTE | deferred organization/school pairing is owned
+  by `supabase/migrations/20260904210000_school_authorization_scope.sql:265`;
+  reusable fixture example is `scripts/required-leaf-scope.postgres.test.mjs:88`
+  | probe asserts exactly one paired school before lifecycle writes | initial
+  error "non-group organization must have exactly one school profile", then
+  the successful whole-chain probe above.
+- TRUNCATE proof masked by FK | use TRUNCATE CASCADE in disposable PGlite |
+  PostgreSQL checks referencing tables before the statement trigger | preserve
+  the exact immutable-error assertion rather than accept arbitrary errors |
+  initial "cannot truncate a table referenced in a foreign key constraint",
+  then history mutation RED and restored history GREEN above.
+- Role-switched search path | schema-qualify protected-table probe reads |
+  whole-chain role/schema hardening changes unqualified name resolution |
+  require permission-denied rather than relation-not-found | original
+  "relation \"participation_definition_drafts\" does not exist", corrected
+  direct-access refusals pass in the final probe.
+- Scratch location | moved this job's own base/coverage outputs into Hermes
+  scratch and exported TMPDIR | inherited terminal TMPDIR differed from the
+  runtime description | all later scratch paths use the explicit exported
+  location | command printed "SCRATCH CORRECTION: own base copy and coverage
+  outputs moved to /Users/milton/.hermes/cache/scratch".
+- Kernel state eviction | reimported tool helpers before continuing | persistent
+  execution kernels may be reclaimed by other host sessions | use self-contained
+  imports for subsequent evidence cells | no missing-state output was treated
+  as a test result.

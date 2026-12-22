@@ -10827,6 +10827,48 @@ model participation_indicator_definitions {
   @@schema("public")
 }
 
+/// Feature 63 FR-001: immutable institution-supplied drafts; no implicit approval.
+model participation_definition_drafts {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String    @db.Uuid
+  organization_id     String    @db.Uuid
+  intent_id           String    @db.Uuid
+  created_by          String    @db.Uuid
+  code                String
+  inputs              Json
+  window_days         Int
+  formula_ref         String
+  permitted_use       String
+  effective_from      DateTime  @db.Timestamptz(6)
+  effective_to        DateTime? @db.Timestamptz(6)
+  base_definition_id  String?   @db.Uuid
+  reason              String
+  evidence_ref        String
+  evidence_provenance String
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "participation_definition_drafts_scope")
+  @@unique([tenant_id, organization_id, intent_id], map: "participation_definition_drafts_intent")
+  @@schema("public")
+}
+
+/// Feature 63 FR-001: append-only approval evidence for one new definition.
+model participation_definition_publications {
+  id                  String   @id @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  intent_id           String   @db.Uuid
+  created_by          String   @db.Uuid
+  approved_by         String   @db.Uuid
+  approved_at         DateTime @db.Timestamptz(6)
+  reason              String
+  evidence_ref        String
+  evidence_provenance String
+
+  @@unique([tenant_id, organization_id, intent_id], map: "participation_definition_publications_intent")
+  @@schema("public")
+}
+
 /// FR-003: human-reviewed contest against an indicator value. Mirrors migrations 20261110085400 and 20261110092502.
 model participation_contests {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

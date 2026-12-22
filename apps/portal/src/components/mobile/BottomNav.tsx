@@ -7,7 +7,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
-import { declaredEntryInRelease, navigationAudience } from "@/components/navigation/capability-projection/teacherEntries";
+import { declaredEntryInRelease, teacherOnlyMenu } from "@/components/navigation/capability-projection/teacherEntries";
 import { Box } from "@mui/material";
 
 interface NavItem {
@@ -63,7 +63,7 @@ export function BottomNav() {
 
     // Check route access
     return canAccessRoute(item.path)
-      && declaredEntryInRelease(item.path, { audience: navigationAudience(roles) });
+      && declaredEntryInRelease(item.path, { teacherOnly: teacherOnlyMenu(roles) });
   });
 
   const isActive = (path: string) => {

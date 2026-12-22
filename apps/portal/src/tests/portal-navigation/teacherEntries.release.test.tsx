@@ -7,7 +7,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TEACHER_NAV_DECLARATIONS } from '@/components/navigation/capability-projection/navOperationBindings';
-import { declaredEntryInRelease, navigationAudience } from '@/components/navigation/capability-projection/teacherEntries';
+import { declaredEntryInRelease, teacherOnlyMenu } from '@/components/navigation/capability-projection/teacherEntries';
+import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
+import { grantHomeRoute, routeAdmittedByGrant } from '@/components/navigation/capability-projection/grantRouting';
 import { TeacherEntryGate } from '@/components/navigation/capability-projection/TeacherEntryGate';
 import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
 import { AppSidebar } from '@/components/AppSidebar';
@@ -39,10 +41,10 @@ vi.mock('@/components/ui/sidebar', () => {
 afterEach(() => { cleanup(); h.mode = 'production'; h.role = 'teacher'; });
 
 const entries = Object.keys(TEACHER_NAV_DECLARATIONS);
-const hidden = entries.filter((href) => !declaredEntryInRelease(href, { mode: 'production', audience: 'teacher' }));
+const hidden = entries.filter((href) => !declaredEntryInRelease(href, { mode: 'production', teacherOnly: true }));
 const synthetic = (operations: Record<string, string | null>) => ({ '/teacher/x': { screen: 'x.tsx', operations } });
 const released = (operations: Record<string, string | null>) => declaredEntryInRelease('/teacher/x', {
-  mode: 'production', audience: 'teacher', declarations: synthetic(operations), enabled: new Set(['BP-A']),
+  mode: 'production', declarations: synthetic(operations), enabled: new Set(['BP-A']),
 });
 
 describe('P1-56 release gate for a declared entry', () => {
@@ -53,26 +55,42 @@ describe('P1-56 release gate for a declared entry', () => {
     expect(released({ one: 'BP-A', two: 'BP-NOT-ENABLED' })).toBe(false);
   });
 
-  it('refuses a teacher entry that has no declaration, and leaves other menus alone', () => {
-    const shown = (href: string, audience: 'teacher' | 'grant-only' | 'other', mode = 'production') =>
-      declaredEntryInRelease(href, { mode, audience });
-    expect(shown('/teacher/undeclared', 'teacher')).toBe(false);
-    expect(shown('/teacher/undeclared', 'grant-only')).toBe(false);
-    expect(shown('/teacher/undeclared', 'teacher', 'test')).toBe(true);
-    expect(shown('/staff', 'teacher')).toBe(true);
-    expect(shown('/students', 'teacher')).toBe(false);
-    // A grant-only principal is how a first-school teacher signs in.
-    expect(shown('/grades/class-entry', 'grant-only')).toBe(false);
-    expect(shown('/students', 'grant-only')).toBe(true);
-    expect(shown('/students', 'other')).toBe(true);
-    expect(shown('/teacher/home', 'other')).toBe(true);
+  it('gates a teaching entry for everyone, and a shared one for a teacher-only menu', () => {
+    const shown = (href: string, teacherOnly: boolean, mode = 'production') =>
+      declaredEntryInRelease(href, { mode, teacherOnly });
+    expect(shown('/teacher/undeclared', false)).toBe(false);
+    expect(shown('/teacher/undeclared', false, 'test')).toBe(true);
+    expect(shown('/teacher/home', false)).toBe(false);
+    expect(shown('/grades/class-entry', false)).toBe(false);
+    expect(shown('/staff', true)).toBe(true);
+    expect(shown('/students', true)).toBe(false);
+    // An administrator who also teaches keeps the administrator entries.
+    expect(shown('/students', false)).toBe(true);
+    expect(teacherOnlyMenu([{ role: 'teacher' }])).toBe(true);
+    expect(teacherOnlyMenu([{ role: 'admin' }, { role: 'teacher' }])).toBe(false);
+    expect(teacherOnlyMenu([])).toBe(false);
+    expect(teacherOnlyMenu(undefined)).toBe(false);
   });
 
-  it('names the menu from the role rows, without granting anything', () => {
-    expect(navigationAudience([{ role: 'admin' }, { role: 'teacher' }])).toBe('teacher');
-    expect(navigationAudience([])).toBe('grant-only');
-    expect(navigationAudience(undefined)).toBe('grant-only');
-    expect(navigationAudience([{ role: 'admin' }])).toBe('other');
+  it('withholds a bound teaching route and its landing from a grant-only principal', () => {
+    const projection = {
+      status: 'ready' as const, fetchedAtMs: Date.now(),
+      admitted: new Set(['BP-ATTENDANCE-SESSION-001', 'BP-GRADE-DRAFT-001']),
+    };
+    for (const path of ['/teacher/attendance/configured', '/grades/class-entry']) {
+      expect(routeAdmittedByGrant(path, projection), path).toBe(false);
+      h.mode = 'test';
+      expect(routeAdmittedByGrant(path, projection), path).toBe(true);
+      h.mode = 'production';
+    }
+    expect(grantHomeRoute(projection)).toBeNull();
+  });
+
+  it('drops a teaching entry from the mounted sidebar projection whatever the role rows', () => {
+    const projection = { status: 'ready' as const, fetchedAtMs: Date.now(), admitted: new Set(['BP-GRADE-DRAFT-001']) };
+    const items = [{ href: '/grades/class-entry' }];
+    expect(filterNavigation(items, projection, { mode: 'production' }).items).toEqual([]);
+    expect(filterNavigation(items, projection, { mode: 'test' }).items).toEqual(items);
   });
 
   it('currently holds every teacher entry back, each on an uncatalogued operation', () => {
@@ -104,7 +122,7 @@ const labelsOf = () => screen.queryAllByRole('button').map((button) => button.ge
 
 describe('P1-56 every navigation surface applies the gate', () => {
   it('useRoleNavigation drops each teacher entry in a release build and keeps them otherwise', () => {
-    const teacher = (mode: string) => buildNavigationItems(() => true, mode, 'teacher')
+    const teacher = (mode: string) => buildNavigationItems(() => true, mode, true)
       .map((item) => item.href).filter((href) => entries.includes(href));
     expect(teacher('production')).toEqual([]);
     expect(teacher('test')).toContain('/teacher/my-classes');

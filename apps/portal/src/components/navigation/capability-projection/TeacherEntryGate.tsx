@@ -8,11 +8,11 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { useAuth } from '@/contexts/AuthContext';
-import { declaredEntryInRelease, navigationAudience } from './teacherEntries';
+import { declaredEntryInRelease, teacherOnlyMenu } from './teacherEntries';
 
 export function TeacherEntryGate({ href, children }: { href: string; children: ReactNode }) {
   const { roles } = useAuth();
-  if (declaredEntryInRelease(href, { audience: navigationAudience(roles) })) return <>{children}</>;
+  if (declaredEntryInRelease(href, { teacherOnly: teacherOnlyMenu(roles) })) return <>{children}</>;
   return (
     <Box component="section" aria-labelledby="teacher-entry-unavailable" sx={{ maxWidth: 560, mx: 'auto', p: 3 }}>
       <Typography id="teacher-entry-unavailable" component="h1" variant="h5" sx={{ mb: 2 }}>

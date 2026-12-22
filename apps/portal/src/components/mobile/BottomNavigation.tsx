@@ -12,7 +12,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import SettingsIcon from "@mui/icons-material/Settings";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { declaredEntryInRelease, navigationAudience } from "@/components/navigation/capability-projection/teacherEntries";
+import { declaredEntryInRelease, teacherOnlyMenu } from "@/components/navigation/capability-projection/teacherEntries";
 import { Box } from "@mui/material";
 
 interface NavItem {
@@ -66,7 +66,7 @@ export function BottomNavigation() {
 
   // Filter nav items based on user roles
   const visibleItems = PRIMARY_NAV_ITEMS.filter((item) => {
-    if (!declaredEntryInRelease(item.path, { audience: navigationAudience(roles) })) return false;
+    if (!declaredEntryInRelease(item.path, { teacherOnly: teacherOnlyMenu(roles) })) return false;
     if (!item.roles) return true;
     if (!roles || roles.length === 0) return false;
     return item.roles.some((requiredRole) =>

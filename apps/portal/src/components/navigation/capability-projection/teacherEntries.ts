@@ -30,30 +30,25 @@ const profileRequirements = (): ReadonlySet<string> =>
 const teachingEntry = (href: string) => href.startsWith('/teacher/') || href === '/grades/class-entry';
 
 /**
- * Which navigation list is being drawn, not who may do anything. A teacher's
- * list is gated in full. A grant-only principal (no role rows, how a
- * first-school teacher signs in) is gated on the teaching entries. Other lists
- * are left alone.
+ * Which menu is being drawn, not who may do anything. When every role row is
+ * teacher, the entries shared with other people are teacher entries too. A
+ * person who also holds another role keeps those shared entries.
  */
-export type NavigationAudience = 'teacher' | 'grant-only' | 'other';
-
-export function navigationAudience(roles: readonly { role: string }[] | undefined): NavigationAudience {
-  if (!roles?.length) return 'grant-only';
-  return roles.some(({ role }) => role === 'teacher') ? 'teacher' : 'other';
+export function teacherOnlyMenu(roles: readonly { role: string }[] | undefined): boolean {
+  return roles !== undefined && roles.length > 0 && roles.every(({ role }) => role === 'teacher');
 }
 
 export interface DeclaredEntryOptions {
   mode?: string;
-  audience?: NavigationAudience;
+  teacherOnly?: boolean;
   declarations?: EntryDeclarations;
   enabled?: ReadonlySet<string>;
 }
 
 export function declaredEntryInRelease(href: string, options: DeclaredEntryOptions = {}): boolean {
   if (isNonReleaseBuildMode(options.mode ?? currentBuildMode())) return true;
-  const audience = options.audience ?? 'other';
   const teaching = teachingEntry(href);
-  if (audience === 'other' || (audience === 'grant-only' && !teaching)) return true;
+  if (!teaching && !options.teacherOnly) return true;
   const declarations = options.declarations ?? TEACHER_NAV_DECLARATIONS;
   // A shared screen nobody declared is not a teacher entry.
   if (!Object.prototype.hasOwnProperty.call(declarations, href)) return !teaching;

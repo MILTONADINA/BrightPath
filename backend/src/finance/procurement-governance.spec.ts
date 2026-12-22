@@ -16,6 +16,10 @@ import {
   presentGovernedSupplier,
 } from './procurement-governance-read.helper';
 import { listGovernanceDrafts } from './finance-governance-list.helper';
+import {
+  listCompletePurchaseOrders,
+  listCompleteSuppliers,
+} from './procurement-list.helper';
 import { FinanceGovernanceService } from './finance-governance.service';
 
 jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
@@ -589,6 +593,52 @@ describe('FR-031/FR-033 statements stay inside tenant and school', () => {
     await expect(governedInForce(raw, 't', wide, 'SUPPLIER')).rejects.toThrow(
       'read ceiling',
     );
+  });
+
+  it('FR-033 merges records in force into the lists, in name order', async () => {
+    const supplier = (id: string, name: string) => ({
+      id,
+      tenant_id: 't',
+      name,
+    });
+    const findSuppliers = jest
+      .fn()
+      .mockResolvedValue([supplier('b', 'Beta'), supplier('c', 'Gamma')]);
+    const governed = (id: string, content: Record<string, unknown>) => ({
+      record_id: id,
+      organization_id: SCHOOL,
+      currency: 'KES',
+      total_amount: '3.00',
+      content,
+    });
+    spy.$queryRaw.mockResolvedValueOnce([
+      governed('a', { name: 'Alpha' }),
+      governed('d', { name: 'Gamma' }),
+    ]);
+    const prisma = {
+      ...spy,
+      suppliers: { findMany: findSuppliers },
+      purchase_orders: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const listed = await listCompleteSuppliers(prisma as never, 't', one);
+    expect(listed.map((row) => row.id)).toEqual(['a', 'b', 'c', 'd']);
+    spy.$queryRaw.mockResolvedValueOnce([
+      governed('o', {
+        po_number: 'PO-1',
+        supplier_id: 'b',
+        order_date: '2026-12-22',
+      }),
+    ]);
+    const orders = await listCompletePurchaseOrders(prisma as never, 't', one);
+    expect(orders[0].suppliers).toEqual({ name: 'Beta' });
+    expect(findSuppliers).toHaveBeenLastCalledWith({
+      where: {
+        id: { in: ['b'] },
+        tenant_id: 't',
+        organization_id: { in: [SCHOOL] },
+      },
+      select: { id: true, name: true },
+    });
   });
 
   it('FR-033 names suppliers from either store and keeps exact text', async () => {

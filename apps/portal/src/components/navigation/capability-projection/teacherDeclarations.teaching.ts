@@ -109,7 +109,8 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
   '/teacher/timetable': {
     screen: 'pages/teacher/TeacherTimetable.tsx',
     operations: {
-      OrganizationDetailController_getDetailedConfig: null,      TimetableEntriesController_getTeacherSchedule: null,
+      OrganizationDetailController_getDetailedConfig: null,
+      TimetableEntriesController_getTeacherSchedule: null,
     },
   },
   '/teacher/messages': {

@@ -1083,7 +1083,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AdminDashboard / /admin/dashboard | FinancePaymentGatewaysController_listTransactions | GET /api/v1/finance/payment-transactions | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/gateway-transaction-pages.ts:56 |
 | AdminDashboard / /admin/dashboard | FinanceInvoiceOpsController_pdfData | GET /api/v1/finance/invoices/:id/pdf-data | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-documents.ts:42 |
 | AdminDashboard / /admin/dashboard | FinanceDocumentsController_invoicePdf | POST /api/v1/finance/invoices/pdf | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-documents.ts:49 |
-| AdminDashboard / /admin/dashboard | FinanceInvoicesController_findAllInvoices | GET /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-list-pages.ts:197 |
+| AdminDashboard / /admin/dashboard | FinanceInvoicesController_findAllInvoices | GET /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-list-pages.ts:190 |
 | AdminDashboard / /admin/dashboard | FinanceFeeStructuresController_updateFeeStructure | PATCH /api/v1/finance/fee-structures/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:110 |
 | AdminDashboard / /admin/dashboard | FinanceFeeStructuresController_removeFeeStructure | DELETE /api/v1/finance/fee-structures/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:121 |
 | AdminDashboard / /admin/dashboard | FinanceInvoicesController_getStats | GET /api/v1/finance/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:128 |
@@ -2299,7 +2299,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoicesPage / /finance/invoices | FinancePaymentGatewaysController_listTransactions | GET /api/v1/finance/payment-transactions | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/gateway-transaction-pages.ts:56 |
 | InvoicesPage / /finance/invoices | FinanceInvoiceOpsController_pdfData | GET /api/v1/finance/invoices/:id/pdf-data | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-documents.ts:42 |
 | InvoicesPage / /finance/invoices | FinanceDocumentsController_invoicePdf | POST /api/v1/finance/invoices/pdf | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-documents.ts:49 |
-| InvoicesPage / /finance/invoices | FinanceInvoicesController_findAllInvoices | GET /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-list-pages.ts:197 |
+| InvoicesPage / /finance/invoices | FinanceInvoicesController_findAllInvoices | GET /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-list-pages.ts:190 |
 | InvoicesPage / /finance/invoices | FinanceFeeStructuresController_updateFeeStructure | PATCH /api/v1/finance/fee-structures/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:110 |
 | InvoicesPage / /finance/invoices | FinanceFeeStructuresController_removeFeeStructure | DELETE /api/v1/finance/fee-structures/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:121 |
 | InvoicesPage / /finance/invoices | FinanceInvoicesController_getStats | GET /api/v1/finance/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:128 |
@@ -2545,7 +2545,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | StudentFinancialSummary / /finance/student-summary | FinancePaymentGatewaysController_listTransactions | GET /api/v1/finance/payment-transactions | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/gateway-transaction-pages.ts:56 |
 | StudentFinancialSummary / /finance/student-summary | FinanceInvoiceOpsController_pdfData | GET /api/v1/finance/invoices/:id/pdf-data | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-documents.ts:42 |
 | StudentFinancialSummary / /finance/student-summary | FinanceDocumentsController_invoicePdf | POST /api/v1/finance/invoices/pdf | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-documents.ts:49 |
-| StudentFinancialSummary / /finance/student-summary | FinanceInvoicesController_findAllInvoices | GET /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-list-pages.ts:197 |
+| StudentFinancialSummary / /finance/student-summary | FinanceInvoicesController_findAllInvoices | GET /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-list-pages.ts:190 |
 | StudentFinancialSummary / /finance/student-summary | FinanceFeeStructuresController_updateFeeStructure | PATCH /api/v1/finance/fee-structures/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:110 |
 | StudentFinancialSummary / /finance/student-summary | FinanceFeeStructuresController_removeFeeStructure | DELETE /api/v1/finance/fee-structures/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:121 |
 | StudentFinancialSummary / /finance/student-summary | FinanceInvoicesController_getStats | GET /api/v1/finance/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:128 |
@@ -3201,7 +3201,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | InvoiceDetail / /invoice/:id | FinancePaymentGatewaysController_listTransactions | GET /api/v1/finance/payment-transactions | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/gateway-transaction-pages.ts:56 |
 | InvoiceDetail / /invoice/:id | FinanceInvoiceOpsController_pdfData | GET /api/v1/finance/invoices/:id/pdf-data | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-documents.ts:42 |
 | InvoiceDetail / /invoice/:id | FinanceDocumentsController_invoicePdf | POST /api/v1/finance/invoices/pdf | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-documents.ts:49 |
-| InvoiceDetail / /invoice/:id | FinanceInvoicesController_findAllInvoices | GET /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-list-pages.ts:197 |
+| InvoiceDetail / /invoice/:id | FinanceInvoicesController_findAllInvoices | GET /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-list-pages.ts:190 |
 | InvoiceDetail / /invoice/:id | FinanceFeeStructuresController_updateFeeStructure | PATCH /api/v1/finance/fee-structures/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:110 |
 | InvoiceDetail / /invoice/:id | FinanceFeeStructuresController_removeFeeStructure | DELETE /api/v1/finance/fee-structures/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:121 |
 | InvoiceDetail / /invoice/:id | FinanceInvoicesController_getStats | GET /api/v1/finance/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:128 |
@@ -3771,7 +3771,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PrincipalDashboard / /principal/dashboard | FinancePaymentGatewaysController_listTransactions | GET /api/v1/finance/payment-transactions | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/gateway-transaction-pages.ts:56 |
 | PrincipalDashboard / /principal/dashboard | FinanceInvoiceOpsController_pdfData | GET /api/v1/finance/invoices/:id/pdf-data | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-documents.ts:42 |
 | PrincipalDashboard / /principal/dashboard | FinanceDocumentsController_invoicePdf | POST /api/v1/finance/invoices/pdf | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-documents.ts:49 |
-| PrincipalDashboard / /principal/dashboard | FinanceInvoicesController_findAllInvoices | GET /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-list-pages.ts:197 |
+| PrincipalDashboard / /principal/dashboard | FinanceInvoicesController_findAllInvoices | GET /api/v1/finance/invoices | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoice-list-pages.ts:190 |
 | PrincipalDashboard / /principal/dashboard | FinanceFeeStructuresController_updateFeeStructure | PATCH /api/v1/finance/fee-structures/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:110 |
 | PrincipalDashboard / /principal/dashboard | FinanceFeeStructuresController_removeFeeStructure | DELETE /api/v1/finance/fee-structures/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:121 |
 | PrincipalDashboard / /principal/dashboard | FinanceInvoicesController_getStats | GET /api/v1/finance/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/invoices.ts:128 |

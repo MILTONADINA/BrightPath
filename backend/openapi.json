@@ -233819,15 +233819,6 @@
             "type": "string",
             "nullable": true
           },
-          "hasMore": {
-            "type": "boolean",
-            "deprecated": true
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true,
-            "deprecated": true
-          },
           "prev_cursor": {
             "type": "string",
             "nullable": true
@@ -233849,8 +233840,6 @@
         "required": [
           "has_more",
           "next_cursor",
-          "hasMore",
-          "nextCursor",
           "prev_cursor",
           "limit",
           "timestamp",

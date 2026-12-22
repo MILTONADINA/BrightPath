@@ -14,12 +14,17 @@ part 'committed_mark_version_page_dto.g.dart';
 /// CommittedMarkVersionPageDto
 ///
 /// Properties:
+/// * [pagingMode]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class CommittedMarkVersionPageDto
     implements
         Built<CommittedMarkVersionPageDto, CommittedMarkVersionPageDtoBuilder> {
+  @BuiltValueField(wireName: r'paging_mode')
+  CommittedMarkVersionPageDtoPagingModeEnum get pagingMode;
+  // enum pagingModeEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<CommittedMarkVersionDto> get data;
 
@@ -56,6 +61,11 @@ class _$CommittedMarkVersionPageDtoSerializer
     CommittedMarkVersionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'paging_mode';
+    yield serializers.serialize(
+      object.pagingMode,
+      specifiedType: const FullType(CommittedMarkVersionPageDtoPagingModeEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -92,6 +102,14 @@ class _$CommittedMarkVersionPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'paging_mode':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(CommittedMarkVersionPageDtoPagingModeEnum),
+          ) as CommittedMarkVersionPageDtoPagingModeEnum;
+          result.pagingMode = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -134,4 +152,20 @@ class _$CommittedMarkVersionPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class CommittedMarkVersionPageDtoPagingModeEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const CommittedMarkVersionPageDtoPagingModeEnum LIVE_KEYSET =
+      _$committedMarkVersionPageDtoPagingModeEnum_LIVE_KEYSET;
+
+  static Serializer<CommittedMarkVersionPageDtoPagingModeEnum> get serializer =>
+      _$committedMarkVersionPageDtoPagingModeEnumSerializer;
+
+  const CommittedMarkVersionPageDtoPagingModeEnum._(String name) : super(name);
+
+  static BuiltSet<CommittedMarkVersionPageDtoPagingModeEnum> get values =>
+      _$committedMarkVersionPageDtoPagingModeEnumValues;
+  static CommittedMarkVersionPageDtoPagingModeEnum valueOf(String name) =>
+      _$committedMarkVersionPageDtoPagingModeEnumValueOf(name);
 }

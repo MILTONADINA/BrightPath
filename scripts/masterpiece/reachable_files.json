@@ -2191,6 +2191,7 @@
 "apps/portal/src/lib/api/financial/interactive-page-validation.ts",
 "apps/portal/src/lib/api/financial/invoice-documents.ts",
 "apps/portal/src/lib/api/financial/invoice-list-pages.ts",
+"apps/portal/src/lib/api/financial/invoice-page-meta.ts",
 "apps/portal/src/lib/api/financial/invoice-row-mapper.ts",
 "apps/portal/src/lib/api/financial/invoices.ts",
 "apps/portal/src/lib/api/financial/ledger-refund-failure.ts",

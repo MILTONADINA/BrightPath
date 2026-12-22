@@ -5,7 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/invoice_list_page_item_dto.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:brightpath_api/src/model/finance_generation_page_meta_dto.dart';
+import 'package:brightpath_api/src/model/invoice_list_page_meta_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,17 +14,21 @@ part 'invoice_list_page_response_dto.g.dart';
 /// InvoiceListPageResponseDto
 ///
 /// Properties:
+/// * [success]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class InvoiceListPageResponseDto
     implements
         Built<InvoiceListPageResponseDto, InvoiceListPageResponseDtoBuilder> {
+  @BuiltValueField(wireName: r'success')
+  bool get success;
+
   @BuiltValueField(wireName: r'data')
   BuiltList<InvoiceListPageItemDto> get data;
 
   @BuiltValueField(wireName: r'meta')
-  FinanceGenerationPageMetaDto get meta;
+  InvoiceListPageMetaResponseDto get meta;
 
   InvoiceListPageResponseDto._();
 
@@ -56,6 +60,11 @@ class _$InvoiceListPageResponseDtoSerializer
     InvoiceListPageResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'success';
+    yield serializers.serialize(
+      object.success,
+      specifiedType: const FullType(bool),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -65,7 +74,7 @@ class _$InvoiceListPageResponseDtoSerializer
     yield r'meta';
     yield serializers.serialize(
       object.meta,
-      specifiedType: const FullType(FinanceGenerationPageMetaDto),
+      specifiedType: const FullType(InvoiceListPageMetaResponseDto),
     );
   }
 
@@ -92,6 +101,13 @@ class _$InvoiceListPageResponseDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'success':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.success = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -103,8 +119,8 @@ class _$InvoiceListPageResponseDtoSerializer
         case r'meta':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(FinanceGenerationPageMetaDto),
-          ) as FinanceGenerationPageMetaDto;
+            specifiedType: const FullType(InvoiceListPageMetaResponseDto),
+          ) as InvoiceListPageMetaResponseDto;
           result.meta.replace(valueDes);
           break;
         default:

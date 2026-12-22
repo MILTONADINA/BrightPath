@@ -14,12 +14,17 @@ part 'configured_session_page_dto.g.dart';
 /// ConfiguredSessionPageDto
 ///
 /// Properties:
+/// * [pagingMode]
 /// * [data]
 /// * [meta]
 @BuiltValue()
 abstract class ConfiguredSessionPageDto
     implements
         Built<ConfiguredSessionPageDto, ConfiguredSessionPageDtoBuilder> {
+  @BuiltValueField(wireName: r'paging_mode')
+  ConfiguredSessionPageDtoPagingModeEnum get pagingMode;
+  // enum pagingModeEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<ConfiguredSessionViewDto> get data;
 
@@ -56,6 +61,11 @@ class _$ConfiguredSessionPageDtoSerializer
     ConfiguredSessionPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'paging_mode';
+    yield serializers.serialize(
+      object.pagingMode,
+      specifiedType: const FullType(ConfiguredSessionPageDtoPagingModeEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -92,6 +102,14 @@ class _$ConfiguredSessionPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'paging_mode':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(ConfiguredSessionPageDtoPagingModeEnum),
+          ) as ConfiguredSessionPageDtoPagingModeEnum;
+          result.pagingMode = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -134,4 +152,20 @@ class _$ConfiguredSessionPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class ConfiguredSessionPageDtoPagingModeEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const ConfiguredSessionPageDtoPagingModeEnum LIVE_KEYSET =
+      _$configuredSessionPageDtoPagingModeEnum_LIVE_KEYSET;
+
+  static Serializer<ConfiguredSessionPageDtoPagingModeEnum> get serializer =>
+      _$configuredSessionPageDtoPagingModeEnumSerializer;
+
+  const ConfiguredSessionPageDtoPagingModeEnum._(String name) : super(name);
+
+  static BuiltSet<ConfiguredSessionPageDtoPagingModeEnum> get values =>
+      _$configuredSessionPageDtoPagingModeEnumValues;
+  static ConfiguredSessionPageDtoPagingModeEnum valueOf(String name) =>
+      _$configuredSessionPageDtoPagingModeEnumValueOf(name);
 }

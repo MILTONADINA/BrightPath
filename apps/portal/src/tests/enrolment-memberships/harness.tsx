@@ -1,6 +1,6 @@
 /** Shared fixtures for the single-learner enrolment screen proofs. Only the network boundary is faked. */
 import { expect } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, type RenderResult } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import { API_OPERATIONS } from '@brightpath/shared/api';
@@ -33,7 +33,7 @@ export const classPage = {
 export const httpError = (status: number | null, code?: string) =>
   Object.assign(new Error('refused'), status === null ? {} : { response: { status, data: { error: { code } } } });
 
-export function renderWithQueries(ui: ReactElement) {
+export function renderWithQueries(ui: ReactElement): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(ui, {
     wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,

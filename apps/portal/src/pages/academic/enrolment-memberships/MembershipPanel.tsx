@@ -11,7 +11,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
-import { createMembership } from '@/lib/api/enrolment-memberships/writes';
+import { createMembership, type Membership, type MembershipBody } from '@/lib/api/enrolment-memberships/writes';
 import { listPublishedClasses, type Choice } from '@/lib/api/enrolment-memberships/reads';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
@@ -46,7 +46,7 @@ export function MembershipPanel({ organizationId, handoff }: Props) {
     queryFn: listPublishedClasses,
     retry: false,
   });
-  const write = useEnrolmentWrite(createMembership, () => {
+  const write = useEnrolmentWrite<Omit<MembershipBody, 'intent_id'>, Membership>(createMembership, () => {
     setLearner(null);
     setCohort(null);
     setEffectiveFrom('');

@@ -10,7 +10,11 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { authorizePrerequisite, type PrerequisiteRecord } from '@/lib/api/enrolment-memberships/writes';
+import {
+  authorizePrerequisite,
+  type PrerequisiteBody,
+  type PrerequisiteRecord,
+} from '@/lib/api/enrolment-memberships/writes';
 import type { Choice } from '@/lib/api/enrolment-memberships/reads';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
@@ -32,7 +36,7 @@ export function PrerequisitePanel({ organizationId, onAuthorized }: Props) {
   const [learner, setLearner] = useState<Choice | null>(null);
   const [kind, setKind] = useState('');
   const [showErrors, setShowErrors] = useState(false);
-  const write = useEnrolmentWrite(authorizePrerequisite, (record) => {
+  const write = useEnrolmentWrite<Omit<PrerequisiteBody, 'intent_id'>, PrerequisiteRecord>(authorizePrerequisite, (record) => {
     if (learner) onAuthorized(record, learner);
     setLearner(null);
     setKind('');

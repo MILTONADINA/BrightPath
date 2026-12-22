@@ -26,6 +26,7 @@ import { RequestDataExportDto } from './dto/request-data-export.dto';
 import { RequestDataErasureDto } from './dto/request-data-erasure.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { SchoolDataExport } from '../school-standing/school-standing.decorator';
 
 @ApiTags('GDPR')
 @ApiBearerAuth('supabase-jwt')
@@ -94,6 +95,7 @@ export class GdprController {
   // ============================================
 
   @Post('data-export')
+  @SchoolDataExport()
   @ApiOperation({ summary: 'Request a data export for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async requestDataExport(

@@ -13,7 +13,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { requireTrialWrite } from '../tenancy-lifecycle/trial-lifecycle-state.helper';
 import {
   ALLOW_WHILE_READ_ONLY_KEY,
+  SCHOOL_DATA_EXPORT_KEY,
   admitByStanding,
+  admitReadOnlyExport,
 } from './school-standing.decorator';
 import { SCHOOL_STANDING, SchoolStanding } from './school-standing.service';
 
@@ -21,6 +23,7 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Own session, factor and password ceremonies are not writes of the school. */
 const EXEMPT_KEYS = [
   ALLOW_WHILE_READ_ONLY_KEY,
+  SCHOOL_DATA_EXPORT_KEY,
   ALLOW_WITHOUT_MFA_KEY,
   ALLOW_PASSWORD_CHANGE_KEY,
 ];
@@ -57,9 +60,17 @@ export class SchoolReadOnlyGuard implements CanActivate {
     const exempt = EXEMPT_KEYS.some((key) =>
       this.reflector.getAllAndOverride<boolean>(key, targets),
     );
+    const at = this.standing.clock.now();
     if (!SAFE_METHODS.has(request.method) && !exempt)
-      requireTrialWrite(access, this.standing.clock.now());
-    if (access.mayRead) admitByStanding(request);
+      requireTrialWrite(access, at);
+    if (!access.mayRead) return true;
+    admitByStanding(request);
+    const readOnly = !access.mayWrite || at.getTime() >= access.validUntilMs;
+    if (
+      readOnly &&
+      this.reflector.get<boolean>(SCHOOL_DATA_EXPORT_KEY, context.getHandler())
+    )
+      admitReadOnlyExport(request);
     return true;
   }
 }

@@ -10,6 +10,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { EntitlementsService } from './entitlements.service';
+import { isReadOnlyExport } from '../school-standing/school-standing.decorator';
 
 export const REQUIRED_ENTITLEMENT_KEY = 'required_entitlement';
 
@@ -34,6 +35,8 @@ export class FeatureEntitlementGuard implements CanActivate {
     if (!featureKey) return true;
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    // INV-AUTHZ-558: a read-only school takes its own data out without a plan.
+    if (isReadOnlyExport(request)) return true;
     // Both values are attached from the authenticated principal by the guards
     // that run before this one; never accept a tenant from body/query/headers.
     const tenantId = request.tenantId ?? request.user?.tenant_id;

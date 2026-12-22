@@ -5627,6 +5627,29 @@ to the caller MUST be the original one. No credential is stored or returned.
 
 **Enforced by:** `backend/src/signup-integration/signup-school-handoff.spec.ts`.
 
+### INV-AUTHZ-558 — A read-only school MUST NOT be refused its own data export for a plan or subscription reason
+
+**Applies to:** every export route the portal offers a school administrator, and the queued report export
+
+**Normative:** For a tenant whose self sign-up trial record is read-only, a request on an export route
+MUST NOT be refused with `SUBSCRIPTION.INACTIVE` or `FEATURE_NOT_ENTITLED`. The entitlement exemption
+MUST require all of: a handler marked as a school data export (never a controller class), a standing
+snapshot that allows reading and not writing, and the authenticated tenant. It MUST NOT apply during
+the trial, to a paid school, to a restricted or suspended tenant, or to any unmarked route. It removes
+no other check: authentication, roles, export capability, purpose, recipient, lifecycle, release
+admission and every tenant and school predicate apply unchanged, and a refusal by one of those keeps
+its own code. Cancelling and revoking an export, restoring, erasing, paying out and issuing documents
+stay writes and stay refused. A queued report export of such a school MUST NOT be blocked for the
+missing paid subscription; no other queue is affected.
+
+**Falsified by:** a marked export refused with a subscription or entitlement code after the trial end;
+the same exemption reached during the trial, on an unmarked route, or for another tenant's data; a
+cancel, revoke or restore succeeding after the trial end.
+
+**Why:** Read-only means the school can still take its data out; it grants nothing else.
+
+**Enforced by:** `backend/src/export/export-read-only-standing.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

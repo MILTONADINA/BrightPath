@@ -8,6 +8,7 @@ import {
 } from '../common/graph-workflow-files-offline-jobs-policy-helper';
 import { operationPolicyFor, type JobProvider } from './job-operation-policy';
 import { QUEUE_NAMES } from './queue.constants';
+import { SchoolStanding } from '../school-standing/school-standing.service';
 import {
   fencedJobUpdate,
   RELEASED_LEASE,
@@ -104,9 +105,27 @@ async function authorityCurrent(
   return true;
 }
 
+/** INV-AUTHZ-558: the queued report export of a read-only trial school is not
+ * a paid feature. Every other queue keeps the subscription rule. */
+async function readOnlySchoolExport(
+  prisma: PrismaService,
+  queue: string,
+  tenantId: string,
+  now: Date,
+): Promise<boolean> {
+  if (queue !== QUEUE_NAMES.REPORT) return false;
+  const trialOnly = new SchoolStanding(
+    prisma,
+    { assertPractice: () => undefined },
+    { now: () => now },
+  );
+  const access = await trialOnly.snapshot({}, tenantId);
+  return !!access && access.mayRead && !access.mayWrite;
+}
+
 async function entitlementOpen(
   prisma: PrismaService,
-  tenantId: string | null,
+  { queue, tenant_id: tenantId }: GateJob,
   now: Date,
 ): Promise<boolean> {
   if (!tenantId) return true;
@@ -114,7 +133,7 @@ async function entitlementOpen(
     where: { tenant_id: tenantId },
     select: { status: true, current_period_end: true },
   });
-  if (!sub) return false;
+  if (!sub) return readOnlySchoolExport(prisma, queue, tenantId, now);
   if (OPEN_SUBSCRIPTION_STATUSES.has(sub.status)) return true;
   if (sub.status === 'past_due' && sub.current_period_end) {
     return (
@@ -133,7 +152,7 @@ export async function gatherGateFacts(
   return {
     profileAdmitted: isProfileAdmitted(job.queue),
     authorityCurrent: await authorityCurrent(prisma, job),
-    entitlementOpen: await entitlementOpen(prisma, job.tenant_id, now),
+    entitlementOpen: await entitlementOpen(prisma, job, now),
     providerAdmitted: policy ? isProviderAdmitted(policy.provider) : false,
   };
 }

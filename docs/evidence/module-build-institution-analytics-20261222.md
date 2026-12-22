@@ -598,6 +598,19 @@ tenant; `participation_definition_publications_definition` has the same shape.
 The store refuses the former in `createDraft` and `publish`. Feature 63's data
 model section requires composite same-scope keys.
 
+### Round 3 build after the change of scope
+
+- FR-017, FR-018: the four ceremony routes, DTOs, projected responses, two
+  refusing approver ports, `APPROVER_NOT_NAMED`; `AnalyticsModule` imports the
+  lifecycle module. Tests: `participation-definition.controller.spec.ts`.
+- FR-019: insights carry `source`; unmeasured rates are null and raise no
+  finding; the grade count is named for grade records. Tests:
+  `insights-honesty.spec.ts`. Changed assertions in `insights.service.spec.ts`:
+  no records now yields null (was 0).
+- Proofs: `module-build-institution-analytics-r3-route-mutations.json`.
+- Per-item status, red checks and owner work:
+  `module-build-institution-analytics-r3-report.json`.
+
 ### LESSONS (continuation)
 
 - Audit scope spread | fixed draft and publication audit writes to use explicit

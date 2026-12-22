@@ -39,7 +39,7 @@
       "status": "GREEN",
       "cause": "The school administrator journey title lost the words staging NOT_PROVEN, which the check requires once in list-a-learners.spec.ts.",
       "introduced_by": "6743a871c1",
-      "class": "real defect in the journey; no staging run of the exact-grantee read-back is retained (docs/evidence/verify-918-r9.md:39)",
+      "class": "the marker was restored because the check pins it. The subject of 6743a871c1 says a stack B journey proves the unchanged grants; this job did not verify that claim and searched only the evidence .md files for it (docs/evidence/verify-918-r9.md:39 records the proof as open at that review). Retiring the marker would mean changing the check's pin, which is the CTO's decision. This corrects the commit message of 90666fc336, which states that no run is retained.",
       "changed": ["apps/portal/e2e/list-a-learners.spec.ts: marker restored in the title"],
       "passing_line": "role-boundary-evidence.check.ts: # pass 3 # fail 0; e2e:roles:verify: tests 310 pass 310 fail 0, exit 0"
     },
@@ -54,6 +54,11 @@
         "head": "Portal decodeInvoicePageMeta requires has_more and next_cursor and rejects the old shape; portal and backend must deploy together. Dart finance_api.dart returns InvoiceListPageResponseDto. No hand-written reader found under apps/flutter/lib."
       },
       "why_not_compatible": "data cannot be both an object and an array.",
+      "compelled_by_paging_rule": {
+        "yes": "data as an array (API_DESIGN_SPEC.md:101-115); page removed (offset paging over a live list, :160-166); meta.total not sent by default (:117)",
+        "no": "removal of before and sort: the spec lists both as standard parameters (:97-99). The controller ignored them. message, meta.count and meta.page are optional in the released schema and were not examined as separate restorations."
+      },
+      "other_portal_readers": "lib/api/finance/crud.ts:23 takes unwrapPage(...).data, which by its code yields the rows for either shape if the backend client strips the outer envelope (client not re-read, UNVERIFIED). lib/api/index.ts:236 createResource: UNVERIFIED. The mobile SDK projection does not carry this operation name (searched by operation and path).",
       "exception_entries_needed": [
         "removed-parameter GET /api/v1/finance/invoices param query:before :: parameter removed",
         "removed-parameter GET /api/v1/finance/invoices param query:page :: parameter removed",
@@ -66,8 +71,8 @@
       ],
       "entry_fields": "each needs reason, clause INV-CONTRACT-032, a named approver and expires (at most 180 days out)",
       "stale_entry_to_remove": "changed-constraint GET /api/v1/finance/invoices param query:before :: maxLength tightened (undefined -> 2048)",
-      "alternative": "Keep the released shape on GET /api/v1/finance/invoices and serve the new envelope on GET /api/v2/finance/invoices; move the portal to v2. This needs a release-catalogue entry and regenerated clients.",
-      "recommendation": "Take the /api/v2 path: it follows the version rule at API_DESIGN_SPEC.md:578. Approve the exceptions instead only if the owner confirms that no deployed client reads the released shape (UNCONFIRMED by this job)."
+      "alternative": "Keep the released shape on GET /api/v1/finance/invoices and serve the new envelope on a new path; move the portal to it. A v2 prefix first needs explicit URI version routing or a superseding ADR (API_DESIGN_SPEC.md:566-568). Either way it needs a release-catalogue entry and regenerated clients. If the released path keeps before, the entry listed as stale is live again and stays.",
+      "recommendation": "Serve the new envelope on a new path: API_DESIGN_SPEC.md:578 requires a new version for a breaking change. Approve the exceptions instead only if the owner confirms that no deployed client reads the released shape (UNCONFIRMED by this job)."
     }
   },
   "spec_map": [
@@ -116,12 +121,17 @@
     "70": "90666fc336"
   },
   "owner_decisions_needed": [
-    "Section 63: /api/v2 path (recommended) or reviewed exceptions for the eight breaks, and removal of the one stale entry."
+    "Section 63: a new path (recommended) or reviewed exceptions for the eight breaks and removal of the stale entry.",
+    "Disposal restore check (done as the brief asked, but it costs the operator something): above 100 contradictions no ids are returned, where before 100 were listed and could be fixed and rerun; a tenant above 10,000 completed disposals can never complete the check; the 413 also discards the stock reconciliation result that had already completed. Follow-up: a paged read of the mismatches."
   ],
   "not_done": [
     "Section 63 stays red.",
-    "OpenAPI and client regeneration for the changed DTO description."
+    "OpenAPI and client regeneration for the changed DTO description: the OpenAPI freshness gate is expected to be red on this branch until then (not run).",
+    "comm-outbox-worker-death.postgres.integration.spec.ts was not run (needs PostgreSQL; no Docker in this job).",
+    "Coverage was read for the one changed product helper on this head only; no base comparison.",
+    "The lessons below were not appended to agent-lessons.jsonl: this job may change files only in its checkout."
   ],
+  "process_notes": ["The section 70 and report commits used -m instead of a message file."],
   "lessons": [
     {
       "anomaly": "a journey title was reworded and dropped its staging NOT_PROVEN marker",

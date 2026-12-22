@@ -1,0 +1,129 @@
+{
+  "verdict": "DONE",
+  "first_line": "DONE. V1 to V8 closed, the coordinator's release race closed (AC9), P8-72 fully coded, V9 written out for the integration owner. One design change to accept: the platform path now collects only a reservation it made itself. OUT-OF-LANE: none edited; owner-join items under owners_must_add.",
+  "findings": [
+    { "id": "V1", "state": "CLOSED", "test": "money suite :: the finance cleanup never fails a payable platform intent", "how": "the binding leaves platform-dispatched:<payment> on the row; no school-finance file changed (chosen over teaching the cleanup about platform journals because it touches no shared code). Journal reads paid, row stays pending (settling it is V9)" },
+    { "id": "V2", "state": "CLOSED", "test": "money suite :: M-Pesa token failure / definitive M-Pesa rejection / definitive card rejection / unknown send outcome keeps the claim" },
+    { "id": "V3", "state": "CLOSED", "test": "money suite :: a failed account read after the claim frees it; a claim left before any send is released by reconcile" },
+    { "id": "V4", "state": "CLOSED", "test": "money suite :: a school-finance card (and M-Pesa) request in flight is never posted over; the finance path never posts a platform reservation", "how": "a finance request leaves no trace the platform can read, so the platform takes no finance reservation at all; it reserves its own (platform_payment_reserve) under the finance writers' lock" },
+    { "id": "V5", "state": "CLOSED", "test": "money suite :: a lost card reply / a lost M-Pesa reply older than a day names the operator action", "how": "PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED, then retireStranded with actor and evidence; age alone releases nothing" },
+    { "id": "V6", "state": "CLOSED", "test": "money suite :: a quote gone stale at dispatch answers QUOTE_STALE and sends nothing; an unclaimed stale reservation gives way", "note": "no dispatch and no observation is journalled; a released:stale_quote record is, because the claim was already committed. The clause says so" },
+    { "id": "V7", "state": "CLOSED", "test": "money suite :: a reference held by another reservation row binds nothing", "note": "the claim stays held (the provider holds an intent); exit is the operator action after a day" },
+    { "id": "V8", "state": "CLOSED", "test": "triggers suite :: every trigger read names tenant and school (now every platform_payment_* function)" },
+    { "id": "V9", "state": "OPEN", "reason": "integration owner's, by the brief: see v9_change" },
+    { "id": "AC9 release race", "state": "CLOSED", "test": "money suite :: a release as never sent and a dispatch cannot both win; reconcile never releases...; the database refuses a never-sent release after a dispatch; a success reported after any release is quarantined", "note": "the finding applied: reconcile read the row and released in a second transaction, and the database accepted not_sent after a dispatch. not_sent and rejected are still allowed after a dispatch by the single claimant that made it (M-Pesa token failure, definitive rejection)" }
+  ],
+  "found_while_building": "The V1 repair removed the cleanup's way out for an accepted M-Pesa prompt answered 1, 1037 or 2001, which the platform adapter (by an earlier reviewed decision, pinned in its specs) holds as unknown. Closed by the operator action for a bound M-Pesa attempt older than 24 h, refused once any money was reported (44632714ee). Whether those codes should be terminal on the platform path is a decision for the CTO.",
+  "p8_72": {
+    "state": "FULLY CODED as a proof, with these limits",
+    "tables": "content of every public table compared: the platform M-Pesa collection changes only platform_payment_journal and subscription_payments; the real school-fee settlement writer changes payments, invoices, payment_allocations and no platform or subscription table",
+    "ledgers": "the same comparison, plus the import census with three planted refusals",
+    "provider_accounts": "the platform sends its injected M-Pesa shortcode and its injected card secret; census and separation spec show no platform file reads payment_gateway_configs or ambient configuration. The school-side provider call was not driven",
+    "idempotency_scopes": "the card request's Idempotency-Key is the platform reservation id; one M-Pesa reference used on both sides collides on neither. The school side's own initiation keys were not driven",
+    "limits": "fee initiation not driven; the settlement's ORM reads of empty tables are answered by a shim; platform module unregistered; no P8-72 row was found in roadmap.json or docs/product and no credit counter was run"
+  },
+  "verifier_probe": {
+    "note": "the brief's probe.mjs seeds stripe-reservation and mpesa-reservation rows, so against this head it stops at its first quote with PLATFORM_PAYMENT_ALREADY_PROMPTED. It was not run. Its cases map to money-suite sections",
+    "map": {
+      "G": "the finance cleanup never fails a payable platform intent",
+      "P3": "an M-Pesa token failure...; a definitive M-Pesa rejection frees the claim",
+      "P-stripe-read": "a failed account read after the claim frees it",
+      "D": "a lost card reply older than a day names the operator action",
+      "E": "a quote gone stale at dispatch...; an unclaimed stale reservation gives way",
+      "F, F2": "a school-finance card request in flight is never posted over",
+      "H": "a reference held by another reservation row binds nothing",
+      "K": "a terminal provider failure retires the reservation; an M-Pesa prompt never confirmed paid or cancelled...",
+      "O": "not reproduced: platform paid does not settle the invoice (V9, open)"
+    }
+  },
+  "clause": {
+    "id": "INV-MONEY-271, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+    "before": [
+      "One reservation MUST be prompted at most once across the platform path and the subscription collection path in `backend/src/finance`. A reservation row that already carries a provider reference the platform journal did not record MUST NOT be quoted or loaded [...] and in the same transaction that journals a binding it MUST carry the bound reference [...]",
+      "A refusal decided before the claim is taken (a malformed phone number, an amount the provider cannot take, a merchant account that cannot be read at that point) MUST NOT consume the collection claim: the corrected request sends exactly one prompt."
+    ],
+    "after": [
+      "One reservation MUST be prompted at most once across the platform path and the subscription collection path in `backend/src/finance`. The platform path MUST quote, load and claim only a reservation it made itself (`platform-reservation:`); [...] a binding MUST NOT put the provider reference on that row [...]",
+      "A school MUST NOT be left charged, or with its claim used up, without a payment going out. A refusal decided before the claim consumes nothing. A failure after the claim where nothing was sent, and a definitive provider rejection, MUST release the attempt and retire its reservation in the transaction that records it [...]"
+    ],
+    "added": "stale-quote record, operator action (lost reply and stuck M-Pesa prompt), terminal failure retires, never release from an earlier read, late success quarantined, reference held elsewhere, fee/platform separation",
+    "enforced_by_code": {
+      "one prompt per reservation": "platform_payment_reserve and platform_payment_reservation_guard (20261223012200, 012400); PostgresPlatformPaymentQuotes.load",
+      "never left with claim used up": "releaseFor (platform-payment-failure.ts) and PlatformPaymentService.collect/reconcile; platform_payment_release_guard (20261223012100 to 012500)"
+    }
+  },
+  "spec_map": [
+    { "criterion": "AC1", "clause": "INV-MONEY-271", "test": "platform-payment-money.repo-contract.test.ts :: the finance cleanup never fails a payable platform intent", "red": "+ 'failed' - 'pending'", "green": "Tests: 15 passed, 15 total (money and triggers suites)", "code": "supabase/migrations/20261223012000_platform_payment_marker_stays.sql" },
+    { "criterion": "AC2", "clause": "INV-MONEY-271", "test": "same file :: token failure, two definitive rejections, unknown keeps the claim, terminal failure retires", "red": "Caught error: Error: PROVIDER_OUTCOME_UNKNOWN (three sections); widening mutant for 'unknown keeps the claim': Error: PROVIDER_REQUEST_NOT_SENT", "green": "Tests: 8 passed, 8 total", "code": "platform-payment-failure.ts, platform-payment.service.ts, 20261223012100" },
+    { "criterion": "AC3", "clause": "INV-MONEY-271", "test": "same file :: failed account read, claim before send, lost card and M-Pesa replies", "red": "service.retireStranded is not a function; Error: PROVIDER_OUTCOME_UNKNOWN", "green": "Tests: 12 passed, 12 total", "code": "stripe-platform-payment.adapter.ts, stripe-sandbox-subscription.ts, platform-payment.service.ts" },
+    { "criterion": "AC4", "clause": "INV-MONEY-271", "test": "same file :: finance request in flight (card, M-Pesa), finance never posts a platform reservation, stale reservation, tenant and school", "red": "Missing expected rejection (prompted); + 'resume' - 'recover'; h.quotes.reserve is not a function", "green": "Tests: 40 passed, 40 total", "code": "20261223012200, platform-payment-quotes.ts" },
+    { "criterion": "AC5", "clause": "INV-MONEY-271, INV-TENANCY-030", "test": "money suite (V6, V7) and triggers suite (V8)", "red": "V7: Missing expected rejection. V6 mutant: Error: PROVIDER_OUTCOME_UNKNOWN. V8 mutants (tenant, then school, out of the mismatch guard): 'every trigger read names tenant and school' failed each time", "green": "Tests: 36 passed, 36 total", "code": "20261223012400, platform-payment-triggers.pglite-runner.mjs" },
+    { "criterion": "AC6", "clause": "INV-MONEY-271", "test": "the money suite enforces the rewritten sentences", "red": "see AC2, AC3, AC4; stuck M-Pesa prompt: Missing expected rejection (stranded); mutant removing 'OR money': Missing expected rejection", "green": "Tests: 49 passed, 49 total (all platform repo-contract suites)", "code": "spec file, 20261223012500" },
+    { "criterion": "AC7", "clause": "INV-MONEY-271", "test": "platform-payment-separation.spec.ts :: P8-72 ...; money suite :: P8-72 INV-MONEY-271 ... separate ledgers", "red": "census stub: 4 failed, 1 passed; mutant writing public.invoices from the platform quote read: census 'platform-payment-quotes.ts writes a school fee table' and database section + 'invoices'", "green": "Tests: 5 passed; Tests: 24 passed", "code": "platform-payment-census.spec-helper.ts" },
+    { "criterion": "AC8", "clause": "none (no behaviour)", "test": "none", "red": "not applicable", "green": "not applicable", "code": "v9_change" },
+    { "criterion": "AC9", "clause": "INV-MONEY-271", "test": "money suite :: four release-race sections", "red": "h.ledger.releaseUndispatched is not a function; reconcile section: released after a dispatch. Mutants: read-then-release: PLATFORM_PAYMENT_RELEASE_REFUSED where fulfilled expected; trigger condition removed: Missing expected rejection; quarantine removed: + 'failed' - 'quarantined'", "green": "Tests: 21 passed, 21 total", "code": "platform-payment-ledger.ts releaseUndispatched, 20261223012300" }
+  ],
+  "v9_change": {
+    "what": "when a platform row first reads paid, settle it onto its invoice in one transaction, through a settlement port",
+    "where": "backend/src/platform-payments/platform-payment.service.ts after line 104 (reconcile) and after the append that ends callback() (before line 166); mpesa-platform-callback.ts after line 129; wired by the integration owner (the service is at 198 of 200 lines, so put the call in a helper)",
+    "steps": [
+      "in one transaction: UPDATE public.subscription_payments SET payment_reference = binding.providerRef WHERE tenant_id AND id = paymentId AND status = 'pending' AND payment_reference = 'platform-dispatched:' || paymentId (the finance settlement finds or checks the row by this reference)",
+      "stripe: reconcileStripeSubscriptionInTransaction(tx, {tenant_id, from_status: PENDING, status: COMPLETED, provider_amount: exact decimal text of amountMinor, provider_currency, payment_reference: providerRef, provider_livemode: false, provider_source: 'platform'}) (backend/src/finance/stripe-settlement.queries.ts:910)",
+      "mpesa: settleSubscriptionPaymentInTransaction(tx, {kind: SUBSCRIPTION, provider: MPESA, payment_id, tenant_id, processed_at, provider_amount, provider_currency: 'KES', provider_reference: providerRef}) (backend/src/finance/mobile-money-settlement.queries.ts:746)",
+      "never for a quarantined or held row; invalidate the tenant's subscription cache on settlement"
+    ],
+    "boundary": "the port is declared in platform-payments but its binding must live outside backend/src/platform-payments: both finance files write school fee tables, so the P8-72 census fails if a platform file imports them. The binding file imports the platform path only as a port type and writes no fee table itself"
+  },
+  "commits": ["9ff575b0de spec", "e10e72faae V1", "82854b9296 V2", "4098ee3175 V3, V5", "7b61baf6b5 V4", "3d66e241a7 AC9", "1330322080 V6 to V8", "3836f9692c P8-72", "c95d7610eb unit cover", "44632714ee stuck M-Pesa prompt", "the dead-end fix and added proofs, committed just before this report", "the commit that carries this report"],
+  "new_migrations": ["20261223012000_platform_payment_marker_stays.sql", "20261223012100_platform_payment_release.sql", "20261223012200_platform_payment_owned_reservation.sql", "20261223012300_platform_payment_never_dispatched.sql", "20261223012400_platform_payment_reference_held.sql", "20261223012500_platform_payment_stuck_prompt.sql"],
+  "migration_block_note": "the task message reserved 202612230120; the brief text says 20261223212. The former was used.",
+  "behaviour_changes": [
+    "Billing lane: call PostgresPlatformPaymentQuotes.reserve(tenant, school, invoice), then publish. A school-finance reservation is refused with PLATFORM_PAYMENT_ALREADY_PROMPTED.",
+    "While a platform reservation is open, the finance card path answers PROVIDER_OUTCOME_UNKNOWN and the finance M-Pesa path PAYMENT_IN_PROGRESS for that invoice.",
+    "Ledger port gains release and releaseUndispatched; service gains retireStranded (no route).",
+    "Changed assertions in existing platform tests: bound row keeps the marker; trigger runner seeds platform reservations; retention-window reconcile answers OPERATOR_ACTION_REQUIRED; a claim never dispatched is released by reconcile; a late success after a terminal failure and a review hold reads quarantined (was indeterminate)."
+  ],
+  "checks": {
+    "jest_module": "jest src/platform-payments --coverage: Tests: 311 passed, 311 total; statements 100% (818/818), branches 98.9% (635/642), functions and lines 100%. Base as recorded in round 10: 100% statements, 98.77% branches (not re-measured)",
+    "repo_contract": "jest -c jest.repo-contract.config.js src/platform-payments: Tests: 50 passed, 50 total",
+    "service_role": "money suite :: reserve, release and retire run under the service role (SET ROLE service_role on the replayed chain): ok",
+    "tsc": "tsc --noEmit --incremental false, 16 GB: exit 0 (run three times in all, because fixes followed the earlier runs)",
+    "dead_end_fix": "custody and phone refusals after the claim and before dispatch now release: red Expected \"not_sent\" Received undefined (3 failed, 20 passed); green Tests: 168 passed (four specs)",
+    "eslint": "src/platform-payments/*.ts --max-warnings=0: exit 0; the .mjs runners are outside the typed lint project (node --check ran on the money runner only)",
+    "migration_review": "PASS, 957 reviewed tables, 0 baselined findings",
+    "spec_traceability": "PASS",
+    "tenancy": "436 findings, 114 current / 114 recorded identities (run before the last commit)",
+    "jest_mount_scope": "PASS: 7084 backend jest specs read only inside backend/",
+    "script_registration": "tests 15, pass 15, fail 0",
+    "security_inventories": "FAIL: egress-inventory.json and crypto-inventory.json stale (integration owner, as before)"
+  },
+  "not_done": [
+    "real-PostgreSQL regression: merge path. Concurrency is proven on PGlite with whole transactions serialized, as the journal's advisory lock does on a server; real contention is not proven.",
+    "semgrep and the G3.4 pin tests were not run (no table added this round; the pin was already red in round 10).",
+    "docs/evidence/platform-payments-r4 and r8 database scripts now stop at PLATFORM_PAYMENT_ALREADY_PROMPTED (run): they seed school-finance references. r6, r7 and the first script seed such references too and were not run. Left as the records of their rounds: the spec, scripts/ and .github/ cite or execute none of them.",
+    "mem-guard.py was run once, before the type checks.",
+    "No attack or independent review of this round's code yet."
+  ],
+  "follow_ups": [
+    "A platform reservation that is never collected blocks the finance path for that invoice: admit one path per school at registration.",
+    "checkout() and reserve() on a claimed reservation do not compare its amount with what is outstanding; a part payment made elsewhere leaves the full intent payable (predates this round).",
+    "No platform reconciliation schedule exists, and the finance cleanup no longer settles or retires platform rows.",
+    "PLATFORM_PAYMENT_ATTEMPT_RELEASED is defence in depth: the outstanding guard refuses first, so no test reaches it.",
+    "An unclaimed platform reservation has no cancel path; it gives way only when the amount due changes.",
+    "20261223012100 and 012300 each drop a CHECK constraint and add it back with a wider list (journal kind, release reason).",
+    "retireStranded takes the operator on trust; the route that admits who may call it is the integration owner's, and the operator must check the provider first."
+  ],
+  "owners_must_add": {
+    "module_registration_needed": "unchanged; plus the settlement port (v9_change), a reconciliation schedule and an operator route for retireStranded",
+    "catalogue_entries_needed": "none added this round (no route, DTO or catalogue change)",
+    "security_inventories": "node scripts/security-inventories.mjs --write",
+    "gate_84_count": "new tests: money repo-contract suite, platform-payment-release.spec.ts, four census tests"
+  },
+  "fields_unconfirmed": ["unchanged from round 9", "Stripe definitive-rejection classes are the shared helper's; not checked against the provider"],
+  "lessons": [
+    "a failed edit left a mutant in place while other specs ran | restored and reran every affected spec | two identical lines made the replacement ambiguous and the next command was already issued | read an edit's result before running | git status clean of mutants before each commit",
+    "a red run crashed the shared-session harness | wrapped the missing call in an async function | a synchronous throw left a transaction in flight on PGlite's one session | the harness hands a connection to one holder at a time | 3d66e241a7",
+    "my V1 repair removed an exit the cleanup gave | operator action for a stuck prompt | the repair was checked for the finding, not for what the old behaviour did besides | a money suite section per provider result code class | 44632714ee",
+    "agent-lessons.jsonl not appended | kept here | it is outside the only checkout this job may change | none | n/a"
+  ]
+}

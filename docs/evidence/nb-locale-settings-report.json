@@ -76,7 +76,7 @@
       "clause": "LC-001, LC-002, LC-003, LC-005",
       "test": "locale-policy-{variant,jurisdiction}-lifecycle.scenarios.spec-helper.ts and locale-policy-legal-hold.scenarios.spec-helper.ts :: [AC2] ...; run by *.spec.ts (in-memory) and *.repo-contract.test.ts (migration chain)",
       "red": "before code: \"Cannot find module './locale-policy-authority.ports'\" (also the jurisdiction and legal-hold controllers); mutants: 'drafter may publish', 'unnamed person accepted', 'placer may lift' each 'Received promise resolved instead of rejected' or a failed [AC2] test; database proof: expected 'locale.append_only', received 'accepted' for UPDATE locale_policy_control_intents",
-      "green": "in-memory lifecycle specs: 30 passed and 13 passed; repo-contract: Test Suites: 3 passed, Tests: 34 passed",
+      "green": "lifecycle specs and data-privacy specs: Test Suites: 7 passed, Tests: 58 passed; repo-contract: Test Suites: 3 passed, Tests: 34 passed",
       "code": "locale-policy-*-lifecycle.helper.ts, locale-policy-legal-hold.helper.ts, supabase/migrations/202612230000*"
     },
     {
@@ -91,7 +91,7 @@
       "criterion": "AC4",
       "clause": "FR-001; LC scope paragraph",
       "test": "[AC4] another tenant / a sibling school and another tenant read nothing and write nothing",
-      "red": "each tenant and school predicate removed one at a time, e.g. 'KILLED draft list tenant predicate', 'KILLED lift lookup: school'; 8 jurisdiction and 12 legal-hold predicate mutants killed, 0 survivors",
+      "red": "each tenant and school predicate removed one at a time, e.g. 'KILLED draft list tenant predicate', 'KILLED lift lookup: school'; 9 jurisdiction and 11 legal-hold predicate mutants and 4 deletion-request filter mutants killed, 0 survivors",
       "green": "lifecycle specs pass with predicates restored",
       "code": "locale-policy-legal-hold.{helper,service}.ts, locale-policy-jurisdiction-lifecycle.{helper,service}.ts"
     },
@@ -226,7 +226,7 @@
   "pins_to_move": [
     "operation-catalogue.json count 3326 -> 3339 (digest sha256:f7f051368fdd029755eed38a39d0153f5b34d56342479f5774595d488401a5d5)",
     "control-plane allowlist: +3 entries (institution_schema_variant_drafts, institution_schema_variant_publications, locale_policy_control_intents)",
-    "release catalogue measured before mounting: entries=176 failures=0 unmapped_new=0; no ratchet was raised"
+    "release catalogue against a regenerated operation catalogue: entries=176 failures=13 unmapped_new=13 until the 13 entries are added; no ratchet was raised"
   ],
   "rows_not_built": [
     "No portal screen (outside this job's lanes)",

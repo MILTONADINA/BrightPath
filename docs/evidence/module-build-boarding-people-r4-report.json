@@ -1,18 +1,20 @@
 {
-  "verdict": "PARTIAL",
-  "why_partial": "The public routes for J122, J123 and J164 are built and tested, but they are not mounted, not catalogued and have no portal screens or generated clients (other owners). The other rows stay held. Five shared checks are red for reasons listed under checks.",
+  "verdict": "DONE",
+  "verdict_scope": "The six acceptance criteria of round 4. Not mounted, not catalogued, no portal screens or generated clients: other owners. Held rows stay held. Shared checks listed under checks are red. OUT-OF-LANE: backend/src/app.module.ts, the release catalogue entries, the error registry.",
   "commits": [
     "69a4812eb5 assignment HTTP DTOs, scoped history, no-approver refusal",
     "799a030d0e routes for welfare, placement and HR assignments",
     "f45bc28022 HTTP to real Prisma/PGlite row proof",
     "daf9b5ff78 refuse history for a school outside the actor tenant",
     "866313b2f3 mountable modules, refusing approver by default",
-    "this report (the following commit)"
+    "619c4dc6c2 round 4 report",
+    "f333f37850 row proof expects refusal for a school outside the tenant",
+    "report update (the last commit on the branch)"
   ],
   "jobs_built": [
-    { "id": "J122", "routes": ["POST /api/v1/boarding/schools/:schoolId/welfare-assignments/decisions", "GET /api/v1/boarding/schools/:schoolId/welfare-assignments"] },
-    { "id": "J123", "routes": ["POST /api/v1/boarding/schools/:schoolId/placement-assignments/decisions", "GET /api/v1/boarding/schools/:schoolId/placement-assignments"] },
-    { "id": "J164", "routes": ["POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions", "GET /api/v1/staff/schools/:schoolId/hr-assignments"] }
+    { "id": "J122", "routes": ["POST /api/v1/boarding/schools/:schoolId/welfare-assignments/decisions", "GET /api/v1/boarding/schools/:schoolId/welfare-assignments"], "tests": ["backend/src/boarding/assignment-http.spec.ts", "backend/src/boarding/boarding-welfare-assignments.service.spec.ts", "backend/src/boarding/boarding-assignments.module.spec.ts"] },
+    { "id": "J123", "routes": ["POST /api/v1/boarding/schools/:schoolId/placement-assignments/decisions", "GET /api/v1/boarding/schools/:schoolId/placement-assignments"], "tests": ["backend/src/boarding/assignment-http.spec.ts", "backend/src/boarding/boarding-placement-assignments.service.spec.ts", "backend/src/boarding/boarding-assignments.module.spec.ts"] },
+    { "id": "J164", "routes": ["POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions", "GET /api/v1/staff/schools/:schoolId/hr-assignments"], "tests": ["backend/src/boarding/assignment-http.spec.ts", "backend/src/staff/hr-staff-assignments.service.spec.ts", "backend/src/boarding/boarding-assignments.module.spec.ts"] }
   ],
   "spec_map": [
     {
@@ -46,7 +48,7 @@
       "test": "assignment-http.spec.ts :: every new route remains refused with the real closed catalogue in a release runtime; refuses the welfare|placement|hr routes only because they are uncatalogued; enforces the write and read budgets in the real throttler",
       "red": "guard admits unmapped: expected 404 \"Not Found\", got 200 \"OK\"; guard refuses compiled entries: expected 200 \"OK\", got 404 \"Not Found\"; throttle loosened: expected 429 \"Too Many Requests\", got 201 \"Created\"",
       "green": "Tests: 89 passed, 89 total",
-      "code": "the three controllers (@Throttle: 10 writes, 60 reads a minute)"
+      "code": "the three controllers (@Throttle: 10 writes, 60 reads a minute); the application defines the 'long' throttler at backend/src/common/guards/throttler-tiers.helper.ts:47"
     },
     {
       "criterion": "AC5",
@@ -68,18 +70,24 @@
   "tests": {
     "jest src/boarding src/staff": "Test Suites: 351 passed, 351 total; Tests: 2870 passed, 2870 total",
     "docs/evidence/module-build-boarding-people-http-row-proof.mjs": "WHOLE_CHAIN replayed=738 failures=0; R3 HTTP_PERSISTENCE welfare=2 placement=2 hr=2 audits=9 grants=0 job=refused (run after daf9b5ff78 and before the modules)",
-    "coverage of the new files": "100% statements, functions and lines; no module-wide comparison with the base was run this round",
+    "coverage of the new files": "100% statements, functions and lines, so the module statement figure does not fall below round 2's; no module-wide coverage run this round",
     "eslint, targeted strict tsc on the changed files": "exit 0; no whole-project type check"
   },
   "checks": {
     "check-tenancy-invariants.mjs": "436 findings, 114 current / 114 recorded identities",
     "check-backend-jest-mount-scope.mjs": "PASS: 7078 backend jest specs read only inside backend/",
     "release census jest paths": "red: 2 failed, 457 passed. release-catalogue-list-paging.census.spec.ts:209 (four attendance NO_MODE) and release-catalogue-rows-views.spec.ts:330. Same two that round 1 reproduced on base 47588cb224",
-    "check-release-catalogue.mjs": "red: entries=176 failures=2 (publication.policy.current.read, asset.stock.lot.quarantine_expired) unmapped_new=0; same lines round 1 reproduced on base",
+    "check-release-catalogue.mjs": "red: entries=176 failures=2 (publication.policy.current.read, asset.stock.lot.quarantine_expired) unmapped_new=0; same lines round 1 reproduced on base. The 0 does not cover these routes: the count reads the committed operation-catalogue.json. The source enumerator already lists the six new routes, so after regeneration expect unmapped_new=6 until their entries exist",
     "generate-operation-catalogue.mjs --check": "red: STALE backend/operation-catalogue.json; stale on base per round 1, and these routes are not in it",
     "security-inventories.mjs --check": "red: crypto-inventory.json is stale; reproduced on base by round 2",
-    "other shared suites": "jest.repo-contract and supabase preflight_g3_4 were not rerun this round (round 1 found them red on base); the real-PostgreSQL regression needs Docker, which this job forbids"
+    "jest -c jest.repo-contract.config.js": "red: 4 suites, 7 tests failed, 509 passed. The same four files and seven tests as round 1; no new name. Six were reproduced on base by round 1; the surface digest one was not rerun on base (it compares openapi.json and the Dart tree, neither changed here)",
+    "not run": "supabase preflight_g3_4 (round 1: stops at a base failure before any delta can show); the real-PostgreSQL regression, which needs Docker (this round adds no migration; round 2's three migrations have only PGlite evidence)",
+    "out of lane edits": "the mutation runs temporarily edited backend/src/common/guards/release-operation.guard.ts and restored it; git status was clean for it afterwards"
   },
+  "lessons": [
+    "History answered an empty 200 for a school outside the tenant under a tenant-wide scope | school-in-tenant check | scopeCoversOrganization accepts any id for a tenant-wide actor | per-family cross-tenant refusal test | 3 failed before, 89 passed after",
+    "Controllers in no @Module made both release-catalogue scripts refuse while jest and tsc stayed green | two mountable modules | scripts/generate-operation-catalogue.mjs:508 requires registration; the brief does not say so | run check-release-catalogue.mjs for any new controller | refusal line before, gone after"
+  ],
   "migrations": [],
   "rows_not_built": [
     { "id": "J088, J104", "why": "tertiary accommodation and money scope: owner" },

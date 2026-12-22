@@ -1,7 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
+import { assertGrantKeepsDutiesApart } from './duty-conflicts/duty-grant-check.helper';
 import {
-  assertNoDutyConflict,
   assertWithinCeiling,
   grantKey,
   type GrantShape,
@@ -71,15 +71,13 @@ export async function issueGrantIn(
       'This combination of duties is not allowed',
     );
   }
-  const conflicts = await s.dutyConflicts(
-    actor.tenantId,
-    shape.organization_id,
-  );
-  assertNoDutyConflict(
-    conflicts,
-    live.flatMap((g) => g.operations),
-    shape.operations,
-  );
+  await assertGrantKeepsDutiesApart(s, {
+    tenantId: actor.tenantId,
+    principalId: dto.principal_id,
+    organizationId: shape.organization_id,
+    operations: shape.operations,
+    at: now,
+  });
   const key = grantKey(dto.principal_id, shape);
   if (live.some((g) => g.grant_key === key)) {
     refuse(

@@ -1,5 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { type GrantScopeKind } from '../common/capabilities/principal-capabilities.capabilities';
+import { readDutyRulesInForce } from './duty-conflicts/duty-rules-in-force.helper';
+import { assertReinstatementKeepsDutiesApart } from './duty-conflicts/duty-grant-check.helper';
+import {
+  type HeldGrantQuery,
+  readHeldGrants,
+} from './duty-conflicts/duty-held-grants.helper';
 
 /** One grant row (FEATURE-30). Authority comes only from these, never a label. */
 export interface GrantRecord {
@@ -76,6 +82,11 @@ export interface GrantStore {
     organizationId: string | null;
     at: Date;
   }): Promise<{ grants: GrantRecord[]; complete: boolean }>;
+  /**
+   * What the person holds for a duty-rule check (feature 82 FR-019). Optional
+   * only so partial test doubles compile; the Prisma store always has it.
+   */
+  findHeldGrants?(query: HeldGrantQuery): Promise<GrantRecord[]>;
   findGrant(tenantId: string, grantId: string): Promise<GrantRecord | null>;
   findGrantByIntent(
     tenantId: string,
@@ -161,6 +172,7 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
         complete: rows.length < LIVE_GRANT_MAX,
       };
     },
+    findHeldGrants: (query) => readHeldGrants(client, query),
     async findGrant(tenantId, grantId) {
       const row = await client.access_grants.findFirst({
         where: { id: grantId, tenant_id: tenantId },
@@ -201,7 +213,7 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
       return row !== null;
     },
     async dutyConflicts(tenantId, organizationId) {
-      return client.access_duty_conflicts.findMany({
+      const existing = await client.access_duty_conflicts.findMany({
         where: {
           tenant_id: tenantId,
           OR: [{ organization_id: null }, { organization_id: organizationId }],
@@ -209,6 +221,13 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
         select: { operation_a: true, operation_b: true },
         take: LIVE_GRANT_MAX,
       });
+      // Feature 82 FR-017: plus the published versions in force.
+      const published = await readDutyRulesInForce(
+        client,
+        tenantId,
+        organizationId,
+      );
+      return [...existing, ...published];
     },
     async createGrant(grant) {
       const row = await client.access_grants.create({
@@ -223,6 +242,14 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
       expectedStatus,
       patch,
     }) {
+      // Reinstatement gives duties back, so it is checked like an issue (FR-019).
+      if (expectedStatus === 'REVOKED' && patch.status === 'ACTIVE') {
+        await assertReinstatementKeepsDutiesApart(
+          store,
+          { tenantId, grantId, expectedVersion },
+          new Date(),
+        );
+      }
       const result = await client.access_grants.updateMany({
         where: {
           id: grantId,

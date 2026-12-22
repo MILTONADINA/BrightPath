@@ -21741,6 +21741,101 @@ model access_duty_conflicts {
   @@schema("public")
 }
 
+/// Feature 82 FR-016 platform-wide duty-rule drafts (CONTROL_PLANE, no tenant).
+model access_duty_platform_rule_drafts {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  base_version   Int
+  pairs          Json     @db.JsonB
+  reason         String   @db.VarChar(500)
+  drafted_by     String   @db.Uuid
+  drafted_at     DateTime @default(now()) @db.Timestamptz(6)
+  intent_id      String   @unique(map: "access_duty_platform_rule_drafts_intent_key") @db.Uuid
+  request_digest String   @db.VarChar(64)
+
+  @@unique([id, drafted_by], map: "access_duty_platform_rule_drafts_author_key")
+  @@schema("public")
+}
+
+/// Feature 82 FR-016 platform-wide duty-rule approvals (CONTROL_PLANE).
+model access_duty_platform_rule_approvals {
+  draft_id       String   @id(map: "access_duty_platform_rule_approvals_pkey") @db.Uuid
+  drafted_by     String   @db.Uuid
+  approved_by    String   @db.Uuid
+  approved_at    DateTime @default(now()) @db.Timestamptz(6)
+  intent_id      String   @unique(map: "access_duty_platform_rule_approvals_intent_key") @db.Uuid
+  request_digest String   @db.VarChar(64)
+
+  @@unique([draft_id, approved_by], map: "access_duty_platform_rule_approvals_approver_key")
+  @@schema("public")
+}
+
+/// Feature 82 FR-016 platform-wide duty-rule publications (CONTROL_PLANE).
+model access_duty_platform_rule_publications {
+  draft_id       String   @id(map: "access_duty_platform_rule_publications_pkey") @db.Uuid
+  approved_by    String   @db.Uuid
+  version_no     Int      @unique(map: "access_duty_platform_rule_publications_version_key")
+  published_by   String   @db.Uuid
+  published_at   DateTime @default(now()) @db.Timestamptz(6)
+  effective_from DateTime @db.Timestamptz(6)
+  intent_id      String   @unique(map: "access_duty_platform_rule_publications_intent_key") @db.Uuid
+  request_digest String   @db.VarChar(64)
+
+  @@schema("public")
+}
+
+/// Feature 82 FR-016 school duty-rule drafts.
+model access_duty_school_rule_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  base_version    Int
+  pairs           Json     @db.JsonB
+  reason          String   @db.VarChar(500)
+  drafted_by      String   @db.Uuid
+  drafted_at      DateTime @default(now()) @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "access_duty_school_rule_drafts_intent_key")
+  @@unique([id, tenant_id, organization_id, drafted_by], map: "access_duty_school_rule_drafts_author_key")
+  @@index([tenant_id, organization_id, id], map: "idx_access_duty_school_rule_drafts_scope")
+  @@schema("public")
+}
+
+/// Feature 82 FR-016 school duty-rule approvals.
+model access_duty_school_rule_approvals {
+  draft_id        String   @id(map: "access_duty_school_rule_approvals_pkey") @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  drafted_by      String   @db.Uuid
+  approved_by     String   @db.Uuid
+  approved_at     DateTime @default(now()) @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "access_duty_school_rule_approvals_intent_key")
+  @@unique([draft_id, tenant_id, organization_id, drafted_by], map: "access_duty_school_rule_approvals_author_key")
+  @@schema("public")
+}
+
+/// Feature 82 FR-016 school duty-rule publications.
+model access_duty_school_rule_publications {
+  draft_id        String   @id(map: "access_duty_school_rule_publications_pkey") @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  drafted_by      String   @db.Uuid
+  version_no      Int
+  published_by    String   @db.Uuid
+  published_at    DateTime @default(now()) @db.Timestamptz(6)
+  effective_from  DateTime @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "access_duty_school_rule_publications_intent_key")
+  @@unique([tenant_id, organization_id, version_no], map: "access_duty_school_rule_publications_version_key")
+  @@schema("public")
+}
+
 /// FEATURE-30 custom role compositions (post-V1; disabled operation).
 model access_custom_roles {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

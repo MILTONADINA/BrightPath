@@ -1,0 +1,167 @@
+/* eslint-disable @typescript-eslint/require-await -- in-memory async stand-ins for port reads */
+import {
+  authoritySourceOf,
+  type SourcedCapability,
+} from '../../common/capabilities/authority-sources.capabilities';
+import type { CohortProfileCapability } from '../../common/capabilities/cohort-profiles.capabilities';
+import type { TenancyLifecycleCapability } from '../../common/capabilities/tenancy-lifecycle.capabilities';
+import { ErrorCode } from '../../common/errors/error-codes';
+import { CohortProfilesAccessService } from '../../cohort-profiles/cohort-profiles-access.service';
+import {
+  TenancyLifecycleAuthority,
+  UnverifiedTenancyLifecycleStepUp,
+} from '../../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import type {
+  OperatorRoster,
+  SchoolNomination,
+  TenantOwnerRecord,
+  TenantOwnerStepUp,
+} from './authority-source.ports';
+import { AuthoritySourceResolver } from './authority-source.resolver';
+import {
+  NOW,
+  nomination,
+  ownerRecord,
+  rosterFixture,
+  stepUp,
+} from './authority-source.spec-helper';
+import {
+  RoleGrantCohortProfilesGrants,
+  RoleGrantTenancyLifecycleGrants,
+} from './role-grant-module-adapters';
+import { RoleGrantResolver } from './role-grant.resolver';
+
+export { NOW };
+export const HOLDER = 'p1';
+export const OPERATOR_PERSON = 'op-1';
+
+/** Fake ports and a read-only profile store around the real resolver. */
+export function authorityWorld() {
+  const state: {
+    nominations: SchoolNomination[];
+    owner: TenantOwnerRecord | null;
+    stepUp: TenantOwnerStepUp | null;
+    roster: OperatorRoster | null;
+    profiles: { id: string; tenant_id: string; status: string }[];
+  } = {
+    nominations: [],
+    owner: null,
+    stepUp: null,
+    roster: null,
+    profiles: [HOLDER, OPERATOR_PERSON].map((id) => ({
+      id,
+      tenant_id: 't1',
+      status: 'active',
+    })),
+  };
+  const writes: string[] = [];
+  const profiles = {
+    findMany: jest.fn(async (a: { where: { id: { in: string[] } } }) =>
+      state.profiles.filter((p) => a.where.id.in.includes(p.id)),
+    ),
+    update: jest.fn(async () => writes.push('update')),
+    create: jest.fn(async () => writes.push('create')),
+  };
+  // No role grant of any kind exists in this world.
+  const empty = { findMany: jest.fn(async () => []) };
+  const prisma = {
+    profiles,
+    access_grants: empty,
+    access_grant_revocations: empty,
+    platform_grant_revocations: empty,
+  };
+  const resolver = new AuthoritySourceResolver(
+    prisma as never,
+    { nominationsFor: async () => state.nominations },
+    { ownerOf: async () => state.owner },
+    { latestStepUp: async () => state.stepUp },
+    { current: async () => state.roster },
+  );
+  const roles = new RoleGrantResolver(prisma as never);
+  const tenancy = new TenancyLifecycleAuthority(
+    new RoleGrantTenancyLifecycleGrants(roles, resolver),
+    new UnverifiedTenancyLifecycleStepUp(),
+  );
+  const cohort = new CohortProfilesAccessService(
+    new RoleGrantCohortProfilesGrants(roles, resolver),
+  );
+
+  const isCohort = (c: string) =>
+    c.startsWith('profile.') ||
+    c.startsWith('release.') ||
+    c.startsWith('ops.');
+
+  return {
+    state,
+    resolver,
+    profiles,
+    writes: () => writes.length,
+    grant(capability: SourcedCapability) {
+      const holder = authoritySourceOf(capability)?.holder;
+      if (holder === 'SCHOOL_NAMED')
+        state.nominations = [nomination({ family: capability })];
+      if (holder === 'TENANT_OWNER') {
+        state.owner = ownerRecord();
+        state.stepUp = stepUp({ capability });
+      }
+      if (holder === 'PLATFORM_OPERATOR')
+        state.roster = rosterFixture({ capabilities: [capability] }).current();
+    },
+    revoke(capability: SourcedCapability) {
+      const holder = authoritySourceOf(capability)?.holder;
+      if (holder === 'SCHOOL_NAMED')
+        state.nominations = [
+          nomination({ family: capability, revokedAt: NOW }),
+        ];
+      if (holder === 'TENANT_OWNER')
+        state.owner = ownerRecord({ endedAt: NOW });
+      if (holder === 'PLATFORM_OPERATOR')
+        state.roster = rosterFixture({
+          capabilities: [capability],
+          entry: { revoked: true },
+        }).current();
+    },
+    ask(capability: string, personId: string) {
+      return resolver.decide({
+        capability,
+        personId,
+        tenantId: 't1',
+        schoolId: 's1',
+      });
+    },
+    async throughPort(
+      capability: SourcedCapability,
+      personId: string,
+    ): Promise<void> {
+      if (authoritySourceOf(capability)?.holder === 'SCHOOL_NAMED') {
+        const held = await resolver.holdsResearchCapability(
+          { tenantId: 't1', userId: personId },
+          capability,
+          's1',
+        );
+        // The research service does not consult this source yet; only the
+        // signature it can bind is exercised here.
+        if (held) return;
+        throw Object.assign(new Error('refused'), {
+          code: ErrorCode.RESEARCH_AUTHORITY_MISSING,
+        });
+      }
+      if (!isCohort(capability))
+        return tenancy.assertGranted(
+          personId,
+          capability as TenancyLifecycleCapability,
+        );
+      const asked = capability as CohortProfileCapability;
+      return authoritySourceOf(capability)?.scope === 'PLATFORM'
+        ? cohort.requirePlatform(personId, asked)
+        : cohort.requireTenant('t1', personId, asked);
+    },
+    refusalCode(capability: string): ErrorCode {
+      if (capability.startsWith('research.'))
+        return ErrorCode.RESEARCH_AUTHORITY_MISSING;
+      return isCohort(capability)
+        ? ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED
+        : ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED;
+    },
+  };
+}

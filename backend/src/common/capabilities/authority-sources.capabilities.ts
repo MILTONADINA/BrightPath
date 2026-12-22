@@ -29,7 +29,18 @@ export interface AuthoritySourceEntry {
 
 export const AUTHORITY_SOURCES: Readonly<
   Partial<Record<SourcedCapability, AuthoritySourceEntry>>
-> = Object.freeze({});
+> = Object.freeze({
+  // One nomination family per capability: naming for one confers no other.
+  'research.ethics.approve': {
+    holder: 'SCHOOL_NAMED',
+    scope: 'SCHOOL',
+    approves: true,
+  },
+  'research.supervisor.assign': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },
+  'research.result.issue': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },
+  'research.examiner.appoint': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },
+  'research.grant.issue': { holder: 'SCHOOL_NAMED', scope: 'SCHOOL' },
+});
 
 export function authoritySourceOf(
   capability: string,

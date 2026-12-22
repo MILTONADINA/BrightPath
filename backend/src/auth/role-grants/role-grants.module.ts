@@ -6,6 +6,17 @@ import {
   RoleGrantCohortProfilesGrants,
   RoleGrantTenancyLifecycleGrants,
 } from './role-grant-module-adapters';
+import {
+  NoOperatorRoster,
+  NoSchoolNominations,
+  NoTenantOwnerRecords,
+  NoTenantOwnerStepUp,
+  OPERATOR_ROSTER_SOURCE,
+  SCHOOL_NOMINATION_SOURCE,
+  TENANT_OWNER_RECORD_SOURCE,
+  TENANT_OWNER_STEP_UP_SOURCE,
+} from './authority-source.ports';
+import { AuthoritySourceResolver } from './authority-source.resolver';
 
 /** OWNER-GRANT-001 Option A role grants on the FEATURE-30 grant store. */
 @Module({
@@ -15,8 +26,15 @@ import {
     RoleGrantResolver,
     RoleGrantTenancyLifecycleGrants,
     RoleGrantCohortProfilesGrants,
+    // Feature 30 FR-046: each port refuses until its record owner binds it.
+    { provide: SCHOOL_NOMINATION_SOURCE, useClass: NoSchoolNominations },
+    { provide: TENANT_OWNER_RECORD_SOURCE, useClass: NoTenantOwnerRecords },
+    { provide: TENANT_OWNER_STEP_UP_SOURCE, useClass: NoTenantOwnerStepUp },
+    { provide: OPERATOR_ROSTER_SOURCE, useClass: NoOperatorRoster },
+    AuthoritySourceResolver,
   ],
   exports: [
+    AuthoritySourceResolver,
     RoleGrantResolver,
     RoleGrantTenancyLifecycleGrants,
     RoleGrantCohortProfilesGrants,

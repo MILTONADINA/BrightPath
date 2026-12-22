@@ -1,0 +1,126 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Logger } from '@nestjs/common';
+import {
+  AUTHORITY_SOURCES,
+  authoritySourceOf,
+  type SourcedCapability,
+} from '../../common/capabilities/authority-sources.capabilities';
+import {
+  NOW,
+  authorityWorld,
+  HOLDER,
+  OPERATOR_PERSON,
+} from './authority-source.world.spec-helper';
+
+/**
+ * Feature 30 AS-AC1 and AS-AC5: every mapped capability, one row each. `port`
+ * says what the existing grant port of the asserting route can carry;
+ * ADMITS_ONCE_BOUND means the research service does not consult it yet.
+ */
+type Port = 'ADMITS' | 'NO_TARGET_TENANT' | 'ADMITS_ONCE_BOUND';
+type Row = [SourcedCapability, string, string, Port];
+
+const RESEARCH: Row[] = [
+  ['research.ethics.approve', 'SCHOOL_NAMED', 'SCHOOL', 'ADMITS_ONCE_BOUND'],
+  ['research.supervisor.assign', 'SCHOOL_NAMED', 'SCHOOL', 'ADMITS_ONCE_BOUND'],
+  ['research.result.issue', 'SCHOOL_NAMED', 'SCHOOL', 'ADMITS_ONCE_BOUND'],
+  ['research.examiner.appoint', 'SCHOOL_NAMED', 'SCHOOL', 'ADMITS_ONCE_BOUND'],
+  ['research.grant.issue', 'SCHOOL_NAMED', 'SCHOOL', 'ADMITS_ONCE_BOUND'],
+];
+
+const ROWS: Row[] = [...RESEARCH];
+
+beforeAll(() => {
+  jest.useFakeTimers({ now: NOW });
+  jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+});
+afterAll(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
+
+describe('AS-AC1 closed map (FR-040)', () => {
+  it('names exactly these capabilities, each with its holder class and scope', () => {
+    expect(
+      Object.entries(AUTHORITY_SOURCES)
+        .map(([capability, e]) => [capability, e.holder, e.scope])
+        .sort(),
+    ).toEqual(ROWS.map((r) => [r[0], r[1], r[2]]).sort());
+  });
+
+  it.each([
+    'ops.signal.read',
+    'revocation.custody.purge',
+    'BP-GRADE-APPROVE-001',
+    'constructor',
+    '',
+  ])('gives %s no authority', async (capability) => {
+    const world = authorityWorld();
+    expect(authoritySourceOf(capability)).toBeNull();
+    await expect(
+      world.resolver.decide({
+        capability,
+        personId: OPERATOR_PERSON,
+        tenantId: 't1',
+        schoolId: 's1',
+      }),
+    ).resolves.toEqual({ granted: false, reason: 'CAPABILITY_NOT_MAPPED' });
+  });
+
+  it('leaves the first-school grant list byte-for-byte unchanged', () => {
+    const bytes = readFileSync(
+      join(__dirname, 'first-school-role.catalogue.ts'),
+    );
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(
+      '3cf7be51f20affff62fe6ddbb9623add33a038f1bc04e8a4770b9744bbf4effb',
+    );
+  });
+});
+
+describe.each(ROWS)('AS-AC5 %s', (capability, _holder, _scope, port) => {
+  const person = () =>
+    authoritySourceOf(capability)?.holder === 'PLATFORM_OPERATOR'
+      ? OPERATOR_PERSON
+      : HOLDER;
+
+  it('admits the granted holder and answers a retry the same, reading only', async () => {
+    const world = authorityWorld();
+    world.grant(capability);
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await expect(world.ask(capability, person())).resolves.toEqual({
+        granted: true,
+      });
+    }
+    expect(world.writes()).toBe(0);
+  });
+
+  it('refuses an ungranted caller', async () => {
+    const world = authorityWorld();
+    expect((await world.ask(capability, person())).granted).toBe(false);
+  });
+
+  it('refuses a revoked holder at the next check', async () => {
+    const world = authorityWorld();
+    world.grant(capability);
+    expect((await world.ask(capability, person())).granted).toBe(true);
+    world.revoke(capability);
+    expect((await world.ask(capability, person())).granted).toBe(false);
+  });
+
+  it(`through the asserting route's grant port: ${port}`, async () => {
+    const world = authorityWorld();
+    await expect(world.throughPort(capability, person())).rejects.toMatchObject(
+      { code: world.refusalCode(capability) },
+    );
+    world.grant(capability);
+    const granted = world.throughPort(capability, person());
+    if (port !== 'NO_TARGET_TENANT')
+      await expect(granted).resolves.toBeUndefined();
+    else
+      await expect(granted).rejects.toMatchObject({
+        code: world.refusalCode(capability),
+      });
+  });
+});

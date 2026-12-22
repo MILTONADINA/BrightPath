@@ -39,6 +39,17 @@ So a learner enrolled through `POST /enrolment-memberships` (the J002 screen):
 - Database: insert guard, append-only and no-truncate triggers and deny policy (`20261110122500_enrolment_create_boundaries.sql:309-338`); capacity guard (`20261110124411_31_academic_version_intents.sql:111,129`).
 - No Prisma relation include, edge function, portal or Flutter reader.
 
+## `student_enrollments`: database objects
+
+No function, view or trigger reads or writes the table (`git grep -w student_enrollments -- supabase/migrations`, all eight matching files read line by line). What the migrations hold:
+
+- table, indexes and unique key: `20260117000000_baseline.sql:5644,9994-10018`; foreign keys `:13188-13206`; history bridge `20260117000001_bridge_clean_replay_history_divergence.sql:36`
+- index `20260404000001_add_financial_soft_deletes.sql:15`; active-unique index `20260717000000_enrollments_active_unique_index.sql:22`
+- row security and four tenant policies: `20260404000002_close_rls_gaps.sql:2326-2341`
+- `enrolment_exits.enrolment_id` references the table: `20261110124419_14_domain_persistence.sql:143`
+
+The learner-only batch path was re-read on this tree: `learner-batch.service.ts:79,140` pass `learnerOnly: true`, `learner-batch-item-commit.helper.ts:82-84` then takes `decideLearnerOnlyItem` (`learner-only-item-helper.ts`, which sets `enrollment_id: null` and writes no enrolment), not `decideItem`.
+
 ## `student_enrollments`: writers
 
 `enrollments/`: `enrollment-batch-promote.helper.ts:124`; `enrollment-batch-withdraw.helper.ts:44`; `enrollment-bulk-capacity-guard.ts:74`; `enrollment-capacity-guard.ts:110`; `enrollment-delete.helper.ts:21`; `enrollment-promotion-writer.ts:100,135`; `enrollment-status-guard.ts:40`; `enrollments-mutations-transfer.helper.ts:142`; `enrollments-promotions.service.ts:95`; `learner-batch/learner-batch-item-commit.helper.ts:227` (no production caller, see `r2-dead-legacy-writer-20261202.md`).

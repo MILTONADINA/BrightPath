@@ -24,7 +24,7 @@ type Settings = {
 };
 
 /** Host-only: extracts the real table/index DDL from the baseline without applying a migration. */
-describe('SEC-050 school-admin admission-number HTTP request with actual SQL', () => {
+describe('SEC-050 tenant-root admission-number HTTP request with actual SQL', () => {
   let app: INestApplication;
   let statements: Statement[] = [];
   const prisma = {
@@ -79,6 +79,10 @@ describe('SEC-050 school-admin admission-number HTTP request with actual SQL', (
   }
 
   beforeAll(async () => {
+    // R3-admin-01: a tenant-wide counter now requires tenant-root authority.
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', tenant_id: SECURITY_TENANT, organization_id: null },
+    ]);
     const assuranceRead = prisma.$queryRaw.getMockImplementation();
     prisma.$queryRaw.mockImplementation((query: Statement) => {
       if (query.text.includes('admission_number_settings'))
@@ -107,7 +111,7 @@ describe('SEC-050 school-admin admission-number HTTP request with actual SQL', (
     jest.clearAllMocks();
   });
 
-  it('SEC-050 missing settings row seeds and advances for a school admin, never 500', async () => {
+  it('SEC-050 missing settings row seeds and advances for a tenant-root admin, never 500', async () => {
     const first = await request(app.getHttpServer())
       .get('/api/v1/settings/admission-numbers/next')
       .expect(200);
@@ -125,7 +129,7 @@ describe('SEC-050 school-admin admission-number HTTP request with actual SQL', (
     ).toEqual([{ tenant_id: SECURITY_TENANT, current_number: 3 }]);
   }, 260_000);
 
-  it('SEC-050 configured school-admin request preserves formatting and increments the actual counter', async () => {
+  it('SEC-050 configured tenant-root request preserves formatting and increments the actual counter', async () => {
     execute({
       text: 'INSERT INTO public.admission_number_settings (tenant_id, prefix, suffix, padding, current_number) VALUES ($1::uuid, $2, $3, $4, $5)',
       values: [SECURITY_TENANT, 'ADM-', '/26', 5, 42],

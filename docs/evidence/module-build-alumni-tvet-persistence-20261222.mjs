@@ -7,6 +7,7 @@ const root = resolve(import.meta.dirname, '../..');
 const require = createRequire(resolve(root, 'backend/package.json'));
 require('ts-node').register({ transpileOnly: true, project: resolve(root, 'backend/tsconfig.json') });
 const { publishCompetencyRule } = require(resolve(root, 'backend/src/tvet/competency/tvet-rule-publication.helper.ts'));
+const { listCompetencyRulePublications } = require(resolve(root, 'backend/src/tvet/competency/tvet-rule-publication-history.helper.ts'));
 const { invalidateCompetencyOutcome } = require(resolve(root, 'backend/src/tvet/competency/tvet-outcome-invalidation.helper.ts'));
 const id = (n) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const { db, files, failures } = await replayChain(resolve(root, 'supabase/migrations'));
@@ -70,6 +71,20 @@ try {
   await assert.rejects(publishCompetencyRule(store,ctx,input), (error) => error.response.code === 'PRODUCER.NAMED_APPROVER.REQUIRED');
   console.log('PASS J160 whole-chain persisted publication, exact replay, window substitution refusal, supersession and atomic audit: 2 versions / 2 audits');
   console.log('PASS J160 service_role write privileges, missing-approver refusal and audit-failure transaction rollback');
+  const historyQuery = { programmeId:id(6),ruleKey:'rule-1',limit:1 };
+  const history = await listCompetencyRulePublications(store,ctx,historyQuery,approvers);
+  assert.equal(history.data[0].id,id(15));
+  assert.equal(history.next_cursor,2);
+  const older = await listCompetencyRulePublications(store,ctx,{...historyQuery,beforeVersion:history.next_cursor},approvers);
+  assert.equal(older.data[0].id,first.id);
+  assert.equal(older.next_cursor,null);
+  assert.deepEqual(older.data[0].definition,first.definition);
+  assert.deepEqual((await listCompetencyRulePublications(store,ctx,{...historyQuery,programmeId:id(999)},approvers)).data,[]);
+  assert.deepEqual((await listCompetencyRulePublications(store,{...ctx,tenantId:id(999)},historyQuery,approvers)).data,[]);
+  assert.deepEqual((await listCompetencyRulePublications(store,{...ctx,organizationId:id(999)},historyQuery,approvers)).data,[]);
+  assert.deepEqual((await listCompetencyRulePublications(store,ctx,{...historyQuery,ruleKey:'other-rule'},approvers)).data,[]);
+  await assert.rejects(listCompetencyRulePublications(store,ctx,historyQuery), (error) => error.response.code === 'PRODUCER.NAMED_APPROVER.REQUIRED');
+  console.log('PASS J160 persisted reviewer history: retained provenance, exclusive cursor, tenant/school/programme/rule isolation and default refusal');
   await db.exec('RESET ROLE');
   await db.query(`INSERT INTO public.students(id,tenant_id,organization_id,admission_number,first_name,last_name)
     VALUES($1,$2,$3,'S1','Synthetic','Learner')`,[id(21),id(1),id(2)]);

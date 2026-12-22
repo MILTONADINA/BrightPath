@@ -378,3 +378,136 @@ method and stripped final newlines; these were fixed and lint rerun.
 - Formatter output lost final newline through terminal output | preserve newline
   in the write wrapper | terminal-output normalization | changed-file ESLint |
   initial newline diagnostics then zero errors/warnings.
+
+## Round 3 — retained J160 reviewer history, assignment still PARTIAL
+
+Base: bcbce91a8c1f8ffc4c283b16a5dd463d64c5ca74. Earlier sections are historical;
+only the checks below were executed in this session. No complete job is claimed.
+
+### Implemented increment
+
+`backend/src/tvet/competency/tvet-rule-publication-history.helper.ts` supplies
+an internal, bounded reviewer projection of retained publications. It reuses
+the existing A2 named-approver port, with its refusing default, and predicates
+tenant, school, programme and rule stream independently. It returns the exact
+stored definition/provenance rather than substituting today's rule. Empty
+history is an empty page, not a default rule. Denials log a bounded code without
+protected identifiers. Authority/database failures propagate rather than becoming
+empty success. The version cursor is exclusive
+within one rule key; it cannot silently cross streams with equal versions.
+Pattern: `backend/src/alumni-outcomes/alumni-journeys.service.ts:27-65`.
+
+This is not a mounted creator/review workflow. No route, DTO, catalogue entry,
+module registration, migration, Prisma change, stored-row update or release
+activation was added. The helper requires a server-resolved context; it must
+not be exposed directly with client-supplied tenant/school/actor values.
+
+### Executed evidence
+
+Install: `CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline`
+returned `Done in 27.4s`.
+
+Memory admission preceded heavy commands, which used `nice -n 10`; Jest was
+capped at `--maxWorkers=3`. No Docker, shared stack, hosted service, whole
+backend suite or whole-project TypeScript check was run.
+
+Mutation command:
+`nice -n 10 env NODE_PATH="$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules" pnpm --filter backend exec jest src/tvet/competency/tvet-rule-publication-history.spec.ts --maxWorkers=3`
+
+Inverting the named-approver guard produced the EXPECTED failing output:
+`Tests:       15 failed, 15 total`.
+The guard was restored before the final module run.
+
+Base/final identical-selector command (only coverageDirectory differs):
+`nice -n 10 env NODE_PATH="$PWD/node_modules/.pnpm/tslib@2.8.1/node_modules" pnpm --filter backend exec jest src/tvet --testRegex='.*\.(spec\.ts|repo-contract\.test\.ts)$' --maxWorkers=3 --coverage --coverageDirectory="$TMPDIR/cov-tvet-r3-final-1222" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='tvet/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'`
+
+Base directory: `$TMPDIR/cov-tvet-r3-base-1222`.
+Base: `Statements   : 99.31% ( 5385/5422 )`,
+`Branches     : 83.84% ( 2876/3430 )`, `Functions    : 100% ( 798/798 )`,
+`Lines        : 99.71% ( 4984/4998 )`,
+`Test Suites: 121 passed, 121 total`, `Tests:       1722 passed, 1722 total`.
+
+Restored final (after adding bounded denial logging): `Statements   : 99.31% ( 5400/5437 )`,
+`Branches     : 83.93% ( 2895/3449 )`, `Functions    : 100% ( 800/800 )`,
+`Lines        : 99.72% ( 4999/5013 )`,
+`Test Suites: 122 passed, 122 total`, `Tests:       1737 passed, 1737 total`.
+Last line: `Ran all test suites matching src/tvet.`
+
+Coverage-map inspection:
+`node /Users/milton/.hermes/cache/scratch/alumni-tvet-r3-coverage.mjs`
+returned `PASS TVET statement coverage non-regression: base 5385/5422; final 5400/5437`
+and `PASS J160 reviewer history coverage: 15 statements / 2 functions covered; uncovered changed lines: none`.
+No floor, exclusion, baseline or repository Jest configuration changed.
+
+Whole-chain persistence command:
+`nice -n 10 node docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs`
+returned `REPLAY files=735 failures=0` and
+`PASS J160 persisted reviewer history: retained provenance, exclusive cursor, tenant/school/programme/rule isolation and default refusal`.
+The probe invokes the real publication and new history functions as service_role.
+It also reran the predecessor's publication/rollback and invalidation checks;
+that does not turn the predecessor's incomplete workflows into completed jobs.
+
+Focused strict compiler:
+`nice -n 10 env NODE_OPTIONS=--max-old-space-size=16384 pnpm --filter backend exec tsc --noEmit --incremental false -p /Users/milton/.hermes/cache/scratch/alumni-tvet-r3-tsconfig.json`
+returned `PASS J160 reviewer history focused TypeScript`.
+The config explicitly lists the two new backend files, including the test.
+
+Changed-file ESLint:
+`pnpm --filter backend exec eslint src/tvet/competency/tvet-rule-publication-history.helper.ts src/tvet/competency/tvet-rule-publication-history.spec.ts --max-warnings=0`
+initially reported `✖ 3 problems (3 errors, 0 warnings)` (formatting only).
+After targeted formatting repairs it returned `PASS J160 changed-file eslint`.
+`node --check docs/evidence/module-build-alumni-tvet-persistence-20261222.mjs`
+returned `PASS persistence probe syntax`.
+
+`node scripts/check-tenancy-invariants.mjs --selftest`:
+`selftest OK: 38 probe and ratchet cases hold`.
+`node scripts/check-tenancy-invariants.mjs`:
+`tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9287 tenant-scoped calls scanned`.
+`node scripts/security-inventories.mjs --check`: `security inventories: current`.
+`node scripts/check-backend-jest-mount-scope.mjs`:
+`PASS: 7076 backend jest specs read only inside backend/ (INV-VERIFY-097)`.
+`node --test scripts/script-tests-registered.test.mjs`:
+`ℹ pass 15`, `ℹ fail 0`, `ℹ skipped 0`.
+`git diff --check`: `PASS diff whitespace check`.
+
+### Remaining work — no invented blocker
+
+- verdict: PARTIAL; jobs_built: []; migrations: [].
+- J085 remains NOT BUILT under the stored-data reconciliation boundary.
+- J137 remains NOT BUILT under the explicit owner reservation.
+- J160: internal reviewer-history projection added; creator route, controlled
+  caller, publication/review screen and their transport proofs remain unfinished.
+- J162: no new implementation; creator/correction caller and human downstream
+  review workflow remain unfinished. The existing audit signal is not that workflow.
+- J173: quiet-hours publication mechanism and its product workflow remain unfinished.
+- J176: exact-event subject grant/withdrawal creator and its workflow remain unfinished.
+- J177: definition-gated aggregate producer remains unfinished; no approved
+  measurement inventory, lawful purpose, nonresponse or disclosure values invented.
+- J178: consent-aware coarse-geography producer remains unfinished; no source
+  inventory or disclosure policy invented.
+- J179: authentic journey-receipt importer remains unfinished; no receipt
+  authenticity or profile admission asserted.
+- J161/J174/J180 remain at the predecessor's explicit owner boundaries.
+- J181/J182 predecessor changes were not repeated.
+- catalogue_entries_needed: no new mounted operation in this increment; future
+  creator/review operations still need owner-catalogued identifiers and projections.
+- module_registration_needed: none for this internal helper; public workflows
+  still need implementation and owner registration.
+- ports: existing NamedProducerApprovers.isNamedApprover for competency_rule_versions;
+  the real shared approver-grant binding remains independently required.
+- OUT-OF-LANE needs: apps/portal/** for creator/review screens; generated API
+  projections, catalogue and shared registration have their own owners. These
+  scope boundaries do NOT excuse the unfinished authorized backend work above.
+- No external execution blocker is claimed. This increment does not satisfy the
+  seven-job completion bar and must not be marked DONE, converged or release-ready.
+
+### LESSONS (round 3)
+
+- Version-only pagination can lose equal-version records from different rule
+  streams | bind the query to programme AND rule key | rule stream identity at
+  tvet-rule-publication.helper.ts:136-141 | SQL-predicate unit assertions plus
+  actual persisted isolation/cursor checks | module passes and PGlite proves
+  older provenance survives pagination; inverted authority guard fails 15 tests.
+- Formatting failures in new files | applied the three requested formatting
+  repairs | repository Prettier enforcement | changed-file package ESLint |
+  initial three errors followed by the passing ESLint marker.

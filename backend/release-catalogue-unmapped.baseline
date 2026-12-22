@@ -350,7 +350,6 @@ GET /api/v1/auth/identity/by-username
 GET /api/v1/auth/mfa/factors
 GET /api/v1/auth/otp/phone-verified
 GET /api/v1/auth/resolve-username/:username
-GET /api/v1/auth/roles
 GET /api/v1/auth/roles/:userId/contexts
 GET /api/v1/auth/roles/:userId/effective
 GET /api/v1/auth/roles/contexts
@@ -948,7 +947,6 @@ GET /api/v1/onboarding/state
 GET /api/v1/onboarding/status
 GET /api/v1/onboarding/validation
 GET /api/v1/ops/signals
-GET /api/v1/ops/signals/:journey
 GET /api/v1/organization/:tenantId/config
 GET /api/v1/organization/billing/invoices
 GET /api/v1/organization/billing/invoices/:id/download
@@ -1490,7 +1488,6 @@ GET /api/v1/users/:id/roles
 GET /api/v1/users/accessibility
 GET /api/v1/users/me/notification-preferences
 GET /api/v1/users/me/organization
-GET /api/v1/users/me/password-status
 GET /api/v1/users/me/profile
 GET /api/v1/users/profiles-with-roles
 GET /api/v1/users/profiles-with-roles/page
@@ -2575,8 +2572,6 @@ POST /api/v1/platform/tenants/:tenantId/domain-claims
 POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove
 POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate
 POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify
-POST /api/v1/platform/tenants/:tenantId/restrictions
-POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift
 POST /api/v1/platform/tenants/:tenantId/slug-claims
 POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm
 POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release

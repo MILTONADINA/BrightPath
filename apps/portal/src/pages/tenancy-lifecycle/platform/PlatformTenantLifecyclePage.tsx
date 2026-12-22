@@ -96,6 +96,9 @@ export default function PlatformTenantLifecyclePage() {
             Actions
           </Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            <Button component={RouterLink} to="/platform-admin/administrator-invitations" variant="outlined">
+              Invite school administrator
+            </Button>
             <Button variant="contained" disabled={actionsDisabled} onClick={() => setDialog({ kind: 'activate' })}>
               Activate terms
             </Button>

@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 5 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 6 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 17; RENAMED 1; DELETED WITH REASON 22; DELETED WITHOUT REASON 8; restored scenarios 8.
+FOLDED 21; RENAMED 1; DELETED WITH REASON 24; DELETED WITHOUT REASON 13; restored scenarios 13.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -121,6 +121,31 @@ Declarations base / launch / after: 39 / 33 / 34; rewritten retained callbacks: 
 - Base :505 DataExportService > generatePdf — missing data keys default to empty string > should use empty string for missing dataKey values (occurrence 0): DELETED WITHOUT REASON → RESTORED. The old exportPdf/generatePdf calls used nonexistent names or malformed signatures and swallowed the error. No retained test asserted these exact blank-cell projections. Restored the intended data/column scenario through the real exportToPDF API and assert the complete autoTable body.
   Current backend/src/export/export.service.spec.ts:290: DataExportService exportToPDF renders missing email as exact PDF table cells.
 
+### backend/src/users/users.controller.spec.ts
+Declarations base / launch / after: 41 / 36 / 38; rewritten retained callbacks: 0.
+- Base :124 UsersController > should be defined (occurrence 0): DELETED WITH REASON. Presence-only controller check is superseded by an actual profile call with exact actor and returned full_name.
+  Current backend/src/users/users.controller.spec.ts:169: UsersController > getMyProfile > should call usersService.getProfile with user sub.
+- Base :570 UsersController > getMyProfile — falsy tenant/sub (occurrence 0): DELETED WITHOUT REASON → RESTORED. The old fixture passed a nested request where this handler takes a principal directly. The replacement bare empty-sub tests did not assert its undefined-actor behavior. Restored the exact malformed nested input and assert the precise undefined delegate arguments and result without inventing an identity.
+  Current backend/src/users/users.controller.spec.ts:658: UsersController getMyProfile — legacy nested principal forwards no substituted actor.
+- Base :580 UsersController > updateMyProfile — falsy tenant/sub (occurrence 0): DELETED WITHOUT REASON → RESTORED. The old fixture passed a nested request where this handler takes a principal directly. The replacement bare empty-sub tests did not assert its undefined-actor behavior. Restored the exact malformed nested input and assert the precise undefined delegate arguments and result without inventing an identity.
+  Current backend/src/users/users.controller.spec.ts:658: UsersController updateMyProfile — legacy nested principal forwards no substituted actor.
+- Base :591 UsersController > updateMyConsents — falsy tenant/sub (occurrence 0): DELETED WITHOUT REASON → RESTORED. The old fixture passed a nested request where this handler takes a principal directly. The replacement bare empty-sub tests did not assert its undefined-actor behavior. Restored the exact malformed nested input and assert the precise undefined delegate arguments and result without inventing an identity.
+  Current backend/src/users/users.controller.spec.ts:658: UsersController updateMyConsents — legacy nested principal forwards no substituted actor.
+- Base :602 UsersController > markOnboardingComplete — falsy tenant/sub (occurrence 0): DELETED WITHOUT REASON → RESTORED. The old fixture passed a nested request where this handler takes a principal directly. The replacement bare empty-sub tests did not assert its undefined-actor behavior. Restored the exact malformed nested input and assert the precise undefined delegate arguments and result without inventing an identity.
+  Current backend/src/users/users.controller.spec.ts:658: UsersController markOnboardingComplete — legacy nested principal forwards no substituted actor.
+- Base :612 UsersController > create — falsy tenant/sub (occurrence 0): DELETED WITH REASON. The retired create handler accepts no principal/body, and the named disabled-operation test proves it never delegates regardless of the ignored extra legacy arguments.
+  Current backend/src/users/users.controller.spec.ts:606: UsersController > tenant-scoped admin handlers refuse a falsy tenant before any service call > create is disabled regardless of identity.
+- Base :623 UsersController > findAll — falsy tenant/sub (occurrence 0): FOLDED. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
+  Current backend/src/users/users.controller.spec.ts:613: UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call findAll throws ForbiddenException(Tenant context required).
+- Base :633 UsersController > findOne — falsy tenant/sub (occurrence 0): FOLDED. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
+  Current backend/src/users/users.controller.spec.ts:613: UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call findOne throws ForbiddenException(Tenant context required).
+- Base :644 UsersController > update — falsy tenant/sub (occurrence 0): FOLDED. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
+  Current backend/src/users/users.controller.spec.ts:613: UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call update throws ForbiddenException(Tenant context required).
+- Base :656 UsersController > remove — falsy tenant/sub (occurrence 0): FOLDED. The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input.
+  Current backend/src/users/users.controller.spec.ts:613: UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call remove throws ForbiddenException(Tenant context required).
+- Base :669 UsersController > updateAccessibility branch: null high_contrast (L305 arm=1) > should default high_contrast to false when null (occurrence 0): DELETED WITHOUT REASON → RESTORED. The existing all-true flag test did not cover null. Restored null DTO forwarding and assert the exact persistence arguments and persisted false result; the controller itself does not default it.
+  Current backend/src/users/users.controller.spec.ts:702: UsersController > updateAccessibility — null high_contrast is forwarded unchanged and returns the persisted value.
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
@@ -148,12 +173,17 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/export/export.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-5.json
     Tests:       38 passed, 38 total
 
+    nice -n 10 pnpm --filter backend exec eslint src/users/users.controller.spec.ts --max-warnings=0
+    G11 ESLINT users.controller.spec.ts PASS
+
+    nice -n 10 pnpm --filter backend exec jest src/users/users.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-6.json
+    Tests:       52 passed, 52 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/users/users.controller.spec.ts
 backend/src/activities/activities.service.spec.ts
 backend/src/enrollments/enrollments.service.spec.ts
 backend/src/common/guards/subscription.guard.spec.ts
@@ -177,3 +207,4 @@ Whole-backend suite, Docker, production build, whole-module coverage comparison:
 
 ## LESSONS
 Shell TMPDIR differed from declared Hermes scratch root. | Removed the newly created empty directory and explicitly exported TMPDIR=/Users/milton/.hermes/cache/scratch before writing any scratch data. | Shell inherited TMPDIR, not the runtime description. | Scratch runner refuses paths outside /Users/milton/.hermes/cache/scratch. | Explicit scratch path and runner path assertion.
+A long parameterized-test callback failed Prettier after its behavioral run passed. | Applied the formatter-requested line breaks/indentation only. | users.controller.spec.ts parameterized callback layout. | Per-package ESLint before each spec commit; no suppressions. | 52 tests passed; subsequent G11 ESLINT users.controller.spec.ts PASS.

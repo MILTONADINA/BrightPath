@@ -7,10 +7,10 @@
     "backend/src/owner/owner.controller.spec.ts",
     "backend/src/analytics/advanced-analytics.service.spec.ts",
     "backend/src/students/students.service.spec.ts",
-    "backend/src/export/export.service.spec.ts"
+    "backend/src/export/export.service.spec.ts",
+    "backend/src/users/users.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/users/users.controller.spec.ts",
     "backend/src/activities/activities.service.spec.ts",
     "backend/src/enrollments/enrollments.service.spec.ts",
     "backend/src/common/guards/subscription.guard.spec.ts",
@@ -26,16 +26,17 @@
     "backend/src/transport/transport-routes.controller.spec.ts",
     "backend/src/library/library-fines.controller.spec.ts"
   ],
-  "folded": 17,
+  "folded": 21,
   "renamed": 1,
-  "deleted_with_reason": 22,
-  "deleted_without_reason": 8,
+  "deleted_with_reason": 24,
+  "deleted_without_reason": 13,
   "restored": {
-    "count": 8,
+    "count": 13,
     "files": [
       "backend/src/analytics/advanced-analytics.service.spec.ts",
       "backend/src/students/students.service.spec.ts",
-      "backend/src/export/export.service.spec.ts"
+      "backend/src/export/export.service.spec.ts",
+      "backend/src/users/users.controller.spec.ts"
     ]
   },
   "detector_count_after": null,
@@ -48,7 +49,8 @@
     "e19f0bf570",
     "3304f68187",
     "76026b863b",
-    "61d0e076cc"
+    "61d0e076cc",
+    "f7a9fc63c5"
   ],
   "tests": [
     {
@@ -82,6 +84,14 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/export/export.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-5.json",
       "last_line": "Tests:       38 passed, 38 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/users/users.controller.spec.ts --max-warnings=0",
+      "last_line": "G11 ESLINT users.controller.spec.ts PASS"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/users/users.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-6.json",
+      "last_line": "Tests:       52 passed, 52 total"
     }
   ],
   "follow_ups": [],
@@ -6107,6 +6117,1009 @@
           "restored": true
         }
       ]
+    },
+    {
+      "file": "backend/src/users/users.controller.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "UsersController > should be defined",
+          "occurrence": 0,
+          "line": 124,
+          "direct": true
+        },
+        {
+          "title": "does not publish a general-purpose maximum-role score endpoint",
+          "path": "UsersController > does not publish a general-purpose maximum-role score endpoint",
+          "occurrence": 0,
+          "line": 128,
+          "direct": true
+        },
+        {
+          "title": "%s carries SkipRoles metadata",
+          "path": "UsersController > self-scoped me/* endpoints skip the role gate > %s carries SkipRoles metadata",
+          "occurrence": 0,
+          "line": 136,
+          "direct": false
+        },
+        {
+          "title": "UsersPreferencesController.%s carries SkipRoles metadata",
+          "path": "UsersController > self-scoped me/* endpoints skip the role gate > UsersPreferencesController.%s carries SkipRoles metadata",
+          "occurrence": 0,
+          "line": 151,
+          "direct": false
+        },
+        {
+          "title": "should call usersService.getProfile with user sub",
+          "path": "UsersController > getMyProfile > should call usersService.getProfile with user sub",
+          "occurrence": 0,
+          "line": 172,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.updateProfile with user sub and data",
+          "path": "UsersController > updateMyProfile > should call usersService.updateProfile with user sub and data",
+          "occurrence": 0,
+          "line": 184,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.updateProfileConsents",
+          "path": "UsersController > updateMyConsents > should call usersService.updateProfileConsents",
+          "occurrence": 0,
+          "line": 201,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.markOnboardingComplete",
+          "path": "UsersController > markOnboardingComplete > should call usersService.markOnboardingComplete",
+          "occurrence": 0,
+          "line": 214,
+          "direct": true
+        },
+        {
+          "title": "returns the persisted must_change_password flag for the caller",
+          "path": "UsersController > getPasswordStatus > returns the persisted must_change_password flag for the caller",
+          "occurrence": 0,
+          "line": 227,
+          "direct": true
+        },
+        {
+          "title": "defaults to false when the caller has no forced-change flag",
+          "path": "UsersController > getPasswordStatus > defaults to false when the caller has no forced-change flag",
+          "occurrence": 0,
+          "line": 236,
+          "direct": true
+        },
+        {
+          "title": "rejects an empty acknowledgement without clearing the flag",
+          "path": "UsersController > markPasswordChanged > rejects an empty acknowledgement without clearing the flag",
+          "occurrence": 0,
+          "line": 251,
+          "direct": true
+        },
+        {
+          "title": "should validate password and end every other session in the fence, keeping the caller",
+          "path": "UsersController > markPasswordChanged > should validate password and end every other session in the fence, keeping the caller",
+          "occurrence": 0,
+          "line": 263,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException for weak password without clearing the flag",
+          "path": "UsersController > markPasswordChanged > should throw BadRequestException for weak password without clearing the flag",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "keeps the forced-change flag when the Auth password update fails",
+          "path": "UsersController > markPasswordChanged > keeps the forced-change flag when the Auth password update fails",
+          "occurrence": 0,
+          "line": 299,
+          "direct": true
+        },
+        {
+          "title": "keeps the session named by the JWT session_id claim, never a row id",
+          "path": "UsersController > markPasswordChanged > keeps the session named by the JWT session_id claim, never a row id",
+          "occurrence": 0,
+          "line": 327,
+          "direct": true
+        },
+        {
+          "title": "cannot preserve a caller-selected same-user session row",
+          "path": "UsersController > markPasswordChanged > cannot preserve a caller-selected same-user session row",
+          "occurrence": 0,
+          "line": 339,
+          "direct": true
+        },
+        {
+          "title": "keeps nothing when no session id is available at all",
+          "path": "UsersController > markPasswordChanged > keeps nothing when no session id is available at all",
+          "occurrence": 0,
+          "line": 362,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.getProfilesWithRoles with tenant_id",
+          "path": "UsersController > getProfilesWithRoles > should call usersService.getProfilesWithRoles with tenant_id",
+          "occurrence": 0,
+          "line": 377,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant_id is missing",
+          "path": "UsersController > getProfilesWithRoles > should throw BadRequestException when tenant_id is missing",
+          "occurrence": 0,
+          "line": 390,
+          "direct": true
+        },
+        {
+          "title": "delegates the self path id + caller tenant to the self-only service",
+          "path": "UsersController > getUserRoles > delegates the self path id + caller tenant to the self-only service",
+          "occurrence": 0,
+          "line": 398,
+          "direct": true
+        },
+        {
+          "title": "delegates to the accessibility service keyed on the caller sub",
+          "path": "UsersController > getAccessibilityPreferences > delegates to the accessibility service keyed on the caller sub",
+          "occurrence": 0,
+          "line": 415,
+          "direct": true
+        },
+        {
+          "title": "delegates the persist to the accessibility service (sub + dto)",
+          "path": "UsersController > updateAccessibilityPreferences > delegates the persist to the accessibility service (sub + dto)",
+          "occurrence": 0,
+          "line": 430,
+          "direct": true
+        },
+        {
+          "title": "refuses with RELEASE.OPERATION.DISABLED and never reaches the service",
+          "path": "UsersController > create > refuses with RELEASE.OPERATION.DISABLED and never reaches the service",
+          "occurrence": 0,
+          "line": 454,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.findAll with tenant_id",
+          "path": "UsersController > findAll > should call usersService.findAll with tenant_id",
+          "occurrence": 0,
+          "line": 471,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.findOne with tenant_id and id",
+          "path": "UsersController > findOne > should call usersService.findOne with tenant_id and id",
+          "occurrence": 0,
+          "line": 483,
+          "direct": true
+        },
+        {
+          "title": "threads the route-authorizing organization scope to the target read",
+          "path": "UsersController > findOne > threads the route-authorizing organization scope to the target read",
+          "occurrence": 0,
+          "line": 493,
+          "direct": true
+        },
+        {
+          "title": "delegates to the locale service with caller sub and target id",
+          "path": "UsersController > getLocalePreference > delegates to the locale service with caller sub and target id",
+          "occurrence": 0,
+          "line": 507,
+          "direct": true
+        },
+        {
+          "title": "delegates to the locale service with caller sub, id and dto",
+          "path": "UsersController > updateLocalePreference > delegates to the locale service with caller sub, id and dto",
+          "occurrence": 0,
+          "line": 519,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.update with tenant_id, id, and data",
+          "path": "UsersController > update > should call usersService.update with tenant_id, id, and data",
+          "occurrence": 0,
+          "line": 540,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.remove with tenant, target, and actor ids",
+          "path": "UsersController > remove > should call usersService.remove with tenant, target, and actor ids",
+          "occurrence": 0,
+          "line": 556,
+          "direct": true
+        },
+        {
+          "title": "getMyProfile — falsy tenant/sub",
+          "path": "UsersController > getMyProfile — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 570,
+          "direct": true
+        },
+        {
+          "title": "updateMyProfile — falsy tenant/sub",
+          "path": "UsersController > updateMyProfile — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 580,
+          "direct": true
+        },
+        {
+          "title": "updateMyConsents — falsy tenant/sub",
+          "path": "UsersController > updateMyConsents — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 591,
+          "direct": true
+        },
+        {
+          "title": "markOnboardingComplete — falsy tenant/sub",
+          "path": "UsersController > markOnboardingComplete — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 602,
+          "direct": true
+        },
+        {
+          "title": "create — falsy tenant/sub",
+          "path": "UsersController > create — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 612,
+          "direct": true
+        },
+        {
+          "title": "findAll — falsy tenant/sub",
+          "path": "UsersController > findAll — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 623,
+          "direct": true
+        },
+        {
+          "title": "findOne — falsy tenant/sub",
+          "path": "UsersController > findOne — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 633,
+          "direct": true
+        },
+        {
+          "title": "update — falsy tenant/sub",
+          "path": "UsersController > update — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 644,
+          "direct": true
+        },
+        {
+          "title": "remove — falsy tenant/sub",
+          "path": "UsersController > remove — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 656,
+          "direct": true
+        },
+        {
+          "title": "should default high_contrast to false when null",
+          "path": "UsersController > updateAccessibility branch: null high_contrast (L305 arm=1) > should default high_contrast to false when null",
+          "occurrence": 0,
+          "line": 669,
+          "direct": true
+        },
+        {
+          "title": "passes the full dto through to the persistence service",
+          "path": "UsersController > updateAccessibility: forwards every supplied flag to the service > passes the full dto through to the persistence service",
+          "occurrence": 0,
+          "line": 681,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "does not publish a general-purpose maximum-role score endpoint",
+          "path": "UsersController > does not publish a general-purpose maximum-role score endpoint",
+          "occurrence": 0,
+          "line": 125,
+          "direct": true
+        },
+        {
+          "title": "%s carries SkipRoles metadata",
+          "path": "UsersController > self-scoped me/* endpoints skip the role gate > %s carries SkipRoles metadata",
+          "occurrence": 0,
+          "line": 133,
+          "direct": false
+        },
+        {
+          "title": "UsersPreferencesController.%s carries SkipRoles metadata",
+          "path": "UsersController > self-scoped me/* endpoints skip the role gate > UsersPreferencesController.%s carries SkipRoles metadata",
+          "occurrence": 0,
+          "line": 148,
+          "direct": false
+        },
+        {
+          "title": "should call usersService.getProfile with user sub",
+          "path": "UsersController > getMyProfile > should call usersService.getProfile with user sub",
+          "occurrence": 0,
+          "line": 169,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.updateProfile with user sub and data",
+          "path": "UsersController > updateMyProfile > should call usersService.updateProfile with user sub and data",
+          "occurrence": 0,
+          "line": 181,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.updateProfileConsents",
+          "path": "UsersController > updateMyConsents > should call usersService.updateProfileConsents",
+          "occurrence": 0,
+          "line": 198,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.markOnboardingComplete",
+          "path": "UsersController > markOnboardingComplete > should call usersService.markOnboardingComplete",
+          "occurrence": 0,
+          "line": 211,
+          "direct": true
+        },
+        {
+          "title": "returns the persisted must_change_password flag for the caller",
+          "path": "UsersController > getPasswordStatus > returns the persisted must_change_password flag for the caller",
+          "occurrence": 0,
+          "line": 224,
+          "direct": true
+        },
+        {
+          "title": "defaults to false when the caller has no forced-change flag",
+          "path": "UsersController > getPasswordStatus > defaults to false when the caller has no forced-change flag",
+          "occurrence": 0,
+          "line": 233,
+          "direct": true
+        },
+        {
+          "title": "rejects an empty acknowledgement without clearing the flag",
+          "path": "UsersController > markPasswordChanged > rejects an empty acknowledgement without clearing the flag",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "should validate password and end every other session in the fence, keeping the caller",
+          "path": "UsersController > markPasswordChanged > should validate password and end every other session in the fence, keeping the caller",
+          "occurrence": 0,
+          "line": 260,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException for weak password without clearing the flag",
+          "path": "UsersController > markPasswordChanged > should throw BadRequestException for weak password without clearing the flag",
+          "occurrence": 0,
+          "line": 288,
+          "direct": true
+        },
+        {
+          "title": "keeps the forced-change flag when the Auth password update fails",
+          "path": "UsersController > markPasswordChanged > keeps the forced-change flag when the Auth password update fails",
+          "occurrence": 0,
+          "line": 296,
+          "direct": true
+        },
+        {
+          "title": "keeps the session named by the JWT session_id claim, never a row id",
+          "path": "UsersController > markPasswordChanged > keeps the session named by the JWT session_id claim, never a row id",
+          "occurrence": 0,
+          "line": 324,
+          "direct": true
+        },
+        {
+          "title": "cannot preserve a caller-selected same-user session row",
+          "path": "UsersController > markPasswordChanged > cannot preserve a caller-selected same-user session row",
+          "occurrence": 0,
+          "line": 336,
+          "direct": true
+        },
+        {
+          "title": "keeps nothing when no session id is available at all",
+          "path": "UsersController > markPasswordChanged > keeps nothing when no session id is available at all",
+          "occurrence": 0,
+          "line": 359,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.getProfilesWithRoles with tenant_id",
+          "path": "UsersController > getProfilesWithRoles > should call usersService.getProfilesWithRoles with tenant_id",
+          "occurrence": 0,
+          "line": 374,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant_id is missing",
+          "path": "UsersController > getProfilesWithRoles > should throw BadRequestException when tenant_id is missing",
+          "occurrence": 0,
+          "line": 387,
+          "direct": true
+        },
+        {
+          "title": "delegates the self path id + caller tenant to the self-only service",
+          "path": "UsersController > getUserRoles > delegates the self path id + caller tenant to the self-only service",
+          "occurrence": 0,
+          "line": 395,
+          "direct": true
+        },
+        {
+          "title": "delegates to the accessibility service keyed on the caller sub",
+          "path": "UsersController > getAccessibilityPreferences > delegates to the accessibility service keyed on the caller sub",
+          "occurrence": 0,
+          "line": 412,
+          "direct": true
+        },
+        {
+          "title": "delegates the persist to the accessibility service (sub + dto)",
+          "path": "UsersController > updateAccessibilityPreferences > delegates the persist to the accessibility service (sub + dto)",
+          "occurrence": 0,
+          "line": 427,
+          "direct": true
+        },
+        {
+          "title": "refuses with RELEASE.OPERATION.DISABLED and never reaches the service",
+          "path": "UsersController > create > refuses with RELEASE.OPERATION.DISABLED and never reaches the service",
+          "occurrence": 0,
+          "line": 451,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.findAll with tenant_id",
+          "path": "UsersController > findAll > should call usersService.findAll with tenant_id",
+          "occurrence": 0,
+          "line": 468,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.findOne with tenant_id and id",
+          "path": "UsersController > findOne > should call usersService.findOne with tenant_id and id",
+          "occurrence": 0,
+          "line": 480,
+          "direct": true
+        },
+        {
+          "title": "threads the route-authorizing organization scope to the target read",
+          "path": "UsersController > findOne > threads the route-authorizing organization scope to the target read",
+          "occurrence": 0,
+          "line": 490,
+          "direct": true
+        },
+        {
+          "title": "delegates to the locale service with caller sub and target id",
+          "path": "UsersController > getLocalePreference > delegates to the locale service with caller sub and target id",
+          "occurrence": 0,
+          "line": 504,
+          "direct": true
+        },
+        {
+          "title": "delegates to the locale service with caller sub, id and dto",
+          "path": "UsersController > updateLocalePreference > delegates to the locale service with caller sub, id and dto",
+          "occurrence": 0,
+          "line": 516,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.update with tenant_id, id, and data",
+          "path": "UsersController > update > should call usersService.update with tenant_id, id, and data",
+          "occurrence": 0,
+          "line": 537,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.remove with tenant, target, and actor ids",
+          "path": "UsersController > remove > should call usersService.remove with tenant, target, and actor ids",
+          "occurrence": 0,
+          "line": 553,
+          "direct": true
+        },
+        {
+          "title": "getMyProfile forwards exactly the (empty) sub and substitutes no other identity",
+          "path": "UsersController > self-scoped me/* handlers key the service call on the JWT sub only > getMyProfile forwards exactly the (empty) sub and substitutes no other identity",
+          "occurrence": 0,
+          "line": 570,
+          "direct": true
+        },
+        {
+          "title": "updateMyProfile forwards exactly the (empty) sub and the body",
+          "path": "UsersController > self-scoped me/* handlers key the service call on the JWT sub only > updateMyProfile forwards exactly the (empty) sub and the body",
+          "occurrence": 0,
+          "line": 577,
+          "direct": true
+        },
+        {
+          "title": "updateMyConsents forwards exactly the (empty) sub and the consents object",
+          "path": "UsersController > self-scoped me/* handlers key the service call on the JWT sub only > updateMyConsents forwards exactly the (empty) sub and the consents object",
+          "occurrence": 0,
+          "line": 586,
+          "direct": true
+        },
+        {
+          "title": "markOnboardingComplete forwards exactly the (empty) sub",
+          "path": "UsersController > self-scoped me/* handlers key the service call on the JWT sub only > markOnboardingComplete forwards exactly the (empty) sub",
+          "occurrence": 0,
+          "line": 594,
+          "direct": true
+        },
+        {
+          "title": "create is disabled regardless of identity",
+          "path": "UsersController > tenant-scoped admin handlers refuse a falsy tenant before any service call > create is disabled regardless of identity",
+          "occurrence": 0,
+          "line": 606,
+          "direct": true
+        },
+        {
+          "title": "%s throws ForbiddenException(Tenant context required)",
+          "path": "UsersController > tenant-scoped admin handlers refuse a falsy tenant before any service call > %s throws ForbiddenException(Tenant context required)",
+          "occurrence": 0,
+          "line": 613,
+          "direct": false
+        },
+        {
+          "title": "passes the full dto through to the persistence service",
+          "path": "UsersController > updateAccessibility: forwards every supplied flag to the service > passes the full dto through to the persistence service",
+          "occurrence": 0,
+          "line": 641,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "does not publish a general-purpose maximum-role score endpoint",
+          "path": "UsersController > does not publish a general-purpose maximum-role score endpoint",
+          "occurrence": 0,
+          "line": 125,
+          "direct": true
+        },
+        {
+          "title": "%s carries SkipRoles metadata",
+          "path": "UsersController > self-scoped me/* endpoints skip the role gate > %s carries SkipRoles metadata",
+          "occurrence": 0,
+          "line": 133,
+          "direct": false
+        },
+        {
+          "title": "UsersPreferencesController.%s carries SkipRoles metadata",
+          "path": "UsersController > self-scoped me/* endpoints skip the role gate > UsersPreferencesController.%s carries SkipRoles metadata",
+          "occurrence": 0,
+          "line": 148,
+          "direct": false
+        },
+        {
+          "title": "should call usersService.getProfile with user sub",
+          "path": "UsersController > getMyProfile > should call usersService.getProfile with user sub",
+          "occurrence": 0,
+          "line": 169,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.updateProfile with user sub and data",
+          "path": "UsersController > updateMyProfile > should call usersService.updateProfile with user sub and data",
+          "occurrence": 0,
+          "line": 181,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.updateProfileConsents",
+          "path": "UsersController > updateMyConsents > should call usersService.updateProfileConsents",
+          "occurrence": 0,
+          "line": 198,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.markOnboardingComplete",
+          "path": "UsersController > markOnboardingComplete > should call usersService.markOnboardingComplete",
+          "occurrence": 0,
+          "line": 211,
+          "direct": true
+        },
+        {
+          "title": "returns the persisted must_change_password flag for the caller",
+          "path": "UsersController > getPasswordStatus > returns the persisted must_change_password flag for the caller",
+          "occurrence": 0,
+          "line": 224,
+          "direct": true
+        },
+        {
+          "title": "defaults to false when the caller has no forced-change flag",
+          "path": "UsersController > getPasswordStatus > defaults to false when the caller has no forced-change flag",
+          "occurrence": 0,
+          "line": 233,
+          "direct": true
+        },
+        {
+          "title": "rejects an empty acknowledgement without clearing the flag",
+          "path": "UsersController > markPasswordChanged > rejects an empty acknowledgement without clearing the flag",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "should validate password and end every other session in the fence, keeping the caller",
+          "path": "UsersController > markPasswordChanged > should validate password and end every other session in the fence, keeping the caller",
+          "occurrence": 0,
+          "line": 260,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException for weak password without clearing the flag",
+          "path": "UsersController > markPasswordChanged > should throw BadRequestException for weak password without clearing the flag",
+          "occurrence": 0,
+          "line": 288,
+          "direct": true
+        },
+        {
+          "title": "keeps the forced-change flag when the Auth password update fails",
+          "path": "UsersController > markPasswordChanged > keeps the forced-change flag when the Auth password update fails",
+          "occurrence": 0,
+          "line": 296,
+          "direct": true
+        },
+        {
+          "title": "keeps the session named by the JWT session_id claim, never a row id",
+          "path": "UsersController > markPasswordChanged > keeps the session named by the JWT session_id claim, never a row id",
+          "occurrence": 0,
+          "line": 324,
+          "direct": true
+        },
+        {
+          "title": "cannot preserve a caller-selected same-user session row",
+          "path": "UsersController > markPasswordChanged > cannot preserve a caller-selected same-user session row",
+          "occurrence": 0,
+          "line": 336,
+          "direct": true
+        },
+        {
+          "title": "keeps nothing when no session id is available at all",
+          "path": "UsersController > markPasswordChanged > keeps nothing when no session id is available at all",
+          "occurrence": 0,
+          "line": 359,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.getProfilesWithRoles with tenant_id",
+          "path": "UsersController > getProfilesWithRoles > should call usersService.getProfilesWithRoles with tenant_id",
+          "occurrence": 0,
+          "line": 374,
+          "direct": true
+        },
+        {
+          "title": "should throw BadRequestException when tenant_id is missing",
+          "path": "UsersController > getProfilesWithRoles > should throw BadRequestException when tenant_id is missing",
+          "occurrence": 0,
+          "line": 387,
+          "direct": true
+        },
+        {
+          "title": "delegates the self path id + caller tenant to the self-only service",
+          "path": "UsersController > getUserRoles > delegates the self path id + caller tenant to the self-only service",
+          "occurrence": 0,
+          "line": 395,
+          "direct": true
+        },
+        {
+          "title": "delegates to the accessibility service keyed on the caller sub",
+          "path": "UsersController > getAccessibilityPreferences > delegates to the accessibility service keyed on the caller sub",
+          "occurrence": 0,
+          "line": 412,
+          "direct": true
+        },
+        {
+          "title": "delegates the persist to the accessibility service (sub + dto)",
+          "path": "UsersController > updateAccessibilityPreferences > delegates the persist to the accessibility service (sub + dto)",
+          "occurrence": 0,
+          "line": 427,
+          "direct": true
+        },
+        {
+          "title": "refuses with RELEASE.OPERATION.DISABLED and never reaches the service",
+          "path": "UsersController > create > refuses with RELEASE.OPERATION.DISABLED and never reaches the service",
+          "occurrence": 0,
+          "line": 451,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.findAll with tenant_id",
+          "path": "UsersController > findAll > should call usersService.findAll with tenant_id",
+          "occurrence": 0,
+          "line": 468,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.findOne with tenant_id and id",
+          "path": "UsersController > findOne > should call usersService.findOne with tenant_id and id",
+          "occurrence": 0,
+          "line": 480,
+          "direct": true
+        },
+        {
+          "title": "threads the route-authorizing organization scope to the target read",
+          "path": "UsersController > findOne > threads the route-authorizing organization scope to the target read",
+          "occurrence": 0,
+          "line": 490,
+          "direct": true
+        },
+        {
+          "title": "delegates to the locale service with caller sub and target id",
+          "path": "UsersController > getLocalePreference > delegates to the locale service with caller sub and target id",
+          "occurrence": 0,
+          "line": 504,
+          "direct": true
+        },
+        {
+          "title": "delegates to the locale service with caller sub, id and dto",
+          "path": "UsersController > updateLocalePreference > delegates to the locale service with caller sub, id and dto",
+          "occurrence": 0,
+          "line": 516,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.update with tenant_id, id, and data",
+          "path": "UsersController > update > should call usersService.update with tenant_id, id, and data",
+          "occurrence": 0,
+          "line": 537,
+          "direct": true
+        },
+        {
+          "title": "should call usersService.remove with tenant, target, and actor ids",
+          "path": "UsersController > remove > should call usersService.remove with tenant, target, and actor ids",
+          "occurrence": 0,
+          "line": 553,
+          "direct": true
+        },
+        {
+          "title": "getMyProfile forwards exactly the (empty) sub and substitutes no other identity",
+          "path": "UsersController > self-scoped me/* handlers key the service call on the JWT sub only > getMyProfile forwards exactly the (empty) sub and substitutes no other identity",
+          "occurrence": 0,
+          "line": 570,
+          "direct": true
+        },
+        {
+          "title": "updateMyProfile forwards exactly the (empty) sub and the body",
+          "path": "UsersController > self-scoped me/* handlers key the service call on the JWT sub only > updateMyProfile forwards exactly the (empty) sub and the body",
+          "occurrence": 0,
+          "line": 577,
+          "direct": true
+        },
+        {
+          "title": "updateMyConsents forwards exactly the (empty) sub and the consents object",
+          "path": "UsersController > self-scoped me/* handlers key the service call on the JWT sub only > updateMyConsents forwards exactly the (empty) sub and the consents object",
+          "occurrence": 0,
+          "line": 586,
+          "direct": true
+        },
+        {
+          "title": "markOnboardingComplete forwards exactly the (empty) sub",
+          "path": "UsersController > self-scoped me/* handlers key the service call on the JWT sub only > markOnboardingComplete forwards exactly the (empty) sub",
+          "occurrence": 0,
+          "line": 594,
+          "direct": true
+        },
+        {
+          "title": "create is disabled regardless of identity",
+          "path": "UsersController > tenant-scoped admin handlers refuse a falsy tenant before any service call > create is disabled regardless of identity",
+          "occurrence": 0,
+          "line": 606,
+          "direct": true
+        },
+        {
+          "title": "%s throws ForbiddenException(Tenant context required)",
+          "path": "UsersController > tenant-scoped admin handlers refuse a falsy tenant before any service call > %s throws ForbiddenException(Tenant context required)",
+          "occurrence": 0,
+          "line": 613,
+          "direct": false
+        },
+        {
+          "title": "passes the full dto through to the persistence service",
+          "path": "UsersController > updateAccessibility: forwards every supplied flag to the service > passes the full dto through to the persistence service",
+          "occurrence": 0,
+          "line": 641,
+          "direct": true
+        },
+        {
+          "title": "%s — legacy nested principal forwards no substituted actor",
+          "path": "UsersController > %s — legacy nested principal forwards no substituted actor",
+          "occurrence": 0,
+          "line": 658,
+          "direct": false
+        },
+        {
+          "title": "updateAccessibility — null high_contrast is forwarded unchanged and returns the persisted value",
+          "path": "UsersController > updateAccessibility — null high_contrast is forwarded unchanged and returns the persisted value",
+          "occurrence": 0,
+          "line": 702,
+          "direct": true
+        }
+      ],
+      "rewritten": 0,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "UsersController > should be defined",
+          "occurrence": 0,
+          "line": 124,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/users/users.controller.spec.ts",
+            "title": "should call usersService.getProfile with user sub",
+            "path": "UsersController > getMyProfile > should call usersService.getProfile with user sub",
+            "line": 169
+          },
+          "reason": "Presence-only controller check is superseded by an actual profile call with exact actor and returned full_name."
+        },
+        {
+          "title": "getMyProfile — falsy tenant/sub",
+          "path": "UsersController > getMyProfile — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 570,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/users/users.controller.spec.ts",
+            "title": "%s — legacy nested principal forwards no substituted actor",
+            "path": "UsersController > %s — legacy nested principal forwards no substituted actor",
+            "line": 658,
+            "row": "getMyProfile",
+            "runtime_title": "UsersController getMyProfile — legacy nested principal forwards no substituted actor"
+          },
+          "reason": "The old fixture passed a nested request where this handler takes a principal directly. The replacement bare empty-sub tests did not assert its undefined-actor behavior. Restored the exact malformed nested input and assert the precise undefined delegate arguments and result without inventing an identity.",
+          "restored": true
+        },
+        {
+          "title": "updateMyProfile — falsy tenant/sub",
+          "path": "UsersController > updateMyProfile — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 580,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/users/users.controller.spec.ts",
+            "title": "%s — legacy nested principal forwards no substituted actor",
+            "path": "UsersController > %s — legacy nested principal forwards no substituted actor",
+            "line": 658,
+            "row": "updateMyProfile",
+            "runtime_title": "UsersController updateMyProfile — legacy nested principal forwards no substituted actor"
+          },
+          "reason": "The old fixture passed a nested request where this handler takes a principal directly. The replacement bare empty-sub tests did not assert its undefined-actor behavior. Restored the exact malformed nested input and assert the precise undefined delegate arguments and result without inventing an identity.",
+          "restored": true
+        },
+        {
+          "title": "updateMyConsents — falsy tenant/sub",
+          "path": "UsersController > updateMyConsents — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 591,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/users/users.controller.spec.ts",
+            "title": "%s — legacy nested principal forwards no substituted actor",
+            "path": "UsersController > %s — legacy nested principal forwards no substituted actor",
+            "line": 658,
+            "row": "updateMyConsents",
+            "runtime_title": "UsersController updateMyConsents — legacy nested principal forwards no substituted actor"
+          },
+          "reason": "The old fixture passed a nested request where this handler takes a principal directly. The replacement bare empty-sub tests did not assert its undefined-actor behavior. Restored the exact malformed nested input and assert the precise undefined delegate arguments and result without inventing an identity.",
+          "restored": true
+        },
+        {
+          "title": "markOnboardingComplete — falsy tenant/sub",
+          "path": "UsersController > markOnboardingComplete — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 602,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/users/users.controller.spec.ts",
+            "title": "%s — legacy nested principal forwards no substituted actor",
+            "path": "UsersController > %s — legacy nested principal forwards no substituted actor",
+            "line": 658,
+            "row": "markOnboardingComplete",
+            "runtime_title": "UsersController markOnboardingComplete — legacy nested principal forwards no substituted actor"
+          },
+          "reason": "The old fixture passed a nested request where this handler takes a principal directly. The replacement bare empty-sub tests did not assert its undefined-actor behavior. Restored the exact malformed nested input and assert the precise undefined delegate arguments and result without inventing an identity.",
+          "restored": true
+        },
+        {
+          "title": "create — falsy tenant/sub",
+          "path": "UsersController > create — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 612,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/users/users.controller.spec.ts",
+            "title": "create is disabled regardless of identity",
+            "path": "UsersController > tenant-scoped admin handlers refuse a falsy tenant before any service call > create is disabled regardless of identity",
+            "line": 606
+          },
+          "reason": "The retired create handler accepts no principal/body, and the named disabled-operation test proves it never delegates regardless of the ignored extra legacy arguments."
+        },
+        {
+          "title": "findAll — falsy tenant/sub",
+          "path": "UsersController > findAll — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 623,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/users/users.controller.spec.ts",
+            "title": "%s throws ForbiddenException(Tenant context required)",
+            "path": "UsersController > tenant-scoped admin handlers refuse a falsy tenant before any service call > %s throws ForbiddenException(Tenant context required)",
+            "line": 613,
+            "row": "findAll",
+            "runtime_title": "UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call findAll throws ForbiddenException(Tenant context required)"
+          },
+          "reason": "The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input."
+        },
+        {
+          "title": "findOne — falsy tenant/sub",
+          "path": "UsersController > findOne — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 633,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/users/users.controller.spec.ts",
+            "title": "%s throws ForbiddenException(Tenant context required)",
+            "path": "UsersController > tenant-scoped admin handlers refuse a falsy tenant before any service call > %s throws ForbiddenException(Tenant context required)",
+            "line": 613,
+            "row": "findOne",
+            "runtime_title": "UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call findOne throws ForbiddenException(Tenant context required)"
+          },
+          "reason": "The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input."
+        },
+        {
+          "title": "update — falsy tenant/sub",
+          "path": "UsersController > update — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 644,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/users/users.controller.spec.ts",
+            "title": "%s throws ForbiddenException(Tenant context required)",
+            "path": "UsersController > tenant-scoped admin handlers refuse a falsy tenant before any service call > %s throws ForbiddenException(Tenant context required)",
+            "line": 613,
+            "row": "update",
+            "runtime_title": "UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call update throws ForbiddenException(Tenant context required)"
+          },
+          "reason": "The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input."
+        },
+        {
+          "title": "remove — falsy tenant/sub",
+          "path": "UsersController > remove — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 656,
+          "direct": true,
+          "classification": "FOLDED",
+          "target": {
+            "file": "backend/src/users/users.controller.spec.ts",
+            "title": "%s throws ForbiddenException(Tenant context required)",
+            "path": "UsersController > tenant-scoped admin handlers refuse a falsy tenant before any service call > %s throws ForbiddenException(Tenant context required)",
+            "line": 613,
+            "row": "remove",
+            "runtime_title": "UsersController tenant-scoped admin handlers refuse a falsy tenant before any service call remove throws ForbiddenException(Tenant context required)"
+          },
+          "reason": "The handler matrix asserts the same tenant-context refusal and no delegation. Legacy nested principal yields an undefined top-level tenant; the row uses an empty top-level tenant. Both are missing-tenant boundary inputs; this is behavioral consolidation, not byte-identical principal input."
+        },
+        {
+          "title": "should default high_contrast to false when null",
+          "path": "UsersController > updateAccessibility branch: null high_contrast (L305 arm=1) > should default high_contrast to false when null",
+          "occurrence": 0,
+          "line": 669,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/users/users.controller.spec.ts",
+            "title": "updateAccessibility — null high_contrast is forwarded unchanged and returns the persisted value",
+            "path": "UsersController > updateAccessibility — null high_contrast is forwarded unchanged and returns the persisted value",
+            "line": 702
+          },
+          "reason": "The existing all-true flag test did not cover null. Restored null DTO forwarding and assert the exact persistence arguments and persisted false result; the controller itself does not default it.",
+          "restored": true
+        }
+      ]
     }
   ],
   "lessons": [
@@ -6116,6 +7129,13 @@
       "tool_cause": "Shell inherited TMPDIR, not the runtime description.",
       "class_check": "Scratch runner refuses paths outside /Users/milton/.hermes/cache/scratch.",
       "proof": "Explicit scratch path and runner path assertion."
+    },
+    {
+      "anomaly": "A long parameterized-test callback failed Prettier after its behavioral run passed.",
+      "instance_fix": "Applied the formatter-requested line breaks/indentation only.",
+      "tool_cause": "users.controller.spec.ts parameterized callback layout.",
+      "class_check": "Per-package ESLint before each spec commit; no suppressions.",
+      "proof": "52 tests passed; subsequent G11 ESLINT users.controller.spec.ts PASS."
     }
   ],
   "_written": true

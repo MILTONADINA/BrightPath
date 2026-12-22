@@ -1,0 +1,1208 @@
+{
+ "verdict": "PARTIAL",
+ "brief_criteria": {
+  "AC1": "FR-019..FR-028 added to features/feature-30-principal-capabilities.md; isolation and RLS use its existing Predicates rule; spec_map names the owner of each behaviour",
+  "AC2": "C1..C25 below and in docs/evidence/approver-grants-20261222.md",
+  "AC3": "80 mutations, each killed by its named test and restored byte for byte; full table in this file under mutation_rows",
+  "AC4": "approver-grants-refusals.spec.ts plus the round-1 tests; no release-runtime refusal exists because no route or operation was built",
+  "AC5": "approver-grants-isolation.spec.ts"
+ },
+ "spec_map": [
+  {
+   "criterion": "C1",
+   "behaviour": "A value outside the closed family list is refused",
+   "clause": "FR-019 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: school-named approver authorization has a closed, unique, additive family vocabulary and refuses wildcard/unknown/prototype values",
+   "red": "[family-closed] Error: expect(received).toThrow() | Received function did not throw | at Object.<anonymous> (/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants.spec.ts:46:48)",
+   "green": "passed: school-named approver authorization has a closed, unique, additive family vocabulary and refuses wildcard/unknown/prototype values",
+   "code": "backend/src/approver-grants/approver-families.ts",
+   "mutations": [
+    "family-closed"
+   ]
+  },
+  {
+   "criterion": "C2",
+   "behaviour": "Only a current, active, stepped-up, unimpersonated administrator of that exact school names or withdraws",
+   "clause": "FR-020 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: canonical grant lifecycle specialization only the current exact-school administrator may nominate: no grant",
+   "red": "[issuer-admin] Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 5 | + Received  + 1",
+   "green": "passed: canonical grant lifecycle specialization only the current exact-school administrator may nominate: no grant",
+   "code": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "mutations": [
+    "issuer-admin",
+    "issuer-stepup",
+    "issuer-impersonated",
+    "issuer-active",
+    "issuer-revoke"
+   ]
+  },
+  {
+   "criterion": "C3",
+   "behaviour": "Issuer authority is re-read under the school grant lock",
+   "clause": "FR-020 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: canonical grant lifecycle specialization revalidates issuer authority under the same school lock as revocation",
+   "red": "[issuer-lock] Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.000Z, \"f",
+   "green": "passed: canonical grant lifecycle specialization revalidates issuer authority under the same school lock as revocation",
+   "code": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "mutations": [
+    "issuer-lock"
+   ]
+  },
+  {
+   "criterion": "C4",
+   "behaviour": "An administrator or operator title confers no approval",
+   "clause": "FR-020 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: school-named approver authorization reports no-approver refusal; administrators and operators have no automatic approval",
+   "red": "[admin-no-approval] Error: expect(received).toBe(expected) // Object.is equality | Expected: \"APPROVER_NOT_NAMED_YET\" | Received: \"NAMED_APPROVER\"",
+   "green": "passed: school-named approver authorization reports no-approver refusal; administrators and operators have no automatic approval",
+   "code": "backend/src/approver-grants/named-approver.service.ts",
+   "mutations": [
+    "admin-no-approval"
+   ]
+  },
+  {
+   "criterion": "C5",
+   "behaviour": "Self-naming and self-withdrawal are refused",
+   "clause": "FR-021 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: school-named approver authorization a school with exactly one person cannot bootstrap by self naming",
+   "red": "[self-name] Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 1 | + Received  + 1",
+   "green": "passed: school-named approver authorization a school with exactly one person cannot bootstrap by self naming",
+   "code": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "mutations": [
+    "self-name",
+    "self-withdraw"
+   ]
+  },
+  {
+   "criterion": "C6",
+   "behaviour": "The nominee is an active member of the school when named",
+   "clause": "FR-022 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: canonical grant lifecycle specialization refuses bad windows, reasons, backdating, inactive/foreign/unrelated nominees and non-leaf scope",
+   "red": "[nominee-active] Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization refuses bad windows, reasons, backdating, inactive/foreign/unrelated nominees and non-leaf scope",
+   "code": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "mutations": [
+    "nominee-active",
+    "nominee-member"
+   ]
+  },
+  {
+   "criterion": "C7",
+   "behaviour": "A person who left the school or is inactive does not pass the check",
+   "clause": "FR-022 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants-refusals.spec.ts :: a nomination confers nothing once the person leaves the school (FR-022) refuses a named person with no membership",
+   "red": "[check-member] Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: a nomination confers nothing once the person leaves the school (FR-022) refuses a named person with no membership",
+   "code": "backend/src/approver-grants/named-approver.service.ts",
+   "mutations": [
+    "check-member",
+    "check-active-person"
+   ]
+  },
+  {
+   "criterion": "C8",
+   "behaviour": "The window is finite, ordered and not backdated",
+   "clause": "FR-023 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants-refusals.spec.ts :: issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a window that ends at its start with its own code",
+   "red": "[window-invalid] Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 1 | + Received  + 1",
+   "green": "passed: issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a window that ends at its start with its own code",
+   "code": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "mutations": [
+    "window-invalid",
+    "window-start",
+    "window-end",
+    "backdate"
+   ]
+  },
+  {
+   "criterion": "C9",
+   "behaviour": "A reason is required and bounded",
+   "clause": "FR-023 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants-refusals.spec.ts :: issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a blank reason on issue and revoke",
+   "red": "[reason-blank] Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a blank reason on issue and revoke",
+   "code": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "mutations": [
+    "reason-blank",
+    "reason-long"
+   ]
+  },
+  {
+   "criterion": "C10",
+   "behaviour": "One live nomination per person, family and school; duty conflicts refused",
+   "clause": "FR-024 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: canonical grant lifecycle specialization refuses conflicting duties across families and duplicate/scheduled nominations",
+   "red": "[one-live] Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization refuses conflicting duties across families and duplicate/scheduled nominations",
+   "code": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "mutations": [
+    "one-live",
+    "duty-conflict"
+   ]
+  },
+  {
+   "criterion": "C11",
+   "behaviour": "Intent replay returns the first result; a changed request is refused",
+   "clause": "FR-024 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: canonical grant lifecycle specialization issues once through the shared issuer with reason, actor, finite window and atomic audit; replays without writing",
+   "red": "[intent-conflict] Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization issues once through the shared issuer with reason, actor, finite window and atomic audit; replays without writing",
+   "code": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "mutations": [
+    "intent-conflict",
+    "intent-replay",
+    "revoke-intent-conflict"
+   ]
+  },
+  {
+   "criterion": "C12",
+   "behaviour": "Withdrawal appends revocation and audit, once",
+   "clause": "FR-025 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: canonical grant lifecycle specialization concurrent issue replay and revoke cannot recreate withdrawn authority",
+   "red": "[revoke-append] Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: canonical grant lifecycle specialization concurrent issue replay and revoke cannot recreate withdrawn authority",
+   "code": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "mutations": [
+    "revoke-append",
+    "revoke-once",
+    "revoke-audit"
+   ]
+  },
+  {
+   "criterion": "C13",
+   "behaviour": "A correction supersedes its same-person predecessor with lineage",
+   "clause": "FR-025 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: canonical grant lifecycle specialization corrects by superseding lineage and revocation, preserving old rows and rolling back incomplete history",
+   "red": "[correction-withdraws] ConflictException: Conflict Exception | at /Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants-lifecycle.helper.ts:104:15 | at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+   "green": "passed: canonical grant lifecycle specialization corrects by superseding lineage and revocation, preserving old rows and rolling back incomplete history",
+   "code": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "mutations": [
+    "correction-withdraws",
+    "correction-subject",
+    "correction-lineage"
+   ]
+  },
+  {
+   "criterion": "C14",
+   "behaviour": "The database refuses changed nominations and unreasoned history",
+   "clause": "FR-025 (features/feature-30-principal-capabilities.md)",
+   "test": "docs/evidence/approver-grants-persistence.test.mjs :: database rejects missing history, invalid shape, self naming and an unrevoked correction parent",
+   "red": "[db-nomination-guard] --- duration_ms: 39.637125 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:170:1' failureType: 'testCodeFailure' error",
+   "green": "✔ database rejects missing history, invalid shape, self naming and an unrevoked correction parent",
+   "code": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "mutations": [
+    "db-nomination-guard",
+    "db-issue-history",
+    "db-revoke-history"
+   ]
+  },
+  {
+   "criterion": "C15",
+   "behaviour": "The check refuses without an authenticated unimpersonated tenant and a valid instant",
+   "clause": "FR-026 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: school-named approver authorization fails closed without an unimpersonated authenticated tenant: {}",
+   "red": "[check-tenant-request] TypeError: Cannot read properties of undefined (reading 'actorSub') | at NamedApproverService.decision (/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/named-approver.service.ts:58:12) | at NamedApproverSer",
+   "green": "passed: school-named approver authorization fails closed without an unimpersonated authenticated tenant: {}",
+   "code": "backend/src/approver-grants/named-approver.service.ts",
+   "mutations": [
+    "check-tenant-request",
+    "check-actorsub",
+    "check-impersonation",
+    "check-instant"
+   ]
+  },
+  {
+   "criterion": "C16",
+   "behaviour": "The check refuses an inactive, archived or non-school organization",
+   "clause": "FR-026 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants-refusals.spec.ts :: only a nomination row counts as a nomination (FR-026) refuses a check against an inactive school or a non-school organization",
+   "red": "[check-school-active] Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: only a nomination row counts as a nomination (FR-026) refuses a check against an inactive school or a non-school organization",
+   "code": "backend/src/approver-grants/named-approver.service.ts",
+   "mutations": [
+    "check-school-active",
+    "check-school-type",
+    "check-school-archived"
+   ]
+  },
+  {
+   "criterion": "C17",
+   "behaviour": "Only the exact family and person, inside the window, unrevoked, active and nomination-shaped, passes",
+   "clause": "FR-026 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: school-named approver authorization admits exactly the nominated person, family, tenant and school, and no sibling or role substitute",
+   "red": "[check-family] Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: school-named approver authorization admits exactly the nominated person, family, tenant and school, and no sibling or role substitute",
+   "code": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "mutations": [
+    "check-family",
+    "check-person",
+    "check-role-bearing",
+    "check-delegable",
+    "check-status",
+    "window-from",
+    "window-to",
+    "revocation-excluded"
+   ]
+  },
+  {
+   "criterion": "C18",
+   "behaviour": "A capped or malformed lookup refuses",
+   "clause": "FR-026 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: school-named approver authorization does not turn a capped lookup into no approver or an allow",
+   "red": "[lookup-cap] Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: [{\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-21T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.0",
+   "green": "passed: school-named approver authorization does not turn a capped lookup into no approver or an allow",
+   "code": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "mutations": [
+    "lookup-cap",
+    "duty-cap",
+    "db-authority-shape"
+   ]
+  },
+  {
+   "criterion": "C19",
+   "behaviour": "No approver named yet is an explicit refusal with a stable code",
+   "clause": "FR-027 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: school-named approver authorization reports no-approver refusal; administrators and operators have no automatic approval",
+   "red": "[not-named-yet] Error: expect(received).toBe(expected) // Object.is equality | Expected: \"APPROVER_NOT_NAMED_YET\" | Received: \"APPROVER_NOT_NAMED\"",
+   "green": "passed: school-named approver authorization reports no-approver refusal; administrators and operators have no automatic approval",
+   "code": "backend/src/approver-grants/named-approver.service.ts",
+   "mutations": [
+    "not-named-yet",
+    "require-refuses"
+   ]
+  },
+  {
+   "criterion": "C20",
+   "behaviour": "The NAMED_APPROVER port resolves to the real check",
+   "clause": "FR-026 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants.spec.ts :: school-named approver authorization binds a real Nest request-scoped port with exact arguments and no caller-selected tenant",
+   "red": "[port-binding] Error: expect(received).toBe(expected) // Object.is equality | Expected: true | Received: false",
+   "green": "passed: school-named approver authorization binds a real Nest request-scoped port with exact arguments and no caller-selected tenant",
+   "code": "backend/src/approver-grants/approver-grants.module.ts",
+   "mutations": [
+    "port-binding"
+   ]
+  },
+  {
+   "criterion": "C21",
+   "behaviour": "Nobody approves their own work",
+   "clause": "FR-028 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants-refusals.spec.ts :: nobody approves their own work (FR-028) refuses a named approver on work they authored, alone or with others",
+   "red": "[own-work] Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: undefined",
+   "green": "passed: nobody approves their own work (FR-028) refuses a named approver on work they authored, alone or with others",
+   "code": "backend/src/approver-grants/named-approver.service.ts",
+   "mutations": [
+    "own-work",
+    "own-work-case"
+   ]
+  },
+  {
+   "criterion": "C22",
+   "behaviour": "Work with an unknown author is refused",
+   "clause": "FR-028 (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants-refusals.spec.ts :: nobody approves their own work (FR-028) refuses work whose author is unknown",
+   "red": "[author-unknown] Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: undefined",
+   "green": "passed: nobody approves their own work (FR-028) refuses work whose author is unknown",
+   "code": "backend/src/approver-grants/named-approver.service.ts",
+   "mutations": [
+    "author-unknown"
+   ]
+  },
+  {
+   "criterion": "C23",
+   "behaviour": "Rows of another tenant are neither read nor written",
+   "clause": "Data Ownership & Isolation, Predicates (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants-isolation.spec.ts :: rows of another tenant are neither read nor written nomination lookup",
+   "red": "[iso-nominations-tenant] Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: rows of another tenant are neither read nor written nomination lookup",
+   "code": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "mutations": [
+    "iso-nominations-tenant",
+    "iso-revocations-tenant",
+    "iso-intent-tenant",
+    "iso-target-tenant",
+    "iso-replay-tenant",
+    "iso-withdraw-tenant",
+    "iso-duty-tenant",
+    "iso-member-tenant",
+    "iso-profile-tenant",
+    "iso-org-tenant",
+    "iso-write-revocation",
+    "iso-write-event",
+    "iso-write-audit"
+   ]
+  },
+  {
+   "criterion": "C24",
+   "behaviour": "Rows of another school of the same tenant are neither read nor written",
+   "clause": "Data Ownership & Isolation, Predicates (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/approver-grants/approver-grants-isolation.spec.ts :: rows of another school of the same tenant are neither read nor written nomination lookup",
+   "red": "[iso-nominations-school] Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: rows of another school of the same tenant are neither read nor written nomination lookup",
+   "code": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "mutations": [
+    "iso-nominations-school",
+    "iso-revocations-school",
+    "iso-intent-school",
+    "iso-target-school",
+    "iso-replay-school",
+    "iso-withdraw-school",
+    "iso-duty-school",
+    "iso-member-school"
+   ]
+  },
+  {
+   "criterion": "C25",
+   "behaviour": "Row-level security stays enabled on the reused tables",
+   "clause": "Data Ownership & Isolation; CLAUDE.md rule 5 (features/feature-30-principal-capabilities.md)",
+   "test": "docs/evidence/approver-grants-persistence.test.mjs :: production issue, correction, revoke, replay and refusal persist through the real schema",
+   "red": "[db-rls] --- duration_ms: 83.989291 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:131:1' failureType: 'testCodeFailure' error",
+   "green": "✔ production issue, correction, revoke, replay and refusal persist through the real schema",
+   "code": "supabase/migrations/20261222171000_school_named_approver_grants.sql",
+   "mutations": [
+    "db-rls"
+   ]
+  }
+ ],
+ "tests_added": [
+  "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+  "backend/src/approver-grants/approver-grants-isolation.spec.ts"
+ ],
+ "defects_found_and_fixed": [
+  {
+   "defect": "A named person who had left the school still passed the approval check (FR-022)",
+   "red": "refuses a named person with no membership: Expected: false, Received: true",
+   "fix": "backend/src/approver-grants/named-approver.service.ts, approver-grants-read.helper.ts"
+  },
+  {
+   "defect": "No refusal existed for approving your own work, or work of unknown authorship (FR-028)",
+   "red": "TypeError: checker(...).requireNamedApproverForWork is not a function",
+   "fix": "backend/src/approver-grants/named-approver.service.ts :: requireNamedApproverForWork"
+  }
+ ],
+ "checks": {
+  "jest": "src/approver-grants: Tests: 77 passed, 77 total (before this round: 39)",
+  "coverage": "Statements 100% (195/195), Branches 93.85% (107/114; round 1: 94.28%), Functions 100% (41/41), Lines 100% (181/181)",
+  "persistence": "node --test approver-grants-persistence.test.mjs: tests 4, pass 4, fail 0 (736 migrations replayed)",
+  "eslint": "src/approver-grants --max-warnings=0: exit 0 after --fix on the new isolation spec (first run: 4 prettier errors)",
+  "tsc": "focused strict non-incremental check of src/approver-grants: exit 0, no output",
+  "tenancy": "check-tenancy-invariants: 114 current / 114 recorded identities",
+  "mount_scope": "PASS: 7074 backend jest specs read only inside backend/",
+  "check_specs": "19 problems before and after (inherited, none names feature-30)",
+  "security_inventories": "docs/security/inventories/crypto-inventory.json is stale (also reported by round 1); left to its owner"
+ },
+ "not_done": [
+  "isNamedApprover(school, family, person) carries no author, so a module that binds only that port gets no own-work refusal; each approving module must call requireNamedApproverForWork with authors from its own record",
+  "No consumer, route, screen, catalogue entry or module registration (unchanged from round 1)",
+  "Principal exit and GDPR adapters still update grant rows in place, which the immutability trigger refuses for nominations: activation blocker from round 1",
+  "Lock contention on real PostgreSQL and the r124 finance regression not run (no Docker)",
+  "No Gherkin scenario or anchor row for FR-019..FR-028: acceptance ids belong to the register owner",
+  "If the only nominee has left or is inactive, others are told APPROVER_NOT_NAMED, not APPROVER_NOT_NAMED_YET, so a screen shows no invite prompt",
+  "The check answers as of the instant the caller passes; consumers must pass server time, not a client value",
+  "agent-lessons.jsonl not appended: it is outside the only writable path; lessons are below"
+ ],
+ "owner_or_counsel_only": [
+  "Whether a named approver may resign their own nomination; today refused (actor and subject must differ, also enforced in the database)"
+ ],
+ "catalogue_entries_needed": "unchanged from round 1",
+ "module_registration_needed": "unchanged from round 1",
+ "migrations": [],
+ "lessons": [
+  "Invalid-instant test passed with its guard removed | added a no-store-read assertion | the in-memory store returns no row for an invalid date | mutation check-instant | SURVIVED before, KILLED after",
+  "Round 1 summary claimed own-work protection the code did not have | added FR-028, method and tests | behaviour was listed without a test | one criterion and test per stated behaviour | 4 tests red before, green after"
+ ],
+ "mutation_rows": [
+  {
+   "criterion": "C1",
+   "mutation": "family-closed",
+   "file": "backend/src/approver-grants/approver-families.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization has a closed, unique, additive family vocabulary and refuses wildcard/unknown/prototype values",
+   "red": "Error: expect(received).toThrow() | Received function did not throw | at Object.<anonymous> (/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants.spec.ts:46:48)",
+   "green": "passed: school-named approver authorization has a closed, unique, additive family vocabulary and refuses wildcard/unknown/prototype values"
+  },
+  {
+   "criterion": "C2",
+   "mutation": "issuer-admin",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization only the current exact-school administrator may nominate: no grant",
+   "red": "Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 5 | + Received  + 1",
+   "green": "passed: canonical grant lifecycle specialization only the current exact-school administrator may nominate: no grant"
+  },
+  {
+   "criterion": "C2",
+   "mutation": "issuer-admin",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization only the current exact-school administrator may nominate: operator",
+   "red": "Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 5 | + Received  + 1",
+   "green": "passed: canonical grant lifecycle specialization only the current exact-school administrator may nominate: operator"
+  },
+  {
+   "criterion": "C2",
+   "mutation": "issuer-admin",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization only the current exact-school administrator may nominate: sibling",
+   "red": "Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 5 | + Received  + 1",
+   "green": "passed: canonical grant lifecycle specialization only the current exact-school administrator may nominate: sibling"
+  },
+  {
+   "criterion": "C2",
+   "mutation": "issuer-admin",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization only the current exact-school administrator may nominate: foreign",
+   "red": "Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 5 | + Received  + 1",
+   "green": "passed: canonical grant lifecycle specialization only the current exact-school administrator may nominate: foreign"
+  },
+  {
+   "criterion": "C2",
+   "mutation": "issuer-stepup",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization only the current exact-school administrator may nominate: no step-up",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization only the current exact-school administrator may nominate: no step-up"
+  },
+  {
+   "criterion": "C2",
+   "mutation": "issuer-impersonated",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization only the current exact-school administrator may nominate: impersonated",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization only the current exact-school administrator may nominate: impersonated"
+  },
+  {
+   "criterion": "C2",
+   "mutation": "issuer-active",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization only the current exact-school administrator may nominate: suspended",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization only the current exact-school administrator may nominate: suspended"
+  },
+  {
+   "criterion": "C2",
+   "mutation": "issuer-revoke",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) a person who is not an administrator cannot withdraw a nomination",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-21T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: issue and withdrawal refusals (FR-021, FR-023, FR-025) a person who is not an administrator cannot withdraw a nomination"
+  },
+  {
+   "criterion": "C3",
+   "mutation": "issuer-lock",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization revalidates issuer authority under the same school lock as revocation",
+   "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.000Z, \"f",
+   "green": "passed: canonical grant lifecycle specialization revalidates issuer authority under the same school lock as revocation"
+  },
+  {
+   "criterion": "C4",
+   "mutation": "admin-no-approval",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization reports no-approver refusal; administrators and operators have no automatic approval",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: \"APPROVER_NOT_NAMED_YET\" | Received: \"NAMED_APPROVER\"",
+   "green": "passed: school-named approver authorization reports no-approver refusal; administrators and operators have no automatic approval"
+  },
+  {
+   "criterion": "C5",
+   "mutation": "self-name",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization a school with exactly one person cannot bootstrap by self naming",
+   "red": "Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 1 | + Received  + 1",
+   "green": "passed: school-named approver authorization a school with exactly one person cannot bootstrap by self naming"
+  },
+  {
+   "criterion": "C5",
+   "mutation": "self-name",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization self-naming is refused and an administrator can be nominated only by another administrator",
+   "red": "Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 1 | + Received  + 1",
+   "green": "passed: canonical grant lifecycle specialization self-naming is refused and an administrator can be nominated only by another administrator"
+  },
+  {
+   "criterion": "C5",
+   "mutation": "self-withdraw",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization refuses another school/family grant and self-revocation",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-21T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization refuses another school/family grant and self-revocation"
+  },
+  {
+   "criterion": "C6",
+   "mutation": "nominee-active",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization refuses bad windows, reasons, backdating, inactive/foreign/unrelated nominees and non-leaf scope",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization refuses bad windows, reasons, backdating, inactive/foreign/unrelated nominees and non-leaf scope"
+  },
+  {
+   "criterion": "C6",
+   "mutation": "nominee-member",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization refuses bad windows, reasons, backdating, inactive/foreign/unrelated nominees and non-leaf scope",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization refuses bad windows, reasons, backdating, inactive/foreign/unrelated nominees and non-leaf scope"
+  },
+  {
+   "criterion": "C7",
+   "mutation": "check-member",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "a nomination confers nothing once the person leaves the school (FR-022) refuses a named person with no membership",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: a nomination confers nothing once the person leaves the school (FR-022) refuses a named person with no membership"
+  },
+  {
+   "criterion": "C7",
+   "mutation": "check-member",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "a nomination confers nothing once the person leaves the school (FR-022) refuses a named person with sibling school only",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: a nomination confers nothing once the person leaves the school (FR-022) refuses a named person with sibling school only"
+  },
+  {
+   "criterion": "C7",
+   "mutation": "check-member",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "a nomination confers nothing once the person leaves the school (FR-022) refuses a named person with another tenant only",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: a nomination confers nothing once the person leaves the school (FR-022) refuses a named person with another tenant only"
+  },
+  {
+   "criterion": "C7",
+   "mutation": "check-active-person",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization refuses invalid instants, suspended people and archived schools; store failure never grants",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: school-named approver authorization refuses invalid instants, suspended people and archived schools; store failure never grants"
+  },
+  {
+   "criterion": "C8",
+   "mutation": "window-invalid",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a window that ends at its start with its own code",
+   "red": "Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 1 | + Received  + 1",
+   "green": "passed: issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a window that ends at its start with its own code"
+  },
+  {
+   "criterion": "C8",
+   "mutation": "window-start",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a window that has no real start with its own code",
+   "red": "Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 5 | + Received  + 1",
+   "green": "passed: issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a window that has no real start with its own code"
+  },
+  {
+   "criterion": "C8",
+   "mutation": "window-end",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a window that has no real end with its own code",
+   "red": "Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 5 | + Received  + 1",
+   "green": "passed: issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a window that has no real end with its own code"
+  },
+  {
+   "criterion": "C8",
+   "mutation": "backdate",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a backdated start with its own code",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T09:59:59.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a backdated start with its own code"
+  },
+  {
+   "criterion": "C9",
+   "mutation": "reason-blank",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a blank reason on issue and revoke",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a blank reason on issue and revoke"
+  },
+  {
+   "criterion": "C9",
+   "mutation": "reason-long",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a over 500 characters reason on issue and revoke",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: issue and withdrawal refusals (FR-021, FR-023, FR-025) refuses a over 500 characters reason on issue and revoke"
+  },
+  {
+   "criterion": "C10",
+   "mutation": "one-live",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization refuses conflicting duties across families and duplicate/scheduled nominations",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization refuses conflicting duties across families and duplicate/scheduled nominations"
+  },
+  {
+   "criterion": "C10",
+   "mutation": "duty-conflict",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization refuses conflicting duties across families and duplicate/scheduled nominations",
+   "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.000Z, \"f",
+   "green": "passed: canonical grant lifecycle specialization refuses conflicting duties across families and duplicate/scheduled nominations"
+  },
+  {
+   "criterion": "C11",
+   "mutation": "intent-conflict",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization issues once through the shared issuer with reason, actor, finite window and atomic audit; replays without writing",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization issues once through the shared issuer with reason, actor, finite window and atomic audit; replays without writing"
+  },
+  {
+   "criterion": "C11",
+   "mutation": "intent-replay",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization issues once through the shared issuer with reason, actor, finite window and atomic audit; replays without writing",
+   "red": "ConflictException: Conflict Exception | at /Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants-lifecycle.helper.ts:112:15 | at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+   "green": "passed: canonical grant lifecycle specialization issues once through the shared issuer with reason, actor, finite window and atomic audit; replays without writing"
+  },
+  {
+   "criterion": "C11",
+   "mutation": "revoke-intent-conflict",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization appends revoke, replays by actor-bound intent, and never edits the original grant",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization appends revoke, replays by actor-bound intent, and never edits the original grant"
+  },
+  {
+   "criterion": "C12",
+   "mutation": "revoke-append",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization concurrent issue replay and revoke cannot recreate withdrawn authority",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: canonical grant lifecycle specialization concurrent issue replay and revoke cannot recreate withdrawn authority"
+  },
+  {
+   "criterion": "C12",
+   "mutation": "revoke-append",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization appends revoke, replays by actor-bound intent, and never edits the original grant",
+   "red": "Error: expect(received).toHaveLength(expected) | Expected length: 1 | Received length: 0",
+   "green": "passed: canonical grant lifecycle specialization appends revoke, replays by actor-bound intent, and never edits the original grant"
+  },
+  {
+   "criterion": "C12",
+   "mutation": "revoke-once",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization appends revoke, replays by actor-bound intent, and never edits the original grant",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization appends revoke, replays by actor-bound intent, and never edits the original grant"
+  },
+  {
+   "criterion": "C12",
+   "mutation": "revoke-audit",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization concurrent duplicate issue and competing revokes leave one consistent history",
+   "red": "Error: expect(received).toHaveLength(expected) | Expected length: 2 | Received length: 1",
+   "green": "passed: canonical grant lifecycle specialization concurrent duplicate issue and competing revokes leave one consistent history"
+  },
+  {
+   "criterion": "C13",
+   "mutation": "correction-withdraws",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization corrects by superseding lineage and revocation, preserving old rows and rolling back incomplete history",
+   "red": "ConflictException: Conflict Exception | at /Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants-lifecycle.helper.ts:104:15 | at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+   "green": "passed: canonical grant lifecycle specialization corrects by superseding lineage and revocation, preserving old rows and rolling back incomplete history"
+  },
+  {
+   "criterion": "C13",
+   "mutation": "correction-subject",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization corrects by superseding lineage and revocation, preserving old rows and rolling back incomplete history",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: canonical grant lifecycle specialization corrects by superseding lineage and revocation, preserving old rows and rolling back incomplete history"
+  },
+  {
+   "criterion": "C13",
+   "mutation": "correction-lineage",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization corrects by superseding lineage and revocation, preserving old rows and rolling back incomplete history",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: \"3ee49c4d-b77a-42a2-a514-18bf29b2dbea\" | Received: null",
+   "green": "passed: canonical grant lifecycle specialization corrects by superseding lineage and revocation, preserving old rows and rolling back incomplete history"
+  },
+  {
+   "criterion": "C14",
+   "mutation": "db-nomination-guard",
+   "file": "docs/evidence/approver-grants-persistence.test.mjs",
+   "test_file": "docs/evidence/approver-grants-persistence.test.mjs",
+   "test": "database rejects missing history, invalid shape, self naming and an unrevoked correction parent",
+   "red": "--- duration_ms: 39.637125 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:170:1' failureType: 'testCodeFailure' error",
+   "green": "✔ database rejects missing history, invalid shape, self naming and an unrevoked correction parent"
+  },
+  {
+   "criterion": "C14",
+   "mutation": "db-issue-history",
+   "file": "docs/evidence/approver-grants-persistence.test.mjs",
+   "test_file": "docs/evidence/approver-grants-persistence.test.mjs",
+   "test": "database rejects missing history, invalid shape, self naming and an unrevoked correction parent",
+   "red": "--- duration_ms: 35.589541 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:170:1' failureType: 'testCodeFailure' error",
+   "green": "✔ database rejects missing history, invalid shape, self naming and an unrevoked correction parent"
+  },
+  {
+   "criterion": "C14",
+   "mutation": "db-revoke-history",
+   "file": "docs/evidence/approver-grants-persistence.test.mjs",
+   "test_file": "docs/evidence/approver-grants-persistence.test.mjs",
+   "test": "database rejects missing history, invalid shape, self naming and an unrevoked correction parent",
+   "red": "--- duration_ms: 42.925667 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:170:1' failureType: 'testCodeFailure' error",
+   "green": "✔ database rejects missing history, invalid shape, self naming and an unrevoked correction parent"
+  },
+  {
+   "criterion": "C15",
+   "mutation": "check-tenant-request",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization fails closed without an unimpersonated authenticated tenant: {}",
+   "red": "TypeError: Cannot read properties of undefined (reading 'actorSub') | at NamedApproverService.decision (/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/named-approver.service.ts:58:12) | at NamedApproverSer",
+   "green": "passed: school-named approver authorization fails closed without an unimpersonated authenticated tenant: {}"
+  },
+  {
+   "criterion": "C15",
+   "mutation": "check-actorsub",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization fails closed without an unimpersonated authenticated tenant: {\"user\":{\"tenant_id\":\"10000000-0000-4000-8000-000000000001\",\"actorSub\":\"30000000-0000-4000-8000-000000000003\"}}",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: school-named approver authorization fails closed without an unimpersonated authenticated tenant: {\"user\":{\"tenant_id\":\"10000000-0000-4000-8000-000000000001\",\"actorSub\":\"30000000-0000-4000-8000-000000000003\"}}"
+  },
+  {
+   "criterion": "C15",
+   "mutation": "check-impersonation",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization fails closed without an unimpersonated authenticated tenant: {\"user\":{\"tenant_id\":\"10000000-0000-4000-8000-000000000001\",\"impersonationSessionId\":\"session-1\"}}",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: school-named approver authorization fails closed without an unimpersonated authenticated tenant: {\"user\":{\"tenant_id\":\"10000000-0000-4000-8000-000000000001\",\"impersonationSessionId\":\"session-1\"}}"
+  },
+  {
+   "criterion": "C15",
+   "mutation": "check-instant",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "only a nomination row counts as a nomination (FR-026) refuses an invalid instant before reading any store",
+   "red": "Error: expect(jest.fn()).not.toHaveBeenCalled() | Expected number of calls: 0 | Received number of calls: 1",
+   "green": "passed: only a nomination row counts as a nomination (FR-026) refuses an invalid instant before reading any store"
+  },
+  {
+   "criterion": "C16",
+   "mutation": "check-school-active",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "only a nomination row counts as a nomination (FR-026) refuses a check against an inactive school or a non-school organization",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: only a nomination row counts as a nomination (FR-026) refuses a check against an inactive school or a non-school organization"
+  },
+  {
+   "criterion": "C16",
+   "mutation": "check-school-type",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "only a nomination row counts as a nomination (FR-026) refuses a check against an inactive school or a non-school organization",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: only a nomination row counts as a nomination (FR-026) refuses a check against an inactive school or a non-school organization"
+  },
+  {
+   "criterion": "C16",
+   "mutation": "check-school-archived",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization refuses invalid instants, suspended people and archived schools; store failure never grants",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: school-named approver authorization refuses invalid instants, suspended people and archived schools; store failure never grants"
+  },
+  {
+   "criterion": "C17",
+   "mutation": "check-family",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization admits exactly the nominated person, family, tenant and school, and no sibling or role substitute",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: school-named approver authorization admits exactly the nominated person, family, tenant and school, and no sibling or role substitute"
+  },
+  {
+   "criterion": "C17",
+   "mutation": "check-person",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization admits exactly the nominated person, family, tenant and school, and no sibling or role substitute",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: \"APPROVER_NOT_NAMED\" | Received: \"NAMED_APPROVER\"",
+   "green": "passed: school-named approver authorization admits exactly the nominated person, family, tenant and school, and no sibling or role substitute"
+  },
+  {
+   "criterion": "C17",
+   "mutation": "check-role-bearing",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "only a nomination row counts as a nomination (FR-026) ignores a role-bearing grant that lists the family operation",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: only a nomination row counts as a nomination (FR-026) ignores a role-bearing grant that lists the family operation"
+  },
+  {
+   "criterion": "C17",
+   "mutation": "check-delegable",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "only a nomination row counts as a nomination (FR-026) ignores a delegable grant that lists the family operation",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: only a nomination row counts as a nomination (FR-026) ignores a delegable grant that lists the family operation"
+  },
+  {
+   "criterion": "C17",
+   "mutation": "check-status",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "only a nomination row counts as a nomination (FR-026) ignores a superseded grant that lists the family operation",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: only a nomination row counts as a nomination (FR-026) ignores a superseded grant that lists the family operation"
+  },
+  {
+   "criterion": "C17",
+   "mutation": "window-from",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization uses half-open effective windows: before start",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: school-named approver authorization uses half-open effective windows: before start"
+  },
+  {
+   "criterion": "C17",
+   "mutation": "window-to",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization uses half-open effective windows: at end",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: school-named approver authorization uses half-open effective windows: at end"
+  },
+  {
+   "criterion": "C17",
+   "mutation": "revocation-excluded",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization sees append-only revocation immediately and applies its exact tenant/school/time",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: school-named approver authorization sees append-only revocation immediately and applies its exact tenant/school/time"
+  },
+  {
+   "criterion": "C18",
+   "mutation": "lookup-cap",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization does not turn a capped lookup into no approver or an allow",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: [{\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-21T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.0",
+   "green": "passed: school-named approver authorization does not turn a capped lookup into no approver or an allow"
+  },
+  {
+   "criterion": "C18",
+   "mutation": "duty-cap",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "canonical grant lifecycle specialization store defaults preserve canonical parent and explicit school-scoped intent lookup",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: [{\"operation_a\": \"duty-a\", \"operation_b\": \"duty-b\", \"organization_id\": \"20000000-0000-4000-8000-000000000001\", \"tenant_id\": \"10000000-0000-4000",
+   "green": "passed: canonical grant lifecycle specialization store defaults preserve canonical parent and explicit school-scoped intent lookup"
+  },
+  {
+   "criterion": "C18",
+   "mutation": "db-authority-shape",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization rejects malformed database authority rather than casting it into a school grant",
+   "red": "Error: expect(received).toThrow() | Received function did not throw | at Object.<anonymous> (/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants.spec.ts:294:59)",
+   "green": "passed: school-named approver authorization rejects malformed database authority rather than casting it into a school grant"
+  },
+  {
+   "criterion": "C19",
+   "mutation": "not-named-yet",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization reports no-approver refusal; administrators and operators have no automatic approval",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: \"APPROVER_NOT_NAMED_YET\" | Received: \"APPROVER_NOT_NAMED\"",
+   "green": "passed: school-named approver authorization reports no-approver refusal; administrators and operators have no automatic approval"
+  },
+  {
+   "criterion": "C19",
+   "mutation": "require-refuses",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization reports no-approver refusal; administrators and operators have no automatic approval",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: undefined",
+   "green": "passed: school-named approver authorization reports no-approver refusal; administrators and operators have no automatic approval"
+  },
+  {
+   "criterion": "C20",
+   "mutation": "port-binding",
+   "file": "backend/src/approver-grants/approver-grants.module.ts",
+   "test_file": "backend/src/approver-grants/approver-grants.spec.ts",
+   "test": "school-named approver authorization binds a real Nest request-scoped port with exact arguments and no caller-selected tenant",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: true | Received: false",
+   "green": "passed: school-named approver authorization binds a real Nest request-scoped port with exact arguments and no caller-selected tenant"
+  },
+  {
+   "criterion": "C21",
+   "mutation": "own-work",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "nobody approves their own work (FR-028) refuses a named approver on work they authored, alone or with others",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: undefined",
+   "green": "passed: nobody approves their own work (FR-028) refuses a named approver on work they authored, alone or with others"
+  },
+  {
+   "criterion": "C21",
+   "mutation": "own-work",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "nobody approves their own work (FR-028) refuses own work when the identifiers differ only in letter case",
+   "red": "Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 1 | + Received  + 1",
+   "green": "passed: nobody approves their own work (FR-028) refuses own work when the identifiers differ only in letter case"
+  },
+  {
+   "criterion": "C21",
+   "mutation": "own-work-case",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "nobody approves their own work (FR-028) refuses own work when the identifiers differ only in letter case",
+   "red": "Error: expect(received).rejects.toMatchObject(expected) | - Expected  - 1 | + Received  + 1",
+   "green": "passed: nobody approves their own work (FR-028) refuses own work when the identifiers differ only in letter case"
+  },
+  {
+   "criterion": "C22",
+   "mutation": "author-unknown",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-refusals.spec.ts",
+   "test": "nobody approves their own work (FR-028) refuses work whose author is unknown",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: undefined",
+   "green": "passed: nobody approves their own work (FR-028) refuses work whose author is unknown"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-nominations-tenant",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another tenant are neither read nor written nomination lookup",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: rows of another tenant are neither read nor written nomination lookup"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-revocations-tenant",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another tenant are neither read nor written revocation lookup of the check",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: true | Received: false",
+   "green": "passed: rows of another tenant are neither read nor written revocation lookup of the check"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-intent-tenant",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another tenant are neither read nor written issue intent lookup",
+   "red": "ConflictException: Conflict Exception | at /Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants-lifecycle.helper.ts:79:17 | at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+   "green": "passed: rows of another tenant are neither read nor written issue intent lookup"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-target-tenant",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another tenant are neither read nor written revocation target",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-21T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: rows of another tenant are neither read nor written revocation target"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-replay-tenant",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another tenant are neither read nor written revocation intent lookup",
+   "red": "ConflictException: Conflict Exception | at /Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants-lifecycle.helper.ts:199:17 | at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+   "green": "passed: rows of another tenant are neither read nor written revocation intent lookup"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-withdraw-tenant",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another tenant are neither read nor written already-revoked lookup",
+   "red": "ConflictException: Conflict Exception | at ApproverGrantsLifecycle.withdraw (/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants-lifecycle.helper.ts:232:13) | at processTicksAndRejections (node:",
+   "green": "passed: rows of another tenant are neither read nor written already-revoked lookup"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-duty-tenant",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another tenant are neither read nor written duty conflict lookup",
+   "red": "Error: expect(received).resolves.toBeDefined() | Received promise rejected instead of resolved | Rejected to value: [DomainException: This combination of duties is not allowed]",
+   "green": "passed: rows of another tenant are neither read nor written duty conflict lookup"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-member-tenant",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another tenant are neither read nor written nominee membership lookup",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: rows of another tenant are neither read nor written nominee membership lookup"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-profile-tenant",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "another tenant a person profile of another tenant cannot be nominated or checked",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: another tenant a person profile of another tenant cannot be nominated or checked"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-org-tenant",
+   "file": "backend/src/approver-grants/named-approver.service.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "another tenant a school record of another tenant cannot be checked",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: another tenant a school record of another tenant cannot be checked"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-write-revocation",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "another tenant appends withdrawal history under the authenticated tenant and leaf only",
+   "red": "Error: expect(received).toEqual(expected) // deep equality | - Expected  -  2 | + Received  + 12",
+   "green": "passed: another tenant appends withdrawal history under the authenticated tenant and leaf only"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-write-event",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "another tenant appends withdrawal history under the authenticated tenant and leaf only",
+   "red": "Error: expect(received).toEqual(expected) // deep equality | - Expected  -  2 | + Received  + 15",
+   "green": "passed: another tenant appends withdrawal history under the authenticated tenant and leaf only"
+  },
+  {
+   "criterion": "C23",
+   "mutation": "iso-write-audit",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "another tenant appends withdrawal history under the authenticated tenant and leaf only",
+   "red": "Error: expect(received).toEqual(expected) // deep equality | - Expected  -  2 | + Received  + 17",
+   "green": "passed: another tenant appends withdrawal history under the authenticated tenant and leaf only"
+  },
+  {
+   "criterion": "C24",
+   "mutation": "iso-nominations-school",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another school of the same tenant are neither read nor written nomination lookup",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: false | Received: true",
+   "green": "passed: rows of another school of the same tenant are neither read nor written nomination lookup"
+  },
+  {
+   "criterion": "C24",
+   "mutation": "iso-revocations-school",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another school of the same tenant are neither read nor written revocation lookup of the check",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: true | Received: false",
+   "green": "passed: rows of another school of the same tenant are neither read nor written revocation lookup of the check"
+  },
+  {
+   "criterion": "C24",
+   "mutation": "iso-intent-school",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another school of the same tenant are neither read nor written issue intent lookup",
+   "red": "ConflictException: Conflict Exception | at /Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants-lifecycle.helper.ts:79:17 | at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+   "green": "passed: rows of another school of the same tenant are neither read nor written issue intent lookup"
+  },
+  {
+   "criterion": "C24",
+   "mutation": "iso-target-school",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another school of the same tenant are neither read nor written revocation target",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-21T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: rows of another school of the same tenant are neither read nor written revocation target"
+  },
+  {
+   "criterion": "C24",
+   "mutation": "iso-replay-school",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another school of the same tenant are neither read nor written revocation intent lookup",
+   "red": "ConflictException: Conflict Exception | at /Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants-lifecycle.helper.ts:199:17 | at processTicksAndRejections (node:internal/process/task_queues:104:5)",
+   "green": "passed: rows of another school of the same tenant are neither read nor written revocation intent lookup"
+  },
+  {
+   "criterion": "C24",
+   "mutation": "iso-withdraw-school",
+   "file": "backend/src/approver-grants/approver-grants-lifecycle.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another school of the same tenant are neither read nor written already-revoked lookup",
+   "red": "ConflictException: Conflict Exception | at ApproverGrantsLifecycle.withdraw (/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/backend/src/approver-grants/approver-grants-lifecycle.helper.ts:232:13) | at processTicksAndRejections (node:",
+   "green": "passed: rows of another school of the same tenant are neither read nor written already-revoked lookup"
+  },
+  {
+   "criterion": "C24",
+   "mutation": "iso-duty-school",
+   "file": "backend/src/approver-grants/approver-grants-store.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another school of the same tenant are neither read nor written duty conflict lookup",
+   "red": "Error: expect(received).resolves.toBeDefined() | Received promise rejected instead of resolved | Rejected to value: [DomainException: This combination of duties is not allowed]",
+   "green": "passed: rows of another school of the same tenant are neither read nor written duty conflict lookup"
+  },
+  {
+   "criterion": "C24",
+   "mutation": "iso-member-school",
+   "file": "backend/src/approver-grants/approver-grants-read.helper.ts",
+   "test_file": "backend/src/approver-grants/approver-grants-isolation.spec.ts",
+   "test": "rows of another school of the same tenant are neither read nor written nominee membership lookup",
+   "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected | Resolved to value: {\"created_at\": 2026-12-22T10:00:00.000Z, \"delegable\": false, \"effective_from\": 2026-12-22T10:00:00.000Z, \"effective_to\": 2026-12-23T10:00:00.00",
+   "green": "passed: rows of another school of the same tenant are neither read nor written nominee membership lookup"
+  },
+  {
+   "criterion": "C25",
+   "mutation": "db-rls",
+   "file": "docs/evidence/approver-grants-persistence.test.mjs",
+   "test_file": "docs/evidence/approver-grants-persistence.test.mjs",
+   "test": "production issue, correction, revoke, replay and refusal persist through the real schema",
+   "red": "--- duration_ms: 83.989291 type: 'test' location: '/Users/milton/Projects/BrightPath-runtime/work/w-bld-approver-grants-1222/docs/evidence/approver-grants-persistence.test.mjs:131:1' failureType: 'testCodeFailure' error",
+   "green": "✔ production issue, correction, revoke, replay and refusal persist through the real schema"
+  }
+ ]
+}

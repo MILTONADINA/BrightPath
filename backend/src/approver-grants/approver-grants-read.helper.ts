@@ -5,7 +5,11 @@ import { approverOperation } from './approver-families';
 
 export type ApproverClient = Pick<
   Prisma.TransactionClient,
-  'access_grants' | 'access_grant_revocations' | 'profiles' | 'organizations'
+  | 'access_grants'
+  | 'access_grant_revocations'
+  | 'profiles'
+  | 'organizations'
+  | 'user_roles'
 >;
 type DatabaseGrant = NonNullable<
   Awaited<ReturnType<ApproverClient['access_grants']['findFirst']>>
@@ -85,6 +89,27 @@ export async function nominations(
   });
   const excluded = new Set(revoked.map((row) => row.grant_id));
   return rows.filter((row) => !excluded.has(row.id)).map(schoolGrant);
+}
+
+/** Exact-school membership, not merely a profile in the same tenant. The row's
+ * role label is never read: membership is not approval authority.
+ */
+export async function schoolMember(
+  client: ApproverClient,
+  tenantId: string,
+  organizationId: string,
+  personId: string,
+) {
+  return (
+    (await client.user_roles.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        user_id: personId,
+      },
+      select: { id: true },
+    })) !== null
+  );
 }
 
 export async function activePerson(

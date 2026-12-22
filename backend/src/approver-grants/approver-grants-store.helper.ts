@@ -16,6 +16,7 @@ import {
   activePerson,
   nominations,
   schoolGrant,
+  schoolMember,
   type SchoolGrant,
 } from './approver-grants-read.helper';
 import { approverOperation } from './approver-families';
@@ -172,16 +173,7 @@ export async function assertNominee(
     new Logger('ApproverGrants').warn('nomination denied: person unavailable');
     throw new ForbiddenException({ code: 'APPROVER_PERSON_UNAVAILABLE' });
   }
-  // Membership is exact-school, not merely a profile in the same tenant.
-  const membership = await tx.user_roles.findFirst({
-    where: {
-      tenant_id: actor.tenantId,
-      organization_id: organizationId,
-      user_id: personId,
-    },
-    select: { id: true },
-  });
-  if (!membership) {
+  if (!(await schoolMember(tx, actor.tenantId, organizationId, personId))) {
     new Logger('ApproverGrants').warn('nomination denied: membership required');
     throw new ForbiddenException({ code: 'APPROVER_PERSON_NOT_IN_SCHOOL' });
   }

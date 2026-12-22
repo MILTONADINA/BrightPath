@@ -8,7 +8,11 @@ import {
 import { REQUEST } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { approverOperation } from './approver-families';
-import { activePerson, nominations } from './approver-grants-read.helper';
+import {
+  activePerson,
+  nominations,
+  schoolMember,
+} from './approver-grants-read.helper';
 
 export interface NamedApproverPort {
   isNamedApprover(
@@ -74,9 +78,19 @@ export class NamedApproverService implements NamedApproverPort {
       family,
       at,
     });
-    if (rows.some((row) => row.principal_id === personId))
-      return 'NAMED_APPROVER';
-    return rows.length === 0 ? 'APPROVER_NOT_NAMED_YET' : 'APPROVER_NOT_NAMED';
+    if (!rows.some((row) => row.principal_id === personId))
+      return rows.length === 0
+        ? 'APPROVER_NOT_NAMED_YET'
+        : 'APPROVER_NOT_NAMED';
+    // A nomination outlives a departure; approval does not (FR-022).
+    return (await schoolMember(
+      this.prisma,
+      tenantId,
+      schoolOrInstitutionId,
+      personId,
+    ))
+      ? 'NAMED_APPROVER'
+      : 'APPROVER_NOT_NAMED';
   }
 
   async isNamedApprover(
@@ -91,6 +105,34 @@ export class NamedApproverService implements NamedApproverPort {
     );
   }
 
+  /** Nobody approves their own work (feature-30 FR-028). The consuming module
+   * supplies every author from its own record; unknown authorship is not clear.
+   */
+  async requireNamedApproverForWork(
+    schoolOrInstitutionId: string,
+    family: string,
+    approverId: string,
+    authorIds: readonly string[],
+    at = new Date(),
+  ) {
+    if (authorIds.length === 0 || authorIds.some((id) => !id.trim()))
+      this.refuse('APPROVER_WORK_AUTHOR_UNKNOWN', 'Author of the work unknown');
+    const approver = approverId.toLowerCase();
+    if (authorIds.some((id) => id.toLowerCase() === approver))
+      this.refuse('APPROVER_OWN_WORK', 'Nobody approves their own work');
+    await this.requireNamedApprover(
+      schoolOrInstitutionId,
+      family,
+      approverId,
+      at,
+    );
+  }
+
+  private refuse(code: string, message: string): never {
+    new Logger('NamedApprover').warn(`approval denied: ${code}`);
+    throw new ForbiddenException({ code, message });
+  }
+
   async requireNamedApprover(
     schoolOrInstitutionId: string,
     family: string,
@@ -103,15 +145,12 @@ export class NamedApproverService implements NamedApproverPort {
       personId,
       at,
     );
-    if (code !== 'NAMED_APPROVER') {
-      new Logger('NamedApprover').warn(`approval denied: ${code}`);
-      throw new ForbiddenException({
+    if (code !== 'NAMED_APPROVER')
+      this.refuse(
         code,
-        message:
-          code === 'APPROVER_NOT_NAMED_YET'
-            ? 'No approver named yet'
-            : 'Named approver required',
-      });
-    }
+        code === 'APPROVER_NOT_NAMED_YET'
+          ? 'No approver named yet'
+          : 'Named approver required',
+      );
   }
 }

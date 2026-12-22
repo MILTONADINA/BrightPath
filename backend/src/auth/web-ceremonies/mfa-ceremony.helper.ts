@@ -162,8 +162,6 @@ export class MfaCeremony {
       binding.enrolmentHandleDigest === null
     )
       throw mfaFactorNotPending();
-    if (binding.replacesBindingId && this.deps.provider.assure)
-      throw ceremonyDisabled();
     // INV-TENANCY-012: tenants are compared exactly, null included. A
     // tenantless platform principal completes its own tenantless enrolment;
     // any mismatch (tenant to null, null to tenant, A to B) is TENANT_SWAPPED.
@@ -192,6 +190,16 @@ export class MfaCeremony {
         ref: binding.id,
       });
       throw mfaBindingMismatch();
+    }
+    if (binding.replacesBindingId && this.deps.provider.assure) {
+      // INV-SEC-274 applies to resumed replacements too: revalidate custody,
+      // ownership and fresh step-up before disclosing provider support.
+      const actives = await this.deps.bindings.active(ctx.userId);
+      if (!actives.some((factor) => factor.id === binding.replacesBindingId))
+        throw mfaFactorNotPending();
+      if (!(await this.factorChangeElevated(ctx, actives)))
+        throw elevationRequired();
+      throw ceremonyDisabled();
     }
     const purpose = binding.replacesBindingId ? 'MFA_REPLACE' : 'MFA_ENROLL';
     const reservation = await this.deps.budget.reserve(

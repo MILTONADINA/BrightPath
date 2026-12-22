@@ -457,6 +457,7 @@ export async function harness() {
     row,
     financeReserve,
     feeClient,
+    prisma,
     intents,
     stripeStub,
     stripeService,

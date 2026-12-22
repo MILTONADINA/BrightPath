@@ -83,8 +83,10 @@ export class MpesaSandboxSubscriptionInitiation implements MpesaPlatformInitiati
     phone: string,
     expected?: PlatformPaymentExpected,
   ) {
-    if (!this.assertSandbox(this.custody)) refuse('PROVIDER_NOT_CONFIGURED');
-    assertMpesaSandboxCustody(this.runtime, this.custody);
+    await beforeSend(() => {
+      if (!this.assertSandbox(this.custody)) refuse('PROVIDER_NOT_CONFIGURED');
+      assertMpesaSandboxCustody(this.runtime, this.custody);
+    });
     const correlation = randomUUID();
     const stored = await this.dispatch.take(
       tenantId,

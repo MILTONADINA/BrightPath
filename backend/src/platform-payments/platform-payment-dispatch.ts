@@ -7,7 +7,7 @@ import type { PlatformPaymentJournalPort } from './platform-payment-ledger';
 import { PlatformPaymentError, refuse } from './platform-payment-helper';
 import { beforeSend, PlatformPaymentNotSent } from './platform-payment-failure';
 
-/** Share the existing SaaS reservation; never reserve again under a new id. */
+/** Send under the platform's own SaaS reservation; never a second id for it. */
 export class PlatformSandboxDispatch {
   constructor(
     private readonly runtime: PlatformPaymentRuntime,

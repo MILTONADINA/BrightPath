@@ -91,8 +91,10 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
     invoiceId: string,
     expected?: PlatformPaymentExpected,
   ) {
-    if (!this.assertSandbox(this.custody)) refuse('PROVIDER_NOT_CONFIGURED');
-    await beforeSend(() => this.account());
+    await beforeSend(async () => {
+      if (!this.assertSandbox(this.custody)) refuse('PROVIDER_NOT_CONFIGURED');
+      await this.account();
+    });
     const stored = await this.dispatch.take(tenantId, invoiceId, expected);
     const terms = await beforeSend(() => this.terms(stored));
     const intent = await createStripeSubscriptionIntent(

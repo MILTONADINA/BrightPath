@@ -19,12 +19,18 @@ import { PostgresPlatformPaymentQuotes } from './platform-payment-quotes';
 import { PlatformPaymentService } from './platform-payment.service';
 import {
   expected,
+  kenya,
   MemoryJournal,
+  mpesaCustody,
+  mpesaInitiation,
+  MpesaSimulator,
   runtime,
   stripeCustody,
   stripeInitiation,
   StripeSimulator,
 } from './platform-payment.spec-helper';
+import { MpesaPlatformPaymentAdapter } from './mpesa-platform-payment.adapter';
+import { MpesaSandboxSubscriptionInitiation } from './mpesa-sandbox-subscription';
 import { StripePlatformPaymentAdapter } from './stripe-platform-payment.adapter';
 import { StripeSandboxSubscriptionInitiation } from './stripe-sandbox-subscription';
 
@@ -153,6 +159,51 @@ describe('INV-MONEY-271 what frees a claim', () => {
       .catch((error: unknown) => error);
     expect(releaseFor(failure)).toBeNull();
     expect(failure).toMatchObject({ code: 'PROVIDER_OUTCOME_UNKNOWN' });
+  });
+
+  it.each(['stripe', 'mpesa'])(
+    'marks a custody refusal before the %s send as unsent',
+    async (provider) => {
+      const { journal, quotes } = await reserved();
+      const released = { ...runtime, mode: 'release' as const };
+      const initiate =
+        provider === 'stripe'
+          ? new StripeSandboxSubscriptionInitiation(
+              released,
+              stripeCustody,
+              ['pk', 'test', 'fixture'].join('_'),
+              quotes,
+              journal,
+              new StripeSimulator(),
+            ).initiate(expected.tenantId, expected.invoiceId, expected)
+          : new MpesaSandboxSubscriptionInitiation(
+              released,
+              mpesaCustody,
+              quotes,
+              journal,
+              new MpesaSimulator(),
+            ).initiate(
+              expected.tenantId,
+              expected.invoiceId,
+              '254712345678',
+              expected,
+            );
+      const failure: unknown = await initiate.catch((error: unknown) => error);
+      expect(releaseFor(failure)?.reason).toBe('not_sent');
+    },
+  );
+
+  it('releases when the M-Pesa adapter refuses after the claim', async () => {
+    const adapter = new MpesaPlatformPaymentAdapter(
+      runtime,
+      mpesaCustody,
+      mpesaInitiation,
+      new MpesaSimulator(),
+    );
+    const failure: unknown = await adapter
+      .create(kenya, 'not-a-phone')
+      .catch((error: unknown) => error);
+    expect(releaseFor(failure)?.reason).toBe('not_sent');
   });
 
   it('marks a dispatch the journal refuses as unsent', async () => {

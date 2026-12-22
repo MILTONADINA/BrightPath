@@ -2100,7 +2100,14 @@ or `constraint` still passing the reused-settlement check; a second prompt or
 intent for one reservation from either path; a quote collected after the invoice
 was paid elsewhere; a mistyped phone number that leaves the payment unable to be
 collected; a reused provider reference surfacing as a database error; a part
-capture leaving no journal record.
+capture leaving no journal record; a school-finance reservation taken by the
+platform path; a claim still held after a failure where nothing was sent or a
+definitive rejection; an attempt released from an earlier read, or as never sent
+after a dispatch; a claim released by age alone; a stuck attempt retired after
+money was reported for it; a success after a release read as anything but
+quarantined; a reference held by another reservation row being bound; a
+platform collection writing a school fee table, or either side importing the
+other's writer.
 
 **Why:** the Daraja callback is unsigned and its status query carries no amount,
 so trusting the delivery would let anyone who holds the callback URL open a

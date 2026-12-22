@@ -18,6 +18,7 @@ import {
   text,
   validateExpected,
 } from './platform-payment-helper';
+import { beforeSend } from './platform-payment-failure';
 
 export interface MpesaPlatformCustody extends MpesaSubscriptionProviderConfig {
   callbackSecret: string;
@@ -66,7 +67,7 @@ export class MpesaPlatformPaymentAdapter implements PlatformPaymentProvider {
   }
 
   async create(expected: PlatformPaymentExpected, phone?: string) {
-    const normalized = this.prepare(expected, phone);
+    const normalized = await beforeSend(() => this.prepare(expected, phone));
     const started = await this.initiation.initiate(
       expected.tenantId,
       expected.invoiceId,

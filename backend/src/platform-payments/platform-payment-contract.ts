@@ -22,7 +22,7 @@ export interface PlatformPaymentScope {
   schoolId: string;
 }
 
-/** Re-read the immutable school quote and existing subscription reservation. */
+/** Re-read the immutable school quote and the platform's own reservation. */
 export interface PlatformPaymentQuotePort {
   load(scope: PlatformPaymentScope): Promise<PlatformPaymentExpected>;
 }

@@ -36,6 +36,14 @@ try {
       // Paid in the journal and not failed on the row: they agree.
       assert.equal((await row(scope)).status, 'pending');
       assert.equal(transport.posts, 1);
+      // The stubbed status query answers a cancelled prompt for every M-Pesa
+      // row; a platform row's marker is not one of them.
+      const kenya = await seed('KE');
+      await h
+        .mpesaService(h.mpesaStub())
+        .collect(kenya, 'mpesa', '0712345678');
+      assert.deepEqual(await h.cleanup(), []);
+      assert.equal((await row(kenya)).status, 'pending');
     },
   );
   const PHONE = '0712345678';
@@ -321,9 +329,51 @@ try {
       assert.equal((await row(scope)).status, 'pending');
     },
   );
+  await section(
+    'reserve, release and retire run under the service role',
+    async () => {
+      await h.db.exec('GRANT USAGE ON SCHEMA public TO service_role');
+      const bill = await h.invoice('KE');
+      const transport = h.mpesaStub({ oauthStatus: 500 });
+      const service = h.mpesaService(transport);
+      await h.db.exec('SET ROLE service_role');
+      try {
+        const first = await h.platform(bill);
+        await assert.rejects(
+          service.collect(first, 'mpesa', PHONE),
+          (error) => error.code === 'PROVIDER_REQUEST_NOT_SENT',
+        );
+        const second = await h.platform(bill);
+        Object.assign(transport, { oauthStatus: 200, loseStk: true });
+        await assert.rejects(
+          service.collect(second, 'mpesa', PHONE),
+          (error) => error.code === 'PROVIDER_OUTCOME_UNKNOWN',
+        );
+        h.clock.at = new Date('2026-12-23T13:00:00Z');
+        await service.retireStranded(second, 'mpesa', OPERATOR);
+        const third = await h.platform(bill);
+        await h.ledger.reserve(third, 'mpesa', '174379');
+        await h.ledger.claim(third);
+        assert.equal(
+          (await h.ledger.releaseUndispatched(third)).released,
+          'never_dispatched',
+        );
+        assert.deepEqual(
+          [(await row(first)).status, (await row(second)).status],
+          ['failed', 'failed'],
+        );
+      } finally {
+        await h.db.exec('RESET ROLE');
+      }
+    },
+  );
   const {
     createStripeSubscriptionIntent,
   } = require('../finance/subscription-stripe-provider.helper.ts');
+  const {
+    handoffStripeSubscriptionCollection,
+    handoffMpesaSubscriptionCollection,
+  } = require('../finance/subscription-collection-lifecycle.helper.ts');
   const prompted = (error) =>
     error.code === 'PLATFORM_PAYMENT_ALREADY_PROMPTED';
   /** The school-finance path reserves and posts, with its handoff pending. */
@@ -377,13 +427,24 @@ try {
       assert.equal(sends(), before);
       assert.deepEqual(await kinds(scope), []);
       await assert.rejects(h.quotes.reserve(bill), prompted);
-      // The finance path still completes its own handoff.
-      const handed = await h.db.query(
-        `UPDATE public.subscription_payments SET payment_reference=$3
-         WHERE tenant_id=$1 AND id=$2 AND status='pending' AND payment_reference ~ '^(stripe|mpesa)-reservation:'`,
-        [bill.tenantId, scope.paymentId, intent?.id ?? 'ck-finance'],
-      );
-      assert.equal(handed.affectedRows, 1);
+      // The finance path still completes its own handoff, by its own helper.
+      const identity = {
+        paymentId: scope.paymentId,
+        tenantId: bill.tenantId,
+        invoiceId: bill.invoiceId,
+        localReference: `${provider === 'mpesa' ? 'mpesa' : 'stripe'}-reservation:${scope.paymentId}`,
+      };
+      if (kenya)
+        assert.equal(
+          await handoffMpesaSubscriptionCollection(
+            h.prisma,
+            identity,
+            'ck-finance',
+          ),
+          'mapped',
+        );
+      else
+        await handoffStripeSubscriptionCollection(h.prisma, identity, intent.id);
       // Once that reservation is retired the platform path can collect.
       await h.db.query(
         `UPDATE public.subscription_payments SET status='failed' WHERE tenant_id=$1 AND id=$2`,
@@ -743,6 +804,19 @@ try {
         'platform_payment_journal',
         'subscription_payments',
       ]);
+      // A card collection keys the provider request by its own platform
+      // reservation, under the platform's injected account.
+      const card = await seed();
+      let sent;
+      const stripe = h.stripeStub();
+      const real = stripe.request.bind(stripe);
+      stripe.request = (input) => {
+        if (input.method === 'POST') sent = input.headers;
+        return real(input);
+      };
+      await h.stripeService(stripe).service.collect(card, 'stripe');
+      assert.equal(sent['Idempotency-Key'], card.paymentId);
+      assert.equal(sent.Authorization, `Bearer ${stripeCustody.secretKey}`);
       const feeTables = await changedBy(async () => {
         assert.equal(await settleFee(bill, feeId, 'ck-shared'), 'settled');
       });

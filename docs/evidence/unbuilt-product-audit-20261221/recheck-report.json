@@ -1,0 +1,60 @@
+{
+  "verdict": "PARTIAL",
+  "commits": [],
+  "handlers": {
+    "confirmed_missing": 32,
+    "has_handler": 8
+  },
+  "screens": {
+    "calls_api": 38,
+    "no_call": 9,
+    "unclear": 1
+  },
+  "writers": {
+    "has_writer": 30,
+    "unchecked": 101
+  },
+  "jobs": {
+    "disproved": 6,
+    "ready": 7,
+    "needs_owner": 42,
+    "needs_architecture": 143,
+    "waits": 5
+  },
+  "ready_first_ten": [
+    {
+      "id": "J045",
+      "title": "Trace portal reachability for AttendanceCommitReadController_committed"
+    },
+    {
+      "id": "J046",
+      "title": "Trace portal reachability for AcademicCohortVersionController_supersede"
+    },
+    {
+      "id": "J047",
+      "title": "Trace portal reachability for AcademicAssignmentVersionController_supersede"
+    },
+    {
+      "id": "J048",
+      "title": "Trace portal reachability for AcademicAssignmentVersionController_end"
+    },
+    {
+      "id": "J049",
+      "title": "Trace portal reachability for LocalePolicyLevelStructureController_supersede"
+    },
+    {
+      "id": "J050",
+      "title": "Trace portal reachability for LocalePolicySubjectController_supersede"
+    },
+    {
+      "id": "J007",
+      "title": "Repair stale route/call census evidence before dispatching speculative builds"
+    }
+  ],
+  "open_questions": [
+    "Writer semantic review remains incomplete: see the exact unchecked list in writers-rechecked.json. Text scans alone are not no-writer proofs.",
+    "One attendance-session list wrapper has no traced component consumer.",
+    "Engineering buckets with unchecked writer evidence remain provisional; do not dispatch them as confirmed gaps.",
+    "Running dependency names come from the assigned brief, not a live scheduler query."
+  ]
+}

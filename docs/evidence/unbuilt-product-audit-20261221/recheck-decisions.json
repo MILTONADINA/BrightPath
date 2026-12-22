@@ -1,0 +1,46 @@
+{
+  "scope": "Static current-checkout source at 419ee941f4; not an HTTP, database-content, profile-admission or production assertion.",
+  "screen_overrides": {
+    "TenantSubscriptionTermsController_activate": {"result": "calls_api", "wrapper": "postIntent", "call": "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:98", "trace": ["apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:25", "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83"], "note": "Dialog supplies the tenant subscription path to the imported postIntent wrapper, which calls backendApi.post(url, ...)."},
+    "RoleGrantsController_issue": {"result": "calls_api", "wrapper": "sendGrantRequest", "call": "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:131", "trace": ["apps/portal/src/pages/admin/role-grants/grants-api.ts:34", "apps/portal/src/pages/admin/role-grants/grants-api.ts:36"], "note": "Issue branch selects /access/role-grants; the shared sender posts the selected url."},
+    "RoleGrantsController_revoke": {"result": "calls_api", "wrapper": "sendGrantRequest", "call": "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:131", "trace": ["apps/portal/src/pages/admin/role-grants/grants-api.ts:35", "apps/portal/src/pages/admin/role-grants/grants-api.ts:36"], "note": "Revoke branch selects the encoded grant id /revocations path; the shared sender posts the selected url."},
+    "RecoveryCeremonyController_completeSetup": {"result": "calls_api", "wrapper": "completeInvitationSetup -> bffRequest -> webSessionResponse", "call": "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:118", "trace": ["apps/portal/src/lib/web-session/invitation-setup-client.ts:13", "apps/portal/src/lib/web-session/invitation-setup-client.ts:42", "apps/portal/src/lib/web-session/invitation-setup-client.ts:50", "apps/portal/src/lib/web-session/bff-session-http.ts:53"], "note": "Setup suffix is resolved by the BFF wrapper, not by an operation-name reference."},
+    "AttendanceCorrectionController_correct": {"result": "calls_api", "wrapper": "AttendanceMarkCorrection -> CorrectWithReason -> submitCorrection", "call": "apps/portal/src/pages/attendance/correction/AttendanceMarkCorrection.tsx:58", "trace": ["apps/portal/src/pages/attendance/correction/AttendanceMarkCorrection.tsx:12", "apps/portal/src/pages/attendance/correction/attendanceCorrectionPayload.ts:20", "apps/portal/src/components/corrections/correctionClient.ts:38", "apps/portal/src/components/corrections/correctionClient.ts:75"], "note": "Aggregate attendance/commits plus current commit id is passed to the shared correction client. Capability/profile gating remains in place; source wiring is not admission."},
+    "AcademicPublicationReviewsController_decide": {"result": "calls_api", "wrapper": "decideGradeVersion -> postReview", "call": "apps/portal/src/components/grades/lifecycle-review/ApprovalDecisionForm.tsx:45", "trace": ["apps/portal/src/lib/api/academic-publication/grade-reviews.ts:242", "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:204", "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:205"], "note": "The decision literal enters the action suffix of the shared postReview route builder."},
+    "AttendanceConfiguredSessionController_list": {"result": "unclear", "wrapper": "listConfiguredSessions", "call": "apps/portal/src/lib/api/attendance-configured.ts:203", "trace": ["apps/portal/src/lib/api/attendance-configured.ts:204"], "note": "API wrapper exists, but a whole-portal symbol search finds only its declaration, no component import/use. Do not equate an unused wrapper with a screen, or create a duplicate wrapper."}
+  },
+  "no_call_operations": {
+    "EnrolmentCreateController_create": "No membership-creation path or operation call in portal production source; onboarding is a different operation.",
+    "EnrolmentPrerequisiteController_authorize": "Policy draft/publish UI exists, but prerequisite authorization is a distinct path with no portal call.",
+    "AttendanceCommitReadController_committed": "Configured attendance wrapper has session, roster and POST commits calls but no singular GET :id/commit read; committed UI currently consumes local commit state.",
+    "AcademicCohortVersionController_supersede": "CohortVersionsPage imports creation/list functions; academic-versions.ts has no cohort supersede transport or generic suffix builder.",
+    "AcademicAssignmentVersionController_supersede": "StaffAssignmentsPage imports publish/list functions; academic-versions.ts has no assignment supersede transport or generic suffix builder.",
+    "AcademicAssignmentVersionController_end": "No assignment end transport or generic suffix builder; publishing effective_to on a new assignment is not the end transition.",
+    "LocalePolicyLevelStructureController_supersede": "LevelStructuresPage creates the first version; locale-policy.ts has no level supersede call or generic suffix builder.",
+    "LocalePolicySubjectController_supersede": "SubjectVersionsPage creates/archives; neither that page nor locale-policy.ts calls the distinct supersede route.",
+    "PlatformAdministratorInvitationsController_issue": "Portal has identity invitation issue/revoke paths, not the platform tenant administrator-invitations path; equivalence is not assumed."
+  },
+  "callback_consumers": {
+    "AcademicCalendarVersionController_createDraft": "apps/portal/src/pages/academic/versions/CalendarVersionsPage.tsx:73",
+    "AcademicCohortVersionController_publish": "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:55",
+    "AcademicAssignmentVersionController_publish": "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:63",
+    "LocalePolicyLevelStructureController_create": "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx:88",
+    "LocalePolicySubjectController_create": "apps/portal/src/pages/settings/locale-policy/SubjectVersionsPage.tsx:118",
+    "AcademicYearCreateController_create": "apps/portal/src/components/academic/AcademicYearsTab.tsx:46"
+  },
+  "ready": {
+    "J045": {"spec": ["features/feature-31-record-boundaries.md:104", "features/feature-31-record-boundaries.md:202"], "authority": ["backend/src/attendance/attendance-commit-read.controller.ts:50", "backend/src/attendance/attendance-commit-read.controller.ts:51"], "action": "Wire the existing committed-register read into the configured attendance correction view, preserving capability gating and cursor paging; no new creator or authority."},
+    "J046": {"spec": ["features/feature-31-record-boundaries.md:99", "features/feature-31-record-boundaries.md:202"], "authority": ["backend/src/academic-versions/academic-cohort-version.controller.ts:62", "backend/src/academic-versions/academic-cohort-version.controller.ts:86"], "action": "Add the missing supersede action to the existing cohort page using the existing scoped immutable-version endpoint."},
+    "J047": {"spec": ["features/feature-31-record-boundaries.md:95", "features/feature-31-record-boundaries.md:96", "features/feature-31-record-boundaries.md:202"], "authority": ["backend/src/academic-versions/academic-assignment-version.controller.ts:54", "backend/src/academic-versions/academic-assignment-version.controller.ts:75"], "action": "Wire reviewed assignment supersession for the already-defined school-administrator capability; retain original versions and intent identity."},
+    "J048": {"spec": ["features/feature-31-record-boundaries.md:95", "features/feature-31-record-boundaries.md:96", "features/feature-31-record-boundaries.md:202"], "authority": ["backend/src/academic-versions/academic-assignment-version.controller.ts:54", "backend/src/academic-versions/academic-assignment-version.controller.ts:93"], "action": "Wire the existing assignment end transition with the reviewed base version and school capability; no new public operation."},
+    "J049": {"spec": ["features/feature-24-locale-policy.md:84", "features/feature-24-locale-policy.md:104", "features/feature-24-locale-policy.md:169"], "authority": ["backend/src/locale-policy/locale-policy-level-structure.controller.ts:75", "backend/src/locale-policy/locale-policy-level-structure.controller.ts:77"], "action": "Wire the existing effective-dated level-structure supersession for school configuration authority; retain prior references and use the existing DTO and intent header."},
+    "J050": {"spec": ["features/feature-24-locale-policy.md:85", "features/feature-24-locale-policy.md:104", "features/feature-24-locale-policy.md:171"], "authority": ["backend/src/locale-policy/locale-policy-subject.controller.ts:72", "backend/src/locale-policy/locale-policy-subject.controller.ts:74"], "action": "Wire subject-version supersession for school configuration authority using the existing subject-versions endpoint, not legacy tenant-only subjects; retain prior references."}
+  },
+  "waits": {
+    "J001": "enrolment store move",
+    "J002": "enrolment store move",
+    "J003": "enrolment store move",
+    "J170": "release catalogue pass",
+    "J187": "quiz stack decision"
+  }
+}

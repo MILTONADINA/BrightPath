@@ -16691,6 +16691,11 @@ model tertiary_attendance_policy_rules {
   effective_from  DateTime? @db.Timestamptz(6)
   effective_to    DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  drafted_by        String?   @db.Uuid
+  draft_intent_id   String?   @db.Uuid
+  draft_digest      String?
+  publish_intent_id String?   @db.Uuid
+  publish_reason    String?
 
   @@unique([tenant_id, organization_id, id], map: "tertiary_att_policy_rules_scope_key")
   @@unique([tenant_id, organization_id, kind, scope_ref, version_no], map: "tertiary_att_policy_rules_version_key")

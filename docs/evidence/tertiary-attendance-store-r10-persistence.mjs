@@ -90,6 +90,54 @@ try {
     await recheck(holder);
     await refused(grants.grant(me, { ...request, intent_id: uuid(11) }), /current grant exists/);
   });
+
+  // ---- J148 policy rules ----
+  const { TertiaryRuleLifecycleService } = require(source('tertiary-rule-lifecycle.service.ts'));
+  const { loadApprovedRule } = require(source('tertiary-policy-rules.helper.ts'));
+  const rules = new TertiaryRuleLifecycleService(prisma, new Named());
+  const drafter = { ...me, userId: second };
+  const excuse = { reason_categories: ['medical'], denominator_effects: ['excluded'], minimum_evidence_required: false };
+  const draftRequest = { intent_id: uuid(20), kind: 'EXCUSE', rule: excuse };
+  const inForce = (id, who = me) => loadApprovedRule(prisma, who, 'EXCUSE', id, new Date(Date.now() + 1000));
+  let v1, v2;
+  await check('J148 draft and two-person publication', async () => {
+    v1 = await rules.draft(drafter, draftRequest);
+    assert.equal((await rules.draft(drafter, draftRequest)).id, v1.id);
+    assert.equal(await inForce(v1.id), null);
+    await refused(rules.publish(drafter, v1.id, { intent_id: uuid(21), reason: 'r' }), /Nobody approves/);
+    const published = await rules.publish(me, v1.id, { intent_id: uuid(22), reason: 'Senate minute' });
+    assert.equal(published.status, 'APPROVED');
+    assert.equal((await rules.publish(me, v1.id, { intent_id: uuid(22), reason: 'Senate minute' })).id, v1.id);
+    assert.equal((await inForce(v1.id)).version_no, 1);
+  });
+  await check('J148 the successor alone is in force', async () => {
+    v2 = await rules.draft(drafter, { ...draftRequest, intent_id: uuid(23), rule: { ...excuse, minimum_evidence_required: true } });
+    assert.equal(v2.version_no, 2);
+    await rules.publish(me, v2.id, { intent_id: uuid(24), reason: 'Revision' });
+    assert.equal(await inForce(v1.id), null);
+    assert.equal((await inForce(v2.id)).version_no, 2);
+    await refused(rules.publish(me, v1.id, { intent_id: uuid(25), reason: 'again' }), /Only a draft/);
+  });
+  await check('J148 another tenant and another school read and write nothing', async () => {
+    for (const who of foreign) {
+      assert.equal(await inForce(v2.id, who), null);
+      await refused(rules.publish(who, v2.id, { intent_id: uuid(26), reason: 'x' }), /Not found/);
+    }
+    // Another tenant cannot write into this school. (Another school of the same
+    // tenant has its own approvers and its own rules; it never reaches these.)
+    await refused(rules.draft(foreign[0], { ...draftRequest, intent_id: uuid(27) }), /Not found/);
+    assert.equal((await rules.list({ ...me, organizationId: otherSchool }, {})).data.length, 0);
+    assert.equal((await rules.list(me, { kind: 'EXCUSE' })).data.length, 2);
+  });
+  await check('J148 the database keeps versions append-only and two-person', async () => {
+    await refused(db.query(`UPDATE tertiary_attendance_policy_rules SET rule='{}' WHERE id=$1`, [v2.id]), /rule_append_only/);
+    await refused(db.query(`UPDATE tertiary_attendance_policy_rules SET effective_to=effective_to+interval '1 day' WHERE id=$1`, [v1.id]), /rule_append_only/);
+    await refused(db.query('DELETE FROM tertiary_attendance_policy_rules'), /rule_append_only|permission denied|violates/);
+    const v3 = await rules.draft(drafter, { ...draftRequest, intent_id: uuid(28) });
+    await refused(db.query(`UPDATE tertiary_attendance_policy_rules SET status='APPROVED', approved_by=drafted_by, approved_at=now() WHERE id=$1`, [v3.id]), /two_people/);
+    await refused(db.query(`INSERT INTO tertiary_attendance_policy_rules(tenant_id,organization_id,kind,version_no,status,rule,drafted_by,draft_intent_id,draft_digest)
+      VALUES($1,$2,'EXCUSE',3,'DRAFT','{}',$3,$4,'d')`, [t, o, actor, uuid(29)]), /version_unscoped_key/);
+  });
 } finally {
   await db.exec('RESET ROLE').catch(() => {});
   await prisma.$disconnect();

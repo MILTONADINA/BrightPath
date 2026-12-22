@@ -61,7 +61,11 @@ describe('unpublished grades wrappers (PG-90-1)', () => {
 describe('screens say not available (PG-90-2)', () => {
   it('course credits keeps enrollments and GPA and marks transcript requests not available', async () => {
     const { container } = show(<CourseCreditsPage />);
-    await userEvent.click(await screen.findByRole('tab', { name: 'Transcripts' }));
+    // Keyboard only: Tab into the tab list, arrow to Transcripts, activate.
+    await screen.findByRole('tab', { name: 'Transcripts' });
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{Enter}');
+    expect(screen.getByRole('tab', { name: 'Transcripts' })).toHaveFocus();
     expect(screen.getByRole('alert')).toHaveTextContent('Transcript requests are not available');
     expect(screen.queryByText('No transcripts')).toBeNull();
     expect(screen.queryByText('No transcript requests have been made.')).toBeNull();

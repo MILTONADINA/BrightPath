@@ -1,0 +1,79 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "apps/portal/src/tests/receipts/intentless-writers.json: removed lib/api/grades/reports.ts, which no longer writes (the census test requires it; the debt list only shrinks)",
+    "apps/portal/src/components/academic-publication-policy/**: not changed; the not-available state for draft and sign (PG-01-3) has to be built there"
+  ],
+  "items": {
+    "J008": "FULLY CODED for the interim state: no unpublished call, screens say not available. The product question is open for the owner.",
+    "J065": "FULLY CODED: the PATCH is gone; no published operation replaces it.",
+    "J004": "NOT FULLY CODED. The audit gap (no portal binding) is disproved: apps/portal/src/lib/api/academic-publication/policy.ts draftPublicationPolicy and signPublicationPolicy, used by components/academic-publication-policy/PublicationPolicySection.tsx, mounted at pages/academic/AssessmentPolicyManager.tsx:296 (route /academic/assessment-policies). No second screen was built. Still missing: a different person signing (the server records no drafter and does not refuse, and no operation reads an unsigned draft) and a not-available state for draft and sign without a call."
+  },
+  "ac1_trace": [
+    {"call": "GET /grades/transcripts/requests", "at": "reports.ts:30 at base", "published_equivalent": "none; GET /university/registrar/transcripts is registrar authority with another shape"},
+    {"call": "POST /grades/transcripts/requests", "at": "reports.ts:57 at base", "published_equivalent": "none found"},
+    {"call": "PATCH /grades/transcripts/requests/{id}", "at": "reports.ts:68 at base", "published_equivalent": "none found"},
+    {"call": "GET /grades/mean-scores", "at": "reports.ts:157 at base", "published_equivalent": "none"},
+    {"call": "POST /grades/mean-scores/compute", "at": "reports.ts:170 at base", "published_equivalent": "none"},
+    {"call": "GET /grades/list", "at": "reports.ts:204 at base (not named by the audit)", "published_equivalent": "no: GET /grades has no search and returns no assessment"}
+  ],
+  "ac3_trace": {
+    "handlers": "backend/src/academic-publication/academic-publication-policy.controller.ts: draft :78-92, sign :94-108",
+    "operations": "AcademicPublicationPolicyController_current, _template, _draft, _sign",
+    "portal_references": "lib/api/academic-publication/policy.ts, components/academic-publication-policy/PublicationPolicySection.tsx, pages/academic/AssessmentPolicyManager.tsx:296"
+  },
+  "files_named_before_change": [
+    "apps/portal/src/components/assessments/GradesTable.tsx",
+    "apps/portal/src/components/department-head/HODDashboard.tsx (mounted by no route; it showed hard-coded sample figures)",
+    "apps/portal/src/pages/hod/MeanScoresDashboard.tsx",
+    "apps/portal/src/pages/academic/CourseCreditsPage.tsx"
+  ],
+  "spec_map": [
+    {"criterion": "AC1", "clause": "PG-90-1, features/feature-90-transcript-gpa.md", "test": "src/tests/portal-grades/published-operations.test.ts :: finds no unpublished call in any grades wrapper", "red": "AssertionError: expected [ ...(6) ] to deeply equal [] (lists reports.ts:30, 57, 68, 157, 170, 204)", "green": "Test Files 3 passed (3), Tests 14 passed (14) after the code; final run 4 files, 27 passed", "code": "apps/portal/src/lib/api/grades/reports.ts, unpublished.ts"},
+    {"criterion": "AC2", "clause": "PG-90-1, PG-90-2, PG-90-3, feature 90", "test": "src/tests/portal-grades/screens-not-available.test.tsx :: 6 wrapper cases and 4 screen cases", "red": "Tests 10 failed (10): promise resolved \"[]\" instead of rejecting; Unable to find an accessible element with the role \"alert\"", "green": "Tests 10 passed (10)", "code": "reports.ts and the four screen files above"},
+    {"criterion": "AC3", "clause": "PG-01-1, features/feature-01-academic-publication.md", "test": "src/tests/portal-grades/publication-policy-operations.test.ts", "red": "writes no policy path by hand: expected source not to contain '/academic-publication/'", "green": "2 tests passed in the final 27", "code": "apps/portal/src/lib/api/academic-publication/policy.ts"},
+    {"criterion": "AC4 (partly met)", "clause": "PG-01-1 met; PG-01-2 and PG-01-3 NOT MET", "test": "components/academic-publication-policy/PublicationPolicySection.test.tsx (existing) and publication-policy-operations.test.ts", "red": "mutants: refusal code dropped -> 'a stale refused sign shows its code' failed (1 of 13); sign Idempotency-Key dropped -> 'draft then sign...' and 'keys both writes' failed (2 of 27)", "green": "Test Files 4 passed (4), Tests 27 passed (27), file restored to HEAD", "code": "existing screen; no test is claimed for the drafter refusal or the admission state because neither exists"},
+    {"criterion": "AC5", "clause": "PG-90-2, feature 90", "test": "screens-not-available.test.tsx :: axe on the four changed screens; keyboard path on course credits", "red": "course credits: \"Heading levels should only increase by one (heading-order)\"", "green": "Tests 10 passed (10)", "code": "apps/portal/src/pages/academic/CourseCreditsPage.tsx (card titles at level 2). The existing policy screen was not changed and no new accessibility test was added for it."},
+    {"criterion": "AC6", "clause": "brief AC6", "test": "none: AC6 is this report", "red": "not applicable", "green": "not applicable", "code": "docs/evidence/portal-grades-report.json"}
+  ],
+  "commits": [
+    "5c7cb78897 J008, J065",
+    "a228c35ec9 J004 client paths and clauses",
+    "this report and the keyboard-path test"
+  ],
+  "checks": {
+    "portal_typecheck": "bash scripts/portal-typecheck-ratchet.sh -> portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS",
+    "eslint": "changed portal files, --max-warnings=0: no output",
+    "tests": "portal-grades 3 files; grades.test.ts + g52-receipt-census 93 passed; GradesTable, tables-accessibility, useCourseCredits, useMeanScores, PublicationPolicySection passed in a run whose only failure was the receipt census, fixed and rerun"
+  },
+  "routes_needed": [],
+  "enabled_screens_needed": [],
+  "backend_operations_needed": [
+    "Publication policy: record the drafter; sign refuses the drafter with a stable code; read of the unsigned draft for a second holder of BP-ASSESSMENT-POLICY-001; durable intent/replay on draft and sign (the server does not read the Idempotency-Key today) and their release-catalogue entries",
+    "Only if the owner enables them: learner transcript-request list, create and status; mean-score read and compute",
+    "A grade list with search and assessment context, if the GradesTable list is wanted",
+    "Outside this lane: lib/api/hod/analytics.ts:112 calls /hod/department/{id}/analytics/mean-scores, which openapi.json does not publish (components/department-head/DepartmentAnalytics.tsx)"
+  ],
+  "picks_for_the_owner": [
+    {
+      "question": "Should the deferred mean-score and transcript-request product be enabled, reused through existing registrar journeys, or retired?",
+      "pick_applied": "none of the three: no unpublished call, explicit not-available state",
+      "facts": [
+        "No learner transcript-request list, create or status operation is published",
+        "The registrar side is published: GET /university/registrar/transcripts, and /grades/transcript-requests/{id}/selection, issue, labels, deliveries and fee obligations (screen /tertiary/transcripts)",
+        "No mean-score operation is published under /grades",
+        "GET /grades/assessment-coverage is published but class-scoped; the old dashboard passed a department id as the class id, so it was not turned on"
+      ]
+    },
+    {
+      "question": "Which canonical policy store and signer contract must the grade journey consume?",
+      "pick_applied": "the academic-publication policy store the portal already binds; the drafter must not sign (PG-01-2), to be enforced by the server"
+    }
+  ],
+  "proposed_invariant_clause": "Every portal HTTP call MUST name a method and path published in backend/openapi.json; a literal segment never satisfies a path parameter. A call with no published operation is refused in the client with a stable code and is never turned into an empty result. (Enforced today for lib/api/grades only by tests/portal-grades/published-operations.test.ts.)",
+  "not_done": [
+    "PG-01-2: two-person signature (backend)",
+    "PG-01-3: not-available state for draft and sign (components lane plus an admission signal)",
+    "verification-gatekeeper and canonical battery: no finding is being closed; merge path"
+  ]
+}

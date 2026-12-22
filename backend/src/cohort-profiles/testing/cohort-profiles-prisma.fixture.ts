@@ -10,6 +10,9 @@ export function cohortProfilesPrismaDouble() {
   });
   const prisma = {
     cohort_members: delegate(),
+    cohort_membership_drafts: delegate(),
+    cohort_membership_versions: delegate(),
+    $queryRaw: jest.fn().mockResolvedValue([]),
     release_manifests: delegate(),
     manifest_transitions: delegate(),
     profile_cells: delegate(),

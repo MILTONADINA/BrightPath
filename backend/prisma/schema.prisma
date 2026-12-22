@@ -12484,6 +12484,45 @@ model profile_cell_publications {
   @@schema("public")
 }
 
+// Feature 08 FR-011: append-only drafts and publications of cohort membership
+// (CONTROL_PLANE, keyed by tenant). Foreign keys and the two-person CHECK live
+// in the migration.
+model cohort_membership_drafts {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  cohort_key     String   @db.VarChar(64)
+  status         String   @db.VarChar(16)
+  base_version   Int
+  reason         String   @db.VarChar(500)
+  intent_id      String   @unique(map: "cohort_membership_drafts_intent_key") @db.VarChar(128)
+  request_digest String   @db.Char(64)
+  drafted_by     String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, cohort_key, status, drafted_by], map: "cohort_membership_drafts_content_key")
+  @@index([tenant_id, created_at(sort: Desc)], map: "idx_cohort_membership_drafts_tenant_created")
+  @@schema("public")
+}
+
+model cohort_membership_versions {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  draft_id       String   @unique(map: "cohort_membership_versions_draft_key") @db.Uuid
+  tenant_id      String   @db.Uuid
+  cohort_key     String   @db.VarChar(64)
+  status         String   @db.VarChar(16)
+  version        Int
+  effective_from DateTime @db.Timestamptz(6)
+  receipt_ref    String   @db.VarChar(256)
+  drafted_by     String   @db.Uuid
+  approved_by    String   @db.Uuid
+  intent_id      String   @unique(map: "cohort_membership_versions_intent_key") @db.VarChar(128)
+  request_digest String   @db.Char(64)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, cohort_key, version], map: "cohort_membership_versions_version_key")
+  @@schema("public")
+}
+
 model performance_budgets {
   id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   profile_key           String   @db.VarChar(64)

@@ -18,6 +18,7 @@ import {
   cellVersionInForce,
   isVersionPending,
 } from './profile-cell-versions.helper';
+import { findActiveCohortKey } from './release-control-read.helper';
 import { releaseEnvironment } from './release-environment';
 import type { CohortProfilesCheckClaimsDto } from './dto/cohort-profiles-claims.dto';
 
@@ -52,15 +53,11 @@ export class ProfileClaimsService {
       COHORT_PROFILES_FEATURE,
       COHORT_PROFILES_MIGRATION,
       async () => {
-        const member = await this.prisma.cohort_members.findFirst({
-          where: { tenant_id: tenantId, status: 'ACTIVE' },
-          select: { cohort_key: true },
-          orderBy: { created_at: 'desc' },
-        });
-        if (!member) return { profile: null, cells: projectClaims([]) };
+        const cohortKey = await findActiveCohortKey(this.prisma, tenantId);
+        if (!cohortKey) return { profile: null, cells: projectClaims([]) };
         const manifest = await this.prisma.release_manifests.findFirst({
           where: {
-            cohort_key: member.cohort_key,
+            cohort_key: cohortKey,
             environment: releaseEnvironment(),
             state: 'ACTIVE',
           },

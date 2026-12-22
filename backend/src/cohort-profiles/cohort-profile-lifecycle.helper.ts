@@ -54,6 +54,13 @@ export function draftNotFound(): DomainException {
   );
 }
 
+export function tenantNotFound(): DomainException {
+  return new DomainException(
+    ErrorCode.RESOURCE_NOT_FOUND,
+    'No such tenant exists.',
+  );
+}
+
 export function transitionConflict(reason: string): DomainException {
   return new DomainException(
     ErrorCode.RELEASE_TRANSITION_CONFLICT,

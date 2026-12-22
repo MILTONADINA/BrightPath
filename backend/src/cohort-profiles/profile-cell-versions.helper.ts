@@ -3,24 +3,11 @@
  * in force at the read time. With no publication in force the earlier reading
  * stands, and a version that is not yet in force is never read.
  */
-import { isMissingSchemaError } from '../common/pending-schema.helper';
 import type { PrismaService } from '../prisma/prisma.service';
+import { whenApplied } from './cohort-profiles-schema';
 
 /** Scheduled publications of one key that are still in the future. */
 const PENDING_VERSION_LIMIT = 100;
-
-/** An unapplied lifecycle table holds no publication. */
-export async function whenApplied<T>(
-  read: () => Promise<T>,
-  none: T,
-): Promise<T> {
-  try {
-    return await read();
-  } catch (error) {
-    if (!isMissingSchemaError(error)) throw error;
-    return none;
-  }
-}
 
 /** True when this exact version was published for a later time. */
 export async function isVersionPending(

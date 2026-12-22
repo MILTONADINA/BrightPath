@@ -10,11 +10,20 @@ import {
 } from '../../release-authority/testing/release-authority-pglite.fixtures';
 
 /**
- * The PGlite socket drops its connection after some raised errors; one spent
- * query makes the pool open a fresh one before the next assertion.
+ * The PGlite socket server desynchronises or drops its one connection after a
+ * statement raises. Call this after every expected database error: it spends
+ * queries until the pool answers two in a row.
  */
 export async function reconnect(db: ReleaseAuthorityDb): Promise<void> {
-  await db.prisma.$queryRawUnsafe('SELECT 1').catch(() => undefined);
+  let healthy = 0;
+  for (let attempt = 0; attempt < 8 && healthy < 2; attempt += 1) {
+    healthy = await db.prisma
+      .$queryRawUnsafe<{ ok: number }[]>('SELECT 1 AS ok')
+      .then((rows) => (rows?.[0]?.ok === 1 ? healthy + 1 : 0))
+      .catch(() => 0);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (healthy < 2) throw new Error('PGlite connection did not recover');
 }
 
 export function startCohortLifecycleDb(): Promise<ReleaseAuthorityDb> {

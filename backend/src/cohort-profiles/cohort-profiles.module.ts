@@ -18,6 +18,8 @@ import {
 } from './cohort-profile-lifecycle.port';
 import { ProfileCellLifecycleService } from './profile-cell-lifecycle.service';
 import { ProfileCellsController } from './profile-cells.controller';
+import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
+import { CohortMembershipsController } from './cohort-memberships.controller';
 import { ProfileBudgetsService } from './profile-budgets.service';
 import { ProfileClaimsController } from './profile-claims.controller';
 import { ProfileClaimsService } from './profile-claims.service';
@@ -49,9 +51,11 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
     OpsSignalsController,
     CohortProfileReleaseControlController,
     ProfileCellsController,
+    CohortMembershipsController,
   ],
   providers: [
     CohortProfilesAccessService,
+    CohortMembershipLifecycleService,
     ProfileCellLifecycleService,
     {
       // FR-010, FR-011: nobody is named until an owner act binds this.

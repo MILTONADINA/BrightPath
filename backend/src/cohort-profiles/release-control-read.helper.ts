@@ -1,4 +1,9 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import {
+  activeCohortKey,
+  hasMembershipInForce,
+  mergedMembershipRows,
+} from './cohort-membership-in-force.helper';
 
 /** Manifest projection: never the raw bytes or signatures. */
 export const MANIFEST_VIEW_SELECT = {
@@ -62,18 +67,21 @@ export async function listCohortMembers(
   query: ControlPageQuery,
 ) {
   const take = pageSize(query.limit);
-  const rows = await prisma.cohort_members.findMany({
-    select: {
-      id: true,
-      cohort_key: true,
-      tenant_id: true,
-      status: true,
-      created_at: true,
-    },
-    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-    take: take + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-  });
+  const now = new Date();
+  const rows = (await hasMembershipInForce(prisma, now))
+    ? await mergedMembershipRows(prisma, now, take + 1, query.cursor ?? null)
+    : await prisma.cohort_members.findMany({
+        select: {
+          id: true,
+          cohort_key: true,
+          tenant_id: true,
+          status: true,
+          created_at: true,
+        },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: take + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      });
   const items = rows.slice(0, take);
   return {
     items,
@@ -93,16 +101,11 @@ export const ACTIVE_MANIFEST_SELECT = {
  * Cohort of one tenant, derived from the verified tenant id with an explicit
  * tenant predicate; never a caller-selected cohort (FR-009).
  */
-export async function findActiveCohortKey(
+export function findActiveCohortKey(
   prisma: PrismaService,
   tenantId: string,
 ): Promise<string | null> {
-  const member = await prisma.cohort_members.findFirst({
-    where: { tenant_id: tenantId, status: 'ACTIVE' },
-    select: { cohort_key: true },
-    orderBy: { created_at: 'desc' },
-  });
-  return member?.cohort_key ?? null;
+  return activeCohortKey(prisma, tenantId, new Date());
 }
 
 /** The ACTIVE manifest of one cohort in the server-derived environment. */

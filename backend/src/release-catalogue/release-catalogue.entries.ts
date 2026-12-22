@@ -3550,6 +3550,41 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:learner.onboard.create',
   },
+  // Supporting read only: draft/sign still lack the durable intent contract.
+  {
+    catalogue_operation_id: 'publication.policy.current.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic-publication/policy/current',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-POLICY-001',
+    acceptance_ids: ['BP-ASSESSMENT-POLICY-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: "read the caller school's current signed publication policy",
+    resource_scope:
+      'one leaf school inside the session tenant, derived from the server-owned profile and live policy capability grants; no caller-selected school',
+    duty_separation:
+      'read-only by one school policy capability holder; no signing, supersession or second approving actor',
+    projection:
+      'the current signed, non-superseded policy body and version, or explicit null; never a template or another school policy',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:publication.policy.current.read',
+  },
   // ------------- ACADEMIC SETUP AND ENROLMENT (FIRST_SCHOOL_PORTAL_V1 rows 15-22)
   //
   // P2 CTO decision OPEN-2 (corrected): every entry maps to exactly one row,
@@ -3563,11 +3598,11 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   //   19 BP-ACADEMIC-ASSIGNMENT-001 assign + supersede + end (academic-versions)
   //   21 BP-ENROLMENT-CREATE-001    one membership create
   //   22 BP-PROGRESSION-WITHDRAW-001 one enrolment withdrawal
-  // Row 20 (BP-ASSESSMENT-POLICY-001) has no entry: two complete, separate
-  // implementations write two policy stores (POST /academic/assessment-policies
-  // writes assessment_policy_versions; POST /academic-publication/policy/drafts
-  // plus /:id/sign write academic_publication_policies, which the grade review
-  // queue reads), and choosing the authoritative one is a product decision.
+  // Row 20 (BP-ASSESSMENT-POLICY-001) has no write entry. The delegated
+  // 2026-12-11 decision selects academic-publication policy, but its draft/sign
+  // writers still lack durable intent/replay. The other assessment policy store
+  // stays out. The effect-free current publication-policy read above admits
+  // neither writer and does not resolve their missing effect contract.
   // The legacy unversioned CRUD routes (/academic/grade-levels,
   // /classes/grade-levels, /academic/subjects, /academic/terms,
   // /academic-years) are not this block's rows and stay uncatalogued.

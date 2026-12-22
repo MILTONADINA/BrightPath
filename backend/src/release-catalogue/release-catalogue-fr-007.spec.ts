@@ -16,6 +16,8 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  'publication.policy.current.read':
+    'GET /api/v1/academic-publication/policy/current',
   'identity.self.roles.read': 'GET /api/v1/auth/roles',
   'identity.self.password_status.read': 'GET /api/v1/users/me/password-status',
   'platform.tenant.restrict':

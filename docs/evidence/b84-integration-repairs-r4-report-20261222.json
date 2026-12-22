@@ -1,0 +1,271 @@
+{
+  "verdict": "PARTIAL",
+  "scope": "Bounded catalogue metadata, census pins and citation repair only. No activation, graph admission, canonical coverage, release-readiness or live claim.",
+  "base": "ed5937c163dd879a66040f635dde12784d15d041",
+  "commits": [
+    {
+      "ref": "single unsigned local commit containing this report",
+      "resolve_command": "git log -1 --format=%H -- docs/evidence/b84-integration-repairs-r4-report-20261222.json"
+    }
+  ],
+  "files": [
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+    "backend/src/common/separation-of-duty.census.spec.ts",
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+    "backend/src/release-catalogue/release-catalogue-rows15-22.spec.ts",
+    "backend/src/release-catalogue/release-catalogue.entries.ts",
+    "scripts/run-preflight-g3-4-postgres.mjs",
+    "scripts/tenancy-blindspot-triage.md",
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+    "docs/evidence/b84-integration-repairs-r4-checks-20261222.json",
+    "docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs",
+    "docs/evidence/b84-integration-repairs-r4-profile-probe-20261222.cjs",
+    "docs/evidence/b84-integration-repairs-r4-results-20261222.mjs",
+    "docs/evidence/b84-integration-repairs-r4-report-20261222.json"
+  ],
+  "entry": {
+    "id": "publication.policy.current.read",
+    "binding": "GET /api/v1/academic-publication/policy/current",
+    "requirement": "BP-ASSESSMENT-POLICY-001",
+    "acceptance_ids": [
+      "BP-ASSESSMENT-POLICY-AC-001"
+    ],
+    "scope": "TENANT_SCHOOL",
+    "effect": "NONE",
+    "idempotency": "NONE",
+    "why_single_actor": "The school administrator/principal policy reads in features/feature-02-academic-structure.md:18,149,153 name no distinct approving reader. The policy publication scenarios at :485-488 do not turn an effect-free read into signing or grade approval. Requirement citations are retained beside the exact id in the single-actor census.",
+    "handler_review": [
+      "backend/src/academic-publication/academic-publication-policy.controller.ts:58-66",
+      "backend/src/academic-publication/academic-publication-policy-actor.helper.ts:21-47",
+      "backend/src/attendance/attendance-organization-scope.helper.ts:30-66",
+      "backend/src/academic-publication/academic-publication-policy.service.ts:72-84"
+    ],
+    "why_safe": "The controller delegates to the live-grant/profile-derived actor; current() only finds a signed, non-superseded row with explicit tenant_id and organization_id predicates. No caller-selected school and no policy/template writes. The existing other-tenant/other-school/null/current-version tests ran here.",
+    "write_handlers": "Both policy stores and all draft/sign writers remain uncatalogued; the rows15-22 test retains every write-handler refusal assertion and adds one exact read assertion.",
+    "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs",
+    "evidence_log_line": "ENTRY id=publication.policy.current.read binding=GET /api/v1/academic-publication/policy/current scope=TENANT_SCHOOL effect=NONE"
+  },
+  "pins": [
+    {
+      "file": "supabase/migrations/tests/preflight-g3-4.helper.mjs",
+      "old": 175,
+      "new": 176,
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs",
+      "evidence_log_line": "PIN supabase/migrations/tests/preflight-g3-4.helper.mjs old=175 new=176 measured_operations=176 tables_unchanged=307"
+    },
+    {
+      "file": "scripts/run-preflight-g3-4-postgres.mjs",
+      "old": 175,
+      "new": 176,
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs",
+      "evidence_log_line": "PIN scripts/run-preflight-g3-4-postgres.mjs old=175 new=176 measured_operations=176 tables_unchanged=308"
+    },
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "constant": "COMPILED_BINDINGS",
+      "old": 3240,
+      "new": 3241,
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs --measure",
+      "evidence_log_line": "MEASURED compiled_candidates=3241 typed_non_generic_non_probe=169 method=static_inventory_minus_dev_only_cleanup actual_graph_check=G5_5",
+      "runtime_validation_command": "node --check docs/evidence/b84-integration-repairs-r4-results-20261222.mjs && node docs/evidence/b84-integration-repairs-r4-results-20261222.mjs /Users/milton/.hermes/cache/scratch/b84-integration-repairs-r4-jest.json /Users/milton/.hermes/cache/scratch/b84-integration-repairs-r4-base-jest.json",
+      "runtime_validation_line": "FOCUSED_RESULT src/common/guards/release-operation-disabled.census.G5.5.spec.ts passed=6 failed=0"
+    },
+    {
+      "file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "constant": "TYPED_CATALOGUE_BINDINGS",
+      "old": 168,
+      "new": 169,
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs",
+      "evidence_log_line": "MEASURED compiled_candidates=3241 typed_non_generic_non_probe=169 method=static_inventory_minus_dev_only_cleanup actual_graph_check=G5_5"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "old": "no current-policy read binding",
+      "new": "publication.policy.current.read -> GET /api/v1/academic-publication/policy/current",
+      "command": "node --check docs/evidence/b84-integration-repairs-r4-results-20261222.mjs && node docs/evidence/b84-integration-repairs-r4-results-20261222.mjs /Users/milton/.hermes/cache/scratch/b84-integration-repairs-r4-jest.json /Users/milton/.hermes/cache/scratch/b84-integration-repairs-r4-base-jest.json",
+      "evidence_log_line": "FOCUSED_RESULT src/release-catalogue/release-catalogue-fr-007.spec.ts passed=6 failed=0"
+    }
+  ],
+  "baseline_delta": {
+    "removed": 0,
+    "added": 0,
+    "why": "The new current-policy route has no line in the retained unmapped baseline. No baseline edit was necessary or made.",
+    "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs",
+    "evidence_log_line": "BASELINE_DELTA removed=0 added=0 current_policy_line_absent=true"
+  },
+  "sibling_routes": [
+    {
+      "file": "backend/src/finance/finance-students.controller.ts",
+      "new_bindings": [],
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs",
+      "evidence_log_line": "SIBLING_ROUTES backend/src/finance/finance-students.controller.ts before=6 current=6 added=0 removed=0"
+    },
+    {
+      "file": "backend/src/settings/settings.controller.ts",
+      "new_bindings": [],
+      "evidence_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs",
+      "evidence_log_line": "SIBLING_ROUTES backend/src/settings/settings.controller.ts before=7 current=7 added=0 removed=0"
+    }
+  ],
+  "tenancy": {
+    "what_was_stale": "The existing profiles.findUnique query moved from line 30 to line 35 when the statement-grant helper imports joined.",
+    "corrected_line": "scripts/tenancy-blindspot-triage.md:234 now cites backend/src/finance/finance-students.service.ts:35; identity, BASELINE class and rationale unchanged.",
+    "checker_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-tenancy-invariants.mjs",
+    "checker_last_line": "  blind-spot triage content does not match TRIAGE_SHA256: a new, changed or removed row needs a reviewed pin update",
+    "exit_code": 1,
+    "blocked_by": "The checker hashes citation text as part of every triage row. Its review procedure requires updating TRIAGE_SHA256 at scripts/check-tenancy-invariants.mjs:763, outside every permitted lane glob. The checker was not edited or bypassed.",
+    "required_sha256": "ee2fa096a937299c0002459b8dde68a2f46e95398a67dbb9fb4f35429e8c1b81",
+    "review_command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/b84-integration-repairs-r4-measure-20261222.mjs",
+    "review_evidence_line": "TENANCY_CITATION old=30 current=35 query_line=35 rows_old=298 rows_current=298 identities_classes_rationales_unchanged=true",
+    "baseline_allowlist_evidence_line": "TENANCY_BASELINE_AND_ALLOWLIST unchanged=true checker_unchanged=true"
+  },
+  "tests": [
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest src/release-catalogue src/release-authority/production-mode-admission-census.spec.ts src/release-authority/first-school-platform-execution.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/validation/response-projection-route-wide.spec.ts src/common/separation-of-duty.census.spec.ts src/academic-publication/academic-publication-policy-current.spec.ts src/academic-publication/academic-publication-policy.controller.spec.ts --maxWorkers=2 --testPathIgnorePatterns='\\.integration\\.spec\\.ts$' --json --outputFile=/Users/milton/.hermes/cache/scratch/b84-integration-repairs-r4-jest.json",
+      "runs": 1,
+      "exit_code": 1,
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest src/release-catalogue src/release-authority/production-mode-admission-census.spec.ts src/release-authority/first-school-platform-execution.spec.ts src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/validation/response-projection-route-wide.spec.ts src/common/separation-of-duty.census.spec.ts src/academic-publication/academic-publication-policy-current.spec.ts src/academic-publication/academic-publication-policy.controller.spec.ts --maxWorkers=2 --testPathIgnorePatterns=\\.integration\\.spec\\.ts$ --json --outputFile=/Users/milton/.hermes/cache/scratch/b84-integration-repairs-r4-jest.json",
+      "result_line": "Tests:       5 failed, 474 passed, 479 total",
+      "classification": "All five failures are inherited; same diagnostics reproduced on the archived launch base. All changed catalogue/census specs passed. One subsequent spec edit was formatting only, checked by ESLint and nonincremental tsc."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 /Users/milton/Projects/BrightPath-runtime/work/w-b84-int-1221/backend/node_modules/.bin/jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts src/release-catalogue/release-catalogue-rows-views.spec.ts src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=2 --json --outputFile=/Users/milton/.hermes/cache/scratch/b84-integration-repairs-r4-base-jest.json",
+      "cwd": "/Users/milton/.hermes/cache/scratch/b84-int-r4-base.Mmw5pK/backend",
+      "runs": 1,
+      "exit_code": 1,
+      "last_line": "Test results written to: ../../b84-integration-repairs-r4-base-jest.json",
+      "result_line": "Tests:       5 failed, 53 passed, 58 total"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest -c jest.repo-contract.config.js src/release-catalogue src/release-authority/profile-contract-set.repo-contract.test.ts src/release-authority/boot-baseline-sign-in.repo-contract.test.ts --maxWorkers=2",
+      "runs": 1,
+      "exit_code": 1,
+      "result_line": "Tests:       1 failed, 30 passed, 31 total",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest -c jest.repo-contract.config.js src/release-catalogue src/release-authority/profile-contract-set.repo-contract.test.ts src/release-authority/boot-baseline-sign-in.repo-contract.test.ts --maxWorkers=2",
+      "classification": "New dependent red, not inherited: the new allowlisted read is absent from the retained build operation catalogue. Canonical regeneration is explicitly deferred to the orchestrator."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 /Users/milton/Projects/BrightPath-runtime/work/w-b84-int-1221/backend/node_modules/.bin/jest -c jest.repo-contract.config.js src/release-authority/profile-contract-set.repo-contract.test.ts --maxWorkers=2",
+      "cwd": "/Users/milton/.hermes/cache/scratch/b84-int-r4-base.Mmw5pK/backend",
+      "runs": 1,
+      "exit_code": 0,
+      "last_line": "Ran all test suites matching src/release-authority/profile-contract-set.repo-contract.test.ts.",
+      "result_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node --test scripts/preflight-g3-4-postgres.test.mjs",
+      "runs": 1,
+      "exit_code": 0,
+      "last_line": "\u2139 duration_ms 652.948666",
+      "result_line": "\u2139 pass 5",
+      "scope": "Pure runner unit tests, not a database or migration proof."
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-tenancy-invariants.mjs",
+      "runs": 1,
+      "exit_code": 1,
+      "last_line": "  blind-spot triage content does not match TRIAGE_SHA256: a new, changed or removed row needs a reviewed pin update"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-spec-traceability.mjs",
+      "runs": 1,
+      "exit_code": 0,
+      "last_line": "PASS",
+      "result_line": "spec traceability: 556 clauses, 109 gates, 541 mechanical, 13 PROCESS, 0 UNENFORCED, 554 falsifiable / 0 not, 554 justified"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node scripts/check-backend-jest-mount-scope.mjs",
+      "runs": 1,
+      "exit_code": 0,
+      "last_line": "PASS: 7067 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "runs": 1,
+      "exit_code": 0,
+      "last_line": "\u2139 duration_ms 619.566125",
+      "result_line": "\u2139 pass 15"
+    },
+    {
+      "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm --filter backend exec tsc --noEmit --incremental false && printf \"PASS backend nonincremental typecheck\\n\"",
+      "runs": 1,
+      "exit_code": 0,
+      "last_line": "PASS backend nonincremental typecheck"
+    }
+  ],
+  "checks_log": "docs/evidence/b84-integration-repairs-r4-checks-20261222.json",
+  "focused_results": [
+    "FOCUSED_RESULT src/release-catalogue/release-catalogue-rows15-22.spec.ts passed=66 failed=0",
+    "FOCUSED_RESULT src/common/separation-of-duty.census.spec.ts passed=6 failed=0",
+    "FOCUSED_RESULT src/release-catalogue/release-catalogue-fr-007.spec.ts passed=6 failed=0",
+    "FOCUSED_RESULT src/common/guards/release-operation-disabled.census.G5.5.spec.ts passed=6 failed=0"
+  ],
+  "inherited_failures": {
+    "command": "node --check docs/evidence/b84-integration-repairs-r4-results-20261222.mjs && node docs/evidence/b84-integration-repairs-r4-results-20261222.mjs /Users/milton/.hermes/cache/scratch/b84-integration-repairs-r4-jest.json /Users/milton/.hermes/cache/scratch/b84-integration-repairs-r4-base-jest.json",
+    "lines": [
+      "INHERITED_RESULT src/release-authority/production-mode-admission-census.spec.ts current_failed=3 base_failed=3 failure_messages_equal=true",
+      "INHERITED_RESULT src/release-catalogue/release-catalogue-rows-views.spec.ts current_failed=1 base_failed=1 failure_messages_equal=true",
+      "INHERITED_RESULT src/release-catalogue/release-catalogue-list-paging.census.spec.ts current_failed=1 base_failed=1 failure_messages_equal=true"
+    ],
+    "unchanged_inputs_command": "git diff --exit-code ed5937c163dd879a66040f635dde12784d15d041 -- backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts backend/src/release-catalogue/release-catalogue-rows-views.spec.ts backend/src/release-authority/production-mode-admission-census.spec.ts backend/src/finance/finance-students.controller.ts backend/openapi.json backend/operation-catalogue.json",
+    "disposition": "No unrelated stale assertion or generated OpenAPI/inventory was edited. The new read is not among the four inherited attendance NO_MODE diagnostics."
+  },
+  "profile_probe": {
+    "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 node docs/evidence/b84-integration-repairs-r4-profile-probe-20261222.cjs",
+    "evidence_log_line": "PRACTICE_COHORT_ADMISSION ok=false findings=[\"OPERATION_NOT_CATALOGUED:backend:GET /api/v1/academic-publication/policy/current\"]"
+  },
+  "regen_needed": [
+    "backend/operation-catalogue.json",
+    "backend/openapi.json",
+    "packages/shared/src/api/generated/**",
+    "packages/dart-sdk/lib/src/**",
+    "packages/dart-sdk/mobile/lib/src/**",
+    "docs/security/inventories/production-mode-admission-census.json",
+    "docs/security/inventories/production-mode-admission-census.md",
+    "docs/security/inventories/portal-release-calls.json",
+    "docs/security/inventories/portal-release-calls.md",
+    "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md"
+  ],
+  "regen_notes": "The route/DTO export and client gaps predate this metadata repair and are now required by its binding. The admission/call/traceability projections consume the catalogue. No canonical generated output was written here. Regeneration and reviewed artifact/profile rebinding do not imply owner approval.",
+  "coverage": "Not collected: only backend literal catalogue metadata, census data/comments and tests changed; no product function, query, route or effect was added or modified. No threshold, exclusion or coverage configuration override was used. Canonical whole-backend coverage is orchestrator-owned.",
+  "unrun": [
+    "No Docker, real PostgreSQL runner, migration application, whole backend suite or CI-wide gate mirror.",
+    "G3.4 table census remains blocked by retained inventory; existing table pins 307/308 were preserved, not guessed. Orchestrator must remeasure after canonical generation."
+  ],
+  "open_questions": [
+    "Authorize the reviewed TRIAGE_SHA256-only update in scripts/check-tenancy-invariants.mjs:763 to ee2fa096a937299c0002459b8dde68a2f46e95398a67dbb9fb4f35429e8c1b81, then rerun the tenancy checker.",
+    "Orchestrator: perform the prohibited-to-this-worker canonical generation; rerun profile-contract-set and production admission/paging checks, then measure G3.4 table pins.",
+    "Integration owner: reconcile the inherited row-41 view-census assertion with the joined statement-grant handler; no new finance/settings binding exists."
+  ],
+  "LESSONS": [
+    {
+      "anomaly": "Checker executes its main function on import.",
+      "instance_fix": "Receipt no longer imports the tenancy CLI; it reviews the exact citation delta with no gate side effect.",
+      "tool_cause": "scripts/check-tenancy-invariants.mjs:1790",
+      "class_check": "Dedicated read-only receipt checks the one row changed and byte-equality of checker/baseline/allowlist.",
+      "proof": "PASS read-only integration delta and citation review",
+      "disclosure": "The initial --before receipt accidentally ran the tenancy gate and exited 1 on the original stale citation. This was not reported passing."
+    },
+    {
+      "anomaly": "Jest failure receipts contain checkout-specific stack paths.",
+      "instance_fix": "Normalize only each suite absolute path before comparing complete failure messages.",
+      "tool_cause": "docs/evidence/b84-integration-repairs-r4-results-20261222.mjs:23-26",
+      "class_check": "Original comparison refused unequal paths; restored comparison still checks every failure name and full normalized diagnostic.",
+      "proof": "PASS real Jest receipt comparison and lane audit"
+    },
+    {
+      "anomaly": "New literal catalogue binding is absent from retained build inventory.",
+      "instance_fix": "Retain fail-closed admission; hand off canonical generation rather than weaken an assertion or write a generated file.",
+      "tool_cause": "backend/src/release-authority/manifest-admission.helper.ts:511-512",
+      "class_check": "Base contract test passes; current contract test fails; disposable probe identifies the exact uncatalogued route.",
+      "proof": "PRACTICE_COHORT_ADMISSION ok=false findings=[\"OPERATION_NOT_CATALOGUED:backend:GET /api/v1/academic-publication/policy/current\"]"
+    },
+    {
+      "anomaly": "One new assertion needed Prettier wrapping.",
+      "instance_fix": "Whitespace-only patch; no assertion deleted.",
+      "tool_cause": "backend/src/release-catalogue/release-catalogue-rows15-22.spec.ts:445-451",
+      "class_check": "Initial ESLint named five formatting errors; final zero-warning invocation passed.",
+      "proof": "PASS changed backend ESLint"
+    }
+  ]
+}

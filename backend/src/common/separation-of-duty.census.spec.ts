@@ -255,6 +255,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'publication.grade.published.read',
   'publication.grade.history.read',
   'publication.grade.draft.cohort.read',
+  // BP-ASSESSMENT-POLICY-001: feature-02-academic-structure.md:18,149,153
+  // names the school administrator's policy reads; :485-488 separates policy
+  // publication from grade effects, not from a second read actor. This current
+  // signed-policy read has no approval/signing effect or distinct-principal duty.
+  'publication.policy.current.read',
   'enrolment.batch.options.read',
   'identity.invitation.issue',
   'identity.invitation.revoke',

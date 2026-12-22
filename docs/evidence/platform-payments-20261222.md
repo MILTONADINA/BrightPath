@@ -712,3 +712,12 @@ in docs/evidence/platform-payments-r6-report.json. The R4 statement that a
 concrete independent M-Pesa amount source is missing is superseded: the
 authenticated status query verifies the stored initiation amount.
 AC9 to AC11 (security review findings) were added in the same round; see the report.
+
+## R7 continuation
+
+The Stripe lost-reply recovery now compares fields, not serialised text: the
+jsonb journal reorders keys, and the in-memory double now does the same. A
+reused settling event id refuses with a stable code and a journal fact, and a
+provider outcome received during a hold is kept as `reportedStatus`. Proofs:
+`docs/evidence/platform-payments-r7-database.mjs`; red and green lines and open
+items: `docs/evidence/platform-payments-r7-report.json`.

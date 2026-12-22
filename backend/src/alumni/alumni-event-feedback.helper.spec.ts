@@ -1,4 +1,5 @@
 import { ErrorCode } from '../common/errors/error-codes';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 import {
   submitEventFeedback,
   type FeedbackInput,
@@ -131,11 +132,11 @@ function makeDeps(grants: Grant[], opts: { attendedOnly?: boolean } = {}) {
   };
   const audit = { logAwait: jest.fn(async () => undefined) };
   return {
-    deps: {
-      prisma: prisma as never,
-      audit: audit as never,
+    deps: asDouble<Parameters<typeof submitEventFeedback>[0]>({
+      prisma,
+      audit,
       policyPorts: ADMITTED_PORTS,
-    },
+    }),
     prisma,
     audit,
     responses,

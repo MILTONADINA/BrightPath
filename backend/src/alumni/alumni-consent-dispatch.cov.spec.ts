@@ -1,4 +1,5 @@
 import { ErrorCode } from '../common/errors';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 import {
   ALUMNI_DISPATCH_BATCH_MAX,
   enqueuePurposeMessage,
@@ -66,7 +67,12 @@ function harness(
     hasCapability: jest.fn(async () => true),
   };
   const deps = { prisma, audit, ports, policyPorts: ADMITTED_PORTS };
-  return { deps: deps as never, dispatches, audit, ports };
+  return {
+    deps: asDouble<Parameters<typeof runAlumniDispatchBatch>[0]>(deps),
+    dispatches,
+    audit,
+    ports,
+  };
 }
 
 describe('runAlumniDispatchBatch edge outcomes', () => {

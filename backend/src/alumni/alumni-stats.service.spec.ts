@@ -8,6 +8,7 @@ import {
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AlumniStatsService } from './alumni-stats.service';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
@@ -350,8 +351,8 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive', () => {
     };
     // The real governed reader with the release admitted and one version in force.
     const service = new F49MetricsService(
-      prisma as never,
-      new F49EvidenceService(prisma as never, undefined, undefined, {
+      asDouble(prisma),
+      new F49EvidenceService(asDouble(prisma), undefined, undefined, {
         isAdmitted: async () => true,
       }),
     );

@@ -18,6 +18,7 @@ import {
 } from './evidence-fixtures.spec';
 import { AlumniWirePrerequisitesService } from '../alumni-wire-prerequisites.service';
 import { wirePrerequisiteInForce } from './wire-prerequisite-steps';
+import { asDouble } from '../../common/testing/prisma-double.spec-helper';
 
 jest.setTimeout(300_000);
 
@@ -153,7 +154,7 @@ it('J180 FR-018 wire prerequisite drafts, publications and guards hold on the co
     }
     transact(h, db);
     const service = new AlumniWirePrerequisitesService(
-      h.prisma as never,
+      asDouble(h.prisma),
       h.approvers,
       h.admission,
     );
@@ -172,7 +173,7 @@ it('J180 FR-018 wire prerequisite drafts, publications and guards hold on the co
       reason: 'first account',
     };
     const read = () =>
-      wirePrerequisiteInForce(h.prisma as never, ctx, 'GB', 'GBP');
+      wirePrerequisiteInForce(asDouble(h.prisma), ctx, 'GB', 'GBP');
     await service.draft(ctx, draft);
     await expect(service.draft(ctx, draft)).resolves.toMatchObject({
       replayed: true,

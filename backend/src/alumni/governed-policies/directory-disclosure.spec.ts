@@ -9,6 +9,8 @@ import { AlumniDirectoryDisclosureService } from './directory-disclosure.service
 import { AlumniDirectoryDisclosurePolicyController } from './directory-disclosure-policy.controller';
 import { DisclosureDraftDto, PolicyListQueryDto } from './governed-policy.dto';
 import { REFUSED_ALUMNI_POLICY_PORTS } from './governed-policy.ports';
+import type { PolicyRequest } from './governed-policy-http.helper';
+import { asDouble } from '../../common/testing/prisma-double.spec-helper';
 import {
   ACTOR,
   APPROVER,
@@ -62,7 +64,7 @@ async function publish(
 }
 
 const inForce = (f: ReturnType<typeof fixture>, at: Date) =>
-  currentDisclosurePolicy(f.deps.prisma as never, scope, at);
+  currentDisclosurePolicy(asDouble(f.deps.prisma), scope, at);
 
 it('AC2 J137 drafts, publishes by a different named person, and applies a replay once', async () => {
   const f = fixture(),
@@ -207,7 +209,7 @@ it('AC4 J137 keeps every query to its own tenant and school', async () => {
     { ...scope, tenantId: '99999999-9999-4999-8999-999999999999' },
   ])
     await expect(
-      currentDisclosurePolicy(f.deps.prisma as never, other, NOW),
+      currentDisclosurePolicy(asDouble(f.deps.prisma), other, NOW),
     ).resolves.toBeNull();
   const service = new AlumniDirectoryDisclosureService(f.deps);
   const draft = f.receipts.find((r) => r.operation === 'DIRECTORY_PROPOSE');
@@ -292,7 +294,7 @@ function directory(f: ReturnType<typeof fixture>) {
   return {
     people,
     withdrawn,
-    service: new AlumniDirectoryService(f.deps.prisma as never, grants),
+    service: new AlumniDirectoryService(asDouble(f.deps.prisma), grants),
   };
 }
 
@@ -353,29 +355,27 @@ it('AC5 J137 refuses every step in a release runtime until admitted and bound', 
   );
   await refused(service.list(ACTOR, {}), 'RELEASE.OPERATION.DISABLED');
   const controller = new AlumniDirectoryDisclosurePolicyController(
-    f.deps.prisma as never,
-    f.deps.audit as never,
+    asDouble(f.deps.prisma),
+    asDouble(f.deps.audit),
     REFUSED_ALUMNI_POLICY_PORTS,
   );
   const req = {
     user: { tenant_id: ACTOR.tenantId, sub: ACTOR.userId },
   };
-  await refused(
-    controller.list(req as never, {}),
-    'ALUMNI_POLICY_SCHOOL_NOT_GRANTED',
-  );
+  await refused(controller.list(req, {}), 'ALUMNI_POLICY_SCHOOL_NOT_GRANTED');
   expect(f.receipts).toHaveLength(0);
 });
 
 it('AC5 J137 routes act for the server-resolved school and validate their DTOs', async () => {
   const f = fixture();
   const controller = new AlumniDirectoryDisclosurePolicyController(
-    f.deps.prisma as never,
-    f.deps.audit as never,
+    asDouble(f.deps.prisma),
+    asDouble(f.deps.audit),
     f.ports,
   );
-  const as = (userId: string) =>
-    ({ user: { tenant_id: ACTOR.tenantId, sub: userId } }) as never;
+  const as = (userId: string): PolicyRequest => ({
+    user: { tenant_id: ACTOR.tenantId, sub: userId },
+  });
   const draft = await controller.propose(as(ACTOR.userId), {
     ...EVIDENCE,
     ...values,

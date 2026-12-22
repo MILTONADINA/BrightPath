@@ -9,6 +9,7 @@ import {
   THROTTLER_TTL,
 } from '@nestjs/throttler/dist/throttler.constants';
 import { ErrorCode } from '../common/errors/error-codes';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 import {
   ALUMNI_OUTCOMES_REGISTER,
   GLOBAL_AC_COLUMNS,
@@ -115,8 +116,8 @@ describe('feature 49 FR-016 and FR-017 row proofs', () => {
         .mockResolvedValue({ as_of: new Date('2026-11-01'), data: null }),
     };
     const service = new AlumniGeographyService(
-      prisma as never,
-      evidence as never,
+      asDouble(prisma),
+      asDouble(evidence),
     );
     const log = jest
       .spyOn(Logger.prototype, 'log')

@@ -20,6 +20,7 @@ import {
   subjects,
 } from './evidence-fixtures.spec';
 import { GovernedAlumniEvidenceService } from './governed-alumni-evidence.service';
+import { asDouble } from '../../common/testing/prisma-double.spec-helper';
 
 const code = (value: string) => ({ response: { code: value } });
 const open = { isAdmitted: jest.fn().mockResolvedValue(true) };
@@ -74,7 +75,7 @@ describe('AC3 registered default bindings', () => {
       approvers.isNamedApprover(ctx.organizationId, 'JOURNEY', ctx.actorId),
     ).resolves.toBe(false);
     await expect(
-      reader.loadVerified(undefined as never, ctx, 'JOURNEY', receiptId),
+      reader.loadVerified(asDouble({}), ctx, 'JOURNEY', receiptId),
     ).resolves.toBeNull();
   });
 

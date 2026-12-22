@@ -6,6 +6,7 @@
 import { ErrorCode } from '../common/errors/error-codes';
 import { AlumniMetricsService } from './alumni-metrics.service';
 import { AlumniStatsService } from '../alumni/alumni-stats.service';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 import {
   completenessLabel,
   MetricDefinitionView,
@@ -73,7 +74,7 @@ describe('FR-002 completeness labels and claim withdrawal', () => {
     const prisma = {
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
-    const service = new AlumniMetricsService(prisma as never, {} as never);
+    const service = new AlumniMetricsService(asDouble(prisma), asDouble({}));
     const res = await service.withdraw(CTX, 'm-1', {
       organization_id: 'o-1',
       expected_version: 1,
@@ -109,7 +110,7 @@ describe('FR-002 completeness labels and claim withdrawal', () => {
     const prisma = {
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
-    const service = new AlumniMetricsService(prisma as never, {} as never);
+    const service = new AlumniMetricsService(asDouble(prisma), asDouble({}));
     await expect(service.engageKillSwitch(CTX, 'm-1', 3)).rejects.toMatchObject(
       {
         code: ErrorCode.ALUMNI_OUTCOMES_VERSION_CONFLICT,

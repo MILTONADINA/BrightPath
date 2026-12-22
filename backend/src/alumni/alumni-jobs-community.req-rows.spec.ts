@@ -17,6 +17,7 @@ import {
   type AlumniJobsCommunityPorts,
 } from './alumni-jobs-community.ports';
 import { createJobPosting } from './alumni-job-postings.helper';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 import {
   findVisiblePosting,
   listVisibleJobs,
@@ -123,12 +124,12 @@ function setup(portOverrides: Partial<AlumniJobsCommunityPorts> = {}) {
     prisma,
     audit,
     ports,
-    deps: {
+    deps: asDouble<AlumniJcDeps>({
       prisma,
       audit,
       ports,
       policyPorts: ADMITTED_PORTS,
-    } as unknown as AlumniJcDeps,
+    }),
   };
 }
 

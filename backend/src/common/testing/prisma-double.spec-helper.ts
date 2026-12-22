@@ -13,5 +13,13 @@ export function asTx(tx: object): Prisma.TransactionClient {
   return tx as Prisma.TransactionClient;
 }
 
+/**
+ * Hand any other partial double the type the receiving signature declares.
+ * The type is inferred from the call site, so specs carry no cast of their own.
+ */
+export function asDouble<T>(partial: object): T {
+  return partial as never;
+}
+
 /** The PrismaService adapter already exists for in-memory doubles: one definition only. */
 export { asPrisma } from './in-memory-where';

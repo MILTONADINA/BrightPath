@@ -10,6 +10,7 @@ import {
 } from './alumni-geography.helper';
 import { AlumniGeographyService } from './alumni-geography.service';
 import { CTX } from './alumni-outcomes.spec-helper';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 import {
   build,
   ctx,
@@ -58,7 +59,10 @@ describe('FR-005 coarse consented geography', () => {
 
   it('a city request never reaches the database and is signalled', async () => {
     const evidence = { findInForce: jest.fn() };
-    const service = new AlumniGeographyService({} as never, evidence as never);
+    const service = new AlumniGeographyService(
+      asDouble({}),
+      asDouble(evidence),
+    );
     await expect(
       service.project(CTX, { organization_id: 'o-1', level: 'CITY' }),
     ).rejects.toMatchObject({
@@ -79,7 +83,7 @@ describe('FR-005 coarse consented geography', () => {
         grants: m.grants.filter((g) => i < 24 || g.field !== 'LOCATION_REGION'),
       })),
     });
-    const service = new AlumniGeographyService(h.prisma as never, h.service);
+    const service = new AlumniGeographyService(asDouble(h.prisma), h.service);
     h.tx.alumni_evidence_publications.findFirst.mockClear();
     const p = await service.project(ctx, {
       organization_id: ctx.organizationId,

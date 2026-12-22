@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { AlumniMetricsService } from './alumni-metrics.service';
 import { requestDigest } from './alumni-outcomes-intent.helper';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 
 const ctx = {
   tenantId: 'tenant-1',
@@ -59,7 +60,7 @@ describe('AlumniMetricsService edges', () => {
         });
       }),
     };
-    const service = new AlumniMetricsService(prisma as never, {} as never);
+    const service = new AlumniMetricsService(asDouble(prisma), asDouble({}));
     await expect(
       service.activate(ctx, {
         organization_id: 'school-1',
@@ -103,7 +104,7 @@ describe('AlumniMetricsService edges', () => {
           }),
         ),
     };
-    const service = new AlumniMetricsService(prisma as never, {} as never);
+    const service = new AlumniMetricsService(asDouble(prisma), asDouble({}));
     const dto = {
       ...definition,
       organization_id: 'school-1',
@@ -137,13 +138,13 @@ describe('AlumniMetricsService edges', () => {
       as_of: new Date('2026-01-01T00:00:00Z'),
     });
     const service = new AlumniMetricsService(
-      {
+      asDouble({
         alumni_metric_definitions: { findFirst: findDef },
         alumni_metric_values: { findFirst: findValue },
-      } as never,
-      {
+      }),
+      asDouble({
         findInForce: jest.fn().mockResolvedValue({ submission_id: 'v1' }),
-      } as never,
+      }),
     );
     await expect(service.read(ctx, 'missing')).rejects.toBeInstanceOf(
       DomainException,
@@ -168,7 +169,7 @@ describe('AlumniMetricsService edges', () => {
     const prisma = {
       $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
     };
-    const service = new AlumniMetricsService(prisma as never, {} as never);
+    const service = new AlumniMetricsService(asDouble(prisma), asDouble({}));
     await expect(
       service.withdraw(ctx, 'm1', {
         organization_id: 'school-1',

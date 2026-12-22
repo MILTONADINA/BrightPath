@@ -12,6 +12,7 @@ import {
 } from './alumni-metric-definition.helper';
 
 import { COMPLETE_DEFINITION, CTX } from './alumni-outcomes.spec-helper';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 
 function prismaMock() {
   const tx = {
@@ -75,7 +76,7 @@ describe('FR-001 metric definition completeness', () => {
 
   it('activation with a missing element is refused and writes nothing', async () => {
     const prisma = prismaMock();
-    const service = new AlumniMetricsService(prisma as never, {} as never);
+    const service = new AlumniMetricsService(asDouble(prisma), asDouble({}));
     const dto = {
       organization_id: 'o-1',
       intent_id: 'i-1',
@@ -92,7 +93,7 @@ describe('FR-001 metric definition completeness', () => {
 
   it('a complete activation is scoped to tenant and leaf and audited in-transaction', async () => {
     const prisma = prismaMock();
-    const service = new AlumniMetricsService(prisma as never, {} as never);
+    const service = new AlumniMetricsService(asDouble(prisma), asDouble({}));
     const res = await service.activate(CTX, {
       organization_id: 'o-1',
       intent_id: 'i-1',
@@ -119,7 +120,7 @@ describe('FR-001 metric definition completeness', () => {
       version: 1,
       request_digest: 'different',
     });
-    const service = new AlumniMetricsService(prisma as never, {} as never);
+    const service = new AlumniMetricsService(asDouble(prisma), asDouble({}));
     await expect(
       service.activate(CTX, {
         organization_id: 'o-1',

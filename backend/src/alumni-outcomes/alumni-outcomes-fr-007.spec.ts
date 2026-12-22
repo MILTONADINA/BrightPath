@@ -11,6 +11,7 @@ import {
 } from './alumni-journey-claims.helper';
 import { AlumniJourneysService } from './alumni-journeys.service';
 import { CTX } from './alumni-outcomes.spec-helper';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 
 const FULL: JourneyEvidence = {
   journey: 'DIRECTORY',
@@ -95,8 +96,8 @@ describe('FR-007 release claims need exact journey and provider evidence', () =>
       listInForce: jest.fn().mockResolvedValue([{ submission_id: 'j-1' }]),
     };
     const service = new AlumniJourneysService(
-      prisma as never,
-      evidence as never,
+      asDouble(prisma),
+      asDouble(evidence),
     );
     const res = await service.list(CTX, { organization_id: 'o-1' });
     expect(evidence.listInForce).toHaveBeenCalledWith(CTX, 'JOURNEY');

@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 import {
   submitEventFeedback,
   type FeedbackInput,
@@ -119,7 +120,12 @@ function world(grants: Row[]) {
   };
   const audit = { logAwait: jest.fn(async (e: Row) => void audits.push(e)) };
   const deps = { prisma, audit, policyPorts: ADMITTED_PORTS };
-  return { prisma, responses, audits, deps: deps as never };
+  return {
+    prisma,
+    responses,
+    audits,
+    deps: asDouble<Parameters<typeof submitEventFeedback>[0]>(deps),
+  };
 }
 const input = (over: Partial<FeedbackInput> = {}): FeedbackInput => ({
   tenantId: T,

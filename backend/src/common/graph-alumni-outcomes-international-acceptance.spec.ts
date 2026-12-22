@@ -12,6 +12,7 @@
  */
 import { ErrorCode } from './errors/error-codes';
 import { DomainException } from './errors/domain.exception';
+import { asDouble } from './testing/prisma-double.spec-helper';
 import { completionPolicyInput } from './graph-alumni-outcomes-international-policy-helper';
 import { AlumniMetricsService } from '../alumni-outcomes/alumni-metrics.service';
 import { AlumniEmploymentOutcomesService } from '../alumni-outcomes/alumni-employment-outcomes.service';
@@ -140,7 +141,7 @@ function publications(rows: Record<string, unknown>[]) {
 /** The real governed reader, release admitted, over the same double. */
 function evidenceOver(prisma: unknown) {
   return new GovernedAlumniEvidenceService(
-    prisma as never,
+    asDouble(prisma),
     undefined,
     undefined,
     { isAdmitted: async () => true },
@@ -226,7 +227,7 @@ function geographyWorld(
   });
   return {
     prisma,
-    service: new AlumniGeographyService(prisma as never, evidenceOver(prisma)),
+    service: new AlumniGeographyService(asDouble(prisma), evidenceOver(prisma)),
   };
 }
 
@@ -388,7 +389,7 @@ function metricsWorld(
   );
   return {
     prisma,
-    service: new AlumniMetricsService(prisma as never, evidenceOver(prisma)),
+    service: new AlumniMetricsService(asDouble(prisma), evidenceOver(prisma)),
   };
 }
 
@@ -630,9 +631,9 @@ describe('BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance', () => {
       ]),
     };
     const page = await new AlumniJourneysService(
-      prisma as never,
+      asDouble(prisma),
       evidenceOver(prisma),
-    ).list(CTX, { organization_id: CTX.organizationId } as never);
+    ).list(CTX, asDouble({ organization_id: CTX.organizationId }));
     expect(page.claims_on_page.map((c) => c.claim)).toEqual([
       ...ALUMNI_RELEASE_CLAIMS,
     ]);

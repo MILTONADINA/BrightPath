@@ -10,6 +10,7 @@ import {
   undeclaredResponseKeys,
 } from '../common/validation/response-projection';
 import { PrismaService } from '../prisma/prisma.service';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 import {
   build,
   ctx,
@@ -116,10 +117,14 @@ describe('FR-018 wire prerequisite routes', () => {
       publish: jest.fn(),
       list: jest.fn(),
     };
-    const controller = new AlumniWirePrerequisitesController(service as never);
-    await controller.draft(BODY, request as never);
-    await controller.publish(ID, { organization_id: SCHOOL }, request as never);
-    await controller.list({ organization_id: SCHOOL }, request as never);
+    const controller = new AlumniWirePrerequisitesController(asDouble(service));
+    await controller.draft(BODY, asDouble(request));
+    await controller.publish(
+      ID,
+      { organization_id: SCHOOL },
+      asDouble(request),
+    );
+    await controller.list({ organization_id: SCHOOL }, asDouble(request));
     expect(service.draft).toHaveBeenCalledWith(CTX, BODY);
     expect(service.publish).toHaveBeenCalledWith(CTX, ID);
     expect(service.list).toHaveBeenCalledWith(CTX, {
@@ -128,7 +133,7 @@ describe('FR-018 wire prerequisite routes', () => {
     await expect(async () =>
       controller.list(
         { organization_id: '00000000-0000-4000-8000-000000000099' },
-        request as never,
+        asDouble(request),
       ),
     ).rejects.toThrow();
   });
@@ -136,7 +141,7 @@ describe('FR-018 wire prerequisite routes', () => {
   it('AC6 each route projects exactly what the lifecycle returns onto its response DTO', async () => {
     const h = await build();
     const service = new AlumniWirePrerequisitesService(
-      h.prisma as never,
+      asDouble(h.prisma),
       h.approvers,
       h.admission,
     );

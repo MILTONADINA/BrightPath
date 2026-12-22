@@ -3,6 +3,7 @@ import { submitEventFeedback } from '../alumni-event-feedback.helper';
 import type { AlumniOecDeps } from '../alumni-onboarding-events-contribution.helper';
 import type { AlumniJcDeps } from '../alumni-jobs-community.ports';
 import { AlumniFeedbackGrantsService } from './feedback-grants.service';
+import { asDouble } from '../../common/testing/prisma-double.spec-helper';
 import {
   ACTOR,
   APPROVER,
@@ -31,11 +32,11 @@ const codeOf = async (promise: Promise<unknown>) => {
 function feedbackWorld() {
   const f = fixture();
   const grants = new AlumniFeedbackGrantsService(f.deps);
-  const deps = {
+  const deps = asDouble<AlumniOecDeps>({
     prisma: f.deps.prisma,
     audit: f.audit,
     policyPorts: f.ports,
-  } as unknown as AlumniOecDeps;
+  });
   const input = {
     tenantId: ACTOR.tenantId,
     organizationId: ACTOR.organizationId,
@@ -184,7 +185,7 @@ function dispatchWorld(
   prisma.$transaction = (work: (tx: unknown) => unknown) =>
     Promise.resolve(work(prisma));
   const deliver = jest.fn(() => Promise.resolve('SENT'));
-  const deps = {
+  const deps = asDouble<AlumniJcDeps>({
     prisma,
     audit: f.audit,
     policyPorts: ports,
@@ -193,7 +194,7 @@ function dispatchWorld(
       providerApproved: () => Promise.resolve(true),
       deliver,
     },
-  } as unknown as AlumniJcDeps;
+  });
   return { deps, deliver };
 }
 
@@ -277,8 +278,8 @@ describe('AC2 dispatch reads quiet hours through current()', () => {
       queued({ id: 'd3', consent_id: 'consent-withdrawn' }),
     ];
     const d = dispatchWorld(f, rows, null);
-    (
-      d.deps.prisma.alumni_purpose_consents.findFirst as unknown as jest.Mock
+    asDouble<jest.Mock>(
+      d.deps.prisma.alumni_purpose_consents.findFirst,
     ).mockImplementation(({ where }: { where: { id: string } }) =>
       Promise.resolve({
         id: where.id,

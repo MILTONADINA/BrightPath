@@ -5,6 +5,7 @@ import { validate } from 'class-validator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ROLES_KEY } from '../auth/roles.decorator';
+import { asDouble } from '../common/testing/prisma-double.spec-helper';
 import { makeTvetPrisma } from './competency/tvet-competency-prisma-mock.spec-helper';
 import { TvetGovernedProducersService } from './competency/tvet-governed-producers.service';
 import type { ProducerSubmissionRow } from './competency/tvet-producer-submission.types';
@@ -228,7 +229,7 @@ describe('J161 and J085 governed record routes (FR-022, feature 92 FR-018)', () 
     ],
   ])('AC5: %p refuses %p on %s', async (dto, body, property) => {
     const errors = await validate(
-      plainToInstance(dto as never, body) as object,
+      plainToInstance<object, object>(asDouble(dto), body),
     );
     expect(errors.map((error) => error.property)).toContain(property);
   });

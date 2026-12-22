@@ -3,6 +3,8 @@ import { AlumniGeographyService } from '../alumni-geography.service';
 import { AlumniJourneysService } from '../alumni-journeys.service';
 import { AlumniMetricsService } from '../alumni-metrics.service';
 import type { AlumniOutcomesContext } from '../alumni-outcomes-scope.helper';
+import type { PrismaService } from '../../prisma/prisma.service';
+import { asDouble } from '../../common/testing/prisma-double.spec-helper';
 import {
   Harness,
   Row,
@@ -35,7 +37,7 @@ const correction = {
 };
 
 function readers(h: Harness) {
-  const prisma = h.prisma as never;
+  const prisma = asDouble<PrismaService>(h.prisma);
   const metrics = new AlumniMetricsService(prisma, h.service);
   const geo = new AlumniGeographyService(prisma, h.service);
   const journeys = new AlumniJourneysService(prisma, h.service);

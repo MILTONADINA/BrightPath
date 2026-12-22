@@ -450,7 +450,11 @@ try {
           ['recover', 'in_progress'].includes(settled.outcome),
           `after paid the finance path answered ${settled.outcome}`,
         );
-        assert.equal(await referenceOf(scope), ref);
+        // The provider reference stays off the row the finance cleanup reads.
+        assert.equal(
+          await referenceOf(scope),
+          `platform-dispatched:${scope.paymentId}`,
+        );
         assert.equal((await quotes.load(scope)).paymentId, scope.paymentId);
       }
     },

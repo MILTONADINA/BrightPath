@@ -38,10 +38,6 @@ describe('QueueService (Postgres-backed)', () => {
     service = module.get<QueueService>(QueueService);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('sendEmail', () => {
     it('inserts a pending send-template-email job with max_attempts 3 and returns its id', async () => {
       const result = await service.sendEmail({

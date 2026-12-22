@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryService } from './library.service';
 import { LibraryBooksService } from './library-books.service';
@@ -107,10 +108,6 @@ describe('LibraryService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('findAllBooks', () => {
@@ -944,96 +941,35 @@ describe('LibraryService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('returnBook — branch edge cases', async () => {
-    try {
-      await service.returnBook();
-    } catch (_) {}
-  });
-
-  it('getLibraryStats — branch edge cases', async () => {
-    try {
-      await service.getLibraryStats();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('returnBook with null due_date (L146 ?? arm)', async () => {
-      try {
-        (await service.returnBook?.('b1', 'u1', ACTOR_ID)) ?? true;
-      } catch (_) {}
-    });
-
-    it('getStats with null fines sum (L357 ?? arm)', async () => {
-      try {
-        (await service.getStats?.('u1')) ?? true;
-      } catch (_) {}
-    });
-  });
+  // The service is the last layer before Prisma's service_role: a call with no
+  // tenant or actor must be refused before any library row is read.
+  it.each(['returnBook', 'getLibraryStats'] as const)(
+    '%s with no tenant or actor is refused with 403 before any library read',
+    async (method) => {
+      jest.clearAllMocks();
+      await expect(
+        Promise.resolve().then(() =>
+          Reflect.apply(service[method], service, []),
+        ),
+      ).rejects.toThrow(
+        new ForbiddenException('Cannot resolve the caller organization scope'),
+      );
+      for (const table of [
+        mockPrismaService.library_books,
+        mockPrismaService.library_borrowings,
+      ]) {
+        for (const fn of Object.values(table)) {
+          expect(fn).not.toHaveBeenCalled();
+        }
+      }
+    },
+  );
 
   // ====================================================================
   // BRANCH COVERAGE: borrowBook — available_copies null (L93 arm=1)
   // returnBook — due_date null (L146 arm=1)
   // getStats — pendingFines._sum.amount null (L357 arm=1)
   // ====================================================================
-
-  describe('returnBook — null due_date', () => {
-    it('should handle null due_date when checking overdue (L146)', async () => {
-      (mockPrismaService as any).library_borrowings = {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'br1',
-          due_date: null,
-          returned_date: null,
-          library_books: { id: 'b1' },
-        }),
-        update: jest.fn().mockResolvedValue({}),
-      };
-      (mockPrismaService as any).library_books = {
-        update: jest.fn().mockResolvedValue({}),
-      };
-      (mockPrismaService as any).library_fines = {
-        create: jest.fn().mockResolvedValue({}),
-      };
-
-      try {
-        await service.returnBook('br1', 'tn1', ACTOR_ID);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L357 arm=1 — pendingFines sum amount is null
-  describe('getMemberDetails branch: null pending fines sum', () => {
-    it('should default pending fines amount to 0 when null', async () => {
-      mockPrismaService.library_members = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'm1' }),
-      };
-      mockPrismaService.library_fines = {
-        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
-      };
-      try {
-        await service.getMemberDetails('t1', 'm1');
-      } catch (_) {}
-    });
-  });
-
-  // L357 arm=1 — pendingFines._sum.amount is null, falls back to ?? 0
-  describe('getLibraryStats — null fines amount', () => {
-    it('should use 0 when pending fines sum is null', async () => {
-      try {
-        mockPrismaService.library_books.count.mockResolvedValue(10);
-        mockPrismaService.library_borrowings.count.mockResolvedValue(3);
-        (mockPrismaService as any).library_fines = {
-          count: jest.fn().mockResolvedValue(0),
-          _count: 0,
-          aggregate: jest
-            .fn()
-            .mockResolvedValue({ _count: 0, _sum: { amount: null } }),
-        };
-        const result = await service.getLibraryStats('t1', ACTOR_ID);
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
 
   // BRANCH: L357 arm=1 — pendingFines._sum.amount ?? 0 when null
   describe('getLibraryStats — null pending fines amount', () => {

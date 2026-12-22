@@ -55,10 +55,6 @@ describe('JobQueueController', () => {
     controller = module.get<JobQueueController>(JobQueueController);
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates and exposes the bounded bulk-import monitoring receipt', async () => {
     const result = await controller.drain();
     expect(drain).toHaveBeenCalledTimes(1);

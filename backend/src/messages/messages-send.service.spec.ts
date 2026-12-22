@@ -114,10 +114,6 @@ describe('MessagesSendService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('persists a confirmed file id and links it to this message in the same transaction', async () => {
     mockPrismaService.profiles.findFirst.mockResolvedValue({
       organization_id: 'org-1',

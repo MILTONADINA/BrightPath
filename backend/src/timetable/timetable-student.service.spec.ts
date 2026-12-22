@@ -28,10 +28,6 @@ describe('TimetableStudentService', () => {
     ]);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('returns [] when the user has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     const result = await service.getStudentSchedule('u1', 's1');

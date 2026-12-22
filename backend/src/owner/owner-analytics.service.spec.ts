@@ -31,10 +31,6 @@ describe('OwnerAnalyticsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getAggregatedMetrics', () => {
     it('aggregates revenue/invoiced over the full date range (no 100-row cap)', async () => {
       // Per-student entries: total 1000 (first count), 900 present (second count).

@@ -28,10 +28,6 @@ describe('MessagesInboxQueryController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('unreadCount delegates with the caller sub', async () => {
     service.unreadCount.mockResolvedValue({ count: 4 });
     const req = { user: { sub: 'u-1' } };

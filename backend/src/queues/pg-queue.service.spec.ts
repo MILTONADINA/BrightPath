@@ -31,10 +31,6 @@ describe('PgQueueService', () => {
     service = module.get<PgQueueService>(PgQueueService);
   });
 
-  it('is defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('sendEmail enqueues a template-email job carrying template+context (attempts 3)', async () => {
     // R41-05: the payload is { to, subject, template, context, tenantId } so it
     // MUST route to the 'send-template-email' handler (which renders the

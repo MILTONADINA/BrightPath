@@ -96,10 +96,6 @@ describe('HodService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findHodDepartment', () => {
     it('resolves the caller user_id → staff.id, then queries by head_of_department_id', async () => {
       const mockDept = {

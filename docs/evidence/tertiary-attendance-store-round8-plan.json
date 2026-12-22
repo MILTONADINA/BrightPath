@@ -1,0 +1,41 @@
+{
+  "base": "879da0ba19",
+  "spec": "features/feature-85-tertiary-attendance-capture.md",
+  "criteria": {
+    "AC1": "Ten outstanding base-port persistence methods; behavioral red before implementation and whole-chain readback per method.",
+    "AC2": "Every method refuses both foreign tenant and same-tenant foreign school; mutate scope guards for existing components.",
+    "AC3": "Complete adapter must satisfy the abstract base port and extension contracts; enumerate missing methods in a runtime test.",
+    "AC4": "Database refuses committed-fact update/delete; correction appends and preserves original.",
+    "AC5": "Publication requires named approver distinct from proposer; absent approver returns stable invite/name prompt.",
+    "AC6": "Development/test resolve complete persistence adapter; all other environments resolve disabled providers.",
+    "AC7": "Exact policy pin survives later publication."
+  },
+  "method_map": [
+    {"method":"findBatchByKey","clause":"FR-008","test":"tertiary-attendance-store-batches-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"currentTimetableVersion","clause":"FR-004","test":"tertiary-attendance-store-sources-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"offeringFacts","clause":"FR-004","test":"tertiary-attendance-store-sources-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"staffAssignment","clause":"FR-004","test":"tertiary-attendance-store-batches-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"createDraftBatch","clause":"FR-008","test":"tertiary-attendance-store-batches-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"findBatch","clause":"FR-008","test":"tertiary-attendance-store-batches-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"findPublicationByKey","clause":"FR-008","test":"tertiary-attendance-store-evidence-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"publicationVersions","clause":"FR-008","test":"tertiary-attendance-store-evidence-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"commitPublication","clause":"FR-004; FR-005; FR-008","test":"round8 publication persistence probe (planned)","status":"not implemented"},
+    {"method":"listPublishedSessions","clause":"FR-008","test":"round8 publication visibility probe (planned)","status":"not implemented"},
+    {"method":"sessionHistory","clause":"FR-005","test":"tertiary-attendance-store-history-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"sessionTransitionPolicy","clause":"FR-005","test":"tertiary-attendance-store-policy-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"appendSessionVersion","clause":"FR-005","test":"tertiary-attendance-store-history-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"sessionRoster","clause":"FR-002; FR-006","test":"round8 roster persistence probe (planned)","status":"not implemented"},
+    {"method":"recordAggregate","clause":"FR-006","test":"tertiary-attendance-store-evidence-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"commitRecordAggregate","clause":"FR-006; FR-007","test":"round8 record persistence probe (planned)","status":"not implemented"},
+    {"method":"appendSignal","clause":"FR-006; FR-007","test":"tertiary-attendance-store-signals-persistence.mjs","status":"not implemented"},
+    {"method":"qrChallenge","clause":"FR-011","test":"tertiary-attendance-store-evidence-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"issueQrChallenge","clause":"FR-011","test":"tertiary-attendance-store-evidence-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"qrLearnerContext","clause":"FR-011","test":"round8 QR persistence probe (planned)","status":"not implemented"},
+    {"method":"nfcReader","clause":"FR-012","test":"tertiary-attendance-store-evidence-persistence.mjs","status":"existing; mutation pending"},
+    {"method":"nfcContext","clause":"FR-012","test":"round8 NFC persistence probe (planned)","status":"not implemented"},
+    {"method":"appendNfcBatch","clause":"FR-012","test":"round8 NFC persistence probe (planned)","status":"not implemented"},
+    {"method":"remarkApproval","clause":"FR-007","test":"round8 remark persistence probe (planned)","status":"not implemented"},
+    {"method":"writeRemark","clause":"FR-007","test":"round8 remark persistence probe (planned)","status":"not implemented"}
+  ],
+  "proof_boundary": "This is the spec-first plan, not evidence that any planned test or method exists or passes. Implementation status and red/green evidence belong in the final round8 report."
+}

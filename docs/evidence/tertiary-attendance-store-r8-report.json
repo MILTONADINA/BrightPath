@@ -1,0 +1,76 @@
+{
+  "verdict": "PARTIAL",
+  "first_line": "OUT-OF-LANE: backend/src/tertiary/tertiary-modules.spec.ts (pins the old useClass binding, fails by design of AC6); supabase/migrations/20261222205010_tertiary_attendance_source_pins.sql (gate 73 RESTORE_PATH_MISSING, existing migration not edited)",
+  "base": "879da0ba19",
+  "port_methods_built": "25 of 25; capture extension 4 of 4; evidence extension 5 of 5",
+  "commits": [
+    "199d24d726 publication, published-session listing, roster schema",
+    "9b0e9a51d3 roster source, decisions, evidence, reader operations, adapter, binding",
+    "54abf77d24 prettier only on three delegation specs",
+    "f52535367b default-deny policies for the three pin tables",
+    "this report and the probes (next commit)"
+  ],
+  "new_migration": "supabase/migrations/20261222220000_tertiary_attendance_roster.sql",
+  "out_of_lane_patches": [
+    {
+      "file": "backend/src/tertiary/tertiary-modules.spec.ts",
+      "change": "In 'the attendance module binds only the fail-closed stores' (lines 35-43): attendance providers are now factories, so useClass is undefined. Replace the two useClass expectations with attendanceStoreFor(database(), { NODE_ENV: 'production' }) toBeInstanceOf(DisabledTertiaryAttendanceStore) and attendanceEvidenceStoreFor(same) toBeInstanceOf(DisabledTertiaryAttendanceEvidenceStore), imported from ../tertiary-attendance/tertiary-attendance-runtime.helper and database from ../tertiary-attendance/tertiary-attendance-prisma-components.spec-helper; rename the test to say a release runtime gets the fail-closed stores."
+    },
+    {
+      "file": "supabase/migrations/20261222205010_tertiary_attendance_source_pins.sql",
+      "change": "Line 2: change '-- Recovery is additive correction via a successor pin; no destructive backfill.' to '-- Forward recovery: additive correction via a successor pin; no destructive backfill.' (unmerged migration of an earlier round on this branch)."
+    }
+  ],
+  "spec_map": [
+    {"criterion": "AC1", "clause": "FR-002, FR-004, FR-005, FR-006, FR-007, FR-008, FR-011, FR-012 features/feature-85-tertiary-attendance-capture.md", "test": "docs/evidence/tertiary-attendance-store-r8-persistence.mjs :: one check per method", "red": "Before the code: FAIL listPublishedSessions / sessionRoster / commitRecordAggregate / appendSignal / qrLearnerContext / nfcContext / appendNfcBatch / remarkApproval / writeRemark: Tertiary course attendance is not enabled (docs/evidence/tertiary-attendance-store-r8-red.txt). commitPublication's pre-code line was a cascade of the missing draft; its own red is the mutation 'FAIL commitPublication: Missing expected rejection.'", "green": "PASS r8 persistence: all checks", "code": "backend/src/tertiary-attendance/tertiary-attendance-prisma-*.helper.ts"},
+    {"criterion": "AC2", "clause": "feature 85 Data Ownership and Isolation", "test": "same probe :: hidden() in every method check (foreign tenant and same-tenant foreign school, table digests unchanged)", "red": "KILLED findBatch -> FAIL findBatch: foreign scope read {\"batchId\":... (one mutation line per method in docs/evidence/tertiary-attendance-store-r8-mutations.txt; not every mutation removes a scope predicate, some remove another behaviour of the method)", "green": "PASS r8 persistence: all checks", "code": "backend/src/tertiary-attendance/tertiary-attendance-prisma-*.helper.ts"},
+    {"criterion": "AC3", "clause": "AC3 of the round brief", "test": "tertiary-attendance-prisma-store.helper.spec.ts :: implements %s and delegates it with its arguments", "red": "implements appendCaptureCorrection and delegates it with its arguments: Expected value: \"appendCaptureCorrection\" (delegate deleted, then restored; this test was written after the adapter)", "green": "Tests: 505 passed (module run; the only failure is the out-of-lane pin)", "code": "backend/src/tertiary-attendance/tertiary-attendance-prisma-store.helper.ts"},
+    {"criterion": "AC4", "clause": "FR-005, FR-006, FR-007", "test": "probe :: committed facts are append-only", "red": "FAIL committed facts are append-only: Missing expected rejection: course_attendance update (seal trigger disabled)", "green": "PASS committed facts are append-only", "code": "supabase/migrations/20261222102000_tertiary_attendance_store.sql, 20261222220000_tertiary_attendance_roster.sql"},
+    {"criterion": "AC5", "clause": "standing engineering answer A2", "test": "probe :: publishing needs a named approver", "red": "FAIL publishing needs a named approver: Expected values to be strictly deep-equal (no prompt details before the change)", "green": "PASS publishing needs a named approver", "code": "backend/src/tertiary-attendance/tertiary-attendance-prisma-policy.helper.ts"},
+    {"criterion": "AC6", "clause": "AC6 of the round brief, A6", "test": "tertiary-attendance-runtime.helper.spec.ts :: keeps the disabled providers in %p", "red": "Before the code: Cannot find module './tertiary-attendance-runtime.helper'. Planted fault (every label allowed): Expected constructor: DisabledTertiaryAttendanceStore, Received constructor: PrismaTertiaryAttendanceStore", "green": "Tests: 505 passed (module run)", "code": "backend/src/tertiary-attendance/tertiary-attendance-runtime.helper.ts"},
+    {"criterion": "AC7", "clause": "standing engineering answer A4", "test": "probe :: in-flight session keeps its policy version", "red": "FAIL in-flight session keeps its policy version: Expected values to be strictly deep-equal (current policy read instead of the pin)", "green": "PASS in-flight session keeps its policy version", "code": "backend/src/tertiary-attendance/tertiary-attendance-prisma-policy.helper.ts, tertiary-attendance-prisma-publication.helper.ts"}
+  ],
+  "tests": [
+    {"command": "node docs/evidence/tertiary-attendance-store-r8-persistence.mjs", "last_line": "PASS r8 persistence: all checks", "note": "Whole chain of 738 migrations in PGlite, run on the final migration."},
+    {"command": "node docs/evidence/tertiary-attendance-store-r8-mutate.mjs", "last_line": "PASS r8 mutations: 37/37 killed"},
+    {"command": "jest src/tertiary-attendance src/tertiary/tertiary-modules.spec.ts", "last_line": "Tests: 1 failed, 505 passed, 506 total", "note": "The one failure is the out-of-lane binding pin."},
+    {"command": "same selector with coverage over tertiary-attendance/**", "lines": "Statements 99.86% (2173/2176); Functions 99.75% (400/401)", "note": "Base of round 8 was not re-measured; round 7 recorded 99.02% statements. The 3 uncovered statements are in capture-flow and nfc helpers, which this round did not change."},
+    {"command": "npx tsc --noEmit --incremental false -p tsconfig.json", "last_line": "exit 0, no output"},
+    {"command": "eslint src/tertiary-attendance --max-warnings=0", "last_line": "exit 0, no output (needs NODE_OPTIONS=--max-old-space-size=8960)"},
+    {"command": "node scripts/check-tenancy-invariants.mjs", "last_line": "tenancy invariants: 436 findings ... 9367 tenant-scoped calls scanned", "note": "Same finding count as round 7. --selftest not run."},
+    {"command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7068 backend jest specs read only inside backend/ (INV-VERIFY-097)"},
+    {"command": "node scripts/check-migration-review.mjs", "last_line": "20261222205010_tertiary_attendance_source_pins.sql: course_attendance_source_pins: RESTORE_PATH_MISSING", "note": "FAIL. Four findings before this round's policy addition, one after."},
+    {"command": "node scripts/security-inventories.mjs --check", "last_line": "docs/security/inventories/crypto-inventory.json is stale", "note": "Recorded as inherited by round 7 on 61f76c7407; this round adds no crypto call. Not re-proved on 879da0ba19."}
+  ],
+  "limits": [
+    "Policies are pinned only when a batch is published. A session published before the institution published its attendance_unit, qr or remark policy never gets that pin, so decisions stay refused for it. A pin-at-first-evaluation writer is a follow-up.",
+    "Roster snapshots and source pins have no authoring API: the probe inserts them as service_role. In a development runtime a session has no roster until such a writer exists.",
+    "Named approvers still refuse (no issuer in this lane).",
+    "Visibility and capture authority come only from the current assigned lecturer (and, for listing and signals, the learner). No delegate, registrar or administrator relationship exists to read.",
+    "QR riskFlag is always true: no risk source is published.",
+    "An NFC context reads every card of the school; roster and schedule reads are filtered in memory, not keyset-paged in SQL.",
+    "The session is treated as active for QR issue when published and not yet ended; no start window is defined.",
+    "The single-connection harness serialises transactions: compare-and-set and replay are exercised, real concurrent contention is not."
+  ],
+  "rows_not_built": [],
+  "catalogue_entries_needed": "Unchanged from docs/evidence/tertiary-attendance-store-round7.json (15 routes); this round adds no route and no catalogue entry.",
+  "regen_needed": [],
+  "baseline_changes_needed": [],
+  "unrun": [
+    {"command": "bash scripts/run-r124-finance-postgres-regression.sh", "reason": "Docker and real PostgreSQL prohibited; a migration and schema.prisma changed."},
+    {"command": "node scripts/canonical-backend-verification.mjs run", "reason": "Docker and whole suite prohibited. /verify was therefore not run before committing."},
+    {"command": "node scripts/check-tenancy-invariants.mjs --selftest", "reason": "Not run."}
+  ],
+  "follow_ups": [
+    "Apply the two out-of-lane changes.",
+    "Build roster, source-pin and late policy-pin writers.",
+    "Bind the shared named-approver grant in its owner lane."
+  ],
+  "LESSONS": [
+    "PGlite shutdown reset process.exitCode | exit set after close | harness behaviour | runner requires the check's FAIL line | exit 0 with 36 FAIL before, exit 1 after",
+    "Non-loading mutant counted as survivor | mutant rewritten | runner had no load check | INVALID verdict and 90s timeout | 37/37 killed",
+    "Earlier-round migrations failed gate 73 unnoticed | additive policies (3 of 4) | briefs omit the gate | run check-migration-review.mjs on any migration change | 4 findings before, 1 after",
+    "A prettier glob reformatted three untouched specs | committed separately | glob over the folder | format only changed files | git diff showed format-only changes",
+    "One full mutation run appeared to stall | stopped and rerun in parts, all killed | cause not established; the machine was loaded | per-mutant timeout added | rerun finished 37/37"
+  ]
+}

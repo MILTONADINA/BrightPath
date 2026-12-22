@@ -11,10 +11,8 @@ import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -27,6 +25,7 @@ import {
   RECORD_BOUNDARY_OPERATIONS as OPS,
   recordBoundaryRoles,
 } from '../../common/capabilities/record-boundaries.capabilities';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import {
   DeliveryPageQueryDto,
   DeliveryPolicyDraftDto,
@@ -68,7 +67,7 @@ export class ReportCardDeliveryPolicyController {
   @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_ISSUE))
   @Throttle(DELIVERY_WRITE_TIER)
   @ApiOperation({ summary: 'Save a delivery policy draft for approval' })
-  @ApiCreatedResponse({ type: DeliveryPolicyDraftDto })
+  @ProjectedResponse(DeliveryPolicyDraftDto, { created: true })
   @ApiConflictResponse({ description: 'Intent reused or retry.' })
   @ApiUnprocessableEntityResponse({ description: 'Invalid policy.' })
   async prepare(
@@ -96,7 +95,7 @@ export class ReportCardDeliveryPolicyController {
   @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_ISSUE))
   @Throttle(DELIVERY_WRITE_TIER)
   @ApiOperation({ summary: 'Publish a saved draft as the named approver' })
-  @ApiCreatedResponse({ type: DeliveryPolicyVersionDto })
+  @ProjectedResponse(DeliveryPolicyVersionDto, { created: true })
   @ApiConflictResponse({ description: 'Stale version, intent reuse or retry.' })
   @ApiUnprocessableEntityResponse({ description: 'Invalid policy window.' })
   async publish(
@@ -121,7 +120,7 @@ export class ReportCardDeliveryPolicyController {
   @Get('policy-versions')
   @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_ISSUE_READ))
   @ApiOperation({ summary: 'List published delivery policy versions' })
-  @ApiOkResponse({ type: DeliveryPolicyVersionPageDto })
+  @ProjectedResponse(DeliveryPolicyVersionPageDto)
   async versions(
     @Req() req: RoleScopedRequest,
     @Query() query: DeliveryPageQueryDto,

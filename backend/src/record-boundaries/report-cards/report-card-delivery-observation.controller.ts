@@ -11,10 +11,8 @@ import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -27,6 +25,7 @@ import {
   RECORD_BOUNDARY_OPERATIONS as OPS,
   recordBoundaryRoles,
 } from '../../common/capabilities/record-boundaries.capabilities';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import {
   DeliveryObservationDto,
   DeliveryObservationPageDto,
@@ -63,7 +62,7 @@ export class ReportCardDeliveryObservationController {
   @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_ISSUE))
   @Throttle(DELIVERY_WRITE_TIER)
   @ApiOperation({ summary: 'Record a pending or failed delivery observation' })
-  @ApiCreatedResponse({ type: DeliveryObservationDto })
+  @ProjectedResponse(DeliveryObservationDto, { created: true })
   @ApiConflictResponse({ description: 'No policy, superseded or retry.' })
   @ApiUnprocessableEntityResponse({ description: 'Invalid observation.' })
   async observe(
@@ -92,7 +91,7 @@ export class ReportCardDeliveryObservationController {
   @Get()
   @Roles(...recordBoundaryRoles(OPS.REPORT_CARD_ISSUE_READ))
   @ApiOperation({ summary: 'List the delivery observations of one issue' })
-  @ApiOkResponse({ type: DeliveryObservationPageDto })
+  @ProjectedResponse(DeliveryObservationPageDto)
   async observations(
     @Req() req: RoleScopedRequest,
     @Query() query: DeliveryObservationQueryDto,

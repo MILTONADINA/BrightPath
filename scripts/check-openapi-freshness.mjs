@@ -129,6 +129,8 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
         NODE_ENV: 'test',
         DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test?connect_timeout=1',
         SUPABASE_URL: 'https://test.supabase.co',
+        SUPABASE_INTERNAL_URL: 'https://test.supabase.co',
+        TRUST_PROXY_HOPS: '1',
         SUPABASE_SERVICE_ROLE_KEY: 'openapi-export-placeholder',
         SUPABASE_JWT_SECRET: 'openapi-export-placeholder-secret-32-characters',
         ENCRYPTION_KEY: 'openapi-export-placeholder-key-32-characters',

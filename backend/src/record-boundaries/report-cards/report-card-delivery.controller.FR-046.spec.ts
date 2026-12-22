@@ -129,7 +129,8 @@ describe('FR-045 and FR-046 delivery routes', () => {
     ['post', `${BASE}/observations`, observationBody],
     ['get', `${BASE}/observations?school_id=${O}&issue_id=${I}`, undefined],
   ] as const)('%s %s refuses while uncatalogued', async (verb, path, body) => {
-    const http = await start();
+    // Nothing is stored, so a route that read before refusing answers otherwise.
+    const http = await start({ issues: [] });
     const response = await (
       verb === 'post' ? http.post(path).send(body) : http.get(path)
     ).expect(404);

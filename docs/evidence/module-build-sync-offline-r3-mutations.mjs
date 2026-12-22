@@ -20,7 +20,13 @@ const W = `${DIR}report-card-delivery-write.helper.ts`;
 const SV = `${DIR}report-card-delivery-lifecycle.service.ts`;
 const OF = 'offline/offline-boundaries.helper.ts';
 const SR = 'sync/sync-retained-report.service.ts';
-const LIFE = `${DIR}report-card-delivery-lifecycle.spec.ts`;
+const RD = `${DIR}report-card-delivery-read.service.ts`;
+const DH = `${DIR}report-card-delivery-draft.helper.ts`;
+const OFC = 'offline/offline-boundaries.controller.ts';
+const HTTP = `${DIR}report-card-delivery.controller.FR-046.spec.ts`;
+const SIGNED = 'sync/sync-signed-address.FR-031.spec.ts';
+const ROUTES = 'sync/custody-creation-routes.FR-030.spec.ts';
+const LIFE =`${DIR}report-card-delivery-lifecycle.spec.ts`;
 const ISO = `${DIR}report-card-delivery-isolation.spec.ts`;
 const REF = `${DIR}report-card-delivery-refusals.spec.ts`;
 
@@ -28,8 +34,25 @@ const REF = `${DIR}report-card-delivery-refusals.spec.ts`;
 const M = [
   ['C1', 'J166 counsel refusal reason', OF, "operation: 'offline.boundary.publish',\n        reason: 'COUNSEL_POLICY_REQUIRED',", "operation: 'offline.boundary.publish',\n        reason: 'NONE',", 'offline/custody-creation-unavailable.spec.ts', 'A5 refuses new custody'],
   ['C2', 'J203 counsel refusal reason', SR, "reason: 'COUNSEL_POLICY_REQUIRED',", "reason: 'NONE',", 'sync/custody-creation-unavailable.spec.ts', 'A5 refuses new custody'],
-  ['C3', 'release gate on publish', SV, "assertOfflineOperationAdmitted(\n      isReportCardDeliveryLifecycleAdmitted(),\n      'report-card.delivery.policy.publish',", "assertOfflineOperationAdmitted(\n      true,\n      'report-card.delivery.policy.publish',", LIFE, 'A6 refuses both'],
-  ['C3', 'release gate on observation', SV, "assertOfflineOperationAdmitted(\n      isReportCardDeliveryLifecycleAdmitted(),\n      'report-card.delivery.observation.record',", "assertOfflineOperationAdmitted(\n      true,\n      'report-card.delivery.observation.record',", LIFE, 'A6 refuses both'],
+  ['C3', 'release gate on publish', SV, "isReportCardDeliveryLifecycleAdmitted(),\n      'report-card.delivery.policy.publish',\n    );\n    await", "true,\n      'report-card.delivery.policy.publish',\n    );\n    await", LIFE, 'A6 refuses both'],
+  ['C3', 'release gate on observation', SV, "isReportCardDeliveryLifecycleAdmitted(),\n      'report-card.delivery.observation.record',\n    );\n    await", "true,\n      'report-card.delivery.observation.record',\n    );\n    await", LIFE, 'A6 refuses both'],
+  ['C26', 'route gate: save draft', SV, "isReportCardDeliveryLifecycleAdmitted(),\n      'report-card.delivery.policy.draft',", "true,\n      'report-card.delivery.policy.draft',", HTTP, 'post /report-cards/deliveries/policy-drafts refuses'],
+  ['C26', 'route gate: publish draft', SV, "isReportCardDeliveryLifecycleAdmitted(),\n      'report-card.delivery.policy.publish',\n    );\n    assertDeliveryScope", "true,\n      'report-card.delivery.policy.publish',\n    );\n    assertDeliveryScope", HTTP, 'post /report-cards/deliveries/policy-versions refuses'],
+  ['C26', 'route gate: observe', SV, "isReportCardDeliveryLifecycleAdmitted(),\n      'report-card.delivery.observation.record',\n    );\n    assertDeliveryScope", "true,\n      'report-card.delivery.observation.record',\n    );\n    assertDeliveryScope", HTTP, 'post /report-cards/deliveries/observations refuses'],
+  ['C26', 'route gate: lists', RD, 'isReportCardDeliveryLifecycleAdmitted(),', 'true,', HTTP, 'get /report-cards/deliveries/policy-versions'],
+  ['C27', 'preparer comes from the stored draft', DH, 'subjectId: draft.prepared_by,', 'subjectId: input.draftId,', HTTP, 'saves a draft'],
+  ['C27', 'draft lookup is scoped', DH, 'where: { ...deliveryScope(actor), id: input.draftId },', 'where: { id: input.draftId },', HTTP, 'cannot publish another'],
+  ['C27', 'another preparer cannot reuse the intent', DH, 'if (prior.prepared_by !== actor.personId)', "if (prior.prepared_by === '')", HTTP, 'take over'],
+  ['C28', 'observation subject is the stored issuer', SV, 'subjectId: issue.issued_by }', 'subjectId: input.intentId }', HTTP, 'stored issuer'],
+  ['C29', 'page size at most 100', `${DIR}dto/report-card-delivery.dto.ts`, '@Max(100)\n  page_size', 'page_size', HTTP, 'at most 100'],
+  ['C29', 'lists check the school scope', RD, 'assertDeliveryScope(actor);\n  }', 'void assertDeliveryScope;\n    void actor;\n  }', HTTP, 'outside the caller scope'],
+  ['C29', 'list of an unknown issue is not found', RD, 'if (!issue) throw recordNotFound();\n    const where = { ...scope, issue_id: issue.id };', 'void recordNotFound;\n    const where = { ...scope, issue_id: issue?.id ?? issueId };', HTTP, 'unknown issue'],
+  ['C30', 'typed intake refuses a signed address', 'sync/typed-operation-intake.helper.ts', "if (containsSignedAddress(record.payload)) out.push('CREDENTIAL_IN_PAYLOAD');", 'void containsSignedAddress;', SIGNED, 'typed intake refuses'],
+  ['C30', 'queued operation refuses a signed address', 'sync/sync-operation-validate.helper.ts', 'if (containsSignedAddress(dto.payload)) {', 'if (containsSignedAddress(undefined)) {', SIGNED, 'refused before any read or write'],
+  ['C30', 'signature query parameters are recognised', 'sync/sync-signed-address.helper.ts', ' || CREDENTIAL_QUERY.test(value)', '', SIGNED, 'x-goog-signature'],
+  ['C30', 'signed object paths are recognised', 'sync/sync-signed-address.helper.ts', 'SIGNED_OBJECT_PATH.test(value) || ', '', SIGNED, '/storage/v1/object/sign'],
+  ['C31', 'boundary publication route', OFC, "@Post()\n  @Roles", '@Roles', ROUTES, 'POST /offline/boundaries'],
+  ['C31', 'retained report creation route', 'sync/sync-retained-report.controller.ts', '@Post()\n  ', '', ROUTES, 'POST /sync/retained-reports'],
   ['C4', 'actor identity and school scope guard', G, '!actor.tenantId ||\n    !actor.organizationId ||\n    !actor.personId ||\n    !scopeCoversOrganization(actor.scope, actor.organizationId)\n  )', 'actor.scope === undefined\n  )', LIFE, 'A2 default grant'],
   ['C5', 'reason, evidence and provenance guard', G, '!evidence.reason.trim() ||\n    !evidence.evidence.trim() ||\n    !evidence.provenance.trim()', 'evidence.reason === undefined', LIFE, 'A2 default grant'],
   ['C5', 'actor differs from evidence subject', G, 'if (!evidence.subjectId || actor.personId === evidence.subjectId) {', 'if (evidence.subjectId === undefined) {', LIFE, 'A2 default grant'],
@@ -186,7 +209,9 @@ for (const [criterion, label, file, find, replace, spec, expected] of M) {
   lines.push(JSON.stringify(entry));
 }
 // Written after the last clean-tree check, and only for a whole run.
-if (!only) {
+if (only) {
+  writeFileSync('docs/evidence/module-build-sync-offline-r3-mutations-routes.jsonl', `${lines.join('\n')}\n`);
+} else {
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const summary = JSON.stringify({ head, mutants: lines.length, problems: failures });
   writeFileSync('docs/evidence/module-build-sync-offline-r3-mutations.jsonl', `${[...lines, summary].join('\n')}\n`);

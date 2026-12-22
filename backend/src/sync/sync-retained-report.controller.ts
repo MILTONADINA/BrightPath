@@ -3,11 +3,13 @@ import {
   Controller,
   Get,
   Param,
+  Post,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -29,6 +31,16 @@ import { SyncRetainedReportService } from './sync-retained-report.service';
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncRetainedReportController {
   constructor(private readonly service: SyncRetainedReportService) {}
+
+  /** FR-030: takes no value, so none can stand in for counsel's decision. */
+  @Post()
+  @ApiOperation({ summary: 'Create a retained report (not available)' })
+  @ApiNotFoundResponse({
+    description: 'RELEASE.OPERATION.DISABLED (COUNSEL_POLICY_REQUIRED).',
+  })
+  create(): never {
+    return this.service.retain();
+  }
 
   @Get(':reportId')
   @ApiOperation({

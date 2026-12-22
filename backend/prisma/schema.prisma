@@ -29565,3 +29565,24 @@ model report_card_delivery_policy_versions {
   @@unique([tenant_id, organization_id, intent_id], map: "report_card_delivery_policy_intent_key")
   @@schema("public")
 }
+
+/// The server-held draft that names who prepared a delivery policy (FR-045).
+model report_card_delivery_policy_drafts {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String    @db.Uuid
+  organization_id         String    @db.Uuid
+  intent_id               String    @db.Uuid
+  intent_digest           String
+  channels                String[]
+  recipient_relationships String[]
+  effective_from          DateTime  @db.Timestamptz(6)
+  effective_to            DateTime? @db.Timestamptz(6)
+  prepared_by             String    @db.Uuid
+  reason                  String
+  evidence                String
+  provenance              String
+  prepared_at             DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "report_card_delivery_draft_intent_key")
+  @@schema("public")
+}

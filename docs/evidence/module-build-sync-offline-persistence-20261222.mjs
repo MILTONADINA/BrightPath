@@ -76,6 +76,7 @@ try {
     };
   }
   const tx = {
+    report_card_delivery_policy_drafts: delegate('report_card_delivery_policy_drafts'),
     report_card_delivery_policy_versions: delegate('report_card_delivery_policy_versions'),
     report_card_issues: delegate('report_card_issues'),
     report_card_issue_deliveries: delegate('report_card_issue_deliveries'),
@@ -128,4 +129,26 @@ try {
   await assert.rejects(db.query('SELECT * FROM public.report_card_delivery_policy_versions'),/permission denied for table/);
   await db.exec('RESET ROLE');
   console.log('PGLITE_GUARDS_PASS: immutable policy and delivery history, self-approval CHECK and direct-client denial');
+
+  // FR-045: the draft writer and the publication read, against the migrated table.
+  const { saveDeliveryDraft, publicationFromDraft } = require(resolve('backend/src/record-boundaries/report-cards/report-card-delivery-draft.helper.ts'));
+  const preparer = { ...actor, personId: S };
+  const draftInput = { intentId: D, channels: ['email'], recipientRelationships: ['guardian'], effectiveFrom: new Date('2027-01-01T00:00:00Z'), effectiveTo: null, reason: 'r', evidence: 'e', provenance: 'p' };
+  const saved = await atomic(() => saveDeliveryDraft(tx, preparer, draftInput, now));
+  const again = await atomic(() => saveDeliveryDraft(tx, preparer, draftInput, now));
+  assert.equal(again.id, saved.id);
+  const publication = await publicationFromDraft(tx, actor, { draftId: saved.id, intentId: D, baseVersion: 1, reason: 'r', evidence: 'e', provenance: 'p' });
+  assert.equal(publication.subjectId, S);
+  const second = await atomic(() => publishDeliveryPolicy(tx, actor, publication, now));
+  assert.equal(second.prepared_by, S);
+  await db.exec('RESET ROLE');
+  for (const statement of ['UPDATE', 'DELETE', 'TRUNCATE']) {
+    const sql = statement === 'UPDATE' ? 'UPDATE report_card_delivery_policy_drafts SET reason=reason'
+      : statement === 'DELETE' ? 'DELETE FROM report_card_delivery_policy_drafts' : 'TRUNCATE report_card_delivery_policy_drafts';
+    await assert.rejects(db.query(sql), /append_only/);
+  }
+  await db.exec('SET ROLE authenticated');
+  await assert.rejects(db.query('SELECT * FROM public.report_card_delivery_policy_drafts'), /permission denied for table/);
+  await db.exec('RESET ROLE');
+  console.log('PGLITE_DRAFT_PASS: draft saved once, published by another person with the stored preparer, append-only and denied to client roles');
 } finally { await db.close(); }

@@ -95,6 +95,17 @@ export async function authorizeDeliveryDecision(
   }
 }
 
+/** For work that needs no approval (drafts and lists): identity and school scope. */
+export function assertDeliveryScope(actor: DeliveryActor): void {
+  if (
+    !actor.tenantId ||
+    !actor.organizationId ||
+    !actor.personId ||
+    !scopeCoversOrganization(actor.scope, actor.organizationId)
+  )
+    throw recordNotFound();
+}
+
 export function deliveryScope(actor: DeliveryActor) {
   return { tenant_id: actor.tenantId, organization_id: actor.organizationId };
 }

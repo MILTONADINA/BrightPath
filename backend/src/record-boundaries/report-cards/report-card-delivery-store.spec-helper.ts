@@ -11,6 +11,7 @@ import type {
 
 export type Row = Record<string, unknown>;
 type Query = { where: Row; orderBy?: Record<string, 'desc'> };
+type Page = { skip?: number; take?: number };
 
 export const T = '10000000-0000-4000-8000-000000000001';
 export const T2 = '10000000-0000-4000-8000-000000000002';
@@ -128,6 +129,19 @@ function table(delegate: object, rows: Row[]) {
     if (field) found.sort((a, b) => Number(b[field]) - Number(a[field]));
     return Promise.resolve(found[0] ?? null);
   });
+  Reflect.set(
+    delegate,
+    'findMany',
+    ({ where, orderBy, skip, take }: Query & Page) => {
+      const found = rows.filter((row) => matches(row, where));
+      const [field] = Object.keys(orderBy ?? {});
+      if (field) found.sort((a, b) => Number(b[field]) - Number(a[field]));
+      return Promise.resolve(found.slice(skip ?? 0, (skip ?? 0) + (take ?? 0)));
+    },
+  );
+  Reflect.set(delegate, 'count', ({ where }: Query) =>
+    Promise.resolve(rows.filter((row) => matches(row, where)).length),
+  );
   Reflect.set(delegate, 'create', ({ data }: { data: Row }) => {
     const row = { id: `created-${rows.length + 1}`, ...data };
     rows.push(row);
@@ -156,6 +170,9 @@ export function deliveryStore(seed: Partial<Record<string, Row[]>> = {}) {
     audits: table(db.audit_logs, [...(seed.audits ?? [])]),
     policies: table(db.report_card_delivery_policy_versions, [
       ...(seed.policies ?? [policyRow]),
+    ]),
+    drafts: table(db.report_card_delivery_policy_drafts, [
+      ...(seed.drafts ?? []),
     ]),
   };
 }

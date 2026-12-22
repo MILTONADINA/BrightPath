@@ -5,10 +5,19 @@ import { assertOfflineOperationAdmitted } from '../../offline/offline-boundaries
 import {
   SERIALIZABLE,
   isUniqueViolation,
+  recordNotFound,
   withRecordSchema,
 } from '../record-boundary-common.helper';
 import {
+  publicationFromDraft,
+  saveDeliveryDraft,
+  type DeliveryDraftInput,
+  type DeliveryPublicationInput,
+} from './report-card-delivery-draft.helper';
+import {
   REPORT_CARD_DELIVERY_APPROVERS,
+  assertDeliveryScope,
+  deliveryScope,
   authorizeDeliveryDecision,
   deliveryRefusal,
   validateDeliveryObservation,
@@ -22,6 +31,8 @@ import { publishDeliveryPolicy } from './report-card-delivery-policy.helper';
 import { writeDeliveryObservation } from './report-card-delivery-write.helper';
 
 const MIGRATION = '20261222125000_report_card_delivery_policy_versions.sql';
+const DRAFTS_MIGRATION =
+  '20261222125100_report_card_delivery_policy_drafts.sql';
 
 @Injectable()
 export class ReportCardDeliveryLifecycleService {
@@ -39,6 +50,58 @@ export class ReportCardDeliveryLifecycleService {
     await authorizeDeliveryDecision(actor, input, this.approvers);
     return withRecordSchema(MIGRATION, () =>
       this.transaction((tx) => publishDeliveryPolicy(tx, actor, input, now)),
+    );
+  }
+
+  /** FR-045: saving a draft needs no approval; publishing it does. */
+  async prepare(actor: DeliveryActor, input: DeliveryDraftInput, now: Date) {
+    assertOfflineOperationAdmitted(
+      isReportCardDeliveryLifecycleAdmitted(),
+      'report-card.delivery.policy.draft',
+    );
+    assertDeliveryScope(actor);
+    return withRecordSchema(DRAFTS_MIGRATION, () =>
+      this.transaction((tx) => saveDeliveryDraft(tx, actor, input, now)),
+    );
+  }
+
+  /** FR-045: content and preparer come from the stored draft, never the request. */
+  async publishDraft(
+    actor: DeliveryActor,
+    input: DeliveryPublicationInput,
+    now: Date,
+  ) {
+    assertOfflineOperationAdmitted(
+      isReportCardDeliveryLifecycleAdmitted(),
+      'report-card.delivery.policy.publish',
+    );
+    assertDeliveryScope(actor);
+    const publication = await withRecordSchema(DRAFTS_MIGRATION, () =>
+      publicationFromDraft(this.prisma, actor, input),
+    );
+    return this.publish(actor, publication, now);
+  }
+
+  /** FR-045: the evidence subject of an observation is the stored issuer. */
+  async observe(
+    actor: DeliveryActor,
+    input: Omit<DeliveryObservationInput, 'subjectId'>,
+    now: Date,
+  ) {
+    assertOfflineOperationAdmitted(
+      isReportCardDeliveryLifecycleAdmitted(),
+      'report-card.delivery.observation.record',
+    );
+    assertDeliveryScope(actor);
+    const issue = await this.prisma.report_card_issues.findFirst({
+      where: { ...deliveryScope(actor), id: input.issueId },
+      select: { issued_by: true },
+    });
+    if (!issue) throw recordNotFound();
+    return this.recordObservation(
+      actor,
+      { ...input, subjectId: issue.issued_by },
+      now,
     );
   }
 

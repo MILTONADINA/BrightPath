@@ -4,7 +4,7 @@ Status: PARTIAL for the six assigned files only. No parent-audit completion, flo
 
 Original declarations: 6743a871c1. Launch tree: 0ff3060c91. Work order is the supplied g11-list-c04.txt, not a newly sorted list. Missing declarations are matched by describe path/title/occurrence using the existing audit AST probe; every missing declaration receives a reviewed disposition. The JSON includes all original, launch and current declarations, not just old catch hits.
 
-Reviewed 2/6; FOLDED 0; RENAMED 3; DELETED WITH REASON 7; DELETED WITHOUT REASON 2; restored 2. Deleted-without-reason is the launch finding count; every such row below is restored. Current unexplained deletions: 0.
+Reviewed 3/6; FOLDED 0; RENAMED 3; DELETED WITH REASON 8; DELETED WITHOUT REASON 4; restored 4. Deleted-without-reason is the launch finding count; every such row below is restored. Current unexplained deletions: 0.
 
 ## backend/src/communication/communication.service.spec.ts
 
@@ -32,6 +32,16 @@ Declarations base → launch → after: 45 → 41 → 41.
 | 970: should handle null raw_user_meta_data on auth user | DELETED WITH REASON | backend/src/users/users.service.spec.ts:753 — should return existing profile. The stale getUser alias did not exist and its fixture contained an existing profile rather than an auth user; the supported getProfile existing-row test asserts that record return and identity lookup. |
 | 982: should use empty string for full_name when meta_data is null | DELETED WITH REASON | backend/src/users/users.service.spec.ts:949 — should use empty string for full_name when raw_user_meta_data is null. The nonexistent getOrCreateProfile alias never reached the metadata fallback; the surviving supported getProfile null-metadata test asserts that fallback upsert and now also its returned profile. |
 
+## backend/src/academic/grade-levels.service.spec.ts
+
+Declarations base → launch → after: 21 → 18 → 20.
+
+| Original line/title | Classification | Surviving test and reason |
+| --- | --- | --- |
+| 88: should be defined | DELETED WITH REASON | backend/src/academic/grade-levels.service.spec.ts:119 — should return grade levels scoped by tenant_id. The successful findAll invocation asserts a returned row and identity lookup, already proving construction. |
+| 404: create — branch edge cases | DELETED WITHOUT REASON → RESTORED | backend/src/academic/grade-levels.service.spec.ts:89 — create — branch edge cases. No surviving test made this omitted-argument call; restored its exact zero-argument invocation with ForbiddenException, exact undefined-id profile lookup, and no downstream role or grade access. |
+| 410: findAll — branch edge cases | DELETED WITHOUT REASON → RESTORED | backend/src/academic/grade-levels.service.spec.ts:103 — findAll — branch edge cases. No surviving test made this omitted-argument call; restored its exact zero-argument invocation with ForbiddenException, exact undefined-id profile lookup, and no downstream role or grade access. |
+
 ## Verification
 
 Each source-side comparison uses the identical single-spec selector and module-wide production collection, against launch and current trees. No non-test line changes. Baseline and passing current runs are each executed once. coverageThreshold={} is the brief's diagnostic collection recipe; tracked thresholds/config are unchanged.
@@ -44,6 +54,10 @@ Each source-side comparison uses the identical single-spec selector and module-w
   Base command: cd "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/base/backend" && nice -n 10 node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/users/users.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/1-base.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/1-base-cov" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=users/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
   Current command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/backend" && nice -n 10 node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/users/users.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/1-head.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/1-head-cov" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=users/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
   Current last line: Test results written to: ../../../../../.hermes/cache/scratch/g11-c04-NJUEUp/1-head.json
+- backend/src/academic/grade-levels.service.spec.ts: Tests:       22 passed, 22 total; focused statement coverage 4.51% → 4.51%.
+  Base command: cd "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/base/backend" && nice -n 10 node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/academic/grade-levels.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/2-base.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/2-base-cov" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=academic/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+  Current command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/backend" && nice -n 10 node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/academic/grade-levels.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/2-head.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/2-head-cov" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=academic/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+  Current last line: Test results written to: ../../../../../.hermes/cache/scratch/g11-c04-NJUEUp/2-head.json
 - cd backend && nice -n 10 pnpm exec eslint src/communication/communication.service.spec.ts --max-warnings=0
   G11 ESLINT communication PASS
 - node scripts/check-backend-jest-mount-scope.mjs
@@ -52,6 +66,8 @@ Each source-side comparison uses the identical single-spec selector and module-w
   ℹ pass 15
 - pnpm --filter backend exec eslint src/users/users.service.spec.ts --max-warnings=0
   G11 ESLINT users PASS
+- pnpm --filter backend exec eslint src/academic/grade-levels.service.spec.ts --max-warnings=0
+  G11 ESLINT grade-levels PASS
 
 Detector after: not measured yet. Production ratchet floor remains unchanged; the requested count command is a measurement, not a gate pass.
 

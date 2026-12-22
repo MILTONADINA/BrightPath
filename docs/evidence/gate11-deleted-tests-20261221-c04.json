@@ -5,21 +5,22 @@
   "launch": "0ff3060c91",
   "files_done": [
     "backend/src/communication/communication.service.spec.ts",
-    "backend/src/users/users.service.spec.ts"
+    "backend/src/users/users.service.spec.ts",
+    "backend/src/academic/grade-levels.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/academic/grade-levels.service.spec.ts",
     "backend/src/academic/courses.service.spec.ts",
     "backend/src/activities/activities-sports-facade.spec.ts",
     "backend/src/assignments/assignments.service.spec.ts"
   ],
   "folded": 0,
   "renamed": 3,
-  "deleted_with_reason": 7,
-  "deleted_without_reason": 2,
+  "deleted_with_reason": 8,
+  "deleted_without_reason": 4,
   "restored": {
-    "count": 2,
+    "count": 4,
     "files": [
+      "backend/src/academic/grade-levels.service.spec.ts",
       "backend/src/communication/communication.service.spec.ts"
     ],
     "tests": [
@@ -32,12 +33,23 @@
         "file": "backend/src/communication/communication.service.spec.ts",
         "title": "update with empty body (L77 && arm)",
         "line": 96
+      },
+      {
+        "file": "backend/src/academic/grade-levels.service.spec.ts",
+        "title": "create — branch edge cases",
+        "line": 89
+      },
+      {
+        "file": "backend/src/academic/grade-levels.service.spec.ts",
+        "title": "findAll — branch edge cases",
+        "line": 103
       }
     ]
   },
   "detector_count_after": null,
   "folded_sample": null,
   "commits": [
+    "76ddecf7e9 test(gate11): stale profile aliases hid intent; 41 cases prove surviving fallback and field-write assertions",
     "530e32a05e test(gate11): communication edge probes disappeared; 29 assertions-backed cases and lint prove restoration"
   ],
   "tests": [
@@ -346,6 +358,132 @@
         "UsersService updateProfile — field-by-field write refuses with NotFound and writes nothing when the profile is absent",
         "UsersService getProfile — lazy create with null raw_user_meta_data should use empty string for full_name when raw_user_meta_data is null"
       ]
+    },
+    {
+      "file": "backend/src/academic/grade-levels.service.spec.ts",
+      "side": "base",
+      "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/base/backend\" && nice -n 10 node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/grade-levels.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/2-base.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/2-base-cov\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Test results written to: ../../2-base.json",
+      "tests_line": "Tests:       20 passed, 20 total",
+      "coverage": {
+        "lines": {
+          "total": 3199,
+          "covered": 151,
+          "skipped": 0,
+          "pct": 4.72
+        },
+        "statements": {
+          "total": 3476,
+          "covered": 157,
+          "skipped": 0,
+          "pct": 4.51
+        },
+        "functions": {
+          "total": 554,
+          "covered": 26,
+          "skipped": 0,
+          "pct": 4.69
+        },
+        "branches": {
+          "total": 1813,
+          "covered": 71,
+          "skipped": 0,
+          "pct": 3.91
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "executed": [
+        "GradeLevelsService findAll should return grade levels scoped by tenant_id",
+        "GradeLevelsService findAll restricts school-scoped actors to their own grade levels",
+        "GradeLevelsService findAll should throw if user has no tenant",
+        "GradeLevelsService create should create grade level scoped to tenant",
+        "GradeLevelsService create should throw when user has no tenant",
+        "GradeLevelsService create rejects a cross-tenant organization_id",
+        "GradeLevelsService findOne should return grade level by id",
+        "GradeLevelsService findOne should throw when not found",
+        "GradeLevelsService update should update grade level",
+        "GradeLevelsService update should throw when not found",
+        "GradeLevelsService update rejects and audits school reparenting while a live fee depends on the grade",
+        "GradeLevelsService update does not let Prisma set-operation syntax bypass the fee-dependant guard",
+        "GradeLevelsService update re-authorizes the current school after the catalog lock instead of trusting a stale same-school read",
+        "GradeLevelsService update conditions a name-only write on the grade current authorized school",
+        "GradeLevelsService remove should delete grade level when it has no dependents",
+        "GradeLevelsService remove blocks the delete when live cascade child exam_timetable_entries would be erased",
+        "GradeLevelsService remove blocks the delete when live cascade child fee_structures would be erased",
+        "GradeLevelsService remove blocks the delete when live cascade child form_streams would be erased",
+        "GradeLevelsService remove no longer blocks on the RESTRICT children PostgreSQL already refuses",
+        "GradeLevelsService remove should throw when not found"
+      ]
+    },
+    {
+      "file": "backend/src/academic/grade-levels.service.spec.ts",
+      "side": "head",
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/backend\" && nice -n 10 node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c04-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/grade-levels.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/2-head.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c04-NJUEUp/2-head-cov\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Test results written to: ../../../../../.hermes/cache/scratch/g11-c04-NJUEUp/2-head.json",
+      "tests_line": "Tests:       22 passed, 22 total",
+      "coverage": {
+        "lines": {
+          "total": 3199,
+          "covered": 151,
+          "skipped": 0,
+          "pct": 4.72
+        },
+        "statements": {
+          "total": 3476,
+          "covered": 157,
+          "skipped": 0,
+          "pct": 4.51
+        },
+        "functions": {
+          "total": 554,
+          "covered": 26,
+          "skipped": 0,
+          "pct": 4.69
+        },
+        "branches": {
+          "total": 1813,
+          "covered": 71,
+          "skipped": 0,
+          "pct": 3.91
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "executed": [
+        "GradeLevelsService create — branch edge cases",
+        "GradeLevelsService findAll — branch edge cases",
+        "GradeLevelsService findAll should return grade levels scoped by tenant_id",
+        "GradeLevelsService findAll restricts school-scoped actors to their own grade levels",
+        "GradeLevelsService findAll should throw if user has no tenant",
+        "GradeLevelsService create should create grade level scoped to tenant",
+        "GradeLevelsService create should throw when user has no tenant",
+        "GradeLevelsService create rejects a cross-tenant organization_id",
+        "GradeLevelsService findOne should return grade level by id",
+        "GradeLevelsService findOne should throw when not found",
+        "GradeLevelsService update should update grade level",
+        "GradeLevelsService update should throw when not found",
+        "GradeLevelsService update rejects and audits school reparenting while a live fee depends on the grade",
+        "GradeLevelsService update does not let Prisma set-operation syntax bypass the fee-dependant guard",
+        "GradeLevelsService update re-authorizes the current school after the catalog lock instead of trusting a stale same-school read",
+        "GradeLevelsService update conditions a name-only write on the grade current authorized school",
+        "GradeLevelsService remove should delete grade level when it has no dependents",
+        "GradeLevelsService remove blocks the delete when live cascade child exam_timetable_entries would be erased",
+        "GradeLevelsService remove blocks the delete when live cascade child fee_structures would be erased",
+        "GradeLevelsService remove blocks the delete when live cascade child form_streams would be erased",
+        "GradeLevelsService remove no longer blocks on the RESTRICT children PostgreSQL already refuses",
+        "GradeLevelsService remove should throw when not found"
+      ]
     }
   ],
   "checks": [
@@ -367,6 +505,11 @@
     {
       "command": "pnpm --filter backend exec eslint src/users/users.service.spec.ts --max-warnings=0",
       "line": "G11 ESLINT users PASS",
+      "exit": 0
+    },
+    {
+      "command": "pnpm --filter backend exec eslint src/academic/grade-levels.service.spec.ts --max-warnings=0",
+      "line": "G11 ESLINT grade-levels PASS",
       "exit": 0
     }
   ],
@@ -2040,6 +2183,471 @@
         "launch": 41,
         "after": 41,
         "gone": 7
+      }
+    },
+    {
+      "file": "backend/src/academic/grade-levels.service.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "GradeLevelsService > should be defined",
+          "line": 88,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return grade levels scoped by tenant_id",
+          "path": "GradeLevelsService > findAll > should return grade levels scoped by tenant_id",
+          "line": 93,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "restricts school-scoped actors to their own grade levels",
+          "path": "GradeLevelsService > findAll > restricts school-scoped actors to their own grade levels",
+          "line": 111,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw if user has no tenant",
+          "path": "GradeLevelsService > findAll > should throw if user has no tenant",
+          "line": 139,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create grade level scoped to tenant",
+          "path": "GradeLevelsService > create > should create grade level scoped to tenant",
+          "line": 147,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when user has no tenant",
+          "path": "GradeLevelsService > create > should throw when user has no tenant",
+          "line": 169,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant organization_id",
+          "path": "GradeLevelsService > create > rejects a cross-tenant organization_id",
+          "line": 178,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return grade level by id",
+          "path": "GradeLevelsService > findOne > should return grade level by id",
+          "line": 196,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when not found",
+          "path": "GradeLevelsService > findOne > should throw when not found",
+          "line": 205,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update grade level",
+          "path": "GradeLevelsService > update > should update grade level",
+          "line": 214,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when not found",
+          "path": "GradeLevelsService > update > should throw when not found",
+          "line": 238,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects and audits school reparenting while a live fee depends on the grade",
+          "path": "GradeLevelsService > update > rejects and audits school reparenting while a live fee depends on the grade",
+          "line": 245,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "does not let Prisma set-operation syntax bypass the fee-dependant guard",
+          "path": "GradeLevelsService > update > does not let Prisma set-operation syntax bypass the fee-dependant guard",
+          "line": 275,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "re-authorizes the current school after the catalog lock instead of trusting a stale same-school read",
+          "path": "GradeLevelsService > update > re-authorizes the current school after the catalog lock instead of trusting a stale same-school read",
+          "line": 297,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "conditions a name-only write on the grade current authorized school",
+          "path": "GradeLevelsService > update > conditions a name-only write on the grade current authorized school",
+          "line": 321,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delete grade level when it has no dependents",
+          "path": "GradeLevelsService > remove > should delete grade level when it has no dependents",
+          "line": 350,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "blocks the delete when live cascade child %s would be erased",
+          "path": "GradeLevelsService > remove > blocks the delete when live cascade child %s would be erased",
+          "line": 359,
+          "occurrence": 0,
+          "direct": false
+        },
+        {
+          "title": "no longer blocks on the RESTRICT children PostgreSQL already refuses",
+          "path": "GradeLevelsService > remove > no longer blocks on the RESTRICT children PostgreSQL already refuses",
+          "line": 378,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when not found",
+          "path": "GradeLevelsService > remove > should throw when not found",
+          "line": 394,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "create — branch edge cases",
+          "path": "GradeLevelsService > create — branch edge cases",
+          "line": 404,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "findAll — branch edge cases",
+          "path": "GradeLevelsService > findAll — branch edge cases",
+          "line": 410,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "initial": [
+        {
+          "title": "should return grade levels scoped by tenant_id",
+          "path": "GradeLevelsService > findAll > should return grade levels scoped by tenant_id",
+          "line": 89,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "restricts school-scoped actors to their own grade levels",
+          "path": "GradeLevelsService > findAll > restricts school-scoped actors to their own grade levels",
+          "line": 107,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw if user has no tenant",
+          "path": "GradeLevelsService > findAll > should throw if user has no tenant",
+          "line": 135,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create grade level scoped to tenant",
+          "path": "GradeLevelsService > create > should create grade level scoped to tenant",
+          "line": 143,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when user has no tenant",
+          "path": "GradeLevelsService > create > should throw when user has no tenant",
+          "line": 165,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant organization_id",
+          "path": "GradeLevelsService > create > rejects a cross-tenant organization_id",
+          "line": 174,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return grade level by id",
+          "path": "GradeLevelsService > findOne > should return grade level by id",
+          "line": 192,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when not found",
+          "path": "GradeLevelsService > findOne > should throw when not found",
+          "line": 201,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update grade level",
+          "path": "GradeLevelsService > update > should update grade level",
+          "line": 210,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when not found",
+          "path": "GradeLevelsService > update > should throw when not found",
+          "line": 234,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects and audits school reparenting while a live fee depends on the grade",
+          "path": "GradeLevelsService > update > rejects and audits school reparenting while a live fee depends on the grade",
+          "line": 241,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "does not let Prisma set-operation syntax bypass the fee-dependant guard",
+          "path": "GradeLevelsService > update > does not let Prisma set-operation syntax bypass the fee-dependant guard",
+          "line": 271,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "re-authorizes the current school after the catalog lock instead of trusting a stale same-school read",
+          "path": "GradeLevelsService > update > re-authorizes the current school after the catalog lock instead of trusting a stale same-school read",
+          "line": 293,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "conditions a name-only write on the grade current authorized school",
+          "path": "GradeLevelsService > update > conditions a name-only write on the grade current authorized school",
+          "line": 317,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delete grade level when it has no dependents",
+          "path": "GradeLevelsService > remove > should delete grade level when it has no dependents",
+          "line": 346,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "blocks the delete when live cascade child %s would be erased",
+          "path": "GradeLevelsService > remove > blocks the delete when live cascade child %s would be erased",
+          "line": 355,
+          "occurrence": 0,
+          "direct": false
+        },
+        {
+          "title": "no longer blocks on the RESTRICT children PostgreSQL already refuses",
+          "path": "GradeLevelsService > remove > no longer blocks on the RESTRICT children PostgreSQL already refuses",
+          "line": 374,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when not found",
+          "path": "GradeLevelsService > remove > should throw when not found",
+          "line": 390,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "create — branch edge cases",
+          "path": "GradeLevelsService > create — branch edge cases",
+          "line": 89,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "findAll — branch edge cases",
+          "path": "GradeLevelsService > findAll — branch edge cases",
+          "line": 103,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return grade levels scoped by tenant_id",
+          "path": "GradeLevelsService > findAll > should return grade levels scoped by tenant_id",
+          "line": 119,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "restricts school-scoped actors to their own grade levels",
+          "path": "GradeLevelsService > findAll > restricts school-scoped actors to their own grade levels",
+          "line": 137,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw if user has no tenant",
+          "path": "GradeLevelsService > findAll > should throw if user has no tenant",
+          "line": 165,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should create grade level scoped to tenant",
+          "path": "GradeLevelsService > create > should create grade level scoped to tenant",
+          "line": 173,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when user has no tenant",
+          "path": "GradeLevelsService > create > should throw when user has no tenant",
+          "line": 195,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant organization_id",
+          "path": "GradeLevelsService > create > rejects a cross-tenant organization_id",
+          "line": 204,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should return grade level by id",
+          "path": "GradeLevelsService > findOne > should return grade level by id",
+          "line": 222,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when not found",
+          "path": "GradeLevelsService > findOne > should throw when not found",
+          "line": 231,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should update grade level",
+          "path": "GradeLevelsService > update > should update grade level",
+          "line": 240,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when not found",
+          "path": "GradeLevelsService > update > should throw when not found",
+          "line": 264,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "rejects and audits school reparenting while a live fee depends on the grade",
+          "path": "GradeLevelsService > update > rejects and audits school reparenting while a live fee depends on the grade",
+          "line": 271,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "does not let Prisma set-operation syntax bypass the fee-dependant guard",
+          "path": "GradeLevelsService > update > does not let Prisma set-operation syntax bypass the fee-dependant guard",
+          "line": 301,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "re-authorizes the current school after the catalog lock instead of trusting a stale same-school read",
+          "path": "GradeLevelsService > update > re-authorizes the current school after the catalog lock instead of trusting a stale same-school read",
+          "line": 323,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "conditions a name-only write on the grade current authorized school",
+          "path": "GradeLevelsService > update > conditions a name-only write on the grade current authorized school",
+          "line": 347,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should delete grade level when it has no dependents",
+          "path": "GradeLevelsService > remove > should delete grade level when it has no dependents",
+          "line": 376,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "blocks the delete when live cascade child %s would be erased",
+          "path": "GradeLevelsService > remove > blocks the delete when live cascade child %s would be erased",
+          "line": 385,
+          "occurrence": 0,
+          "direct": false
+        },
+        {
+          "title": "no longer blocks on the RESTRICT children PostgreSQL already refuses",
+          "path": "GradeLevelsService > remove > no longer blocks on the RESTRICT children PostgreSQL already refuses",
+          "line": 404,
+          "occurrence": 0,
+          "direct": true
+        },
+        {
+          "title": "should throw when not found",
+          "path": "GradeLevelsService > remove > should throw when not found",
+          "line": 420,
+          "occurrence": 0,
+          "direct": true
+        }
+      ],
+      "dispositions": [
+        {
+          "old_line": 88,
+          "status": "DELETED WITH REASON",
+          "target": "should return grade levels scoped by tenant_id",
+          "reason": "The successful findAll invocation asserts a returned row and identity lookup, already proving construction.",
+          "old_title": "should be defined",
+          "old_path": "GradeLevelsService > should be defined",
+          "surviving_file": "backend/src/academic/grade-levels.service.spec.ts",
+          "surviving_line": 119,
+          "surviving_path": "GradeLevelsService > findAll > should return grade levels scoped by tenant_id"
+        },
+        {
+          "old_line": 404,
+          "status": "DELETED WITHOUT REASON",
+          "target": "create — branch edge cases",
+          "restored": true,
+          "reason": "No surviving test made this omitted-argument call; restored its exact zero-argument invocation with ForbiddenException, exact undefined-id profile lookup, and no downstream role or grade access.",
+          "old_title": "create — branch edge cases",
+          "old_path": "GradeLevelsService > create — branch edge cases",
+          "surviving_file": "backend/src/academic/grade-levels.service.spec.ts",
+          "surviving_line": 89,
+          "surviving_path": "GradeLevelsService > create — branch edge cases"
+        },
+        {
+          "old_line": 410,
+          "status": "DELETED WITHOUT REASON",
+          "target": "findAll — branch edge cases",
+          "restored": true,
+          "reason": "No surviving test made this omitted-argument call; restored its exact zero-argument invocation with ForbiddenException, exact undefined-id profile lookup, and no downstream role or grade access.",
+          "old_title": "findAll — branch edge cases",
+          "old_path": "GradeLevelsService > findAll — branch edge cases",
+          "surviving_file": "backend/src/academic/grade-levels.service.spec.ts",
+          "surviving_line": 103,
+          "surviving_path": "GradeLevelsService > findAll — branch edge cases"
+        }
+      ],
+      "counts": {
+        "base": 21,
+        "launch": 18,
+        "after": 20,
+        "gone": 3
       }
     }
   ],

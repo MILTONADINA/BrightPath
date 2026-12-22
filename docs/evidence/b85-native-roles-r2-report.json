@@ -2,8 +2,9 @@
   "verdict": "PARTIAL",
   "reason": "The approved design is built and AC1-AC5 are proved by tests that read live sources. Four native-bearer tests and two census script tests stay red until the regeneration owner refreshes the stored census and its vendored copy.",
   "commits": [
-    "5c9cbad46f (round 1, invoice mocks, kept)",
-    "dd54dc2b3d (classifier, tests, pins)"
+    "5c9cbad46f",
+    "dd54dc2b3d",
+    "5ff0733ec3"
   ],
   "spec_map": [
     {
@@ -18,7 +19,7 @@
       "criterion": "AC2",
       "clause": "INV-SEC-259, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md ",
       "test": "scripts/check-flutter-release-calls.test.mjs :: live census keeps the roles read catalogued and refused while the installed set stays seven",
-      "red": "✖ live census ... actual: 'PROFILE_REQUIRED' (mutation: roles added as an eighth installed member)",
+      "red": "8 !== 7 (mutation: an uncalled eighth member added to the installed set)",
       "green": "✔ live census keeps the roles read catalogued and refused while the installed set stays seven",
       "code": "scripts/check-flutter-release-calls.mjs",
       "note": "The seven-member pin in backend/src/release-authority/native-bearer.http.spec.ts is unchanged but red until regeneration; the script test carries a literal count of seven, because set equality alone is now true by construction."
@@ -42,9 +43,9 @@
     {
       "criterion": "AC5",
       "clause": "INV-SEC-259, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md ",
-      "test": "scripts/check-flutter-release-calls.test.mjs :: the AC1 and live census tests",
+      "test": "scripts/check-flutter-release-calls.test.mjs :: the profile-required-only test and the live census test",
       "red": "12 !== 13 (mutation: roles uncatalogued); refusal direction: actual: 'PROFILE_REQUIRED' before the code",
-      "green": "ℹ tests 11 / pass 9 / fail 2; both failures are stored-inventory freshness, not these tests",
+      "green": "✔ a catalogued business call is profile-required only inside the installed native set; ✔ live census keeps the roles read catalogued and refused while the installed set stays seven (pass 2, fail 0)",
       "code": "scripts/check-flutter-release-calls.mjs"
     }
   ],
@@ -55,7 +56,9 @@
     "cd backend && npx eslint src/release-authority/native-bearer.http.spec.ts --max-warnings=0": "ESLINT_PASS (exit 0)",
     "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false": "TSC_PASS (exit 0; tsconfig excludes specs)",
     "node --check on both census scripts": "exit 0",
-    "node scripts/check-backend-jest-mount-scope.mjs": "PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    "node scripts/check-backend-jest-mount-scope.mjs": "PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "node --test scripts/script-tests-registered.test.mjs": "tests 15, pass 15, fail 0",
+    "pnpm exec eslint (both census scripts) --max-warnings=0": "exit 0, no output"
   },
   "red_until_regeneration": [
     "scripts/check-flutter-release-calls.test.mjs :: current Flutter sources, generated mobile client and typed catalogue reproduce both committed inventories (Expected values to be strictly deep-equal)",
@@ -67,23 +70,20 @@
     "Expected to clear after generators 1 and 2 below; UNCONFIRMED until run."
   ],
   "sweep": "In-memory census: 89 rows, 13 catalogued, 76 uncatalogued; 76 REFUSED_UNCATALOGUED, 5 REFUSED_UNMODELLED_CLASS, 7 PROFILE_REQUIRED, 1 REFUSED_NOT_INSTALLED_NATIVE. Against the stored inventory exactly one verdict changed: GET /api/v1/auth/roles. The 19-entry catalogue table in b85-native-roles-20261222.md otherwise stands.",
-  "pins_moved": {
-    "report.catalogued_count": "12 -> 13",
-    "CLI counts": "89 operations; 13 catalogued; 76 uncatalogued",
-    "measuring_command": "node --test scripts/check-flutter-release-calls.test.mjs"
-  },
   "generators_to_rerun": [
     "1. node scripts/check-flutter-release-calls.mjs --write",
     "2. node scripts/vendor-backend-jest-inputs.mjs --write (after all census inventories are refreshed)",
     "Carried from round 1, unchanged: swagger:export, shared-ts-projection --write, regenerate_contract_apis.sh --write, mobile-dart-sdk.sh --write, production admission census (see b85-native-roles-20261222.md)"
   ],
   "not_done": [
-    "Canonical verification battery and gatekeeper review: not run (no Docker, no whole suites, no extra agents). No closure claimed."
+    "Canonical verification battery and gatekeeper review: not run (no Docker, no whole suites, no extra agents). No closure claimed.",
+    "No spec typecheck exists in scripts/ci-local-gates.sh or backend/tsconfig*; the new spec code is transpiled by ts-jest, linted, not type-checked."
   ],
   "observations": [
     "Renaming catalogue_operation_id identity.self.roles.read leaves the 9 AC4 tests green: they select the entry by binding and never assert the id.",
     "The census markdown header in scripts/check-flutter-release-calls.mjs still says 'The four modelled business calls' although seven are modelled; left unchanged.",
-    "scripts/ci-local-gates.sh:1957 floor for this test file is 8; it now has 11 tests. Floor not moved."
+    "scripts/ci-local-gates.sh:1957 floor for this test file is 8; it now has 11 tests. Floor not moved.",
+    "Consumer sweep (git grep PROFILE_REQUIRED|flutter-release-calls): no consumer outside the census script, its test, the native spec and helper, the vendor script and the gate reads the census verdict strings."
   ],
   "lessons": [
     {
@@ -107,5 +107,51 @@
       "class_check": "node --test on the census file fails at import",
       "proof": "corrected before commit; 9 of 11 pass"
     }
-  ]
+  ],
+  "out_of_lane": [
+    "docs/security/inventories/flutter-release-calls.{json,md} and backend/test/fixtures/canonical-mount/** are stale until the regeneration owner runs generators 1 and 2",
+    "scripts/ci-local-gates.sh:1959 (check-flutter-release-calls.mjs --check) stays red until then"
+  ],
+  "commits_note": "This amendment to the report is the commit after 5ff0733ec3.",
+  "per_point": [
+    {
+      "point": 1,
+      "result": "DONE (round 1, 5c9cbad46f)"
+    },
+    {
+      "point": 2,
+      "result": "PARTIAL: built and proved; four native tests red until regeneration"
+    },
+    {
+      "point": 3,
+      "result": "DONE: exactly one verdict changes"
+    },
+    {
+      "point": 4,
+      "result": "PARTIAL: proofs and mutations done; six tests red until regeneration"
+    }
+  ],
+  "mutation_lines": {
+    "AC1": "actual: 'PROFILE_REQUIRED', expected: 'REFUSED_NOT_INSTALLED_NATIVE' (before the code)",
+    "AC2": "8 !== 7 (mutation: an uncalled eighth member added to the installed set)",
+    "AC3": "Expected number of calls: 0 / Received number of calls: 1; Tests: 1 failed, 735 skipped, 736 total (mutation: installed-set check removed)",
+    "AC4": "Expected length: 2 / Received length: 1; Tests: 1 failed, 8 passed, 9 total (mutation: roles binding renamed)",
+    "AC5": "12 !== 13 (mutation: roles uncatalogued); refusal direction: actual: 'PROFILE_REQUIRED' before the code"
+  },
+  "pins_to_move": [],
+  "pins_moved": [
+    {
+      "name": "report.catalogued_count",
+      "from": 12,
+      "measured": 13,
+      "command": "node -e \"import('./scripts/check-flutter-release-calls.mjs').then(m=>{const r=m.census();console.log(r.operation_count,r.catalogued_count,r.operation_count-r.catalogued_count)})\" -> 89 13 76"
+    },
+    {
+      "name": "CLI counts",
+      "from": "89; 12; 77",
+      "measured": "89; 13; 76",
+      "command": "node -e \"import('./scripts/check-flutter-release-calls.mjs').then(m=>{const r=m.census();console.log(r.operation_count,r.catalogued_count,r.operation_count-r.catalogued_count)})\" -> 89 13 76"
+    }
+  ],
+  "pins_note": "Neither moved assertion has run green inside its own test: both sit behind the stale-inventory failure. The values are measured by the in-memory census command."
 }

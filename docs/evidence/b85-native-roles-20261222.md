@@ -217,3 +217,7 @@ The regeneration owner must apply its own memory guard, priority, pinned-generat
 - Module/whole-backend coverage not run: only a root-level spec changed, no production executable source was added or modified, and the brief prohibits the whole backend suite. No coverage threshold, exclusion or configuration was overridden. Canonical whole-backend verification remains orchestrator-owned.
 
 The adjacent b85-native-roles-20261222-report.json preserves per-point results, exact command lines, mutation lines, every sweep row, generator handoff and measured pins. HEAD in its commits array means its containing commit; the final worker response supplies the immutable commit hash. Recovery for the local test-only fix is a reviewed inverse patch; no data rollback or deployment action is involved.
+
+## Round 2 (appended; the text above records round 1 as it stood)
+
+The security lead approved the proposed design and it is built in dd54dc2b3d: REFUSED_NOT_INSTALLED_NATIVE, the AuthController refusal test, and the two membership pins. Point 2 is no longer a design stop. Four native tests and two census script tests stay red until the regeneration owner refreshes the census and its vendored copy. Full results: b85-native-roles-r2-report.json.

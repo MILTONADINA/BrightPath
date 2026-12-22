@@ -23316,8 +23316,58 @@ model alumni_invitations {
   @@schema("public")
 }
 
+model finance_governance_drafts {
+  id              String   @id @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String
+  subject_ref     String
+  content         Json
+  created_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id])
+  @@unique([tenant_id, organization_id, created_by, intent_id])
+  @@index([tenant_id, organization_id, family, id], map: "finance_governance_drafts_scope_idx")
+  @@schema("public")
+}
+
+model finance_governance_versions {
+  id                   String   @id @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  family               String
+  subject_ref          String
+  version              Int
+  draft_id             String   @db.Uuid
+  policy_version_id    String?  @db.Uuid
+  supersedes_id        String?  @unique @db.Uuid
+  event_kind           String
+  content              Json
+  effective_from       DateTime @db.Timestamptz(6)
+  effective_to         DateTime @db.Timestamptz(6)
+  created_by           String   @db.Uuid
+  reason               String
+  evidence_ref         String
+  provenance_ref       String
+  intent_id            String   @db.Uuid
+  request_digest       String
+  fund_id              String?  @db.Uuid
+  provider_decision_id  String?  @db.Uuid
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id])
+  @@unique([tenant_id, organization_id, family, subject_ref, version])
+  @@unique([tenant_id, organization_id, created_by, intent_id])
+  @@index([tenant_id, organization_id, family, subject_ref, version(sort: Desc)], map: "finance_governance_versions_scope_idx")
+  @@schema("public")
+}
+
 model restricted_funds {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  governance_version_id String? @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
   purpose_ref     String
@@ -23329,6 +23379,7 @@ model restricted_funds {
   updated_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id, organization_id], map: "idx_restricted_funds_scope")
+  @@unique([tenant_id, organization_id, id], map: "restricted_funds_governance_scope_key")
   @@schema("public")
 }
 
@@ -26381,6 +26432,7 @@ model diagnostics_profiles {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model provider_operation_decisions {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  governance_version_id String? @db.Uuid
   tenant_id       String    @db.Uuid
   organization_id String    @db.Uuid
   family          String    @db.VarChar(16)

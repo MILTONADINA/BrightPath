@@ -1,0 +1,713 @@
+import { Prisma } from '@prisma/client';
+import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
+import { requestDigest } from '../auth/principal-capabilities.helper';
+import {
+  type FinanceGovernanceActor,
+  type FinanceGovernanceFamily,
+  type GovernancePublication,
+  type GovernanceVersion,
+  policyAllows,
+  validateGovernanceContent,
+} from './finance-governance-contract.helper';
+import { FinanceGovernanceService } from './finance-governance.service';
+import {
+  governedPublicationCurrent,
+  lockGovernanceSchool,
+  requireGovernanceGrant,
+} from './finance-governance-store.helper';
+import { loadExactDecisions } from './provider-operation-store.helper';
+import { gatewayOperationAdmissionStatus } from './gateway-operation-admission-status.helper';
+import { allocateToRestrictedFund } from './restricted-fund-allocation.helper';
+
+jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
+  writeAuditWithFact: jest.fn(async () => undefined),
+}));
+const audit = jest.mocked(writeAuditWithFact);
+const now = new Date('2026-12-22T09:00:00.000Z');
+const end = new Date('2026-12-23T09:00:00.000Z');
+const actor: FinanceGovernanceActor = {
+  tenantId: 'tenant-1',
+  organizationId: 'school-1',
+  userId: 'approver-1',
+  mfaVerified: true,
+  impersonated: false,
+};
+const fund = {
+  purpose_ref: 'school-purpose-1',
+  currency: 'KES',
+  custody_ref: 'school-custody-1',
+  retirement_rule_ref: 'school-retirement-1',
+};
+const provider = {
+  operation: 'PROMPT',
+  provider: 'stripe',
+  product_version: 'school-version-1',
+  account_ref: 'school-account-1',
+  environment: 'SANDBOX',
+  country: 'KE',
+  currency: 'KES',
+  custody_ref: 'school-custody-2',
+  retirement_rule_ref: 'school-retirement-2',
+  evidence_state: 'CLEAR',
+};
+type Row = Record<string, unknown>;
+function fixture() {
+  const drafts: Row[] = [];
+  const versions: Row[] = [];
+  let granted = true;
+  let school = true;
+  const query = jest.fn(
+    async (first: Prisma.Sql | TemplateStringsArray, ...rest: unknown[]) => {
+      const sql = Array.isArray(first)
+        ? Prisma.sql(first as TemplateStringsArray, ...rest)
+        : (first as Prisma.Sql);
+      const text = sql.text;
+      const values = sql.values;
+      if (text.includes('SELECT g.id'))
+        return granted ? [{ id: 'grant-1' }] : [];
+      if (text.includes('FROM public.organizations'))
+        return school ? [{ id: actor.organizationId }] : [];
+      if (text.includes('INSERT INTO public.finance_governance_')) {
+        const columns = text
+          .match(/\(([^)]+)\)\s*VALUES/)?.[1]
+          .replace(/\s/g, '')
+          .split(',');
+        if (!columns) throw new Error('Unsupported insert');
+        const row: Row = Object.fromEntries(
+          columns.map((name, i) => [name, values[i]]),
+        );
+        row.content = JSON.parse(String(row.content));
+        (text.includes('_drafts') ? drafts : versions).push(row);
+        return [row];
+      }
+      const source = text.includes('_drafts') ? drafts : versions;
+      let rows = source.filter(
+        (r) => r.tenant_id === values[0] && r.organization_id === values[1],
+      );
+      if (text.includes('created_by ='))
+        rows = rows.filter(
+          (r) => r.created_by === values[2] && r.intent_id === values[3],
+        );
+      else if (text.includes('AND id ='))
+        rows = rows.filter((r) => r.id === values[2]);
+      else
+        rows = rows
+          .filter(
+            (r) =>
+              r.family === values[2] &&
+              r.subject_ref === values[3] &&
+              (!values[4] || (r.effective_from as Date) <= (values[4] as Date)),
+          )
+          .sort((a, b) => Number(b.version) - Number(a.version));
+      return rows.slice(0, 1);
+    },
+  );
+  const execute = jest.fn(async () => 1);
+  const db = {
+    $queryRaw: query,
+    $executeRaw: execute,
+    $transaction: async (
+      fn: (tx: typeof db) => Promise<unknown>,
+    ): Promise<unknown> => fn(db),
+    provider_operation_decisions: {
+      findMany: jest.fn(async (): Promise<Row[]> => []),
+    },
+  };
+  const service = new FinanceGovernanceService(db as never);
+  let sequence = 0;
+  const draft = (
+    family: FinanceGovernanceFamily,
+    content: Prisma.JsonObject,
+    subject = 'policy',
+  ) =>
+    service.draft(
+      { ...actor, userId: 'drafter-1' },
+      {
+        family,
+        content,
+        subject_ref: subject,
+        intent_id: `intent-${++sequence}`,
+      },
+      now,
+    );
+  const input = (
+    id: string,
+    over: Partial<GovernancePublication> = {},
+  ): GovernancePublication => ({
+    draft_id: id,
+    intent_id: `publish-${++sequence}`,
+    expected_previous_id: null,
+    event_kind: 'PUBLISH',
+    effective_from: now.toISOString(),
+    effective_to: end.toISOString(),
+    reason: 'school-reason-1',
+    evidence_ref: 'school-evidence-1',
+    provenance_ref: 'school-provenance-1',
+    ...over,
+  });
+  return {
+    db,
+    query,
+    execute,
+    service,
+    drafts,
+    versions,
+    draft,
+    input,
+    setGranted: (value: boolean) => {
+      granted = value;
+    },
+    setSchool: (value: boolean) => {
+      school = value;
+    },
+  };
+}
+const refusal = { response: { code: expect.any(String) } };
+beforeEach(() => audit.mockClear());
+
+describe('J175/J196 school policy values and independent publication', () => {
+  it('validates both school policy families without invented values', () => {
+    validateGovernanceContent('FUND_POLICY', { rules: [fund] });
+    validateGovernanceContent('PROVIDER_POLICY', { rules: [provider] });
+    validateGovernanceContent('PROVIDER', {
+      ...provider,
+      operation: 'TOKENIZE',
+      currency: null,
+    });
+    validateGovernanceContent('PROVIDER', {
+      ...provider,
+      evidence_state: 'UNKNOWN',
+    });
+    expect(() => validateGovernanceContent('OTHER' as never, fund)).toThrow();
+    for (const rules of [
+      null,
+      [],
+      [null],
+      [['not-object']],
+      [0],
+      Array(101).fill(fund),
+    ])
+      expect(() =>
+        validateGovernanceContent('FUND_POLICY', { rules }),
+      ).toThrow();
+    expect(() =>
+      validateGovernanceContent('FUND_POLICY', {
+        rules: [fund],
+        default: 'not-allowed',
+      }),
+    ).toThrow();
+    for (const content of [
+      { ...fund, currency: 'kes' },
+      { ...fund, custody_ref: '' },
+      { ...fund, purpose_ref: 2 },
+      { ...fund, purpose_ref: 'x'.repeat(501) },
+      { ...fund, extra: 'not-allowed' },
+    ])
+      expect(() => validateGovernanceContent('FUND', content)).toThrow();
+    for (const content of [
+      { ...provider, operation: 'SMS' },
+      { ...provider, provider: 'x'.repeat(61) },
+      { ...provider, account_ref: 'x'.repeat(121) },
+      { ...provider, environment: 'OTHER' },
+      { ...provider, country: 'ken' },
+      { ...provider, currency: 'kes' },
+      { ...provider, operation: 'TOKENIZE', currency: 'KES' },
+      { ...provider, evidence_state: 'ASSUMED' },
+    ])
+      expect(() => validateGovernanceContent('PROVIDER', content)).toThrow();
+    const policy = {
+      content: { rules: [null, 1, [], {}, { ...fund, currency: 'USD' }, fund] },
+    } as GovernanceVersion;
+    expect(policyAllows(policy, fund)).toBe(true);
+    expect(policyAllows({ ...policy, content: {} }, fund)).toBe(false);
+    expect(policyAllows(policy, { ...fund, purpose_ref: 'another' })).toBe(
+      false,
+    );
+  });
+
+  it('drafts immutable author-bound content and replays only identical intent', async () => {
+    const f = fixture();
+    const body = {
+      family: 'FUND' as const,
+      subject_ref: 'fund-1',
+      content: fund,
+      intent_id: 'intent-1',
+    };
+    const first = await f.service.draft(actor, body);
+    expect(await f.service.draft(actor, body)).toEqual(first);
+    await expect(
+      f.service.draft(actor, {
+        ...body,
+        content: { ...fund, currency: 'USD' },
+      }),
+    ).rejects.toMatchObject(refusal);
+    expect(f.drafts).toHaveLength(1);
+    expect(f.drafts[0]).toMatchObject({
+      created_by: actor.userId,
+      content: fund,
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+    });
+    expect(audit).toHaveBeenCalledWith(f.db, {
+      data: expect.objectContaining({
+        status: 'success',
+        user_id: actor.userId,
+      }),
+    });
+    for (const subject_ref of ['', 'x'.repeat(501)])
+      await expect(
+        f.service.draft(actor, { ...body, subject_ref }),
+      ).rejects.toMatchObject(refusal);
+    await expect(
+      f.draft('FUND_POLICY', { rules: [fund] }, 'other'),
+    ).rejects.toMatchObject(refusal);
+  });
+
+  it('refuses missing school, missing exact grant, impersonation and self approval', async () => {
+    const f = fixture();
+    f.setSchool(false);
+    await expect(
+      lockGovernanceSchool(f.db as never, actor),
+    ).rejects.toMatchObject(refusal);
+    f.setSchool(true);
+    f.setGranted(false);
+    await expect(
+      requireGovernanceGrant(f.db as never, actor, 'FUND', 'publish', now),
+    ).rejects.toMatchObject(refusal);
+    f.setGranted(true);
+    await expect(
+      requireGovernanceGrant(
+        f.db as never,
+        { ...actor, impersonated: true },
+        'FUND',
+        'publish',
+        now,
+      ),
+    ).rejects.toMatchObject(refusal);
+    await requireGovernanceGrant(f.db as never, actor, 'FUND', 'publish', now);
+    const sql = f.query.mock.calls
+      .map(([q]) => (Array.isArray(q) ? q.join('?') : (q as Prisma.Sql).text))
+      .find((q) => q.includes('SELECT g.id'));
+    expect(sql).toContain('g.role IS NULL');
+    expect(sql).toContain("issuer.role = 'school_administrator'");
+    expect(sql).toContain('g.granted_by <> g.principal_id');
+    expect(sql).toContain('access_grant_revocations');
+    const draft = await f.service.draft(
+      actor,
+      {
+        family: 'FUND_POLICY',
+        subject_ref: 'policy',
+        content: { rules: [fund] },
+        intent_id: 'draft-1',
+      },
+      now,
+    );
+    await expect(
+      f.service.publish(actor, f.input(draft.id), now),
+    ).rejects.toMatchObject({
+      response: { code: 'FINANCE.SEPARATION_OF_DUTIES' },
+    });
+    await expect(
+      f.service.publish(actor, f.input('absent'), now),
+    ).rejects.toMatchObject(refusal);
+  });
+
+  it('publishes both policies, exact fund/provider snapshots and pinned versions', async () => {
+    const f = fixture();
+    const fp = await f.draft('FUND_POLICY', { rules: [fund] });
+    const input = f.input(fp.id);
+    const policy = await f.service.publish(actor, input, now);
+    expect(await f.service.publish(actor, input)).toEqual(policy);
+    await expect(
+      f.service.publish(actor, { ...input, reason: 'changed' }, now),
+    ).rejects.toMatchObject(refusal);
+    const fd = await f.draft('FUND', fund, 'fund-1');
+    const fv = await f.service.publish(actor, f.input(fd.id), now);
+    expect(fv.policy_version_id).toBe(policy.id);
+    expect(fv.fund_id).toEqual(expect.any(String));
+    expect(f.execute.mock.calls).toHaveLength(1);
+    const pp = await f.draft('PROVIDER_POLICY', {
+      rules: [provider, { ...provider, evidence_state: 'UNKNOWN' }],
+    });
+    await f.service.publish(actor, f.input(pp.id), now);
+    const pd = await f.draft('PROVIDER', provider, 'provider-1');
+    const pv = await f.service.publish(actor, f.input(pd.id), now);
+    expect(pv.provider_decision_id).toEqual(expect.any(String));
+    const ud = await f.draft(
+      'PROVIDER',
+      { ...provider, evidence_state: 'UNKNOWN' },
+      'unknown-1',
+    );
+    expect(
+      (await f.service.publish(actor, f.input(ud.id), now))
+        .provider_decision_id,
+    ).toBeNull();
+    const td = await f.draft('PROVIDER_POLICY', {
+      rules: [{ ...provider, operation: 'TOKENIZE', currency: null }],
+    });
+    const pp2 = await f.service.publish(
+      actor,
+      f.input(td.id, { expected_previous_id: pv.policy_version_id }),
+      now,
+    );
+    const tokenizationDraft = await f.draft(
+      'PROVIDER',
+      { ...provider, operation: 'TOKENIZE', currency: null },
+      'tokenize-1',
+    );
+    expect(
+      (await f.service.publish(actor, f.input(tokenizationDraft.id), now))
+        .policy_version_id,
+    ).toBe(pp2.id);
+    const retired = await f.service.publish(
+      actor,
+      f.input(fd.id, { event_kind: 'RETIRE', expected_previous_id: fv.id }),
+      now,
+    );
+    expect(retired).toMatchObject({
+      event_kind: 'RETIRE',
+      policy_version_id: policy.id,
+      fund_id: fv.fund_id,
+      supersedes_id: fv.id,
+    });
+    expect(audit).toHaveBeenLastCalledWith(f.db, {
+      data: expect.objectContaining({
+        status: 'success',
+        action: 'finance.governance.retire',
+      }),
+    });
+    expect(f.versions.find((v) => v.id === fv.id)?.content).toEqual(fund);
+  });
+
+  it('refuses absent, expired, retired and mismatching policy; stale chains never fork', async () => {
+    const f = fixture();
+    const fd = await f.draft('FUND', fund, 'fund-1');
+    await expect(
+      f.service.publish(actor, f.input(fd.id), now),
+    ).rejects.toMatchObject(refusal);
+    const pd = await f.draft('FUND_POLICY', {
+      rules: [{ ...fund, currency: 'USD' }],
+    });
+    const p = await f.service.publish(actor, f.input(pd.id), now);
+    await expect(
+      f.service.publish(actor, f.input(fd.id), now),
+    ).rejects.toMatchObject(refusal);
+    await expect(
+      f.service.publish(actor, f.input(pd.id), now),
+    ).rejects.toMatchObject(refusal);
+    const valid = await f.draft('FUND_POLICY', { rules: [fund] });
+    const latest = await f.service.publish(
+      actor,
+      f.input(valid.id, { expected_previous_id: p.id }),
+      now,
+    );
+    await expect(
+      f.service.publish(
+        actor,
+        f.input(fd.id, { effective_to: '2026-12-24T09:00:00Z' }),
+        now,
+      ),
+    ).rejects.toMatchObject(refusal);
+    await f.service.publish(
+      actor,
+      f.input(valid.id, {
+        event_kind: 'RETIRE',
+        expected_previous_id: latest.id,
+      }),
+      now,
+    );
+    await expect(
+      f.service.publish(actor, f.input(fd.id), now),
+    ).rejects.toMatchObject(refusal);
+    await expect(
+      f.service.publish(actor, f.input(fd.id, { event_kind: 'RETIRE' }), now),
+    ).rejects.toMatchObject(refusal);
+    const policyRow = f.versions[f.versions.length - 1];
+    policyRow.effective_from = new Date(end.getTime() + 1);
+    await expect(
+      f.service.publish(
+        actor,
+        f.input(pd.id, { expected_previous_id: String(policyRow.id) }),
+        now,
+      ),
+    ).rejects.toMatchObject(refusal);
+  });
+
+  it('validates effective windows, evidence and retirement links before writing', async () => {
+    const f = fixture();
+    const d = await f.draft('FUND_POLICY', { rules: [fund] });
+    for (const over of [
+      { effective_from: 'invalid' },
+      { effective_to: 'invalid' },
+      { effective_to: now.toISOString() },
+      { effective_from: '2020-01-01' },
+      { reason: '' },
+      { provenance_ref: 'x'.repeat(501) },
+      { event_kind: 'UNKNOWN' as never },
+      { event_kind: 'RETIRE' as const },
+    ])
+      await expect(
+        f.service.publish(actor, f.input(d.id, over), now),
+      ).rejects.toMatchObject(refusal);
+    const p = await f.service.publish(actor, f.input(d.id), now);
+    const different = await f.draft('FUND_POLICY', { rules: [fund] });
+    await expect(
+      f.service.publish(
+        actor,
+        f.input(different.id, {
+          event_kind: 'RETIRE',
+          expected_previous_id: p.id,
+        }),
+        now,
+      ),
+    ).rejects.toMatchObject(refusal);
+    const fd = await f.draft('FUND', fund, 'fund-1');
+    await expect(
+      f.service.publish(actor, f.input(fd.id, { event_kind: 'RETIRE' }), now),
+    ).rejects.toMatchObject(refusal);
+    expect(f.versions).toHaveLength(1);
+  });
+
+  it('checks empty, future, expired, UNKNOWN, retired and superseded current snapshots', async () => {
+    const f = fixture();
+    expect(
+      await governedPublicationCurrent(
+        f.db as never,
+        actor.tenantId,
+        actor.organizationId,
+        'absent',
+        now,
+      ),
+    ).toBe(false);
+    const p = await f.draft('FUND_POLICY', { rules: [fund] });
+    const v = await f.service.publish(actor, f.input(p.id), now);
+    expect(
+      await governedPublicationCurrent(
+        f.db as never,
+        actor.tenantId,
+        actor.organizationId,
+        v.id,
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      await governedPublicationCurrent(
+        f.db as never,
+        actor.tenantId,
+        actor.organizationId,
+        v.id,
+        new Date('2020-01-01'),
+      ),
+    ).toBe(false);
+    expect(
+      await governedPublicationCurrent(
+        f.db as never,
+        actor.tenantId,
+        actor.organizationId,
+        v.id,
+        end,
+      ),
+    ).toBe(false);
+    f.versions[0].content = { evidence_state: 'UNKNOWN' };
+    expect(
+      await governedPublicationCurrent(
+        f.db as never,
+        actor.tenantId,
+        actor.organizationId,
+        v.id,
+        now,
+      ),
+    ).toBe(false);
+    f.versions[0].content = { rules: [fund] };
+    await f.service.publish(
+      actor,
+      f.input(p.id, { event_kind: 'RETIRE', expected_previous_id: v.id }),
+      now,
+    );
+    expect(
+      await governedPublicationCurrent(
+        f.db as never,
+        actor.tenantId,
+        actor.organizationId,
+        v.id,
+        now,
+      ),
+    ).toBe(false);
+  });
+
+  it('filters retired governed provider rows in both readers; preserves unmapped legacy reads', async () => {
+    const f = fixture();
+    const row = {
+      id: 'decision-1',
+      operation: 'PROMPT',
+      organization_id: actor.organizationId,
+      governance_version_id: 'absent',
+    };
+    f.db.provider_operation_decisions.findMany.mockResolvedValue([
+      row,
+      { ...row, id: 'legacy', governance_version_id: null },
+    ]);
+    expect(
+      await loadExactDecisions(
+        f.db as never,
+        actor.tenantId,
+        actor.organizationId,
+        'MONEY',
+        'PROMPT',
+      ),
+    ).toEqual([expect.objectContaining({ id: 'legacy' })]);
+    expect(
+      (
+        await gatewayOperationAdmissionStatus(
+          f.db as never,
+          actor.tenantId,
+          'stripe',
+          now,
+        )
+      ).PROMPT.admitted,
+    ).toBe(true);
+    f.db.provider_operation_decisions.findMany.mockResolvedValue([row]);
+    expect(
+      (
+        await gatewayOperationAdmissionStatus(
+          f.db as never,
+          actor.tenantId,
+          'stripe',
+          now,
+        )
+      ).PROMPT.admitted,
+    ).toBe(false);
+    const p = await f.draft('PROVIDER_POLICY', { rules: [provider] });
+    await f.service.publish(actor, f.input(p.id), now);
+    const d = await f.draft('PROVIDER', provider, 'provider-1');
+    const current = await f.service.publish(actor, f.input(d.id), now);
+    f.db.provider_operation_decisions.findMany.mockResolvedValue([
+      { ...row, governance_version_id: current.id },
+    ]);
+    jest.useFakeTimers().setSystemTime(now);
+    try {
+      expect(
+        await loadExactDecisions(
+          f.db as never,
+          actor.tenantId,
+          actor.organizationId,
+          'MONEY',
+          'PROMPT',
+        ),
+      ).toHaveLength(1);
+      expect(
+        (
+          await gatewayOperationAdmissionStatus(
+            f.db as never,
+            actor.tenantId,
+            'stripe',
+            now,
+          )
+        ).PROMPT.admitted,
+      ).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('refuses a retired governed fund before allocation and admits a current snapshot', async () => {
+    const f = fixture();
+    const p = await f.draft('FUND_POLICY', { rules: [fund] });
+    await f.service.publish(actor, f.input(p.id), now);
+    const d = await f.draft('FUND', fund, 'fund-1');
+    const v = await f.service.publish(actor, f.input(d.id), now);
+    const create = jest.fn(async ({ data }: { data: Row }) => ({
+      ...data,
+      id: 'allocation-1',
+      created_at: now,
+      corrects_id: null,
+    }));
+    const raw = {
+      ...f.db,
+      $queryRaw: jest.fn(
+        async (
+          first: Prisma.Sql | TemplateStringsArray,
+          ...values: unknown[]
+        ) => {
+          if (Array.isArray(first) && first.join('').includes('FROM payments'))
+            return [{ id: 'settlement-1' }];
+          return f.query(first, ...values);
+        },
+      ),
+      payments: {
+        findFirst: jest.fn(async () => ({
+          amount: new Prisma.Decimal('1.00'),
+          currency: 'KES',
+          status: 'paid',
+        })),
+      },
+      alumni_contribution_families: {
+        findFirst: jest.fn(async () => ({ id: 'family-1' })),
+      },
+      refunds: { findMany: jest.fn(async () => []) },
+      payment_reversals: { findMany: jest.fn(async () => []) },
+      restricted_funds: {
+        findFirst: jest.fn(async () => ({
+          governance_version_id: v.id,
+          status: 'ACTIVE',
+          currency: 'KES',
+          purpose_ref: fund.purpose_ref,
+          version: v.version,
+        })),
+      },
+      alumni_fund_allocations: {
+        findFirst: jest.fn(async () => null),
+        aggregate: jest.fn(async () => ({ _sum: { amount_minor: 0n } })),
+        create,
+      },
+      $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(raw),
+    };
+    const body = {
+      intent_id: 'intent-1',
+      settlement_id: 'settlement-1',
+      contribution_family_id: 'family-1',
+      fund_id: 'fund-1',
+      fund_version: '1',
+      purpose_ref: fund.purpose_ref,
+      currency: 'KES',
+      amount_minor: '100',
+    };
+    const deps = {
+      prisma: raw,
+      audit: { logAwait: jest.fn(async () => undefined) },
+    };
+    const allocActor = {
+      ...actor,
+      capabilities: new Set(['finance.fund.allocate']),
+    };
+    jest.useFakeTimers().setSystemTime(now);
+    try {
+      expect(
+        await allocateToRestrictedFund(
+          deps as never,
+          allocActor as never,
+          body,
+        ),
+      ).toMatchObject({ amount_minor: '100' });
+      await f.service.publish(
+        actor,
+        f.input(d.id, { event_kind: 'RETIRE', expected_previous_id: v.id }),
+        now,
+      );
+      await expect(
+        allocateToRestrictedFund(deps as never, allocActor as never, body),
+      ).rejects.toMatchObject({
+        response: { code: 'FINANCE.GOVERNANCE.NOT_AVAILABLE' },
+      });
+      expect(create).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('binds digest to the full policy content rather than a caller label', () => {
+    expect(requestDigest({ rules: [fund] })).not.toEqual(
+      requestDigest({ rules: [{ ...fund, currency: 'USD' }] }),
+    );
+  });
+});

@@ -18,6 +18,8 @@ import {
   requestDigest,
 } from '../alumni/alumni-onboarding-events-contribution.helper';
 import { minorUnitsFromMoney } from './exact-decimal.helper';
+import { governedPublicationCurrent } from './finance-governance-store.helper';
+import { governanceUnavailable } from './finance-governance-contract.helper';
 
 /**
  * Feature 48 FR-005 / FR-006 / US-48.3: allocate an exact settled
@@ -185,6 +187,17 @@ export async function allocateToRestrictedFund(
     const fund = await tx.restricted_funds.findFirst({
       where: { ...scope, id: body.fund_id },
     });
+    if (
+      fund?.governance_version_id &&
+      !(await governedPublicationCurrent(
+        tx,
+        actor.tenantId,
+        actor.organizationId,
+        fund.governance_version_id,
+        new Date(),
+      ))
+    )
+      governanceUnavailable();
     const verdict = allocationVerdict({
       settlement: settlement.facts,
       fund: fund

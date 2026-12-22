@@ -1,0 +1,126 @@
+import { Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { financeForbidden } from './finance-refusal';
+import {
+  type FinanceGovernanceActor,
+  type FinanceGovernanceFamily,
+  type GovernanceVersion,
+  governanceUnavailable,
+} from './finance-governance-contract.helper';
+
+export type FinanceGovernanceDb = Pick<Prisma.TransactionClient, '$queryRaw'>;
+const logger = new Logger('finance.governance.denied');
+
+/** Existing access_grants/access_grant_revocations store, never role labels.
+ * The generic issuer cannot issue these uncatalogued operations yet (A2/A6).
+ * Family-specific issuer wiring is a handoff, not a new bootstrap authority.
+ */
+export async function requireGovernanceGrant(
+  db: FinanceGovernanceDb,
+  actor: FinanceGovernanceActor,
+  family: FinanceGovernanceFamily,
+  duty: 'draft' | 'publish',
+  now: Date,
+): Promise<void> {
+  const operation = `finance.governance.${family.toLowerCase()}.${duty}`;
+  const rows = actor.impersonated
+    ? []
+    : await db.$queryRaw<{ id: string }[]>`
+      SELECT g.id FROM public.access_grants g
+      JOIN public.organizations o
+        ON o.id = g.organization_id AND o.tenant_id = g.tenant_id
+      WHERE g.tenant_id = ${actor.tenantId}::uuid
+        AND g.organization_id = ${actor.organizationId}::uuid
+        AND g.principal_id = ${actor.userId}::uuid
+        AND g.scope_kind = 'SCHOOL' AND g.role IS NULL
+        AND g.status = 'ACTIVE' AND g.granted_by <> g.principal_id
+        AND g.operations @> ARRAY[${operation}]::text[]
+        AND cardinality(g.purposes) = 0
+        AND cardinality(g.forbidden_purposes) = 0
+        AND (g.mfa_condition = 'NONE' OR
+          (g.mfa_condition = 'REQUIRED' AND ${actor.mfaVerified}))
+        AND g.effective_from <= ${now}
+        AND (g.effective_to IS NULL OR g.effective_to > ${now})
+        AND o.type = 'school' AND o.is_active AND o.archived_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
+          WHERE r.tenant_id = ${actor.tenantId}::uuid AND r.grant_id = g.id)
+        AND EXISTS (
+          SELECT 1 FROM public.access_grants issuer
+          WHERE issuer.tenant_id = ${actor.tenantId}::uuid
+            AND issuer.organization_id = ${actor.organizationId}::uuid
+            AND issuer.principal_id = g.granted_by
+            AND issuer.scope_kind = 'SCHOOL'
+            AND issuer.role = 'school_administrator'
+            AND issuer.status = 'ACTIVE'
+            AND issuer.effective_from <= ${now}
+            AND (issuer.effective_to IS NULL OR issuer.effective_to > ${now})
+            AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations ir
+              WHERE ir.tenant_id = ${actor.tenantId}::uuid
+                AND ir.grant_id = issuer.id))
+      ORDER BY g.id LIMIT 1`;
+  if (!rows.length) {
+    logger.warn(`denied family=${family} duty=${duty}`);
+    throw financeForbidden('An institution-named grant is required.');
+  }
+}
+
+/** Serialize version numbering, replay and authorization with the school row. */
+export async function lockGovernanceSchool(
+  db: FinanceGovernanceDb,
+  actor: FinanceGovernanceActor,
+): Promise<void> {
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT id FROM public.organizations
+    WHERE tenant_id = ${actor.tenantId}::uuid
+      AND id = ${actor.organizationId}::uuid
+      AND type = 'school' AND is_active AND archived_at IS NULL FOR UPDATE`;
+  if (!rows.length) governanceUnavailable();
+}
+
+export async function latestGovernanceVersion(
+  db: FinanceGovernanceDb,
+  actor: Pick<FinanceGovernanceActor, 'tenantId' | 'organizationId'>,
+  family: FinanceGovernanceFamily,
+  subject: string,
+  at?: Date,
+): Promise<GovernanceVersion | null> {
+  const rows = await db.$queryRaw<GovernanceVersion[]>(Prisma.sql`
+    SELECT * FROM public.finance_governance_versions
+    WHERE tenant_id = ${actor.tenantId}::uuid
+      AND organization_id = ${actor.organizationId}::uuid
+      AND family = ${family} AND subject_ref = ${subject}
+      ${at ? Prisma.sql`AND effective_from <= ${at}` : Prisma.empty}
+    ORDER BY version DESC LIMIT 1`);
+  return rows[0] ?? null;
+}
+
+/** Legacy rows are deliberately not mapped or reinterpreted. New rows carry
+ * this reference; retirement/supersession is an append-only fact, not UPDATE.
+ */
+export async function governedPublicationCurrent(
+  db: FinanceGovernanceDb,
+  tenantId: string,
+  organizationId: string,
+  versionId: string,
+  now: Date,
+): Promise<boolean> {
+  const rows = await db.$queryRaw<GovernanceVersion[]>`
+    SELECT * FROM public.finance_governance_versions
+    WHERE tenant_id = ${tenantId}::uuid
+      AND organization_id = ${organizationId}::uuid AND id = ${versionId}::uuid`;
+  const original = rows[0];
+  if (!original) return false;
+  const current = await latestGovernanceVersion(
+    db,
+    { tenantId, organizationId },
+    original.family,
+    original.subject_ref,
+    now,
+  );
+  return !!(
+    current?.id === versionId &&
+    current.event_kind === 'PUBLISH' &&
+    current.effective_to > now &&
+    current.content.evidence_state !== 'UNKNOWN'
+  );
+}

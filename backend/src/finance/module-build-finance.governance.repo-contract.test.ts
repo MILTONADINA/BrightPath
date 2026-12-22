@@ -1,0 +1,178 @@
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+
+/** Separate host collection: migration corpus is outside backend-only mount. */
+const proof = String.raw`
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const root = process.cwd();
+const require = createRequire(resolve(root, 'backend/package.json'));
+require('ts-node/register/transpile-only');
+const { Prisma } = require('@prisma/client');
+const { FinanceGovernanceService } = require(resolve(root, 'backend/src/finance/finance-governance.service.ts'));
+const { governedPublicationCurrent, requireGovernanceGrant } = require(resolve(root, 'backend/src/finance/finance-governance-store.helper.ts'));
+const { loadExactDecisions } = require(resolve(root, 'backend/src/finance/provider-operation-store.helper.ts'));
+const { gatewayOperationAdmissionStatus } = require(resolve(root, 'backend/src/finance/gateway-operation-admission-status.helper.ts'));
+const { replayChain, compare, expectedColumns, actualColumns } = await import(pathToFileURL(resolve(root, 'scripts/lib/pglite-whole-chain-replay.mjs')).href);
+const { readFileSync } = await import('node:fs');
+const { db, files, failures } = await replayChain(resolve(root, 'supabase/migrations'));
+const T = randomUUID(), O = randomUUID(), U = randomUUID(), A = randomUUID(), ADMIN = randomUUID(), OTHER = randomUUID();
+const now = new Date();
+const to = new Date(now.getTime() + 86400000);
+const actor = (userId) => ({ tenantId:T, organizationId:O, userId, mfaVerified:true, impersonated:false });
+const fund = { purpose_ref:'school-purpose-1', currency:'KES', custody_ref:'school-custody-1', retirement_rule_ref:'school-retirement-1' };
+const provider = { operation:'PROMPT', provider:'stripe', product_version:'school-version-1', account_ref:'school-account-1', environment:'SANDBOX', country:'KE', currency:'KES', custody_ref:'school-custody-2', retirement_rule_ref:'school-retirement-2', evidence_state:'CLEAR' };
+let failAudit = false;
+function sqlOf(args) { return Array.isArray(args[0]) ? Prisma.sql(args[0], ...args.slice(1)) : args[0]; }
+const identifier = (name) => { assert.match(name, /^[a-z_]+$/); return '"' + name + '"'; };
+function adapter(client) {
+  const api = {
+    $queryRaw: async (...args) => { const q=sqlOf(args); return (await client.query(q.text,q.values)).rows; },
+    $executeRaw: async (...args) => { const q=sqlOf(args); try { return (await client.query(q.text,q.values)).affectedRows; } catch(e) { console.error(e.stack); throw e; } },
+    $transaction: (fn) => client.transaction((tx) => fn(adapter(tx))),
+    audit_logs: { create: async ({data}) => { if(failAudit) throw new Error('synthetic audit unavailable'); return insert('audit_logs',data); } },
+    audit_facts: {
+      findFirst: async ({where}) => { const row=(await client.query('SELECT * FROM audit_facts WHERE tenant_id=$1 ORDER BY sequence DESC LIMIT 1',[where.tenant_id])).rows[0]; return row ? {...row,sequence:BigInt(row.sequence)} : null; },
+      create: async ({data}) => insert('audit_facts',data),
+    },
+    provider_operation_decisions: {
+      findMany: async ({where,select,take}) => {
+        assert.equal(where.tenant_id,T);
+        const rows=(await client.query('SELECT * FROM provider_operation_decisions WHERE tenant_id=$1 AND family=$2 ORDER BY valid_from DESC,id LIMIT $3',[where.tenant_id,where.family,take])).rows;
+        return rows.filter(r => (!where.organization_id || r.organization_id===where.organization_id) &&
+          (typeof where.operation==='string' ? r.operation===where.operation : where.operation.in.includes(r.operation)) &&
+          (!where.provider || r.provider===where.provider) && (!where.valid_to || r.valid_to>where.valid_to.gt));
+      },
+    },
+  };
+  async function insert(table,data) {
+    assert.ok(['audit_logs','audit_facts'].includes(table));
+    const entries=Object.entries(data).filter(([,v])=>v!==undefined);
+    const columns=entries.map(([k])=>identifier(k)).join(',');
+    const values=entries.map(([,v])=> typeof v==='bigint' ? v.toString() : v);
+    return (await client.query('INSERT INTO '+identifier(table)+'('+columns+') VALUES ('+entries.map((_,i)=>'$'+(i+1)).join(',')+') RETURNING *',values)).rows[0];
+  }
+  return api;
+}
+const api=adapter(db);
+const service=new FinanceGovernanceService(api);
+const publication=(draft,over={})=>({ intent_id:randomUUID(),draft_id:draft.id,expected_previous_id:null,event_kind:'PUBLISH',effective_from:now.toISOString(),effective_to:to.toISOString(),reason:'school-reason-1',evidence_ref:'school-evidence-1',provenance_ref:'school-provenance-1',...over });
+const draft=(family,subject_ref,content,user=U)=>service.draft(actor(user),{family,subject_ref,content,intent_id:randomUUID()},now);
+async function refusal(fn,code) { await assert.rejects(fn,e=>e.getResponse?.().code===code); }
+async function grant(principal,operations,role=null,issuer=ADMIN) {
+  const id=randomUUID();
+  await db.query('INSERT INTO access_grants(id,tenant_id,organization_id,scope_kind,principal_id,operations,status,effective_from,granted_by,intent_id,request_digest,grant_key,role) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',[id,T,O,'SCHOOL',principal,operations,'ACTIVE',new Date(now.getTime()-1000),issuer,randomUUID(),'digest-0001','grant-'+operations.join('-').slice(0,45),role]);
+  return id;
+}
+try {
+  assert.deepEqual(failures,[]);
+  const comparison=compare(expectedColumns(readFileSync(resolve(root,'backend/prisma/schema.prisma'),'utf8')),await actualColumns(db));
+  assert.deepEqual(comparison.mismatches,[]);
+  console.log('J175/J196 chain replay: PASS migrations='+files.length+' failures=0 schema_mismatches=0');
+  await db.query('INSERT INTO tenants(id,name,type,slug,country_code,currency,timezone) VALUES ($1,$2,$3,$4,$5,$6,$7)',[T,'Governance proof','school','finance-governance-proof','KE','KES','Africa/Nairobi']);
+  await db.transaction(async tx=>{
+    await tx.query('INSERT INTO organizations(id,tenant_id,name,type) VALUES ($1,$2,$3,$4)',[O,T,'Governance leaf','school']);
+    await tx.query('INSERT INTO schools(tenant_id,organization_id,name,type,level) VALUES ($1,$2,$3,$4,$5)',[T,O,'Governance leaf','k12','primary']);
+  });
+  for(const [i,id] of [U,A,ADMIN,OTHER].entries()) {
+    await db.query('INSERT INTO auth.users(id) VALUES ($1)',[id]);
+    await db.query('INSERT INTO public.users(id,tenant_id,email,first_name,last_name) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING',[id,T,'governance-'+i+'@example.test','Synthetic','Principal']);
+  }
+  await grant(ADMIN,['BP-GRANT-ISSUE-001'],'school_administrator',OTHER);
+  const families=['fund_policy','provider_policy','fund','provider'];
+  await grant(U,families.flatMap(f=>['finance.governance.'+f+'.draft','finance.governance.'+f+'.publish']));
+  const approverGrant=await grant(A,families.map(f=>'finance.governance.'+f+'.publish'));
+  await refusal(()=>draft('FUND','fund-1',fund,OTHER),'OPERATION.NOT_PERMITTED');
+  await refusal(()=>draft('FUND','fund-1',fund,ADMIN),'OPERATION.NOT_PERMITTED');
+  await refusal(()=>requireGovernanceGrant(api,{...actor(A),organizationId:OTHER},'FUND','publish',now),'OPERATION.NOT_PERMITTED');
+  await refusal(()=>requireGovernanceGrant(api,{...actor(A),tenantId:OTHER},'FUND','publish',now),'OPERATION.NOT_PERMITTED');
+  const fd=await draft('FUND','fund-1',fund);
+  await refusal(()=>service.publish(actor(U),publication(fd),now),'FINANCE.SEPARATION_OF_DUTIES');
+  await refusal(()=>service.publish(actor(A),publication(fd),now),'FINANCE.GOVERNANCE.NOT_AVAILABLE');
+  console.log('J175/J196 authorization: PASS missing grant, sibling school, foreign tenant, self approval and missing policy refused');
+  const fpd=await draft('FUND_POLICY','policy',{rules:[fund]});
+  const fpinput=publication(fpd);
+  const fp=await service.publish(actor(A),fpinput,now);
+  assert.equal((await service.publish(actor(A),fpinput,new Date(now.getTime()+1000))).id,fp.id);
+  await refusal(()=>service.publish(actor(A),{...fpinput,reason:'changed'},now),'FINANCE.GOVERNANCE.VERSION_CONFLICT');
+  const fv=await service.publish(actor(A),publication(fd),now);
+  const stored=(await db.query('SELECT * FROM restricted_funds WHERE id=$1',[fv.fund_id])).rows[0];
+  assert.equal(stored.purpose_ref,fund.purpose_ref); assert.equal(stored.currency,'KES');
+  assert.equal(stored.governance_version_id,fv.id); assert.equal(fv.policy_version_id,fp.id);
+  assert.equal(await governedPublicationCurrent(api,T,O,fv.id,now),true);
+  const nextPolicyDraft=await draft('FUND_POLICY','policy',{rules:[{...fund,purpose_ref:'school-purpose-2'}]});
+  const fp2=await service.publish(actor(A),publication(nextPolicyDraft,{expected_previous_id:fp.id}),now);
+  assert.equal(fp2.supersedes_id,fp.id);
+  assert.equal(await governedPublicationCurrent(api,T,O,fv.id,now),true);
+  await refusal(()=>service.publish(actor(A),publication(fd,{expected_previous_id:fv.id}),now),'FINANCE.GOVERNANCE.NOT_AVAILABLE');
+  const retirement=await service.publish(actor(A),publication(fd,{expected_previous_id:fv.id,event_kind:'RETIRE'}),now);
+  assert.equal(retirement.policy_version_id,fp.id);
+  assert.equal(await governedPublicationCurrent(api,T,O,fv.id,now),false);
+  assert.equal((await db.query('SELECT status FROM restricted_funds WHERE id=$1',[fv.fund_id])).rows[0].status,'ACTIVE');
+  console.log('J175 fund lifecycle: PASS real publication, pinned policy N, append-only retirement, preserved original purpose and replay conflict');
+  const unknown={...provider,evidence_state:'UNKNOWN'};
+  const ppd=await draft('PROVIDER_POLICY','policy',{rules:[provider,unknown]});
+  const pp=await service.publish(actor(A),publication(ppd),now);
+  const pd=await draft('PROVIDER','provider-1',provider);
+  const pv=await service.publish(actor(A),publication(pd),now);
+  assert.equal(pv.policy_version_id,pp.id);
+  const decision=(await db.query('SELECT * FROM provider_operation_decisions WHERE id=$1',[pv.provider_decision_id])).rows[0];
+  assert.equal(decision.account_ref,provider.account_ref); assert.equal(decision.operation,'PROMPT');
+  assert.equal((await loadExactDecisions(api,T,O,'MONEY','PROMPT')).length,1);
+  assert.equal((await gatewayOperationAdmissionStatus(api,T,'stripe',now)).PROMPT.admitted,true);
+  const ud=await draft('PROVIDER','provider-unknown',unknown);
+  const uv=await service.publish(actor(A),publication(ud),now);
+  assert.equal(uv.provider_decision_id,null);
+  assert.equal(await governedPublicationCurrent(api,T,O,uv.id,now),false);
+  await service.publish(actor(A),publication(pd,{event_kind:'RETIRE',expected_previous_id:pv.id}),now);
+  assert.equal((await loadExactDecisions(api,T,O,'MONEY','PROMPT')).length,0);
+  assert.equal((await gatewayOperationAdmissionStatus(api,T,'stripe',now)).PROMPT.admitted,false);
+  console.log('J196 provider lifecycle: PASS exact MONEY decision, UNKNOWN never admitted, retirement removed admission in both finance readers');
+  for (const table of ['finance_governance_drafts','finance_governance_versions']) {
+    for(const sql of ['UPDATE '+table+' SET content=content','DELETE FROM '+table,'TRUNCATE '+table+' CASCADE']) {
+      await assert.rejects(()=>db.exec(sql),/append-only/);
+    }
+  }
+  const security=(await db.query("SELECT relname,relrowsecurity FROM pg_class WHERE relname IN ('finance_governance_drafts','finance_governance_versions')")).rows;
+  assert.equal(security.length,2); assert.ok(security.every(r=>r.relrowsecurity));
+  await assert.rejects(()=>db.transaction(async tx=>{ await tx.exec('SET LOCAL ROLE authenticated'); await tx.query('SELECT * FROM public.finance_governance_versions'); }),/permission denied/);
+  console.log('J175/J196 immutable history: PASS UPDATE DELETE TRUNCATE and direct authenticated read refused; RLS enabled');
+  const rollbackDraft=await draft('FUND_POLICY','policy',{rules:[fund]});
+  const rollbackFundDraft=await draft('FUND','rollback-fund',{...fund,purpose_ref:'school-purpose-2'});
+  const before=(await db.query('SELECT count(*)::int AS n FROM finance_governance_versions')).rows[0].n;
+  const fundsBefore=(await db.query('SELECT count(*)::int AS n FROM restricted_funds')).rows[0].n;
+  failAudit=true;
+  await assert.rejects(()=>service.publish(actor(A),publication(rollbackDraft,{expected_previous_id:fp2.id}),now),/synthetic audit unavailable/);
+  await assert.rejects(()=>service.publish(actor(A),publication(rollbackFundDraft),now),/synthetic audit unavailable/);
+  failAudit=false;
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM finance_governance_versions')).rows[0].n,before);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM restricted_funds')).rows[0].n,fundsBefore);
+  await db.query('INSERT INTO access_grant_revocations(tenant_id,organization_id,grant_id,revoked_by,reason,intent_id,request_digest,revoked_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',[T,O,approverGrant,ADMIN,'school-revoked',randomUUID(),'digest-0002',now]);
+  await refusal(()=>service.publish(actor(A),publication(rollbackDraft,{expected_previous_id:fp2.id}),now),'OPERATION.NOT_PERMITTED');
+  console.log('J175/J196 recovery: PASS audit failure rolled back publication; revoked school-named approver refused');
+} finally { await db.close(); }
+`;
+
+it('J175/J196 replay the chain and exercise real policy, fund and provider writers', () => {
+  const root = resolve(__dirname, '../../..');
+  const output = execFileSync(
+    process.execPath,
+    ['--input-type=module', '--eval', proof],
+    {
+      cwd: root,
+      env: {
+        ...process.env,
+        DOTENV_CONFIG_PATH: '/dev/null',
+        TS_NODE_PROJECT: resolve(root, 'backend/tsconfig.json'),
+      },
+      encoding: 'utf8',
+      timeout: 180_000,
+      maxBuffer: 4 * 1024 * 1024,
+    },
+  );
+  process.stdout.write(output);
+  expect(output).toContain('J175/J196 recovery: PASS');
+}, 190_000);

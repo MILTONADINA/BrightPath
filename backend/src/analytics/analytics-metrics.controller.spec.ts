@@ -118,10 +118,6 @@ describe('AnalyticsMetricsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('getSchoolStats should call getDashboardStats', async () => {
     mockStatsService.getDashboardStats.mockResolvedValue({ students: 100 });
     await controller.getSchoolStats(mockUser, req);

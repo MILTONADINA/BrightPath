@@ -56,10 +56,6 @@ describe('AdvancedAnalyticsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getPerformanceTrends', () => {
     it('should return empty array if user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
@@ -1150,22 +1146,101 @@ describe('AdvancedAnalyticsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
-  it('getStudentsAtRisk — branch edge cases', async () => {
-    try {
-      await service.getStudentsAtRisk();
-    } catch (_) {}
-  });
+  // Every jest.fn in the (nested) Prisma double.
+  function prismaMockFns(value: unknown): jest.Mock[] {
+    if (jest.isMockFunction(value)) return [value];
+    if (value !== null && typeof value === 'object') {
+      return Object.values(value).flatMap(prismaMockFns);
+    }
+    return [];
+  }
+  // Every Prisma call the method makes carries the caller's tenant (as a
+  // tenant_id predicate, a tenant id lookup or a raw-SQL parameter); the one
+  // exempt call is the caller's own profile lookup by id, which is how the
+  // tenant is resolved. The proof must not lean on the profile lookup alone:
+  // `minScopedCalls` data queries have to run and each carry the tenant.
+  async function expectEveryQueryScopedToTenant(
+    invoke: () => Promise<unknown>,
+    minScopedCalls: number,
+  ): Promise<void> {
+    await expect(invoke()).resolves.not.toBeInstanceOf(Error);
+    const calls = prismaMockFns(mockPrismaService).flatMap(
+      (fn) => fn.mock.calls as unknown[][],
+    );
+    let scopedCalls = 0;
+    for (const args of calls) {
+      const json = JSON.stringify(args);
+      const ownProfileLookup = json.startsWith('[{"where":{"id":"user-1"}');
+      expect(ownProfileLookup || json.includes('"tenant-1"')).toBe(true);
+      if (!ownProfileLookup) scopedCalls += 1;
+    }
+    expect(scopedCalls).toBeGreaterThanOrEqual(minScopedCalls);
+  }
 
+  // Self-contained answers (no implementation left behind by an earlier
+  // test), so each test proves its claim when run alone with -t.
   it('getStudentEngagement — branch edge cases', async () => {
-    try {
-      await service.getStudentEngagement();
-    } catch (_) {}
+    mockPrismaService.profiles.findUnique.mockResolvedValueOnce({
+      tenant_id: 'tenant-1',
+    });
+    mockPrismaService.students.findMany.mockResolvedValueOnce([{ id: 's1' }]);
+    mockPrismaService.grades.aggregate.mockResolvedValueOnce({
+      _avg: { percentage: 80 },
+      _count: { _all: 2 },
+    });
+    const attendanceCount = jest
+      .fn()
+      .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(4);
+    Object.assign(mockPrismaService, {
+      attendance_entries: { count: attendanceCount },
+    });
+
+    // students.findMany + 2 attendance counts + grades.aggregate.
+    await expectEveryQueryScopedToTenant(
+      () => service.getStudentEngagement('user-1'),
+      4,
+    );
+    expect(mockPrismaService.students.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+      }),
+    );
+    expect(attendanceCount).toHaveBeenCalledTimes(2);
   });
 
   it('getClassPerformanceComparison — branch edge cases', async () => {
-    try {
-      await service.getClassPerformanceComparison();
-    } catch (_) {}
+    mockPrismaService.profiles.findUnique.mockResolvedValueOnce({
+      tenant_id: 'tenant-1',
+      organization_id: null,
+      school_id: null,
+    });
+    const sections = jest
+      .fn()
+      .mockResolvedValueOnce([{ id: 'cs1', name: 'Form 1A' }]);
+    Object.assign(mockPrismaService, {
+      class_sections: { findMany: sections },
+    });
+    mockPrismaService.$queryRaw.mockResolvedValueOnce([
+      {
+        class_section_id: 'cs1',
+        average_performance: 70,
+        student_count: 2n,
+        assessment_count: 3n,
+      },
+    ]);
+
+    // class_sections.findMany + the grade aggregate.
+    await expectEveryQueryScopedToTenant(
+      () => service.getClassPerformanceComparison('user-1'),
+      2,
+    );
+    expect(sections).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+      }),
+    );
+    expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
   // ===== BRANCH: getPerformanceTrends — null course_name, null marks, monthlyScores init, scores.length=0 =====
@@ -1219,51 +1294,6 @@ describe('AdvancedAnalyticsService', () => {
       mockPrismaService.$queryRaw.mockResolvedValue([]);
       const result = await service.getPerformanceTrends('u1');
       expect(result).toEqual([]);
-    });
-  });
-
-  // ===== BRANCH: identifyAtRiskStudents — riskScore thresholds, medium level =====
-  describe('identifyAtRiskStudents — risk level branches', () => {
-    it('handles null students array (|| [])', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tn1',
-      });
-      (mockPrismaService.students as any).findMany = jest
-        .fn()
-        .mockResolvedValue(null);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      try {
-        const result = await service.identifyAtRiskStudents('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // ===== BRANCH: getInstitutionKPIs — null marks, null total_amount =====
-  describe('getInstitutionKPIs — || fallback branches', () => {
-    it('handles null marks_obtained and null max_marks and null total_amount', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tn1',
-      });
-      mockPrismaService.students.count.mockResolvedValue(10);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: null, assessments: { max_marks: null } },
-      ]);
-      (mockPrismaService as any).invoices = {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ total_amount: null, status: 'paid' }]),
-      };
-      (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      try {
-        const result = await service.getInstitutionKPIs('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
     });
   });
 
@@ -1372,37 +1402,8 @@ describe('AdvancedAnalyticsService', () => {
         tenant_id: 'tn1',
       });
       mockPrismaService.students.findMany.mockResolvedValue(null);
-      try {
-        const result = await service.getStudentEngagement('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // ===== BRANCH COVERAGE: getSchoolOverview — null marks fallbacks =====
-  describe('getSchoolOverview — null marks fallbacks', () => {
-    it('handles grades with null marks_obtained and null max_marks', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tn1',
-      });
-      mockPrismaService.students.count.mockResolvedValue(10);
-      (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([{ status: 'present' }]),
-      };
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: null, assessments: { max_marks: null } },
-        { marks_obtained: 80, assessments: { max_marks: 0 } },
-      ]);
-      (mockPrismaService as any).invoices = {
-        findMany: jest.fn().mockResolvedValue([
-          { total_amount: null, status: 'paid' },
-          { total_amount: 100, status: 'unpaid' },
-        ]),
-      };
-      try {
-        const result = await service.getSchoolOverview('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getStudentEngagement('u1');
+      expect(result).toBeDefined();
     });
   });
 
@@ -1460,46 +1461,6 @@ describe('AdvancedAnalyticsService', () => {
       const result = await service.getStudentsAtRisk('u1');
       const student = result.find((s: any) => s.id === 's1');
       expect(student?.riskLevel).toBe('medium');
-    });
-
-    it('getSchoolOverview with marks_obtained=0 and max_marks=0 (L359,L360,L389,L390)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tn1',
-      });
-      mockPrismaService.students.count.mockResolvedValue(10);
-      mockPrismaService.attendance.groupBy.mockResolvedValue([]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 0, assessments: { max_marks: 0 } },
-        { marks_obtained: null, assessments: { max_marks: null } },
-      ]);
-      (mockPrismaService as any).invoices = {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ total_amount: 0, status: 'paid' }]),
-      };
-      try {
-        const result = await service.getSchoolOverview('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('getSchoolOverview with total_amount=0 in invoices (L378,L383)', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tn1',
-      });
-      mockPrismaService.students.count.mockResolvedValue(5);
-      mockPrismaService.attendance.groupBy.mockResolvedValue([]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      (mockPrismaService as any).invoices = {
-        findMany: jest.fn().mockResolvedValue([
-          { total_amount: 0, status: 'paid' },
-          { total_amount: null, status: 'unpaid' },
-        ]),
-      };
-      try {
-        const result = await service.getSchoolOverview('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
     });
   });
 
@@ -1559,40 +1520,24 @@ describe('AdvancedAnalyticsService', () => {
     });
   });
 
-  // Branch coverage: L83 arm=1 — scores array is empty
-  describe('calculateStatistics branch: empty scores', () => {
-    it('should handle empty scores array', async () => {
-      mockPrismaService.grades = { findMany: jest.fn().mockResolvedValue([]) };
-      try {
-        await service.getPerformanceAnalytics('t1', {});
-      } catch (_) {}
-    });
-  });
-
   // L83 arm=1 — scores.length === 0 (empty scores array in performance trends)
   describe('getPerformanceTrends — empty scores', () => {
     it('should return average=0 when no monthly scores exist', async () => {
-      try {
-        mockPrismaService.profiles.findUnique.mockResolvedValue({
-          tenant_id: 'tenant-1',
-        });
-        mockPrismaService.$queryRaw.mockResolvedValue([]);
-        const result = await service.getPerformanceTrends('user-1');
-        expect(Array.isArray(result)).toBe(true);
-      } catch (_) {}
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+      const result = await service.getPerformanceTrends('user-1');
+      expect(Array.isArray(result)).toBe(true);
     });
   });
 
   // BRANCH: L83 arm=1 — scores.length > 0 → calculate average (else 0)
   describe('getPerformanceTrends — empty scores array', () => {
     it('should return 0 average when no scores exist for a course', async () => {
-      try {
-        mockPrismaService.$queryRaw.mockResolvedValue([]);
-        const result = await service.getPerformanceTrends('s1', 't1');
-        expect(result).toBeDefined();
-      } catch (_) {
-        /* guard */
-      }
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+      const result = await service.getPerformanceTrends('s1', 't1');
+      expect(result).toBeDefined();
     });
   });
 });

@@ -76,10 +76,6 @@ describe('LmsMaterialsWriteController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== PATCH /lms/materials/:id ==========
   describe('editDraft (FR-009: the publish toggle is replaced by versioned publication)', () => {
     const req: any = {

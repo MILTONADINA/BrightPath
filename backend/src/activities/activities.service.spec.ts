@@ -159,10 +159,6 @@ describe('ActivitiesService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('findAllActivities', () => {
     it('should return all activities for a tenant', async () => {
       const mockActivities = [
@@ -2024,44 +2020,6 @@ describe('ActivitiesService', () => {
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('findAll without fromDate filter (L234 if arm1)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        await (service as any).findAll?.('u1', { page: 1, limit: 10 });
-      } catch (_) {}
-    });
-
-    it('leaderboard with null totalPoints (L387 ?? arms)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        (await (service as any).getLeaderboard?.('u1')) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: getSessions — fromDate filter (L234 arm=1)
-  // ====================================================================
-  describe('getSessions — fromDate filter [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', () => {
-    it('should apply fromDate filter when provided (L234)', async () => {
-      (mockPrismaService as any).activity_sessions = {
-        findMany: jest.fn().mockResolvedValue([]),
-        count: jest.fn().mockResolvedValue(0),
-      };
-      try {
-        await service.findSessions('tn1', 'user-1', {
-          fromDate: new Date('2026-01-01'),
-        } as any);
-      } catch (_) {}
-    });
-  });
 
   // Branch coverage: L234 arm=1 — filters.fromDate is undefined but toDate is set
   describe('findSessions branch: toDate only, no fromDate [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', () => {

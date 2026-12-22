@@ -156,10 +156,6 @@ describe('TransportService [PENDING MIGRATION — NOT DEPLOYED: transport_route_
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ========== VEHICLES ==========
   describe('createVehicle', () => {
     it('should create a vehicle', async () => {
@@ -1620,8 +1616,11 @@ describe('TransportService [PENDING MIGRATION — NOT DEPLOYED: transport_route_
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
   it('assignStudentToRoute — branch edge cases', async () => {
-    try {
-      await service.assignStudentToRoute(undefined as never, 'actor-1');
-    } catch (_) {}
+    // No assignment input at all: fails before any service_role query runs.
+    await expect(
+      service.assignStudentToRoute(undefined as never, 'actor-1'),
+    ).rejects.toThrow(TypeError);
+    expect(mockPrismaService.students.findFirst).not.toHaveBeenCalled();
+    expect(mockPrismaService.transport_routes.findFirst).not.toHaveBeenCalled();
   });
 });

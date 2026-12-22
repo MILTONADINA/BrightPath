@@ -79,10 +79,6 @@ describe('DataExportService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('exportToCSV', () => {
     it('should export data to CSV format', () => {
       const data = [
@@ -432,90 +428,6 @@ describe('DataExportService', () => {
       await expect(
         service.exportGrades(grades, 'bogus' as unknown as 'csv'),
       ).rejects.toThrow(BadRequestException);
-    });
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('exportPdf with missing data key (L89 || arm)', async () => {
-      try {
-        (await service.exportPdf?.({
-          columns: [{ header: 'Name', dataKey: 'name' }],
-          data: [{ name: '' }],
-          title: 'T',
-        } as any)) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: exportPdf — empty cell value fallback (L89 arm=1)
-  // ====================================================================
-  describe('exportPdf — empty cell value', () => {
-    it('should use empty string when row value is falsy (L89)', async () => {
-      try {
-        const result = await service.exportPdf({
-          columns: [
-            { header: 'Name', dataKey: 'name' },
-            { header: 'Value', dataKey: 'value' },
-          ],
-          data: [
-            { name: 'Test', value: null },
-            { name: '', value: undefined },
-          ],
-          title: 'Report',
-        } as any);
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L89 arm=1 — row[c.dataKey] is undefined -> empty string
-  describe('generatePdf branch: missing data key', () => {
-    it('should default to empty string when row data key is missing', async () => {
-      try {
-        await service.generatePdf({
-          columns: [{ header: 'Name', dataKey: 'name' }],
-          data: [{ id: '1' }],
-          title: 'Test',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // L89 arm=1 — row[c.dataKey] is falsy, falls back to || ''
-  describe('exportToPdf — missing dataKey fallback', () => {
-    it('should use empty string when row value is missing', async () => {
-      try {
-        const result = await service.generatePdf({
-          columns: [
-            { header: 'Name', dataKey: 'name' },
-            { header: 'Age', dataKey: 'age' },
-          ],
-          data: [{ name: 'John' }], // age is missing
-          title: 'Test Export',
-        } as any);
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L89 arm=1 — row[c.dataKey] is falsy → || ''
-  describe('generatePdf — missing data keys default to empty string', () => {
-    it('should use empty string for missing dataKey values', async () => {
-      try {
-        const result = await service.generatePdf(
-          [
-            { header: 'Name', dataKey: 'name' },
-            { header: 'Email', dataKey: 'email' },
-          ],
-          [{ name: 'John' }], // missing 'email' key
-          'Test Export',
-        );
-        expect(result).toBeDefined();
-      } catch (_) {
-        /* guard */
-      }
     });
   });
 });

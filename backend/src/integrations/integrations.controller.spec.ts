@@ -5,7 +5,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Prisma } from '@prisma/client';
 import { Reflector } from '@nestjs/core';
-import { HttpException, type ExecutionContext } from '@nestjs/common';
+import {
+  HttpException,
+  type ExecutionContext,
+  ForbiddenException,
+} from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   JOIN_GRANT_MAX_TTL_SECONDS,
@@ -251,10 +255,6 @@ describe('IntegrationsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('saveCredentials', () => {
     it('should call service with tenant scoped data', async () => {
       const req: any = {
@@ -333,33 +333,41 @@ describe('IntegrationsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // A request with no user, or with an empty tenant/actor, must be refused
+  // before any service (and so any service_role Prisma query) runs.
+  async function expectRefusedWithoutServiceCall(
+    invoke: () => unknown,
+    refusal: new (...args: never[]) => Error = ForbiddenException,
+  ): Promise<void> {
+    await expect((async () => invoke())()).rejects.toThrow(refusal);
+    for (const fn of Object.values(mockIntegrationsService)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  }
+
   it('saveCredentials — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.saveCredentials(
-          {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-            organizationScope: { tenantWide: true, organizationIds: [] },
-          } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.saveCredentials(
+        {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        } as any,
+        {} as any,
+      ),
+    );
   });
 
   it('testConnection — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.testConnection(
-          {
-            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-            organizationScope: { tenantWide: true, organizationIds: [] },
-          } as any,
-          'param1',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.testConnection(
+        {
+          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          organizationScope: { tenantWide: true, organizationIds: [] },
+        } as any,
+        'param1',
+        {} as any,
+      ),
+    );
   });
 
   // =========================================================================

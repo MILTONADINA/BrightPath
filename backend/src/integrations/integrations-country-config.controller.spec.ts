@@ -37,10 +37,6 @@ describe('IntegrationsCountryConfigController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('delegates to the service with req.user.sub (never the path param)', async () => {
     const config = { id: 'KE', name: 'Kenya', payment_gateways: [] };
     service.countryConfig.mockResolvedValue(config);

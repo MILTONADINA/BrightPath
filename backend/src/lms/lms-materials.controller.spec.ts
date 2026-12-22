@@ -84,10 +84,6 @@ describe('LmsMaterialsController', () => {
     jest.restoreAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== DELETE /lms/materials/:id ==========
   describe('deleteMaterial', () => {
     const req: any = {

@@ -70,10 +70,6 @@ describe('AnalyticsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== DASHBOARD ==========
   describe('getDashboardStats', () => {
     it('should return dashboard statistics', async () => {
@@ -309,48 +305,71 @@ describe('AnalyticsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
   it('getDashboardStats — falsy userId', async () => {
-    try {
-      await controller.getDashboardStats(
+    // The tenant/school predicate comes from the request principal, never
+    // from the CurrentUser userId: a falsy userId is forwarded unchanged and
+    // the service resolves the user itself.
+    mockStatsService.getDashboardStats.mockResolvedValue({ students: 3 });
+    await expect(
+      controller.getDashboardStats(
         { userId: '', tenant_id: '' },
         tenantWideReq,
-      );
-    } catch (_) {}
+      ),
+    ).resolves.toEqual({ students: 3 });
+    expect(mockStatsService.getDashboardStats).toHaveBeenCalledWith(
+      '',
+      ['admin'],
+      analyticsContext,
+    );
   });
 
   it('getInsights — falsy tenant_id', async () => {
-    try {
-      await controller.getInsights(
-        { userId: '', tenant_id: '' },
-        tenantWideReq,
-      );
-    } catch (_) {}
+    await expect(
+      controller.getInsights({ userId: '', tenant_id: '' }, tenantWideReq),
+    ).resolves.toEqual({ insights: [] });
+    expect(mockInsightsService.getInsights).not.toHaveBeenCalled();
   });
 
   it('refreshInsights — falsy tenant_id', async () => {
-    try {
-      await controller.refreshInsights(
-        { userId: '', tenant_id: '' },
-        tenantWideReq,
-      );
-    } catch (_) {}
+    expect(
+      controller.refreshInsights({ userId: '', tenant_id: '' }, tenantWideReq),
+    ).toEqual({ cleared: false });
+    expect(mockInsightsService.clearCache).not.toHaveBeenCalled();
   });
 
   it('getAttendanceTrends — falsy userId', async () => {
-    try {
-      await controller.getAttendanceTrends({ userId: '' }, tenantWideReq);
-    } catch (_) {}
+    mockStatsService.getAttendanceTrends.mockResolvedValue([{ point: 1 }]);
+    await expect(
+      controller.getAttendanceTrends({ userId: '' }, tenantWideReq),
+    ).resolves.toEqual([{ point: 1 }]);
+    expect(mockStatsService.getAttendanceTrends).toHaveBeenCalledWith(
+      '',
+      30,
+      analyticsContext,
+    );
   });
 
   it('getFinancialTrends — falsy userId', async () => {
-    try {
-      await controller.getFinancialTrends({ userId: '' }, tenantWideReq);
-    } catch (_) {}
+    mockStatsService.getFinancialTrends.mockResolvedValue([{ point: 1 }]);
+    await expect(
+      controller.getFinancialTrends({ userId: '' }, tenantWideReq),
+    ).resolves.toEqual([{ point: 1 }]);
+    expect(mockStatsService.getFinancialTrends).toHaveBeenCalledWith(
+      '',
+      12,
+      analyticsContext,
+    );
   });
 
   it('getAcademicPerformance — falsy userId', async () => {
-    try {
-      await controller.getAcademicPerformance({ userId: '' }, tenantWideReq);
-    } catch (_) {}
+    mockStatsService.getAcademicPerformance.mockResolvedValue([{ point: 1 }]);
+    await expect(
+      controller.getAcademicPerformance({ userId: '' }, tenantWideReq),
+    ).resolves.toEqual([{ point: 1 }]);
+    expect(mockStatsService.getAcademicPerformance).toHaveBeenCalledWith(
+      '',
+      undefined,
+      analyticsContext,
+    );
   });
 });
 

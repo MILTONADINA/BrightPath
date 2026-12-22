@@ -1,7 +1,11 @@
 import { TENANT_WIDE_BOARDING_SCOPE } from './boarding-organization-scope.helper';
 import { createHash } from 'crypto';
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { BoardingService } from './boarding.service';
 import { BoardingRoomsService } from './boarding-rooms.service';
 import { BoardingAllocationsService } from './boarding-allocations.service';
@@ -155,10 +159,6 @@ describe('BoardingService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('findAllDormitories', () => {
@@ -1558,51 +1558,61 @@ describe('BoardingService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // Every jest.fn in the (nested) Prisma double.
+  function prismaMockFns(value: unknown): jest.Mock[] {
+    if (jest.isMockFunction(value)) return [value];
+    if (value !== null && typeof value === 'object') {
+      return Object.values(value).flatMap(prismaMockFns);
+    }
+    return [];
+  }
+  // Every Prisma call the method makes carries the caller's tenant (as a
+  // tenant_id predicate, a tenant id lookup or a raw-SQL parameter); the one
+  // exempt call is the caller's own profile lookup by id, which is how the
+  // tenant is resolved.
+  async function expectEveryQueryScopedToTenant(
+    invoke: () => Promise<unknown>,
+  ): Promise<void> {
+    await expect(invoke()).resolves.not.toBeInstanceOf(Error);
+    const calls = prismaMockFns(mockPrismaService).flatMap(
+      (fn) => fn.mock.calls as unknown[][],
+    );
+    expect(calls.length).toBeGreaterThan(0);
+    for (const args of calls) {
+      const json = JSON.stringify(args);
+      const ownProfileLookup = json.startsWith('[{"where":{"id":"user-1"}');
+      expect(ownProfileLookup || json.includes('"tenant-1"')).toBe(true);
+    }
+  }
+
   it('allocateBed — branch edge cases', async () => {
-    try {
-      await service.allocateBed(PLACEMENT_INPUT);
-    } catch (_) {}
+    // Refusal path: a student outside the caller's tenant is not found by the
+    // tenant-scoped lookup, and no bed is allocated.
+    mockPrismaService.students.findFirst.mockResolvedValueOnce(null);
+    await expect(service.allocateBed(PLACEMENT_INPUT)).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 's1', tenant_id: 'tenant-1', deleted_at: null },
+      }),
+    );
+    expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
   });
 
   it('getBoardingStats — branch edge cases', async () => {
-    try {
-      await service.getBoardingStats('tenant-1');
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('allocateBed with room.capacity=null (L169 ?? arm)', async () => {
-      mockPrismaService.dormitory_rooms = {
-        ...mockPrismaService.dormitory_rooms,
-        findFirst: jest.fn().mockResolvedValue({
-          capacity: null,
-          _count: { bed_allocations: 0 },
-        }),
-      };
-      try {
-        await service.allocateBed(PLACEMENT_INPUT);
-      } catch (_) {}
+    mockPrismaService.dormitories.count.mockResolvedValueOnce(1);
+    mockPrismaService.dormitory_rooms.count.mockResolvedValueOnce(2);
+    mockPrismaService.dormitory_rooms.aggregate.mockResolvedValueOnce({
+      _sum: { capacity: 10 },
     });
-
-    it('getLeaveRequests without date filters (L263,L264 if arm1)', async () => {
-      (mockPrismaService as any).profiles = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
-      };
-      try {
-        await service.findExeatRequests('tenant-1', {});
-      } catch (_) {}
-    });
-  });
-
-  // === Branch: boarding no date filters (L263,L264) ===
-  describe('no date filter branches', () => {
-    it('getExeatRequests without dates (L263,L264)', async () => {
-      mockPrismaService.exeat_requests.findMany.mockResolvedValueOnce([]);
-      try {
-        await service.findExeatRequests('t1', {});
-      } catch (_) {}
-    });
+    mockPrismaService.bed_allocations.count.mockResolvedValueOnce(4);
+    mockPrismaService.exeat_requests.count
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(0);
+    await expectEveryQueryScopedToTenant(() =>
+      service.getBoardingStats('tenant-1'),
+    );
   });
 
   // ====================================================================
@@ -1636,67 +1646,45 @@ describe('BoardingService', () => {
     });
   });
 
-  // ====================================================================
-  // BRANCH COVERAGE: getExeatRequests — with date filters (L263,L264)
-  // ====================================================================
-  describe('getExeatRequests — with date filters', () => {
-    it('should apply fromDate and toDate (L263, L264)', async () => {
-      (mockPrismaService as any).exeat_requests = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      try {
-        await service.findExeatRequests('tn1', {
-          fromDate: new Date('2026-01-01'),
-          toDate: new Date('2026-06-30'),
-        });
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L169 arm=1 — room.capacity is null, ?? 0 fallback
-  describe('allocateBed branch: null capacity', () => {
-    it('should treat null capacity as 0 via ?? fallback', async () => {
-      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
-      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
-        id: 'r1',
-        capacity: null,
-        tenant_id: 't1',
-        _count: { bed_allocations: 0 },
-      });
-      try {
-        await service.allocateBed({
-          ...PLACEMENT_INPUT,
-          studentId: 's1',
-          roomId: 'r1',
-          bedNumber: '1',
-          startDate: new Date(),
-          tenantId: 't1',
-        });
-      } catch (_) {}
-    });
-  });
-
   // Branch coverage: L263 arm=1 — fromDate absent, only toDate
   describe('findExeatRequests: only toDate (L263 arm=1)', () => {
     it('should apply only toDate filter', async () => {
-      mockPrismaService.exeat_requests.findMany.mockResolvedValue([]);
-      try {
-        await service.findExeatRequests('t1', {
-          toDate: new Date('2026-06-30'),
-        });
-      } catch (_) {}
+      mockPrismaService.exeat_requests.findMany.mockResolvedValueOnce([]);
+      mockPrismaService.exeat_requests.count.mockResolvedValueOnce(0);
+      const toDate = new Date('2026-06-30');
+      await service.findExeatRequests('t1', { toDate });
+      const where = {
+        tenant_id: 't1',
+        students: { tenant_id: 't1', deleted_at: null },
+        leave_start: { lte: toDate },
+      };
+      expect(mockPrismaService.exeat_requests.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where }),
+      );
+      expect(mockPrismaService.exeat_requests.count).toHaveBeenCalledWith({
+        where,
+      });
     });
   });
 
   // Branch coverage: L264 arm=1 — toDate absent, only fromDate
   describe('findExeatRequests: only fromDate (L264 arm=1)', () => {
     it('should apply only fromDate filter', async () => {
-      mockPrismaService.exeat_requests.findMany.mockResolvedValue([]);
-      try {
-        await service.findExeatRequests('t1', {
-          fromDate: new Date('2026-01-01'),
-        });
-      } catch (_) {}
+      mockPrismaService.exeat_requests.findMany.mockResolvedValueOnce([]);
+      mockPrismaService.exeat_requests.count.mockResolvedValueOnce(0);
+      const fromDate = new Date('2026-01-01');
+      await service.findExeatRequests('t1', { fromDate });
+      const where = {
+        tenant_id: 't1',
+        students: { tenant_id: 't1', deleted_at: null },
+        leave_start: { gte: fromDate },
+      };
+      expect(mockPrismaService.exeat_requests.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where }),
+      );
+      expect(mockPrismaService.exeat_requests.count).toHaveBeenCalledWith({
+        where,
+      });
     });
   });
 });

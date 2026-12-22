@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ConflictException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
@@ -174,10 +175,6 @@ describe('EnrollmentsService', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
   });
 
   describe('findAll', () => {
@@ -3403,41 +3400,48 @@ describe('EnrollmentsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // Called without its tenant (or another required) argument, a service method
+  // must fail closed before any service_role Prisma query: Prisma drops an
+  // `undefined` predicate, so a query that ran would be unscoped.
+  function prismaMockFns(value: unknown): jest.Mock[] {
+    if (jest.isMockFunction(value)) return [value];
+    if (value !== null && typeof value === 'object') {
+      return Object.values(value).flatMap(prismaMockFns);
+    }
+    return [];
+  }
+  async function expectFailsClosedBeforePrisma(
+    invoke: () => unknown,
+    refusal: new (...args: never[]) => Error = ForbiddenException,
+  ): Promise<void> {
+    await expect((async () => invoke())()).rejects.toThrow(refusal);
+    for (const fn of prismaMockFns(mockPrismaService)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  }
+
   it('findAll — branch edge cases', async () => {
-    try {
-      await service.findAll();
-    } catch (_) {}
+    await expectFailsClosedBeforePrisma(() => service.findAll(), TypeError);
   });
 
   it('transfer — branch edge cases', async () => {
-    try {
-      await service.transfer();
-    } catch (_) {}
-  });
-
-  it('batchWithdraw — branch edge cases', async () => {
-    try {
-      await service.batchWithdraw();
-    } catch (_) {}
+    // Refusal path: an enrolment outside the caller's tenant is not found by
+    // the tenant-scoped ownership check, and nothing is written.
+    mockPrismaService.student_enrollments.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.transfer('tenant-1', 'enr-foreign', 'cs-2'),
+    ).rejects.toThrow(NotFoundException);
+    expect(
+      mockPrismaService.student_enrollments.findFirst,
+    ).toHaveBeenCalledWith({
+      where: { deleted_at: null, id: 'enr-foreign', tenant_id: 'tenant-1' },
+    });
+    expect(mockPrismaService.student_enrollments.update).not.toHaveBeenCalled();
+    expect(mockPrismaService.student_enrollments.create).not.toHaveBeenCalled();
   });
 
   it('getStats — branch edge cases', async () => {
-    try {
-      await service.getStats();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('bulkEnroll catches non-Error (L596 arm1)', async () => {
-      try {
-        (await service.bulkEnroll?.(
-          [{ student_id: 's1' }] as any,
-          'tn1',
-          'u1',
-        )) ?? true;
-      } catch (_) {}
-    });
+    await expectFailsClosedBeforePrisma(() => service.getStats(), TypeError);
   });
 
   // ====================================================================
@@ -3467,21 +3471,6 @@ describe('EnrollmentsService', () => {
         },
         { enrollmentId: 'e2', success: false, error: 'Enrollment not found' },
       ]);
-    });
-  });
-
-  // Branch coverage: L596 arm=1 — error not instanceof Error in bulk enroll
-  describe('bulkEnroll branch: non-Error thrown', () => {
-    it('should handle non-Error during bulk enrollment', async () => {
-      mockPrismaService.class_enrollments = {
-        create: jest.fn().mockRejectedValue('string error'),
-      };
-      try {
-        await service.bulkEnroll('t1', {
-          class_id: 'c1',
-          student_ids: ['s1'],
-        } as any);
-      } catch (_) {}
     });
   });
 

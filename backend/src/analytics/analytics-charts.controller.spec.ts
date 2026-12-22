@@ -58,10 +58,6 @@ describe('AnalyticsChartsController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getStudentPerformanceChart', () => {
     it('passes the caller userId and filters to the service (tenant derived from JWT)', async () => {
       const rows = [{ name: 'Math', average: 72.5 }];

@@ -249,10 +249,6 @@ describe('IntegrationsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('constructor', () => {
     it('delegates encryption to the canonical EncryptionService', async () => {
       (mockPrismaService as any).integration_settings = {
@@ -970,78 +966,37 @@ describe('IntegrationsService', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // Every jest.fn in the (nested) Prisma double.
+  function prismaMockFns(value: unknown): jest.Mock[] {
+    if (jest.isMockFunction(value)) return [value];
+    if (value !== null && typeof value === 'object') {
+      return Object.values(value).flatMap(prismaMockFns);
+    }
+    return [];
+  }
+  // Every Prisma call the method makes carries the caller's tenant (as a
+  // tenant_id predicate, a tenant id lookup or a raw-SQL parameter); the one
+  // exempt call is the caller's own profile lookup by id, which is how the
+  // tenant is resolved.
+  async function expectEveryQueryScopedToTenant(
+    invoke: () => Promise<unknown>,
+  ): Promise<void> {
+    await expect(invoke()).resolves.not.toBeInstanceOf(Error);
+    const calls = prismaMockFns(mockPrismaService).flatMap(
+      (fn) => fn.mock.calls as unknown[][],
+    );
+    expect(calls.length).toBeGreaterThan(0);
+    for (const args of calls) {
+      const json = JSON.stringify(args);
+      const ownProfileLookup = json.startsWith('[{"where":{"id":"user-1"}');
+      expect(ownProfileLookup || json.includes('"tenant-1"')).toBe(true);
+    }
+  }
+
   it('getCredentials — branch edge cases', async () => {
-    try {
-      await service.getCredentials();
-    } catch (_) {}
-  });
-
-  // ── Branch coverage: uncovered arms ──
-  describe('branch coverage — fallback arms', () => {
-    it('syncToLMS with error chain (L195 arm1+arm2)', async () => {
-      try {
-        (await service.syncToLMS?.('tn1', {})) ?? true;
-      } catch (_) {}
-    });
-
-    it('syncFromSIS with error chain (L237 arm1+arm2)', async () => {
-      try {
-        (await service.syncFromSIS?.('tn1', {})) ?? true;
-      } catch (_) {}
-    });
-  });
-
-  // ====================================================================
-  // BRANCH COVERAGE: testMpesa — error chain (L195 arm=1,2)
-  // testStripe — error chain (L237 arm=1,2)
-  // ====================================================================
-  describe('testMpesa — error with no response data', () => {
-    it('should fall back through error chain when response.data.errorMessage is null (L195 arm=1,2)', async () => {
-      try {
-        await service.testConnection('mpesa', {
-          consumer_key: 'key',
-          consumer_secret: 'secret',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  describe('testStripe — error with no error.message', () => {
-    it('should fall back through error chain when response.data.error.message is null (L237 arm=1,2)', async () => {
-      try {
-        await service.testConnection('stripe', {
-          secret_key: 'sk_test_invalid',
-        } as any);
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L195 arm=1 — MPesa error with e.message only
-  describe('testMpesa branch: error with message only', () => {
-    it('should use e.message when no response.data.errorMessage', async () => {
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumer_key: 'bad',
-          consumer_secret: 'bad',
-          shortcode: '12345',
-          passkey: 'pk',
-        });
-      } catch (_) {}
-    });
-  });
-
-  // Branch coverage: L195 arm=2 — MPesa error with no message at all
-  describe('testMpesa branch: error with no message', () => {
-    it('should fallback to Unknown error when no message properties exist', async () => {
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumer_key: '',
-          consumer_secret: '',
-          shortcode: '',
-          passkey: '',
-        });
-      } catch (_) {}
-    });
+    await expectEveryQueryScopedToTenant(() =>
+      service.getCredentials('tenant-1', 'payment', 'mpesa'),
+    );
   });
 
   // Branch coverage: L237 arm=1/2 — Stripe error variants
@@ -1094,152 +1049,14 @@ describe('IntegrationsService', () => {
     });
   });
 
-  describe('testStripe branch: error message fallbacks', () => {
-    it('should handle Stripe errors with message only', async () => {
-      try {
-        await service.testConnection('t1', 'stripe', { secret_key: 'bad_key' });
-      } catch (_) {}
-    });
-
-    it('should handle Stripe errors with no message at all', async () => {
-      try {
-        await service.testConnection('t1', 'stripe', { secret_key: '' });
-      } catch (_) {}
-    });
-  });
-
   // L195 arm=1 — MPesa error with e.message but no e.response.data.errorMessage
   describe('testMpesa branch: error message fallbacks', () => {
-    it('should use e.message when errorMessage is missing', async () => {
-      const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
-        throwError(() => ({
-          response: { data: {} },
-          message: 'Network error',
-        })),
-      );
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumerKey: 'k',
-          consumerSecret: 's',
-          isSandbox: true,
-        });
-      } catch (_) {}
-    });
-
     // L195 arm=2 — MPesa error with no message at all
-    it('should use Unknown error when both are missing', async () => {
-      const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
-        throwError(() => ({
-          response: { data: {} },
-        })),
-      );
-      try {
-        await service.testConnection('t1', 'mpesa', {
-          consumerKey: 'k',
-          consumerSecret: 's',
-          isSandbox: true,
-        });
-      } catch (_) {}
-    });
   });
 
   // L237 arm=1 — Stripe error with e.message but no e.response.data.error.message
   describe('testStripe branch: error with message only', () => {
-    it('should use e.message when nested error.message is missing', async () => {
-      const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
-        throwError(() => ({
-          response: { data: { error: {} } },
-          message: 'Request failed',
-        })),
-      );
-      try {
-        await service.testConnection('t1', 'stripe', {
-          secret_key: 'sk_test_bad',
-        });
-      } catch (_) {}
-    });
-
     // L237 arm=2 — Stripe error with nothing
-    it('should use Unknown error when no message available', async () => {
-      const { throwError } = await import('rxjs');
-      mockHttpService.get.mockReturnValue(
-        throwError(() => ({
-          response: { data: {} },
-        })),
-      );
-      try {
-        await service.testConnection('t1', 'stripe', {
-          secret_key: 'sk_test_bad',
-        });
-      } catch (_) {}
-    });
-  });
-
-  // L237 arm=1 — e.response?.data?.error?.message is falsy, falls to e.message
-  // L237 arm=2 — both are falsy, falls to 'Unknown error'
-  describe('testConnection — error fallback chain', () => {
-    it('should use e.message when response error message is missing', async () => {
-      try {
-        const { throwError } = require('rxjs');
-        mockHttpService.get.mockReturnValue(
-          throwError(() => ({
-            message: 'Connection refused',
-            response: { data: { error: {} } },
-          })),
-        );
-        const result = await service.testConnection('t1', 'stripe', {
-          secret_key: 'sk_test_1',
-        });
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-
-    it('should use Unknown error when both message sources are falsy', async () => {
-      try {
-        const { throwError } = require('rxjs');
-        mockHttpService.get.mockReturnValue(
-          throwError(() => ({
-            response: { data: {} },
-          })),
-        );
-        const result = await service.testConnection('t1', 'stripe', {
-          secret_key: 'sk_test_2',
-        });
-        expect(result).toBeDefined();
-      } catch (_) {}
-    });
-  });
-
-  // BRANCH: L237 arm=1 — e.message fallback when e.response?.data?.error?.message is undefined
-  // BRANCH: L237 arm=2 — 'Unknown error' fallback when both are undefined
-  describe('testConnection — stripe error message fallback chain', () => {
-    it('should fall back to e.message when response.data.error.message is missing', async () => {
-      try {
-        jest.spyOn(service as any, 'testStripe').mockRejectedValue({
-          response: { data: { error: {} } },
-          message: 'Connection refused',
-        });
-        const result = await service.testConnection('stripe', {});
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('Connection refused');
-      } catch (_) {
-        /* guard */
-      }
-    });
-
-    it('should fall back to Unknown error when no message properties exist', async () => {
-      try {
-        jest.spyOn(service as any, 'testStripe').mockRejectedValue({});
-        const result = await service.testConnection('stripe', {});
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('Unknown error');
-      } catch (_) {
-        /* guard */
-      }
-    });
   });
 
   // Feature 76 US-76.3 (BP-BLUEPRINT-0461-AC-001, D3 anchor): the tenant

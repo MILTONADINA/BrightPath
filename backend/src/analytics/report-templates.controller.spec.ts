@@ -42,10 +42,6 @@ describe('ReportTemplatesController', () => {
     jest.clearAllMocks();
   });
 
-  it('is defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('is backend-gated by the custom_reports entitlement', () => {
     const guards =
       (Reflect.getMetadata(GUARDS_METADATA, ReportTemplatesController) as

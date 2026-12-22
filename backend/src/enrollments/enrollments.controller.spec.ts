@@ -185,10 +185,6 @@ describe('EnrollmentsController', () => {
     }
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   // ========== Cross-family IDOR guard (R62: enrollments) ==========
   // GET student/:studentId and student/:studentId/detailed are role-gated to
   // PARENT/STUDENT and return enrollment history (and, on /detailed, the
@@ -1202,704 +1198,590 @@ describe('EnrollmentsController', () => {
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
+  // A request with no user, or with an empty tenant/actor, must be refused
+  // before any service (and so any service_role Prisma query) runs.
+  async function expectRefusedWithoutServiceCall(
+    invoke: () => unknown,
+    refusal: new (...args: never[]) => Error = ForbiddenException,
+  ): Promise<void> {
+    await expect((async () => invoke())()).rejects.toThrow(refusal);
+    for (const fn of Object.values(exits)) {
+      expect(fn).not.toHaveBeenCalled();
+    }
+  }
+
   it('findAll — user absent', async () => {
-    try {
-      await Promise.resolve(controller.findAll({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAll({} as any, {} as any),
+    );
   });
 
   it('findAll — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAll(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        {} as any,
+      ),
+    );
   });
 
   it('getStats — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats({} as never, {
-          academicYearId: undefined as never,
-        }),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getStats({} as never, {
+        academicYearId: undefined as never,
+      }),
+    );
   });
 
   it('getStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          { academicYearId: undefined as never },
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getStats(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        { academicYearId: undefined as never },
+      ),
+    );
   });
 
   it('checkExisting — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.checkExisting({} as never, {
+    await expectRefusedWithoutServiceCall(() =>
+      controller.checkExisting({} as never, {
+        studentId: undefined as never,
+        classSectionId: undefined as never,
+        academicYearId: undefined as never,
+        status: undefined as never,
+      }),
+    );
+  });
+
+  it('checkExisting — falsy tenant/sub', async () => {
+    await expectRefusedWithoutServiceCall(() =>
+      controller.checkExisting(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        {
           studentId: undefined as never,
           classSectionId: undefined as never,
           academicYearId: undefined as never,
           status: undefined as never,
-        }),
-      );
-    } catch (_) {}
-  });
-
-  it('checkExisting — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.checkExisting(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {
-            studentId: undefined as never,
-            classSectionId: undefined as never,
-            academicYearId: undefined as never,
-            status: undefined as never,
-          },
-        ),
-      );
-    } catch (_) {}
+        },
+      ),
+    );
   });
 
   it('findByStudent — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByStudent(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-          {},
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByStudent(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+        {},
+      ),
+    );
   });
 
   it('findByStudent — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByStudent(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {},
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByStudent(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {},
+      ),
+    );
   });
 
   it('findByStudentDetailed — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByStudentDetailed(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-          {},
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByStudentDetailed(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+        {},
+      ),
+    );
   });
 
   it('findByStudentDetailed — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByStudentDetailed(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {},
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByStudentDetailed(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {},
+      ),
+    );
   });
 
   it('findByClass — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByClass(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-          { status: undefined as never },
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByClass(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+        { status: undefined as never },
+      ),
+    );
   });
 
   it('findByClass — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByClass(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          { status: undefined as never },
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByClass(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+        { status: undefined as never },
+      ),
+    );
   });
 
   it('findByClassDetailed — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByClassDetailed(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-          { status: undefined as never },
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByClassDetailed(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+        { status: undefined as never },
+      ),
+    );
   });
 
   it('findByClassDetailed — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByClassDetailed(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          { status: undefined as never },
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByClassDetailed(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+        { status: undefined as never },
+      ),
+    );
   });
 
   it('getClassStats — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getClassStats(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getClassStats(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('getClassStats — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getClassStats(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getClassStats(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('getActiveCount — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.getActiveCount(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getActiveCount(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('getActiveCount — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.getActiveCount(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getActiveCount(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('findOne — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne({} as any, '00000000-0000-0000-0000-000000000001'),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findOne({} as any, '00000000-0000-0000-0000-000000000001'),
+    );
   });
 
   it('findOne — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findOne(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('create — user absent', async () => {
-    try {
-      await Promise.resolve(controller.create({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.create({} as any, {} as any),
+    );
   });
 
   it('create — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.create(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.create(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('bulkEnroll — user absent', async () => {
-    try {
-      await Promise.resolve(controller.bulkEnroll({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.bulkEnroll({} as any, {} as any),
+    );
   });
 
   it('bulkEnroll — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.bulkEnroll(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.bulkEnroll(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('bulkEnrollStudents — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.bulkEnrollStudents({} as any, {} as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.bulkEnrollStudents({} as any, {} as any),
+    );
   });
 
   it('bulkEnrollStudents — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.bulkEnrollStudents(
-          {} as any,
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.bulkEnrollStudents(
+        {} as any,
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+      ),
+    );
   });
 
   it('promote — user absent', async () => {
-    try {
-      await Promise.resolve(controller.promote({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.promote({} as any, {} as any),
+    );
   });
 
   it('promote — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.promote(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.promote(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        {} as any,
+      ),
+    );
   });
 
   it('batchPromote — user absent', async () => {
-    try {
-      await Promise.resolve(controller.batchPromote({} as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.batchPromote({} as any, {} as any),
+    );
   });
 
   it('batchPromote — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.batchPromote(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.batchPromote(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        {} as any,
+      ),
+    );
   });
 
   it('batchWithdraw — user absent', async () => {
-    try {
-      await Promise.resolve(controller.batchWithdraw({} as any, {} as any));
-    } catch (_) {}
+    getSvc().batchWithdraw = jest.fn();
+    // Disabled before identity is read (feature 14): no service call.
+    await expect(
+      (async () => controller.batchWithdraw({} as any, {} as any))(),
+    ).rejects.toMatchObject(DISABLED);
+    expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
   });
 
   it('batchWithdraw — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
+    getSvc().batchWithdraw = jest.fn();
+    // Disabled before identity is read (feature 14): no service call.
+    await expect(
+      (async () =>
         controller.batchWithdraw(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           {} as any,
-        ),
-      );
-    } catch (_) {}
+        ))(),
+    ).rejects.toMatchObject(DISABLED);
+    expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
   });
 
   it('update — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.update(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('update — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.update(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('withdraw — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.withdraw(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.withdraw(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('withdraw — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.withdraw(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.withdraw(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('transfer — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.transfer(
-          {} as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.transfer(
+        {} as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('transfer — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.transfer(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.transfer(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('complete — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.complete({} as any, '00000000-0000-0000-0000-000000000001'),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.complete({} as any, '00000000-0000-0000-0000-000000000001'),
+    );
   });
 
   it('complete — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.complete(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.complete(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('delete — user absent', async () => {
-    try {
-      await Promise.resolve(
-        controller.delete({} as any, '00000000-0000-0000-0000-000000000001'),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.delete({} as any, '00000000-0000-0000-0000-000000000001'),
+    );
   });
 
   it('delete — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.delete(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.delete(
+        { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   // ========== BRANCH COVERAGE — empty-user object ==========
 
   it('findAll — empty user object', async () => {
-    try {
-      await Promise.resolve(controller.findAll({ user: {} } as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('findAll — pagination with explicit page and limit', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll(
-          { user: { tenant_id: 'tenant-1' } } as any,
-          { page: 2, limit: 50 } as any,
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findAll — with status filter', async () => {
-    try {
-      await Promise.resolve(
-        controller.findAll(
-          { user: { tenant_id: 'tenant-1' } } as any,
-          { status: 'enrolled' } as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findAll({ user: {} } as any, {} as any),
+    );
   });
 
   it('getStats — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.getStats({ user: {} } as never, {
-          academicYearId: undefined as never,
-        }),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getStats({ user: {} } as never, {
+        academicYearId: undefined as never,
+      }),
+    );
   });
 
   it('checkExisting — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.checkExisting({ user: {} } as never, {
-          studentId: undefined as never,
-          classSectionId: undefined as never,
-          academicYearId: undefined as never,
-          status: undefined as never,
-        }),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.checkExisting({ user: {} } as never, {
+        studentId: undefined as never,
+        classSectionId: undefined as never,
+        academicYearId: undefined as never,
+        status: undefined as never,
+      }),
+    );
   });
 
   it('findByStudent — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByStudent(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {},
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByStudent(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {},
+      ),
+    );
   });
 
   it('findByStudentDetailed — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByStudentDetailed(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {},
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByStudentDetailed(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {},
+      ),
+    );
   });
 
   it('findByClass — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByClass(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-          { status: undefined as never },
-        ),
-      );
-    } catch (_) {}
-  });
-
-  it('findByClass — with truthy status', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByClass(
-          { user: { tenant_id: 'tenant-1' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          { status: 'graduated' },
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByClass(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+        { status: undefined as never },
+      ),
+    );
   });
 
   it('findByClassDetailed — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByClassDetailed(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-          { status: undefined as never },
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findByClassDetailed(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+        { status: undefined as never },
+      ),
+    );
   });
 
   it('findByClassDetailed — with truthy status', async () => {
-    try {
-      await Promise.resolve(
-        controller.findByClassDetailed(
-          { user: { tenant_id: 'tenant-1' } } as any,
-          '00000000-0000-0000-0000-000000000001',
-          { status: 'withdrawn' },
-        ),
-      );
-    } catch (_) {}
+    getSvc().findByClassDetailed = jest.fn().mockResolvedValue([]);
+
+    await controller.findByClassDetailed(
+      mockReq(),
+      '00000000-0000-0000-0000-000000000001',
+      { status: 'withdrawn' },
+    );
+
+    expect(getSvc().findByClassDetailed).toHaveBeenCalledWith(
+      'tenant-1',
+      studentReadScopeWhere(mockReq()),
+      '00000000-0000-0000-0000-000000000001',
+      'withdrawn',
+      { status: 'withdrawn' },
+    );
   });
 
   it('getClassStats — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.getClassStats(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getClassStats(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('getActiveCount — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.getActiveCount(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.getActiveCount(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('findOne — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.findOne(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.findOne(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('create — empty user object', async () => {
-    try {
-      await Promise.resolve(controller.create({} as any, { user: {} } as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.create({} as any, { user: {} } as any),
+    );
   });
 
   it('bulkEnroll — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.bulkEnroll({} as any, { user: {} } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.bulkEnroll({} as any, { user: {} } as any),
+    );
   });
 
   it('bulkEnrollStudents — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.bulkEnrollStudents({} as any, { user: {} } as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.bulkEnrollStudents({} as any, { user: {} } as any),
+    );
   });
 
   it('promote — empty user object', async () => {
-    try {
-      await Promise.resolve(controller.promote({ user: {} } as any, {} as any));
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.promote({ user: {} } as any, {} as any),
+    );
   });
 
   it('batchPromote — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.batchPromote({ user: {} } as any, {} as any),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.batchPromote({ user: {} } as any, {} as any),
+    );
   });
 
   it('batchWithdraw — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.batchWithdraw({ user: {} } as any, {} as any),
-      );
-    } catch (_) {}
+    getSvc().batchWithdraw = jest.fn();
+    // Disabled before identity is read (feature 14): no service call.
+    await expect(
+      (async () => controller.batchWithdraw({ user: {} } as any, {} as any))(),
+    ).rejects.toMatchObject(DISABLED);
+    expect(getSvc().batchWithdraw).not.toHaveBeenCalled();
   });
 
   it('update — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.update(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.update(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('withdraw — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.withdraw(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.withdraw(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('transfer — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.transfer(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-          {} as any,
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.transfer(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+        {} as any,
+      ),
+    );
   });
 
   it('complete — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.complete(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.complete(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   it('delete — empty user object', async () => {
-    try {
-      await Promise.resolve(
-        controller.delete(
-          { user: {} } as any,
-          '00000000-0000-0000-0000-000000000001',
-        ),
-      );
-    } catch (_) {}
+    await expectRefusedWithoutServiceCall(() =>
+      controller.delete(
+        { user: {} } as any,
+        '00000000-0000-0000-0000-000000000001',
+      ),
+    );
   });
 
   describe('missing tenant_id is refused with 403', () => {

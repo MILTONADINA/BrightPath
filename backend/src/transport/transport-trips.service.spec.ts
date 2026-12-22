@@ -88,8 +88,6 @@ describe('TransportTripsService [PENDING MIGRATION — NOT DEPLOYED: transport_r
 
   afterEach(() => jest.clearAllMocks());
 
-  it('is defined', () => expect(service).toBeDefined());
-
   describe('list', () => {
     it('takes the tenant from the actor and never reads the profile table', async () => {
       prisma.transport_trips.findMany.mockResolvedValue([]);

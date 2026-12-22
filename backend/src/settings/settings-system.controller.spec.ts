@@ -37,10 +37,6 @@ describe('SettingsSystemController', () => {
   const req = (user?: Record<string, unknown>) =>
     ({ user: user ?? { sub: 'u1', tenant_id: 't-1' } }) as any;
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   it('upsertSystem derives tenant from JWT and passes key/value', () => {
     controller.upsertSystem(
       { setting_key: 'theme', setting_value: { dark: true } },

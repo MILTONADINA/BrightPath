@@ -29541,3 +29541,30 @@ model webhook_deliveries_legacy {
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }
+
+/// Institution-authored immutable policy drafts and independently reviewed decisions.
+/// Partial unique head and append-only triggers are migration-owned.
+model tertiary_policy_facts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  family          String   @db.VarChar(32)
+  programme_key   String   @db.VarChar(64)
+  revision        Int
+  kind            String   @db.VarChar(16)
+  base_id         String?  @db.Uuid
+  draft_id        String?  @db.Uuid
+  actor_id        String   @db.Uuid
+  reason          String   @db.VarChar(500)
+  evidence        String[]
+  effective_from  DateTime @db.Timestamptz(6)
+  effective_to    DateTime @db.Timestamptz(6)
+  values          Json
+  intent_id       String   @db.VarChar(128)
+  request         Json
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "tertiary_policy_facts_intent_key")
+  @@unique([tenant_id, organization_id, family, programme_key, revision], map: "tertiary_policy_facts_revision_key")
+  @@schema("public")
+}

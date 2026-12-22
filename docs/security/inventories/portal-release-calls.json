@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 169,
+  "catalogue_entry_count": 176,
   "counts": {
-    "OK": 83,
-    "UNCATALOGUED": 4500,
+    "OK": 88,
+    "UNCATALOGUED": 4485,
     "NOT-ENABLED": 621
   },
-  "failures": 5121,
+  "failures": 5106,
   "screens": [
     {
       "route": "/teacher/home",
@@ -173,7 +173,7 @@
       ],
       "reason": "ADR-005 profile section 4: application providers and mounted hosts affect every enabled screen; router children are enumerated separately.",
       "shell": true,
-      "call_sites": 102
+      "call_sites": 100
     },
     {
       "route": "(shared protected layout)",
@@ -197,7 +197,7 @@
         "BP-SESSION-CREATE-001"
       ],
       "reason": "List A rows 4-8: BFF authentication, recovery and initial setup.",
-      "call_sites": 38
+      "call_sites": 34
     },
     {
       "route": "/reset-password",
@@ -247,7 +247,7 @@
         "BP-SESSION-ELEVATE-001"
       ],
       "reason": "List A rows 52-53: mandatory MFA and fresh step-up.",
-      "call_sites": 33
+      "call_sites": 29
     },
     {
       "route": "/identity/invitations",
@@ -268,7 +268,7 @@
         "BP-INVITATION-ACCEPT-001"
       ],
       "reason": "List A row 11: pre-principal invitation acceptance.",
-      "call_sites": 37
+      "call_sites": 33
     },
     {
       "route": "/admin/role-grants",
@@ -792,7 +792,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 18
+      "call_sites": 22
     },
     {
       "route": "/academic/assessment-definitions",
@@ -2829,65 +2829,13 @@
     {
       "screen": "default",
       "route": "(shared application shell)",
-      "operation": "MfaCeremonyController_remove",
-      "binding": "POST /api/v1/auth/mfa/remove",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:100",
-      "column": 10,
-      "source_path": "/auth/mfa/remove",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/App.tsx:70",
-        "apps/portal/src/App.tsx:54",
-        "apps/portal/src/App.tsx:19",
-        "apps/portal/src/App.tsx:14",
-        "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/contexts/AuthContext.tsx:43",
-        "apps/portal/src/components/web-session/StepUpProvider.tsx:34",
-        "apps/portal/src/lib/api/auth/web-session.ts:109",
-        "apps/portal/src/lib/api/auth/web-session.ts:99"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "default",
-      "route": "(shared application shell)",
-      "operation": "MfaCeremonyController_replace",
-      "binding": "POST /api/v1/auth/mfa/replace",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:100",
-      "column": 10,
-      "source_path": "/auth/mfa/replace",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/App.tsx:70",
-        "apps/portal/src/App.tsx:54",
-        "apps/portal/src/App.tsx:19",
-        "apps/portal/src/App.tsx:14",
-        "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/contexts/AuthContext.tsx:43",
-        "apps/portal/src/components/web-session/StepUpProvider.tsx:34",
-        "apps/portal/src/lib/api/auth/web-session.ts:109",
-        "apps/portal/src/lib/api/auth/web-session.ts:99"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "default",
-      "route": "(shared application shell)",
       "operation": "BffMfaChallengeController_factors",
       "binding": "GET /api/v1/auth/web-session/mfa/factors",
       "catalogue_id": "auth.bff.web_session_mfa_factors",
       "requirement_id": "BP-IDENTITY-MFA-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:119",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:124",
       "column": 9,
       "source_path": "/auth/web-session/mfa/factors",
       "expression": "webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null })",
@@ -2897,9 +2845,9 @@
         "apps/portal/src/App.tsx:19",
         "apps/portal/src/App.tsx:14",
         "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/contexts/AuthContext.tsx:43",
+        "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/components/web-session/StepUpProvider.tsx:34",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -2912,7 +2860,7 @@
       "requirement_id": "BP-IDENTITY-MFA-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:123",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:128",
       "column": 5,
       "source_path": "/auth/web-session/mfa/enroll",
       "expression": "webSessionRequest<{ factor_ref: string; otpauth_uri: string }>({",
@@ -2922,9 +2870,9 @@
         "apps/portal/src/App.tsx:19",
         "apps/portal/src/App.tsx:14",
         "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/contexts/AuthContext.tsx:43",
+        "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/components/web-session/StepUpProvider.tsx:34",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -2937,7 +2885,7 @@
       "requirement_id": "BP-RELEASE-TCB-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:131",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:136",
       "column": 5,
       "source_path": "/auth/web-session/mfa/challenge",
       "expression": "webSessionRequest<{ status: string }>({",
@@ -2947,9 +2895,9 @@
         "apps/portal/src/App.tsx:19",
         "apps/portal/src/App.tsx:14",
         "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/contexts/AuthContext.tsx:43",
+        "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/components/web-session/StepUpProvider.tsx:34",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -2962,7 +2910,7 @@
       "requirement_id": "BP-RELEASE-TCB-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:140",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:146",
       "column": 26,
       "source_path": "/auth/web-session/mfa/verify",
       "expression": "webSessionRequest<{ status: string; sessions_revoked: boolean; csrfToken?: string }>({",
@@ -2972,9 +2920,9 @@
         "apps/portal/src/App.tsx:19",
         "apps/portal/src/App.tsx:14",
         "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/contexts/AuthContext.tsx:43",
+        "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/components/web-session/StepUpProvider.tsx:34",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -3176,7 +3124,7 @@
         "apps/portal/src/App.tsx:19",
         "apps/portal/src/App.tsx:14",
         "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/contexts/AuthContext.tsx:43",
+        "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/lib/web-session/BffAuthProvider.tsx:47",
         "apps/portal/src/lib/web-session/bff-principal-data.ts:122",
         "apps/portal/src/lib/auth/session-roles.ts:200",
@@ -3203,8 +3151,8 @@
         "apps/portal/src/App.tsx:19",
         "apps/portal/src/App.tsx:14",
         "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/contexts/AuthContext.tsx:43",
-        "apps/portal/src/contexts/AuthContext.tsx:55",
+        "apps/portal/src/contexts/AuthContext.tsx:44",
+        "apps/portal/src/contexts/AuthContext.tsx:56",
         "apps/portal/src/contexts/useProfileManager.ts:79",
         "apps/portal/src/contexts/useProfileManager.ts:40",
         "apps/portal/src/contexts/profile-request.ts:27",
@@ -3743,7 +3691,7 @@
         "apps/portal/src/App.tsx:19",
         "apps/portal/src/App.tsx:14",
         "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/contexts/AuthContext.tsx:43",
+        "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/lib/web-session/BffAuthProvider.tsx:47",
         "apps/portal/src/lib/web-session/bff-principal-data.ts:122"
       ],
@@ -3754,10 +3702,10 @@
       "route": "(shared application shell)",
       "operation": "AuthController_getCurrentUserRoles",
       "binding": "GET /api/v1/auth/roles",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "catalogue_id": "identity.self.roles.read",
+      "requirement_id": "BP-SESSION-CREATE-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
       "location": "apps/portal/src/lib/web-session/bff-principal-data.ts:47",
       "column": 28,
       "source_path": "/api/v1/auth/roles",
@@ -3768,7 +3716,7 @@
         "apps/portal/src/App.tsx:19",
         "apps/portal/src/App.tsx:14",
         "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/contexts/AuthContext.tsx:43",
+        "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/lib/web-session/BffAuthProvider.tsx:47",
         "apps/portal/src/lib/web-session/bff-principal-data.ts:122",
         "apps/portal/src/lib/web-session/bff-principal-data.ts:45"
@@ -3794,7 +3742,7 @@
         "apps/portal/src/App.tsx:19",
         "apps/portal/src/App.tsx:14",
         "apps/portal/src/AuthenticatedApplication.tsx:34",
-        "apps/portal/src/contexts/AuthContext.tsx:43",
+        "apps/portal/src/contexts/AuthContext.tsx:44",
         "apps/portal/src/lib/web-session/BffAuthProvider.tsx:47",
         "apps/portal/src/lib/web-session/bff-principal-data.ts:122",
         "apps/portal/src/lib/web-session/bff-principal-data.ts:45"
@@ -3990,7 +3938,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -4011,7 +3959,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -4032,7 +3980,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -5267,7 +5215,7 @@
       "expression": "backendApi.get<HodCapabilities>('/hod/capabilities')",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -5329,7 +5277,7 @@
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
       ],
@@ -5350,7 +5298,7 @@
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -5371,7 +5319,7 @@
       "expression": "backendApi.get<PlanFeatureRow[]>(",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -5392,7 +5340,7 @@
       "expression": "backendApi.get<{ tier_name: string } | null>(`/billing/plans/${planId}/tier`)",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
       ],
@@ -5413,7 +5361,7 @@
       "expression": "backendApi.post<PlanChangeResult>('/organization/plan/upgrade', {",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
       ],
@@ -5444,10 +5392,10 @@
       "route": "(shared protected boundary)",
       "operation": "UsersController_getPasswordStatus",
       "binding": "GET /api/v1/users/me/password-status",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
+      "catalogue_id": "identity.self.password_status.read",
+      "requirement_id": "BP-SESSION-CREATE-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
       "location": "apps/portal/src/lib/api/profile.ts:88",
       "column": 26,
       "source_path": "/users/me/password-status",
@@ -5781,7 +5729,7 @@
       "expression": "backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`)",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
       ],
@@ -5802,7 +5750,7 @@
       "expression": "backendApi.post('/entitlements/denial', {",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:85"
@@ -5824,7 +5772,7 @@
       "expression": "backendApi.get<TenantSubscription | null>(",
       "import_chain": [
         "apps/portal/src/components/ProtectedRoute.tsx:24",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
       ],
@@ -5963,7 +5911,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -5987,7 +5935,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -6011,7 +5959,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -7532,7 +7480,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -7664,7 +7612,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
       ],
@@ -7688,7 +7636,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -7712,7 +7660,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -7736,7 +7684,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
       ],
@@ -7760,7 +7708,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
       ],
@@ -9005,7 +8953,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
       ],
@@ -9029,7 +8977,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:85"
@@ -9054,7 +9002,7 @@
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
         "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:46",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
       ],
@@ -9169,9 +9117,9 @@
       "source_path": "/me/capabilities",
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -9191,9 +9139,9 @@
       "source_path": "{*}",
       "expression": "fetcher()",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -9213,9 +9161,9 @@
       "source_path": "{*}",
       "expression": "backendApi.get(url, config)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -9289,9 +9237,9 @@
       "source_path": "/hod/capabilities",
       "expression": "backendApi.get<HodCapabilities>('/hod/capabilities')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -9310,9 +9258,9 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
       ],
@@ -9332,9 +9280,9 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -9354,9 +9302,9 @@
       "source_path": "/entitlements/plans/{*}/features",
       "expression": "backendApi.get<PlanFeatureRow[]>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -9376,9 +9324,9 @@
       "source_path": "/billing/plans/{*}/tier",
       "expression": "backendApi.get<{ tier_name: string } | null>(`/billing/plans/${planId}/tier`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
       ],
@@ -9398,9 +9346,9 @@
       "source_path": "/organization/plan/upgrade",
       "expression": "backendApi.post<PlanChangeResult>('/organization/plan/upgrade', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
       ],
@@ -9645,9 +9593,9 @@
       "source_path": "/entitlements/tenant/{*}",
       "expression": "backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
       ],
@@ -9667,9 +9615,9 @@
       "source_path": "/entitlements/denial",
       "expression": "backendApi.post('/entitlements/denial', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:85"
@@ -9690,9 +9638,9 @@
       "source_path": "/entitlements/subscription",
       "expression": "backendApi.get<TenantSubscription | null>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:50",
+        "apps/portal/src/routes/index.tsx:51",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
       ],
@@ -9807,9 +9755,9 @@
       "source_path": "/me/capabilities",
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -9829,9 +9777,9 @@
       "source_path": "{*}",
       "expression": "fetcher()",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -9851,9 +9799,9 @@
       "source_path": "{*}",
       "expression": "backendApi.get(url, config)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -9927,9 +9875,9 @@
       "source_path": "/hod/capabilities",
       "expression": "backendApi.get<HodCapabilities>('/hod/capabilities')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -9948,9 +9896,9 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
       ],
@@ -9970,9 +9918,9 @@
       "source_path": "/entitlements/plans",
       "expression": "backendApi.get<PlanCatalogRow[]>('/entitlements/plans')",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -9992,9 +9940,9 @@
       "source_path": "/entitlements/plans/{*}/features",
       "expression": "backendApi.get<PlanFeatureRow[]>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -10014,9 +9962,9 @@
       "source_path": "/billing/plans/{*}/tier",
       "expression": "backendApi.get<{ tier_name: string } | null>(`/billing/plans/${planId}/tier`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
       ],
@@ -10036,9 +9984,9 @@
       "source_path": "/organization/plan/upgrade",
       "expression": "backendApi.post<PlanChangeResult>('/organization/plan/upgrade', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
       ],
@@ -10283,9 +10231,9 @@
       "source_path": "/entitlements/tenant/{*}",
       "expression": "backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`)",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
       ],
@@ -10305,9 +10253,9 @@
       "source_path": "/entitlements/denial",
       "expression": "backendApi.post('/entitlements/denial', {",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:85"
@@ -10328,9 +10276,9 @@
       "source_path": "/entitlements/subscription",
       "expression": "backendApi.get<TenantSubscription | null>(",
       "import_chain": [
-        "apps/portal/src/routes/index.tsx:38",
+        "apps/portal/src/routes/index.tsx:39",
         "apps/portal/src/components/navigation/CommandMenu.tsx:36",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
       ],
@@ -10940,7 +10888,7 @@
       "requirement_id": "BP-ASSESSMENT-DEFINE-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/academic/AssessmentDefinitionChangeDialog.tsx:80",
+      "location": "apps/portal/src/pages/academic/AssessmentDefinitionChangeDialog.tsx:85",
       "column": 30,
       "source_path": "/academic/assessments/{*}",
       "expression": "backendApi.put<AssessmentDefinitionVersion & { in_use?: boolean }>(",
@@ -10948,7 +10896,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:100",
         "apps/portal/src/pages/academic/AssessmentDefinitionsPage.tsx:11",
         "apps/portal/src/pages/academic/AssessmentDefinitionList.tsx:41",
-        "apps/portal/src/pages/academic/AssessmentDefinitionChangeDialog.tsx:50"
+        "apps/portal/src/pages/academic/AssessmentDefinitionChangeDialog.tsx:52"
       ],
       "allowlist_reason": null
     },
@@ -10961,14 +10909,14 @@
       "requirement_id": "BP-ASSESSMENT-DEFINE-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx:69",
+      "location": "apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx:72",
       "column": 13,
       "source_path": "/academic/assessments",
       "expression": "backendApi.post(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:100",
         "apps/portal/src/pages/academic/AssessmentDefinitionsPage.tsx:11",
-        "apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx:40"
+        "apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx:41"
       ],
       "allowlist_reason": null
     },
@@ -11008,7 +10956,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:100",
         "apps/portal/src/pages/academic/AssessmentDefinitionsPage.tsx:11",
-        "apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx:40",
+        "apps/portal/src/pages/academic/AssessmentDefinitionForm.tsx:41",
         "apps/portal/src/pages/academic/AssessmentDefinitionValueFields.tsx:31"
       ],
       "allowlist_reason": null
@@ -11031,6 +10979,90 @@
         "apps/portal/src/pages/academic/AssessmentDefinitionsPage.tsx:11",
         "apps/portal/src/pages/academic/AssessmentDefinitionList.tsx:41",
         "apps/portal/src/pages/academic/AssessmentVersionHistory.tsx:29"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AssessmentPolicyManager",
+      "route": "/academic/assessment-policies",
+      "operation": "AcademicPublicationPolicyController_current",
+      "binding": "GET /api/v1/academic-publication/policy/current",
+      "catalogue_id": "publication.policy.current.read",
+      "requirement_id": "BP-ASSESSMENT-POLICY-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:31",
+      "column": 26,
+      "source_path": "/academic-publication/policy/current",
+      "expression": "backendApi.get<CurrentPublicationPolicy>('/academic-publication/policy/current')",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:98",
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
+        "apps/portal/src/lib/api/academic-publication/policy.ts:30"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AssessmentPolicyManager",
+      "route": "/academic/assessment-policies",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:35",
+      "column": 26,
+      "source_path": "{*}",
+      "expression": "backendApi.get<PublicationPolicyBody>(",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:98",
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
+        "apps/portal/src/lib/api/academic-publication/policy.ts:34"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AssessmentPolicyManager",
+      "route": "/academic/assessment-policies",
+      "operation": "(no generated operation)",
+      "binding": "POST :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:50",
+      "column": 26,
+      "source_path": "{*}",
+      "expression": "backendApi.post<PublicationPolicy>(",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:98",
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
+        "apps/portal/src/lib/api/academic-publication/policy.ts:49"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AssessmentPolicyManager",
+      "route": "/academic/assessment-policies",
+      "operation": "(no generated operation)",
+      "binding": "POST :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:57",
+      "column": 26,
+      "source_path": "{*}",
+      "expression": "backendApi.post<PublicationPolicy>(",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:98",
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
+        "apps/portal/src/lib/api/academic-publication/policy.ts:56"
       ],
       "allowlist_reason": null
     },
@@ -11417,13 +11449,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:61",
+      "location": "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:63",
       "column": 30,
       "source_path": "/academic/assessment-policies",
       "expression": "backendApi.get<KeysetPage<AssessmentPolicyVersion>>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:98",
-        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:46"
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:48"
       ],
       "allowlist_reason": null
     },
@@ -11436,13 +11469,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:75",
+      "location": "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:77",
       "column": 16,
       "source_path": "/academic/assessment-policies/{*}/supersede",
       "expression": "backendApi.post(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:98",
-        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:46"
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:48"
       ],
       "allowlist_reason": null
     },
@@ -11455,13 +11489,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:81",
+      "location": "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:83",
       "column": 14,
       "source_path": "/academic/assessment-policies",
       "expression": "backendApi.post('/academic/assessment-policies', body, { headers })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:98",
-        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:46"
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:48"
       ],
       "allowlist_reason": null
     },
@@ -14397,7 +14432,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -14421,7 +14456,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -14445,7 +14480,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -16029,7 +16064,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:97",
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
-        "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:43",
+        "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:44",
         "apps/portal/src/lib/api/enrolment-exit.ts:64"
       ],
       "allowlist_reason": null
@@ -16050,7 +16085,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:97",
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
-        "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:43",
+        "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:44",
         "apps/portal/src/lib/api/enrolment-exit.ts:84"
       ],
       "allowlist_reason": null
@@ -16071,7 +16106,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:97",
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
-        "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:43",
+        "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:44",
         "apps/portal/src/lib/api/enrolment-exit.ts:84"
       ],
       "allowlist_reason": null
@@ -16092,7 +16127,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:97",
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
-        "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:43",
+        "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:44",
         "apps/portal/src/lib/api/enrolment-exit.ts:84"
       ],
       "allowlist_reason": null
@@ -16113,7 +16148,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:97",
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
-        "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:43",
+        "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPanel.tsx:44",
         "apps/portal/src/lib/api/enrolment-exit.ts:84"
       ],
       "allowlist_reason": null
@@ -16136,7 +16171,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -16250,7 +16285,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
       ],
@@ -16274,7 +16309,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -16298,7 +16333,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -16322,7 +16357,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
       ],
@@ -16346,7 +16381,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
       ],
@@ -17554,7 +17589,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
       ],
@@ -17578,7 +17613,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:85"
@@ -17603,7 +17638,7 @@
         "apps/portal/src/pages/enrolment-exit/WithdrawLearnerPage.tsx:22",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
       ],
@@ -34278,13 +34313,34 @@
     {
       "screen": "RoleGrantsPage",
       "route": "/admin/role-grants",
+      "operation": "RoleGrantsController_candidates",
+      "binding": "GET /api/v1/access/role-grants/candidates",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:102",
+      "column": 17,
+      "source_path": "/access/role-grants/candidates",
+      "expression": "backendApi.get<{ data: GrantStaff[]; meta: GrantList['meta'] }>(",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:30",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
+        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:65",
+        "apps/portal/src/pages/admin/role-grants/grants-api.ts:101"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "RoleGrantsPage",
+      "route": "/admin/role-grants",
       "operation": "RoleGrantsController_issue",
       "binding": "POST /api/v1/access/role-grants",
       "catalogue_id": "access.role_grant.issue",
       "requirement_id": "BP-GRANT-ISSUE-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:35",
+      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:36",
       "column": 26,
       "source_path": "/access/role-grants",
       "expression": "backendApi.post<GrantView>(url, request.body, {",
@@ -34292,7 +34348,7 @@
         "apps/portal/src/routes/admin.routes.tsx:30",
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:65",
-        "apps/portal/src/pages/admin/role-grants/grants-api.ts:32"
+        "apps/portal/src/pages/admin/role-grants/grants-api.ts:33"
       ],
       "allowlist_reason": null
     },
@@ -34305,7 +34361,7 @@
       "requirement_id": "BP-GRANT-REVOKE-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:35",
+      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:36",
       "column": 26,
       "source_path": "/access/role-grants/{*}/revocations",
       "expression": "backendApi.post<GrantView>(url, request.body, {",
@@ -34313,7 +34369,7 @@
         "apps/portal/src/routes/admin.routes.tsx:30",
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:65",
-        "apps/portal/src/pages/admin/role-grants/grants-api.ts:32"
+        "apps/portal/src/pages/admin/role-grants/grants-api.ts:33"
       ],
       "allowlist_reason": null
     },
@@ -34326,35 +34382,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:92",
+      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:98",
       "column": 46,
       "source_path": "/access/role-grants",
       "expression": "backendApi.get<GrantList>('/access/role-grants', { params })",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:30",
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
-        "apps/portal/src/pages/admin/role-grants/grants-api.ts:91"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "RoleGrantsPage",
-      "route": "/admin/role-grants",
-      "operation": "RoleGrantsController_candidates",
-      "binding": "GET /api/v1/access/role-grants/candidates",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:96",
-      "column": 17,
-      "source_path": "/access/role-grants/candidates",
-      "expression": "backendApi.get<{ data: GrantStaff[]; meta: GrantList['meta'] }>(",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:30",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
-        "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:65",
-        "apps/portal/src/pages/admin/role-grants/grants-api.ts:95"
+        "apps/portal/src/pages/admin/role-grants/grants-api.ts:97"
       ],
       "allowlist_reason": null
     },
@@ -34375,7 +34410,7 @@
         "apps/portal/src/routes/admin.routes.tsx:30",
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:29",
         "apps/portal/src/pages/admin/role-grants/RoleGrantsPage.tsx:65",
-        "apps/portal/src/pages/admin/role-grants/PrincipalSessionRevokePanel.tsx:21",
+        "apps/portal/src/pages/admin/role-grants/PrincipalSessionRevokePanel.tsx:22",
         "apps/portal/src/pages/admin/role-grants/session-revoke-api.ts:22"
       ],
       "allowlist_reason": null
@@ -37810,7 +37845,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -37835,7 +37870,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -37860,7 +37895,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -40416,7 +40451,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -40535,7 +40570,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
       ],
@@ -40560,7 +40595,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -40585,7 +40620,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -40610,7 +40645,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
       ],
@@ -40635,7 +40670,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
       ],
@@ -41889,7 +41924,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
       ],
@@ -41914,7 +41949,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:85"
@@ -41940,7 +41975,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
       ],
@@ -44189,8 +44224,8 @@
         "apps/portal/src/pages/Auth.tsx:289",
         "apps/portal/src/pages/Auth.tsx:30",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:43"
       ],
       "allowlist_reason": null
@@ -44204,7 +44239,7 @@
       "requirement_id": "BP-RELEASE-TCB-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
+      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:66",
       "column": 18,
       "source_path": "/auth/web-session/mfa/challenge",
       "expression": "webSessionRequest<T>({",
@@ -44213,54 +44248,8 @@
         "apps/portal/src/pages/Auth.tsx:289",
         "apps/portal/src/pages/Auth.tsx:30",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Auth",
-      "route": "/auth",
-      "operation": "MfaCeremonyController_remove",
-      "binding": "POST /api/v1/auth/mfa/remove",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
-      "column": 18,
-      "source_path": "/auth/mfa/remove",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:17",
-        "apps/portal/src/pages/Auth.tsx:289",
-        "apps/portal/src/pages/Auth.tsx:30",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Auth",
-      "route": "/auth",
-      "operation": "MfaCeremonyController_replace",
-      "binding": "POST /api/v1/auth/mfa/replace",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
-      "column": 18,
-      "source_path": "/auth/mfa/replace",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:17",
-        "apps/portal/src/pages/Auth.tsx:289",
-        "apps/portal/src/pages/Auth.tsx:30",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:63"
       ],
       "allowlist_reason": null
     },
@@ -44273,7 +44262,7 @@
       "requirement_id": "BP-IDENTITY-MFA-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
+      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:66",
       "column": 18,
       "source_path": "/auth/web-session/mfa/enroll",
       "expression": "webSessionRequest<T>({",
@@ -44282,8 +44271,8 @@
         "apps/portal/src/pages/Auth.tsx:289",
         "apps/portal/src/pages/Auth.tsx:30",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:63"
       ],
       "allowlist_reason": null
     },
@@ -44413,63 +44402,13 @@
     {
       "screen": "Auth",
       "route": "/auth",
-      "operation": "MfaCeremonyController_remove",
-      "binding": "POST /api/v1/auth/mfa/remove",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:100",
-      "column": 10,
-      "source_path": "/auth/mfa/remove",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:17",
-        "apps/portal/src/pages/Auth.tsx:289",
-        "apps/portal/src/pages/Auth.tsx:30",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109",
-        "apps/portal/src/lib/api/auth/web-session.ts:99"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Auth",
-      "route": "/auth",
-      "operation": "MfaCeremonyController_replace",
-      "binding": "POST /api/v1/auth/mfa/replace",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:100",
-      "column": 10,
-      "source_path": "/auth/mfa/replace",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:17",
-        "apps/portal/src/pages/Auth.tsx:289",
-        "apps/portal/src/pages/Auth.tsx:30",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109",
-        "apps/portal/src/lib/api/auth/web-session.ts:99"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "Auth",
-      "route": "/auth",
       "operation": "BffMfaChallengeController_factors",
       "binding": "GET /api/v1/auth/web-session/mfa/factors",
       "catalogue_id": "auth.bff.web_session_mfa_factors",
       "requirement_id": "BP-IDENTITY-MFA-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:119",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:124",
       "column": 9,
       "source_path": "/auth/web-session/mfa/factors",
       "expression": "webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null })",
@@ -44478,9 +44417,9 @@
         "apps/portal/src/pages/Auth.tsx:289",
         "apps/portal/src/pages/Auth.tsx:30",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -44493,7 +44432,7 @@
       "requirement_id": "BP-IDENTITY-MFA-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:123",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:128",
       "column": 5,
       "source_path": "/auth/web-session/mfa/enroll",
       "expression": "webSessionRequest<{ factor_ref: string; otpauth_uri: string }>({",
@@ -44502,9 +44441,9 @@
         "apps/portal/src/pages/Auth.tsx:289",
         "apps/portal/src/pages/Auth.tsx:30",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -44517,7 +44456,7 @@
       "requirement_id": "BP-RELEASE-TCB-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:131",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:136",
       "column": 5,
       "source_path": "/auth/web-session/mfa/challenge",
       "expression": "webSessionRequest<{ status: string }>({",
@@ -44526,9 +44465,9 @@
         "apps/portal/src/pages/Auth.tsx:289",
         "apps/portal/src/pages/Auth.tsx:30",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -44541,7 +44480,7 @@
       "requirement_id": "BP-RELEASE-TCB-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:140",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:146",
       "column": 26,
       "source_path": "/auth/web-session/mfa/verify",
       "expression": "webSessionRequest<{ status: string; sessions_revoked: boolean; csrfToken?: string }>({",
@@ -44550,9 +44489,9 @@
         "apps/portal/src/pages/Auth.tsx:289",
         "apps/portal/src/pages/Auth.tsx:30",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -45109,8 +45048,8 @@
         "apps/portal/src/routes/public.routes.tsx:28",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:43"
       ],
       "allowlist_reason": null
@@ -45124,7 +45063,7 @@
       "requirement_id": "BP-RELEASE-TCB-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
+      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:66",
       "column": 18,
       "source_path": "/auth/web-session/mfa/challenge",
       "expression": "webSessionRequest<T>({",
@@ -45132,52 +45071,8 @@
         "apps/portal/src/routes/public.routes.tsx:28",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "MfaCeremonyPage",
-      "route": "/auth/mfa",
-      "operation": "MfaCeremonyController_remove",
-      "binding": "POST /api/v1/auth/mfa/remove",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
-      "column": 18,
-      "source_path": "/auth/mfa/remove",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
-        "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "MfaCeremonyPage",
-      "route": "/auth/mfa",
-      "operation": "MfaCeremonyController_replace",
-      "binding": "POST /api/v1/auth/mfa/replace",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
-      "column": 18,
-      "source_path": "/auth/mfa/replace",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
-        "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:63"
       ],
       "allowlist_reason": null
     },
@@ -45190,7 +45085,7 @@
       "requirement_id": "BP-IDENTITY-MFA-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
+      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:66",
       "column": 18,
       "source_path": "/auth/web-session/mfa/enroll",
       "expression": "webSessionRequest<T>({",
@@ -45198,8 +45093,8 @@
         "apps/portal/src/routes/public.routes.tsx:28",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:63"
       ],
       "allowlist_reason": null
     },
@@ -45260,61 +45155,13 @@
     {
       "screen": "MfaCeremonyPage",
       "route": "/auth/mfa",
-      "operation": "MfaCeremonyController_remove",
-      "binding": "POST /api/v1/auth/mfa/remove",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:100",
-      "column": 10,
-      "source_path": "/auth/mfa/remove",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
-        "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109",
-        "apps/portal/src/lib/api/auth/web-session.ts:99"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "MfaCeremonyPage",
-      "route": "/auth/mfa",
-      "operation": "MfaCeremonyController_replace",
-      "binding": "POST /api/v1/auth/mfa/replace",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:100",
-      "column": 10,
-      "source_path": "/auth/mfa/replace",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
-        "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109",
-        "apps/portal/src/lib/api/auth/web-session.ts:99"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "MfaCeremonyPage",
-      "route": "/auth/mfa",
       "operation": "BffMfaChallengeController_factors",
       "binding": "GET /api/v1/auth/web-session/mfa/factors",
       "catalogue_id": "auth.bff.web_session_mfa_factors",
       "requirement_id": "BP-IDENTITY-MFA-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:119",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:124",
       "column": 9,
       "source_path": "/auth/web-session/mfa/factors",
       "expression": "webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null })",
@@ -45322,9 +45169,9 @@
         "apps/portal/src/routes/public.routes.tsx:28",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -45337,7 +45184,7 @@
       "requirement_id": "BP-IDENTITY-MFA-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:123",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:128",
       "column": 5,
       "source_path": "/auth/web-session/mfa/enroll",
       "expression": "webSessionRequest<{ factor_ref: string; otpauth_uri: string }>({",
@@ -45345,9 +45192,9 @@
         "apps/portal/src/routes/public.routes.tsx:28",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -45360,7 +45207,7 @@
       "requirement_id": "BP-RELEASE-TCB-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:131",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:136",
       "column": 5,
       "source_path": "/auth/web-session/mfa/challenge",
       "expression": "webSessionRequest<{ status: string }>({",
@@ -45368,9 +45215,9 @@
         "apps/portal/src/routes/public.routes.tsx:28",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -45383,7 +45230,7 @@
       "requirement_id": "BP-RELEASE-TCB-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:140",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:146",
       "column": 26,
       "source_path": "/auth/web-session/mfa/verify",
       "expression": "webSessionRequest<{ status: string; sessions_revoked: boolean; csrfToken?: string }>({",
@@ -45391,9 +45238,9 @@
         "apps/portal/src/routes/public.routes.tsx:28",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -48014,7 +47861,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:10",
         "apps/portal/src/pages/Dashboard.tsx:14",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -48036,7 +47883,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:10",
         "apps/portal/src/pages/Dashboard.tsx:14",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -48058,7 +47905,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:10",
         "apps/portal/src/pages/Dashboard.tsx:14",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -48134,7 +47981,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:10",
         "apps/portal/src/pages/Dashboard.tsx:14",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -49131,7 +48978,7 @@
       "expression": "backendApi.post(",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:44",
-        "apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx:51",
+        "apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx:52",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:120"
       ],
       "allowlist_reason": null
@@ -49151,7 +48998,7 @@
       "expression": "backendApi.get('/finance/corrections', { params })",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:44",
-        "apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx:51",
+        "apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx:52",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:140"
       ],
       "allowlist_reason": null
@@ -49171,7 +49018,7 @@
       "expression": "backendApi.get(`/finance/corrections/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:44",
-        "apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx:51",
+        "apps/portal/src/pages/finance/adjustments/CorrectionApprovalsPage.tsx:52",
         "apps/portal/src/lib/api/financial/finance-adjustments/client.ts:155"
       ],
       "allowlist_reason": null
@@ -52068,7 +51915,7 @@
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:55",
         "apps/portal/src/pages/finance/collection/ReversalsPage.tsx:19",
-        "apps/portal/src/pages/finance/collection/ReversalRequestForm.tsx:29",
+        "apps/portal/src/pages/finance/collection/ReversalRequestForm.tsx:30",
         "apps/portal/src/pages/finance/collection/collection-reversal-api.ts:76"
       ],
       "allowlist_reason": null
@@ -63131,7 +62978,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -63155,7 +63002,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -63179,7 +63026,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -63248,9 +63095,9 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:77",
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
-        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:30",
+        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
         "apps/portal/src/components/grades/lifecycle-review/GradeVersionReviewRow.tsx:31",
-        "apps/portal/src/components/grades/lifecycle-review/ModerationForm.tsx:33",
+        "apps/portal/src/components/grades/lifecycle-review/ModerationForm.tsx:34",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:225",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:193"
       ],
@@ -63272,9 +63119,9 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:77",
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
-        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:30",
+        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
         "apps/portal/src/components/grades/lifecycle-review/GradeVersionReviewRow.tsx:31",
-        "apps/portal/src/components/grades/lifecycle-review/ModerationForm.tsx:33",
+        "apps/portal/src/components/grades/lifecycle-review/ModerationForm.tsx:34",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:225",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:193"
       ],
@@ -63296,7 +63143,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:77",
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
-        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:30",
+        "apps/portal/src/components/grades/lifecycle-review/GradeLifecycleReviewPanel.tsx:31",
         "apps/portal/src/lib/api/academic-publication/grade-reviews.ts:255"
       ],
       "allowlist_reason": null
@@ -64854,7 +64701,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -64968,7 +64815,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
       ],
@@ -64992,7 +64839,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -65016,7 +64863,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -65040,7 +64887,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
       ],
@@ -65064,7 +64911,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
       ],
@@ -66354,7 +66201,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
       ],
@@ -66378,7 +66225,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:85"
@@ -66403,7 +66250,7 @@
         "apps/portal/src/pages/grades/AssessmentDetail.tsx:28",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
       ],
@@ -67021,9 +66868,9 @@
       "expression": "backendApi.post<GradeAppealView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/GradesManager.tsx:66",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:36",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/AppealsPanel.tsx:29",
         "apps/portal/src/components/grades/lifecycle-publication/ResolveAppealForm.tsx:48",
         "apps/portal/src/lib/api/academic-publication/grade-appeals.ts:105"
@@ -67045,9 +66892,9 @@
       "expression": "backendApi.post<GradeAppealView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/GradesManager.tsx:66",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:36",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/AppealsPanel.tsx:29",
         "apps/portal/src/components/grades/lifecycle-publication/FileAppealForm.tsx:63",
         "apps/portal/src/lib/api/academic-publication/grade-appeals.ts:88"
@@ -67069,9 +66916,9 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/GradesManager.tsx:66",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:36",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
         "apps/portal/src/components/grades/lifecycle-publication/PublishGradeDialog.tsx:32",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:137"
@@ -67093,11 +66940,11 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/GradesManager.tsx:66",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:36",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
-        "apps/portal/src/components/grades/lifecycle-publication/CorrectGradeDialog.tsx:42",
+        "apps/portal/src/components/grades/lifecycle-publication/CorrectGradeDialog.tsx:43",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:150"
       ],
       "allowlist_reason": null
@@ -67117,11 +66964,11 @@
       "expression": "backendApi.post<GradeVersionView>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/GradesManager.tsx:66",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:36",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
-        "apps/portal/src/components/grades/lifecycle-publication/WithdrawGradeDialog.tsx:41",
+        "apps/portal/src/components/grades/lifecycle-publication/WithdrawGradeDialog.tsx:42",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:163"
       ],
       "allowlist_reason": null
@@ -67141,9 +66988,9 @@
       "expression": "backendApi.get<PublishedGradePage>(`${BASE}/published`, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/GradesManager.tsx:66",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:36",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/PublishedGradesTable.tsx:36",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:176"
       ],
@@ -67164,9 +67011,9 @@
       "expression": "backendApi.get<GradeHistoryPage>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/GradesManager.tsx:66",
-        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:36",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:68",
+        "apps/portal/src/components/grades/lifecycle-publication/GradeLifecycleWorkspace.tsx:37",
         "apps/portal/src/components/grades/lifecycle-publication/GradeHistoryPanel.tsx:67",
         "apps/portal/src/lib/api/academic-publication/grade-publication.ts:196"
       ],
@@ -67241,8 +67088,8 @@
       "expression": "backendApi.get('/assessments', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/GradesManager.tsx:66",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/GradesManager.tsx:68",
         "apps/portal/src/hooks/queries/useGrades/assessment-queries.ts:22",
         "apps/portal/src/hooks/queries/useGrades/assessment-queries.ts:14",
         "apps/portal/src/lib/api/grades/assessments.ts:25"
@@ -67264,8 +67111,8 @@
       "expression": "backendApi.get<GradingScaleVersion>('/grades/scale-versions/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/scale/GradingScaleEditor.tsx:49",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/scale/GradingScaleEditor.tsx:51",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:37",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:118"
       ],
@@ -67286,8 +67133,8 @@
       "expression": "backendApi.post<GradingScaleVersion>('/grades/scale-versions', input, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/scale/GradingScaleEditor.tsx:49",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/scale/GradingScaleEditor.tsx:51",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:46",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:123"
       ],
@@ -67308,8 +67155,8 @@
       "expression": "backendApi.get<GpaRuleVersion>('/grades/gpa-rules/current')",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/gpa/GpaRuleEditor.tsx:41",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/gpa/GpaRuleEditor.tsx:43",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:57",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:133"
       ],
@@ -67330,8 +67177,8 @@
       "expression": "backendApi.post<GpaRuleVersion>('/grades/gpa-rules', input, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
-        "apps/portal/src/pages/grades/gpa/GpaRuleEditor.tsx:41",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
+        "apps/portal/src/pages/grades/gpa/GpaRuleEditor.tsx:43",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:65",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:138"
       ],
@@ -67352,7 +67199,7 @@
       "expression": "backendApi.get<GpaProjection>(`/grades/gpa-projections/students/${encodeURIComponent(studentId)}/current`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:76",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:143"
@@ -67374,7 +67221,7 @@
       "expression": "backendApi.post<GpaProjection>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:85",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:148"
@@ -67396,7 +67243,7 @@
       "expression": "backendApi.get<TranscriptReadiness>(`/grades/transcript-readiness/${operation}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:76",
-        "apps/portal/src/pages/grades/GradesManager.tsx:41",
+        "apps/portal/src/pages/grades/GradesManager.tsx:42",
         "apps/portal/src/pages/grades/gpa/GpaProjectionViewer.tsx:70",
         "apps/portal/src/hooks/useTranscriptGpaConfig.ts:98",
         "apps/portal/src/lib/api/transcript-gpa-config.ts:157"
@@ -70934,11 +70781,11 @@
       "source_path": "{*}",
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:43"
       ],
       "allowlist_reason": null
@@ -70952,60 +70799,16 @@
       "requirement_id": "BP-RELEASE-TCB-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
+      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:66",
       "column": 18,
       "source_path": "/auth/web-session/mfa/challenge",
       "expression": "webSessionRequest<T>({",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "IdentityAcceptInvitationPage",
-      "route": "/identity/accept",
-      "operation": "MfaCeremonyController_remove",
-      "binding": "POST /api/v1/auth/mfa/remove",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
-      "column": 18,
-      "source_path": "/auth/mfa/remove",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "IdentityAcceptInvitationPage",
-      "route": "/identity/accept",
-      "operation": "MfaCeremonyController_replace",
-      "binding": "POST /api/v1/auth/mfa/replace",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
-      "column": 18,
-      "source_path": "/auth/mfa/replace",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:63"
       ],
       "allowlist_reason": null
     },
@@ -71018,16 +70821,16 @@
       "requirement_id": "BP-IDENTITY-MFA-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:65",
+      "location": "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:66",
       "column": 18,
       "source_path": "/auth/web-session/mfa/enroll",
       "expression": "webSessionRequest<T>({",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:62"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:63"
       ],
       "allowlist_reason": null
     },
@@ -71088,71 +70891,23 @@
     {
       "screen": "IdentityAcceptInvitationPage",
       "route": "/identity/accept",
-      "operation": "MfaCeremonyController_remove",
-      "binding": "POST /api/v1/auth/mfa/remove",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:100",
-      "column": 10,
-      "source_path": "/auth/mfa/remove",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109",
-        "apps/portal/src/lib/api/auth/web-session.ts:99"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "IdentityAcceptInvitationPage",
-      "route": "/identity/accept",
-      "operation": "MfaCeremonyController_replace",
-      "binding": "POST /api/v1/auth/mfa/replace",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:100",
-      "column": 10,
-      "source_path": "/auth/mfa/replace",
-      "expression": "webSessionRequest<T>({",
-      "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
-        "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
-        "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109",
-        "apps/portal/src/lib/api/auth/web-session.ts:99"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "IdentityAcceptInvitationPage",
-      "route": "/identity/accept",
       "operation": "BffMfaChallengeController_factors",
       "binding": "GET /api/v1/auth/web-session/mfa/factors",
       "catalogue_id": "auth.bff.web_session_mfa_factors",
       "requirement_id": "BP-IDENTITY-MFA-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:119",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:124",
       "column": 9,
       "source_path": "/auth/web-session/mfa/factors",
       "expression": "webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null })",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -71165,17 +70920,17 @@
       "requirement_id": "BP-IDENTITY-MFA-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:123",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:128",
       "column": 5,
       "source_path": "/auth/web-session/mfa/enroll",
       "expression": "webSessionRequest<{ factor_ref: string; otpauth_uri: string }>({",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -71188,17 +70943,17 @@
       "requirement_id": "BP-RELEASE-TCB-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:131",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:136",
       "column": 5,
       "source_path": "/auth/web-session/mfa/challenge",
       "expression": "webSessionRequest<{ status: string }>({",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -71211,17 +70966,17 @@
       "requirement_id": "BP-RELEASE-TCB-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/auth/web-session.ts:140",
+      "location": "apps/portal/src/lib/api/auth/web-session.ts:146",
       "column": 26,
       "source_path": "/auth/web-session/mfa/verify",
       "expression": "webSessionRequest<{ status: string; sessions_revoked: boolean; csrfToken?: string }>({",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:83",
-        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:110",
-        "apps/portal/src/lib/api/auth/web-session.ts:109"
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
+        "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:113",
+        "apps/portal/src/lib/api/auth/web-session.ts:114"
       ],
       "allowlist_reason": null
     },
@@ -71239,7 +70994,7 @@
       "source_path": "/identity/invitations/accept",
       "expression": "backendApi.post<unknown>(\"/identity/invitations/accept\", body, { headers })",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/lib/api/identity/identity-api.ts:94"
       ],
@@ -71484,7 +71239,7 @@
       "source_path": "{*}",
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -71507,7 +71262,7 @@
       "source_path": "/auth/web-session/mfa/enroll",
       "expression": "bffRequest(fetcher, { method: 'POST', path, body, csrf: true })",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -71530,7 +71285,7 @@
       "source_path": "/auth/web-session/mfa/replace",
       "expression": "bffRequest(fetcher, { method: 'POST', path, body, csrf: true })",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -71553,7 +71308,7 @@
       "source_path": "/auth/web-session/mfa/verify",
       "expression": "bffRequest(fetcher, { method: 'POST', path, body, csrf: true })",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -71576,7 +71331,7 @@
       "source_path": "/auth/web-session/elevate",
       "expression": "bffRequest(fetcher, {",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -71599,7 +71354,7 @@
       "source_path": "{*}",
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -71646,7 +71401,7 @@
       "source_path": "/auth/web-session/status",
       "expression": "bffRequest(fetcher, { method: 'GET', path: '/status' })",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -71693,7 +71448,7 @@
       "source_path": "{*}",
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/lib/web-session/invitation-setup-client.ts:26",
         "apps/portal/src/lib/web-session/invitation-setup-client.ts:24"
@@ -71714,7 +71469,7 @@
       "source_path": "/auth/web-session{*}",
       "expression": "bffRequest(fetcher, request)",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/lib/web-session/invitation-setup-client.ts:26"
       ],
@@ -71734,7 +71489,7 @@
       "source_path": "/auth/web-session{*}",
       "expression": "bffRequest(fetcher, request)",
       "import_chain": [
-        "apps/portal/src/routes/identity.routes.tsx:28",
+        "apps/portal/src/routes/identity.routes.tsx:32",
         "apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:50",
         "apps/portal/src/lib/web-session/invitation-setup-client.ts:26"
       ],
@@ -73210,7 +72965,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -73235,7 +72990,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -73260,7 +73015,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -77923,7 +77678,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -78042,7 +77797,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
       ],
@@ -78067,7 +77822,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -78092,7 +77847,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -78117,7 +77872,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
       ],
@@ -78142,7 +77897,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
       ],
@@ -79708,7 +79463,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
       ],
@@ -79733,7 +79488,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:85"
@@ -79759,7 +79514,7 @@
         "apps/portal/src/pages/InvoiceDetail.tsx:37",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
       ],
@@ -81210,7 +80965,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:41",
-        "apps/portal/src/pages/platform/platform-grants/PlatformGrantsPage.tsx:23",
+        "apps/portal/src/pages/platform/platform-grants/PlatformGrantsPage.tsx:24",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -81231,7 +80986,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:41",
-        "apps/portal/src/pages/platform/platform-grants/PlatformGrantsPage.tsx:23",
+        "apps/portal/src/pages/platform/platform-grants/PlatformGrantsPage.tsx:24",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -81252,7 +81007,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:41",
-        "apps/portal/src/pages/platform/platform-grants/PlatformGrantsPage.tsx:23",
+        "apps/portal/src/pages/platform/platform-grants/PlatformGrantsPage.tsx:24",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -81647,7 +81402,7 @@
       "expression": "backendApi.post<GrantView>(url, request.body, {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:41",
-        "apps/portal/src/pages/platform/platform-grants/PlatformGrantsPage.tsx:23",
+        "apps/portal/src/pages/platform/platform-grants/PlatformGrantsPage.tsx:24",
         "apps/portal/src/pages/platform/platform-grants/platform-grants-api.ts:26"
       ],
       "allowlist_reason": null
@@ -81667,7 +81422,7 @@
       "expression": "backendApi.post<GrantView>(url, request.body, {",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:41",
-        "apps/portal/src/pages/platform/platform-grants/PlatformGrantsPage.tsx:23",
+        "apps/portal/src/pages/platform/platform-grants/PlatformGrantsPage.tsx:24",
         "apps/portal/src/pages/platform/platform-grants/platform-grants-api.ts:26"
       ],
       "allowlist_reason": null
@@ -82948,14 +82703,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:78",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:82",
       "column": 30,
       "source_path": "/platform/tenants/{*}/deletion-plans/{*}",
       "expression": "backendApi.get<DeletionPlan>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:32"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33"
       ],
       "allowlist_reason": null
     },
@@ -83015,7 +82770,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:50",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:52",
         "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:223"
       ],
@@ -83037,7 +82792,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:50",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:52",
         "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:246"
       ],
@@ -83059,7 +82814,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:50",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:52",
         "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:246"
       ],
@@ -83081,7 +82836,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:32",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
       "allowlist_reason": null
@@ -83102,7 +82857,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:32",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
       "allowlist_reason": null
@@ -83123,7 +82878,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:32",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
       "allowlist_reason": null
@@ -83144,7 +82899,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:32",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
       "allowlist_reason": null
@@ -83165,7 +82920,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:32",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
       "allowlist_reason": null
@@ -83186,7 +82941,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:38",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:32",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
         "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
       ],
       "allowlist_reason": null
@@ -83684,18 +83439,18 @@
       "route": "/platform-admin/tenants/:id/restriction",
       "operation": "TenantRestrictionController_lift",
       "binding": "POST /api/v1/platform/tenants/:tenantId/restrictions/:restrictionId/lift",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/TenantRestrictionDialog.tsx:113",
+      "catalogue_id": "platform.tenant.restriction_lift",
+      "requirement_id": "BP-TENANT-RESTRICT-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/TenantRestrictionDialog.tsx:121",
       "column": 9,
       "source_path": "/platform/tenants/{*}/restrictions/{*}/lift",
       "expression": "backendApi.post<RestrictionResult>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:27",
         "apps/portal/src/pages/tenancy-lifecycle/PlatformTenantRestrictionPage.tsx:36",
-        "apps/portal/src/pages/tenancy-lifecycle/TenantRestrictionDialog.tsx:59"
+        "apps/portal/src/pages/tenancy-lifecycle/TenantRestrictionDialog.tsx:61"
       ],
       "allowlist_reason": null
     },
@@ -83704,18 +83459,18 @@
       "route": "/platform-admin/tenants/:id/restriction",
       "operation": "TenantRestrictionController_restrict",
       "binding": "POST /api/v1/platform/tenants/:tenantId/restrictions",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/TenantRestrictionDialog.tsx:113",
+      "catalogue_id": "platform.tenant.restrict",
+      "requirement_id": "BP-TENANT-RESTRICT-001",
+      "enabled_in_profile": true,
+      "verdict": "OK",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/TenantRestrictionDialog.tsx:121",
       "column": 9,
       "source_path": "/platform/tenants/{*}/restrictions",
       "expression": "backendApi.post<RestrictionResult>(",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:27",
         "apps/portal/src/pages/tenancy-lifecycle/PlatformTenantRestrictionPage.tsx:36",
-        "apps/portal/src/pages/tenancy-lifecycle/TenantRestrictionDialog.tsx:59"
+        "apps/portal/src/pages/tenancy-lifecycle/TenantRestrictionDialog.tsx:61"
       ],
       "allowlist_reason": null
     },
@@ -83737,7 +83492,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -83761,7 +83516,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -83785,7 +83540,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -85371,7 +85126,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -85485,7 +85240,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
       ],
@@ -85509,7 +85264,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -85533,7 +85288,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -85557,7 +85312,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
       ],
@@ -85581,7 +85336,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
       ],
@@ -85603,7 +85358,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:53",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:132"
       ],
       "allowlist_reason": null
@@ -85624,7 +85379,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:53",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -85645,7 +85400,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:53",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -85666,7 +85421,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:53",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -85687,7 +85442,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:53",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -85708,7 +85463,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:53",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -85729,7 +85484,7 @@
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:14",
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
-        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:53",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:55",
         "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
       ],
       "allowlist_reason": null
@@ -87018,7 +86773,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
       ],
@@ -87042,7 +86797,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:85"
@@ -87067,7 +86822,7 @@
         "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:13",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
       ],
@@ -87551,14 +87306,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:225",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:237",
       "column": 17,
       "source_path": "/access/exits/{*}",
       "expression": "backendApi.get<ExitChecklist>(`/access/exits/${exitId}`, { params })",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:26",
-        "apps/portal/src/pages/principal/ExitChecklist.tsx:141",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:223"
+        "apps/portal/src/pages/principal/ExitChecklist.tsx:142",
+        "apps/portal/src/pages/principal/accessCapabilities.ts:235"
       ],
       "allowlist_reason": null
     },
@@ -87571,15 +87326,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:236",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:248",
       "column": 17,
       "source_path": "/access/exits",
       "expression": "backendApi.post<{ fence: { id: string } }>(\"/access/exits\", input, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:26",
-        "apps/portal/src/pages/principal/ExitChecklist.tsx:141",
-        "apps/portal/src/pages/principal/ExitChecklist.tsx:84",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:235"
+        "apps/portal/src/pages/principal/ExitChecklist.tsx:142",
+        "apps/portal/src/pages/principal/ExitChecklist.tsx:85",
+        "apps/portal/src/pages/principal/accessCapabilities.ts:247"
       ],
       "allowlist_reason": null
     },
@@ -87592,14 +87347,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:54",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:55",
       "column": 32,
       "source_path": "/access/permissions/check",
       "expression": "backendApi.post<AccessDecision>(\"/access/permissions/check\", {",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:26",
-        "apps/portal/src/pages/principal/ExitChecklist.tsx:141",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:47"
+        "apps/portal/src/pages/principal/ExitChecklist.tsx:142",
+        "apps/portal/src/pages/principal/accessCapabilities.ts:48"
       ],
       "allowlist_reason": null
     },
@@ -87986,14 +87741,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:184",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:196",
       "column": 17,
       "source_path": "/access/grants",
       "expression": "backendApi.get<AccessGrantPage>(\"/access/grants\", { params })",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:182"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:194"
       ],
       "allowlist_reason": null
     },
@@ -88006,15 +87761,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:189",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:201",
       "column": 17,
       "source_path": "/access/grants/delegable",
       "expression": "backendApi.get<DelegableSet>(\"/access/grants/delegable\", { params })",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
-        "apps/portal/src/pages/principal/GrantIssueDialog.tsx:58",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:187"
+        "apps/portal/src/pages/principal/GrantIssueDialog.tsx:59",
+        "apps/portal/src/pages/principal/accessCapabilities.ts:199"
       ],
       "allowlist_reason": null
     },
@@ -88027,15 +87782,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:204",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:216",
       "column": 17,
       "source_path": "/access/grants",
       "expression": "backendApi.post(\"/access/grants\", { ...input, scope_kind: \"SCHOOL\" }, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
-        "apps/portal/src/pages/principal/GrantIssueDialog.tsx:58",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:203"
+        "apps/portal/src/pages/principal/GrantIssueDialog.tsx:59",
+        "apps/portal/src/pages/principal/accessCapabilities.ts:215"
       ],
       "allowlist_reason": null
     },
@@ -88048,15 +87803,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:216",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:228",
       "column": 17,
       "source_path": "/access/grants/{*}/narrowings",
       "expression": "backendApi.post(`/access/grants/${grantId}/narrowings`, input, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
-        "apps/portal/src/pages/principal/GrantNarrowRevokeDialog.tsx:53",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:215"
+        "apps/portal/src/pages/principal/GrantNarrowRevokeDialog.tsx:54",
+        "apps/portal/src/pages/principal/accessCapabilities.ts:227"
       ],
       "allowlist_reason": null
     },
@@ -88069,15 +87824,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:220",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:232",
       "column": 17,
       "source_path": "/access/grants/{*}/revocations",
       "expression": "backendApi.post(`/access/grants/${grantId}/revocations`, input, idempotent(input.intent_id))",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
-        "apps/portal/src/pages/principal/GrantNarrowRevokeDialog.tsx:53",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:219"
+        "apps/portal/src/pages/principal/GrantNarrowRevokeDialog.tsx:54",
+        "apps/portal/src/pages/principal/accessCapabilities.ts:231"
       ],
       "allowlist_reason": null
     },
@@ -88090,14 +87845,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:54",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:55",
       "column": 32,
       "source_path": "/access/permissions/check",
       "expression": "backendApi.post<AccessDecision>(\"/access/permissions/check\", {",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:47"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:48"
       ],
       "allowlist_reason": null
     },
@@ -95342,7 +95097,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -95367,7 +95122,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -95392,7 +95147,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -97272,7 +97027,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -97898,7 +97653,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
       ],
@@ -97923,7 +97678,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -97948,7 +97703,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -97973,7 +97728,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
       ],
@@ -97998,7 +97753,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
       ],
@@ -99675,7 +99430,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
       ],
@@ -99700,7 +99455,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:85"
@@ -99726,7 +99481,7 @@
         "apps/portal/src/pages/Reports.tsx:29",
         "apps/portal/src/components/DashboardLayout.tsx:42",
         "apps/portal/src/components/IconSidebar.tsx:80",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
       ],
@@ -104167,7 +103922,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -104191,7 +103946,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -104215,7 +103970,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -105478,7 +105233,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
       ],
       "allowlist_reason": null
@@ -105547,7 +105302,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:103"
       ],
@@ -105571,7 +105326,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -105595,7 +105350,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:129"
       ],
@@ -105619,7 +105374,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:174"
       ],
@@ -105643,7 +105398,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/api/plans.ts:185"
       ],
@@ -108480,7 +108235,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:44"
       ],
@@ -108504,7 +108259,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:109",
         "apps/portal/src/lib/entitlements/entitlementsService.ts:85"
@@ -108529,7 +108284,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/ui/FeatureGate.tsx:58",
-        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:17",
+        "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
         "apps/portal/src/lib/entitlements/planService.ts:68"
       ],
@@ -109195,14 +108950,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:92",
+      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:98",
       "column": 46,
       "source_path": "/access/role-grants",
       "expression": "backendApi.get<GrantList>('/access/role-grants', { params })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:211",
         "apps/portal/src/pages/students/learner-onboard/LearnerOnboardPage.tsx:39",
-        "apps/portal/src/pages/admin/role-grants/grants-api.ts:91"
+        "apps/portal/src/pages/admin/role-grants/grants-api.ts:97"
       ],
       "allowlist_reason": null
     },
@@ -109221,7 +108976,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
       ],
@@ -109242,7 +108997,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
       ],
@@ -109263,7 +109018,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
       ],
@@ -109338,7 +109093,7 @@
       "expression": "backendApi.get<RosterOptionsPage>(`${BASE}/options`, { params: base })",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/lib/api/learner-batch-roster-options.ts:38"
       ],
       "allowlist_reason": null
@@ -109358,7 +109113,7 @@
       "expression": "backendApi.get<RosterOptionsPage>(`${BASE}/options`, { params })",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/lib/api/learner-batch-roster-options.ts:38"
       ],
       "allowlist_reason": null
@@ -109378,7 +109133,7 @@
       "expression": "backendApi.post<LearnerBatchSummary>(BASE, input, {",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
         "apps/portal/src/lib/api/learner-batches.ts:155"
       ],
@@ -109399,7 +109154,7 @@
       "expression": "backendApi.post<LearnerBatchSummary>(",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
         "apps/portal/src/lib/api/learner-batches.ts:178"
       ],
@@ -109420,7 +109175,7 @@
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
         "apps/portal/src/lib/api/learner-batches.ts:191"
       ],
@@ -109441,7 +109196,7 @@
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
         "apps/portal/src/lib/api/learner-batches.ts:191"
       ],
@@ -109462,7 +109217,7 @@
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
         "apps/portal/src/lib/api/learner-batches.ts:191"
       ],
@@ -109483,7 +109238,7 @@
       "expression": "backendApi.get<LearnerBatchItemPage>(`${BASE}/${batchId}/items`, {",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/RosterBatchOutcomeTable.tsx:46",
         "apps/portal/src/lib/api/learner-batches.ts:197"
       ],
@@ -109504,7 +109259,7 @@
       "expression": "backendApi.post<LearnerBatchSummary>(",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
         "apps/portal/src/lib/api/learner-batches.ts:208"
       ],
@@ -109525,8 +109280,8 @@
       "expression": "backendApi.post<LearnerBatchSupersession>(",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchSupersedeDialog.tsx:53",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/students/roster-batch/RosterBatchSupersedeDialog.tsx:55",
         "apps/portal/src/lib/api/learner-batches.ts:221"
       ],
       "allowlist_reason": null
@@ -109860,14 +109615,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:92",
+      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:98",
       "column": 46,
       "source_path": "/access/role-grants",
       "expression": "backendApi.get<GrantList>('/access/role-grants', { params })",
       "import_chain": [
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
-        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:47",
-        "apps/portal/src/pages/admin/role-grants/grants-api.ts:91"
+        "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:49",
+        "apps/portal/src/pages/admin/role-grants/grants-api.ts:97"
       ],
       "allowlist_reason": null
     },

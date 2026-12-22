@@ -11,7 +11,14 @@
       "student-certificate",
       "sports-team-membership"
     ],
-    "effect_until_done": "SchoolNamedApprovers answers no for these six, so no person can be named and no version can be published. No further wiring change is needed once they are listed."
+    "effect_until_done": "SchoolNamedApprovers answers no for these six, so no person can be named and no version can be published. No further production change is needed once they are listed, but the specs below must change.",
+    "then_delete_the_jest_mock_block_in": [
+      "backend/src/departments/school-records/department-membership.module.spec.ts",
+      "backend/src/hod/subject-assignments/subject-assignment.module.spec.ts",
+      "backend/src/institution/services/milestone-definitions/milestone-definition.module.spec.ts",
+      "backend/src/students/learner-records/learner-records.module.spec.ts"
+    ],
+    "why": "The mocks replace the family list. Until they are deleted, a mistyped or missing family name stays green in these specs."
   },
   "branches": {
     "approver-grants (97bfc55314)": {
@@ -105,7 +112,10 @@
   },
   "owner_actions_in_order": [
     "Add the six approver families.",
+    "Delete the four jest.mock blocks and run those specs: they then prove AC3 on the real list.",
     "Add the three app.module imports.",
+    "After the operation catalogue is regenerated, run check-release-catalogue again and record the new unmapped routes in backend/release-catalogue-unmapped.baseline or catalogue them (unmapped_new must be 0).",
+    "Optional: teach scripts/lib/wire-contract-inventory.mjs:229 to read allOf[0].$ref. Learner list content could then be published nullable and sent as null again.",
     "Catalogue the routes above as DISABLED, regenerate backend/operation-catalogue.json, move the G3.4 and G5.5 census pins and response projection floors it measures.",
     "Export backend/openapi.json (new routes, typed learner record content, leave queue cursor and limit, 400/403/503 answers, new registry codes), then regenerate the shared TypeScript projection and Dart SDK.",
     "node scripts/check-wire-contract-roundtrip.mjs --write and the floor update it asks for.",
@@ -120,6 +130,7 @@
     "generate-operation-catalogue --check: STALE",
     "check-wire-contract-roundtrip: floor, three unmapped dates, stale inventory (they need the openapi export)",
     "release-operation-disabled.census.G5.5.spec.ts: compiled binding counts",
-    "openapi freshness"
+    "openapi freshness",
+    "backend/release-catalogue-unmapped.baseline (unmapped_new): not judged yet, the check reads the stale operation catalogue"
   ]
 }

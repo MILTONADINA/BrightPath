@@ -108,6 +108,13 @@ describe.each(KINDS)(
       });
     });
 
+    it('answers the release refusal when both the release and the approver refuse', async () => {
+      await expect(ask(fixture())).resolves.toMatchObject({
+        status: 'not_available',
+        code,
+      });
+    });
+
     it('is not available while the release is disabled in an emergency', async () => {
       const f = fixture({ ...admitted(), disabled: true });
       f.db.nominate(family);

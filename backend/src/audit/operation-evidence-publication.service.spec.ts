@@ -2,9 +2,9 @@ import { OperationEvidencePublicationService } from './operation-evidence-public
 import { evaluateCompletionChain } from './api-provider-observability.helper';
 
 describe('J140 operation evidence publication remains unavailable', () => {
-  it('refuses with a stable non-success code instead of offering tenant CRUD', () => {
+  it('refuses with a stable non-success code instead of offering tenant CRUD', async () => {
     const service = new OperationEvidencePublicationService();
-    expect(() => service.record()).toThrow(
+    await expect(service.record()).rejects.toThrow(
       expect.objectContaining({
         response: {
           code: 'OPERATION_EVIDENCE_PUBLICATION_NOT_AVAILABLE',

@@ -34,7 +34,7 @@ export const decision = {
 };
 
 /** Unit double only: serial transactions and rollback, never persistence proof. */
-class LifecycleDb extends SecurityOpsFakeDb {
+export class LifecycleDb extends SecurityOpsFakeDb {
   private tail = Promise.resolve();
   readonly $executeRaw = jest.fn().mockResolvedValue(1);
   $transaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {

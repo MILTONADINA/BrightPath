@@ -1,5 +1,8 @@
 # Security operations / audit bounded build — 2026-12-22
 
+Continuation: the R2 section below is the current disposition. The first-round
+record and its receipts are retained as history, not repeated as R2 evidence.
+
 Verdict: PARTIAL. J132 and J133 have exercised, non-activating persistence primitives. J129, J130, J131 and J140 have explicit unavailable answers, not successful lifecycle implementations. No release, profile, approval appointment, HTTP route, DTO, client, migration, generated file or stored-row rewrite is introduced.
 
 Base: `b2ccc8539c3b0dac56021865f7f0c7c1436d7992`, branch `feature/module-build-security-audit-20261222`.
@@ -175,6 +178,177 @@ The owner of generated shared files must regenerate that inherited inventory. It
     "Resolve J129/J131 with the lawful matrix; resolve J130 through reviewed additive history and real offline revoked-replay proof; resolve J140 through a restricted artifact-bound collector/result contract retaining failures.",
     "Generated-file owner refreshes inherited docs/security/inventories/crypto-inventory.json; no inventory delta was caused by this change.",
     "Canonical full-backend verification, independent-connection concurrency, graph/release/profile admission and production readiness remain with the owning lanes; no live action is authorized."
+  ]
+}
+```
+
+## R2 continuation — current disposition
+
+Base: `5ed69152a57fa5c49e4829cc50504be573545827`. The continuation brief supplies
+the additive revocation/reassignment contract and school-named collector answer.
+Its A2 explicitly authorizes a deny-by-default port while the shared approver
+builder owns the real issuer/binding. Those decisions supersede the earlier
+J130/J140 engineering blocks; they do not settle lawful identity or retention.
+
+Verdict: PARTIAL. J130/J140 now have exercised non-activating persistence paths.
+J132/J133's committed product writers remain unchanged. J129/J131 remain refused.
+No controller, DTO, client, module registration, catalogue, generated contract,
+existing migration or existing stored row is changed by the product writers.
+
+### Jobs, in brief order
+
+| Job | R2 result |
+| --- | --- |
+| J129 | NOT BUILT: lawful identity/retention requires counsel. The existing `SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE` refusal remains. |
+| J130 | `security-round-assignment-lifecycle.service.ts:39` issues an immutable assignment; `security-round-assignment-persistence.helper.ts:84` appends a scoped revocation. Reassignment revokes and creates in one locked transaction; audit failure rolls both back. The original assignment, captured rule/window, observations and history are not rewritten. Reads/preload and fresh/duplicate offline observation sync refuse revoked authority using existing `SYNC.PRELOAD.SCOPE_REVOKED`. |
+| J131 | NOT BUILT: lawful retention requires counsel. The existing `SECURITY_RETENTION_POLICY_OWNER_DECISION_REQUIRED` refusal remains. |
+| J132 | KEPT from `5ed69152a5`; immutable type publication and retained version semantics unchanged, exercised by this session's bounded module run. |
+| J133 | KEPT from `5ed69152a5`; independent safety decisions unchanged, exercised by this session's bounded module run. |
+| J140 | `audit/operation-evidence-publication.service.ts` records a school-named independent collector's artifact-bound pipeline result, reason, provenance and effective window. A correction supersedes the exact current slot; other-school composition/correction, stale predecessor and conflicting retries refuse. Failed/invalid results commit as refused history, never success; audit failure rolls back link and metadata. The existing evaluator consumes only passing, unexpired, unsuperseded, sealed links. No complete flag or retention/deletion policy is introduced. |
+
+The existing round/officer unique identity is preserved. Reissuing the same
+officer for the same `round_id` after revocation returns
+`SECURITY_LIFECYCLE_STALE_OR_REUSED`; it does not mutate the old window or revive
+authority. Reassignment to a different officer and assignment of a new round
+identity work. Reusing that historical identity needs a separately reviewed
+schema/observation-reference contract, not a relaxed constraint in this lane.
+
+### Authority, persistence and existing patterns
+
+- `security-round-assignment-lifecycle.helper.ts` defines `SecurityRoundApprovers.isNamedApprover(schoolOrInstitutionId, 'security_round_assignments', personId)`. Missing binding refuses `SECURITY_ROUND_APPROVER_NOT_AVAILABLE`; denied, foreign/missing membership and self decisions refuse `SECURITY_ROUND_APPROVER_REQUIRED`. No role title grants authority.
+- `audit/operation-evidence-publication.helper.ts` defines `OperationEvidenceCollectors.isNamedApprover(schoolOrInstitutionId, 'operation_evidence_collection', personId)`, plus server-owned `currentBinding` and `validateEvidence` pipeline seams. Missing binding refuses `OPERATION_EVIDENCE_PUBLICATION_NOT_AVAILABLE`. The collector and producer must be different current school persons; the pipeline, not a caller success field, supplies `passed`/`failed`/`invalid`.
+- Round serialization and observation/revocation ordering reuse `common/natural-key-lock.helper.ts:10`. Self-decision separation follows `auth/principal-grant-issue.helper.ts:40`; this job does not implement another grant issuer. Revoked sync follows `sync/sync-authorization-lease.helper.ts:135` and its existing coded-refusal pattern.
+- J140 uses the existing atomic `audit/integrity/audit-fact-writer.helper.ts:123`, not a new audit writer. A denied result is committed with a DENIED audit fact before the stable refusal is surfaced.
+- The additive migration creates only `security_round_assignment_revocations`, `operation_evidence_publications`, their indexes, and their own append-only update/delete/truncate guards. Both new tables have tenant/school provenance, RLS and direct-role privilege revocation. Existing links keep their original schema and data. The new immutable publication seals their effect-defining fields so later link tampering makes readback incomplete.
+- Existing invariant families reused: INV-TENANCY-001, INV-CONC-001, INV-TRUTH-036, INV-SEC-230, INV-VERIFY-097. No new global gate, threshold, baseline, ratchet or lifecycle approval is added.
+
+### Tests and break/restore evidence from this session
+
+New focused files:
+- `backend/src/security-ops/security-round-assignment-lifecycle.spec.ts`
+- `backend/src/audit/operation-evidence-lifecycle.spec.ts`
+- `backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts`
+
+The first two cover explicit validation/no defaults, populated/empty/foreign
+scope, independent school authority, revoked authority, actor/body-bound retry,
+conflict, atomic rollback/retry, serialized competitors, retained history and
+writer-to-reader refusal/completion. The repository-contract test spawns the
+real services on the whole PGlite migration chain, checks the exact transported
+actor/assignment fields and enforces the terminal proof protocol.
+
+Mutation command (revoked-sync guard removed and passing/current-result reader
+predicates removed):
+
+    nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/security-ops/security-round-assignment-lifecycle.spec.ts src/audit/operation-evidence-lifecycle.spec.ts --maxWorkers=3
+    Tests:       5 failed, 38 passed, 43 total
+
+Seal mutation command (only the link-seal read check removed):
+
+    nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/audit/operation-evidence-lifecycle.spec.ts --maxWorkers=3
+    Tests:       1 failed, 22 passed, 23 total
+
+Both are EXPECTED failing mutation runs, not passes. Checks were restored.
+Final bounded coverage command, identical selectors/exclusions to the base:
+
+    nice -n 10 pnpm --filter backend exec jest 'src/(security-ops|audit)/' --testRegex='.*\.(spec\.ts|repo-contract\.test\.ts)$' --maxWorkers=3 --coverage --coverageDirectory="$BP_R2_SCRATCH/final-coverage" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='security-ops/**/*.ts' --collectCoverageFrom='audit/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'
+
+    Statements   : 98.14% ( 3968/4043 )
+    Branches     : 89.37% ( 2053/2297 )
+    Functions    : 97.87% ( 600/613 )
+    Lines        : 98.59% ( 3662/3714 )
+    Test Suites: 115 passed, 115 total
+    Tests:       875 passed, 875 total
+    Ran all test suites matching src/(security-ops|audit)/.
+
+That is the last test-run line for each named focused file. The base command
+used `base-coverage` instead of `final-coverage`, before editing this session:
+
+    Statements   : 98.06% ( 3804/3879 )
+    Branches     : 88.96% ( 1926/2165 )
+    Functions    : 97.78% ( 574/587 )
+    Lines        : 98.53% ( 3504/3556 )
+    Test Suites: 112 passed, 112 total
+    Tests:       831 passed, 831 total
+
+Coverage-map calculation command:
+
+    python3 /Users/milton/.hermes/cache/scratch/security-audit-r2-session/check-coverage.py
+    R2_BASE_STATEMENT_COVERAGE security-ops covered=1482 total=1526 percent=97.11664482
+    R2_FINAL_STATEMENT_COVERAGE security-ops covered=1584 total=1628 percent=97.29729730
+    R2_BASE_STATEMENT_COVERAGE audit covered=2322 total=2353 percent=98.68253294
+    R2_FINAL_STATEMENT_COVERAGE audit covered=2384 total=2415 percent=98.71635611
+    R2_UNCOVERED_CHANGED_STATEMENTS=[]
+    R2_UNCOVERED_CHANGED_FUNCTIONS=[]
+    R2_COVERAGE_DELTA_PASS module_statement_coverage_non_decreasing=true uncovered_changed_statements=0 uncovered_changed_functions=0
+
+Direct persistence command (the scratch wrapper invokes the checked-in runner
+with the same fully synthetic payload as the repository-contract test):
+
+    bash /Users/milton/.hermes/cache/scratch/security-audit-r2-session/persistence-proof.sh
+    PGLITE_R2_PASS migrations=736 replay_failures=0 prisma_drift=0 round_assignments=2 revocations=1 offline_replay=refused evidence_versions=13 failed_invalid=retained corrections=append_only audit_rollback=atomic rls=denied
+
+The probe also changes and restores a synthetic legacy-link reference, asserting
+complete -> incomplete -> complete with the immutable seal, and verifies that
+small PostgreSQL int8 values reach the audit writer as Prisma-compatible bigint.
+No fixture seeds replace either product creator. PGlite is not independent-
+connection lock contention proof or canonical PostgreSQL/backend verification.
+
+### Other executed checks and honest limits
+
+- `CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline`: `Lockfile is up to date, resolution step is skipped`.
+- Canonical local Prisma generation was run with `DOTENV_CONFIG_PATH=/dev/null`; no generated tracked file is changed.
+- Targeted `tsc --noEmit --incremental false`, ES2023/CommonJS/node resolution, decorators/metadata, interop, strict, skipLibCheck, source plus fixtures: `R2_TARGETED_TYPECHECK_PASS source_and_fixtures=true incremental=false`. It used `NODE_OPTIONS=--max-old-space-size=16384`; this was not a whole-project check.
+- Backend-package eslint on every changed TS file with `--max-warnings=0`, plus `node --check` on both new CJS files: `R2_CHANGED_FILE_LINT_PASS ts=18 cjs_syntax=2`.
+- `node scripts/check-tenancy-invariants.mjs --selftest`: `selftest OK: 38 probe and ratchet cases hold`.
+- `node scripts/check-tenancy-invariants.mjs`: `tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9307 tenant-scoped calls scanned`.
+- `node scripts/check-backend-jest-mount-scope.mjs`: `PASS: 7075 backend jest specs read only inside backend/ (INV-VERIFY-097)`.
+- `node --test scripts/script-tests-registered.test.mjs`: `ℹ pass 15`, `ℹ fail 0`.
+- `git diff --check` passed without output. No new controller/DTO/HTTP operation is introduced, so contract generation/route census is not claimed.
+- The bounded Jest suites, direct lifecycle probe and targeted type checks used the prescribed memory guard and `nice -n 10`; Jest used `--maxWorkers=3`. No Docker, hosted service, deploy, migration-apply command, port-8080 server or whole-backend suite/check was run. The real-PostgreSQL R124 regression is specifically pending with the owner because this lane explicitly forbids Docker. No R124 PASS is claimed.
+- `node scripts/security-inventories.mjs --check` is inherited red: `docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write`. The identical command on a fresh `git archive 5ed69152a5` source copy printed that identical line. Neither the scanner nor the inventory is in this diff. Both canonical scanners' line-normalized generated inventories were compared, including after the seal addition: `R2_INHERITED_INVENTORY_PROOF base=5ed69152a5 current_inventory_equals_base=true crypto_findings_added=0 egress_sites_added=0`. The shared generated-file owner must refresh the pre-existing debt.
+
+### LESSONS — R2
+
+- Synchronous validation escaped an async rejection assertion | made round issue consistently async | `security-round-assignment-lifecycle.service.ts:39` validated before returning its promise | invalid-command matrix asserts stable asynchronous refusal and no writes | initial `Tests:       13 failed, 35 passed, 48 total`; final bounded run passes.
+- A hand-typed audit refusal had the wrong separator | corrected the assertion to the existing code | new J140 test literal, not a product-code defect | actual atomic-audit failure path verifies the shared writer's refusal | expected `AUDIT.WRITE_FAILED`, received `AUDIT.WRITE.FAILED`; final rollback/retry assertion and real probe pass.
+- PGlite decoded a small int8 as Number while Prisma returns bigint | normalized audit sequence at the test SQL transport | `security-audit-lifecycle.pglite-adapter.cjs` | runner asserts bigint before advancing the real audit chain | initial `TypeError` wrapped as `AUDIT.WRITE.FAILED`; final whole-chain proof passes.
+- The existing link table has no immutable publication seal | new immutable metadata seals effect-defining link fields and readers verify it | J140's additive sidecar boundary, not an unauthorized trigger/alteration of the old table | synthetic link tampering must make readback incomplete | seal removal gives `Tests:       1 failed, 22 passed, 23 total`; restored source passes.
+- Older positive reader fixtures lacked new validation metadata | updated the shared evidence test double to supply a real computed seal | `audit/api-provider-observability.spec-helper.ts`; no production fallback to unvalidated rows | existing complete/stale/signal/recovery assertions were retained | initial `Tests:       2 failed, 873 passed, 875 total`; final `Tests:       875 passed, 875 total`.
+- Ambiguous short patch contexts matched repeated schema/fixture lines | used unique surrounding fields/function context | repeated names in large schema/test helpers | exact V4A changes plus additive-schema/scope review, no broad replacement | patch validation rejected the ambiguous edits before modifying files; final scoped diff is clean.
+
+### Current owner handoff
+
+```json
+{
+  "verdict": "PARTIAL",
+  "jobs_built": [
+    {"id": "J130", "tests": ["backend/src/security-ops/security-round-assignment-lifecycle.spec.ts", "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts"], "scope": "non-activating additive issue/revoke/reassign and revoked offline sync refusal"},
+    {"id": "J140", "tests": ["backend/src/audit/operation-evidence-lifecycle.spec.ts", "backend/src/security-ops/security-audit-lifecycle.repo-contract.test.ts"], "scope": "non-activating school-named validated collection, retained refusals, sealed append-only correction and deterministic readback"}
+  ],
+  "jobs_preserved": ["J132", "J133"],
+  "rows_not_built": [
+    {"id": "J129", "why": "Counsel's lawful identity/retention matrix remains undecided; explicit not-available answer retained."},
+    {"id": "J131", "why": "Counsel's lawful retention rules remain undecided; explicit not-available answer retained."},
+    {"id": "J140-retention", "why": "Retention/deletion rules wait for counsel; no period, cleanup or stored-data rewrite is built."},
+    {"id": "J130-historical-identity-reuse", "why": "The existing (tenant_id, round_id, officer_id) unique identity is not relaxed. Reissuing that same historical identity refuses; changing the identity/observation-version model requires separate review."}
+  ],
+  "catalogue_entries_needed": ["security.round.assignment.issue", "security.round.assignment.revoke", "security.round.assignment.reassign", "operation_evidence.publish", "facility.workorder_type.publish", "facility.workorder.safety.record"],
+  "module_registration_needed": [
+    "backend/src/security-ops/security-ops.module.ts: SecurityRoundAssignmentLifecycleService plus reviewed SECURITY_ROUND_APPROVERS binding; retained J132/J133 writers still need SECURITY_LIFECYCLE_AUTHORITY and their registration",
+    "backend/src/audit/audit.module.ts: OperationEvidencePublicationService plus reviewed OPERATION_EVIDENCE_COLLECTORS grant/pipeline validation binding"
+  ],
+  "ports": [
+    {"name": "SecurityRoundApprovers.isNamedApprover", "family": "security_round_assignments", "default": "refuses; real issuer/binding owned by bld-approver-grants-1222"},
+    {"name": "OperationEvidenceCollectors.isNamedApprover", "family": "operation_evidence_collection", "default": "refuses; real issuer/binding owned by bld-approver-grants-1222"},
+    {"name": "OperationEvidenceCollectors.currentBinding / validateEvidence", "default": "unbound; server-owned exact-artifact pipeline result validation required before registration"}
+  ],
+  "migrations": ["supabase/migrations/20261222123000_security_audit_append_only_lifecycles.sql"],
+  "follow_ups": [
+    "Shared owner registers/catalogues reviewed operations and only then exposes DTO/routes, generated clients and screens. No writer route/profile is activated here.",
+    "Migration owner regenerates review declarations and restore notes; this job does not edit shared migration catalogues.",
+    "Owner runs scripts/run-r124-finance-postgres-regression.sh and independent-connection concurrency/canonical whole-backend verification; Docker is prohibited in this worker lane.",
+    "Shared generated-file owner refreshes inherited docs/security/inventories/crypto-inventory.json; this change adds no inventory finding.",
+    "Counsel resolves J129/J131 and J140 retention. No stored-row migration/import/cleanup, graph/release approval or live readiness is claimed."
   ]
 }
 ```

@@ -7,13 +7,14 @@ import {
   type RoleGrantClient,
 } from './role-grant.resolver';
 
-/** The tenant of a live tenant member, else undefined. */
+/** `tenantId` when the person is a live member of it, else undefined. */
 export async function liveCallerTenant(
   client: RoleGrantClient,
   personId: string,
+  tenantId: string,
 ): Promise<string | undefined> {
   const profile = await client.profiles.findFirst({
-    where: { id: personId, tenant_id: { not: null }, archived_at: null },
+    where: { id: personId, tenant_id: tenantId, archived_at: null },
     select: { tenant_id: true, status: true, archived_at: true },
   });
   return isLiveOperatorProfile(profile)

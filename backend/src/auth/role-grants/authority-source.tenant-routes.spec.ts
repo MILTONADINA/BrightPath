@@ -95,6 +95,8 @@ describe.each(ROUTES)('AS-R2-AC2 %s (%s)', (_route, capability, run) => {
       notGranted,
     );
     expect(w.effects()).toBe(0);
+    // FR-050: refused before any read, not by a later comparison.
+    expect(w.ownerOf).not.toHaveBeenCalled();
   });
 
   it('refuses a person the record does not name, whatever their role', async () => {

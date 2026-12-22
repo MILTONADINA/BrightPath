@@ -63,7 +63,7 @@ function elevationTable() {
   };
 }
 
-type Where = { id: string; tenant_id?: null | { not: null } };
+type Where = { id: string; tenant_id: string | null };
 
 export function elevationWorld(
   holder: 'owner' | 'operator',
@@ -78,10 +78,7 @@ export function elevationWorld(
   ];
   const findFirst = async ({ where }: { where: Where }) =>
     profiles.find(
-      (p) =>
-        p.id === where.id &&
-        (where.tenant_id === undefined ||
-          (where.tenant_id === null) === (p.tenant_id === null)),
+      (p) => p.id === where.id && p.tenant_id === where.tenant_id,
     ) ?? null;
   const empty = { findMany: async () => [] };
   const prisma = {
@@ -118,16 +115,13 @@ export function elevationWorld(
     personId: options.rostered === false ? 'someone-else' : OPERATOR,
     capabilities: [capability],
   });
+  const ownerOf = jest.fn(async (tenantId: string) =>
+    ownerRecord({ tenantId, ownerPersonId: options.ownerPersonId ?? OWNER }),
+  );
   const resolver = new AuthoritySourceResolver(
     prisma as never,
     { nominationsFor: async () => [] },
-    {
-      ownerOf: async (tenantId: string) =>
-        ownerRecord({
-          tenantId,
-          ownerPersonId: options.ownerPersonId ?? OWNER,
-        }),
-    },
+    { ownerOf },
     new SessionElevationTenantOwnerStepUp(runtime as never),
     { current: async () => roster.current() },
     memoryRosterMark(),
@@ -178,6 +172,7 @@ export function elevationWorld(
     id: ID,
     dto: { intent_id: ID } as never,
     authority,
+    ownerOf,
     controllers,
     effects: () => spy.mock.calls.length,
     request: () =>

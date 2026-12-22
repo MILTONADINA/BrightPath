@@ -22,7 +22,12 @@ import { AuthoritySourceResolver } from './authority-source.resolver';
  * says what the existing grant port of the asserting route can carry;
  * ADMITS_ONCE_BOUND means the research service does not consult it yet.
  */
-type Port = 'ADMITS' | 'NO_TARGET' | 'NO_TARGET_TENANT' | 'ADMITS_ONCE_BOUND';
+type Port =
+  | 'ADMITS'
+  | 'NO_REQUEST'
+  | 'NO_TARGET'
+  | 'NO_TARGET_TENANT'
+  | 'ADMITS_ONCE_BOUND';
 type Row = [SourcedCapability, string, string, Port];
 
 const RESEARCH: Row[] = [
@@ -53,13 +58,14 @@ const RELEASE: Row[] = [
 ];
 
 const LIFECYCLE: Row[] = [
-  ['school.rename', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  // NO_REQUEST: the route passes no request, so it admits nobody (FR-049).
+  ['school.rename', 'TENANT_OWNER', 'TENANT', 'NO_REQUEST'],
   ['school.create', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
   ['school.archive', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
-  ['school.move', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
-  ['staff.school.transfer', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
-  ['tenant.slug.claim', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
-  ['tenant.domain.claim', 'TENANT_OWNER', 'TENANT', 'ADMITS'],
+  ['school.move', 'TENANT_OWNER', 'TENANT', 'NO_REQUEST'],
+  ['staff.school.transfer', 'TENANT_OWNER', 'TENANT', 'NO_REQUEST'],
+  ['tenant.slug.claim', 'TENANT_OWNER', 'TENANT', 'NO_REQUEST'],
+  ['tenant.domain.claim', 'TENANT_OWNER', 'TENANT', 'NO_REQUEST'],
   // Their routes pass the path tenant after binding it (FR-050); a port asked
   // without it still refuses.
   ['tenant.cancel', 'TENANT_OWNER', 'TENANT', 'NO_TARGET_TENANT'],
@@ -167,7 +173,7 @@ describe.each(ROWS)('AS-AC5 %s', (capability, _holder, _scope, port) => {
     );
     world.grant(capability);
     const granted = world.throughPort(capability, person());
-    if (port !== 'NO_TARGET_TENANT' && port !== 'NO_TARGET')
+    if (port === 'ADMITS' || port === 'ADMITS_ONCE_BOUND')
       await expect(granted).resolves.toBeUndefined();
     else
       await expect(granted).rejects.toMatchObject({
@@ -184,9 +190,9 @@ describe('AS-AC3 / FR-045 tenant owner through the grant port', () => {
       world.grant(capability);
       // The caller's verified tenant is t2; the record names them for t1.
       world.state.profiles[0].tenant_id = 't2';
-      await expect(world.throughPort(capability, HOLDER)).rejects.toMatchObject(
-        { code: 'LIFECYCLE.OPERATION.NOT_GRANTED' },
-      );
+      await expect(
+        world.tenancy.assertGranted(HOLDER, capability, world.request('t2')),
+      ).rejects.toMatchObject({ code: 'LIFECYCLE.OPERATION.NOT_GRANTED' });
     },
   );
 
@@ -286,8 +292,11 @@ describe('FR-045 / FR-046 a missing input or a dead profile refuses', () => {
     ).resolves.toBe(false);
     world.profiles.findFirst.mockRejectedValue(new Error('unreachable'));
     await expect(
-      world.resolver.holdsForCaller(HOLDER, 'school.create'),
+      world.resolver.holdsForCaller(HOLDER, 'school.create', {
+        request: world.request('t1'),
+      }),
     ).resolves.toBe(false);
+    expect(world.profiles.findFirst).toHaveBeenCalled();
   });
 
   it('refuses a rostered operator whose profile is not live', async () => {

@@ -70,10 +70,11 @@ describe('AS-AC5 module wiring (FR-046)', () => {
 
   it('a bound port reaches the adapter through injection', async () => {
     const module = await compile(true);
+    const request = { user: { tenant_id: 't1' } } as never;
     await expect(
       module
         .get(RoleGrantTenancyLifecycleGrants)
-        .isGranted('p1', 'school.create'),
+        .isGranted('p1', 'school.create', { request }),
     ).resolves.toBe(true);
   });
 });

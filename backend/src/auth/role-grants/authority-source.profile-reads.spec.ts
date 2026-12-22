@@ -12,14 +12,27 @@ afterAll(() => {
 });
 
 describe('AS-R2-AC6 profile reads carry their own predicates', () => {
-  it('reads the caller tenant with its own tenant predicate', async () => {
+  it('reads the caller tenant under the verified tenant of the request', async () => {
     const world = authorityWorld();
     world.grant('school.create');
-    await world.resolver.holdsForCaller('p1', 'school.create');
+    await expect(
+      world.resolver.holdsForCaller('p1', 'school.create', {
+        request: world.request('t1'),
+      }),
+    ).resolves.toBe(true);
     expect(world.profiles.findFirst).toHaveBeenCalledWith({
-      where: { id: 'p1', tenant_id: { not: null }, archived_at: null },
+      where: { id: 'p1', tenant_id: 't1', archived_at: null },
       select: { tenant_id: true, status: true, archived_at: true },
     });
+  });
+
+  it('has no caller tenant without a request', async () => {
+    const world = authorityWorld();
+    world.grant('school.create');
+    await expect(
+      world.resolver.holdsForCaller('p1', 'school.create'),
+    ).resolves.toBe(false);
+    expect(world.profiles.findFirst).not.toHaveBeenCalled();
   });
 
   it('reads the operator profile as tenant-less', async () => {

@@ -101,11 +101,11 @@ export class AuthoritySourceResolver {
     acting: { request?: Request; tenantId?: string } = {},
   ): Promise<boolean> {
     const entry = authoritySourceOf(capability);
+    const { request } = acting;
     let tenantId = acting.tenantId;
     if (!tenantId && entry?.routeBindsCallerTenant) {
-      tenantId = await this.callerTenant(personId);
+      tenantId = await this.callerTenant(personId, request);
     }
-    const { request } = acting;
     return (await this.decide({ capability, personId, tenantId, request }))
       .granted;
   }
@@ -147,10 +147,17 @@ export class AuthoritySourceResolver {
     return decision.granted;
   }
 
-  private async callerTenant(personId: string): Promise<string | undefined> {
-    if (!personId) return undefined;
+  /** FR-054: the request's verified tenant, confirmed by the live profile. */
+  private async callerTenant(
+    personId: string,
+    request?: Request,
+  ): Promise<string | undefined> {
+    const { user } = (request ?? {}) as {
+      user?: { tenant_id?: string | null };
+    };
+    if (!personId || !user?.tenant_id) return undefined;
     try {
-      return await liveCallerTenant(this.prisma, personId);
+      return await liveCallerTenant(this.prisma, personId, user.tenant_id);
     } catch {
       return undefined;
     }

@@ -33,6 +33,14 @@ import {
 import { RoleGrantResolver } from './role-grant.resolver';
 
 export { NOW };
+
+/**
+ * The owner capabilities whose routes hand the request to the check today. The
+ * other owner routes pass none, so their caller tenant is unknown (FR-054).
+ */
+const ROUTE_PASSES_REQUEST = new Set(['school.create', 'school.archive']);
+const request = (tenantId: string) =>
+  ({ user: { tenant_id: tenantId } }) as never;
 export const HOLDER = 'p1';
 export const OPERATOR_PERSON = 'op-1';
 
@@ -61,11 +69,9 @@ export function authorityWorld() {
   const writes: string[] = [];
   const profiles = {
     findFirst: jest.fn(
-      async (a: { where: { id: string; tenant_id: null | { not: null } } }) =>
+      async (a: { where: { id: string; tenant_id: string | null } }) =>
         state.profiles.find(
-          (p) =>
-            p.id === a.where.id &&
-            (a.where.tenant_id === null) === (p.tenant_id === null),
+          (p) => p.id === a.where.id && p.tenant_id === a.where.tenant_id,
         ) ?? null,
     ),
     update: jest.fn(async () => writes.push('update')),
@@ -114,6 +120,7 @@ export function authorityWorld() {
     tenancy,
     profiles,
     manifests,
+    request,
     writes: () => writes.length,
     grant(capability: SourcedCapability) {
       const holder = authoritySourceOf(capability)?.holder;
@@ -170,6 +177,7 @@ export function authorityWorld() {
         return tenancy.assertGranted(
           personId,
           capability as TenancyLifecycleCapability,
+          ROUTE_PASSES_REQUEST.has(capability) ? request('t1') : undefined,
         );
       const asked = capability as CohortProfileCapability;
       return authoritySourceOf(capability)?.scope === 'PLATFORM'

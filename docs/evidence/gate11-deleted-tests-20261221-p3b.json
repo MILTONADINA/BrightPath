@@ -1,5 +1,5 @@
 {
-  "verdict": "PARTIAL",
+  "verdict": "DONE",
   "base": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
   "launch_head": "e0d561a051",
   "files_done": [
@@ -41,16 +41,801 @@
     ],
     "definition": "Count is original unexplained declarations repaired; runtime_cases separately counts parameterized test cases."
   },
-  "detector_count_after": null,
+  "detector_count_after": 175,
   "folded_sample": {
-    "rule": "First twenty FOLDED declarations in supplied file order, then original declaration line; each scenario gets a scratch production wrong-return mutation.",
-    "held": []
+    "rule": "First twenty FOLDED declarations in supplied partition order, then original declaration line. Identical target row/method pairs share the same execution explicitly; twenty original declarations map to sixteen distinct mutated/restored tests. Each scratch production method body is replaced by return Promise.resolve({ wrong: true });. This short-circuits the real return/refusal/delegation path. The recorded matcher failure, not compilation/module admission, is required. No root production source is changed.",
+    "held": [
+      {
+        "sample": 1,
+        "file": "backend/src/medical-records/medical-records.controller.spec.ts",
+        "old_line": 351,
+        "old_title": "create — user absent",
+        "target_line": 420,
+        "title": "MedicalRecordsController missing or falsy identity is refused before any read, write or audit create — user absent → ForbiddenException",
+        "production": "backend/src/medical-records/medical-records.controller.ts",
+        "method": "create",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^MedicalRecordsController missing or falsy identity is refused before any read, write or audit create — user absent → ForbiddenException$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 30 skipped, 31 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at Object.<anonymous> (medical-records/medical-records.controller.spec.ts:421:15)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-1-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^MedicalRecordsController missing or falsy identity is refused before any read, write or audit create — user absent → ForbiddenException$\"",
+          "exit": 0,
+          "last_line": "Tests:       30 skipped, 1 passed, 31 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-1-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend/src/medical-records/medical-records.controller.spec.ts",
+          "tested_sha256": "ccaba38af5f816bbb6e7bf3143f45b1ada8a4378c9c13bf6455378d99b9363e6",
+          "current_sha256": "ccaba38af5f816bbb6e7bf3143f45b1ada8a4378c9c13bf6455378d99b9363e6",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "0d46e13f3c865b770ea87e7e4d9efd98b2bb2e52500849cd6f1885cd40222643"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at Object.<anonymous> (medical-records/medical-records.controller.spec.ts:421:15)",
+          "Tests:       1 failed, 30 skipped, 31 total"
+        ]
+      },
+      {
+        "sample": 2,
+        "file": "backend/src/medical-records/medical-records.controller.spec.ts",
+        "old_line": 415,
+        "old_title": "update — user absent",
+        "target_line": 420,
+        "title": "MedicalRecordsController missing or falsy identity is refused before any read, write or audit update — user absent → ForbiddenException",
+        "production": "backend/src/medical-records/medical-records.controller.ts",
+        "method": "update",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^MedicalRecordsController missing or falsy identity is refused before any read, write or audit update — user absent → ForbiddenException$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 30 skipped, 31 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at Object.<anonymous> (medical-records/medical-records.controller.spec.ts:421:15)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-2-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^MedicalRecordsController missing or falsy identity is refused before any read, write or audit update — user absent → ForbiddenException$\"",
+          "exit": 0,
+          "last_line": "Tests:       30 skipped, 1 passed, 31 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-2-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend/src/medical-records/medical-records.controller.spec.ts",
+          "tested_sha256": "ccaba38af5f816bbb6e7bf3143f45b1ada8a4378c9c13bf6455378d99b9363e6",
+          "current_sha256": "ccaba38af5f816bbb6e7bf3143f45b1ada8a4378c9c13bf6455378d99b9363e6",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "0d46e13f3c865b770ea87e7e4d9efd98b2bb2e52500849cd6f1885cd40222643"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at Object.<anonymous> (medical-records/medical-records.controller.spec.ts:421:15)",
+          "Tests:       1 failed, 30 skipped, 31 total"
+        ]
+      },
+      {
+        "sample": 3,
+        "file": "backend/src/medical-records/medical-records.controller.spec.ts",
+        "old_line": 427,
+        "old_title": "update — falsy tenant/sub",
+        "target_line": 426,
+        "title": "MedicalRecordsController missing or falsy identity is refused before any read, write or audit update — falsy tenant/sub → ForbiddenException",
+        "production": "backend/src/medical-records/medical-records.controller.ts",
+        "method": "update",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^MedicalRecordsController missing or falsy identity is refused before any read, write or audit update — falsy tenant/sub → ForbiddenException$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 30 skipped, 31 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at Object.<anonymous> (medical-records/medical-records.controller.spec.ts:427:15)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-3-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^MedicalRecordsController missing or falsy identity is refused before any read, write or audit update — falsy tenant/sub → ForbiddenException$\"",
+          "exit": 0,
+          "last_line": "Tests:       30 skipped, 1 passed, 31 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-3-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend/src/medical-records/medical-records.controller.spec.ts",
+          "tested_sha256": "ccaba38af5f816bbb6e7bf3143f45b1ada8a4378c9c13bf6455378d99b9363e6",
+          "current_sha256": "ccaba38af5f816bbb6e7bf3143f45b1ada8a4378c9c13bf6455378d99b9363e6",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "0d46e13f3c865b770ea87e7e4d9efd98b2bb2e52500849cd6f1885cd40222643"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at Object.<anonymous> (medical-records/medical-records.controller.spec.ts:427:15)",
+          "Tests:       1 failed, 30 skipped, 31 total"
+        ]
+      },
+      {
+        "sample": 4,
+        "file": "backend/src/medical-records/medical-records.controller.spec.ts",
+        "old_line": 439,
+        "old_title": "remove — user absent",
+        "target_line": 420,
+        "title": "MedicalRecordsController missing or falsy identity is refused before any read, write or audit remove — user absent → ForbiddenException",
+        "production": "backend/src/medical-records/medical-records.controller.ts",
+        "method": "remove",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^MedicalRecordsController missing or falsy identity is refused before any read, write or audit remove — user absent → ForbiddenException$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 30 skipped, 31 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at Object.<anonymous> (medical-records/medical-records.controller.spec.ts:421:15)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-4-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^MedicalRecordsController missing or falsy identity is refused before any read, write or audit remove — user absent → ForbiddenException$\"",
+          "exit": 0,
+          "last_line": "Tests:       30 skipped, 1 passed, 31 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-4-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend/src/medical-records/medical-records.controller.spec.ts",
+          "tested_sha256": "ccaba38af5f816bbb6e7bf3143f45b1ada8a4378c9c13bf6455378d99b9363e6",
+          "current_sha256": "ccaba38af5f816bbb6e7bf3143f45b1ada8a4378c9c13bf6455378d99b9363e6",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "0d46e13f3c865b770ea87e7e4d9efd98b2bb2e52500849cd6f1885cd40222643"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at Object.<anonymous> (medical-records/medical-records.controller.spec.ts:421:15)",
+          "Tests:       1 failed, 30 skipped, 31 total"
+        ]
+      },
+      {
+        "sample": 5,
+        "file": "backend/src/medical-records/medical-records.controller.spec.ts",
+        "old_line": 447,
+        "old_title": "remove — falsy tenant/sub",
+        "target_line": 426,
+        "title": "MedicalRecordsController missing or falsy identity is refused before any read, write or audit remove — falsy tenant/sub → ForbiddenException",
+        "production": "backend/src/medical-records/medical-records.controller.ts",
+        "method": "remove",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^MedicalRecordsController missing or falsy identity is refused before any read, write or audit remove — falsy tenant/sub → ForbiddenException$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 30 skipped, 31 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at Object.<anonymous> (medical-records/medical-records.controller.spec.ts:427:15)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-5-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^MedicalRecordsController missing or falsy identity is refused before any read, write or audit remove — falsy tenant/sub → ForbiddenException$\"",
+          "exit": 0,
+          "last_line": "Tests:       30 skipped, 1 passed, 31 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-5-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend/src/medical-records/medical-records.controller.spec.ts",
+          "tested_sha256": "ccaba38af5f816bbb6e7bf3143f45b1ada8a4378c9c13bf6455378d99b9363e6",
+          "current_sha256": "ccaba38af5f816bbb6e7bf3143f45b1ada8a4378c9c13bf6455378d99b9363e6",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "0d46e13f3c865b770ea87e7e4d9efd98b2bb2e52500849cd6f1885cd40222643"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at Object.<anonymous> (medical-records/medical-records.controller.spec.ts:427:15)",
+          "Tests:       1 failed, 30 skipped, 31 total"
+        ]
+      },
+      {
+        "sample": 6,
+        "file": "backend/src/staff/staff.service.spec.ts",
+        "old_line": 1177,
+        "old_title": "create with dateOfBirth (L97 arm0)",
+        "target_line": 1204,
+        "title": "StaffService create — dateOfBirth and failure mapping should convert dateOfBirth to Date when provided (L97 arm=0)",
+        "production": "backend/src/staff/staff.service.ts",
+        "method": "create",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/staff/staff.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^StaffService create — dateOfBirth and failure mapping should convert dateOfBirth to Date when provided \\\\(L97 arm=0\\\\)$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 45 skipped, 46 total",
+          "assertion": "Expected: {\"data\": ObjectContaining {\"date_of_birth\": 1990-05-15T00:00:00.000Z, \"organization_id\": \"org-1\", \"tenant_id\": \"tenant-1\"}}",
+          "location": "at Object.<anonymous> (staff/staff.service.spec.ts:1207:27)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-6-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/staff/staff.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^StaffService create — dateOfBirth and failure mapping should convert dateOfBirth to Date when provided \\\\(L97 arm=0\\\\)$\"",
+          "exit": 0,
+          "last_line": "Tests:       45 skipped, 1 passed, 46 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-6-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend/src/staff/staff.service.spec.ts",
+          "tested_sha256": "7b91f7148e40ec86424478055bdea9580639aa93f68785b798ad31c806af97ef",
+          "current_sha256": "7b91f7148e40ec86424478055bdea9580639aa93f68785b798ad31c806af97ef",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "f178d072e33b36aff56ede0bbb139413c68400886a7f1e11cf10eafcf580238f"
+        },
+        "failure_excerpt": [
+          "Expected: {\"data\": ObjectContaining {\"date_of_birth\": 1990-05-15T00:00:00.000Z, \"organization_id\": \"org-1\", \"tenant_id\": \"tenant-1\"}}",
+          "at Object.<anonymous> (staff/staff.service.spec.ts:1207:27)",
+          "Tests:       1 failed, 45 skipped, 46 total"
+        ]
+      },
+      {
+        "sample": 7,
+        "file": "backend/src/staff/staff.service.spec.ts",
+        "old_line": 1266,
+        "old_title": "should handle string error in catch (L123)",
+        "target_line": 1227,
+        "title": "StaffService create — dateOfBirth and failure mapping create catches non-Error (L123 arm1)",
+        "production": "backend/src/staff/staff.service.ts",
+        "method": "create",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/staff/staff.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^StaffService create — dateOfBirth and failure mapping create catches non-Error \\\\(L123 arm1\\\\)$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 45 skipped, 46 total",
+          "assertion": "Expected constructor: BackendProvisioningPending",
+          "location": "at Object.<anonymous> (staff/staff.service.spec.ts:1237:23)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-7-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/staff/staff.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^StaffService create — dateOfBirth and failure mapping create catches non-Error \\\\(L123 arm1\\\\)$\"",
+          "exit": 0,
+          "last_line": "Tests:       45 skipped, 1 passed, 46 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-7-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend/src/staff/staff.service.spec.ts",
+          "tested_sha256": "7b91f7148e40ec86424478055bdea9580639aa93f68785b798ad31c806af97ef",
+          "current_sha256": "7b91f7148e40ec86424478055bdea9580639aa93f68785b798ad31c806af97ef",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "f178d072e33b36aff56ede0bbb139413c68400886a7f1e11cf10eafcf580238f"
+        },
+        "failure_excerpt": [
+          "Expected constructor: BackendProvisioningPending",
+          "at Object.<anonymous> (staff/staff.service.spec.ts:1237:23)",
+          "Tests:       1 failed, 45 skipped, 46 total"
+        ]
+      },
+      {
+        "sample": 8,
+        "file": "backend/src/staff/staff.service.spec.ts",
+        "old_line": 1301,
+        "old_title": "should use provided dateOfBirth",
+        "target_line": 1204,
+        "title": "StaffService create — dateOfBirth and failure mapping should convert dateOfBirth to Date when provided (L97 arm=0)",
+        "production": "backend/src/staff/staff.service.ts",
+        "method": "create",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "shared_execution_sample": 6,
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/staff/staff.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^StaffService create — dateOfBirth and failure mapping should convert dateOfBirth to Date when provided \\\\(L97 arm=0\\\\)$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 45 skipped, 46 total",
+          "assertion": "Expected: {\"data\": ObjectContaining {\"date_of_birth\": 1990-05-15T00:00:00.000Z, \"organization_id\": \"org-1\", \"tenant_id\": \"tenant-1\"}}",
+          "location": "at Object.<anonymous> (staff/staff.service.spec.ts:1207:27)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-6-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/staff/staff.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^StaffService create — dateOfBirth and failure mapping should convert dateOfBirth to Date when provided \\\\(L97 arm=0\\\\)$\"",
+          "exit": 0,
+          "last_line": "Tests:       45 skipped, 1 passed, 46 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-6-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend/src/staff/staff.service.spec.ts",
+          "tested_sha256": "7b91f7148e40ec86424478055bdea9580639aa93f68785b798ad31c806af97ef",
+          "current_sha256": "7b91f7148e40ec86424478055bdea9580639aa93f68785b798ad31c806af97ef",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "f178d072e33b36aff56ede0bbb139413c68400886a7f1e11cf10eafcf580238f"
+        },
+        "failure_excerpt": [
+          "Expected: {\"data\": ObjectContaining {\"date_of_birth\": 1990-05-15T00:00:00.000Z, \"organization_id\": \"org-1\", \"tenant_id\": \"tenant-1\"}}",
+          "at Object.<anonymous> (staff/staff.service.spec.ts:1207:27)",
+          "Tests:       1 failed, 45 skipped, 46 total"
+        ]
+      },
+      {
+        "sample": 9,
+        "file": "backend/src/staff/staff.service.spec.ts",
+        "old_line": 1333,
+        "old_title": "should use provided dateOfBirth when truthy",
+        "target_line": 1204,
+        "title": "StaffService create — dateOfBirth and failure mapping should convert dateOfBirth to Date when provided (L97 arm=0)",
+        "production": "backend/src/staff/staff.service.ts",
+        "method": "create",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "shared_execution_sample": 6,
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/staff/staff.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^StaffService create — dateOfBirth and failure mapping should convert dateOfBirth to Date when provided \\\\(L97 arm=0\\\\)$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 45 skipped, 46 total",
+          "assertion": "Expected: {\"data\": ObjectContaining {\"date_of_birth\": 1990-05-15T00:00:00.000Z, \"organization_id\": \"org-1\", \"tenant_id\": \"tenant-1\"}}",
+          "location": "at Object.<anonymous> (staff/staff.service.spec.ts:1207:27)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-6-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/staff/staff.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^StaffService create — dateOfBirth and failure mapping should convert dateOfBirth to Date when provided \\\\(L97 arm=0\\\\)$\"",
+          "exit": 0,
+          "last_line": "Tests:       45 skipped, 1 passed, 46 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-6-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-NMkAql/backend/src/staff/staff.service.spec.ts",
+          "tested_sha256": "7b91f7148e40ec86424478055bdea9580639aa93f68785b798ad31c806af97ef",
+          "current_sha256": "7b91f7148e40ec86424478055bdea9580639aa93f68785b798ad31c806af97ef",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "f178d072e33b36aff56ede0bbb139413c68400886a7f1e11cf10eafcf580238f"
+        },
+        "failure_excerpt": [
+          "Expected: {\"data\": ObjectContaining {\"date_of_birth\": 1990-05-15T00:00:00.000Z, \"organization_id\": \"org-1\", \"tenant_id\": \"tenant-1\"}}",
+          "at Object.<anonymous> (staff/staff.service.spec.ts:1207:27)",
+          "Tests:       1 failed, 45 skipped, 46 total"
+        ]
+      },
+      {
+        "sample": 10,
+        "file": "backend/src/timetable/timetable-entries.controller.spec.ts",
+        "old_line": 294,
+        "old_title": "getTeacherSchedule — falsy tenant/sub",
+        "target_line": 350,
+        "title": "TimetableEntriesController request with falsy tenant/sub getTeacherSchedule is refused and never reaches the service",
+        "production": "backend/src/timetable/timetable-entries.controller.ts",
+        "method": "getTeacherSchedule",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^TimetableEntriesController request with falsy tenant/sub getTeacherSchedule is refused and never reaches the service$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 34 skipped, 35 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at timetable/timetable-entries.controller.spec.ts:354:15",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-10-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^TimetableEntriesController request with falsy tenant/sub getTeacherSchedule is refused and never reaches the service$\"",
+          "exit": 0,
+          "last_line": "Tests:       34 skipped, 1 passed, 35 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-10-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend/src/timetable/timetable-entries.controller.spec.ts",
+          "tested_sha256": "16af54521d1f5924b51e518073f360c70df93ab8386c13ca4c5b01db4c9423eb",
+          "current_sha256": "16af54521d1f5924b51e518073f360c70df93ab8386c13ca4c5b01db4c9423eb",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "e9280d91a4884f3a1f97b25c8ed3fce278d39aa045f5e7675ddc72b0a14ba60f"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at timetable/timetable-entries.controller.spec.ts:354:15",
+          "Tests:       1 failed, 34 skipped, 35 total"
+        ]
+      },
+      {
+        "sample": 11,
+        "file": "backend/src/timetable/timetable-entries.controller.spec.ts",
+        "old_line": 304,
+        "old_title": "getClassSchedule — falsy tenant/sub",
+        "target_line": 350,
+        "title": "TimetableEntriesController request with falsy tenant/sub getClassSchedule is refused and never reaches the service",
+        "production": "backend/src/timetable/timetable-entries.controller.ts",
+        "method": "getClassSchedule",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^TimetableEntriesController request with falsy tenant/sub getClassSchedule is refused and never reaches the service$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 34 skipped, 35 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at timetable/timetable-entries.controller.spec.ts:354:15",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-11-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^TimetableEntriesController request with falsy tenant/sub getClassSchedule is refused and never reaches the service$\"",
+          "exit": 0,
+          "last_line": "Tests:       34 skipped, 1 passed, 35 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-11-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend/src/timetable/timetable-entries.controller.spec.ts",
+          "tested_sha256": "16af54521d1f5924b51e518073f360c70df93ab8386c13ca4c5b01db4c9423eb",
+          "current_sha256": "16af54521d1f5924b51e518073f360c70df93ab8386c13ca4c5b01db4c9423eb",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "e9280d91a4884f3a1f97b25c8ed3fce278d39aa045f5e7675ddc72b0a14ba60f"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at timetable/timetable-entries.controller.spec.ts:354:15",
+          "Tests:       1 failed, 34 skipped, 35 total"
+        ]
+      },
+      {
+        "sample": 12,
+        "file": "backend/src/timetable/timetable-entries.controller.spec.ts",
+        "old_line": 314,
+        "old_title": "checkConflict — falsy tenant/sub",
+        "target_line": 350,
+        "title": "TimetableEntriesController request with falsy tenant/sub checkConflict is refused and never reaches the service",
+        "production": "backend/src/timetable/timetable-entries.controller.ts",
+        "method": "checkConflict",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^TimetableEntriesController request with falsy tenant/sub checkConflict is refused and never reaches the service$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 34 skipped, 35 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at timetable/timetable-entries.controller.spec.ts:354:15",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-12-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^TimetableEntriesController request with falsy tenant/sub checkConflict is refused and never reaches the service$\"",
+          "exit": 0,
+          "last_line": "Tests:       34 skipped, 1 passed, 35 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-12-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend/src/timetable/timetable-entries.controller.spec.ts",
+          "tested_sha256": "16af54521d1f5924b51e518073f360c70df93ab8386c13ca4c5b01db4c9423eb",
+          "current_sha256": "16af54521d1f5924b51e518073f360c70df93ab8386c13ca4c5b01db4c9423eb",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "e9280d91a4884f3a1f97b25c8ed3fce278d39aa045f5e7675ddc72b0a14ba60f"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at timetable/timetable-entries.controller.spec.ts:354:15",
+          "Tests:       1 failed, 34 skipped, 35 total"
+        ]
+      },
+      {
+        "sample": 13,
+        "file": "backend/src/timetable/timetable-entries.controller.spec.ts",
+        "old_line": 325,
+        "old_title": "checkSlotConflicts — falsy tenant/sub",
+        "target_line": 350,
+        "title": "TimetableEntriesController request with falsy tenant/sub checkSlotConflicts is refused and never reaches the service",
+        "production": "backend/src/timetable/timetable-entries.controller.ts",
+        "method": "checkSlotConflicts",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^TimetableEntriesController request with falsy tenant/sub checkSlotConflicts is refused and never reaches the service$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 34 skipped, 35 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at timetable/timetable-entries.controller.spec.ts:354:15",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-13-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^TimetableEntriesController request with falsy tenant/sub checkSlotConflicts is refused and never reaches the service$\"",
+          "exit": 0,
+          "last_line": "Tests:       34 skipped, 1 passed, 35 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-13-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend/src/timetable/timetable-entries.controller.spec.ts",
+          "tested_sha256": "16af54521d1f5924b51e518073f360c70df93ab8386c13ca4c5b01db4c9423eb",
+          "current_sha256": "16af54521d1f5924b51e518073f360c70df93ab8386c13ca4c5b01db4c9423eb",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "e9280d91a4884f3a1f97b25c8ed3fce278d39aa045f5e7675ddc72b0a14ba60f"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at timetable/timetable-entries.controller.spec.ts:354:15",
+          "Tests:       1 failed, 34 skipped, 35 total"
+        ]
+      },
+      {
+        "sample": 14,
+        "file": "backend/src/timetable/timetable-entries.controller.spec.ts",
+        "old_line": 336,
+        "old_title": "getAvailableSlots — falsy tenant/sub",
+        "target_line": 350,
+        "title": "TimetableEntriesController request with falsy tenant/sub getAvailableSlots is refused and never reaches the service",
+        "production": "backend/src/timetable/timetable-entries.controller.ts",
+        "method": "getAvailableSlots",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^TimetableEntriesController request with falsy tenant/sub getAvailableSlots is refused and never reaches the service$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 34 skipped, 35 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at timetable/timetable-entries.controller.spec.ts:354:15",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-14-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^TimetableEntriesController request with falsy tenant/sub getAvailableSlots is refused and never reaches the service$\"",
+          "exit": 0,
+          "last_line": "Tests:       34 skipped, 1 passed, 35 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-14-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend/src/timetable/timetable-entries.controller.spec.ts",
+          "tested_sha256": "16af54521d1f5924b51e518073f360c70df93ab8386c13ca4c5b01db4c9423eb",
+          "current_sha256": "16af54521d1f5924b51e518073f360c70df93ab8386c13ca4c5b01db4c9423eb",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "e9280d91a4884f3a1f97b25c8ed3fce278d39aa045f5e7675ddc72b0a14ba60f"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at timetable/timetable-entries.controller.spec.ts:354:15",
+          "Tests:       1 failed, 34 skipped, 35 total"
+        ]
+      },
+      {
+        "sample": 15,
+        "file": "backend/src/institution/services/primary.service.spec.ts",
+        "old_line": 791,
+        "old_title": "should use studentId in where clause when provided",
+        "target_line": 746,
+        "title": "PrimaryService getProgress — studentId provided getProgress with a studentId reads that student progress inside the caller tenant",
+        "production": "backend/src/institution/services/primary.service.ts",
+        "method": "getProgress",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/institution/services/primary.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^PrimaryService getProgress — studentId provided getProgress with a studentId reads that student progress inside the caller tenant$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 39 skipped, 40 total",
+          "assertion": "Expected: []",
+          "location": "at Object.<anonymous> (institution/services/primary.service.spec.ts:756:22)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-15-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/institution/services/primary.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^PrimaryService getProgress — studentId provided getProgress with a studentId reads that student progress inside the caller tenant$\"",
+          "exit": 0,
+          "last_line": "Tests:       39 skipped, 1 passed, 40 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-15-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-Sx0qLr/backend/src/institution/services/primary.service.spec.ts",
+          "tested_sha256": "7c8b4d7a58c7fc86c13962cb4d17848146c8f1f9e0753a74b2870f3bad733d00",
+          "current_sha256": "7c8b4d7a58c7fc86c13962cb4d17848146c8f1f9e0753a74b2870f3bad733d00",
+          "identical_bytes": true,
+          "identical_AST": true,
+          "production_sha256": "d9d0d31ae27db804f35f404e85343010e09c665d9d0c7d2853bc1e3c8b7d4945"
+        },
+        "failure_excerpt": [
+          "Expected: []",
+          "at Object.<anonymous> (institution/services/primary.service.spec.ts:756:22)",
+          "Tests:       1 failed, 39 skipped, 40 total"
+        ]
+      },
+      {
+        "sample": 16,
+        "file": "backend/src/boarding/boarding.service.spec.ts",
+        "old_line": 1575,
+        "old_title": "allocateBed with room.capacity=null (L169 ?? arm)",
+        "target_line": 1624,
+        "title": "BoardingService allocateBed — room at full capacity should throw when room is at capacity with null capacity (L169)",
+        "production": "backend/src/boarding/boarding.service.ts",
+        "method": "allocateBed",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^BoardingService allocateBed — room at full capacity should throw when room is at capacity with null capacity \\\\(L169\\\\)$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 77 skipped, 78 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at Object.<anonymous> (boarding/boarding.service.spec.ts:1659:13)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-16-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^BoardingService allocateBed — room at full capacity should throw when room is at capacity with null capacity \\\\(L169\\\\)$\"",
+          "exit": 0,
+          "last_line": "Tests:       77 skipped, 1 passed, 78 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-16-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend/src/boarding/boarding.service.spec.ts",
+          "tested_sha256": "37363b9ec2b7212f242421798f80ab58c285f98a5396f5351e83d99e5cacc2a3",
+          "current_sha256": "c1c68c2200f59898ce3db9ba16f1abf8b405d0ca114237868c45ff7b89970e24",
+          "identical_bytes": false,
+          "identical_AST": true,
+          "production_sha256": "fd4a71aac157bd2222b993550089e352a788c7ed9340e5356b9c5720fe20e948"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at Object.<anonymous> (boarding/boarding.service.spec.ts:1659:13)",
+          "Tests:       1 failed, 77 skipped, 78 total"
+        ]
+      },
+      {
+        "sample": 17,
+        "file": "backend/src/boarding/boarding.service.spec.ts",
+        "old_line": 1588,
+        "old_title": "getLeaveRequests without date filters (L263,L264 if arm1)",
+        "target_line": 632,
+        "title": "BoardingService findExeatRequests should return all exeat requests for a tenant",
+        "production": "backend/src/boarding/boarding.service.ts",
+        "method": "findExeatRequests",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^BoardingService findExeatRequests should return all exeat requests for a tenant$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 77 skipped, 78 total",
+          "assertion": "Expected: ObjectContaining {\"where\": {\"students\": {\"deleted_at\": null, \"tenant_id\": \"tenant-1\"}, \"tenant_id\": \"tenant-1\"}}",
+          "location": "at Object.<anonymous> (boarding/boarding.service.spec.ts:635:57)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-17-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^BoardingService findExeatRequests should return all exeat requests for a tenant$\"",
+          "exit": 0,
+          "last_line": "Tests:       77 skipped, 1 passed, 78 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-17-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend/src/boarding/boarding.service.spec.ts",
+          "tested_sha256": "37363b9ec2b7212f242421798f80ab58c285f98a5396f5351e83d99e5cacc2a3",
+          "current_sha256": "c1c68c2200f59898ce3db9ba16f1abf8b405d0ca114237868c45ff7b89970e24",
+          "identical_bytes": false,
+          "identical_AST": true,
+          "production_sha256": "fd4a71aac157bd2222b993550089e352a788c7ed9340e5356b9c5720fe20e948"
+        },
+        "failure_excerpt": [
+          "Expected: ObjectContaining {\"where\": {\"students\": {\"deleted_at\": null, \"tenant_id\": \"tenant-1\"}, \"tenant_id\": \"tenant-1\"}}",
+          "at Object.<anonymous> (boarding/boarding.service.spec.ts:635:57)",
+          "Tests:       1 failed, 77 skipped, 78 total"
+        ]
+      },
+      {
+        "sample": 18,
+        "file": "backend/src/boarding/boarding.service.spec.ts",
+        "old_line": 1600,
+        "old_title": "getExeatRequests without dates (L263,L264)",
+        "target_line": 632,
+        "title": "BoardingService findExeatRequests should return all exeat requests for a tenant",
+        "production": "backend/src/boarding/boarding.service.ts",
+        "method": "findExeatRequests",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "shared_execution_sample": 17,
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^BoardingService findExeatRequests should return all exeat requests for a tenant$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 77 skipped, 78 total",
+          "assertion": "Expected: ObjectContaining {\"where\": {\"students\": {\"deleted_at\": null, \"tenant_id\": \"tenant-1\"}, \"tenant_id\": \"tenant-1\"}}",
+          "location": "at Object.<anonymous> (boarding/boarding.service.spec.ts:635:57)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-17-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^BoardingService findExeatRequests should return all exeat requests for a tenant$\"",
+          "exit": 0,
+          "last_line": "Tests:       77 skipped, 1 passed, 78 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-17-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend/src/boarding/boarding.service.spec.ts",
+          "tested_sha256": "37363b9ec2b7212f242421798f80ab58c285f98a5396f5351e83d99e5cacc2a3",
+          "current_sha256": "c1c68c2200f59898ce3db9ba16f1abf8b405d0ca114237868c45ff7b89970e24",
+          "identical_bytes": false,
+          "identical_AST": true,
+          "production_sha256": "fd4a71aac157bd2222b993550089e352a788c7ed9340e5356b9c5720fe20e948"
+        },
+        "failure_excerpt": [
+          "Expected: ObjectContaining {\"where\": {\"students\": {\"deleted_at\": null, \"tenant_id\": \"tenant-1\"}, \"tenant_id\": \"tenant-1\"}}",
+          "at Object.<anonymous> (boarding/boarding.service.spec.ts:635:57)",
+          "Tests:       1 failed, 77 skipped, 78 total"
+        ]
+      },
+      {
+        "sample": 19,
+        "file": "backend/src/boarding/boarding.service.spec.ts",
+        "old_line": 1643,
+        "old_title": "should apply fromDate and toDate (L263, L264)",
+        "target_line": 665,
+        "title": "BoardingService findExeatRequests should filter by date range",
+        "production": "backend/src/boarding/boarding.service.ts",
+        "method": "findExeatRequests",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^BoardingService findExeatRequests should filter by date range$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 77 skipped, 78 total",
+          "assertion": "Expected: ObjectContaining {\"where\": ObjectContaining {\"leave_start\": {\"gte\": 2025-01-01T00:00:00.000Z, \"lte\": 2025-12-31T00:00:00.000Z}}}",
+          "location": "at Object.<anonymous> (boarding/boarding.service.spec.ts:670:57)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-19-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^BoardingService findExeatRequests should filter by date range$\"",
+          "exit": 0,
+          "last_line": "Tests:       77 skipped, 1 passed, 78 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-19-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend/src/boarding/boarding.service.spec.ts",
+          "tested_sha256": "37363b9ec2b7212f242421798f80ab58c285f98a5396f5351e83d99e5cacc2a3",
+          "current_sha256": "c1c68c2200f59898ce3db9ba16f1abf8b405d0ca114237868c45ff7b89970e24",
+          "identical_bytes": false,
+          "identical_AST": true,
+          "production_sha256": "fd4a71aac157bd2222b993550089e352a788c7ed9340e5356b9c5720fe20e948"
+        },
+        "failure_excerpt": [
+          "Expected: ObjectContaining {\"where\": ObjectContaining {\"leave_start\": {\"gte\": 2025-01-01T00:00:00.000Z, \"lte\": 2025-12-31T00:00:00.000Z}}}",
+          "at Object.<anonymous> (boarding/boarding.service.spec.ts:670:57)",
+          "Tests:       1 failed, 77 skipped, 78 total"
+        ]
+      },
+      {
+        "sample": 20,
+        "file": "backend/src/boarding/boarding.service.spec.ts",
+        "old_line": 1658,
+        "old_title": "should treat null capacity as 0 via ?? fallback",
+        "target_line": 1624,
+        "title": "BoardingService allocateBed — room at full capacity should throw when room is at capacity with null capacity (L169)",
+        "production": "backend/src/boarding/boarding.service.ts",
+        "method": "allocateBed",
+        "replacement": "return Promise.resolve({ wrong: true });",
+        "shared_execution_sample": 16,
+        "mutation": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^BoardingService allocateBed — room at full capacity should throw when room is at capacity with null capacity \\\\(L169\\\\)$\"",
+          "exit": 1,
+          "last_line": "Tests:       1 failed, 77 skipped, 78 total",
+          "assertion": "Received promise resolved instead of rejected",
+          "location": "at Object.<anonymous> (boarding/boarding.service.spec.ts:1659:13)",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-16-wrong-return.log"
+        },
+        "restored": {
+          "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--testNamePattern\" \"^BoardingService allocateBed — room at full capacity should throw when room is at capacity with null capacity \\\\(L169\\\\)$\"",
+          "exit": 0,
+          "last_line": "Tests:       77 skipped, 1 passed, 78 total",
+          "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutation-16-restored.log"
+        },
+        "source_binding": {
+          "tested_path": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutations-1bwOSm/backend/src/boarding/boarding.service.spec.ts",
+          "tested_sha256": "37363b9ec2b7212f242421798f80ab58c285f98a5396f5351e83d99e5cacc2a3",
+          "current_sha256": "c1c68c2200f59898ce3db9ba16f1abf8b405d0ca114237868c45ff7b89970e24",
+          "identical_bytes": false,
+          "identical_AST": true,
+          "production_sha256": "fd4a71aac157bd2222b993550089e352a788c7ed9340e5356b9c5720fe20e948"
+        },
+        "failure_excerpt": [
+          "Received promise resolved instead of rejected",
+          "at Object.<anonymous> (boarding/boarding.service.spec.ts:1659:13)",
+          "Tests:       1 failed, 77 skipped, 78 total"
+        ]
+      }
+    ],
+    "sampled_declarations": 20,
+    "distinct_executions": 16,
+    "held_count": 20,
+    "source_note": "Each receipt retains the actual tested-source SHA and failure line. The final boarding-only formatting change has a different byte SHA but an identical checked TypeScript AST. Its tested scratch source remains available at tested_path; source binding does not pretend the older failure line is a current-tree line."
   },
   "commits": [
-    {
-      "ref": "commit containing this file-boundary evidence",
-      "resolve_command": "git log --format=%H e0d561a051..HEAD -- docs/evidence/gate11-deleted-tests-20261221-p3b.json"
-    }
+    "79e32064376cd4ead1a47a471629a7de5a93efa8",
+    "892c0ce52044e76423ccfb9aa20b6c5de6c4b5f7",
+    "6767dc8f6bf1bdcb1ebdfa4a450691d280910845",
+    "07d6dfe2e4af4e90f610560080f933f1a640f1f7",
+    "7a8f8f1b7bdbc59e8b22f8437bb83f5dbd363465",
+    "b71efaaf8a90ffbe2ceef4500f24aecfe809f29d",
+    "fef6779c2e68ce21741ae8b37004100941420667",
+    "de90ab498258fff9d28f6c7c71f63c1b1957a1a9",
+    "d703eac91411ba1852a8c3a6c6fe8d530cce02a1",
+    "7f4b3b7c79ec409c569b119703ad480c984c8f4b",
+    "53db0c56051f561c44231352320d843cf6d5a73b",
+    "7e1cdb74079b43dc81b20fe8ba68ef0411b5f4d9",
+    "fe0422de71919b6f7dc75287ae261ffeb21d2705",
+    "8f17e8142ddb8d93e8abdcb12beac33838807a07",
+    "7862050a9542f2263914f128cd592799258c5055",
+    "74aa910caed6ffbef24fe14b4fc591795e78cd3f",
+    "ad237240b62d35dd9fbd1b206d49226792bfc932",
+    "42433dade958f732eccff179a13d677b3982e605",
+    "6512d82cfa4882c0c7d6bc96cef40ff3de8a5d0b",
+    "27bf83eca67d5a20da82893fc0de47d013431996"
   ],
   "tests": [
     {
@@ -63,7 +848,10 @@
         "Time:        3.029 s",
         "Ran all test suites within paths \"src/finance/payments.service.spec.ts\"."
       ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-0.log"
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-0.log",
+      "file": "backend/src/finance/payments.service.spec.ts",
+      "passed": 77,
+      "tests_line": "Tests:       77 passed, 77 total"
     },
     {
       "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/medical-records/medical-records.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
@@ -75,7 +863,10 @@
         "Time:        5.634 s",
         "Ran all test suites within paths \"src/medical-records/medical-records.controller.spec.ts\"."
       ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-1.log"
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-1.log",
+      "file": "backend/src/medical-records/medical-records.controller.spec.ts",
+      "passed": 31,
+      "tests_line": "Tests:       31 passed, 31 total"
     },
     {
       "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
@@ -91,7 +882,285 @@
         "Time:        21.934 s",
         "Ran all test suites within paths \"src/finance/invoices.service.spec.ts\"."
       ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-2.log"
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-2.log",
+      "file": "backend/src/finance/invoices.service.spec.ts",
+      "passed": 68,
+      "tests_line": "Tests:       68 passed, 68 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/assessments/assessments.service.spec.ts\".",
+      "summary": [
+        "Statements   : 53.86% ( 1442/2677 )",
+        "Branches     : 40.17% ( 605/1506 )",
+        "Functions    : 50.74% ( 205/404 )",
+        "Lines        : 56.07% ( 1375/2452 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       80 passed, 80 total",
+        "Time:        5.573 s",
+        "Ran all test suites within paths \"src/assessments/assessments.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-3.log",
+      "file": "backend/src/assessments/assessments.service.spec.ts",
+      "passed": 80,
+      "tests_line": "Tests:       80 passed, 80 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/staff/staff.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/staff/staff.service.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       46 passed, 46 total",
+        "Time:        3.18 s",
+        "Ran all test suites within paths \"src/staff/staff.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-4.log",
+      "file": "backend/src/staff/staff.service.spec.ts",
+      "passed": 46,
+      "tests_line": "Tests:       46 passed, 46 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/timetable/timetable-entries.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       35 passed, 35 total",
+        "Time:        2.006 s",
+        "Ran all test suites within paths \"src/timetable/timetable-entries.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-5.log",
+      "file": "backend/src/timetable/timetable-entries.controller.spec.ts",
+      "passed": 35,
+      "tests_line": "Tests:       35 passed, 35 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/institution/services/primary.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/institution/services/primary.service.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       40 passed, 40 total",
+        "Time:        1.376 s",
+        "Ran all test suites within paths \"src/institution/services/primary.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-6.log",
+      "file": "backend/src/institution/services/primary.service.spec.ts",
+      "passed": 40,
+      "tests_line": "Tests:       40 passed, 40 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-7-repair\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=boarding/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/boarding/boarding.service.spec.ts\".",
+      "summary": [
+        "Statements   : 24.06% ( 720/2992 )",
+        "Branches     : 21.58% ( 314/1455 )",
+        "Functions    : 30.84% ( 124/402 )",
+        "Lines        : 24.2% ( 669/2764 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       78 passed, 78 total",
+        "Time:        8.981 s",
+        "Ran all test suites within paths \"src/boarding/boarding.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-7-repair.log",
+      "file": "backend/src/boarding/boarding.service.spec.ts",
+      "passed": 78,
+      "tests_line": "Tests:       78 passed, 78 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/grades/grades-read.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/grades/grades-read.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       13 passed, 13 total",
+        "Time:        3.097 s",
+        "Ran all test suites within paths \"src/grades/grades-read.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-8.log",
+      "file": "backend/src/grades/grades-read.controller.spec.ts",
+      "passed": 13,
+      "tests_line": "Tests:       13 passed, 13 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/terms.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-9\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/academic/terms.service.spec.ts\".",
+      "summary": [
+        "Statements   : 4.96% ( 171/3446 )",
+        "Branches     : 4.08% ( 74/1813 )",
+        "Functions    : 5.81% ( 32/550 )",
+        "Lines        : 5.2% ( 165/3169 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       29 passed, 29 total",
+        "Time:        12.025 s",
+        "Ran all test suites within paths \"src/academic/terms.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-9.log",
+      "file": "backend/src/academic/terms.service.spec.ts",
+      "passed": 29,
+      "tests_line": "Tests:       29 passed, 29 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/classes/classes.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-10\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=classes/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/classes/classes.service.spec.ts\".",
+      "summary": [
+        "Statements   : 59.59% ( 205/344 )",
+        "Branches     : 46.25% ( 68/147 )",
+        "Functions    : 70.49% ( 43/61 )",
+        "Lines        : 59.3% ( 188/317 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       51 passed, 51 total",
+        "Time:        5.229 s",
+        "Ran all test suites within paths \"src/classes/classes.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-10.log",
+      "file": "backend/src/classes/classes.service.spec.ts",
+      "passed": 51,
+      "tests_line": "Tests:       51 passed, 51 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/search/indexers/student.indexer.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/search/indexers/student.indexer.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       9 passed, 9 total",
+        "Time:        4.76 s",
+        "Ran all test suites within paths \"src/search/indexers/student.indexer.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-11.log",
+      "file": "backend/src/search/indexers/student.indexer.spec.ts",
+      "passed": 9,
+      "tests_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/auth/roles.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/auth/roles.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       55 passed, 55 total",
+        "Time:        11.639 s",
+        "Ran all test suites within paths \"src/auth/roles.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-12.log",
+      "file": "backend/src/auth/roles.controller.spec.ts",
+      "passed": 55,
+      "tests_line": "Tests:       55 passed, 55 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/calendar/calendar.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/calendar/calendar.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       21 passed, 21 total",
+        "Time:        4.504 s",
+        "Ran all test suites within paths \"src/calendar/calendar.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-13.log",
+      "file": "backend/src/calendar/calendar.controller.spec.ts",
+      "passed": 21,
+      "tests_line": "Tests:       21 passed, 21 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/feature-flags/feature-flag.guard.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-14\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=feature-flags/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/feature-flags/feature-flag.guard.spec.ts\".",
+      "summary": [
+        "Statements   : 19.72% ( 43/218 )",
+        "Branches     : 20.61% ( 27/131 )",
+        "Functions    : 4.16% ( 2/48 )",
+        "Lines        : 18.04% ( 35/194 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       9 passed, 9 total",
+        "Time:        3.373 s",
+        "Ran all test suites within paths \"src/feature-flags/feature-flag.guard.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-14.log",
+      "file": "backend/src/feature-flags/feature-flag.guard.spec.ts",
+      "passed": 9,
+      "tests_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/institution/institution.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/institution/institution.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       311 passed, 311 total",
+        "Time:        4.16 s",
+        "Ran all test suites within paths \"src/institution/institution.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-15.log",
+      "file": "backend/src/institution/institution.controller.spec.ts",
+      "passed": 311,
+      "tests_line": "Tests:       311 passed, 311 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/onboarding/onboarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/onboarding/onboarding.service.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       39 passed, 39 total",
+        "Time:        2.619 s",
+        "Ran all test suites within paths \"src/onboarding/onboarding.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-16.log",
+      "file": "backend/src/onboarding/onboarding.service.spec.ts",
+      "passed": 39,
+      "tests_line": "Tests:       39 passed, 39 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/search/search.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/search/search.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       12 passed, 12 total",
+        "Time:        2.697 s",
+        "Ran all test suites within paths \"src/search/search.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-17.log",
+      "file": "backend/src/search/search.controller.spec.ts",
+      "passed": 12,
+      "tests_line": "Tests:       12 passed, 12 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/teacher/teacher.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/teacher/teacher.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       234 passed, 234 total",
+        "Time:        2.385 s",
+        "Ran all test suites within paths \"src/teacher/teacher.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-18.log",
+      "file": "backend/src/teacher/teacher.controller.spec.ts",
+      "passed": 234,
+      "tests_line": "Tests:       234 passed, 234 total"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/tvet/tvet.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/tvet/tvet.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       317 passed, 317 total",
+        "Time:        2.914 s",
+        "Ran all test suites within paths \"src/tvet/tvet.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-19.log",
+      "file": "backend/src/tvet/tvet.controller.spec.ts",
+      "passed": 317,
+      "tests_line": "Tests:       317 passed, 317 total"
     },
     {
       "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
@@ -110,22 +1179,6 @@
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-2.log"
     },
     {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/assessments/assessments.service.spec.ts\".",
-      "summary": [
-        "Statements   : 53.86% ( 1442/2677 )",
-        "Branches     : 40.17% ( 605/1506 )",
-        "Functions    : 50.74% ( 205/404 )",
-        "Lines        : 56.07% ( 1375/2452 )",
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       80 passed, 80 total",
-        "Time:        5.573 s",
-        "Ran all test suites within paths \"src/assessments/assessments.service.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-3.log"
-    },
-    {
       "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "exit": 0,
       "last_line": "Ran all test suites within paths \"src/assessments/assessments.service.spec.ts\".",
@@ -140,82 +1193,6 @@
         "Ran all test suites within paths \"src/assessments/assessments.service.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-3.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/staff/staff.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/staff/staff.service.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       46 passed, 46 total",
-        "Time:        3.18 s",
-        "Ran all test suites within paths \"src/staff/staff.service.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-4.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/timetable/timetable-entries.controller.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       35 passed, 35 total",
-        "Time:        2.006 s",
-        "Ran all test suites within paths \"src/timetable/timetable-entries.controller.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-5.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/institution/services/primary.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/institution/services/primary.service.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       40 passed, 40 total",
-        "Time:        1.376 s",
-        "Ran all test suites within paths \"src/institution/services/primary.service.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-6.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/boarding/boarding.service.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       78 passed, 78 total",
-        "Time:        1.631 s",
-        "Ran all test suites within paths \"src/boarding/boarding.service.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-7.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/grades/grades-read.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/grades/grades-read.controller.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       13 passed, 13 total",
-        "Time:        3.097 s",
-        "Ran all test suites within paths \"src/grades/grades-read.controller.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-8.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/terms.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-9\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/academic/terms.service.spec.ts\".",
-      "summary": [
-        "Statements   : 4.96% ( 171/3446 )",
-        "Branches     : 4.08% ( 74/1813 )",
-        "Functions    : 5.81% ( 32/550 )",
-        "Lines        : 5.2% ( 165/3169 )",
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       29 passed, 29 total",
-        "Time:        12.025 s",
-        "Ran all test suites within paths \"src/academic/terms.service.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-9.log"
     },
     {
       "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/terms.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-9\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
@@ -234,22 +1211,6 @@
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-9.log"
     },
     {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/classes/classes.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-10\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=classes/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/classes/classes.service.spec.ts\".",
-      "summary": [
-        "Statements   : 59.59% ( 205/344 )",
-        "Branches     : 46.25% ( 68/147 )",
-        "Functions    : 70.49% ( 43/61 )",
-        "Lines        : 59.3% ( 188/317 )",
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       51 passed, 51 total",
-        "Time:        5.229 s",
-        "Ran all test suites within paths \"src/classes/classes.service.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-10.log"
-    },
-    {
       "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/classes/classes.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-10\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=classes/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "exit": 0,
       "last_line": "Ran all test suites within paths \"src/classes/classes.service.spec.ts\".",
@@ -264,58 +1225,6 @@
         "Ran all test suites within paths \"src/classes/classes.service.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-10.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/search/indexers/student.indexer.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/search/indexers/student.indexer.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       9 passed, 9 total",
-        "Time:        4.76 s",
-        "Ran all test suites within paths \"src/search/indexers/student.indexer.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-11.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/auth/roles.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/auth/roles.controller.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       55 passed, 55 total",
-        "Time:        11.639 s",
-        "Ran all test suites within paths \"src/auth/roles.controller.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-12.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/calendar/calendar.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/calendar/calendar.controller.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       21 passed, 21 total",
-        "Time:        4.504 s",
-        "Ran all test suites within paths \"src/calendar/calendar.controller.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-13.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/feature-flags/feature-flag.guard.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-14\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=feature-flags/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/feature-flags/feature-flag.guard.spec.ts\".",
-      "summary": [
-        "Statements   : 19.72% ( 43/218 )",
-        "Branches     : 20.61% ( 27/131 )",
-        "Functions    : 4.16% ( 2/48 )",
-        "Lines        : 18.04% ( 35/194 )",
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       9 passed, 9 total",
-        "Time:        3.373 s",
-        "Ran all test suites within paths \"src/feature-flags/feature-flag.guard.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-14.log"
     },
     {
       "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/feature-flags/feature-flag.guard.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-14\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=feature-flags/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
@@ -334,64 +1243,20 @@
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-14.log"
     },
     {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/institution/institution.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-7\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=boarding/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/institution/institution.controller.spec.ts\".",
+      "last_line": "Ran all test suites within paths \"src/boarding/boarding.service.spec.ts\".",
       "summary": [
+        "Statements   : 23.99% ( 718/2992 )",
+        "Branches     : 21.44% ( 312/1455 )",
+        "Functions    : 30.59% ( 123/402 )",
+        "Lines        : 24.13% ( 667/2764 )",
         "Test Suites: 1 passed, 1 total",
-        "Tests:       311 passed, 311 total",
-        "Time:        4.16 s",
-        "Ran all test suites within paths \"src/institution/institution.controller.spec.ts\"."
+        "Tests:       78 passed, 78 total",
+        "Time:        10.527 s",
+        "Ran all test suites within paths \"src/boarding/boarding.service.spec.ts\"."
       ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-15.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/onboarding/onboarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/onboarding/onboarding.service.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       39 passed, 39 total",
-        "Time:        2.619 s",
-        "Ran all test suites within paths \"src/onboarding/onboarding.service.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-16.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/search/search.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/search/search.controller.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       12 passed, 12 total",
-        "Time:        2.697 s",
-        "Ran all test suites within paths \"src/search/search.controller.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-17.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/teacher/teacher.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/teacher/teacher.controller.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       234 passed, 234 total",
-        "Time:        2.385 s",
-        "Ran all test suites within paths \"src/teacher/teacher.controller.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-18.log"
-    },
-    {
-      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/tvet/tvet.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
-      "exit": 0,
-      "last_line": "Ran all test suites within paths \"src/tvet/tvet.controller.spec.ts\".",
-      "summary": [
-        "Test Suites: 1 passed, 1 total",
-        "Tests:       317 passed, 317 total",
-        "Time:        2.914 s",
-        "Ran all test suites within paths \"src/tvet/tvet.controller.spec.ts\"."
-      ],
-      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-19.log"
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-7.log"
     }
   ],
   "checks": [
@@ -419,10 +1284,98 @@
       "command": "pnpm --filter backend exec eslint src/feature-flags/feature-flag.guard.spec.ts --max-warnings=0 && printf 'G11_ESLINT feature-flag.guard.spec.ts PASS\\n'",
       "exit": 0,
       "last_line": "G11_ESLINT feature-flag.guard.spec.ts PASS"
+    },
+    {
+      "command": "pnpm --filter backend exec eslint src/boarding/boarding.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT boarding.service.spec.ts PASS\\n'",
+      "exit": 0,
+      "last_line": "G11_ESLINT boarding.service.spec.ts PASS"
+    },
+    {
+      "command": "python3 scripts/count-assertion-free-specs.py --selftest",
+      "exit": 0,
+      "last_line": "PASS: assertion-free detector selftest (3 positive, 2 negative shapes)"
+    },
+    {
+      "command": "python3 scripts/count-assertion-free-specs.py backend/src 800 0",
+      "exit": 0,
+      "last_line": "175"
+    },
+    {
+      "command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "exit": 0,
+      "last_line": "PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "node --test scripts/script-tests-registered.test.mjs",
+      "exit": 0,
+      "last_line": "ℹ duration_ms 171.116792",
+      "summary": [
+        "ℹ tests 15",
+        "ℹ pass 15",
+        "ℹ fail 0"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline MIN_FILES=1300 MIN_BLOCKS=19000 nice -n 10 sh scripts/portal-vacuous-test-ratchet.sh",
+      "exit": 0,
+      "last_line": "PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)",
+      "summary": [
+        "backend vacuous tests: 11 (baseline 26) over 56209 tests in 7056 files"
+      ],
+      "note": "No --update was run; baseline stays unchanged."
+    },
+    {
+      "command": "cd backend && nice -n 10 env NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false && printf 'G11_TYPECHECK PASS noEmit incremental=false\\n'",
+      "exit": 0,
+      "last_line": "G11_TYPECHECK PASS noEmit incremental=false",
+      "note": "Production tsconfig excludes *.spec.ts; this is not a claim that ts-jest type-checks unit specs."
+    },
+    {
+      "command": "node /Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/mutate.mjs --selftest",
+      "exit": 0,
+      "last_line": "G11_SHARED_SELFTEST PASS duplicate declarations retain their actual execution sample; missing execution log refused",
+      "summary": [
+        "G11_MUTATION_SELFTEST PASS positive refusal/call failures and negative exit/module errors",
+        "G11_EXPORT_SELFTEST PASS complete export admitted; missing request fixture, environment and traversal refused"
+      ]
+    },
+    {
+      "command": "node /Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/verify-proofs.mjs",
+      "exit": 0,
+      "last_line": "G11_P3B_SCOPE PASS 8 changed paths are in lane; no production source, floor, detector, baseline or gate script edited",
+      "summary": [
+        "G11_P3B_MUTATIONS sampled=20 distinct=16 expected_failures=16",
+        "G11_P3B_RESTORED 16/16 distinct folded tests pass with original production code",
+        "G11_SOURCE_BINDING PASS all 20 sampled rows match current test AST and unchanged production bytes",
+        "G11_P3B_TESTS 20/20 assigned single-spec suites pass; 1555 tests pass across their latest complete-file runs"
+      ]
+    },
+    {
+      "command": "cd backend && nice -n 10 npm run lint:ci && printf 'G11_LINT_CI PASS\\n'",
+      "exit": 0,
+      "last_line": "G11_LINT_CI PASS",
+      "process_session": "proc_5a0846c2fdbd",
+      "pid": 53829,
+      "note": "Actual tracked retry completed with exit zero. The initial foreground attempt timed out; it is not reported as a passing run."
+    },
+    {
+      "command": "node /Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/validate-ledger.mjs",
+      "exit": 0,
+      "last_line": "G11_P3B_COVERAGE 6 paired single-spec diagnostics have no statement regression; changed non-test lines=0; full-module coverage unrun",
+      "summary": [
+        "G11_TARGET_SELFTEST PASS source-file target accepted; wrong title/line refused; disabled target guard fails its negative test",
+        "G11_P3B_LEDGER PASS files=20 removed=100 folded=23 renamed=14 justified=54 restored=9 unresolved=0",
+        "G11_P3B_ASSERTIONS PASS 6 changed specs preserve prior assertion-matcher counts; no added suppression or focused/skipped test"
+      ]
     }
   ],
   "follow_ups": [],
-  "unrun": [],
+  "unrun": [
+    "Full-module *.spec.ts AND *.repo-contract.test.ts coverage selectors (single-spec-only task scope); paired diagnostics do not establish module or backend coverage gates.",
+    "Canonical whole-backend Docker/PostgreSQL suite and whole CI: not permitted in this bounded task.",
+    "Hosted provider, HTTP/live system and migration replays: no application source or persistence writes changed.",
+    "Live Gate [11] MIN_BLOCKS=2075 acceptance: detector remains 175 and no floor decision is made here."
+  ],
   "files": [
     {
       "rank": 1,
@@ -4758,7 +5711,8 @@
             "line": 1895,
             "direct": true,
             "file": "backend/src/finance/invoices.service.spec.ts"
-          }
+          },
+          "resolution": "RESTORED"
         },
         {
           "category": "DELETED WITHOUT REASON",
@@ -4778,7 +5732,8 @@
             "line": 1916,
             "direct": true,
             "file": "backend/src/finance/invoices.service.spec.ts"
-          }
+          },
+          "resolution": "RESTORED"
         },
         {
           "category": "DELETED WITH REASON",
@@ -4838,7 +5793,8 @@
             "line": 1928,
             "direct": false,
             "file": "backend/src/finance/invoices.service.spec.ts"
-          }
+          },
+          "resolution": "RESTORED"
         },
         {
           "category": "DELETED WITH REASON",
@@ -6650,7 +7606,8 @@
             "line": 1481,
             "direct": true,
             "file": "backend/src/assessments/assessments.service.spec.ts"
-          }
+          },
+          "resolution": "RESTORED"
         },
         {
           "category": "DELETED WITHOUT REASON",
@@ -6670,7 +7627,8 @@
             "line": 1489,
             "direct": true,
             "file": "backend/src/assessments/assessments.service.spec.ts"
-          }
+          },
+          "resolution": "RESTORED"
         },
         {
           "category": "DELETED WITHOUT REASON",
@@ -6690,7 +7648,8 @@
             "line": 1516,
             "direct": true,
             "file": "backend/src/assessments/assessments.service.spec.ts"
-          }
+          },
+          "resolution": "RESTORED"
         },
         {
           "category": "DELETED WITH REASON",
@@ -11266,28 +12225,28 @@
           "title": "should apply only toDate filter",
           "path": "BoardingService > findExeatRequests: only toDate (L263 arm=1) > should apply only toDate filter",
           "occurrence": 0,
-          "line": 1653,
+          "line": 1671,
           "direct": true
         },
         {
           "title": "should apply only fromDate filter",
           "path": "BoardingService > findExeatRequests: only fromDate (L264 arm=1) > should apply only fromDate filter",
           "occurrence": 0,
-          "line": 1674,
+          "line": 1692,
           "direct": true
         },
         {
           "title": "BP-BOARDING-OCCUPANCY-AC-001: Occupancy: a placement or granted leave cannot prove presence/absence",
           "path": "BPA-BOARDING D3 > BP-BOARDING-OCCUPANCY-AC-001: Occupancy: a placement or granted leave cannot prove presence/absence",
           "occurrence": 0,
-          "line": 1862,
+          "line": 1880,
           "direct": true
         },
         {
           "title": "BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival",
           "path": "BPA-BOARDING D3 > BP-BOARDING-RETURN-AC-001: Return: expected return time is not observed arrival",
           "occurrence": 0,
-          "line": 1912,
+          "line": 1930,
           "direct": true
         }
       ],
@@ -11315,7 +12274,7 @@
         {
           "category": "FOLDED",
           "target_title": "should throw when room is at capacity with null capacity (L169)",
-          "reason": "Duplicate null-capacity allocation scenario now uses a complete active-room/placement world and asserts BadRequestException at zero occupancy. Literal ids and dates differ; the preserved behavior is null capacity refusal, not acceptance of incomplete room doubles.",
+          "reason": "Duplicate null-capacity allocation scenario now uses a complete active-room/placement world and asserts BadRequestException at zero occupancy. Literal ids and dates differ; the preserved behavior is null capacity refusal, not acceptance of incomplete room doubles. Isolated proof exposed missing student/year fixtures hidden by clearAllMocks retaining earlier implementations. Those fixtures are now explicit. The typed error is also matched to the bed-boundary message, with no allocation write. This is not evidence that null capacity reaches the later occupancy-count branch.",
           "row": {
             "method": "allocateBed",
             "input": "null room capacity, zero occupancy",
@@ -11415,7 +12374,7 @@
         {
           "category": "FOLDED",
           "target_title": "should throw when room is at capacity with null capacity (L169)",
-          "reason": "Duplicate null-capacity allocation scenario now uses a complete active-room/placement world and asserts BadRequestException at zero occupancy. Literal ids and dates differ; the preserved behavior is null capacity refusal, not acceptance of incomplete room doubles.",
+          "reason": "Duplicate null-capacity allocation scenario now uses a complete active-room/placement world and asserts BadRequestException at zero occupancy. Literal ids and dates differ; the preserved behavior is null capacity refusal, not acceptance of incomplete room doubles. Isolated proof exposed missing student/year fixtures hidden by clearAllMocks retaining earlier implementations. Those fixtures are now explicit. The typed error is also matched to the bed-boundary message, with no allocation write. This is not evidence that null capacity reaches the later occupancy-count branch.",
           "row": {
             "method": "allocateBed",
             "input": "null room capacity, zero occupancy",
@@ -12470,7 +13429,8 @@
             "line": 588,
             "direct": true,
             "file": "backend/src/academic/terms.service.spec.ts"
-          }
+          },
+          "resolution": "RESTORED"
         }
       ]
     },
@@ -13599,7 +14559,8 @@
             "line": 1235,
             "direct": true,
             "file": "backend/src/classes/classes.service.spec.ts"
-          }
+          },
+          "resolution": "RESTORED"
         }
       ]
     },
@@ -15785,7 +16746,8 @@
             "line": 133,
             "direct": true,
             "file": "backend/src/feature-flags/feature-flag.guard.spec.ts"
-          }
+          },
+          "resolution": "RESTORED"
         }
       ]
     },
@@ -35317,6 +36279,48 @@
       "tool_cause": "A commit message count was hard-coded before examining its completed test output.",
       "class_check": "Subsequent commit messages omit numeric claims unless derived from the executed result.",
       "proof": "Tests:       55 passed, 55 total"
+    },
+    {
+      "anomaly": "Scratch export omitted backend/test/request-fixture.ts; the selected timetable test did not load.",
+      "instance_fix": "Include backend/test in the clean scratch export and resume only failed/unrun executions, retaining completed proofs.",
+      "tool_cause": "mutate.mjs originally archived only backend/test/support.",
+      "class_check": "Export admission requires package, tsconfig, replay setup and request fixture before Jest; selftest rejects a missing request fixture and unsafe paths.",
+      "proof": "G11_EXPORT_SELFTEST PASS complete export admitted; missing request fixture, environment and traversal refused"
+    },
+    {
+      "anomaly": "The folded boarding null-capacity target passed in a full file but failed restored in isolation with NotFoundException.",
+      "instance_fix": "Supply its own student, academic year, existing-allocation and lock-row fixtures; retain typed refusal and add exact message/no-write assertions.",
+      "tool_cause": "backend/src/boarding/boarding.service.spec.ts beforeEach uses clearAllMocks, which preserves earlier mock implementations.",
+      "class_check": "Anchored single-case wrong-return mutation fails; restored isolated case passes. Full-file diagnostic passes with unchanged test count and higher statement coverage.",
+      "proof": "Tests:       77 skipped, 1 passed, 78 total"
+    },
+    {
+      "anomaly": "Resumed duplicate folded records initially pointed to each other instead of the actual first execution.",
+      "instance_fix": "Canonicalize execution sample from the actual mutation log and retain only the first cached execution per identity.",
+      "tool_cause": "mutate.mjs cache population overwrote original entries with shared records.",
+      "class_check": "canonicalRow checks log identity; positive duplicate maps to execution six and a missing log is refused.",
+      "proof": "G11_SHARED_SELFTEST PASS duplicate declarations retain their actual execution sample; missing execution log refused"
+    },
+    {
+      "anomaly": "The final boarding formatting check changed line wrapping after its successful behavioural proof.",
+      "instance_fix": "Apply Prettier wrapping; preserve actual tested-source SHA/line instead of relabeling its historical stack line as current.",
+      "tool_cause": "Per-package lint and proof ran independently before final format was settled.",
+      "class_check": "verify-proofs.mjs compares current/tested TypeScript AST, rejects wrong literals, and proves disabling the comparison breaks the negative test.",
+      "proof": "G11_AST_SELFTEST PASS formatting-only accepted; wrong literal rejected; disabled AST check fails its negative test"
+    },
+    {
+      "anomaly": "Full-package lint:ci exceeded the initial 600-second foreground tool timeout.",
+      "instance_fix": "A tracked longer-timeout standalone retry completed with exit zero; every changed-file ESLint selection also passed.",
+      "tool_cause": "Whole-package lint scans the complete backend rather than this six-spec change.",
+      "class_check": "Use its own process and genuine exit/result; do not substitute targeted lint as a full-package pass.",
+      "proof": "G11_LINT_CI PASS"
+    },
+    {
+      "anomaly": "The receipt validator initially assumed every replacement test lived in the same source file.",
+      "instance_fix": "Follow target.file for existing assessment calendar-date witnesses rather than looking for them in assessments.service.spec.ts.",
+      "tool_cause": "validate-ledger.mjs compared every target to its assigned-file inventory, ignoring cross-file target metadata.",
+      "class_check": "Resolve an external named target in its actual TypeScript source; valid title/line passes, wrong title/line fails, and disabling this guard fails the negative check.",
+      "proof": "G11_TARGET_SELFTEST PASS source-file target accepted; wrong title/line refused; disabled target guard fails its negative test"
     }
   ],
   "coverage": [
@@ -35674,6 +36678,108 @@
       "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/feature-flags/feature-flag.guard.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-14\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=feature-flags/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/feature-flags/feature-flag.guard.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-14\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=feature-flags/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "uncovered_changed_non_test_lines": []
+    },
+    {
+      "spec": "backend/src/boarding/boarding.service.spec.ts",
+      "selection": "Identical single-spec selector; boarding/**/*.ts collected. Diagnostic only; no non-test source changed.",
+      "base": {
+        "lines": {
+          "total": 2764,
+          "covered": 667,
+          "skipped": 0,
+          "pct": 24.13
+        },
+        "statements": {
+          "total": 2992,
+          "covered": 718,
+          "skipped": 0,
+          "pct": 23.99
+        },
+        "functions": {
+          "total": 402,
+          "covered": 123,
+          "skipped": 0,
+          "pct": 30.59
+        },
+        "branches": {
+          "total": 1455,
+          "covered": 312,
+          "skipped": 0,
+          "pct": 21.44
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "current": {
+        "lines": {
+          "total": 2764,
+          "covered": 669,
+          "skipped": 0,
+          "pct": 24.2
+        },
+        "statements": {
+          "total": 2992,
+          "covered": 720,
+          "skipped": 0,
+          "pct": 24.06
+        },
+        "functions": {
+          "total": 402,
+          "covered": 124,
+          "skipped": 0,
+          "pct": 30.84
+        },
+        "branches": {
+          "total": 1455,
+          "covered": 314,
+          "skipped": 0,
+          "pct": 21.58
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-7\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=boarding/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/boarding/boarding.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-7-repair\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=boarding/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "uncovered_changed_non_test_lines": []
     }
-  ]
+  ],
+  "strengthened": {
+    "count": 1,
+    "files": [
+      "backend/src/boarding/boarding.service.spec.ts"
+    ],
+    "reason": "Existing null-capacity boundary now has independent fixtures, exact refusal message and no-write assertion."
+  },
+  "coverage_scope": "Six paired single-spec diagnostics, not full-module coverage. The bounded task requires single-spec runs, and no non-test source changes. Whole-module *.spec.ts plus *.repo-contract.test.ts and canonical whole-backend coverage remain unrun; no 99/99/99/81 or full module claim.",
+  "dependency_receipt": {
+    "command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+    "evidence_log_line": "Lockfile is up to date, resolution step is skipped",
+    "archived_output": "/Users/milton/.hermes/cache/pruned/local-8b0402ae2ca0033297af31daa581f5777e2d51864735c7800911ed7bcdb56514_20261222T071158Z_terminal_8a8ddfab.json"
+  },
+  "unresolved": 0,
+  "disposition_note": "DELETED WITHOUT REASON counts the nine historical missing declarations discovered during the audit. All nine have a named restored target; none remain unresolved. Ten runtime cases repair them because one restored declaration is parameterized over null and zero.",
+  "verification_summary": {
+    "assigned_suites_passed": 20,
+    "runtime_tests_passed": 1555,
+    "distinct_mutation_failures": 16,
+    "distinct_restored_passes": 16,
+    "unresolved_declarations": 0
+  },
+  "failed_checks": [
+    {
+      "command": "cd backend && nice -n 10 npm run lint:ci",
+      "exit": 124,
+      "evidence_log_line": "[Command timed out after 600s]",
+      "resolution": "The tracked longer-timeout retry completed with exit zero and G11_LINT_CI PASS."
+    }
+  ],
+  "commits_note": "File-boundary commits completed before the containing evidence commit are listed here. The final terminal report also gives the containing commit, avoiding a self-referential commit hash in this file."
 }

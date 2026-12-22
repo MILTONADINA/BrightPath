@@ -1622,6 +1622,21 @@ describe('BoardingService', () => {
   // ====================================================================
   describe('allocateBed — room at full capacity', () => {
     it('should throw when room is at capacity with null capacity (L169)', async () => {
+      // This case must also reach the bed-boundary refusal in isolation:
+      // clearAllMocks does not supply the worlds built by earlier describes.
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        organization_id: 'organization-1',
+      });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+      });
+      mockPrismaService.$queryRaw
+        .mockReset()
+        .mockResolvedValue([
+          { id: 's1', dormitory_id: 'd1', organization_id: 'organization-1' },
+        ]);
       mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
         id: 'r1',
         dormitory_id: 'd1',
@@ -1633,18 +1648,21 @@ describe('BoardingService', () => {
         },
       });
       mockPrismaService.bed_allocations.count.mockResolvedValue(0);
-      await expect(
-        service.allocateBed({
-          tenantId: 'tn1',
-          roomId: 'r1',
-          studentId: 's1',
-          bedNumber: '1',
-          startDate: new Date('2026-01-15'),
-          placementReason: 'House placement',
-          intentId: 'intent-null-capacity-01',
-          actorId: 'actor-1',
-        }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      const allocation = service.allocateBed({
+        tenantId: 'tn1',
+        roomId: 'r1',
+        studentId: 's1',
+        bedNumber: '1',
+        startDate: new Date('2026-01-15'),
+        placementReason: 'House placement',
+        intentId: 'intent-null-capacity-01',
+        actorId: 'actor-1',
+      });
+      await expect(allocation).rejects.toBeInstanceOf(BadRequestException);
+      await expect(allocation).rejects.toMatchObject({
+        response: { message: 'Bed is not a bed of this room' },
+      });
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
     });
   });
 

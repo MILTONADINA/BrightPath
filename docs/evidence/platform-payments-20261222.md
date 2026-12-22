@@ -711,3 +711,4 @@ green lines, unconfirmed wire fields, open items and the changed assertions are
 in docs/evidence/platform-payments-r6-report.json. The R4 statement that a
 concrete independent M-Pesa amount source is missing is superseded: the
 authenticated status query verifies the stored initiation amount.
+AC9 to AC11 (security review findings) were added in the same round; see the report.

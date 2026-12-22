@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { SecurityGovernedConfigurationService } from './security-governed-configuration.service';
 import { FacilitySafetyDecisionService } from './facility-safety-decision.service';
 import {
@@ -15,6 +16,7 @@ import {
   OTHER_TENANT,
   SCHOOL_B,
   actorOf,
+  seedProfile,
 } from './security-ops-fake-db.spec-helper';
 
 const response = (code: string) => ({ response: { code } });
@@ -392,5 +394,151 @@ describe('current, independently appointed school authority', () => {
       }
     }
     expect(f.db.writtenTables()).toEqual([]);
+  });
+});
+
+const MEMBER_B = '10000000-0000-4000-8000-000000000003';
+
+describe('governed writers: isolation, actor binding, locking and denial log', () => {
+  it('gives another school or tenant its own version chain and leaves the first untouched', async () => {
+    const f = lifecycleFixture();
+    await f.configuration.publishWorkOrderType(ACTOR, publication, NOW);
+    const first = structuredClone(f.db.rows('facility_work_order_types')[0]);
+    const foreign = [
+      actorOf(MEMBER_B, SCHOOL_B),
+      // Same school id in another tenant: only the tenant predicate differs.
+      actorOf(MEMBER_B, ACTOR.schoolId, OTHER_TENANT),
+    ];
+    for (const [index, actor] of foreign.entries()) {
+      seedProfile(f.db, actor.userId, actor.schoolId, actor.tenantId);
+      expect(
+        (
+          await f.configuration.publishWorkOrderType(
+            actor,
+            { ...publication, id: index ? NEXT_ID : DECISION_ID },
+            NOW,
+          )
+        ).publication,
+      ).toMatchObject({
+        version: 1,
+        tenant_id: actor.tenantId,
+        organization_id: actor.schoolId,
+      });
+    }
+    expect(f.db.rows('facility_work_order_types')[0]).toEqual(first);
+  });
+
+  it('writes nothing when another school or tenant appointee decides on this order', async () => {
+    const f = lifecycleFixture();
+    await f.configuration.publishWorkOrderType(ACTOR, publication, NOW);
+    await f.createOrder();
+    for (const actor of [
+      actorOf(MEMBER_B, SCHOOL_B),
+      actorOf(MEMBER_B, ACTOR.schoolId, OTHER_TENANT),
+    ]) {
+      seedProfile(f.db, actor.userId, actor.schoolId, actor.tenantId);
+      await expect(f.safety.record(actor, decision, NOW)).rejects.toMatchObject(
+        { code: 'SECURITY.RECORD.NOT_FOUND' },
+      );
+    }
+    expect(f.db.rows('facility_work_order_safety_decisions')).toEqual([]);
+    expect(f.db.rows('audit_logs')).toHaveLength(2);
+  });
+
+  it('predicates tenant and school on every read of both writers', async () => {
+    const f = lifecycleFixture();
+    await f.configuration.publishWorkOrderType(ACTOR, publication, NOW);
+    await f.configuration.publishWorkOrderType(ACTOR, publication, NOW);
+    await f.createOrder();
+    const from = f.db.calls.length;
+    await f.safety.record(ACTOR, decision, NOW);
+    await f.safety.record(ACTOR, decision, NOW);
+    const reads = [
+      ...f.db.calls
+        .slice(0, from)
+        .filter((call) => call.table === 'facility_work_order_types'),
+      ...f.db.calls.slice(from),
+    ].filter((call) => call.op === 'findFirst' || call.op === 'findMany');
+    expect([...new Set(reads.map((call) => call.table))]).toEqual(
+      expect.arrayContaining([
+        'profiles',
+        'facility_work_order_types',
+        'facility_work_order_safety_decisions',
+        'audit_logs',
+      ]),
+    );
+    for (const call of reads)
+      expect(call.args.where).toMatchObject({
+        tenant_id: ACTOR.tenantId,
+        [call.table === 'audit_logs' ? 'school_id' : 'organization_id']:
+          ACTOR.schoolId,
+      });
+  });
+
+  it('refuses a replay of the same id by another appointed member', async () => {
+    const f = lifecycleFixture();
+    await f.configuration.publishWorkOrderType(ACTOR, publication, NOW);
+    await f.createOrder();
+    await f.safety.record(ACTOR, decision, NOW);
+    const other = actorOf(MEMBER_B);
+    seedProfile(f.db, other.userId);
+    await expect(
+      f.configuration.publishWorkOrderType(other, publication, NOW),
+    ).rejects.toMatchObject(response('SECURITY_LIFECYCLE_STALE_OR_REUSED'));
+    await expect(f.safety.record(other, decision, NOW)).rejects.toMatchObject(
+      response('SECURITY_LIFECYCLE_STALE_OR_REUSED'),
+    );
+  });
+
+  it('refuses a later decision that does not name the latest one', async () => {
+    const f = lifecycleFixture();
+    await f.configuration.publishWorkOrderType(ACTOR, publication, NOW);
+    await f.createOrder();
+    await f.safety.record(ACTOR, decision, NOW);
+    await expect(
+      f.safety.record(
+        ACTOR,
+        { ...decision, id: NEXT_ID },
+        new Date(NOW.getTime() + 1),
+      ),
+    ).rejects.toMatchObject(response('SECURITY_LIFECYCLE_STALE_OR_REUSED'));
+    expect(f.db.rows('facility_work_order_safety_decisions')).toHaveLength(1);
+  });
+
+  it('refuses a publication by an appointee who is not a member of the school', async () => {
+    const f = lifecycleFixture();
+    await expect(
+      f.configuration.publishWorkOrderType(actorOf(MEMBER_B), publication, NOW),
+    ).rejects.toMatchObject(response('SECURITY_LIFECYCLE_AUTHORITY_REQUIRED'));
+    expect(f.db.writtenTables()).toEqual([]);
+  });
+
+  it('serializes both writers on the tenant and school lock', async () => {
+    const f = lifecycleFixture();
+    const raw = jest.spyOn(f.db, '$executeRaw');
+    await f.configuration.publishWorkOrderType(ACTOR, publication, NOW);
+    await f.createOrder();
+    raw.mockClear();
+    await f.safety.record(ACTOR, decision, NOW);
+    await f.configuration.publishWorkOrderType(ACTOR, publication, NOW);
+    const key = `security-governed-lifecycle:${JSON.stringify([ACTOR.tenantId, ACTOR.schoolId])}`;
+    expect(
+      raw.mock.calls.map(
+        (call) => (call[0] as { values: unknown[] }).values[0],
+      ),
+    ).toEqual([key, key]);
+  });
+
+  it('logs a denied lifecycle authority without any identifier or command content', async () => {
+    const f = lifecycleFixture();
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    f.revokeGrant();
+    await expect(
+      f.configuration.publishWorkOrderType(ACTOR, publication, NOW),
+    ).rejects.toMatchObject(response('SECURITY_LIFECYCLE_AUTHORITY_REQUIRED'));
+    expect(warn.mock.calls).toEqual([
+      ['Security lifecycle denied: facility.workorder_type.publish'],
+    ]);
+    warn.mockRestore();
   });
 });

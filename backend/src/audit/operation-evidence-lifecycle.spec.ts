@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { OperationEvidencePublicationService } from './operation-evidence-publication.service';
 import {
   artifactDigest,
@@ -14,6 +15,7 @@ import {
 import {
   seedProfile,
   SCHOOL_B,
+  OTHER_TENANT,
 } from '../security-ops/security-ops-fake-db.spec-helper';
 
 const id = (n: number) =>
@@ -318,5 +320,82 @@ describe('J140 school-named artifact-bound collection', () => {
       ),
     ).rejects.toMatchObject(response('OPERATION_EVIDENCE_INVALID'));
     expect(db.writtenTables()).toEqual([]);
+  });
+});
+
+describe('J140 membership, isolation, locking and denial log', () => {
+  it('refuses a named collector who is not a current member of the school', async () => {
+    const { service, db } = fixture();
+    await expect(
+      service.record({ ...ACTOR, userId: id(55) }, command, NOW),
+    ).rejects.toMatchObject(response('OPERATION_EVIDENCE_COLLECTOR_REQUIRED'));
+    expect(db.writtenTables()).toEqual([]);
+  });
+
+  it('lets another school or tenant neither add to nor supersede a held slot', async () => {
+    const { service, db } = fixture();
+    await service.record(ACTOR, command, NOW);
+    const foreign = [
+      { ...ACTOR, schoolId: SCHOOL_B, userId: id(60) },
+      // Same school id in another tenant: only the tenant predicate differs.
+      { ...ACTOR, tenantId: OTHER_TENANT, userId: id(62) },
+    ];
+    for (const [index, actor] of foreign.entries()) {
+      const producer = id(61 + index * 2);
+      seedProfile(db, actor.userId, actor.schoolId, actor.tenantId);
+      seedProfile(db, producer, actor.schoolId, actor.tenantId);
+      for (const attempt of [
+        { ...command, producerId: producer, id: id(70), linkKind: 'recovery' },
+        {
+          ...command,
+          producerId: producer,
+          id: id(71),
+          supersedesId: command.id,
+        },
+      ] as OperationEvidencePublication[])
+        await expect(service.record(actor, attempt, NOW)).rejects.toMatchObject(
+          response('OPERATION_EVIDENCE_STALE_OR_REUSED'),
+        );
+    }
+    expect(db.rows('operation_evidence_links')).toHaveLength(1);
+    expect(db.rows('operation_evidence_publications')).toHaveLength(1);
+    expect(db.rows('audit_facts')).toHaveLength(1);
+  });
+
+  it('predicates tenant and school on membership and replay reads', async () => {
+    const { service, db } = fixture();
+    await service.record(ACTOR, command, NOW);
+    await service.record(ACTOR, command, NOW);
+    const reads = db.calls.filter(
+      (call) =>
+        call.op === 'findFirst' &&
+        ['profiles', 'operation_evidence_publications'].includes(call.table),
+    );
+    expect(reads).toHaveLength(6);
+    for (const call of reads)
+      expect(call.args.where).toMatchObject({
+        tenant_id: ACTOR.tenantId,
+        organization_id: ACTOR.schoolId,
+      });
+  });
+
+  it('serializes writers on the operation and artifact lock', async () => {
+    const { service, db } = fixture();
+    const raw = jest.spyOn(db, '$executeRaw');
+    await service.record(ACTOR, command, NOW);
+    expect((raw.mock.calls[0][0] as { values: unknown[] }).values[0]).toBe(
+      `operation-evidence-publication:${JSON.stringify([command.operationId, command.artifactDigest])}`,
+    );
+  });
+
+  it('logs a denied collector without any identifier or command content', async () => {
+    const { service, source } = fixture();
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    source.isNamedApprover.mockResolvedValue(false);
+    await expect(service.record(ACTOR, command, NOW)).rejects.toMatchObject(
+      response('OPERATION_EVIDENCE_COLLECTOR_REQUIRED'),
+    );
+    expect(warn.mock.calls).toEqual([['Evidence collection denied']]);
+    warn.mockRestore();
   });
 });

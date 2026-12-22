@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { SecurityRoundAssignmentLifecycleService } from './security-round-assignment-lifecycle.service';
 import { SecurityRoundObservationsService } from './security-round-observations.service';
 import {
@@ -6,7 +7,11 @@ import {
   NOW,
   NEXT_ID,
 } from './security-governed-lifecycle.spec-helper';
-import { seedProfile, SCHOOL_B } from './security-ops-fake-db.spec-helper';
+import {
+  seedProfile,
+  SCHOOL_B,
+  OTHER_TENANT,
+} from './security-ops-fake-db.spec-helper';
 import type { RoundAssignmentIssue } from './security-round-assignment-lifecycle.helper';
 
 const id = (n: number) =>
@@ -293,5 +298,235 @@ describe('J130 additive school-appointed round authority', () => {
     await expect(
       service.reassign(ACTOR, revoke, { ...issue, id: revoke.id }, NOW),
     ).rejects.toMatchObject(code('SECURITY_LIFECYCLE_INVALID'));
+  });
+});
+
+const OUTSIDER = id(50);
+const FOREIGN_OFFICER = id(51);
+const OTHER_APPROVER = id(60);
+const OTHER_OFFICER = id(61);
+
+/** A named approver and officer in a sibling school and in another tenant.
+ * The other tenant reuses the school id so only the tenant predicate differs.
+ */
+function foreignScopes(db: LifecycleDb) {
+  seedProfile(db, OUTSIDER, SCHOOL_B);
+  seedProfile(db, FOREIGN_OFFICER, SCHOOL_B);
+  seedProfile(db, OTHER_APPROVER, ACTOR.schoolId, OTHER_TENANT);
+  seedProfile(db, OTHER_OFFICER, ACTOR.schoolId, OTHER_TENANT);
+  return [
+    {
+      approver: { ...ACTOR, userId: OUTSIDER, schoolId: SCHOOL_B },
+      officerId: FOREIGN_OFFICER,
+    },
+    {
+      approver: { ...ACTOR, userId: OTHER_APPROVER, tenantId: OTHER_TENANT },
+      officerId: OTHER_OFFICER,
+    },
+  ];
+}
+
+const lockKey = (roundId: string) =>
+  `security-round-authority:${JSON.stringify([ACTOR.tenantId, ACTOR.schoolId, roundId])}`;
+
+describe('J130 refusals, isolation, locking and denial log', () => {
+  it('refuses an unnamed approver on revoke and reassign with no write', async () => {
+    const { service, source, db } = fixture();
+    await service.issue(ACTOR, issue, NOW);
+    source.isNamedApprover.mockResolvedValue(false);
+    await expect(service.revoke(ACTOR, revoke, NOW)).rejects.toMatchObject(
+      code('SECURITY_ROUND_APPROVER_REQUIRED'),
+    );
+    await expect(
+      service.reassign(
+        ACTOR,
+        revoke,
+        { ...issue, id: id(10), officerId: REPLACEMENT },
+        NOW,
+      ),
+    ).rejects.toMatchObject(code('SECURITY_ROUND_APPROVER_REQUIRED'));
+    expect(db.rows('security_round_assignment_revocations')).toEqual([]);
+    expect(db.rows('security_round_assignments')).toHaveLength(1);
+  });
+
+  it('refuses an officer revoking or reassigning their own assignment', async () => {
+    const { service, db } = fixture();
+    await service.issue(ACTOR, issue, NOW);
+    const officer = { ...ACTOR, userId: OFFICER };
+    await expect(service.revoke(officer, revoke, NOW)).rejects.toMatchObject(
+      code('SECURITY_ROUND_APPROVER_REQUIRED'),
+    );
+    await expect(
+      service.reassign(
+        officer,
+        revoke,
+        { ...issue, id: id(10), officerId: REPLACEMENT },
+        NOW,
+      ),
+    ).rejects.toMatchObject(code('SECURITY_ROUND_APPROVER_REQUIRED'));
+    expect(db.rows('security_round_assignment_revocations')).toEqual([]);
+  });
+
+  it('refuses a named approver who is not a current member of the school', async () => {
+    const { service, db } = fixture();
+    await expect(
+      service.issue({ ...ACTOR, userId: id(77) }, issue, NOW),
+    ).rejects.toMatchObject(code('SECURITY_ROUND_APPROVER_REQUIRED'));
+    expect(db.writtenTables()).toEqual([]);
+  });
+
+  it('answers another school or tenant revoking or reassigning with not found and writes nothing', async () => {
+    const { service, db } = fixture();
+    const scopes = foreignScopes(db);
+    await service.issue(ACTOR, issue, NOW);
+    const audits = db.rows('audit_logs').length;
+    for (const { approver, officerId } of scopes) {
+      await expect(service.revoke(approver, revoke, NOW)).rejects.toMatchObject(
+        { code: 'SECURITY.RECORD.NOT_FOUND' },
+      );
+      await expect(
+        service.reassign(
+          approver,
+          revoke,
+          { ...issue, id: id(10), officerId },
+          NOW,
+        ),
+      ).rejects.toMatchObject({ code: 'SECURITY.RECORD.NOT_FOUND' });
+    }
+    expect(db.rows('security_round_assignment_revocations')).toEqual([]);
+    expect(db.rows('security_round_assignments')).toHaveLength(1);
+    expect(db.rows('audit_logs')).toHaveLength(audits);
+  });
+
+  it('shows another school or tenant no assignment, round or observation of the same officer', async () => {
+    const { service, rounds, db } = fixture();
+    await service.issue(ACTOR, issue, NOW);
+    await rounds.record(
+      { ...ACTOR, userId: OFFICER },
+      issue.roundId,
+      observation,
+      NOW,
+    );
+    for (const scope of [{ schoolId: SCHOOL_B }, { tenantId: OTHER_TENANT }]) {
+      const foreign = { ...ACTOR, userId: OFFICER, ...scope };
+      expect((await rounds.listOwnAssignments(foreign, {})).data).toEqual([]);
+      await expect(rounds.get(foreign, issue.roundId)).rejects.toMatchObject({
+        code: 'SECURITY.RECORD.NOT_FOUND',
+      });
+      await expect(
+        rounds.record(
+          foreign,
+          issue.roundId,
+          { ...observation, id: id(70) },
+          NOW,
+        ),
+      ).rejects.toMatchObject({ code: 'SECURITY.RECORD.NOT_FOUND' });
+    }
+    expect(db.rows('security_round_observations')).toHaveLength(1);
+  });
+
+  it('predicates tenant and school on every read of issue, revoke and reassign', async () => {
+    const { service, db } = fixture();
+    await service.issue(ACTOR, issue, NOW);
+    await service.issue(ACTOR, issue, NOW);
+    await service.revoke(ACTOR, revoke, NOW);
+    await service.revoke(ACTOR, revoke, NOW);
+    const next = { ...issue, id: id(10), roundId: id(11) };
+    await service.issue(ACTOR, next, NOW);
+    await service.reassign(
+      ACTOR,
+      { ...revoke, id: id(12), assignmentId: next.id },
+      { ...next, id: id(13), officerId: REPLACEMENT },
+      NOW,
+    );
+    const reads = db.calls.filter((call) => call.op === 'findFirst');
+    expect(new Set(reads.map((call) => call.table))).toEqual(
+      new Set([
+        'profiles',
+        'security_round_assignments',
+        'security_round_assignment_revocations',
+        'audit_logs',
+      ]),
+    );
+    for (const call of reads)
+      expect(call.args.where).toMatchObject({
+        tenant_id: ACTOR.tenantId,
+        [call.table === 'audit_logs' ? 'school_id' : 'organization_id']:
+          ACTOR.schoolId,
+      });
+  });
+
+  it('takes the same round lock for issue, observation write, revoke and reassign', async () => {
+    const { service, rounds, db } = fixture();
+    const taken = () => {
+      const keys = db.$executeRaw.mock.calls.map(
+        (call) => (call[0] as { values: unknown[] }).values[0],
+      );
+      db.$executeRaw.mockClear();
+      return keys;
+    };
+    await service.issue(ACTOR, issue, NOW);
+    expect(taken()).toEqual([lockKey(issue.roundId)]);
+    await rounds.record(
+      { ...ACTOR, userId: OFFICER },
+      issue.roundId,
+      observation,
+      NOW,
+    );
+    expect(taken()).toEqual([lockKey(issue.roundId)]);
+    await service.revoke(ACTOR, revoke, NOW);
+    expect(taken()).toEqual([lockKey(issue.roundId)]);
+    await service
+      .reassign(
+        ACTOR,
+        revoke,
+        { ...issue, id: id(10), officerId: REPLACEMENT },
+        NOW,
+      )
+      .catch(() => undefined);
+    expect(taken()).toEqual([lockKey(issue.roundId)]);
+  });
+
+  it('refuses a repeated observation that loses the insert race to a revocation', async () => {
+    const { service, rounds, db } = fixture();
+    await service.issue(ACTOR, issue, NOW);
+    jest.spyOn(db, '$transaction').mockImplementationOnce(() => {
+      db.seed('security_round_observations', {
+        id: observation.id,
+        tenant_id: ACTOR.tenantId,
+        organization_id: ACTOR.schoolId,
+        round_id: issue.roundId,
+        officer_id: OFFICER,
+      });
+      db.seed('security_round_assignment_revocations', {
+        tenant_id: ACTOR.tenantId,
+        organization_id: ACTOR.schoolId,
+        assignment_id: issue.id,
+      });
+      return Promise.reject(
+        Object.assign(new Error('Unique constraint failed'), {
+          code: 'P2002',
+        }),
+      );
+    });
+    await expect(
+      rounds.record(
+        { ...ACTOR, userId: OFFICER },
+        issue.roundId,
+        observation,
+        NOW,
+      ),
+    ).rejects.toMatchObject({ code: 'SYNC.PRELOAD.SCOPE_REVOKED' });
+  });
+
+  it('logs a denied appointment without any identifier or command content', async () => {
+    const { service, source } = fixture();
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    source.isNamedApprover.mockResolvedValue(false);
+    await expect(service.issue(ACTOR, issue, NOW)).rejects.toMatchObject(
+      code('SECURITY_ROUND_APPROVER_REQUIRED'),
+    );
+    expect(warn.mock.calls).toEqual([['Round appointment denied']]);
+    warn.mockRestore();
   });
 });

@@ -22,10 +22,13 @@ export class AssetCategoriesService {
   constructor(private prisma: PrismaService) {}
 
   async getUserTenant(userId: string): Promise<string> {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
+    // No caller id: refuse before the lookup (Prisma rejects an undefined key).
+    const user = userId
+      ? await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        })
+      : null;
 
     if (!user?.tenant_id) {
       throw new BadRequestException('User tenant not found');

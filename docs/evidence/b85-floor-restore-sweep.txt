@@ -1,0 +1,444 @@
+spec files scanned: 7353; files with a list check: 233; list sites: 430
+
+## Files that also wire a bare {} service (each reviewed by hand)
+backend/src/academic/report-cards/report-cards.controller.spec.ts | L190 ReportCardsService, L308 QueueService
+backend/src/assessments/assessments.controller.spec.ts | L64 PrismaService
+backend/src/common/guards/sec-098-report-only.http.spec.ts | L171 QueueService
+backend/src/communication/sms/sms.controller.spec.ts | L30 SmsService
+backend/src/enrollments/enrollments-controller-scope.spec.ts | L65 PrismaService
+backend/src/enrollments/enrollments.controller.spec.ts | L128 PrismaService
+backend/src/entitlements/entitlements.controller.spec.ts | L33 EntitlementsService
+backend/src/medical-records/medical-records.controller.spec.ts | L30 MedicalRecordsService
+backend/src/students/students.controller.spec.ts | L53 PrismaService
+
+## Every list site
+backend/src/academic-versions/FR-038.no-silent-booking-change.spec.ts:112 | NON-EMPTY | [ ...Object.values(timetableEntries), ...Object.values(timetables), ]
+backend/src/academic/report-cards/report-cards.controller.spec.ts:490 | RUNTIME | serviceMockBags()
+backend/src/activities/activities-events.behaviour.spec.ts:63 | NON-EMPTY | NON_SCHEDULE_TABLES
+backend/src/activities/activities-events.behaviour.spec.ts:64 | NON-EMPTY | ['create', 'update', 'updateMany'] as const
+backend/src/activities/activities-sessions.helpers.spec.ts:238 | UNRESOLVED | Object.values(facts.port)
+backend/src/activities/activities.controller.spec.ts:228 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:385 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:547 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:780 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:795 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:822 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:833 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:843 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:854 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:864 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:879 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:889 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:900 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:910 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:920 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:930 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:958 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:973 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:988 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:998 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1008 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1022 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1036 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1052 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1062 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1079 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1089 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1099 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1109 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1119 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1129 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1139 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1160 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1171 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:1600 | NON-EMPTY | Object.values(mockActivitiesService)
+backend/src/activities/activities.controller.spec.ts:2742 | UNRESOLVED | Object.values(facts.port)
+backend/src/ai/ai.controller.spec.ts:245 | RUNTIME | serviceMockBags()
+backend/src/alumni/alumni-contributions.controller.spec.ts:180 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:181 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:192 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:193 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:202 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:203 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:239 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:240 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:248 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:249 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:261 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:262 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:323 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:324 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-contributions.controller.spec.ts:358 | NON-EMPTY | [mockAlumniService, mockStatsService]
+backend/src/alumni/alumni-contributions.controller.spec.ts:359 | NON-EMPTY | Object.values(m)
+backend/src/alumni/alumni-employment.controller.spec.ts:64 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni-employment.controller.spec.ts:91 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni-employment.controller.spec.ts:112 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni-event-participation-proof.spec.ts:172 | NON-EMPTY | Object.values(w.disclosure)
+backend/src/alumni/alumni-event-publication-proof.spec.ts:292 | NON-EMPTY | cases
+backend/src/alumni/alumni-event-thanks-proof.spec.ts:349 | NON-EMPTY | stale
+backend/src/alumni/alumni-event-thanks.helper.spec.ts:225 | NON-EMPTY | cases
+backend/src/alumni/alumni-event-thanks.helper.spec.ts:288 | NON-EMPTY | [ 'alumni_event_registrations', 'alumni_event_ops_check_ins', 'alumni_
+backend/src/alumni/alumni-event-thanks.helper.spec.ts:423 | NON-EMPTY | cases
+backend/src/alumni/alumni-jobs-community.req-rows.spec.ts:521 | NON-EMPTY | [withdrawn, gone]
+backend/src/alumni/alumni-jobs-community.req-rows.spec.ts:731 | NON-EMPTY | [ ['owner_principal_id', 'owner'], ['privacy_notice_ref', 'privacy_not
+backend/src/alumni/alumni-jobs-community.rows.spec.ts:218 | NON-EMPTY | [ [{ flagEnabled: async () => false }, 'RELEASE.OPERATION.DISABLED'], 
+backend/src/alumni/alumni-mentorship-measures.service.spec.ts:215 | NON-EMPTY | [ { ...INVENTORY, kill_switch: true }, { ...INVENTORY, approved_at: nu
+backend/src/alumni/alumni-mentorship-review.service.spec.ts:163 | NON-EMPTY | [ { suitability: 'UNSUITABLE' }, { disclosure: 'INCOMPLETE' }, { conse
+backend/src/alumni/alumni-newsletter.helper.spec.ts:72 | NON-EMPTY | [setup(false), setup(true, false)]
+backend/src/alumni/alumni-onboarding-proof.spec.ts:192 | NON-EMPTY | [ { verified: false, channelConsented: true }, { verified: true, chann
+backend/src/alumni/alumni-onboarding-proof.spec.ts:244 | NON-EMPTY | Object.keys(expected) as (keyof typeof expected)[]
+backend/src/alumni/alumni-onboarding-proof.spec.ts:270 | NON-EMPTY | [prisma.alumni, prisma.students]
+backend/src/alumni/alumni-onboarding-proof.spec.ts:271 | UNRESOLVED | Object.values(table)
+backend/src/alumni/alumni-onboarding.spec.ts:185 | NON-EMPTY | [ 'DECLINED', 'EXPIRED', 'BOUNCED', 'WITHDRAWN', ] as const
+backend/src/alumni/alumni.controller.spec.ts:147 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:269 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:328 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:336 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:345 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:354 | NON-EMPTY | Object.values(mockAlumniService)
+backend/src/alumni/alumni.controller.spec.ts:419 | UNRESOLVED | handlers
+backend/src/alumni/alumni.controller.spec.ts:420 | NON-EMPTY | [ ['user absent', absent], ['falsy tenant/sub', falsy], ] as const
+backend/src/alumni/alumni.service.spec.ts:2114 | NON-EMPTY | [ambiguous, stale]
+backend/src/analytics/advanced-engagement-risk.helper.spec.ts:346 | NON-EMPTY | Object.values(writes)
+backend/src/analytics/advanced-engagement-risk.helper.spec.ts:347 | UNRESOLVED | Object.values(table)
+backend/src/assessments/assessments.controller.spec.ts:321 | NON-EMPTY | Object.values(mockAssessmentsService)
+backend/src/assessments/lms-quiz-fr007-fr008-us715.spec.ts:354 | NON-EMPTY | [ 'create', 'update', 'updateMany', 'delete', 'deleteMany', 'upsert', 
+backend/src/assessments/lms-quiz-model-rows.spec.ts:731 | NON-EMPTY | [ 'NEVER', 'AFTER_WINDOW_CLOSE', 'AFTER_RESULT_RELEASE', ]
+backend/src/assets/assets.controller.spec.ts:401 | RUNTIME | serviceMockBags()
+backend/src/assets/assets.service.spec.ts:2653 | NON-EMPTY | [ 'asset_disposals', 'asset_disposal_approvals', 'asset_disposal_evide
+backend/src/assets/journeys/asj-fr-016-alerts.spec.ts:566 | NON-EMPTY | [teacher, bursar, wrongSchool, noTenant]
+backend/src/assets/journeys/asj-test-fixtures.spec-helper.ts:101 | NON-EMPTY | [ 'create', 'createMany', 'update', 'updateMany', 'delete', 'deleteMan
+backend/src/assignments/journey/lms-assignment-journey-fr-002.spec.ts:54 | NON-EMPTY | [ 'assignment_versions', 'assignment_publications', ] as const
+backend/src/assignments/journey/lms-assignment-journey-fr-003-retry.spec.ts:89 | NON-EMPTY | [ ['DELIVERED', 'SMS'], ['PROVIDER_ACCEPTED', 'EMAIL'], ['PENDING', 'I
+backend/src/assignments/journey/lms-assignment-journey-proof-0653.spec.ts:202 | NON-EMPTY | [ 'assignment_versions', 'assignment_publications', 'assignment_audien
+backend/src/assignments/journey/lms-assignment-journey-proof-0655.spec.ts:343 | NON-EMPTY | [ ['ACCEPTED', 'PROVIDER_ACCEPTED'], ['DELIVERED', 'DELIVERED'], ['FAI
+backend/src/assignments/journey/lms-assignment-journey-proof-0656.spec.ts:477 | NON-EMPTY | [noGrant, stale, foreign]
+backend/src/attendance/FR-003.tertiary-notice-dispatch.spec.ts:60 | NON-EMPTY | [ 'attendance_eligibility_decisions', 'attendance_decision_appeals', '
+backend/src/attendance/FR-007.stale-roster.spec.ts:211 | NON-EMPTY | Object.values(guardianSinks)
+backend/src/attendance/FR-010.BP-ATTENDANCE-CORRECT-001.spec.ts:175 | NON-EMPTY | [ prisma.attendance_commits, prisma.attendance_commit_marks, prisma.at
+backend/src/attendance/attendance-7.markable-classes-scope.INV-TRUTH-006.spec.ts:51 | NON-EMPTY | [[], [{ id: 'c-1' }]]
+backend/src/attendance/attendance-capture-no-oracle.FR-002.spec.ts:258 | NON-EMPTY | [a, b]
+backend/src/attendance/attendance-capture-no-oracle.FR-002.spec.ts:266 | NON-EMPTY | [ (w: ReturnType<typeof world>, id: string) => w.records.updateRecord(
+backend/src/attendance/attendance-configured-read-scope.INV-TENANCY-013.spec.ts:109 | NON-EMPTY | COHORT_REFUSALS
+backend/src/attendance/attendance-register-target-no-oracle.F-5.spec.ts:179 | NON-EMPTY | [REGISTER, SIBLING_REGISTER, MISSING]
+backend/src/attendance/attendance.service.spec.ts:1769 | NON-EMPTY | [ mockPrismaService.attendance_records, mockPrismaService.attendance_e
+backend/src/attendance/attendance.service.spec.ts:1773 | UNRESOLVED | Object.values(table)
+backend/src/attendance/feature-86-row-proofs.spec.ts:1248 | NON-EMPTY | ['attendance_sessions', 'students'] as const
+backend/src/audit/bp-audit-export-001-proof-b.spec.ts:279 | NON-EMPTY | cases
+backend/src/audit/bp-audit-export-001-proof-b.spec.ts:474 | NON-EMPTY | routes
+backend/src/audit/bp-audit-export-001-proof-b.spec.ts:509 | UNRESOLVED | requests
+backend/src/audit/feature-78-audit-export-lifecycle.spec.ts:229 | NON-EMPTY | cases
+backend/src/audit/g42-audit-school-cursor.spec.ts:243 | NON-EMPTY | [ `c1.${Buffer.from(JSON.stringify({ k: 'foreign-row' })).toString('ba
+backend/src/audit/security-audit-fr-008.spec.ts:280 | NON-EMPTY | Object.values(h.prisma.audit_logs)
+backend/src/auth-ceremonies/fr-013-ceremony-values-row.spec.ts:404 | NON-EMPTY | [ {}, { ...BFF_APPROVED_ENV, BFF_RECOVERY_LINK_SECONDS: '' }, { ...BFF
+backend/src/auth-ceremonies/fr-013-ceremony-values-row.spec.ts:455 | NON-EMPTY | [ ['BFF_RECOVERY_LINK_SECONDS', String(31 * 86400)], ['BFF_RECOVERY_LI
+backend/src/auth-ceremonies/native-mfa-portal-channel.INV-SEC-275.http.spec.ts:128 | NON-EMPTY | Object.values(service)
+backend/src/auth/adr007-preprincipal-refresh-unclassified.spec.ts:68 | NON-EMPTY | ['load', 'claimRefresh'] as const
+backend/src/auth/bff-session-lifecycle.timing.spec.ts:103 | NON-EMPTY | [ 'unknown', 'wrong', 'locked', 'revoked', 'expired', ]
+backend/src/auth/impersonation-lifecycle.helper.cov.spec.ts:52 | NON-EMPTY | [new Date(Date.now() - 1000), null]
+backend/src/auth/principal-capabilities.grant-rows.spec.ts:361 | NON-EMPTY | [roles.create, roles.createMany, roles.upsert]
+backend/src/auth/public-surface-signup-remaining.G25.spec.ts:63 | NON-EMPTY | [true, false]
+backend/src/auth/role-grants/role-grants-elevation.spec.ts:78 | NON-EMPTY | [ null, { ...valid, purpose: 'FACTOR_CHANGE' }, { ...valid, expires_at
+backend/src/auth/web-ceremonies/ceremony-link.store.spec.ts:161 | NON-EMPTY | [1, 3, 100, 101, 250]
+backend/src/auth/web-ceremonies/fr-006-session-creation-gate.spec.ts:184 | NON-EMPTY | [OTHER, null]
+backend/src/auth/web-ceremonies/fr-006-session-creation-gate.spec.ts:285 | NON-EMPTY | [ { presentedHandle: true }, { authorizationPresent: true }, { originA
+backend/src/auth/web-ceremonies/gotrue-ceremony-provider.spec.ts:201 | NON-EMPTY | [ reply({ id: USER }), userRead('not-an-email'), userRead(42), ]
+backend/src/auth/web-ceremonies/invitation-setup.attack.spec.ts:154 | NON-EMPTY | REFUSALS
+backend/src/auth/web-ceremonies/mfa-replacement-refusal.spec.ts:147 | NON-EMPTY | [ t.createPending, t.activate, t.abandon, t.reserve, t.endAssuranceOnF
+backend/src/auth/web-ceremonies/recovery-invitation-opacity.http.spec.ts:172 | NON-EMPTY | ['unknown', 'known', 'locked', 'ambiguous']
+backend/src/auth/web-ceremonies/recovery-invitation-opacity.http.spec.ts:221 | NON-EMPTY | invalidClasses
+backend/src/auth/web-ceremonies/recovery-invitation-opacity.http.spec.ts:274 | NON-EMPTY | [ 'unknown', 'wrong-contact', 'consumed', 'revoked', 'expired', ]
+backend/src/auth/web-credentials/fr-008-unsafe-cookie-request-policy.spec.ts:133 | NON-EMPTY | ['POST', 'PUT', 'PATCH', 'DELETE']
+backend/src/auth/web-credentials/fr-008-unsafe-cookie-request-policy.spec.ts:194 | NON-EMPTY | [ { origin: 'https://evil.example' }, { 'sec-fetch-site': 'cross-site'
+backend/src/auth/web-credentials/fr-008-unsafe-cookie-request-policy.spec.ts:368 | NON-EMPTY | [ { origin: 'https://evil.example' }, { 'sec-fetch-site': 'cross-site'
+backend/src/backup/backup-restore.service.spec.ts:117 | NON-EMPTY | RESTORABLE
+backend/src/backup/backup-restore.service.spec.ts:140 | NON-EMPTY | RESTORABLE
+backend/src/backup/backup-restore.service.spec.ts:286 | NON-EMPTY | RESTORABLE
+backend/src/backup/backup.service.spec.ts:440 | NON-EMPTY | tables.filter((t) => t !== table)
+backend/src/boarding/boarding-allocations.controller.spec.ts:102 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-allocations.controller.spec.ts:145 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-catering.controller.spec.ts:112 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:119 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:167 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:174 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:262 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:269 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:297 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-catering.controller.spec.ts:304 | NON-EMPTY | Object.values(service)
+backend/src/boarding/boarding-exeat-mess.controller.spec.ts:122 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-exeat-mess.controller.spec.ts:175 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-exeat-mess.controller.spec.ts:206 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:55 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:82 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:95 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:125 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:150 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-mess.controller.spec.ts:176 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-rooms.controller.spec.ts:125 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-rooms.controller.spec.ts:133 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-rooms.controller.spec.ts:141 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-rooms.controller.spec.ts:149 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-rooms.controller.spec.ts:163 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding-warden.controller.spec.ts:128 | NON-EMPTY | [service, allocations]
+backend/src/boarding/boarding-warden.controller.spec.ts:129 | NON-EMPTY | Object.values(m)
+backend/src/boarding/boarding-warden.controller.spec.ts:265 | NON-EMPTY | [service, allocations]
+backend/src/boarding/boarding-warden.controller.spec.ts:266 | NON-EMPTY | Object.values(m)
+backend/src/boarding/boarding-warden.controller.spec.ts:274 | NON-EMPTY | [service, allocations]
+backend/src/boarding/boarding-warden.controller.spec.ts:275 | NON-EMPTY | Object.values(m)
+backend/src/boarding/boarding-warden.controller.spec.ts:283 | NON-EMPTY | [service, allocations]
+backend/src/boarding/boarding-warden.controller.spec.ts:284 | NON-EMPTY | Object.values(m)
+backend/src/boarding/boarding-warden.controller.spec.ts:292 | NON-EMPTY | [service, allocations]
+backend/src/boarding/boarding-warden.controller.spec.ts:293 | NON-EMPTY | Object.values(m)
+backend/src/boarding/boarding.controller.spec.ts:102 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:184 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:192 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:216 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:225 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:233 | NON-EMPTY | Object.values(mockBoardingService)
+backend/src/boarding/boarding.controller.spec.ts:249 | NON-EMPTY | [ ...Object.values(mockBoardingService), ...Object.values(mockPrisma).
+backend/src/clinic-visits/clinic-visits.controller.spec.ts:202 | NON-EMPTY | [service, audit]
+backend/src/clinic-visits/clinic-visits.controller.spec.ts:203 | NON-EMPTY | Object.values(m)
+backend/src/clinic-visits/clinical-detail.US-07.2.spec.ts:280 | NON-EMPTY | [ [SCOPE_B, TENANT, ENCOUNTER], [SCOPE_A, OTHER_TENANT, ENCOUNTER], [S
+backend/src/clinic-visits/clinical-detail.US-07.4.spec.ts:238 | NON-EMPTY | [ [SCOPE_B, TENANT, ORDER_V2], [SCOPE_A, OTHER_TENANT, ORDER_V2], [SCO
+backend/src/common/deployment-cron-routes.spec.ts:130 | NON-EMPTY | [undefined, '', ' ']
+backend/src/common/graph-activities-acceptance.spec.ts:381 | UNRESOLVED | Object.values(facts.port)
+backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts:344 | NON-EMPTY | [ 'event_inventory_ref', 'denominator_rule', 'nonresponse_rule', ] as 
+backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts:472 | NON-EMPTY | ['PRECISE', 'CITY'] as const
+backend/src/common/graph-counseling-acceptance.spec.ts:775 | NON-EMPTY | [ w.db.counseling_case_note_versions, w.db.counseling_safeguarding_hol
+backend/src/common/graph-institution-model-acceptance.spec.ts:1525 | NON-EMPTY | [flat.prisma, parented.prisma]
+backend/src/common/graph-lms-analytics-recognition-acceptance.spec.ts:454 | NON-EMPTY | [ tables.risk_alerts, tables.notifications, tables.grades, tables.atte
+backend/src/common/graph-lms-video-provider-acceptance.spec.ts:710 | NON-EMPTY | Object.values(attendance)
+backend/src/common/graph-transport-acceptance.spec.ts:2227 | NON-EMPTY | spies
+backend/src/common/guards/machine-routes.http.spec.ts:528 | NON-EMPTY | ['{', '{}', '{"channel":"not-a-channel"}']
+backend/src/common/guards/release-operation.guard.spec.ts:270 | NON-EMPTY | [new Set<string>(), null]
+backend/src/common/guards/sec-098-report-only.http.spec.ts:246 | NON-EMPTY | domainCalls
+backend/src/common/guards/sec-098-report-only.http.spec.ts:272 | NON-EMPTY | domainCalls
+backend/src/common/interceptors/idempotency.interceptor.spec.ts:512 | NON-EMPTY | [ { ...baseInputs, body: { ...baseInputs.body, amount: '2.00' } }, { .
+backend/src/common/interceptors/idempotency.interceptor.spec.ts:1729 | NON-EMPTY | [digestOtherAmount, digestOtherSubject]
+backend/src/communication/communication.controller.spec.ts:646 | RUNTIME | serviceMockBags()
+backend/src/communication/email/email-resend-transport.helper.spec.ts:246 | NON-EMPTY | [undefined, '', ' ']
+backend/src/communication/email/system-email/production-mail-admission.spec.ts:53 | NON-EMPTY | [ 'ACCOUNT_SETUP_LINK', 'PASSWORD_RECOVERY_LINK', 'ONBOARDING_VERIFICA
+backend/src/communication/email/system-email/resolvers/account-setup-link.resolver.spec.ts:225 | NON-EMPTY | [ { consumed_at: new Date(NOW) }, { invalidated_at: new Date(NOW) }, {
+backend/src/communication/email/system-email/resolvers/password-recovery-link.resolver.spec.ts:228 | NON-EMPTY | [ { consumed_at: new Date(NOW) }, { invalidated_at: new Date(NOW) }, {
+backend/src/communication/sms/sms.controller.spec.ts:269 | RUNTIME | serviceMockBags()
+backend/src/content/documents-manager.controller.spec.ts:193 | NON-EMPTY | [ 'quarantined', 'rejected', 'reserved', 'odd', ]
+backend/src/counseling/FR-005.safeguarding-expiry.spec.ts:149 | NON-EMPTY | [null, FUTURE]
+backend/src/counseling/counseling-sessions.w008.spec.ts:395 | NON-EMPTY | ['update', 'updateMany', 'delete', 'deleteMany']
+backend/src/counseling/counseling.controller.spec.ts:488 | NON-EMPTY | ['update', 'updateMany', 'delete', 'deleteMany']
+backend/src/departments/FR-001.family-outcome-requires-admission.spec.ts:223 | NON-EMPTY | Object.values(prisma)
+backend/src/departments/FR-003.release-profile-absence.spec.ts:187 | NON-EMPTY | Object.values(service)
+backend/src/departments/FR-003.release-profile-absence.spec.ts:204 | NON-EMPTY | Object.values(service)
+backend/src/departments/FR-003.release-profile-absence.spec.ts:229 | NON-EMPTY | Object.values(service)
+backend/src/departments/departments.controller.spec.ts:275 | RUNTIME | serviceMockBags()
+backend/src/disciplinary/conduct/conduct-appeal.route.spec.ts:304 | NON-EMPTY | [ hearingRow({ decision: 'dismissed' }), hearingRow({ is_final: false 
+backend/src/disciplinary/conduct/feature60-proof-hearing.spec.ts:386 | NON-EMPTY | [ [{ conflict: { conflict_declared: true } }, {}, 'CONFLICT_DECLARED']
+backend/src/disciplinary/conduct/feature60-proof-hearing.spec.ts:1076 | NON-EMPTY | [ [{ conflict_declared: true }, {}, 'REVIEWER_CONFLICT'], [null, {}, '
+backend/src/disciplinary/conduct/feature60-proof-intake.spec.ts:145 | NON-EMPTY | ['criminal', 'Police', 'external_outcome']
+backend/src/disciplinary/conduct/feature60-proof-policy-retention.spec.ts:330 | NON-EMPTY | [noCap, self, inactive]
+backend/src/disciplinary/conduct/feature60-proof-records.spec.ts:136 | NON-EMPTY | [ { action: 'permanent_exclusion' }, { review_by: later(72).toISOStrin
+backend/src/disciplinary/disciplinary-authorization.spec.ts:360 | NON-EMPTY | [ { decision: 'restorative_conference', notes: 'Imposed.' }, { decisio
+backend/src/disciplinary/disciplinary-hearings.service.spec.ts:687 | NON-EMPTY | [ [[f60Notice, f60Present('advocate')], 'NOTICE_MISSING'], [[f60Presen
+backend/src/disciplinary/disciplinary-hearings.service.spec.ts:790 | NON-EMPTY | [ null, { ...f60Notice, accessible: false }, { ...f60Notice, delivered
+backend/src/disciplinary/disciplinary-hearings.service.spec.ts:862 | NON-EMPTY | [ [{ conflict: { conflict_declared: true } }, {}, 'CONFLICT_DECLARED']
+backend/src/disciplinary/disciplinary-hearings.service.spec.ts:983 | NON-EMPTY | [ [{ conflict_declared: true }, false], [null, false], [{ conflict_dec
+backend/src/disciplinary/disciplinary-hearings.service.spec.ts:1044 | NON-EMPTY | ['updateMany', 'update', 'delete'] as const
+backend/src/disciplinary/disciplinary-incidents.service.spec.ts:440 | NON-EMPTY | ['criminal', 'Police', 'external_outcome']
+backend/src/disciplinary/disciplinary-incidents.service.spec.ts:619 | NON-EMPTY | [ measure.prisma.conduct_allegations, measure.prisma.conduct_evidence_
+backend/src/disciplinary/disciplinary-incidents.service.spec.ts:623 | UNRESOLVED | Object.values(table)
+backend/src/disciplinary/disciplinary.service.spec.ts:2494 | NON-EMPTY | cases
+backend/src/disciplinary/disciplinary.service.spec.ts:2507 | NON-EMPTY | [valid]
+backend/src/domain-persistence/US-14.4.lifecycle-edge-matrix.spec.ts:219 | NON-EMPTY | [ h.store.update, h.store.updateMany, h.store.delete, h.store.deleteMa
+backend/src/enrollments/enrollment-write-scope.guard.spec.ts:229 | POPULATED-LATER | counts
+backend/src/enrollments/enrollment-write-scope.guard.spec.ts:247 | POPULATED-LATER | counts
+backend/src/enrollments/enrollment-write-scope.guard.spec.ts:258 | POPULATED-LATER | counts
+backend/src/enrollments/enrollments-controller-scope.spec.ts:171 | NON-EMPTY | SVC
+backend/src/enrollments/enrollments.controller.spec.ts:1217 | NON-EMPTY | [...Object.values(exits), ...Object.values(enrollments)]
+backend/src/enrollments/enrollments.service.spec.ts:3418 | EMPTY | prismaMockFns(mockPrismaService)
+backend/src/enrollments/enrolment-batch/feature96-FR-007.bulk-prerequisite.spec.ts:127 | NON-EMPTY | [first, refused, last]
+backend/src/enrollments/enrolment-exit.bp-progression-withdraw-001.spec.ts:295 | NON-EMPTY | [ { allegation: 'theft' }, { reason_code: 'INVOLUNTARY_EXCLUSION' }, {
+backend/src/enrollments/learner-batch/learner-number-commit-scope.INV-TENANCY-097.spec.ts:92 | NON-EMPTY | [[learner(TENANT, OTHER_SCHOOL)], []]
+backend/src/enrolment-create/FR-021.BP-ENROLMENT-CREATE-001.spec.ts:221 | NON-EMPTY | [stale, crossSchool, noPrereq]
+backend/src/entitlements/entitlements.controller.spec.ts:744 | NON-EMPTY | serviceMethods
+backend/src/export/cohort-export-proof-52-fr-011-fr-017.spec.ts:199 | NON-EMPTY | [ { ...liveGrant, expires_at: new Date(Date.now() - 1) }, { ...liveGra
+backend/src/export/cohort-export-sources.cov.spec.ts:181 | NON-EMPTY | [ null, { ...header, status: 'DRAFT' }, { ...header, organization_id: 
+backend/src/export/export-grades-query-validation.spec.ts:138 | NON-EMPTY | [ ['studentId', 'student_id'], ['termId', 'term_id'], ] as const
+backend/src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts:90 | NON-EMPTY | Object.values(effects)
+backend/src/files/feature-26-us-26-6-fr-011.row-proof.spec.ts:229 | NON-EMPTY | invalid
+backend/src/files/files.service.spec.ts:1771 | NON-EMPTY | ['update', 'updateMany', 'delete', 'deleteMany']
+backend/src/finance-adjustments/aid-intake.service.cov.spec.ts:164 | NON-EMPTY | Object.values(tx.aid_decisions)
+backend/src/finance-adjustments/rows/FR-028.spec.ts:662 | UNRESOLVED | writes
+backend/src/finance-adjustments/rows/FR-028.spec.ts:732 | UNRESOLVED | writes
+backend/src/finance-adjustments/rows/requirement-proofs.spec.ts:264 | NON-EMPTY | ['refund', 'credit', 'reversal'] as const
+backend/src/finance-collection/g42-finance-list-semantics.spec.ts:536 | NON-EMPTY | [ { status: 'draft', cursor }, { cursor }, { status: 'published', acad
+backend/src/finance-collection/g42-finance-list-semantics.spec.ts:562 | NON-EMPTY | [ ['t2', scope], ['t1', other], ['t1', wide], ] as const
+backend/src/finance-collection/g42-finance-list-semantics.spec.ts:656 | NON-EMPTY | [ `${v}.${forgedKey}.${tag}`, `${cursor.split('.').slice(0, 2).join('.
+backend/src/finance-collection/g42-finance-list-semantics.spec.ts:690 | NON-EMPTY | [fee, adj, items]
+backend/src/finance-collection/proof/f19-money-ledger-fee.proof.spec.ts:469 | NON-EMPTY | [stale, currency, cohort, inUse]
+backend/src/finance-collection/proof/f19-money-ledger-fee.proof.spec.ts:662 | NON-EMPTY | [ store.tx.invoices.update, store.tx.invoices.updateMany, store.tx.pay
+backend/src/finance-collection/proof/f19-provider-obligation.proof.spec.ts:473 | NON-EMPTY | cases
+backend/src/finance-collection/provider/provider-reconcile-evidence.spec.ts:95 | NON-EMPTY | [ [row({ state: 'settled' }), [{ kind: 'failed' }]], [ row({ evidence_
+backend/src/finance/finance-gateway-payments.controller.spec.ts:470 | NON-EMPTY | f75Routes
+backend/src/finance/finance-payments-attack.spec.ts:161 | NON-EMPTY | Object.values(prisma)
+backend/src/finance/finance-payments-attack.spec.ts:164 | UNRESOLVED | Object.values(m)
+backend/src/finance/finance-students.statement-grants.spec.ts:198 | NON-EMPTY | [ { role: 'finance_preparer', status: 'REVOKED' }, { role: 'school_adm
+backend/src/finance/list-filter-validation.spec.ts:166 | NON-EMPTY | ['complete', 'pending,,processed']
+backend/src/finance/payment-edit-disposition.helper.spec.ts:194 | NON-EMPTY | bodies
+backend/src/finance/refund-approval-separation.fr-027.spec.ts:363 | NON-EMPTY | [over, decided, self]
+backend/src/financial/financial.controller.spec.ts:594 | NON-EMPTY | [ ...Object.values(mockFinancialService), ...Object.values(mockSettlem
+backend/src/financial/financial.service.spec.ts:2726 | EMPTY | prismaMockFns(mockPrismaService)
+backend/src/grades/assessments/assessments.controller.spec.ts:268 | NON-EMPTY | Object.values(mockGradesService)
+backend/src/grades/grades-academic-standing.service.spec.ts:696 | NON-EMPTY | [0.5, 1.9, 3.9]
+backend/src/grades/grades-read.controller.spec.ts:234 | NON-EMPTY | Object.values(mockGradesService)
+backend/src/grades/grades-tenant-required.spec.ts:77 | UNRESOLVED | [...Object.values(svc), ...Object.values(own)]
+backend/src/grades/grades-tenant-required.spec.ts:97 | UNRESOLVED | [ ...Object.values(stats), ...Object.values(perf), ...Object.values(re
+backend/src/grades/grades-tenant-required.spec.ts:114 | UNRESOLVED | Object.values(service)
+backend/src/grades/grades-write-authority.FR-004.spec.ts:450 | NON-EMPTY | [ ['BP-GRADE-WITHDRAW-001', 'CORRECT'], ['BP-GRADE-CORRECT-001', 'WITH
+backend/src/grades/grades-write-authority.FR-004.spec.ts:511 | NON-EMPTY | Object.values(w.service)
+backend/src/grades/grades.controller.spec.ts:533 | NON-EMPTY | Object.values(mockGradesService)
+backend/src/grades/learner-grade-channel.F-1.spec.ts:708 | NON-EMPTY | [['parent'], ['student'], ['parent', 'student']]
+backend/src/grades/learner-grade-channel.F-1.spec.ts:709 | NON-EMPTY | [ [T1, OWN], [T1, OTHER], [T1, SIBLING_SCHOOL], [T2, OTHER_TENANT], ]
+backend/src/guardians/guardians-links-race.spec.ts:107 | NON-EMPTY | [a, b, c]
+backend/src/guardians/guardians.controller.spec.ts:773 | RUNTIME | serviceMockBags()
+backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:344 | NON-EMPTY | [ delegation({ end_date: yesterday }), delegation({ is_active: false }
+backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:366 | NON-EMPTY | [ { grants: [grant('hod-user', ORG_A, { effective_to: yesterday })] },
+backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:379 | NON-EMPTY | ['teacher', 'finance_approver', 'platform_operator']
+backend/src/hod/hod-grade-verify-capability.FR-002.spec.ts:510 | NON-EMPTY | ['dept-B', 'dept-N', 'dept-T', 'dept-missing']
+backend/src/identity/f21-row-proofs-fr-025-fr-026.spec.ts:504 | UNRESOLVED | INVITATION_REFUSAL_REASONS
+backend/src/identity/identity-BP-INVITATION-US-21.2-US-21.3-proof.spec.ts:451 | NON-EMPTY | cases
+backend/src/identity/identity-BP-INVITATION-US-21.2-US-21.3-proof.spec.ts:478 | NON-EMPTY | [sameSubject, another]
+backend/src/identity/identity-FR-021-FR-024-US-21.9-payer-items.spec.ts:490 | NON-EMPTY | Object.values(writes)
+backend/src/identity/identity-FR-021-FR-024-US-21.9-payer-items.spec.ts:491 | UNRESOLVED | Object.values(model)
+backend/src/identity/identity-FR-021-P-02-payer-self-obligations.spec.ts:359 | NON-EMPTY | [ EMPTY_RELEASE_ADMISSION, admitting('BP-GUARDIAN-LINK-001'), ]
+backend/src/identity/identity-feature-21-invitation-rows.spec.ts:408 | NON-EMPTY | cases
+backend/src/identity/identity-invitation-accept-user-mirror.helper.spec.ts:128 | NON-EMPTY | [ null, { email: null, full_name: 'A', phone: null }, ]
+backend/src/identity/invitation-capture-delivery.adapter.spec.ts:144 | NON-EMPTY | spies
+backend/src/immunizations/immunizations.controller.spec.ts:110 | NON-EMPTY | [service, audit]
+backend/src/immunizations/immunizations.controller.spec.ts:111 | NON-EMPTY | Object.values(m)
+backend/src/import/bulk-import-controller-bindings.spec.ts:83 | NON-EMPTY | Object.values(service)
+backend/src/import/bulk-import-controller-bindings.spec.ts:94 | NON-EMPTY | Object.values(service)
+backend/src/institution/institution-level-admission.spec.ts:82 | NON-EMPTY | ['GET', 'POST', 'PATCH', 'DELETE']
+backend/src/institution/institution-level-admission.spec.ts:83 | NON-EMPTY | [ '/api/v1/institution/pre-primary/stats', '/api/v1/institution/second
+backend/src/institution/institution-stats.controller.spec.ts:101 | NON-EMPTY | [ 'juniorSecondaryStats', 'prePrimaryStats', 'primaryStats', 'secondar
+backend/src/institution/institution.controller.spec.ts:3810 | RUNTIME | serviceMockBags()
+backend/src/institution/services/jss-assessments.service.spec.ts:88 | NON-EMPTY | [null, { tenant_id: null }]
+backend/src/integrations/integrations-messaging-test.service.spec.ts:534 | NON-EMPTY | [ [expiredPricing, 'evidence_expired'], [unsupportedPurpose, 'purpose_
+backend/src/integrations/integrations-test.service.spec.ts:413 | NON-EMPTY | ['********', '<consumer-secret>', 'changeme']
+backend/src/integrations/integrations.controller.spec.ts:343 | NON-EMPTY | Object.values(mockIntegrationsService)
+backend/src/integrations/integrations.controller.spec.ts:1039 | NON-EMPTY | Object.values(attendance)
+backend/src/integrations/integrations.service.spec.ts:1631 | NON-EMPTY | Object.values(db.attendance)
+backend/src/integrations/lms-video-webhook.controller.spec.ts:510 | UNRESOLVED | Object.values(t.attendance)
+backend/src/integrations/lms-video-webhook.controller.spec.ts:521 | UNRESOLVED | Object.values(t.attendance)
+backend/src/integrations/lms-video-webhook.controller.spec.ts:560 | UNRESOLVED | Object.values(t.attendance)
+backend/src/lab/lab.controller.spec.ts:284 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:296 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:380 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:393 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:410 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:422 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:438 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:450 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:482 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:495 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:507 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:556 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:568 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:589 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:599 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:609 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:620 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:635 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:645 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:659 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:669 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:679 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:690 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:700 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:711 | NON-EMPTY | Object.values(mockService)
+backend/src/lab/lab.controller.spec.ts:721 | NON-EMPTY | Object.values(mockService)
+backend/src/library/library.service.spec.ts:993 | NON-EMPTY | [ mockPrismaService.library_books, mockPrismaService.library_borrowing
+backend/src/library/library.service.spec.ts:997 | NON-EMPTY | Object.values(table)
+backend/src/lms/feature-66-rows.spec.ts:401 | NON-EMPTY | [ { course_id: undefined }, { class_id: CLASS, subject_id: SUBJECT }, 
+backend/src/lms/feature-66-rows.spec.ts:459 | NON-EMPTY | [ { category: 'not-a-category' }, { description: 'x'.repeat(51) }, { d
+backend/src/lms/feature-66-rows.spec.ts:495 | NON-EMPTY | [ 'https://evil.example.net/lesson', 'https://learn.example.org/lesson
+backend/src/lms/feature-66-rows.spec.ts:563 | NON-EMPTY | [ { external_url: undefined }, { external_url: ' ' }, { file_url: COUR
+backend/src/lms/feature-66-rows.spec.ts:712 | NON-EMPTY | [draftPublish, wrongBase]
+backend/src/lms/lms-assignment-model.controller.spec.ts:161 | NON-EMPTY | Object.values(services)
+backend/src/lms/lms-assignment-model.controller.spec.ts:162 | UNRESOLVED | Object.values(service)
+backend/src/lms/lms-material-draft.service.spec.ts:66 | NON-EMPTY | ['reviewed', 'published', 'withdrawn']
+backend/src/lms/lms-materials-create.service.spec.ts:771 | NON-EMPTY | omissions
+backend/src/lms/lms-offline-lease.service.spec.ts:166 | NON-EMPTY | [revoked, expired, foreign, noPolicy]
+backend/src/lms/lms-offline-preload.service.spec.ts:153 | NON-EMPTY | cases
+backend/src/lms/video-participation/fr-003-lms-video-participation.spec.ts:181 | NON-EMPTY | Object.values(t.attendance)
+backend/src/lms/video-participation/us-72.3-lms-video-participation.spec.ts:270 | UNRESOLVED | Object.values(t.attendance)
+backend/src/lms/video-participation/us-72.3-lms-video-participation.spec.ts:309 | UNRESOLVED | Object.values(t.attendance)
+backend/src/lms/video-participation/us-72.3-lms-video-participation.spec.ts:367 | UNRESOLVED | Object.values(t.attendance)
+backend/src/locale-policy/locale-policy.FR-016.boundary.spec.ts:40 | UNRESOLVED | SAFEGUARDING_DOMAINS
+backend/src/masterpiece-coverage-closure.spec.ts:630 | NON-EMPTY | [ [], [{ id: 'grade-1', subjects: { department_id: null } }], ]
+backend/src/medical-records/medical-records.controller.spec.ts:419 | NON-EMPTY | cases
+backend/src/messages/message-versions/fr-014-message-retract.spec.ts:204 | NON-EMPTY | [ prisma.conversation_messages.delete, prisma.conversation_messages.de
+backend/src/messages/messages.controller.spec.ts:107 | NON-EMPTY | Object.values(mockService)
+backend/src/offline/offline-journey-descriptor.spec.ts:119 | NON-EMPTY | Object.values(prisma)
+backend/src/offline/offline-packs.service.spec.ts:389 | NON-EMPTY | [ schoolPrisma('UG', 'primary_day'), schoolPrisma('KE', 'university'),
+backend/src/offline/offline-packs.service.spec.ts:424 | NON-EMPTY | [ { profile_id: KENYA_PROFILE, profile_generation: 2 }, { profile_id: 
+backend/src/offline/offline-preload.controller.spec.ts:264 | NON-EMPTY | [ tenantPrisma('UG', 'primary_day'), tenantPrisma('KE', 'university'),
+backend/src/offline/offline-recovery.helper.spec.ts:249 | UNRESOLVED | OFFLINE_RECOVERY_OPERATIONS
+backend/src/onboarding/feature96-FR-009.invitation-legacy-preview-masked.spec.ts:307 | NON-EMPTY | [...cases, otherTenant]
+backend/src/onboarding/onboarding.controller.spec.ts:346 | RUNTIME | serviceMockBags()
+backend/src/parents/parents.controller.spec.ts:397 | NON-EMPTY | [ ...Object.values(mockParentsService), ...Object.values(mockPrisma).f
+backend/src/queues/job-payload-admission.spec.ts:271 | NON-EMPTY | Object.values(p)
+backend/src/record-boundaries/finance/FR-019.BP-DEBT-WRITEOFF-001.spec.ts:173 | NON-EMPTY | [ tx.invoices.update, tx.invoices.updateMany, tx.payments.update, tx.p
+backend/src/record-boundaries/finance/FR-019.spec.ts:306 | NON-EMPTY | [ tx.invoices.update, tx.invoices.updateMany, tx.payments.update, tx.p
+backend/src/record-boundaries/finance/FR-034.BP-STATEMENT-VIEW-001.spec.ts:192 | NON-EMPTY | [ tx.payments.update, tx.payments.updateMany, tx.invoices.update, tx.i
+backend/src/release-authority/adr007-cohort-change.spec.ts:738 | NON-EMPTY | [ session({ idempotency_key: 'other' }), session({ evidence_digest: sh
+backend/src/release-authority/release-authority-control.controller.spec.ts:453 | NON-EMPTY | [ { evidence_digest: sha256Digest('other') }, { idempotency_key: 'othe
+backend/src/release-authority/scheduled-control-plane.practice.spec.ts:587 | UNRESOLVED | CRON_JOBS
+backend/src/release-control/release-control-capability.fr-015.spec.ts:105 | NON-EMPTY | Object.values(service)
+backend/src/security/security.controller.spec.ts:777 | RUNTIME | serviceMockBags()
+backend/src/settings/settings.controller.spec.ts:721 | NON-EMPTY | Object.values(mockSettingsService)
+backend/src/staff/bp-employment-account-boundary-001.spec.ts:62 | NON-EMPTY | Object.values(tx.user_roles)
+backend/src/staff/bp-employment-account-boundary-001.spec.ts:64 | NON-EMPTY | Object.values(tx.user_sessions)
+backend/src/staff/bp-employment-data-purpose-001.spec.ts:134 | UNRESOLVED | STAFF_DATA_PARTITIONS.filter((x) => x !== 'contact')
+backend/src/staff/employment-case-role.service.spec.ts:192 | NON-EMPTY | [ [SUBJECT_USER, 'investigator'], [COMPLAINANT_USER, 'finding_officer'
+backend/src/staff/employment-decision.service.spec.ts:538 | NON-EMPTY | blocked
+backend/src/staff/employment-exit-custody.service.spec.ts:102 | NON-EMPTY | ['disputed_debt', 'missing_asset'] as const
+backend/src/staff/employment-exit-custody.service.spec.ts:206 | NON-EMPTY | ['disputed_debt', 'missing_asset'] as const
+backend/src/staff/employment-investigation.service.spec.ts:349 | NON-EMPTY | [conflicted, unrouted, noRole]
+backend/src/staff/employment-restoration-remedy.service.spec.ts:173 | NON-EMPTY | Object.values(tx.user_roles)
+backend/src/staff/recruitment/recruitment-requisition.spec.ts:230 | NON-EMPTY | [ { purpose: null }, { essential_criteria: [] }, { location: null }, {
+backend/src/staff/work-leave/requirement-rows.FR-001-009.spec.ts:501 | NON-EMPTY | cases
+backend/src/staff/work-leave/requirement-rows.FR-010-015.spec.ts:412 | NON-EMPTY | [loserBalance, loserVersion]
+backend/src/staff/work-leave/requirement-rows.FR-010-015.spec.ts:867 | NON-EMPTY | [f, old]
+backend/src/students/students.controller.spec.ts:384 | RUNTIME | serviceMockBags()
+backend/src/subscriptions/subscription.service.spec.ts:750 | NON-EMPTY | Object.values(forbidden)
+backend/src/subscriptions/subscription.service.spec.ts:751 | UNRESOLVED | Object.values(delegate)
+backend/src/sync/sync-feature-57-preload-rows.spec.ts:256 | NON-EMPTY | [ 'schema_version', 'queue_bound', 'revocation_policy', 'reset_behavio
+backend/src/sync/sync-grade-draft-grant.FR-004.spec.ts:528 | NON-EMPTY | [ [NO_GRANT, ['teacher']], [LABEL, PRIVILEGED], [REVOKED, ['teacher']]
+backend/src/sync/typed-operation-intake.spec.ts:366 | NON-EMPTY | [ { entitlement_valid: false }, { provider_gate_open: false }, { relat
+backend/src/teacher/teacher-save-grades-draft-grant.FR-004.spec.ts:181 | NON-EMPTY | ['as-B', 'as-T', 'as-N', 'as-none']
+backend/src/teacher/teacher-save-grades-draft-grant.FR-004.spec.ts:206 | NON-EMPTY | cases
+backend/src/tenancy-lifecycle/authority-generation.guard.cov.spec.ts:75 | NON-EMPTY | [a, b, c]
+backend/src/tenancy-lifecycle/session-elevation-step-up.BP-TENANT-RESTRICT-001.spec.ts:326 | NON-EMPTY | cases
+backend/src/tenancy-lifecycle/tenancy-lifecycle-controllers.cov.spec.ts:61 | UNRESOLVED | Object.values(offers)
+backend/src/tertiary-attendance/tertiary-attendance-evidence-wiring.spec.ts:187 | NON-EMPTY | allStoreMocks(s)
+backend/src/tertiary-attendance/tertiary-attendance-evidence-wiring.spec.ts:203 | NON-EMPTY | allStoreMocks(s)
+backend/src/tertiary-attendance/tertiary-attendance-evidence-wiring.spec.ts:470 | NON-EMPTY | allStoreMocks(s)
+backend/src/tertiary-attendance/tertiary-attendance-sessions-wiring.spec.ts:239 | POPULATED-LATER | Object.values(store)
+backend/src/transport/transport-drivers.controller.spec.ts:189 | NON-EMPTY | Object.values(mockTransportService)
+backend/src/transport/transport-incidents.service.spec.ts:289 | NON-EMPTY | ['update', 'delete', 'deleteMany'] as const
+backend/src/transport/transport-incidents.service.spec.ts:321 | NON-EMPTY | outbound
+backend/src/transport/transport-incidents.service.spec.ts:430 | NON-EMPTY | outbound
+backend/src/transport/transport-route-stops.controller.spec.ts:154 | NON-EMPTY | Object.values(mockTransportService)
+backend/src/transport/transport-routes.controller.spec.ts:338 | NON-EMPTY | [ ...Object.values(mockTransportService), ...Object.values(mockPrisma)
+backend/src/transport/transport-routes.service.spec.ts:1036 | NON-EMPTY | [ 'update', 'updateMany', 'delete', 'deleteMany', ] as const
+backend/src/transport/transport-routes.service.spec.ts:1196 | NON-EMPTY | ['update', 'updateMany', 'delete', 'deleteMany'] as const
+backend/src/transport/transport-routes.service.spec.ts:1349 | NON-EMPTY | Object.values(assignmentsTouched)
+backend/src/transport/transport-trips.service.spec.ts:1278 | NON-EMPTY | [ 'update', 'updateMany', 'delete', 'deleteMany', ] as const
+backend/src/transport/transport-trips.service.spec.ts:1428 | NON-EMPTY | ['update', 'updateMany', 'delete', 'deleteMany'] as const
+backend/src/transport/transport.controller.spec.ts:355 | NON-EMPTY | [ ...Object.values(mockTransportService), ...Object.values(mockPrisma)
+backend/src/tvet/tvet-placement-fr-rows-92.spec.ts:295 | NON-EMPTY | [stale, changed]
+backend/src/tvet/tvet.service.spec.ts:171 | NON-EMPTY | [ 'competency_units', 'competency_assessments', 'programs', 'students'
+backend/src/tvet/tvet.service.spec.ts:178 | UNRESOLVED | Object.values(mockPrismaService[model])
+backend/src/university/university-research-drafts.service.spec.ts:197 | NON-EMPTY | ['suspended', 'revoked']
+backend/src/university/university-research-grants.FR-024.spec.ts:501 | NON-EMPTY | watched
+backend/src/university/university.controller.spec.ts:2242 | RUNTIME | serviceMockBags()
+backend/src/users/users.controller.spec.ts:608 | NON-EMPTY | Object.values(mockUsersService)

@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
 import { Prisma } from '@prisma/client';
 import {
   createTermSafely,
@@ -62,6 +63,8 @@ export class TermsService {
   }
 
   async findOne(id: string, tenantId: string) {
+    // INV-TENANCY-001: an undefined tenant_id filter is dropped by Prisma.
+    requireTenantId(tenantId);
     const term = await this.prisma.terms.findFirst({
       where: { id, tenant_id: tenantId },
     });
@@ -72,6 +75,7 @@ export class TermsService {
   }
 
   async update(id: string, tenantId: string, data: Prisma.termsUpdateInput) {
+    requireTenantId(tenantId);
     if (
       data.start_date === undefined &&
       data.end_date === undefined &&

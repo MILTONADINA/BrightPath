@@ -31,11 +31,21 @@ import { DepartmentReleaseProfileGuard } from './department-release-profile.guar
 
 describe('DepartmentsController', () => {
   let controller: DepartmentsController;
+  // The doubles behind `controller`: the refusal tests below assert none ran.
+  const refusalService = {
+    create: jest.fn(),
+    createBulk: jest.fn(),
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
+    getStats: jest.fn(),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [DepartmentsController],
-      providers: [{ provide: DepartmentsService, useValue: {} }],
+      providers: [{ provide: DepartmentsService, useValue: refusalService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -262,7 +272,7 @@ describe('DepartmentsController', () => {
     );
   });
 
-  const serviceMockBags = (): Record<string, object> => ({});
+  const serviceMockBags = (): Record<string, object> => ({ refusalService });
   const mocksIn = (
     value: object,
     path: string,
@@ -288,6 +298,8 @@ describe('DepartmentsController', () => {
     call: () => unknown,
     error: new (...args: never[]) => Error,
   ): Promise<void> {
+    // An empty list would make the last line unable to fail.
+    expect(allServiceMocks().length).toBeGreaterThan(0);
     allServiceMocks().forEach(([, m]) => m.mockClear());
     await expect(Promise.resolve().then(call)).rejects.toThrow(error);
     expect(calledServiceMocks()).toEqual([]);

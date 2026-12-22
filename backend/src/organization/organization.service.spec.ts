@@ -1363,6 +1363,43 @@ describe('OrganizationService', () => {
     });
   });
 
+  it('restores initializeOrganization without arguments as a TypeError before lookup', async () => {
+    await expect(
+      Reflect.apply(service.initializeOrganization, service, []),
+    ).rejects.toBeInstanceOf(TypeError);
+    expect(mockPrismaService.country_presets.findUnique).not.toHaveBeenCalled();
+    expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
+    expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('restores a zero onboarding step as the new-state fallback of one', async () => {
+    mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+    mockPrismaService.onboarding_state.create.mockResolvedValue({ id: 'os-1' });
+    await expect(
+      service.updateOnboardingState(
+        'u1',
+        {
+          current_step: 0,
+          completed_steps: [],
+          skipped_steps: [],
+        },
+        'tn1',
+      ),
+    ).resolves.toEqual({ id: 'os-1' });
+    expect(mockPrismaService.onboarding_state.create).toHaveBeenCalledWith({
+      data: {
+        user_id: 'u1',
+        tenant_id: 'tn1',
+        persona: 'school_admin',
+        current_step: 1,
+        total_steps: 11,
+        completed_steps: [],
+        skipped_steps: [],
+        metadata: {},
+      },
+    });
+  });
+
   // Former branch-coverage fillers targeted methods that no longer exist
   // (initializeTenant, updateOnboarding, createTenant, getSettings, getStats,
   // saveOnboardingState) or the removed KES / read-modify-write settings /
@@ -1383,6 +1420,54 @@ describe('OrganizationService', () => {
       });
       mockPrismaService.user_roles.findMany.mockResolvedValue([]);
       mockPrismaService.country_presets.findUnique.mockResolvedValue(KE);
+    });
+
+    it('restores null organization settings through an atomic coalescing merge', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { tenant_id: 't1', organization_id: 'o1' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'o1',
+        settings: null,
+      });
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.onboarding_state.create.mockResolvedValue({
+        id: 'state-1',
+      });
+      mockPrismaService.user_roles.findFirst.mockResolvedValue({
+        id: 'role-1',
+      });
+      const dto = Object.assign(new InitializeOrgDto(), {
+        countryPresetId: 'KE',
+        orgName: 'Test',
+        curriculum: 'CBC',
+        setupType: SetupType.STANDALONE,
+      });
+      await expect(
+        service.initializeOrganization(dto, 'user1', 'user@test.com', 'User'),
+      ).resolves.toEqual({
+        success: true,
+        tenant_id: 't1',
+        organization_id: 'o1',
+      });
+      expect(mockPrismaService.organizations.update).toHaveBeenCalledWith({
+        where: { id: 'o1' },
+        data: {
+          name: 'Test',
+          address: undefined,
+          city: undefined,
+          postal_code: undefined,
+          phone: undefined,
+          email: undefined,
+          website: undefined,
+          principal_name: undefined,
+          established_year: undefined,
+        },
+      });
+      const mergeQuery = mockPrismaService.$executeRaw.mock.calls[0][0];
+      expect(mergeQuery.strings.join(' ')).toContain('COALESCE');
+      expect(mergeQuery.strings.join(' ')).toContain('||');
+      expect(mergeQuery.values).toEqual(['{"curriculum":"CBC"}', 'o1', 't1']);
     });
 
     it('refuses with "Failed to initialize tenant" when the RPC row has no tenant, exposing no diagnostic and writing nothing', async () => {

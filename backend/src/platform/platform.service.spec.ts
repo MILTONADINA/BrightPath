@@ -1780,6 +1780,58 @@ describe('PlatformService', () => {
     });
   });
 
+  it('restores getLiveActivityFeed without arguments with a limit of 50 and an exact result', async () => {
+    const feed = [{ id: 'activity-1', action: 'create_student' }];
+    prisma.$queryRaw.mockResolvedValue(feed);
+    await expect(service.getLiveActivityFeed()).resolves.toEqual(feed);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw.mock.calls[0].at(-1)).toBe(50);
+  });
+
+  it('restores updateScheduledJob with empty fields using exact null SQL parameters', async () => {
+    prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+    await expect(service.updateScheduledJob('j1', {})).resolves.toEqual({
+      success: true,
+    });
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw.mock.calls[0].slice(1)).toEqual([
+      null,
+      null,
+      'j1',
+    ]);
+  });
+
+  it('restores explicit null policy name and description without replacing stored values', async () => {
+    prisma.organizations = {
+      findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+    };
+    prisma.policy_templates = {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'pol-1',
+        organization_id: 'org-1',
+        policy_key: 'old-key',
+        policy_value: { name: 'Old Name', description: 'Old Desc' },
+      }),
+      update: jest.fn().mockResolvedValue({ id: 'pol-1' }),
+    };
+    await expect(
+      Reflect.apply(service.updatePolicy, service, [
+        'pol-1',
+        'tenant-1',
+        { name: null, description: null },
+        policyScope,
+      ]),
+    ).resolves.toEqual({ id: 'pol-1' });
+    expect(prisma.policy_templates.update).toHaveBeenCalledWith({
+      where: { id: 'pol-1', organization_id: 'org-1' },
+      data: {
+        policy_key: 'old-key',
+        policy_value: { name: 'Old Name', description: 'Old Desc' },
+        updated_at: expect.any(Date),
+      },
+    });
+  });
+
   // L707 arm=1 — data.name is null, falls to ?? String(currentValue.name ?? '')
   describe('updatePolicy — null name fallback', () => {
     it('should use existing policy name when data.name is null', async () => {

@@ -1,5 +1,5 @@
 /**
- * SEC-119 persistence proof. UNRUN by this worker: requires a disposable local
+ * SEC-119 persistence proof. Requires a disposable local
  * whole-migration-chain PostgreSQL database, never a hosted or shared stack.
  * No Prisma delegates, settlement writers or transaction boundaries are mocked.
  */
@@ -91,28 +91,6 @@ async function facts() {
   };
 }
 
-async function createHolder(
-  f: EffectFenceFixture,
-  id: string,
-  schoolId: string,
-) {
-  return db.staff.create({
-    data: {
-      id,
-      tenant_id: f.ids.tenant,
-      organization_id: schoolId,
-      user_id: f.ids.actor,
-      staff_number: 'SEC-119-1',
-      employee_type: 'administrative',
-      designation: 'Cash custodian',
-      gender: 'other',
-      phone: '+254000000000',
-      hire_date: new Date('2026-01-01T00:00:00.000Z'),
-      employment_status: 'active',
-    },
-  });
-}
-
 beforeAll(async () => {
   ownedDatabaseUrl();
   db = new PrismaService();
@@ -124,8 +102,7 @@ afterAll(async () => db?.$disconnect());
 
 beforeEach(async () => {
   fixture = await seedEffectFenceFixture(db);
-  holderId = randomUUID();
-  fixture.body.custody_holder_id = holderId;
+  holderId = fixture.ids.staff;
 });
 
 describe.each(routes)('SEC-119 PostgreSQL %s', (route) => {
@@ -138,21 +115,46 @@ describe.each(routes)('SEC-119 PostgreSQL %s', (route) => {
   ])(
     'refuses %s custody with zero persisted ledger, collection and audit effects',
     async (scenario) => {
+      if (scenario === 'missing') {
+        await db.staff.deleteMany({
+          where: {
+            id: holderId,
+            tenant_id: fixture.ids.tenant,
+            organization_id: fixture.ids.school,
+          },
+        });
+      }
       if (scenario !== 'missing') {
         let school = fixture.ids.school;
         if (scenario === 'sibling-school') {
           school = randomUUID();
-          await db.organizations.create({
-            data: {
-              id: school,
-              tenant_id: fixture.ids.tenant,
-              name: 'Synthetic sibling school',
-              type: 'school',
-              is_active: true,
-            },
+          await db.$transaction(async (tx) => {
+            await tx.organizations.create({
+              data: {
+                id: school,
+                tenant_id: fixture.ids.tenant,
+                name: 'Synthetic sibling school',
+                type: 'school',
+                is_active: true,
+              },
+            });
+            await tx.schools.create({
+              data: {
+                tenant_id: fixture.ids.tenant,
+                organization_id: school,
+                name: 'Synthetic sibling school',
+              },
+            });
           });
         }
-        await createHolder(fixture, holderId, school);
+        await db.staff.updateMany({
+          where: {
+            id: holderId,
+            tenant_id: fixture.ids.tenant,
+            organization_id: fixture.ids.school,
+          },
+          data: { organization_id: school },
+        });
         if (scenario === 'suspended' || scenario === 'terminated') {
           await db.staff.updateMany({
             where: {
@@ -182,7 +184,7 @@ describe.each(routes)('SEC-119 PostgreSQL %s', (route) => {
   );
 
   it('stores one staff-id custody fact and its exact projection and audit atomically', async () => {
-    await createHolder(fixture, holderId, fixture.ids.school);
+    expect(holderId).not.toBe(fixture.ids.actor);
     const out = await record(route);
     expect(await facts()).toEqual({ ledger: 1, collection: 1, audit: 1 });
     const where = {
@@ -206,7 +208,7 @@ describe.each(routes)('SEC-119 PostgreSQL %s', (route) => {
 
 it('refuses another tenant staff id without persisting any settlement effect', async () => {
   const foreign = await seedEffectFenceFixture(db);
-  await createHolder(foreign, holderId, foreign.ids.school);
+  fixture.body.custody_holder_id = foreign.ids.staff;
   await expect(record('canonical')).rejects.toMatchObject({
     code: ErrorCode.FINANCE_RESOURCE_NOT_FOUND,
   });

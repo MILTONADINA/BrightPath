@@ -142,6 +142,7 @@ describe('FR-028 R1 POST /finance/payments delegates to the ledger', () => {
         custody_holder_id: ACTOR,
         custody_evidence_ref: 'legacy:POST /finance/payments:RCP-1',
       }),
+      'actor_user_id',
     );
     expect(legacyWriter.create).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
@@ -173,6 +174,7 @@ describe('FR-028 R1 POST /financial/payments delegates to the ledger', () => {
         student_id: STUDENT,
         custody_evidence_ref: 'legacy:POST /financial/payments:RCP-1',
       }),
+      'actor_user_id',
     );
     expect(prisma.payments.create).not.toHaveBeenCalled();
     expect(prisma.payments.update).not.toHaveBeenCalled();

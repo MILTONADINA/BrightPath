@@ -69,6 +69,18 @@ function harness() {
     );
   const extras = {
     ...authority,
+    staff: {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: PREPARER,
+          user_id: PREPARER,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          deleted_at: null,
+          employment_status: 'active',
+        },
+      ]),
+    },
     ledger_settlements: {
       findFirst: jest.fn(async ({ where }: { where: Row }) =>
         pick(ledger, where),

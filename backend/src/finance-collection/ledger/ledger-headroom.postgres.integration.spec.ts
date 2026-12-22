@@ -50,6 +50,7 @@ const IDS = {
   profile: ref(3, 441),
   preparer: ref(3, 441),
   approver: ref(3, 442),
+  staff: ref(3, 443),
   student: ref(4, 441),
   guardian: ref(5, 441),
   year: ref(6, 441),
@@ -127,6 +128,13 @@ async function resetFixture(): Promise<void> {
       `INSERT INTO public.users (id, tenant_id, email, first_name, last_name)
        VALUES ($1, $2, 'ada.ledger@example.test', 'Ada', 'Ledger')`,
       [IDS.preparer, IDS.tenant],
+    );
+    await c.query(
+      `INSERT INTO public.staff (id, tenant_id, organization_id, user_id,
+         staff_number, employee_type, designation, gender, phone, hire_date, employment_status)
+       VALUES ($1, $2, $3, $4, 'LEDGER-STAFF-1', 'administrative', 'Cash custodian',
+         'other', '+254****0000', '2026-01-01', 'active')`,
+      [IDS.staff, IDS.tenant, IDS.school, IDS.preparer],
     );
     // Legitimate authority supplied by the admission boundary in production.
     await c.query(
@@ -229,7 +237,7 @@ function settlementBody(
     amount,
     currency,
     custody_evidence_ref: `custody-${n}`,
-    custody_holder_id: IDS.preparer,
+    custody_holder_id: IDS.staff,
   } as FinanceAdjustmentsRecordSettlementDto;
 }
 

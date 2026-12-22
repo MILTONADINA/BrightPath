@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 19 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 20 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 23; RENAMED 14; DELETED WITH REASON 53; DELETED WITHOUT REASON 9; restored declarations 9. Detector after: None.
+Totals: FOLDED 23; RENAMED 14; DELETED WITH REASON 54; DELETED WITHOUT REASON 9; restored declarations 9. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -398,6 +398,14 @@ Base → launch → after declarations: 235 → 234 → 234; retained unchanged/
   DELETED WITH REASON. Construction-only presence is subsumed by the exact staff-record result and actor/tenant service arguments.
   Current backend/src/teacher/teacher.controller.spec.ts:130: TeacherController > getStaffRecord > should call teacherService.getStaffRecord with user sub and tenant.
 
+## 20. backend/src/tvet/tvet.controller.spec.ts
+
+Base → launch → after declarations: 318 → 317 → 317; retained unchanged/changed 152/165.
+
+- Base :208 TvetController > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by exact DTO fields, server-stamped tenant and actor inputs delegated to the real competency-unit handler.
+  Current backend/src/tvet/tvet.controller.spec.ts:212: TvetController > createCompetencyUnit > should call service with tenant_id merged.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -535,6 +543,10 @@ Tests:       12 passed, 12 total
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/teacher/teacher.controller.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/teacher/teacher.controller.spec.ts".
 Tests:       234 passed, 234 total
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/tvet/tvet.controller.spec.ts" "--maxWorkers=2" "--colors=false"
+Exit 0; Ran all test suites within paths "src/tvet/tvet.controller.spec.ts".
+Tests:       317 passed, 317 total
 
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
@@ -917,7 +929,7 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/tvet/tvet.controller.spec.ts
+
 
 ## Follow-ups / unrun
 

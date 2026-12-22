@@ -908,10 +908,28 @@ AI account is configured.
 missing account or address into a plausible request, a default identity or
 rule-based output.
 
-**Enforced by:** `backend/src/finance/payment-provider-query.service.spec.ts`,
-`backend/src/supabase/supabase.service.spec.ts`,
-`backend/src/communication/email/email-sender.service.spec.ts` and
-`backend/src/analytics/insights.service.spec.ts`.
+**Enforced by:**
+`backend/src/finance/payment-provider-query-http.helper.config-refusal.spec.ts`,
+`backend/src/finance/finance-reminder-delivery.helper.config-refusal.spec.ts`,
+`backend/src/financial/financial-mpesa-status.service.config-refusal.spec.ts`,
+`backend/src/analytics/insights.service.config-refusal.spec.ts`,
+`backend/src/auth/auth.module.config-refusal.spec.ts`,
+`backend/src/auth/provider-internal-transport.helper.config-refusal.spec.ts`,
+`backend/src/auth/signup-intents.service.config-refusal.spec.ts`,
+`backend/src/auth/passkey-config.helper.config-refusal.spec.ts`,
+`backend/src/communication/email/system-email/resolvers/signup-resume-link.provider.config-refusal.spec.ts`,
+`backend/src/communication/email/system-email/resolvers/onboarding-verification-code.provider.config-refusal.spec.ts`,
+`backend/src/communication/email/system-email/resolvers/signup-verification-code.provider.config-refusal.spec.ts`,
+`backend/src/communication/sms/sms-provider-adapter.config-refusal.spec.ts`,
+`backend/src/communication/sms/sms-sender-dispatch.helper.config-refusal.spec.ts`,
+`backend/src/communication/email/email-sender.service.config-refusal.spec.ts`,
+`backend/src/search/search.service.config-refusal.spec.ts`,
+`backend/src/supabase/supabase.service.config-refusal.spec.ts`,
+`backend/src/server-runtime.helper.config-refusal.spec.ts`,
+`backend/src/app-setup.config-refusal.spec.ts`,
+`backend/src/app-version/app-version.helpers.config-refusal.spec.ts`,
+`backend/src/server-runtime.helper.config-refusal-source.spec.ts` and
+`backend/src/finance/payment-provider-query.service.spec.ts`.
 
 ### INV-TRUTH-026 — Integer measurements MUST remain exact
 

@@ -7,6 +7,7 @@ import {
   resolveRegistrationWindow,
   type RegistrationWindowDecision,
 } from './university-registration-period-window.helper';
+import { recordedPublishedVersion } from './registration-policies/policy-read.helper';
 
 /**
  * FR-009 / BP-BLUEPRINT-0508-001 (scenario BP-BLUEPRINT-0508-AC-001): the
@@ -134,11 +135,19 @@ export async function resolveTransitionWindow(
       'No approved, unused late permission is bound to this learner, offering and transition',
     );
   }
+  // The permission keeps the version it was approved under, and that version
+  // must be a publication in the ledger.
+  const version = await recordedPublishedVersion(
+    tx,
+    { tenant_id: input.tenantId, organization_id: input.organizationId },
+    'late_transition',
+    permission.policy_version,
+  );
   const policy = await tx.tertiary_late_transition_policies.findFirst({
     where: {
       tenant_id: input.tenantId,
       organization_id: input.organizationId,
-      version: permission.policy_version,
+      version,
       status: 'published',
       transition_kinds: { has: input.kind },
     },

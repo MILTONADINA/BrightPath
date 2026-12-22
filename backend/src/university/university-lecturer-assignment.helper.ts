@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { readLecturerAssignments } from './university-catalogue-reads.helper';
+import { publishedVersion } from './registration-policies/policy-read.helper';
 import type {
   WorkloadAssignment,
   WorkloadRule,
@@ -10,15 +11,15 @@ export interface OfferingLoad {
   contactHundredths: number;
 }
 
-/** The newest rule version already in effect on `today`, or undefined fields when none is configured. */
+/** The published rule in force on `today`, or undefined fields when none is. */
 export async function currentWorkloadRule(
   tx: Prisma.TransactionClient,
   leaf: { tenant_id: string; organization_id: string },
   today: Date,
 ): Promise<WorkloadRule> {
+  const version = await publishedVersion(tx, leaf, 'workload', today);
   const row = await tx.tertiary_workload_rule_versions.findFirst({
-    where: { ...leaf, effective_from: { lte: today } },
-    orderBy: { version: 'desc' },
+    where: { ...leaf, version },
   });
   return {
     version: row?.version ?? 0,

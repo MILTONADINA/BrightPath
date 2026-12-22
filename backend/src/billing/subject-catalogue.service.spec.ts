@@ -257,6 +257,30 @@ describe('STRUCT-SUBJ-004 isolation and paging', () => {
     expect(data.subject_catalogue_versions).toHaveLength(0);
   });
 
+  it.each([
+    ['another school', { organization_id: SCHOOL_B }],
+    ['another tenant', { tenant_id: T2, organization_id: SCHOOL_A }],
+  ])('is unaffected by the keys and versions of %s', async (_label, scope) => {
+    const foreign = foreignDraft({ ...scope, intent_id: 'k-d' });
+    const { service, data } = setup({
+      subject_catalogue_drafts: [foreign],
+      subject_catalogue_versions: [
+        {
+          ...foreign,
+          id: 'v-foreign',
+          draft_id: foreign.id,
+          version_no: 5,
+          published_by: APPROVER,
+          intent_id: 'k-p',
+        },
+      ],
+    });
+    const published = await publishOne(service, {}, 'k');
+    expect(published.version).toBe(1);
+    expect(data.subject_catalogue_drafts).toHaveLength(2);
+    expect(data.subject_catalogue_versions).toHaveLength(2);
+  });
+
   it('lists only the drafts of the named school, with their publication', async () => {
     const { service } = setup({
       subject_catalogue_drafts: [

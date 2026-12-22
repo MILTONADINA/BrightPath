@@ -46,7 +46,25 @@ function setup(seed: { periods?: Row[]; enrolments?: Row[] } = {}) {
   const prisma = {
     profiles: { findUnique: async () => ({ tenant_id: T1 }) },
     students: {
-      findFirst: async () => ({ id: 's1', organization_id: SCHOOL_A }),
+      // A same-id learner row of another tenant sits first, in another school.
+      findFirst: async ({ where }: { where: Row }) =>
+        find(
+          [
+            {
+              id: 's1',
+              tenant_id: T2,
+              deleted_at: null,
+              organization_id: SCHOOL_B,
+            },
+            {
+              id: 's1',
+              tenant_id: T1,
+              deleted_at: null,
+              organization_id: SCHOOL_A,
+            },
+          ],
+          where,
+        )[0] ?? null,
       findMany: async () => [{ id: 's1', organization_id: SCHOOL_A }],
     },
     courses: { findFirst: async () => ({ id: 'c1' }) },
@@ -153,6 +171,30 @@ describe('STRUCT-TERM-001 the period version in force', () => {
     expect(enrolments[0].academic_period_version_id).toBeNull();
   });
 
+  it.each([
+    ['another school', { organization_id: SCHOOL_B }],
+    ['another tenant', { tenant_id: T2 }],
+  ])('is not superseded by a newer version of %s', async (_label, over) => {
+    const { service, enrolments } = setup({
+      periods: [period(CURRENT, '2021-01-01'), period(OLD, '2022-01-01', over)],
+    });
+    await enrol(service, CURRENT);
+    expect(enrolments[0].academic_period_version_id).toBe(CURRENT);
+  });
+
+  it.each([
+    ['tenant', { tenant_id: T2 }],
+    ['learner', { student_id: 's2' }],
+    ['course', { course_id: 'c2' }],
+  ])(
+    'is not blocked by an active enrolment of another %s',
+    async (_label, over) => {
+      const { service, enrolments } = setup({ enrolments: [row(over)] });
+      await enrol(service, CURRENT);
+      expect(enrolments).toHaveLength(2);
+    },
+  );
+
   it('keeps binding a legacy semester exactly as before', async () => {
     const { service, enrolments } = setup();
     await enrol(service, LEGACY);
@@ -172,6 +214,20 @@ describe('STRUCT-TERM-001 the period version in force', () => {
       (await service.listEnrollments('u1', 's1', termId)).data.map((r) => r.id);
     expect(await ids(OLD)).toEqual(['under-old']);
     expect(await ids(LEGACY)).toEqual(['legacy']);
+  });
+});
+
+describe('STRUCT-TERM-001 listing by another scope', () => {
+  it.each([
+    ['another school', { organization_id: SCHOOL_B }],
+    ['another tenant', { tenant_id: T2 }],
+  ])('lists nothing by a period version of %s', async (_label, over) => {
+    const { service } = setup({
+      periods: [period(CURRENT, '2021-01-01', over)],
+      enrolments: [row({ academic_period_version_id: CURRENT })],
+    });
+    const page = await service.listEnrollments('u1', 's1', CURRENT);
+    expect(page.data).toEqual([]);
   });
 });
 

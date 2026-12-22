@@ -155,6 +155,35 @@
   - `BP-FEE-POLICY-DRAFT-001`, `BP-FEE-POLICY-PUBLISH-001`, `BP-INVOICE-WAIVER-001`, `BP-PAYMENT-SETTLE-001`, `BP-FINANCE-DUE-POLICY-001` and `BP-PAYMENT-ACCESSIBLE-UX-001` (unlisted): `BP_GLOBAL_AC_001` to `012` `PENDING`, `013` `APPLIES`.
   Recommended disposition for the LB-06 review (OPEN, not decided here): for the three list A rows, `BP_GLOBAL_AC_005` is `APPLIES`, satisfied for an online-only profile by FR-006 and FR-013 (explicit offline state, nothing saved locally, committed versus indeterminate distinguished, lost response reconciled under the same `intent_id`), with the LB-18 decision cited as evidence; it is not `N/A`, because the indeterminate and committed states still apply online. Until the review records each cell, the implementation MUST satisfy every `PENDING` cell as if it applied.
 
+### Governed records of the finance module (continuation 2026-12-22)
+
+These clauses cover records the finance module keeps beside the sixteen register rows above. They add no register row and admit no operation: FR-005 applies to every one of them.
+
+- **FR-031** (suppliers): a school's supplier record MUST be an append-only chain of published versions. A person with the school's procurement capability drafts a version; a different person the school named for `FINANCE_SUPPLIER` approval publishes it through the approver port, whose default binding refuses. A supplier holds only `name`, `category`, `contact_person`, `contact_email`, `contact_phone` and `tax_id`; every other key, and therefore every bank account, card or secret field, is refused. A change is a new version that supersedes the latest one; removal is a published `WITHDRAW` version.
+  - FR-031-AC-1: draft needs no approver; publish by a person not named for approval, and by the drafter, is refused with `FINANCE.PROCUREMENT.APPROVER_REQUIRED` and `details.action = INVITE_AND_NAME_APPROVER`; so a one-person school is stopped at publish only.
+  - FR-031-AC-2: a key outside the closed list is refused and nothing is stored.
+  - FR-031-AC-3: a replayed draft or publish intent applies once; the same intent with other content, or a publish naming a version that is no longer the latest, is refused.
+  - FR-031-AC-4: draft and version rows refuse UPDATE, DELETE and TRUNCATE, have row security enabled and grant client roles nothing; a failed audit write stores nothing.
+- **FR-032** (purchase orders): a purchase order MUST be an append-only chain of published versions, drafted and published under the separation of FR-031 with the family `FINANCE_PURCHASE_ORDER`. Publishing is the order's approval. An approved order is never edited: it is superseded by a new version keeping its order number, or cancelled by a published `WITHDRAW` version, after which no further version is accepted. Each line has a whole-number quantity and a unit price in exact decimal text with at most two decimals; the database computes the total and stores it with the draft's explicit ISO 4217 currency. No value is rounded: a line or total that does not fit is refused.
+  - FR-032-AC-1: the total is the database's sum of the lines, whatever a caller supplies; a unit price with more than two decimals, a zero total or a total beyond twelve digits is refused.
+  - FR-032-AC-2: publication refuses a supplier that is not in force for the same school, and an order number already used in the tenant.
+  - FR-032-AC-3: a superseding version must name the latest version and keep the order number; a cancelled order accepts no further version.
+- **FR-033** (what readers use): the supplier list, the purchase order list, the procurement counts and the monthly spend MUST show, beside the rows held before this clause, only each governed record's latest version that is in force at the time of the read. A draft, a version not yet in force and a withdrawn record are never shown. With no governed version in force the answers are what they were before. Every query predicates tenant and the caller's school scope. Rows held before this clause are neither rewritten nor imported.
+  - FR-033-AC-1: a draft and a future-dated newer version change no answer; the version in force is used until the newer one takes effect.
+  - FR-033-AC-2: two schools and two tenants see only their own governed records; removing any one predicate fails a test.
+  - FR-033-AC-3: spend adds each currency separately in exact decimals.
+- **FR-034** (legacy subscription plan table): `subscription_plans` is a legacy shape that no operation creates or changes. The platform price list is held in `plan_catalog` with `plan_definitions`, and in approved commercial offers (feature 36). No writer is added to `subscription_plans`; retiring its list and delete routes belongs to the wiring owner.
+  - FR-034-AC-1: the platform plan write reaches `plan_catalog` and `plan_definitions` and never `subscription_plans`.
+- **FR-035** (restricted funds and school provider decisions): a school publishes fund and provider rules as immutable policy versions; a fund or a money provider decision is created only from a draft published by a different, school-granted person under a current policy that lists exactly that content. Retirement is a linked new version. `UNKNOWN` evidence never creates a usable decision, and a retired or superseded publication admits no new allocation or provider operation.
+  - FR-035-AC-1: drafting and publishing need an exact school grant; the drafter never publishes their own draft.
+  - FR-035-AC-2: without a current matching policy nothing is published.
+  - FR-035-AC-3: `UNKNOWN` creates no decision and retirement removes admission in both finance readers.
+  - FR-035-AC-4: a retired governed fund refuses allocation.
+  - FR-035-AC-5: the routes validate their bodies, list at most 100 per page, and are refused in a release runtime.
+- **FR-036** (invoice lines): invoice lines are created only together with their parent invoice, in the same transaction, and a line set that does not agree with the invoice is refused before any write. No standalone line creator exists.
+  - FR-036-AC-1: a parent create stores exactly its lines, a replay adds none, and incoherent lines are refused with nothing written.
+  - FR-036-AC-2: no route creates an invoice line on its own.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

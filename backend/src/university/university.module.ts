@@ -133,6 +133,7 @@ import { UniversityDashboardService } from './university-dashboard.service';
 import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { UniversityStructurePagesService } from './university-structure-pages.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 
 const UNIVERSITY_CONTROLLERS = [
   UniversityController,
@@ -191,7 +192,7 @@ const UNIVERSITY_CONTROLLERS = [
 ];
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, RoleGrantsModule],
   controllers: [...UNIVERSITY_CONTROLLERS],
   providers: [
     UniversityService,

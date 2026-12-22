@@ -20,13 +20,9 @@ import { AuthoritySourceResolver } from './authority-source.resolver';
 /**
  * Feature 30 AS-AC1 and AS-AC5: every mapped capability, one row each. `port`
  * says what the existing grant port of the asserting route can carry;
- * ADMITS_ONCE_BOUND means the research service does not consult it yet.
+ * ADMITS_ONCE_BOUND is admitted once the nomination port has a binder.
  */
-type Port =
-  | 'ADMITS'
-  | 'NO_TARGET'
-  | 'NO_TARGET_TENANT'
-  | 'ADMITS_ONCE_BOUND';
+type Port = 'ADMITS' | 'NO_TARGET' | 'NO_TARGET_TENANT' | 'ADMITS_ONCE_BOUND';
 type Row = [SourcedCapability, string, string, Port];
 
 const RESEARCH: Row[] = [
@@ -327,23 +323,26 @@ describe('FR-045 / FR-046 a missing input or a dead profile refuses', () => {
  */
 describe('AS-AC5 current route blockers', () => {
   it.each(RESEARCH.map((row) => row[0]))(
-    '%s: the research service does not ask this source yet',
+    '%s: the research service asks this source (FR-058)',
     async (capability) => {
       const world = authorityWorld();
       world.grant(capability);
       await expect(world.ask(capability, HOLDER)).resolves.toEqual({
         granted: true,
       });
-      const service = new UniversityResearchCapabilityService({
-        research_capability_grants: { findMany: () => Promise.resolve([]) },
-      } as never);
+      const service = new UniversityResearchCapabilityService(
+        {
+          research_capability_grants: { findMany: () => Promise.resolve([]) },
+        } as never,
+        world.resolver,
+      );
       await expect(
         service.holdsCapability(
           { tenantId: 't1', userId: HOLDER } as never,
           capability as never,
           's1',
         ),
-      ).resolves.toBe(false);
+      ).resolves.toBe(true);
     },
   );
 });

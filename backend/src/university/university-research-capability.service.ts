@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -16,9 +17,15 @@ import {
  */
 @Injectable()
 export class UniversityResearchCapabilityService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly sources?: AuthoritySourceResolver,
+  ) {}
 
-  /** Non-throwing check: true only for a current grant in the school. */
+  /**
+   * Non-throwing check: true only for a current recorded grant in the school,
+   * or a school nomination the authority source accepts (feature 30 FR-058).
+   */
   async holdsCapability(
     context: UniversityAuthorizationContext,
     capability: ResearchCapability,
@@ -39,9 +46,16 @@ export class UniversityResearchCapabilityService {
       take: 100,
     });
     const nowMs = Date.now();
-    return grants.some((grant) =>
+    const recorded = grants.some((grant) =>
       isCapabilityGrantCurrent(grant, organizationId, nowMs),
     );
+    if (recorded) return true;
+    const named = await this.sources?.holdsResearchCapability(
+      context,
+      capability,
+      organizationId,
+    );
+    return named === true;
   }
 
   async requireCapability(

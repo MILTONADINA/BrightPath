@@ -186,8 +186,7 @@ export function authorityWorld() {
           capability,
           's1',
         );
-        // The research service does not consult this source yet; only the
-        // signature it can bind is exercised here.
+        // The signature the research service binds (FR-058).
         if (held) return;
         throw Object.assign(new Error('refused'), {
           code: ErrorCode.RESEARCH_AUTHORITY_MISSING,

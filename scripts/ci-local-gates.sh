@@ -1522,6 +1522,8 @@ pnpm --filter backend exec jest --maxWorkers=3 --runTestsByPath \
   src/export/export-read-only-standing.spec.ts \
   src/school-standing/read-only-write-census.spec.ts \
   src/school-standing/read-only-notices.spec.ts \
+  src/commercial-policies/commercial-policy.spec.ts \
+  src/commercial-policies/commercial-policy-readers.spec.ts \
   src/school-standing/read-only-app-module.spec.ts \
   src/signup-integration/signup-approver-census.spec.ts \
   src/signup-integration/signup-safeguards.composition.spec.ts
@@ -2313,6 +2315,8 @@ hr; echo "[60] Migrations rebuild the schema from empty and match Prisma (INV-DA
 node docs/evidence/signup-person-registration-persistence-20261222.mjs
 [ $? -ne 0 ] && fail=1
 node --import tsx backend/src/signup-safeguards/signup-chain-proof.mjs
+[ $? -ne 0 ] && fail=1
+node --import tsx backend/src/commercial-policies/commercial-policy-chain-proof.mjs
 [ $? -ne 0 ] && fail=1
 node --import tsx --test --test-concurrency=1 docs/evidence/trial-lifecycle-persistence-20261222.test.mjs
 [ $? -ne 0 ] && fail=1

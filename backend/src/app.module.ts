@@ -201,6 +201,7 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { SignupIntegrationModule } from './signup-integration/signup-integration.module';
+import { CommercialPolicyModule } from './commercial-policies/commercial-policy.module';
 
 @Module({
   imports: [
@@ -237,6 +238,7 @@ import { SignupIntegrationModule } from './signup-integration/signup-integration
     CalendarModule,
     AuthModule,
     SignupIntegrationModule,
+    CommercialPolicyModule,
     PrincipalCapabilitiesModule,
     RoleGrantsModule,
     UsersModule,

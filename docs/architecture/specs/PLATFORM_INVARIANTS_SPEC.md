@@ -5771,6 +5771,45 @@ held; an invitation issued by a read-only school.
 **Enforced by:** `backend/src/school-standing/read-only-write-census.spec.ts` and
 `backend/src/school-standing/read-only-notices.spec.ts`.
 
+### INV-AUTHZ-564 — A commercial policy MUST be drafted by one person and published by another, as new records
+
+**Applies to:** `tenant_cancellation_policies` (BP-TENANT-CANCEL-001) and `subscription_policies`
+(O-93-1), both platform control-plane data
+
+**Normative:** A version is drafted by a person holding the module capability and published by a
+different platform operator, through a port whose default binding refuses both. Drafts and
+publications are append-only; publishing inserts a new canonical version and rewrites nothing. Every
+period, window, rule and right is a value the drafter enters: none is seeded or defaulted. A version
+MUST NOT be in force before it is published. Every read and write carries the tenant predicate (the
+platform default is the explicit NULL scope, never a wildcard), a replayed write is applied once and a
+reused intent with other content is refused. A release runtime refuses every route until the catalogue
+admits it. Existing rows are neither rewritten nor imported. These are platform policies, so no
+school approver is involved and the one-person-school prompt does not apply.
+
+**Falsified by:** a drafter publishing their own draft; a published or drafted row updated or deleted; a
+term with a default; one tenant's draft read, listed, published or counted for another; a route serving
+in a release runtime; a write accepted while the authority port is unbound.
+
+**Why:** These terms decide when a school loses service; no single person, and no code, may invent them.
+
+**Enforced by:** `backend/src/commercial-policies/commercial-policy.spec.ts` and
+`backend/src/commercial-policies/commercial-policy-chain-proof.mjs`.
+
+### INV-AUTHZ-565 — A commercial policy reader MUST take only the version in force at the transaction time
+
+**Applies to:** the tenant cancellation schedule and the SaaS subscription lifecycle policy read
+
+**Normative:** A reader MUST ignore drafts, versions not yet effective and versions outside their
+window. A tenant's own effective subscription version MUST win over the platform default however many
+newer defaults exist. With no version in force the reader behaves as with no policy: cancellation is
+refused with `TENANT.CANCELLATION.POLICY_UNAVAILABLE` and the lifecycle has no policy.
+
+**Falsified by:** a draft or a future version used; a newer default hiding a tenant's version.
+
+**Why:** A term that was not yet in force, or another scope's term, is not the school's term.
+
+**Enforced by:** `backend/src/commercial-policies/commercial-policy-readers.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

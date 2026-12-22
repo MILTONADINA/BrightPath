@@ -307,7 +307,7 @@ describe('INV-AUTHZ-563 routes that keep working for a read-only school', () => 
     const own = /^(school-standing|signup-integration|tenancy-lifecycle)\//;
     const found = sources(SRC)
       .filter((file) =>
-        /school-standing\.service|writeBlockedTenants|requireSystemWrite|requireTrialWrite|trial-lifecycle/.test(
+        /school-standing\.service|writeBlockedTenants|requireSystemWrite|requireTrialWrite|readTrialAccount|trial-lifecycle-state|trial-lifecycle\.service/.test(
           readFileSync(file, 'utf8'),
         ),
       )

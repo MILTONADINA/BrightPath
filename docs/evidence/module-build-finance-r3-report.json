@@ -1,0 +1,167 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane_first": "OUT-OF-LANE: backend/src/finance/finance.module.ts + release catalogue (or scripts/generate-operation-catalogue.mjs WITHHELD_CONTROLLERS): FinanceGovernanceController and ProcurementGovernanceController are built and not mounted, so `node scripts/generate-operation-catalogue.mjs --check` and `node scripts/check-release-catalogue.mjs` FAIL on this head until the owner registers them with catalogue entries, or declares them withheld. Also docs/security/inventories/crypto-inventory.json is stale.",
+  "items": {
+    "J100": "NO-WORK: subscription_plans is a legacy table. The platform price list is written to plan_catalog and plan_definitions (backend/src/platform/platform-plan-catalog-write.helper.ts:69-134). Remaining legacy users for the wiring owner: backend/src/finance/finance-subscription-catalog.service.ts:34 (GET /finance/subscription-plans), backend/src/finance/finance-platform-writes.service.ts:72 (a delete-only writer), apps/portal/src/lib/api/financial/subscription-management.ts:49 and :106 (reads and deletes the legacy rows while create/update at :74 and :91 write the price list, so ids do not match), and the tenant_plans and plan_features foreign keys. supabase/functions/onboarding-standalone/canonical-proxy.ts:131 already refuses plan_id.",
+    "J109": "Backend lifecycle and readers coded and proven; NOT FULLY CODED as a journey: routes not mounted, approver port unbound, no portal screen.",
+    "J110": "Backend lifecycle and readers coded and proven; NOT FULLY CODED as a journey: routes not mounted, approver port unbound, no portal screen.",
+    "J175_J196_from_round_2": "HTTP routes, DTOs, response projections and a paged draft list added; not mounted; no screen; grant issuer still lacks the operation entries.",
+    "J106_from_round_1": "Unchanged; clause FR-036 written and mutation-proven."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-034 features/feature-19-finance-collection.md (trace; J109/J110 had no writer: every match is a reader, a mock, baseline DDL or 20260825110000 which only adds a column)",
+      "test": "backend/src/finance/finance-legacy-plan-table.spec.ts :: FR-034-AC-1 the platform plan write reaches the price list only; FR-034 no backend source creates or changes subscription_plans",
+      "red": "+   \"subscription_plans\", / Tests: 2 failed, 2 total (writer planted in platform-plan-catalog-write.helper.ts)",
+      "green": "Tests:       2 passed, 2 total",
+      "code": "none (NO-WORK)"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-031-AC-1, FR-032 features/feature-19-finance-collection.md",
+      "test": "procurement-governance.spec.ts :: FR-031-AC-1 refuses by default and never lets the drafter publish; module-build-finance.procurement.repo-contract.test.ts (J110 approval)",
+      "red": "default port allowing: Expected: false / Received: true, Tests: 1 failed, 26 passed; drafter check removed: actual: undefined, expected: 'FINANCE.PROCUREMENT.APPROVER_REQUIRED'",
+      "green": "J110 approval: PASS drafter and unnamed person refused with the invite-and-name code; Tests: 28 passed, 28 total",
+      "code": "backend/src/finance/procurement-governance-publish.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-033-AC-1",
+      "test": "module-build-finance.procurement.repo-contract.test.ts (J110 in force)",
+      "red": "reader takes drafts: actual: [ 'Acme Stationers', 'Legacy sibling supplier', 'Legacy supplier' ]; reader takes the newest row: AssertionError: AC3: version in force is missing",
+      "green": "J110 in force: PASS draft and future-dated newer version change no answer",
+      "code": "backend/src/finance/procurement-governance-read.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-033-AC-2",
+      "test": "module-build-finance.procurement.repo-contract.test.ts (isolation); procurement-governance.spec.ts :: predicates tenant and school in <statement> (12 cases with exact predicate counts)",
+      "red": "reader tenant predicate removed: AssertionError: AC4: another tenant supplier visible; reader school predicate removed: AssertionError: AC4: another school supplier visible; draft school predicate removed: Missing expected rejection; draftPublished tenant predicate removed: - 1 / + 0, Tests: 1 failed, 26 passed. NOT every predicate was removed one at a time: the rest are pinned by the per-statement counts only.",
+      "green": "J109/J110 isolation: PASS readers, drafts, publication and supplier references stay inside tenant and school",
+      "code": "backend/src/finance/procurement-governance-store.helper.ts, procurement-governance-read.helper.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-031-AC-3, FR-031-AC-4, FR-035-AC-5",
+      "test": "finance-governed-routes.spec.ts (6 cases); module-build-finance.procurement.repo-contract.test.ts (replay, history)",
+      "red": "release guard allowing: Received promise resolved instead of rejected; list cap raised: expected 400 \"Bad Request\", got 200 \"OK\"; body check removed: got 201 \"Created\"; replay branch removed: response: { code: 'FINANCE.PROCUREMENT.VERSION_CONFLICT' }; append-only guard removed: Missing expected rejection (expected: /append-only/)",
+      "green": "J109/J110 history: PASS append-only, client roles granted nothing, audit failure stores nothing, held rows unchanged; finance-governed-routes 6 passed",
+      "code": "procurement-governance.controller.ts, finance-governance.controller.ts, supabase/migrations/20261223205000_finance_procurement_governance.sql"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "FR-033 (rows held before are neither rewritten nor imported)",
+      "test": "module-build-finance.procurement.repo-contract.test.ts (held rows)",
+      "red": "UPDATE of suppliers planted in publish: AssertionError comparing held rows, \"notes\":\"rewritten\", Tests: 1 failed",
+      "green": "J109/J110 history: PASS ... held rows unchanged",
+      "code": "backend/src/finance/procurement-governance-publish.helper.ts"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "FR-032-AC-1, FR-033-AC-3",
+      "test": "module-build-finance.procurement.repo-contract.test.ts (J109 total, J109 spend)",
+      "red": "database sum ignoring quantity: actual: '12.51', expected: '37.57'",
+      "green": "J109 total: PASS database sum 37.57, forged total replaced, inexact and oversize refused; J109 spend: PASS KES 47.57 and UGX 37.50 kept apart",
+      "code": "supabase/migrations/20261223205000_finance_procurement_governance.sql, procurement-governance-read.helper.ts"
+    },
+    {
+      "criterion": "AC8 / FR-035-AC-1",
+      "clause": "FR-035-AC-1",
+      "test": "finance-governance.spec.ts :: refuses missing school, missing exact grant, impersonation and self approval",
+      "red": "Received promise resolved instead of rejected; Tests: 1 failed, 9 passed",
+      "green": "Test Suites: 8 passed, 8 total; Tests: 102 passed (includes this file); J175/J196 authorization: PASS",
+      "code": "backend/src/finance/finance-governance-publish.helper.ts"
+    },
+    {
+      "criterion": "AC8 / FR-035-AC-2",
+      "clause": "FR-035-AC-2",
+      "test": "finance-governance.spec.ts :: refuses absent, expired, retired and mismatching policy",
+      "red": "Received promise resolved instead of rejected; Tests: 1 failed, 9 passed",
+      "green": "J175/J196 authorization: PASS missing grant, ... self approval and missing policy refused",
+      "code": "backend/src/finance/finance-governance-publish.helper.ts"
+    },
+    {
+      "criterion": "AC8 / FR-035-AC-3",
+      "clause": "FR-035-AC-3",
+      "test": "finance-governance.spec.ts :: publishes both policies, exact fund/provider snapshots and pinned versions",
+      "red": "Received: \"476af5af-a8af-45aa-a518-99db1178e105\" (UNKNOWN created a decision); Tests: 1 failed, 9 passed",
+      "green": "J196 provider lifecycle: PASS exact MONEY decision, UNKNOWN never admitted, retirement removed admission in both finance readers",
+      "code": "backend/src/finance/finance-governance-publish.helper.ts"
+    },
+    {
+      "criterion": "AC8 / FR-035-AC-4",
+      "clause": "FR-035-AC-4",
+      "test": "finance-governance.spec.ts :: refuses a retired governed fund before allocation and admits a current snapshot",
+      "red": "Received promise resolved instead of rejected; Tests: 1 failed, 9 passed",
+      "green": "finance suite: 5010 passed, 1 inherited failure",
+      "code": "backend/src/finance/restricted-fund-allocation.helper.ts"
+    },
+    {
+      "criterion": "AC8 / FR-036-AC-1",
+      "clause": "FR-036-AC-1",
+      "test": "module-build-finance.J106.repo-contract.test.ts",
+      "red": "AssertionError: The validation function is expected to return \"true\". Received false (line-set check removed)",
+      "green": "inside the repo-contract run: 88 suites passed; the 4 failing suites are inherited and this file is not one of them",
+      "code": "backend/src/finance/invoice-create-serialized.helper.ts"
+    },
+    {
+      "criterion": "AC8 / FR-036-AC-2",
+      "clause": "FR-036-AC-2",
+      "test": "module-build-finance-admission.spec.ts :: J106: no speculative creator is registered at POST /api/v1/finance/invoice-items",
+      "red": "+     \"binding\": \"POST /api/v1/finance/invoice-items\" (route planted in finance-invoices.controller.ts)",
+      "green": "Test Suites: 8 passed, 8 total; Tests: 102 passed (includes this file)",
+      "code": "backend/src/finance/finance-invoices.controller.ts (unchanged)"
+    }
+  ],
+  "verification": {
+    "tsc": "NODE_OPTIONS=--max-old-space-size=16384 tsc --noEmit --incremental false: exit 0, no output, on the final head",
+    "finance_suite_and_coverage": "measured at fdf45f932d with the 8 GB heap: statements 98.84% (15439/15620); round 2 recorded 98.81% (15014/15195) on the same selector at the round base; uncovered changed statements/functions 0 (430/73). Test Suites: 1 failed, 378 passed; Tests: 1 failed, 5010 passed. The failure is the recorded ledger-settled-invoice.SEC-045-046 HTTP one. mobile-money-settlement.queries.spec runs out of memory at the default heap and passes 45/45 at 8 GB.",
+    "repo_contract": "7 failing tests in 4 suites (surface-repo-conformance dart digest, three release-authority suites), each also failing on a clean copy of the round base 69939b1144",
+    "release_catalogue_jest": "3 failures before the projection fix: the projection one was ours and is fixed; rows-views row 41 and list-paging attendance also fail on the base",
+    "tenancy": "check-tenancy-invariants: 436 findings, 114 current / 114 recorded identities (no rise)",
+    "jest_mount_scope": "PASS: 7076 backend jest specs read only inside backend/",
+    "not_run": "Docker (run-r124-finance-postgres-regression.sh), a second idle-connection concurrency proof, any HTTP test through the real guards, generated contracts, check-migration-review declarations"
+  },
+  "commits": [
+    "0be25aaf35",
+    "8c6645eacf",
+    "febc322406",
+    "79ec876f06",
+    "fdf45f932d",
+    "3bfa6a92e4",
+    "the commit that adds this file"
+  ],
+  "migrations": [
+    "supabase/migrations/20261223205000_finance_procurement_governance.sql"
+  ],
+  "ports": [
+    "ProcurementApproverPort.isNamedApprover(schoolId, family, personId), token PROCUREMENT_APPROVER_PORT, families FINANCE_SUPPLIER and FINANCE_PURCHASE_ORDER, default refuses (backend/src/finance/procurement-governance-contract.helper.ts)"
+  ],
+  "module_registration_needed": [
+    "Controllers ProcurementGovernanceController and FinanceGovernanceController; providers ProcurementGovernanceService, FinanceGovernanceService; binding for PROCUREMENT_APPROVER_PORT"
+  ],
+  "catalogue_entries_needed": [
+    "GET /api/v1/finance/procurement/governed/drafts",
+    "POST /api/v1/finance/procurement/governed/drafts",
+    "POST /api/v1/finance/procurement/governed/drafts/:draftId/publish",
+    "GET /api/v1/finance/governance/drafts",
+    "POST /api/v1/finance/governance/drafts",
+    "POST /api/v1/finance/governance/publications"
+  ],
+  "owners_must_add": [
+    "Error-contract registration for FINANCE.PROCUREMENT.APPROVER_REQUIRED, INVALID, VERSION_CONFLICT, SUPPLIER_NOT_IN_FORCE, ORDER_NUMBER_TAKEN and the FINANCE.GOVERNANCE codes",
+    "OpenAPI, TypeScript and Dart regeneration after mounting",
+    "Migration review declaration, restore note and crypto inventory refresh",
+    "Deploy the migration before the backend: the procurement readers now query the new tables",
+    "Portal screens for drafting and approving, showing the invite-and-name-an-approver prompt",
+    "Reconciliation of existing supplier and purchase order rows into governed records (nothing is mapped or imported)"
+  ],
+  "picks_for_the_owner": [
+    "Governed records live only in the new append-only tables; suppliers and purchase_orders gain no rows. Readers show both. Retiring or reconciling the legacy tables is yours.",
+    "Draft and publish routes allow admin, finance and bursar roles; the named-approver port decides approval. A head teacher named as approver but holding none of those roles cannot reach the route.",
+    "A drafter publishing their own draft gets the same invite-and-name code (details.reason OWN_DRAFT), so a one-person school sees the prompt.",
+    "Unit prices have at most two decimals, as the existing procurement columns do; three-decimal currencies are refused, never rounded.",
+    "Supplier fields are name, category, contact person, email, phone and tax id only; address and payment terms were left out."
+  ]
+}

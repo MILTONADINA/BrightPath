@@ -1,4 +1,6 @@
+import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
+import { WORK_LEAVE_GRANTS } from '../common/capabilities/work-and-leave.capabilities';
 import { ExamsPrismaDouble } from '../exams/exams-cross-school.prisma-double.spec-helper';
 import { PrincipalApprovalsListService } from './principal-approvals-list.service';
 import { PrincipalApprovalsService } from './principal-approvals.service';
@@ -51,6 +53,22 @@ const person = (
   profiles: { full_name: `name of ${id}` },
 });
 
+/** Both services wired by Nest, so the Prisma double needs no cast. */
+async function services(prisma: object, grants: { scopeFor: jest.Mock }) {
+  const module = await Test.createTestingModule({
+    providers: [
+      PrincipalApprovalsListService,
+      PrincipalApprovalsService,
+      { provide: PrismaService, useValue: prisma },
+      { provide: WORK_LEAVE_GRANTS, useValue: grants },
+    ],
+  }).compile();
+  return {
+    list: module.get(PrincipalApprovalsListService),
+    counts: module.get(PrincipalApprovalsService),
+  };
+}
+
 function world(
   leaveRows: ReturnType<typeof leave>[],
   staffRows: ReturnType<typeof person>[] = [],
@@ -62,18 +80,14 @@ function world(
     staff_leave_requests: [],
     staff: staffRows,
   });
-  const prisma = double.build() as unknown;
   const grants = { scopeFor: jest.fn().mockResolvedValue(grant) };
-  return {
-    list: new PrincipalApprovalsListService(prisma as PrismaService, grants),
-    counts: new PrincipalApprovalsService(prisma as PrismaService, grants),
-  };
+  return services(double.build(), grants);
 }
 
 const ids = async (w: ReturnType<typeof world>) =>
-  (await w.list.pendingLeaveRequests('reader')).map((row) => row.id);
+  (await (await w).list.pendingLeaveRequests('reader')).map((row) => row.id);
 const count = async (w: ReturnType<typeof world>) =>
-  (await w.counts.leaveRequestsCountForUser('reader')).count;
+  (await (await w).counts.leaveRequestsCountForUser('reader')).count;
 
 const otherTenant = () => [
   leave('own', 's1'),
@@ -102,7 +116,7 @@ describe('J097 leave projection across two tenants and two schools', () => {
   });
 
   it('shows no name from another tenant staff record', async () => {
-    const w = world(
+    const w = await world(
       [leave('own', 'foreign-staff')],
       [person('foreign-staff', 't2')],
     );
@@ -111,7 +125,7 @@ describe('J097 leave projection across two tenants and two schools', () => {
   });
 
   it('shows no name from a staff record of another school than the leave', async () => {
-    const w = world(
+    const w = await world(
       [leave('a', 's-b'), leave('b', 's-b2', 't1', 't1-school-b')],
       [person('s-b', 't1', 't1-school-b')],
       TENANT_WIDE,
@@ -121,7 +135,7 @@ describe('J097 leave projection across two tenants and two schools', () => {
   });
 
   it('shows no name from a removed staff record', async () => {
-    const w = world(
+    const w = await world(
       [leave('own', 'gone')],
       [person('gone', 't1', 't1-school-a', new Date('2026-12-01'))],
     );
@@ -151,7 +165,7 @@ describe('J097 leave projection across two tenants and two schools', () => {
   });
 
   it('returns no reason or evidence text', async () => {
-    const w = world([leave('own', 's1')], [person('s1')]);
+    const w = await world([leave('own', 's1')], [person('s1')]);
     const rows = await w.list.pendingLeaveRequests('reader');
     expect(rows[0].reason).toBe('');
     expect(JSON.stringify(rows)).not.toContain('protected-reason');
@@ -186,17 +200,14 @@ describe('J097 aggregate pending counts', () => {
           .fn()
           .mockResolvedValue([{ organization_id: 't1-school-a' }]),
       },
-    } as unknown;
+    };
     const grants = {
       scopeFor: jest.fn().mockResolvedValue({
         tenantWide: false,
         organizationIds: ['t1-school-b'],
       }),
     };
-    const service = new PrincipalApprovalsService(
-      prisma as PrismaService,
-      grants,
-    );
-    expect((await service.countsForUser('reader')).leaveRequests).toBe(2);
+    const { counts } = await services(prisma, grants);
+    expect((await counts.countsForUser('reader')).leaveRequests).toBe(2);
   });
 });

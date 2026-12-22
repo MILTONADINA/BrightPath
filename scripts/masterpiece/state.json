@@ -4115,8 +4115,8 @@
       "artifact": "backend/src/academic/subjects-admin.controller.ts:104 [47e674db8] PATCH on a missing or other-tenant id returns 200 {count:0} although Swagger declares 404. No cross-tenant write. | pre-fix reproducing evidence: backend/src/academic/academic-convergence-contracts.repro.spec.ts 'updating a subject that is not in the tenant returns 404': Received promise resolved instead of rejected | fixed by merged PR #488",
       "regression_test": {
         "path": "backend/src/academic/subjects-admin.controller.spec.ts",
-        "body_sha256": "88118ff5f174bd81f1c5b715fc119305e4340f9d0803742c009e62f2db26b3db",
-        "revert_proof": "PR #488 body revert->fail->restore->pass evidence (`take: 500` restored | 2 failed; 404 throw removed | 1 failed). Pinned spec: academic/subjects-admin.controller.spec.ts."
+        "body_sha256": "3ed92056ad03324631c92fbd7a2732fb47a1fb8ad2781646b7b4846254058882",
+        "revert_proof": "PR #488 body revert->fail->restore->pass evidence (`take: 500` restored | 2 failed; 404 throw removed | 1 failed). Pinned spec: academic/subjects-admin.controller.spec.ts. | re-pinned 2026-12-22 (batch 85, 3aa88825ab: one vacuous is-defined block removed, expect 35 -> 34). Revert proof replayed on beb703c6ec: the updateMany count === 0 NotFoundException removed -> Tests: 1 failed, 35 passed, 36 total; restored -> Tests: 36 passed, 36 total."
       },
       "owner_decision_id": null
     },

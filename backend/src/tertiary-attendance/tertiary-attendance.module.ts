@@ -19,8 +19,9 @@ import {
 /**
  * Tertiary course attendance (features/feature-85). Every operation is denied
  * by TertiaryAttendanceAdmissionService (all flags off, no capability granted)
- * and the store port refuses every call: Release 1 adds no table and the
- * BP-BLUEPRINT-0520-001 reconciliation decision precedes any migration.
+ * and the bound store still refuses every call. The separate aggregate schema
+ * and lifecycle-history component do not constitute a complete adapter, so
+ * neither development/test binding nor release admission is enabled here.
  */
 @Module({
   controllers: [

@@ -33,10 +33,11 @@ import type {
 /**
  * Persistence port for tertiary course attendance (features/feature-85).
  *
- * Release 1 adds no table: the BP-BLUEPRINT-0520-001 reconciliation decision
- * (reuse attendance_records/attendance_entries or a separate course aggregate)
- * must be accepted before any migration. Until then the only provider is
- * DisabledTertiaryAttendanceStore, which refuses every call.
+ * The owner decided a separate course aggregate (feature 85 and the draft
+ * aggregate ADR); its scoped schema is committed. Persistence implementation
+ * is incomplete: the lifecycle-history component is not a complete adapter.
+ * DisabledTertiaryAttendanceStore remains the only bound provider and refuses
+ * every call. Schema presence grants no release admission or capability.
  *
  * Contract for any future adapter (Prisma bypasses RLS):
  *  - every method takes the ADR-006 scope (tenantId AND leaf organizationId)
@@ -292,9 +293,9 @@ function disabled(): Promise<never> {
 }
 
 /**
- * Default provider: no table exists (Release 1 adds none) and no reconciliation
- * decision is accepted, so every call refuses with the lane's disabled code
- * without reading or revealing anything.
+ * Fail-closed provider while the complete adapter and source bindings are not
+ * implemented. The separate schema alone does not enable attendance; every
+ * call refuses without reading or revealing anything.
  */
 export class DisabledTertiaryAttendanceStore extends TertiaryAttendanceStore {
   findBatchByKey(): Promise<never> {

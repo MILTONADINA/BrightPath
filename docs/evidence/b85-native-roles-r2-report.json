@@ -1,0 +1,111 @@
+{
+  "verdict": "PARTIAL",
+  "reason": "The approved design is built and AC1-AC5 are proved by tests that read live sources. Four native-bearer tests and two census script tests stay red until the regeneration owner refreshes the stored census and its vendored copy.",
+  "commits": [
+    "5c9cbad46f (round 1, invoice mocks, kept)",
+    "dd54dc2b3d (classifier, tests, pins)"
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "INV-SEC-257 / INV-SEC-259, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md ",
+      "test": "scripts/check-flutter-release-calls.test.mjs :: a catalogued business call is profile-required only inside the installed native set",
+      "red": "actual: 'PROFILE_REQUIRED', expected: 'REFUSED_NOT_INSTALLED_NATIVE' (before the code)",
+      "green": "✔ a catalogued business call is profile-required only inside the installed native set",
+      "code": "scripts/check-flutter-release-calls.mjs"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "INV-SEC-259, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md ",
+      "test": "scripts/check-flutter-release-calls.test.mjs :: live census keeps the roles read catalogued and refused while the installed set stays seven",
+      "red": "✖ live census ... actual: 'PROFILE_REQUIRED' (mutation: roles added as an eighth installed member)",
+      "green": "✔ live census keeps the roles read catalogued and refused while the installed set stays seven",
+      "code": "scripts/check-flutter-release-calls.mjs",
+      "note": "The seven-member pin in backend/src/release-authority/native-bearer.http.spec.ts is unchanged but red until regeneration; the script test carries a literal count of seven, because set equality alone is now true by construction."
+    },
+    {
+      "criterion": "AC3",
+      "clause": "INV-SEC-257, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md ",
+      "test": "backend/src/release-authority/native-bearer.http.spec.ts :: refuses a signed, scoped, MFA-proven BEARER request before the handler",
+      "red": "Expected number of calls: 0 / Received number of calls: 1; Tests: 1 failed, 735 skipped, 736 total (mutation: installed-set check removed)",
+      "green": "Tests: 735 skipped, 1 passed, 736 total",
+      "code": "backend/src/release-authority/native-execution-policy.helper.ts (unchanged)"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "INV-SEC-257, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md ",
+      "test": "src/release-catalogue/catalogue-shell-own.http.spec.ts src/release-authority/first-school-platform-execution.spec.ts :: release-restricted school shell reads return only the authenticated subject and require exact profile admission",
+      "red": "Expected length: 2 / Received length: 1; Tests: 1 failed, 8 passed, 9 total (mutation: roles binding renamed)",
+      "green": "Tests: 9 passed, 9 total",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts (unchanged)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "INV-SEC-259, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md ",
+      "test": "scripts/check-flutter-release-calls.test.mjs :: the AC1 and live census tests",
+      "red": "12 !== 13 (mutation: roles uncatalogued); refusal direction: actual: 'PROFILE_REQUIRED' before the code",
+      "green": "ℹ tests 11 / pass 9 / fail 2; both failures are stored-inventory freshness, not these tests",
+      "code": "scripts/check-flutter-release-calls.mjs"
+    }
+  ],
+  "test_lines": {
+    "node --test scripts/check-flutter-release-calls.test.mjs": "tests 11, pass 9, fail 2",
+    "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 15 npx jest --maxWorkers=3 --runTestsByPath src/release-authority/native-bearer.http.spec.ts": "before code and after code: Tests: 4 failed, 732 passed, 736 total",
+    "cd backend && NODE_PATH=../node_modules/.pnpm/tslib@2.8.1/node_modules nice -n 15 npx jest --maxWorkers=3 --runTestsByPath src/release-catalogue/catalogue-shell-own.http.spec.ts src/release-authority/first-school-platform-execution.spec.ts": "Tests: 9 passed, 9 total",
+    "cd backend && npx eslint src/release-authority/native-bearer.http.spec.ts --max-warnings=0": "ESLINT_PASS (exit 0)",
+    "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false": "TSC_PASS (exit 0; tsconfig excludes specs)",
+    "node --check on both census scripts": "exit 0",
+    "node scripts/check-backend-jest-mount-scope.mjs": "PASS: 7071 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+  },
+  "red_until_regeneration": [
+    "scripts/check-flutter-release-calls.test.mjs :: current Flutter sources, generated mobile client and typed catalogue reproduce both committed inventories (Expected values to be strictly deep-equal)",
+    "scripts/check-flutter-release-calls.test.mjs :: CLI checks freshness and rejects unknown modes instead of silently writing (Stale Flutter call census)",
+    "backend/src/release-authority/native-bearer.http.spec.ts :: pins exactly the source-censused modelled native operation set",
+    "backend/src/release-authority/native-bearer.http.spec.ts :: admits GET /api/v1/auth/roles with signed BEARER, scope and dependencies",
+    "backend/src/release-authority/native-bearer.http.spec.ts :: resolves GET /api/v1/auth/roles on its actual compiled production controller",
+    "backend/src/release-authority/native-bearer.http.spec.ts :: refuses GET /api/v1/auth/roles without provider MFA proof; the token aal claim cannot replace it (Expected: 200 Received: 503)",
+    "Expected to clear after generators 1 and 2 below; UNCONFIRMED until run."
+  ],
+  "sweep": "In-memory census: 89 rows, 13 catalogued, 76 uncatalogued; 76 REFUSED_UNCATALOGUED, 5 REFUSED_UNMODELLED_CLASS, 7 PROFILE_REQUIRED, 1 REFUSED_NOT_INSTALLED_NATIVE. Against the stored inventory exactly one verdict changed: GET /api/v1/auth/roles. The 19-entry catalogue table in b85-native-roles-20261222.md otherwise stands.",
+  "pins_moved": {
+    "report.catalogued_count": "12 -> 13",
+    "CLI counts": "89 operations; 13 catalogued; 76 uncatalogued",
+    "measuring_command": "node --test scripts/check-flutter-release-calls.test.mjs"
+  },
+  "generators_to_rerun": [
+    "1. node scripts/check-flutter-release-calls.mjs --write",
+    "2. node scripts/vendor-backend-jest-inputs.mjs --write (after all census inventories are refreshed)",
+    "Carried from round 1, unchanged: swagger:export, shared-ts-projection --write, regenerate_contract_apis.sh --write, mobile-dart-sdk.sh --write, production admission census (see b85-native-roles-20261222.md)"
+  ],
+  "not_done": [
+    "Canonical verification battery and gatekeeper review: not run (no Docker, no whole suites, no extra agents). No closure claimed."
+  ],
+  "observations": [
+    "Renaming catalogue_operation_id identity.self.roles.read leaves the 9 AC4 tests green: they select the entry by binding and never assert the id.",
+    "The census markdown header in scripts/check-flutter-release-calls.mjs still says 'The four modelled business calls' although seven are modelled; left unchanged.",
+    "scripts/ci-local-gates.sh:1957 floor for this test file is 8; it now has 11 tests. Floor not moved."
+  ],
+  "lessons": [
+    {
+      "anomaly": "set-equality pin became true by construction once the census derived from the installed set",
+      "instance_fix": "literal count of seven in the live census test",
+      "tool_cause": "scripts/check-flutter-release-calls.mjs derivation (by design)",
+      "class_check": "live census test asserts length 7",
+      "proof": "eighth member added: test fails; restored: passes"
+    },
+    {
+      "anomaly": "AC4 mutation on the operation id survived 9 tests",
+      "instance_fix": "mutated the binding instead",
+      "tool_cause": "backend/src/release-catalogue/catalogue-shell-own.http.spec.ts selects entries by binding only",
+      "class_check": "proposed, not added (tests must pass unchanged): assert each selected entry's catalogue_operation_id",
+      "proof": "id mutant: 9 passed; binding mutant: 1 failed"
+    },
+    {
+      "anomaly": "assumed loadTypeScript was exported",
+      "instance_fix": "createRequire in the census script",
+      "tool_cause": "scripts/check-release-catalogue.mjs:86 is module-private",
+      "class_check": "node --test on the census file fails at import",
+      "proof": "corrected before commit; 9 of 11 pass"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
-  ALUMNI_POLICY_PORTS,
+  ALUMNI_DISPATCH_POLICY_PORTS,
   type AlumniPolicyPorts,
   REFUSED_ALUMNI_POLICY_PORTS,
 } from './governed-policies/governed-policy.ports';
@@ -100,7 +100,7 @@ export class AlumniDispatchWorker {
     @Inject(ALUMNI_JOBS_COMMUNITY_PORTS)
     private readonly ports: AlumniJobsCommunityPorts,
     @Optional()
-    @Inject(ALUMNI_POLICY_PORTS)
+    @Inject(ALUMNI_DISPATCH_POLICY_PORTS)
     private readonly policyPorts: AlumniPolicyPorts = REFUSED_ALUMNI_POLICY_PORTS,
   ) {}
 

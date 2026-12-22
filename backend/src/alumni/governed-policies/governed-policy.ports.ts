@@ -37,6 +37,14 @@ export const REFUSED_ALUMNI_POLICY_PORTS: AlumniPolicyPorts = {
 /** Injection token for the consumers. Unbound means the refusing ports above. */
 export const ALUMNI_POLICY_PORTS = Symbol('ALUMNI_POLICY_PORTS');
 
+/**
+ * The dispatch worker's own token: it runs outside a request, so it must not
+ * depend on the request-scoped approver binding above.
+ */
+export const ALUMNI_DISPATCH_POLICY_PORTS = Symbol(
+  'ALUMNI_DISPATCH_POLICY_PORTS',
+);
+
 export interface PolicyDeps {
   prisma: PrismaClient;
   audit: Pick<AuditService, 'logAwait'>;

@@ -26,11 +26,6 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('Textarea', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Textarea />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders a textarea element', () => {
     const { container } = wrap(<Textarea />);
     const textarea = container.querySelector('textarea');

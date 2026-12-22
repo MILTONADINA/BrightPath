@@ -75,9 +75,11 @@ beforeEach(() => {
 });
 
 describe('AssessmentsManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssessmentsManager />);
-    expect(container).toBeTruthy();
+  it('shows the No assessments found empty state with a Create Assessment action when both reads succeed empty', () => {
+    const { getByText, queryByTestId } = wrap(<AssessmentsManager />);
+    expect(getByText('No assessments found')).toBeInTheDocument();
+    expect(getByText('Create Assessment')).toBeInTheDocument();
+    expect(queryByTestId('assessments-error')).toBeNull();
   });
 
   it.each(['termsError', 'assessmentsError'] as const)('renders an error instead of an empty manager when %s is set', (read) => {

@@ -41,11 +41,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ExportButton', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ExportButton />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Export button label', () => {
     const { getByText } = wrap(<ExportButton />);
     expect(getByText('Export')).toBeTruthy();

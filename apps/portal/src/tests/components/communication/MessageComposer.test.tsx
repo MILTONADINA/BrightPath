@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -23,9 +23,10 @@ vi.mock('@/lib/api/ai', () => ({
   suggestMessage: vi.fn().mockResolvedValue({ text: 'AI suggestion text' }),
 }));
 
+const sendMessage = vi.hoisted(() => vi.fn());
 vi.mock('@/components/communication/useMessageSend', () => ({
   useMessageSend: () => ({
-    sendMessage: vi.fn().mockResolvedValue(true),
+    sendMessage,
     smsAccess: { allowed: true },
     whatsappAccess: { allowed: false },
   }),
@@ -100,11 +101,6 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('MessageComposer', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<MessageComposer />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Compose Message title', () => {
     wrap(<MessageComposer />);
     expect(screen.getByText('Compose Message')).toBeTruthy();
@@ -156,9 +152,38 @@ describe('MessageComposer', () => {
     expect(screen.getByTestId('ai-suggest-button')).toBeTruthy();
   });
 
-  it('accepts onSent callback prop', () => {
+  it('sends the typed SMS to all recipients, then clears the form and calls onSent', async () => {
+    sendMessage.mockReset();
+    sendMessage.mockResolvedValue(true);
     const onSent = vi.fn();
-    const { container } = wrap(<MessageComposer onSent={onSent} />);
-    expect(container).toBeTruthy();
+    wrap(<MessageComposer onSent={onSent} />);
+    fireEvent.change(screen.getByTestId('input-subject'), { target: { value: 'Trip' } });
+    fireEvent.change(screen.getByTestId('textarea-body'), { target: { value: 'Bus leaves at 8.' } });
+    expect(sendMessage).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Send Message'));
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
+    expect(sendMessage).toHaveBeenCalledWith({
+      subject: 'Trip',
+      body: 'Bus leaves at 8.',
+      channel: 'sms',
+      recipientType: 'all',
+      recipients: [],
+    });
+    expect(screen.getByTestId('input-subject')).toHaveValue('');
+    expect(screen.getByTestId('textarea-body')).toHaveValue('');
+  });
+
+  it('keeps the draft and does not call onSent when the send is not accepted', async () => {
+    sendMessage.mockReset();
+    sendMessage.mockResolvedValue(false);
+    const onSent = vi.fn();
+    wrap(<MessageComposer onSent={onSent} />);
+    fireEvent.change(screen.getByTestId('input-subject'), { target: { value: 'Trip' } });
+    fireEvent.change(screen.getByTestId('textarea-body'), { target: { value: 'Bus leaves at 8.' } });
+    fireEvent.click(screen.getByText('Send Message'));
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText('Send Message').closest('button')).not.toBeDisabled());
+    expect(onSent).not.toHaveBeenCalled();
+    expect(screen.getByTestId('input-subject')).toHaveValue('Trip');
   });
 });

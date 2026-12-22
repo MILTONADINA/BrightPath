@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -64,22 +64,51 @@ const defaultSettings: SmsSettings = {
 };
 
 describe('SmsSettingsTab', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('disables Send Test SMS while the phone is blank and forwards field edits', () => {
+    const onSettingsChange = vi.fn();
+    const onTestPhoneChange = vi.fn();
+    const onTestSms = vi.fn();
+    wrap(
       <SmsSettingsTab
         settings={defaultSettings}
-        onSettingsChange={vi.fn()}
-        testPhone=""
-        onTestPhoneChange={vi.fn()}
-        onTestSms={vi.fn()}
+        onSettingsChange={onSettingsChange}
+        testPhone="   "
+        onTestPhoneChange={onTestPhoneChange}
+        onTestSms={onTestSms}
         testingSms={false}
       />
     );
-    expect(container).toBeTruthy();
+    const send = screen.getByRole('button', { name: /send test sms/i }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+
+    fireEvent.change(screen.getByPlaceholderText('BRIGHTPATH'), { target: { value: 'SCHOOL' } });
+    expect(onSettingsChange).toHaveBeenCalledWith({ provider: 'africas_talking', enabled: true, sender_id: 'SCHOOL' });
+
+    fireEvent.change(screen.getByPlaceholderText('+254712345678'), { target: { value: '+254700000001' } });
+    expect(onTestPhoneChange).toHaveBeenCalledWith('+254700000001');
+    expect(onTestSms).not.toHaveBeenCalled();
   });
 
-  it('renders while testingSms is true', () => {
-    const { container } = wrap(
+  it('enables Send Test SMS for a phone number and calls onTestSms on click', () => {
+    const onTestSms = vi.fn();
+    wrap(
+      <SmsSettingsTab
+        settings={defaultSettings}
+        onSettingsChange={vi.fn()}
+        testPhone="+254712345678"
+        onTestPhoneChange={vi.fn()}
+        onTestSms={onTestSms}
+        testingSms={false}
+      />
+    );
+    const send = screen.getByRole('button', { name: /send test sms/i }) as HTMLButtonElement;
+    expect(send.disabled).toBe(false);
+    fireEvent.click(send);
+    expect(onTestSms).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables Send Test SMS and shows a progress indicator while testingSms is true', () => {
+    wrap(
       <SmsSettingsTab
         settings={defaultSettings}
         onSettingsChange={vi.fn()}
@@ -89,7 +118,9 @@ describe('SmsSettingsTab', () => {
         testingSms={true}
       />
     );
-    expect(container).toBeTruthy();
+    const send = screen.getByRole('button', { name: /send test sms/i }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    expect(screen.getByRole('progressbar')).toBeTruthy();
   });
 
   it('states that credentials are not saved or applied to live delivery', () => {

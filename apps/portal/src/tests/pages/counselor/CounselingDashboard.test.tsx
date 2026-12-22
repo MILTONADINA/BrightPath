@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,9 +13,15 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+type Read = { data: unknown[] | null; isLoading: boolean; error: Error | null; refetch: ReturnType<typeof vi.fn> };
+const counsel = vi.hoisted(() => ({
+  sessions: { data: null, isLoading: true, error: null, refetch: vi.fn() } as Read,
+  welfare: { data: null, isLoading: true, error: null, refetch: vi.fn() } as Read,
+}));
+
 vi.mock('@/hooks/useCounseling', () => ({
-  useCounselingSessions: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useWelfareRecords: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCounselingSessions: () => counsel.sessions,
+  useWelfareRecords: () => counsel.welfare,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -61,9 +67,52 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const loaded = (data: unknown[]): Read => ({ data, isLoading: false, error: null, refetch: vi.fn().mockResolvedValue(undefined) });
+
 describe('CounselingDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CounselingDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    counsel.sessions = { data: null, isLoading: true, error: null, refetch: vi.fn() };
+    counsel.welfare = { data: null, isLoading: true, error: null, refetch: vi.fn() };
+  });
+
+  it('shows only a progress indicator while either read is loading', () => {
+    counsel.welfare = loaded([]);
+    const { getByRole, queryByTestId } = wrap(<CounselingDashboard />);
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByTestId('pageheader')).toBeNull();
+  });
+
+  it('shows both empty states when there are no sessions or welfare records', () => {
+    counsel.sessions = loaded([]);
+    counsel.welfare = loaded([]);
+    const { getByText, getByTestId } = wrap(<CounselingDashboard />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Counseling Dashboard');
+    expect(getByText('No sessions')).toBeInTheDocument();
+    expect(getByText('No welfare records')).toBeInTheDocument();
+  });
+
+  it('lists sessions and welfare records with student names', () => {
+    counsel.sessions = loaded([
+      { id: 's1', student_id: 'st1', date: '2026-02-03', session_date: '2026-02-03', type: 'academic', status: 'scheduled', notes: 'Study plan', student: { first_name: 'Wanjiru', last_name: 'Kamau' } },
+    ]);
+    counsel.welfare = loaded([
+      { id: 'w1', student_id: 'st2', category: 'bullying', severity: 'critical', status: 'scheduled', description: 'x', reported_at: '2026-02-04T09:00:00Z', student: { first_name: 'Juma', last_name: 'Ali' } },
+    ]);
+    const { getByText } = wrap(<CounselingDashboard />);
+    expect(getByText('Wanjiru Kamau')).toBeInTheDocument();
+    expect(getByText('Study plan')).toBeInTheDocument();
+    expect(getByText('1 sessions')).toBeInTheDocument();
+    expect(getByText('Juma Ali')).toBeInTheDocument();
+    expect(getByText('bullying')).toBeInTheDocument();
+    expect(getByText('critical')).toBeInTheDocument();
+    expect(getByText('1 records')).toBeInTheDocument();
+  });
+
+  it('shows the error state, not empty tables, when a read fails', () => {
+    counsel.sessions = { ...loaded([]), error: new Error('offline') };
+    counsel.welfare = loaded([]);
+    const { getByTestId, queryByText } = wrap(<CounselingDashboard />);
+    expect(getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(queryByText('No sessions')).toBeNull();
   });
 });

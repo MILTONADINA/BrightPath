@@ -54,11 +54,6 @@ const baseAssignment = {
 };
 
 describe('ChildAssignmentCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ChildAssignmentCard assignment={baseAssignment} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders assignment title', () => {
     wrap(<ChildAssignmentCard assignment={baseAssignment} />);
     expect(screen.getByText('Math Homework')).toBeTruthy();

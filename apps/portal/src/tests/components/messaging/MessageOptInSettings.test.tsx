@@ -74,11 +74,6 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('MessageOptInSettings', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<MessageOptInSettings />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Messaging Preferences title', () => {
     wrap(<MessageOptInSettings />);
     expect(screen.getByText('Messaging Preferences')).toBeTruthy();

@@ -53,11 +53,6 @@ const basePayment = {
 };
 
 describe('PaymentCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<PaymentCard payment={basePayment} />);
-    expect(container).toBeTruthy();
-  });
-
   it('displays payment amount', () => {
     wrap(<PaymentCard payment={basePayment} />);
     expect(screen.getByText(/5,000/)).toBeTruthy();
@@ -147,9 +142,11 @@ describe('PaymentCard', () => {
     expect(screen.queryByRole('button', { name: /view/i })).toBeNull();
   });
 
-  it('uses created_at when payment_date not available', () => {
+  it('shows the created_at date, method and amount when payment_date is absent', () => {
     const payment = { id: 'pay-2', amount: '1000.00', method: 'cash', created_at: '2026-02-01' };
-    const { container } = wrap(<PaymentCard payment={payment} />);
-    expect(container).toBeTruthy();
+    wrap(<PaymentCard payment={payment} />);
+    expect(screen.getByText('Apr 13, 2026')).toBeTruthy();
+    expect(screen.getByTestId('badge').textContent).toContain('cash');
+    expect(screen.getByText('Currency unavailable')).toBeTruthy();
   });
 });

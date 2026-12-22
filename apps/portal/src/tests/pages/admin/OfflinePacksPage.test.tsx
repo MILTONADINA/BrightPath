@@ -1,61 +1,58 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface Pack { id: string; name: string; description?: string; file_count?: number; size_bytes?: number; download_count?: number; is_published?: boolean }
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useOfflinePacks', () => ({
-  useOfflinePacks: () => ({ packs: [], canDownload: false, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const state = vi.hoisted(() => ({
+  value: { packs: [] as Pack[] | undefined, canDownload: false, isLoading: false, error: null as Error | null },
 }));
 
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
+vi.mock('@/hooks/useOfflinePacks', () => ({ useOfflinePacks: () => state.value }));
+vi.mock('@/components/offline/PwaOfflineStoragePanel', () => ({ PwaOfflineStoragePanel: () => null }));
 
 import OfflinePacksPage from '@/pages/admin/OfflinePacksPage';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const stat = (t: string) => screen.getAllByText(t)[0].parentElement?.nextElementSibling?.textContent;
 
 describe('OfflinePacksPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<OfflinePacksPage />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    state.value = { packs: [], canDownload: false, isLoading: false, error: null };
+  });
+
+  it('shows a progress indicator while packs load', () => {
+    state.value = { ...state.value, packs: undefined, isLoading: true };
+    render(<OfflinePacksPage />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('shows the failure title when the packs read fails', () => {
+    state.value = { ...state.value, packs: undefined, error: new Error('down') };
+    render(<OfflinePacksPage />);
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('Total Packs')).toBeNull();
+  });
+
+  it('shows the no-packs message and 0 B total when there are none', () => {
+    render(<OfflinePacksPage />);
+    expect(screen.getByText('No offline packs available')).toBeInTheDocument();
+    expect(stat('Total Size')).toBe('0 B');
+  });
+
+  it('totals size and downloads, formats sizes, and keeps download disabled without permission', () => {
+    state.value = {
+      ...state.value,
+      packs: [
+        { id: 'p1', name: 'Grade 4 Science', file_count: 12, size_bytes: 2 * 1024 * 1024, download_count: 5, is_published: true },
+        { id: 'p2', name: 'Kiswahili Readers', size_bytes: 1536, is_published: false },
+      ],
+    };
+    render(<OfflinePacksPage />);
+    expect(stat('Total Packs')).toBe('2');
+    expect(stat('Published')).toBe('1');
+    expect(stat('Total Size')).toBe('2.0 MB');
+    expect(stat('Downloads')).toBe('5');
+    const readers = screen.getByRole('row', { name: /Kiswahili Readers/ });
+    expect(within(readers).getByText('1.5 KB')).toBeInTheDocument();
+    expect(within(readers).getByRole('button', { name: /Content unavailable/ })).toBeDisabled();
   });
 });

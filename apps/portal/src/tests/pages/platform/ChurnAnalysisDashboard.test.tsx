@@ -1,61 +1,153 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { format, subMonths } from 'date-fns';
+import type { PlanInstance, TenantSummary } from '@/lib/api/financial/subscriptions';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+type ChartProps = { data?: object[]; children?: ReactNode };
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const state = vi.hoisted(() => ({
+  subscriptions: undefined as PlanInstance[] | undefined,
+  tenants: undefined as TenantSummary[] | undefined,
+  isLoading: false,
+  error: null as Error | null,
+}));
 
 vi.mock('@/hooks/useSubscriptionAnalytics', () => ({
-  useChurnAnalytics: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useChurnAnalytics: () => ({
+    subscriptions: state.subscriptions,
+    tenants: state.tenants,
+    isLoading: state.isLoading,
+    error: state.error,
+    retry: vi.fn(),
+  }),
 }));
 
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
+// jsdom has no layout, so recharts draws nothing; expose each chart's data series instead.
+vi.mock('recharts', () => {
+  const series = (testId: string) =>
+    function Chart({ data }: ChartProps) {
+      return (
+        <ul data-testid={testId}>
+          {(data ?? []).map((point, i) => (
+            <li key={i}>{JSON.stringify(point)}</li>
+          ))}
+        </ul>
+      );
+    };
+  const none = () => null;
+  return {
+    ResponsiveContainer: ({ children }: ChartProps) => <div>{children}</div>,
+    LineChart: series('trend-chart'),
+    BarChart: series('funnel-chart'),
+    Line: none,
+    Bar: none,
+    XAxis: none,
+    YAxis: none,
+    CartesianGrid: none,
+    Tooltip: none,
+    Legend: none,
+  };
+});
 
 vi.mock('@/components/DashboardLayout', () => ({
-  DashboardLayout: ({ children, ...props }: any) => <div data-testid="dashboardlayout" {...props}>{children}</div>
+  DashboardLayout: ({ children }: { children: ReactNode }) => <div data-testid="layout">{children}</div>,
 }));
 
 import ChurnAnalysisDashboard from '@/pages/platform/ChurnAnalysisDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const now = new Date();
+const iso = (monthsAgo: number) => subMonths(now, monthsAgo).toISOString();
+const month = (monthsAgo: number) => format(subMonths(now, monthsAgo), 'MMM');
+
+const plan = (over: Partial<PlanInstance> & Pick<PlanInstance, 'id' | 'status' | 'start_date'>): PlanInstance => ({
+  tenant_id: `t-${over.id}`,
+  plan_id: 'p-basic',
+  plan_name: 'Basic',
+  ...over,
+});
+const tenant = (id: string, status: TenantSummary['status']): TenantSummary => ({
+  id,
+  name: `School ${id}`,
+  status,
+  created_at: iso(3),
+});
+
+function card(title: string) {
+  const el = screen.getByText(title).closest('.MuiPaper-root');
+  if (!(el instanceof HTMLElement)) throw new Error(`no card for ${title}`);
+  return el;
+}
+
+function points(testId: string) {
+  return within(screen.getByTestId(testId))
+    .getAllByRole('listitem')
+    .map((li) => JSON.parse(li.textContent ?? '{}'));
+}
+
+beforeEach(() => {
+  state.subscriptions = [
+    plan({ id: 's1', status: 'active', start_date: iso(0) }),
+    plan({ id: 's2', status: 'cancelled', start_date: iso(2), end_date: iso(1) }),
+    plan({ id: 's3', status: 'expired', start_date: iso(10), end_date: iso(0) }),
+  ];
+  state.tenants = [tenant('a', 'active'), tenant('b', 'active'), tenant('c', 'active'), tenant('d', 'suspended')];
+  state.isLoading = false;
+  state.error = null;
+});
 
 describe('ChurnAnalysisDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ChurnAnalysisDashboard />);
-    expect(container).toBeTruthy();
+  it('shows only a progress indicator while analytics load', () => {
+    state.isLoading = true;
+    render(<ChurnAnalysisDashboard />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Churn Analysis' })).toBeNull();
+  });
+
+  it('shows the load-failure state instead of zeroed metrics when a read fails', () => {
+    state.error = new Error('plan instances read failed');
+    render(<ChurnAnalysisDashboard />);
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.queryByText('Churn Rate')).toBeNull();
+  });
+
+  it('derives active plans, active tenants and cancellations from the fetched data', () => {
+    render(<ChurnAnalysisDashboard />);
+    expect(screen.getByRole('heading', { name: 'Churn Analysis' })).toBeInTheDocument();
+    expect(within(card('Active Plans')).getByText('1')).toBeInTheDocument();
+    expect(within(card('Active')).getByText('3')).toBeInTheDocument();
+    expect(within(card('Churned')).getByText('1')).toBeInTheDocument();
+  });
+
+  it('buckets the last six months of plan starts and churn (cancelled or expired) by month', () => {
+    render(<ChurnAnalysisDashboard />);
+    const trend = points('trend-chart');
+    expect(trend.map((p) => p.month)).toEqual([5, 4, 3, 2, 1, 0].map(month));
+    expect(trend[5]).toEqual({ month: month(0), newSignups: 1, activeStarts: 1, churned: 1 });
+    expect(trend[4]).toEqual({ month: month(1), newSignups: 0, activeStarts: 0, churned: 1 });
+    expect(trend[3]).toEqual({ month: month(2), newSignups: 1, activeStarts: 0, churned: 0 });
+    expect(trend.slice(0, 3).every((p) => p.newSignups === 0 && p.churned === 0)).toBe(true);
+  });
+
+  it('builds the funnel from real tenant and plan counts', () => {
+    render(<ChurnAnalysisDashboard />);
+    expect(points('funnel-chart')).toEqual([
+      { stage: 'Signups', value: 4 },
+      { stage: 'Active plans', value: 1 },
+      { stage: 'Active tenants', value: 3 },
+    ]);
+  });
+
+  it('shows 0% churn and an all-zero trend when there are no tenants or plans', () => {
+    state.subscriptions = [];
+    state.tenants = [];
+    render(<ChurnAnalysisDashboard />);
+    expect(within(card('Churn Rate')).getByText('0%')).toBeInTheDocument();
+    expect(points('trend-chart').every((p) => p.newSignups === 0 && p.churned === 0)).toBe(true);
+  });
+
+  it('states honestly that no churn-reason data is collected', () => {
+    render(<ChurnAnalysisDashboard />);
+    expect(screen.getByText('No churn-reason data collected yet')).toBeInTheDocument();
   });
 });

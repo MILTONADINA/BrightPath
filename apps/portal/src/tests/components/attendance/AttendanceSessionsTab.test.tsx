@@ -54,11 +54,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AttendanceSessionsTab', () => {
-  it('renders AttendanceSessionsTab without crashing', () => {
-    const { container } = wrap(<AttendanceSessionsTab />);
-    expect(container).toBeTruthy();
-  });
-
   it('passes the class filter through to useAttendance (default "all")', () => {
     useAttendanceSpy.mockClear();
     wrap(<AttendanceSessionsTab />);

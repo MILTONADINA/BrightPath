@@ -65,11 +65,6 @@ const wrap = (ui: React.ReactElement) => render(
 describe('LecturerDashboard', () => {
   beforeEach(() => { lecturerState.error = null; lecturerState.courses = []; });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<LecturerDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders a course-query failure instead of authoritative zero cards', () => {
     lecturerState.error = new Error('lecturer courses offline');
     wrap(<LecturerDashboard />);

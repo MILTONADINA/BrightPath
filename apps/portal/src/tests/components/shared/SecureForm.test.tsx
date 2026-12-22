@@ -107,9 +107,8 @@ describe('SecureForm', () => {
       fireEvent.submit(form);
       setTimeout(resolve, 50);
     });
-    if (onSubmit.mock.calls.length > 0) {
-      expect(onSubmit.mock.calls[0][0]._sanitized).toBe(true);
-    }
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0]._sanitized).toBe(true);
   });
 
   it('does not sanitize when sanitize=false', async () => {
@@ -125,9 +124,8 @@ describe('SecureForm', () => {
       fireEvent.submit(form);
       setTimeout(resolve, 50);
     });
-    if (onSubmit.mock.calls.length > 0) {
-      expect(onSubmit.mock.calls[0][0]._sanitized).toBeUndefined();
-    }
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0]._sanitized).toBeUndefined();
   });
 
   it('does not call onSubmit when rate limit exceeded', async () => {

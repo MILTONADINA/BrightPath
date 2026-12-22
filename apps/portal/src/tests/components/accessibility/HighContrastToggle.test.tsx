@@ -1,34 +1,61 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+const h = vi.hoisted(() => ({
+  store: new Map<string, string>(),
+  toast: vi.fn(),
+}));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: h.toast }) }));
+vi.mock('@/lib/auth/durable-auth-storage', () => ({
+  browserStore: {
+    getItem: (k: string) => h.store.get(k) ?? null,
+    setItem: (k: string, v: string) => { h.store.set(k, v); },
+  },
 }));
 
 import { HighContrastToggle } from '@/components/accessibility/HighContrastToggle';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('HighContrastToggle', () => {
-  it('renders HighContrastToggle without crashing', () => {
-    const { container } = wrap(<HighContrastToggle />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    h.store.clear();
+    document.documentElement.classList.remove('high-contrast');
+  });
+
+  it('starts off as an unpressed "Enable high contrast mode" toggle', () => {
+    render(<HighContrastToggle />);
+    const btn = screen.getByRole('button', { name: 'Enable high contrast mode' });
+    expect(btn).toHaveAttribute('aria-pressed', 'false');
+    expect(btn).toHaveTextContent('High Contrast');
+    expect(document.documentElement).not.toHaveClass('high-contrast');
+  });
+
+  it('turning it on applies the high-contrast class, persists "true" and announces it', () => {
+    render(<HighContrastToggle />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enable high contrast mode' }));
+    const btn = screen.getByRole('button', { name: 'Disable high contrast mode' });
+    expect(btn).toHaveAttribute('aria-pressed', 'true');
+    expect(btn).toHaveTextContent('High Contrast On');
+    expect(document.documentElement).toHaveClass('high-contrast');
+    expect(h.store.get('highContrast')).toBe('true');
+    expect(h.toast).toHaveBeenCalledWith({ title: 'High Contrast Mode Enabled', description: 'Colors have been adjusted for better visibility' });
+  });
+
+  it('turning it off removes the class and persists "false"', () => {
+    render(<HighContrastToggle />);
+    fireEvent.click(screen.getByRole('button', { name: 'Enable high contrast mode' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Disable high contrast mode' }));
+    expect(document.documentElement).not.toHaveClass('high-contrast');
+    expect(h.store.get('highContrast')).toBe('false');
+    expect(h.toast).toHaveBeenLastCalledWith({ title: 'High Contrast Mode Disabled', description: 'Default colors restored' });
+  });
+
+  it('restores a saved preference on mount', () => {
+    h.store.set('highContrast', 'true');
+    render(<HighContrastToggle />);
+    expect(screen.getByRole('button', { name: 'Disable high contrast mode' })).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement).toHaveClass('high-contrast');
+    expect(h.toast).not.toHaveBeenCalled();
   });
 });

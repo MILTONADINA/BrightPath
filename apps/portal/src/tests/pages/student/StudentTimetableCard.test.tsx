@@ -51,13 +51,6 @@ const nextPeriod = {
 };
 
 describe('TimetableCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <TimetableCard currentClass="Grade 10A" currentPeriod={undefined} nextPeriod={undefined} todaySlots={[]} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders title', () => {
     const { getByText } = wrap(
       <TimetableCard currentClass="Grade 10A" currentPeriod={undefined} nextPeriod={undefined} todaySlots={[]} />
@@ -105,13 +98,6 @@ describe('TimetableCard', () => {
 });
 
 describe('StudentStatsCards', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees="0.00" />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders courses count', () => {
     const { getByText } = wrap(
       <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees="0.00" />

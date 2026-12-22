@@ -114,7 +114,7 @@ export function AppHeader() {
             }}
           >
             <NotificationsIcon sx={{ height: { sm: 20 }, width: { sm: 20 } }} />
-            {unreadCount && unreadCount > 0 && (
+            {unreadCount !== undefined && unreadCount > 0 && (
               <Box component="span" sx={{ position: 'absolute', right: -4, top: -4, display: 'flex', height: { xs: 28, sm: 20 }, width: { xs: 28, sm: 20 }, alignItems: 'center', justifyContent: 'center', borderRadius: '50%', bgcolor: 'error.main', fontSize: { xs: '0.75rem', sm: '10px' }, fontWeight: 700, color: 'error.contrastText' }}>
                 {unreadCount > 9 ? "9+" : unreadCount}
               </Box>

@@ -94,11 +94,6 @@ describe('CareerCounseling', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CareerCounseling />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows an error and no partial or zero metrics when the stats request fails', async () => {
     hb.get.mockImplementation((url: string) => {
       if (url.endsWith('/stats')) return Promise.reject(new Error('career stats unavailable'));

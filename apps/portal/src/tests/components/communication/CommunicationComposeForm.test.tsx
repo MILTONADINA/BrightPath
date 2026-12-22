@@ -61,13 +61,6 @@ const mockFormData = {
 };
 
 describe('CommunicationComposeForm', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <CommunicationComposeForm formData={mockFormData as any} setFormData={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows Communication Details heading', () => {
     wrap(<CommunicationComposeForm formData={mockFormData as any} setFormData={vi.fn()} />);
     expect(screen.getByText('Communication Details')).toBeTruthy();

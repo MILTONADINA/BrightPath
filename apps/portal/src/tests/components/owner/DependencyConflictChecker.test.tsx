@@ -49,7 +49,7 @@ describe('DependencyConflictChecker', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('renders without crashing with empty features', () => {
+  it('renders no alert at all when nothing is selected, even on the starter tier', () => {
     const { container } = wrap(
       <DependencyConflictChecker
         selectedFeatures={[]}
@@ -57,7 +57,8 @@ describe('DependencyConflictChecker', () => {
         currentTier="starter"
       />
     );
-    expect(container).toBeTruthy();
+    expect(container.firstChild).toBeNull();
+    expect(screen.queryByText('Missing Dependencies')).not.toBeInTheDocument();
   });
 
   it('shows Missing Dependencies alert when a dependency is missing', () => {

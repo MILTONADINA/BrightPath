@@ -1,20 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { StepUpVerification } from '@/components/guards/StepUpVerification';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+const mocks = vi.hoisted(() => ({
+  isPhoneVerified: vi.fn<(userId: string) => Promise<boolean>>(),
+  sendOTP: vi.fn<(phone: string) => Promise<{ success: boolean; verificationId?: string; error?: string }>>(),
+  verifyOTP: vi.fn<(id: string, code: string) => Promise<{ success: boolean; error?: string }>>(),
+  toast: vi.fn(),
+  // useAuth returns referentially stable objects in the app; a fresh object per
+  // render would re-run the component's verification-status effect forever.
+  user: { id: 'u1' },
+  profile: { id: 'u1', phone: '+254700000000' as string | null, tenant_id: 't1', full_name: 'Test User' },
+}));
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    user: { id: 'u1' },
-    profile: { id: 'u1', phone: '+254700000000', tenant_id: 't1', full_name: 'Test User' },
-    isLoading: false,
-  }),
+  useAuth: () => ({ user: mocks.user, profile: mocks.profile, isLoading: false }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -23,119 +24,138 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('@/lib/auth/otpService', () => ({
   otpService: {
-    isPhoneVerified: vi.fn().mockResolvedValue(false),
-    sendOTP: vi.fn().mockResolvedValue({ success: true, verificationId: 'vid123' }),
-    verifyOTP: vi.fn().mockResolvedValue({ success: true }),
+    isPhoneVerified: mocks.isPhoneVerified,
+    sendOTP: mocks.sendOTP,
+    verifyOTP: mocks.verifyOTP,
   },
 }));
 
-vi.mock('@/hooks/useToast', () => ({
-  useToast: () => ({ toast: vi.fn() }),
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, disabled, ...props }: any) => (
-    <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
-  ),
-}));
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
-  DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,
-  DialogHeader: ({ children }: any) => <div>{children}</div>,
-  DialogTitle: ({ children }: any) => <h2>{children}</h2>,
-  DialogDescription: ({ children }: any) => <p>{children}</p>,
+  Dialog: ({ children, open }: { children: ReactNode; open: boolean }) =>
+    open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DialogHeader: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DialogTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: { children: ReactNode }) => <p>{children}</p>,
 }));
 
 vi.mock('@/components/ui/input-otp', () => ({
-  InputOTP: ({ value, onChange, maxLength }: any) => (
-    <input
-      data-testid="otp-input"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      maxLength={maxLength}
-    />
+  InputOTP: ({ value, onChange, maxLength }: { value: string; onChange: (v: string) => void; maxLength: number }) => (
+    <input aria-label="One-time code" value={value} onChange={(e) => onChange(e.target.value)} maxLength={maxLength} />
   ),
-  InputOTPGroup: ({ children }: any) => <div>{children}</div>,
-  InputOTPSlot: ({ index }: any) => <span data-testid={`otp-slot-${index}`} />,
+  InputOTPGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  InputOTPSlot: () => null,
 }));
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+function renderStepUp(props: Partial<{ open: boolean; action: string }> = {}) {
+  const onVerified = vi.fn();
+  const onCancel = vi.fn();
+  render(
+    <StepUpVerification
+      action={props.action ?? 'delete record'}
+      onVerified={onVerified}
+      onCancel={onCancel}
+      open={props.open ?? true}
+    />,
+  );
+  return { onVerified, onCancel };
+}
 
-const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const Wrapper = ({ children }: { children: React.ReactNode }) => (
-  <QueryClientProvider client={makeQC()}>
-    <MemoryRouter>{children}</MemoryRouter>
-  </QueryClientProvider>
-);
+async function reachVerifyStep() {
+  fireEvent.click(await screen.findByRole('button', { name: /send verification code/i }));
+  return screen.findByRole('textbox', { name: 'One-time code' });
+}
 
 describe('StepUpVerification', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('renders nothing when open=false', async () => {
-    const { StepUpVerification } = await import('@/components/guards/StepUpVerification');
-    const { container } = render(
-      <Wrapper>
-        <StepUpVerification action="delete record" onVerified={vi.fn()} onCancel={vi.fn()} open={false} />
-      </Wrapper>
-    );
-    expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.profile.phone = '+254700000000';
+    mocks.isPhoneVerified.mockResolvedValue(false);
+    mocks.sendOTP.mockResolvedValue({ success: true, verificationId: 'vid123' });
+    mocks.verifyOTP.mockResolvedValue({ success: true });
   });
 
-  it('renders dialog when open=true', async () => {
-    const { StepUpVerification } = await import('@/components/guards/StepUpVerification');
-    render(
-      <Wrapper>
-        <StepUpVerification action="delete record" onVerified={vi.fn()} onCancel={vi.fn()} open={true} />
-      </Wrapper>
-    );
-    expect(screen.getByTestId('dialog')).toBeDefined();
-    expect(screen.getByText('Verify Your Identity')).toBeDefined();
+  it('renders nothing and checks nothing when open=false', () => {
+    renderStepUp({ open: false });
+    expect(screen.queryByTestId('dialog')).toBeNull();
+    expect(mocks.isPhoneVerified).not.toHaveBeenCalled();
   });
 
-  it('shows phone verification description', async () => {
-    const { StepUpVerification } = await import('@/components/guards/StepUpVerification');
-    render(
-      <Wrapper>
-        <StepUpVerification action="delete record" onVerified={vi.fn()} onCancel={vi.fn()} open={true} />
-      </Wrapper>
-    );
-    expect(screen.getByText(/phone verification/i)).toBeDefined();
+  it('renders the dialog title and phone verification description when open=true', async () => {
+    renderStepUp();
+    expect(screen.getByRole('heading', { name: 'Verify Your Identity' })).toBeInTheDocument();
+    expect(screen.getByText('This action requires phone verification for security')).toBeInTheDocument();
+    await waitFor(() => expect(mocks.isPhoneVerified).toHaveBeenCalledWith('u1'));
   });
 
-  it('calls onCancel when Cancel button clicked in send step', async () => {
-    vi.resetModules();
-    vi.doMock('@/lib/auth/otpService', () => ({
-      otpService: {
-        isPhoneVerified: vi.fn().mockResolvedValue(false),
-        sendOTP: vi.fn(),
-        verifyOTP: vi.fn(),
-      },
-    }));
-    const { StepUpVerification } = await import('@/components/guards/StepUpVerification');
-    const onCancel = vi.fn();
-    render(
-      <Wrapper>
-        <StepUpVerification action="delete record" onVerified={vi.fn()} onCancel={onCancel} open={true} />
-      </Wrapper>
-    );
-    // After isPhoneVerified resolves to false, the send step should appear
-    await vi.waitFor(() => {
-      const cancelBtns = screen.queryAllByText(/cancel/i);
-      if (cancelBtns.length > 0) {
-        cancelBtns[0].click();
-      }
-    }, { timeout: 2000 });
+  it('proceeds immediately without sending a code when the phone is already verified', async () => {
+    mocks.isPhoneVerified.mockResolvedValue(true);
+    const { onVerified } = renderStepUp();
+    await waitFor(() => expect(onVerified).toHaveBeenCalledTimes(1));
+    expect(mocks.sendOTP).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /send verification code/i })).toBeNull();
+  });
+
+  it('calls onCancel, and nothing else, when Cancel button clicked in send step', async () => {
+    const { onCancel, onVerified } = renderStepUp();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onVerified).not.toHaveBeenCalled();
+    expect(mocks.sendOTP).not.toHaveBeenCalled();
   });
 
   it('renders with action prop text when in send step', async () => {
-    const { StepUpVerification } = await import('@/components/guards/StepUpVerification');
-    render(
-      <Wrapper>
-        <StepUpVerification action="export student data" onVerified={vi.fn()} onCancel={vi.fn()} open={true} />
-      </Wrapper>
+    renderStepUp({ action: 'export student data' });
+    expect(await screen.findByText('export student data')).toBeInTheDocument();
+    expect(screen.getByText(/you're about to:/i)).toBeInTheDocument();
+  });
+
+  it('sends the code to the profile phone and verifies the exact id and code before calling onVerified', async () => {
+    const { onVerified } = renderStepUp();
+    const input = await reachVerifyStep();
+    expect(mocks.sendOTP).toHaveBeenCalledWith('+254700000000');
+    const verify = screen.getByRole('button', { name: 'Verify' });
+    expect(verify).toBeDisabled();
+    fireEvent.change(input, { target: { value: '123456' } });
+    expect(verify).toBeEnabled();
+    fireEvent.click(verify);
+    await waitFor(() => expect(onVerified).toHaveBeenCalledTimes(1));
+    expect(mocks.verifyOTP).toHaveBeenCalledWith('vid123', '123456');
+  });
+
+  it('refuses: an invalid code never calls onVerified and shows the failure', async () => {
+    mocks.verifyOTP.mockResolvedValue({ success: false, error: 'Invalid code' });
+    const { onVerified } = renderStepUp();
+    fireEvent.change(await reachVerifyStep(), { target: { value: '000000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Verification failed', description: 'Invalid code', variant: 'destructive' }),
+      ),
     );
-    // Dialog is visible
-    expect(screen.getByTestId('dialog')).toBeDefined();
+    expect(onVerified).not.toHaveBeenCalled();
+  });
+
+  it('refuses to send a code when the profile has no phone number', async () => {
+    mocks.profile.phone = null;
+    renderStepUp();
+    fireEvent.click(await screen.findByRole('button', { name: /send verification code/i }));
+    expect(mocks.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Phone number required', variant: 'destructive' }),
+    );
+    expect(mocks.sendOTP).not.toHaveBeenCalled();
+  });
+
+  it('stays on the send step and reports an error when sending fails', async () => {
+    mocks.sendOTP.mockResolvedValue({ success: false, error: 'provider down' });
+    renderStepUp();
+    fireEvent.click(await screen.findByRole('button', { name: /send verification code/i }));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Error', variant: 'destructive' })),
+    );
+    expect(screen.queryByRole('textbox', { name: 'One-time code' })).toBeNull();
+    expect(mocks.verifyOTP).not.toHaveBeenCalled();
   });
 });

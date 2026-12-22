@@ -1,42 +1,55 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const nav = vi.hoisted(() => ({ navigate: vi.fn(), roles: [] as string[] }));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+vi.mock('react-router-dom', () => ({ useNavigate: () => nav.navigate }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ hasRole: (role: string) => nav.roles.includes(role) }),
 }));
 
+type Slot = { children?: React.ReactNode };
+vi.mock('@/components/ui/card', () => ({
+  Card: ({ children }: Slot) => <div data-testid="card">{children}</div>,
+  CardContent: ({ children }: Slot) => <div>{children}</div>,
+  CardDescription: ({ children }: Slot) => <p>{children}</p>,
+  CardHeader: ({ children }: Slot) => <div>{children}</div>,
+  CardTitle: ({ children }: Slot) => <h3>{children}</h3>,
+}));
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, onClick }: Slot & { onClick?: () => void }) => <button type="button" onClick={onClick}>{children}</button>,
 }));
 
 import { QuickActions } from '@/components/shared/QuickActions';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const titles = () => screen.getAllByRole('button').map((b) => b.querySelector('span')?.textContent);
 
 describe('QuickActions', () => {
-  it('renders QuickActions without crashing', () => {
-    const { container } = wrap(<QuickActions />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    nav.navigate.mockClear();
+  });
+
+  it('shows all five actions to an admin and navigates to the chosen route', () => {
+    nav.roles = ['admin'];
+    render(<QuickActions />);
+    expect(screen.getByRole('heading', { name: 'Quick Actions' })).toBeInTheDocument();
+    expect(titles()).toEqual(['Invite Users', 'Manage Subjects', 'View Subscription', 'Add Students', 'View Calendar']);
+    fireEvent.click(screen.getByRole('button', { name: /Manage Subjects/ }));
+    expect(nav.navigate).toHaveBeenCalledWith('/admin/subjects');
+  });
+
+  it('shows a teacher only the calendar action', () => {
+    nav.roles = ['teacher'];
+    render(<QuickActions />);
+    expect(titles()).toEqual(['View Calendar']);
+    fireEvent.click(screen.getByRole('button', { name: /View Calendar/ }));
+    expect(nav.navigate).toHaveBeenCalledWith('/calendar');
+  });
+
+  it('renders nothing for a role with no permitted action', () => {
+    nav.roles = ['student'];
+    const { container } = render(<QuickActions />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

@@ -42,13 +42,6 @@ const consentTypes = [
 ];
 
 describe('ConsentHistoryCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <ConsentHistoryCard consents={[]} isLoading={false} consentTypes={consentTypes} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows loading state', () => {
     const { getByText } = wrap(
       <ConsentHistoryCard consents={undefined} isLoading={true} consentTypes={consentTypes} />

@@ -45,9 +45,15 @@ const defaultProps = {
 };
 
 describe('FinanceMetricsCards', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<FinanceMetricsCards {...defaultProps} />);
-    expect(container).toBeTruthy();
+  it('puts each figure under its own card title', () => {
+    const { getByText } = wrap(<FinanceMetricsCards {...defaultProps} />);
+    const card = (title: string) =>
+      getByText(title).closest<HTMLElement>('[data-testid="card"]')?.textContent ?? '';
+    expect(card('Total Revenue')).toContain('KES 100000.00');
+    expect(card('Outstanding Balances')).toContain('KES 20000.00');
+    expect(card('Pending Invoices')).toContain('5Invoices awaiting payment');
+    expect(card('Collection Rate')).toContain('83.3%');
+    expect(card('Collection Rate')).toContain('Of KES 120000.00 invoiced');
   });
 
   it('renders four metric cards', () => {
@@ -55,7 +61,7 @@ describe('FinanceMetricsCards', () => {
     expect(getAllByTestId('card').length).toBe(4);
   });
 
-  it('renders with zero values', () => {
+  it('shows explicit zero amounts, count and 0.0% rate for an empty ledger', () => {
     const { container } = wrap(
       <FinanceMetricsCards
         currency="KES"
@@ -66,7 +72,10 @@ describe('FinanceMetricsCards', () => {
         totalInvoiced="0.00"
       />
     );
-    expect(container).toBeTruthy();
+    const text = container.textContent ?? '';
+    expect(text.match(/KES 0\.00/g)).toHaveLength(3);
+    expect(text).toContain('0Invoices awaiting payment');
+    expect(text).toContain('0.0%');
   });
 
   it('renders collection rate formatted', () => {

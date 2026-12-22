@@ -183,10 +183,4 @@ describe('GradeEntry', () => {
     render(<GradeEntry />);
     expect(screen.getByTestId('loading-spinner')).toBeInTheDocument();
   });
-
-  it('renders without crashing with empty timetable data', () => {
-    mockTimetableData = [];
-    const { container } = render(<GradeEntry />);
-    expect(container).toBeTruthy();
-  });
 });

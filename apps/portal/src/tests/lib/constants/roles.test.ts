@@ -64,6 +64,7 @@ describe('roles constants', () => {
     });
 
     it('every entry has value, label, description', () => {
+      expect(USER_ROLES.length).toBeGreaterThan(0);
       for (const role of USER_ROLES) {
         expect(typeof role.value).toBe('string');
         expect(typeof role.label).toBe('string');

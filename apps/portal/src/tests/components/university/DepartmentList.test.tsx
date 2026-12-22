@@ -53,12 +53,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DepartmentList', () => {
-  it('renders DepartmentList without crashing', () => {
-    authFixture.role = 'admin';
-    const { container } = wrap(<DepartmentList />);
-    expect(container).toBeTruthy();
-  });
-
   it('preserves department mutation controls for admitted admins', async () => {
     authFixture.role = 'admin';
     wrap(<DepartmentList />);

@@ -35,13 +35,6 @@ const wrap = (ui: React.ReactElement) => render(
 const mockData = [{ id: '1', name: 'Student A' }, { id: '2', name: 'Student B' }];
 
 describe('CSVExportButton', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <CSVExportButton data={mockData} filename="students" entityType="students" />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders "Export to Excel" button text', () => {
     const { getByText } = wrap(
       <CSVExportButton data={mockData} filename="students" entityType="students" />

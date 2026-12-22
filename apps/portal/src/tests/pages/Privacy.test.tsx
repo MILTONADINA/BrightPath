@@ -45,8 +45,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('Privacy', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<Privacy />);
-    expect(container).toBeTruthy();
+  it('shows the policy title, effective date, a back-home link and every section in order', () => {
+    const { container, getByRole, getByText } = wrap(<Privacy />);
+    expect(getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeTruthy();
+    expect(getByText('Effective date: 1 April 2026 | Last updated: 1 April 2026')).toBeTruthy();
+    expect(getByRole('link', { name: /Back to Home/ })).toHaveAttribute('href', '/');
+    expect(getByText('Email: miltonadina@gmail.com')).toBeTruthy();
+    const order = [
+      'PrivacyDataCollectionSection', 'PrivacyDataProcessingSection', 'PrivacyDataStorageSection',
+      'PrivacyThirdPartySection', 'PrivacyChildrenSection', 'PrivacyAfricanComplianceSection',
+      'PrivacyRetentionSection', 'PrivacyYourRightsSection', 'PrivacyCookiesSection',
+    ];
+    const text = container.textContent ?? '';
+    const positions = order.map((name) => text.indexOf(name));
+    expect(positions.every((pos) => pos >= 0)).toBe(true);
+    expect([...positions].sort((x, y) => x - y)).toEqual(positions);
   });
 });

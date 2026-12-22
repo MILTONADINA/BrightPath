@@ -229,9 +229,12 @@ describe('SubscriptionBillingTab', () => {
     };
   });
 
-  it('renders SubscriptionBillingTab without crashing', () => {
-    const { container } = wrap(<SubscriptionBillingTab />);
-    expect(container).toBeTruthy();
+  it('shows only a loading status, with no header, tables or alert, while the paged ledger loads', () => {
+    wrap(<SubscriptionBillingTab />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading billing data…');
+    expect(screen.queryByTestId('pageheader')).toBeNull();
+    expect(screen.queryByTestId('BillingDashboard')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('blocks invoice actions and exposes retry when the ledger read fails', () => {

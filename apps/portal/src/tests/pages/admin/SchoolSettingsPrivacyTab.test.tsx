@@ -39,11 +39,6 @@ describe('SchoolSettingsPrivacyTab', () => {
     handleUpdatePrivacy: vi.fn(),
   };
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SchoolSettingsPrivacyTab {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Privacy & Consent title', () => {
     const { getByText } = wrap(<SchoolSettingsPrivacyTab {...defaultProps} />);
     expect(getByText('Privacy & Consent')).toBeTruthy();

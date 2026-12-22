@@ -91,11 +91,6 @@ describe('VoidInvoiceDialog', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<VoidInvoiceDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('does not render when closed', () => {
     wrap(<VoidInvoiceDialog {...defaultProps} open={false} />);
     expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();

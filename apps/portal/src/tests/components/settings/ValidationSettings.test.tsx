@@ -123,9 +123,10 @@ describe('ValidationSettings', () => {
     };
   });
 
-  it('renders ValidationSettings without crashing', () => {
-    const { container } = wrap(<ValidationSettings />);
-    expect(container).toBeTruthy();
+  it('shows only a progress indicator, and no save control, while rules load', () => {
+    wrap(<ValidationSettings />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
   });
 
   it('preserves unedited whole-document fields when saving', async () => {

@@ -21,15 +21,51 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 import { AssessmentWorkflowComments } from '@/pages/grades/AssessmentWorkflowComments';
+import type { GradeReviewRecord } from '@/lib/api/academic-publication/grade-reviews';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const review: GradeReviewRecord = {
+  id: 'rev-1',
+  kind: 'MODERATION',
+  outcome: 'CUSTOM_OUTCOME',
+  reviewer_id: 'user-9',
+  reviewer_name: null,
+  note: null,
+  conflict_declared: true,
+  base_version: 3,
+  result_version_id: null,
+  decided_at: '2026-05-01T10:00:00.000Z',
+};
+
 describe('AssessmentWorkflowComments', () => {
-  it('renders AssessmentWorkflowComments without crashing', () => {
-    const { container } = wrap(<AssessmentWorkflowComments hodComments={undefined as any} examComments={undefined as any} releaseComments={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('renders nothing when there are no reviews and no legacy comments', () => {
+    const { container } = wrap(<AssessmentWorkflowComments />);
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('shows a review with its kind, reviewer id fallback, decided version, conflict flag and no-note text', () => {
+    const { getByText, getByTestId } = wrap(<AssessmentWorkflowComments reviews={[review]} />);
+    expect(getByText('Reviewer notes')).toBeTruthy();
+    const note = getByTestId('reviewer-note-rev-1');
+    expect(note.textContent).toContain('Moderation: CUSTOM_OUTCOME');
+    expect(getByTestId('reviewer-provenance').textContent).toBe('user-9');
+    expect(note.textContent).toContain('decided version 3');
+    expect(note.textContent).toContain('conflict declared');
+    expect(note.textContent).toContain('No note recorded.');
+  });
+
+  it('shows only the legacy comments that are present, under their labels', () => {
+    const { getByText, queryByText } = wrap(
+      <AssessmentWorkflowComments hodComments="Check Q4 marks" releaseComments="Approved for release" />,
+    );
+    expect(getByText('HOD Comments')).toBeTruthy();
+    expect(getByText('Check Q4 marks')).toBeTruthy();
+    expect(getByText('Release Comments')).toBeTruthy();
+    expect(getByText('Approved for release')).toBeTruthy();
+    expect(queryByText('Exam Officer Comments')).toBeNull();
   });
 });

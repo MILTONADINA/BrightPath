@@ -66,23 +66,6 @@ const mockStudents = [
 ];
 
 describe('MedicalRecordFormDialog', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <MedicalRecordFormDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        editing={false}
-        formData={defaultFormData}
-        onFormDataChange={vi.fn()}
-        selectedStudentId=""
-        onStudentChange={vi.fn()}
-        students={mockStudents}
-        onSave={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders Add Record trigger button', () => {
     wrap(
       <MedicalRecordFormDialog
@@ -249,6 +232,7 @@ describe('MedicalRecordFormDialog', () => {
     );
     const itemValues = Array.from(container.querySelectorAll('[data-testid="select-item"]'))
       .map((el) => el.getAttribute('data-value'));
+    expect(GENOTYPE_OPTIONS.length).toBeGreaterThan(0);
     for (const opt of GENOTYPE_OPTIONS) {
       expect(itemValues).toContain(opt.value);
     }

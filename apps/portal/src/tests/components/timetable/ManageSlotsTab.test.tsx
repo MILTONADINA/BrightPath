@@ -88,10 +88,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ManageSlotsTab', () => {
-  it('renders ManageSlotsTab without crashing', () => {
+  it('shows the create-your-first-slot empty state when there are no slots', () => {
     slotsData.current = [];
-    const { container } = wrap(<ManageSlotsTab />);
-    expect(container).toBeTruthy();
+    const { getByText } = wrap(<ManageSlotsTab />);
+    expect(getByText(/No timetable slots found\. Start by creating your first slot\./)).toBeTruthy();
   });
 
   // Regression: the backend timetable_entries row exposes day_of_week as a

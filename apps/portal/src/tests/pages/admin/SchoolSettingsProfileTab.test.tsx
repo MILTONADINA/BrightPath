@@ -55,11 +55,6 @@ describe('SchoolSettingsProfileTab', () => {
     handleSaveProfile: vi.fn(),
   };
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SchoolSettingsProfileTab {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows School Information title', () => {
     const { getByText } = wrap(<SchoolSettingsProfileTab {...defaultProps} />);
     expect(getByText('School Information')).toBeTruthy();

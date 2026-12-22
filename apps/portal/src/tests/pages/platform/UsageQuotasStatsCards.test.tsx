@@ -1,35 +1,27 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
+import { describe, it, expect } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import { UsageQuotasStatsCards } from '@/pages/platform/UsageQuotasStatsCards';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const cardFor = (title: string) => {
+  const card = screen.getByText(title).closest('.MuiPaper-root');
+  if (!(card instanceof HTMLElement)) throw new Error(`no card for ${title}`);
+  return card;
+};
 
 describe('UsageQuotasStatsCards', () => {
-  it('renders UsageQuotasStatsCards without crashing', () => {
-    const { container } = wrap(<UsageQuotasStatsCards totalTenants={undefined as any} tenantsNearLimit={undefined as any} planTiersCount={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows total tenants, tenants near limit with the >80% caption, and plan tier count', () => {
+    render(<UsageQuotasStatsCards totalTenants={120} tenantsNearLimit={9} planTiersCount={4} />);
+    expect(within(cardFor('Total Tenants')).getByText('120')).toBeInTheDocument();
+    const near = cardFor('Near Limit');
+    expect(within(near).getByText('9')).toBeInTheDocument();
+    expect(within(near).getByText('>80% usage')).toBeInTheDocument();
+    expect(within(cardFor('Plan Tiers')).getByText('4')).toBeInTheDocument();
+  });
+
+  it('renders zero counts as 0, not blank', () => {
+    render(<UsageQuotasStatsCards totalTenants={0} tenantsNearLimit={0} planTiersCount={0} />);
+    for (const title of ['Total Tenants', 'Near Limit', 'Plan Tiers']) {
+      expect(within(cardFor(title)).getByText('0')).toBeInTheDocument();
+    }
   });
 });

@@ -22,8 +22,12 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
+const assignmentsHookArg = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useAssignments', () => ({
-  useStudentAssignmentsHook: () => h.assignmentsResult,
+  useStudentAssignmentsHook: (studentId: unknown) => {
+    assignmentsHookArg(studentId);
+    return h.assignmentsResult;
+  },
 }));
 
 vi.mock('@/lib/api/student-portal', () => ({
@@ -82,9 +86,14 @@ describe('StudentAssignments', () => {
     h.getStudentProfile.mockReset().mockResolvedValue({ id: 'student-1' });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentAssignments />);
-    expect(container).toBeTruthy();
+  it('loads the caller\'s student profile, scopes assignments to it and shows the empty list state', async () => {
+    assignmentsHookArg.mockClear();
+    const { findByText, queryByTestId } = wrap(<StudentAssignments />);
+    expect(await findByText('No assignments found')).toBeInTheDocument();
+    expect(h.getStudentProfile).toHaveBeenCalledWith('u1');
+    expect(assignmentsHookArg).toHaveBeenLastCalledWith('student-1');
+    expect(queryByTestId('StudentAssignmentCard')).not.toBeInTheDocument();
+    expect(queryByTestId('error-state')).not.toBeInTheDocument();
   });
 
   it('renders a retryable error instead of profile-not-found when the profile read fails', async () => {

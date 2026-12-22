@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useStudentStats', () => ({
-  useStudentStats: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
+const statsHook = vi.hoisted(() => {
+  const state = { data: null, isLoading: true, error: null as Error | null };
+  return { state, useStudentStats: vi.fn((..._args: Array<string | undefined>) => state) };
+});
+vi.mock('@/hooks/useStudentStats', () => ({ useStudentStats: statsHook.useStudentStats }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -50,8 +52,24 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentStatsCard', () => {
-  it('renders StudentStatsCard without crashing', () => {
-    const { container } = wrap(<StudentStatsCard studentId="id1" classId="id1" termId="id1" showComparison={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('requests stats for the student/class/term and shows only the spinner while loading', () => {
+    Object.assign(statsHook.state, { isLoading: true, error: null });
+    wrap(<StudentStatsCard studentId="s1" classId="c1" termId="t9" />);
+    expect(statsHook.useStudentStats).toHaveBeenCalledWith('s1', 'c1', 't9');
+    expect(screen.getByTestId('loadingspinner')).toBeInTheDocument();
+    expect(screen.queryByText('Average Score')).toBeNull();
+  });
+
+  it('shows the failure alert when the stats query errors', () => {
+    Object.assign(statsHook.state, { isLoading: false, error: new Error('boom') });
+    wrap(<StudentStatsCard studentId="s1" />);
+    expect(screen.getByText('Failed to load student statistics')).toBeInTheDocument();
+    expect(screen.queryByTestId('loadingspinner')).toBeNull();
+  });
+
+  it('shows the empty-data alert when no stats are returned', () => {
+    Object.assign(statsHook.state, { isLoading: false, error: null });
+    wrap(<StudentStatsCard studentId="s1" />);
+    expect(screen.getByText('No assessment data available yet')).toBeInTheDocument();
   });
 });

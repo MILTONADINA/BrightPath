@@ -1,28 +1,32 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { ThemeProvider, useTheme } from '@/components/theme-provider';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-import { ThemeProvider } from '@/components/theme-provider';
-
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+function ThemeProbe() {
+  const { theme } = useTheme();
+  return <span>theme:{theme}</span>;
+}
 
 describe('ThemeProvider', () => {
-  it('renders ThemeProvider without crashing', () => {
-    const { container } = wrap(<ThemeProvider storageKey={undefined as any} {...({} as any)} />);
-    expect(container).toBeTruthy();
+  afterEach(() => {
+    document.documentElement.classList.remove('light', 'dark');
+    localStorage.clear();
+  });
+
+  it('forces light mode on <html>, removes dark, and clears the stored theme preference', () => {
+    document.documentElement.classList.add('dark');
+    localStorage.setItem('vite-ui-theme', 'dark');
+    render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
+    expect(document.documentElement).toHaveClass('light');
+    expect(document.documentElement).not.toHaveClass('dark');
+    expect(localStorage.getItem('vite-ui-theme')).toBeNull();
+    expect(screen.getByText('theme:light')).toBeInTheDocument();
+  });
+
+  it('clears the preference under a custom approved storage key', () => {
+    localStorage.setItem('school-hub-theme', 'dark');
+    render(<ThemeProvider storageKey="school-hub-theme"><span>child</span></ThemeProvider>);
+    expect(localStorage.getItem('school-hub-theme')).toBeNull();
+    expect(screen.getByText('child')).toBeInTheDocument();
   });
 });

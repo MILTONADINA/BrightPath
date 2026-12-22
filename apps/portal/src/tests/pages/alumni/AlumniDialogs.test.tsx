@@ -51,9 +51,12 @@ describe('AlumniDialogs', () => {
     expect(Object.keys(AlumniDialogsModule)).not.toContain('RecordDonationDialog');
   });
 
-  it('renders CreateAlumniEventDialog without crashing', () => {
-    const { container } = wrap(<CreateAlumniEventDialog open={false} onOpenChange={vi.fn()} />);
-    expect(container).toBeTruthy();
+  it('renders no event editor dialog and makes no backend read while closed', () => {
+    api.get.mockClear();
+    wrap(<CreateAlumniEventDialog open={false} onOpenChange={vi.fn()} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Create alumni event')).not.toBeInTheDocument();
+    expect(api.get).not.toHaveBeenCalled();
   });
 });
 

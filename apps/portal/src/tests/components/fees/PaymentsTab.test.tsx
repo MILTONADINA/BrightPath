@@ -57,9 +57,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PaymentsTab', () => {
-  it('renders PaymentsTab without crashing', () => {
-    const { container } = wrap(<PaymentsTab />);
-    expect(container).toBeTruthy();
+  it('shows a loading message and neither rows nor the empty state while payments load', () => {
+    paymentsResult = { data: null, isLoading: true };
+    wrap(<PaymentsTab />);
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.queryByText('No Payments')).not.toBeInTheDocument();
+    expect(screen.queryByText('Payment Ref')).not.toBeInTheDocument();
+  });
+
+  it('shows the No Payments empty state for an empty first page', () => {
+    paymentsResult = { data: [], isLoading: false, isError: false, hasNextPage: false };
+    wrap(<PaymentsTab />);
+    expect(screen.getByText('No Payments')).toBeInTheDocument();
+    expect(screen.getByText('Payments will appear here once students make payments')).toBeInTheDocument();
+    expect(screen.queryByText('Payment Ref')).not.toBeInTheDocument();
   });
 
   it('renders each payment in its stored currency', () => {

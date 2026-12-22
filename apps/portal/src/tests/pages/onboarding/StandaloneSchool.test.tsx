@@ -102,11 +102,6 @@ describe('StandaloneSchool', () => {
     mockInitializeTenant.mockResolvedValue(undefined);
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<StandaloneSchool />);
-    expect(container).toBeTruthy();
-  });
-
   it('uses the backend country catalog and canonical initialization contract', async () => {
     const { getByLabelText, getAllByTestId, getByText, findByText } = wrap(<StandaloneSchool />);
 

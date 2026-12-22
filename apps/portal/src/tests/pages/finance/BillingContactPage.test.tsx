@@ -62,11 +62,24 @@ describe('BillingContactPage', () => {
     hookState.upsertContact = { mutate: vi.fn(), isPending: false };
   });
 
-  it('renders without crashing', () => {
+  it('while the contact loads shows only a progress indicator, no form and no Save', () => {
     hookState.contact = null;
     hookState.isLoading = true;
-    const { container } = wrap(<BillingContactPage />);
-    expect(container).toBeTruthy();
+    const { getByRole, queryByText, queryByTestId } = wrap(<BillingContactPage />);
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByText(/save/i)).toBeNull();
+    expect(queryByTestId('errorstate')).toBeNull();
+    expect(hookState.upsertContact.mutate).not.toHaveBeenCalled();
+  });
+
+  it('when the contact read fails shows the load-failure state instead of an empty form', () => {
+    hookState.contact = null;
+    hookState.isLoading = false;
+    hookState.error = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<BillingContactPage />);
+    expect(getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(queryByText(/save/i)).toBeNull();
+    hookState.error = null;
   });
 
   it('does not render a dead Finance Email field that is dropped on save', () => {

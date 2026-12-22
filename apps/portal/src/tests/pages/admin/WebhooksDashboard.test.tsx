@@ -1,66 +1,83 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+interface Endpoint { id: string; name: string; url: string; events?: string[]; is_active: boolean; created_at: string }
+interface Delivery { id: string; event_type: string; status: string; response_code?: number; attempts: number; created_at: string }
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const state = vi.hoisted(() => ({
+  webhooks: { webhooks: [] as Endpoint[], isLoading: false, error: null as Error | null, refetch: vi.fn(), updateWebhook: vi.fn() },
+  deliveries: { deliveries: [] as Delivery[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  deliveriesArg: [] as string[],
+}));
 
 vi.mock('@/hooks/useWebhooks', () => ({
-  useWebhooks: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useWebhookDeliveries: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/switch', () => ({
-  Switch: ({ children, ...props }: any) => <div data-testid="switch" {...props}>{children}</div>
+  useWebhooks: () => state.webhooks,
+  useWebhookDeliveries: (id: string) => {
+    state.deliveriesArg.push(id);
+    return state.deliveries;
+  },
 }));
 
 import WebhooksDashboard from '@/pages/admin/WebhooksDashboard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const endpoint: Endpoint = {
+  id: 'w1', name: 'Finance sync', url: 'https://erp.example/hook', events: ['invoice.paid', 'invoice.voided'], is_active: true, created_at: '2026-01-01T00:00:00Z',
+};
 
 describe('WebhooksDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<WebhooksDashboard />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    state.webhooks = { webhooks: [], isLoading: false, error: null, refetch: vi.fn(), updateWebhook: vi.fn() };
+    state.deliveries = { deliveries: [], isLoading: false, error: null, refetch: vi.fn() };
+    state.deliveriesArg = [];
+  });
+
+  it('shows a progress indicator while endpoints load', () => {
+    state.webhooks.isLoading = true;
+    render(<WebhooksDashboard />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('shows a retryable error instead of zero counts when endpoints fail to load', () => {
+    state.webhooks.error = new Error('down');
+    render(<WebhooksDashboard />);
+    expect(screen.queryByText('Total Webhooks')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    expect(state.webhooks.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows "No webhooks" and requests no deliveries before an endpoint is chosen', () => {
+    render(<WebhooksDashboard />);
+    expect(screen.getByText('No webhooks')).toBeInTheDocument();
+    expect(state.deliveriesArg.every((id) => id === '')).toBe(true);
+    expect(screen.queryByText('Recent Deliveries')).toBeNull();
+  });
+
+  it('lists an endpoint and toggles it inactive by id', () => {
+    state.webhooks.webhooks = [endpoint];
+    render(<WebhooksDashboard />);
+    const row = screen.getByRole('row', { name: /Finance sync/ });
+    expect(within(row).getByText('https://erp.example/hook')).toBeInTheDocument();
+    expect(within(row).getByText('2 events')).toBeInTheDocument();
+    const toggle = within(row).getByRole('switch');
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(state.webhooks.updateWebhook).toHaveBeenCalledWith({ id: 'w1', is_active: false });
+  });
+
+  it('loads deliveries for the chosen endpoint and counts successes and failures', () => {
+    state.webhooks.webhooks = [endpoint];
+    state.deliveries.deliveries = [
+      { id: 'd1', event_type: 'invoice.paid', status: 'success', response_code: 200, attempts: 1, created_at: '2026-03-01T10:00:00Z' },
+      { id: 'd2', event_type: 'invoice.voided', status: 'failed', attempts: 3, created_at: '2026-03-01T11:00:00Z' },
+    ];
+    render(<WebhooksDashboard />);
+    fireEvent.click(screen.getByRole('button', { name: 'Deliveries' }));
+    expect(state.deliveriesArg[state.deliveriesArg.length - 1]).toBe('w1');
+    expect(screen.getByText('2 deliveries')).toBeInTheDocument();
+    expect(screen.getByText('Successful').parentElement?.nextElementSibling).toHaveTextContent('1');
+    expect(screen.getByText('Failed').parentElement?.nextElementSibling).toHaveTextContent('1');
+    const failed = screen.getByRole('row', { name: /invoice\.voided/ });
+    expect(within(failed).getByText('-')).toBeInTheDocument();
+    expect(within(failed).getByText('3')).toBeInTheDocument();
   });
 });

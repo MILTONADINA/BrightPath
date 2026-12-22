@@ -83,11 +83,6 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('CustomPlanStep', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Build Your Custom Plan heading', () => {
     wrap(<CustomPlanStep onNext={vi.fn()} onBack={vi.fn()} />);
     expect(screen.getByText('Build Your Custom Plan')).toBeTruthy();

@@ -39,6 +39,7 @@ vi.mock('@mui/material/Box', () => ({ default: ({ children, component, ...props 
 (globalThis as any).Webhook = (props: any) => <svg data-testid="icon-Webhook" {...props} />;
 
 import IntegrationsManagement from '@/pages/IntegrationsManagement';
+import { WEBHOOKS_ADMITTED } from '@/lib/webhook-admission';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -46,8 +47,17 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('IntegrationsManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<IntegrationsManagement />);
-    expect(container).toBeTruthy();
+  it('shows the integrations heading and the four admitted tabs without the unadmitted Webhooks tab', () => {
+    const { getByRole, getByText, queryByText } = wrap(<IntegrationsManagement />);
+    expect(getByRole('heading', { level: 1, name: /Integrations & Automation/ })).toBeTruthy();
+    for (const tab of ['API Keys', 'Payments', 'Workflows', 'Logs']) {
+      expect(getByRole('button', { name: tab })).toBeTruthy();
+    }
+    expect(getByText('APIKeysTab')).toBeTruthy();
+    expect(getByText('PaymentGatewaysTab')).toBeTruthy();
+    // Feature 76 FR-001: webhooks are not admitted, so neither tab nor panel is advertised.
+    expect(WEBHOOKS_ADMITTED).toBe(false);
+    expect(queryByText('Webhooks')).toBeNull();
+    expect(queryByText('WebhooksTab')).toBeNull();
   });
 });

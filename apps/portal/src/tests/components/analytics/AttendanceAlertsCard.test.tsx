@@ -64,12 +64,6 @@ describe('AttendanceAlertsCard', () => {
     fetchReviewCues.mockReset();
   });
 
-  it('renders without crashing', () => {
-    fetchReviewCues.mockResolvedValue([]);
-    const { container } = wrap(<AttendanceAlertsCard />);
-    expect(container).toBeTruthy();
-  });
-
   it('FR-007 renders the queried review cues with real ids, reasons and limits, and no severity or score', async () => {
     fetchReviewCues.mockResolvedValue([
       {

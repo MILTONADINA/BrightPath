@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,15 +26,19 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TeacherMessageHistory', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('hides message content while collapsed and Show History asks to expand', () => {
+    const setShowSentMessages = vi.fn();
+    const { getByRole, queryByText } = wrap(
       <TeacherMessageHistory
-        allSentMessages={[]}
+        allSentMessages={[makeMessage()]}
         showSentMessages={false}
-        setShowSentMessages={vi.fn()}
+        setShowSentMessages={setShowSentMessages}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByText('Fee Reminder')).not.toBeInTheDocument();
+    expect(queryByText('No sent messages yet')).not.toBeInTheDocument();
+    fireEvent.click(getByRole('button', { name: 'Show History' }));
+    expect(setShowSentMessages).toHaveBeenCalledWith(true);
   });
 
   it('renders Sent Messages heading', () => {
@@ -125,15 +129,17 @@ describe('TeacherMessageHistory', () => {
     expect(getByText('Failed')).toBeTruthy();
   });
 
-  it('shows loading spinner when loading is true', () => {
-    const { container } = wrap(
+  it('shows a spinner instead of messages or the empty text while loading', () => {
+    const { getByRole, queryByText } = wrap(
       <TeacherMessageHistory
-        allSentMessages={[]}
+        allSentMessages={[makeMessage()]}
         showSentMessages={true}
         setShowSentMessages={vi.fn()}
         loading={true}
       />
     );
-    expect(container).toBeTruthy();
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByText('Fee Reminder')).not.toBeInTheDocument();
+    expect(queryByText('No sent messages yet')).not.toBeInTheDocument();
   });
 });

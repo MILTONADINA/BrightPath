@@ -42,11 +42,6 @@ describe('QueryErrorFallback', () => {
   const testError = new Error('Failed to fetch data');
   const resetError = vi.fn();
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<QueryErrorFallback error={testError} resetError={resetError} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the "Failed to load data" title', () => {
     const { getAllByText } = wrap(<QueryErrorFallback error={testError} resetError={resetError} />);
     expect(getAllByText('Failed to load data').length).toBeGreaterThan(0);

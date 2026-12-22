@@ -28,8 +28,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DepartmentGradesSummaryCards', () => {
-  it('renders DepartmentGradesSummaryCards without crashing', () => {
-    const { container } = wrap(<DepartmentGradesSummaryCards pendingCount={undefined as any} selectedCount={undefined as any} assessmentCount={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows each count in its own labelled card', () => {
+    const { getByText } = wrap(<DepartmentGradesSummaryCards pendingCount={12} selectedCount={3} assessmentCount={7} />);
+    const card = (title: string) => getByText(title).closest('[data-testid="card"]');
+    expect(card('Pending Verification')).toHaveTextContent(/^Pending Verification12Awaiting HOD review$/);
+    expect(card('Selected')).toHaveTextContent(/^Selected3Ready to verify$/);
+    expect(card('Assessments')).toHaveTextContent(/^Assessments7Unique assessments$/);
   });
 });

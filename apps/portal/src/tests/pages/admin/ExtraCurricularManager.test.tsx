@@ -75,9 +75,12 @@ describe('ExtraCurricularManager', () => {
     extraReads.stats = { data: null, isLoading: false, error: null, refetch: vi.fn() };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ExtraCurricularManager />);
-    expect(container).toBeTruthy();
+  it('shows the manager header with the no-activities and no-upcoming-sessions empty states when all reads succeed empty', () => {
+    wrap(<ExtraCurricularManager />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Extra-Curricular Manager');
+    expect(screen.getByText('No activities')).toBeInTheDocument();
+    expect(screen.getByText('No upcoming sessions')).toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).toBeNull();
   });
 
   it.each(['sessions', 'stats'] as const)('renders and retries a %s rejection before empty tabs/KPIs', (key) => {

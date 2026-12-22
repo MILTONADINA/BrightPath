@@ -78,9 +78,14 @@ describe('MFASettingsPage', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<MFASettingsPage />);
-    expect(container).toBeTruthy();
+  it('with no factor status shows the replacement ceremony heading, its three steps and an operator-reset route', () => {
+    wrap(<MFASettingsPage />);
+    expect(screen.getByRole('heading', { name: 'Two-step sign-in' })).toBeTruthy();
+    expect(screen.getByText('Add authenticator')).toBeTruthy();
+    expect(screen.getByText('Enter code')).toBeTruthy();
+    expect(screen.getByText('Done')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('Ask your school administrator for an operator-assisted reset.');
+    expect(screen.getByRole('button', { name: 'Start replacement' })).toBeDisabled();
   });
 
   it('does not reuse retired factor status as a current-session proof', () => {

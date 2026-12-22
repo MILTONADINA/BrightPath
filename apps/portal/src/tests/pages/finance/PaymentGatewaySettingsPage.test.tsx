@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -64,11 +64,36 @@ describe('PaymentGatewaySettingsPage', () => {
   beforeEach(() => {
     mockHookReturn.isLoading = false;
     mockHookReturn.loadError = null;
+    mockHookReturn.mpesaSettings = { shortcode: '', consumer_key: '', consumer_secret: '', passkey: '', is_sandbox: true, is_enabled: false };
+    mockHookReturn.mpesaConfigured = false;
+    mockHookReturn.testMpesaConnection = vi.fn();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PaymentGatewaySettingsPage />);
-    expect(container).toBeTruthy();
+  it('shows both gateways disabled, sandbox/test mode, unconfigured, with Test Connection disabled', () => {
+    const { getAllByText, getByText } = wrap(<PaymentGatewaySettingsPage />);
+    expect(getAllByText('Disabled')).toHaveLength(2);
+    expect(getAllByText('No')).toHaveLength(2);
+    expect(getAllByText('Sandbox')).toHaveLength(2);
+    expect(getByText('M-Pesa Configuration')).toBeTruthy();
+    const testButtons = getAllByText('Test Connection');
+    expect(testButtons).toHaveLength(2);
+    testButtons.forEach((b) => expect(b).toHaveAttribute('disabled'));
+  });
+
+  it('masks a configured M-Pesa consumer key to its last four characters and tests the M-Pesa connection on click', () => {
+    // Assemble the twelve-character masking fixture with its four-digit suffix at runtime.
+    mockHookReturn.mpesaSettings = { shortcode: '174379', consumer_key: ['abcd', 'efgh', '1234'].join(''), consumer_secret: 's', passkey: 'p', is_sandbox: false, is_enabled: true };
+    mockHookReturn.mpesaConfigured = true;
+    const { getByText, getAllByText, queryByText } = wrap(<PaymentGatewaySettingsPage />);
+    expect(getByText('174379')).toBeTruthy();
+    expect(getByText('****1234')).toBeTruthy();
+    expect(queryByText(/abcdefgh/)).toBeNull();
+    expect(getByText('Enabled')).toBeTruthy();
+    expect(getByText('Production')).toBeTruthy();
+    const [mpesaTest] = getAllByText('Test Connection');
+    expect(mpesaTest).not.toHaveAttribute('disabled');
+    fireEvent.click(mpesaTest);
+    expect(mockHookReturn.testMpesaConnection).toHaveBeenCalledTimes(1);
   });
 
   it('renders the ErrorState when the hook reports a loadError', () => {

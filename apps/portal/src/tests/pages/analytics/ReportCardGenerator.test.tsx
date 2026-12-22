@@ -82,9 +82,17 @@ describe('ReportCardGenerator', () => {
     fetchClassEnrollmentsWithDetails.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ReportCardGenerator />);
-    expect(container).toBeTruthy();
+  it('shows the generator heading and class/term pickers, and loads classes from GET /classes', async () => {
+    const { getByRole, getByText, getAllByText, getByTestId } = wrap(<ReportCardGenerator />);
+    expect(getByRole('heading', { level: 1, name: 'Report Card Generator' })).toBeInTheDocument();
+    // Card title + the generate action share the label; the action is disabled until class and term are picked.
+    expect(getAllByText('Generate Report Cards')).toHaveLength(2);
+    expect(getByTestId('button')).toHaveAttribute('disabled');
+    expect(getByText('Class Section')).toBeInTheDocument();
+    expect(getByText('Term')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(backendGet).toHaveBeenCalledWith('/classes');
+    });
   });
 
   it('loads real tenant terms from the backend (not hardcoded placeholder ids)', async () => {

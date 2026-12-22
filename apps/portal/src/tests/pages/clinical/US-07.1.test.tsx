@@ -53,9 +53,11 @@ describe('US-07.1 release gate (FR-009)', () => {
 
   it('places encounters, orders, administrations and the action routes behind the same gate', () => {
     const gated = allPaths(clinicalRouteChildren(true));
+    expect(Object.values(CLINICAL_ROUTE_SEGMENTS).length).toBeGreaterThan(0);
     for (const segment of Object.values(CLINICAL_ROUTE_SEGMENTS)) {
       expect(gated).toContain(`/${segment}`);
     }
+    expect(clinicalActionRoutes.length).toBeGreaterThan(0);
     for (const action of clinicalActionRoutes) {
       expect(gated).toContain(`/${action.path}`);
     }

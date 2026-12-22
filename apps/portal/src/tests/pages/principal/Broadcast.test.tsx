@@ -96,9 +96,16 @@ describe('Broadcast', () => {
     broadcastFx.sendAnnouncement.mockResolvedValue('announcement-1');
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<Broadcast />);
-    expect(container).toBeTruthy();
+  it('loads tenant recipient counts and history, showing each audience count and the empty history', async () => {
+    wrap(<Broadcast />);
+    expect(await screen.findByText('9 recipients')).toBeInTheDocument();
+    expect(broadcastFx.getRecipientCounts).toHaveBeenCalledWith('t1');
+    expect(broadcastFx.getRecentAnnouncements).toHaveBeenCalledWith('t1');
+    expect(screen.getByText('2 recipients')).toBeInTheDocument();
+    expect(screen.getByText('3 recipients')).toBeInTheDocument();
+    expect(screen.getByText('4 recipients')).toBeInTheDocument();
+    expect(await screen.findByText(/No announcements sent yet/)).toBeInTheDocument();
+    expect(screen.queryByTestId('broadcast-error')).toBeNull();
   });
 
   it.each([

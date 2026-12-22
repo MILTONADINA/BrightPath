@@ -92,11 +92,6 @@ describe('SportsCoachDashboard', () => {
     expect(queryByText('No teams configured')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<SportsCoachDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the dashboard heading', () => {
     const { getByText } = wrap(<SportsCoachDashboard />);
     expect(getByText('Sports Coach Dashboard')).toBeTruthy();

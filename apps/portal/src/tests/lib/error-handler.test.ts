@@ -33,6 +33,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 import { toast } from 'sonner';
+import { prodConsole } from '@/lib/production-logger';
 import {
   ErrorHandler,
   isBrowserExtensionError,
@@ -211,15 +212,18 @@ describe('error-handler', () => {
 
   // ========== safeLogError ==========
   describe('safeLogError', () => {
-    it('silently ignores browser extension errors', () => {
-      // Should not throw
-      safeLogError(new Error('chrome-extension://abc'));
+    it('silently ignores browser extension errors', async () => {
+      expect(() => safeLogError(new Error('chrome-extension://abc'), 'TestContext')).not.toThrow();
+      await vi.dynamicImportSettled();
+      await Promise.resolve();
+      expect(prodConsole.error).not.toHaveBeenCalled();
     });
 
     it('logs real errors via production logger', async () => {
-      safeLogError(new Error('real error'), 'TestContext');
-      // Wait for dynamic import to resolve
-      await vi.dynamicImportSettled();
+      const error = new Error('real error');
+      safeLogError(error, 'TestContext');
+      await vi.waitFor(() => expect(prodConsole.error).toHaveBeenCalledWith('[TestContext]', error));
+      expect(prodConsole.error).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -235,12 +239,25 @@ describe('error-handler', () => {
       addEventListenerSpy.mockRestore();
     });
 
-    it('registers event listeners for unhandledrejection and error', () => {
-      // Reset the guard by accessing the module fresh
-      // Since setupGlobalErrorHandlers has an idempotency guard, we test it only runs once
-      setupGlobalErrorHandlers();
-      // The function may or may not add listeners depending on prior state
-      // Just verify it does not throw
+    it('registers event listeners for unhandledrejection and error', async () => {
+      // The module keeps a process-wide guard, so register through a fresh module instance.
+      vi.resetModules();
+      const fresh = await import('@/lib/error-handler');
+      fresh.setupGlobalErrorHandlers();
+      const calls: unknown[][] = addEventListenerSpy.mock.calls;
+      expect(calls.map((call) => call[0])).toEqual(['unhandledrejection', 'error']);
+      for (const call of calls) {
+        expect(typeof call[1]).toBe('function');
+        expect(call[2]).toBe(true);
+      }
+
+      const onRejection = calls[0][1] as (event: { reason: unknown; preventDefault: () => void }) => void;
+      const extension = { reason: new Error('chrome-extension://abc failed'), preventDefault: vi.fn() };
+      onRejection(extension);
+      expect(extension.preventDefault).toHaveBeenCalledTimes(1);
+      const real = { reason: new Error('real failure'), preventDefault: vi.fn() };
+      onRejection(real);
+      expect(real.preventDefault).not.toHaveBeenCalled();
     });
 
     it('is idempotent - calling twice does not double-register', () => {

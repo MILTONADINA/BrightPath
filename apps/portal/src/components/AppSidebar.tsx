@@ -181,7 +181,7 @@ export function AppSidebar() {
                 const active = isActive(item.url);
 
                 return (
-                  <SidebarMenuItem key={item.title}>
+                  <SidebarMenuItem key={`${item.title}:${item.url}`}>
                     <SidebarMenuButton
                       asChild={!item.isLogout}
                       isActive={active}

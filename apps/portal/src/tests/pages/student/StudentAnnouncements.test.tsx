@@ -68,9 +68,13 @@ describe('StudentAnnouncements', () => {
     h.service.getStudentUnreadMessageCount.mockReset().mockResolvedValue(0);
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<StudentAnnouncements />);
-    expect(container).toBeTruthy();
+  it('requests the tenant announcements and the student\'s messages, then shows both empty states', async () => {
+    const { findByText } = wrap(<StudentAnnouncements />);
+    expect(await findByText('No announcements yet')).toBeInTheDocument();
+    expect(await findByText('No messages yet')).toBeInTheDocument();
+    expect(h.service.getAnnouncements).toHaveBeenCalledWith('t1');
+    expect(h.service.getStudentMessages).toHaveBeenCalledWith('u1', 't1');
+    expect(h.service.getStudentUnreadMessageCount).toHaveBeenCalledWith();
   });
 
   it('renders a retryable error instead of an empty message feed when messages fail', async () => {

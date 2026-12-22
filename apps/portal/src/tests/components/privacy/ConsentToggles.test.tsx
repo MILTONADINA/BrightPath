@@ -82,11 +82,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ConsentToggles', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ConsentToggles {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders Data Processing Consent title', () => {
     wrap(<ConsentToggles {...defaultProps} />);
     expect(screen.getByText('Data Processing Consent')).toBeTruthy();

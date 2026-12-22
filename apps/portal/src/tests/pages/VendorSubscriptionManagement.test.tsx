@@ -87,11 +87,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('VendorSubscriptionManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<VendorSubscriptionManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the heading', () => {
     wrap(<VendorSubscriptionManagement />);
     expect(screen.getByText('Subscription Management')).toBeTruthy();

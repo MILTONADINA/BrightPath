@@ -253,12 +253,6 @@ describe('UniversityApplications', () => {
     vi.clearAllMocks();
   });
 
-  it('renders without crashing', () => {
-    fetchUniversityApplications.mockResolvedValue([]);
-    const { container } = wrap(<UniversityApplications />);
-    expect(container).toBeTruthy();
-  });
-
   it('detail dialog is rendered closed by default', () => {
     fetchUniversityApplications.mockResolvedValue([]);
     const { getByTestId } = wrap(<UniversityApplications />);

@@ -46,17 +46,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CourseOverviewTab', () => {
-  it('renders without crashing with no courses', () => {
-    const { container } = wrap(
-      <CourseOverviewTab
-        courses={[]}
-        coursesLoading={false}
-        onCreateSection={vi.fn()}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('shows empty state when no courses', () => {
     const { getByText } = wrap(
       <CourseOverviewTab

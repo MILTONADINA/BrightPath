@@ -46,13 +46,6 @@ const mockWorkflow = {
 >;
 
 describe('AutomationWorkflowCard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <AutomationWorkflowCard workflow={mockWorkflow} onToggle={vi.fn()} onDelete={vi.fn()} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders workflow name', () => {
     wrap(<AutomationWorkflowCard workflow={mockWorkflow} onToggle={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByText('Daily Attendance Report')).toBeTruthy();

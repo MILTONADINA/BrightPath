@@ -118,6 +118,7 @@ describe('grade workflow permissions — INV-AUTHZ-001', () => {
 
   it('no action grants a role by rank alone', () => {
     // A user with no role rows can do nothing, whatever their level.
+    expect(Object.keys(GRADE_WORKFLOW_ROUTE_ROLES).length).toBeGreaterThan(0);
     for (const action of Object.keys(GRADE_WORKFLOW_ROUTE_ROLES) as Array<
       keyof typeof GRADE_WORKFLOW_ROUTE_ROLES
     >) {

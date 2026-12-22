@@ -55,9 +55,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TranslationsManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<TranslationsManager />);
-    expect(container).toBeTruthy();
+  it('shows the Translations header and a "No translations" empty state when none exist', () => {
+    mockTranslations = [];
+    const { getByTestId, getByText, queryByTestId } = wrap(<TranslationsManager />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Translations');
+    expect(getByText('No translations')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('renders the canonical key/language/value translation contract', () => {

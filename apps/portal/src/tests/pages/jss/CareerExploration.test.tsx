@@ -65,11 +65,6 @@ describe('CareerExploration', () => {
     expect(queryByText('No career activities scheduled')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CareerExploration />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders career clusters card', () => {
     const { getAllByTestId } = wrap(<CareerExploration />);
     expect(getAllByTestId('card').length).toBeGreaterThan(0);

@@ -139,11 +139,6 @@ describe('LabTechnicianDashboard', () => {
     expect(queryByText('No pending maintenance tasks')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<LabTechnicianDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the heading', () => {
     const { getByText } = wrap(<LabTechnicianDashboard />);
     expect(getByText('Lab Technician Dashboard')).toBeTruthy();

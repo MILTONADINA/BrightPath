@@ -12,6 +12,7 @@ const airtelPage = vi.hoisted(() => ({
   paymentId: null as string | null,
   statusError: null as Error | null,
   refetchStatus: vi.fn(),
+  statusIds: [] as Array<string | null>,
 }));
 
 const providerOutcome = vi.hoisted(() => ({
@@ -31,7 +32,10 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/hooks/useAirtelMoney', () => ({
-  useAirtelPaymentStatus: () => ({ data: [], isLoading: false, error: airtelPage.statusError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: airtelPage.refetchStatus })
+  useAirtelPaymentStatus: (id: string | null) => {
+    airtelPage.statusIds.push(id);
+    return { data: [], isLoading: false, error: airtelPage.statusError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: airtelPage.refetchStatus };
+  }
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -58,9 +62,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AirtelPaymentsPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AirtelPaymentsPage />);
-    expect(container).toBeTruthy();
+  it('without ?id asks for a payment ID, queries status with null, and offers no provider check', () => {
+    airtelPage.statusIds = [];
+    const view = wrap(<AirtelPaymentsPage />);
+    expect(view.getByText('Enter a payment ID to track')).toBeTruthy();
+    expect(airtelPage.statusIds.length).toBeGreaterThan(0);
+    expect(airtelPage.statusIds.every((id) => id === null)).toBe(true);
+    expect(view.queryByRole('button', { name: 'Check status' })).toBeNull();
+    expect(providerOutcome.checkStatus).not.toHaveBeenCalled();
   });
 
   it('surfaces a status outage for a routed payment instead of claiming it is absent', async () => {

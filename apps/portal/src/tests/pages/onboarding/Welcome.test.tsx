@@ -47,9 +47,11 @@ describe('OnboardingWelcome', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<OnboardingWelcome />);
-    expect(container).toBeTruthy();
+  it('greets the user by the backend profile name and never asks the auth provider for metadata', () => {
+    const view = wrap(<OnboardingWelcome />);
+    expect(view.getByRole('heading', { level: 1, name: 'Welcome to BrightPath, Test User!' })).toBeInTheDocument();
+    expect(view.queryByText(/Alice Admin/)).not.toBeInTheDocument();
+    expect(welcomeMocks.getUser).not.toHaveBeenCalled();
   });
 
   it('keeps the greeting anonymous when the backend profile is unavailable', async () => {

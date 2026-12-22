@@ -99,17 +99,22 @@ const sampleAddons = [
 describe('OwnerPlanConfigPanel', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(
+  it('toggling the SMS Gateway add-on calls setConfig with that add-on appended and the rest unchanged', () => {
+    const setConfig = vi.fn();
+    wrap(
       <OwnerPlanConfigPanel
         config={defaultConfig}
-        setConfig={vi.fn()}
+        setConfig={setConfig}
         features={sampleFeatures}
         parameters={sampleParameters}
         addons={sampleAddons}
       />
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByText('SMS Gateway')).toBeTruthy();
+    expect(screen.getByText('+2,000')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('checkbox-sms_gateway'));
+    expect(setConfig).toHaveBeenCalledTimes(1);
+    expect(setConfig).toHaveBeenCalledWith({ ...defaultConfig, addons: ['sms_gateway'] });
   });
 
   it('shows Features section title', () => {
@@ -271,8 +276,8 @@ describe('OwnerPlanConfigPanel', () => {
     expect(screen.getByText('Multi-school discount applied')).toBeTruthy();
   });
 
-  it('handles undefined features gracefully', () => {
-    const { container } = wrap(
+  it('with undefined catalogues keeps the section titles but lists no feature, parameter or add-on controls', () => {
+    wrap(
       <OwnerPlanConfigPanel
         config={defaultConfig}
         setConfig={vi.fn()}
@@ -281,7 +286,12 @@ describe('OwnerPlanConfigPanel', () => {
         addons={undefined}
       />
     );
-    expect(container).toBeTruthy();
+    expect(screen.getByText('Features')).toBeTruthy();
+    expect(screen.getByText('Capacity Parameters')).toBeTruthy();
+    expect(screen.getByText('Add-ons')).toBeTruthy();
+    expect(screen.queryByTestId('checkbox-attendance')).toBeNull();
+    expect(screen.queryByTestId('checkbox-sms_gateway')).toBeNull();
+    expect(screen.queryByTestId('input-max_students')).toBeNull();
   });
 
   it('labels cadence and institution choices with the live pricing rules', () => {

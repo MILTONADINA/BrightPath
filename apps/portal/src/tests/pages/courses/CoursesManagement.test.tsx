@@ -1,69 +1,84 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import type { ReactNode } from 'react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/components/DashboardLayout', () => ({
-  DashboardLayout: ({ children, ...props }: any) => <div data-testid="dashboardlayout" {...props}>{children}</div>
+const h = vi.hoisted(() => ({
+  roles: ['admin'] as string[],
+  uploadsInBuild: false,
 }));
 
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ hasRole: (r: string) => h.roles.includes(r) }),
 }));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
+vi.mock('@/lib/files/portal-upload-gate', () => ({ portalFileUploadsInBuild: () => h.uploadsInBuild }));
+vi.mock('@/components/DashboardLayout', () => ({ DashboardLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
+vi.mock('@/components/shared/ErrorBoundary', () => ({ ErrorBoundary: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
-  TabsContent: ({ children, ...props }: any) => <div data-testid="tabscontent" {...props}>{children}</div>,
-  TabsList: ({ children, ...props }: any) => <div data-testid="tabslist" {...props}>{children}</div>,
-  TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>
+  Tabs: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  TabsContent: ({ children, value }: { children: ReactNode; value: string }) => <section aria-label={value}>{children}</section>,
+  TabsList: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  TabsTrigger: ({ children }: { children: ReactNode }) => <span>{children}</span>,
 }));
-
 vi.mock('@/components/courses/CoursesTable', () => ({
-  CoursesTable: ({ children, ...props }: any) => <div data-testid="coursestable" {...props}>{children}</div>
+  CoursesTable: ({ searchQuery }: { searchQuery: string }) => <div data-testid="coursestable">courses:{searchQuery}</div>,
 }));
-
 vi.mock('@/components/courses/CourseMaterialsTable', () => ({
-  CourseMaterialsTable: ({ children, ...props }: any) => <div data-testid="coursematerialstable" {...props}>{children}</div>
+  CourseMaterialsTable: ({ searchQuery }: { searchQuery: string }) => <div data-testid="materialstable">materials:{searchQuery}</div>,
 }));
-
 vi.mock('@/components/courses/CreateCourseDialog', () => ({
-  CreateCourseDialog: ({ children, ...props }: any) => <div data-testid="createcoursedialog" {...props}>{children}</div>
+  CreateCourseDialog: ({ open }: { open: boolean }) => <div data-testid="create-dialog" data-open={String(open)} />,
 }));
-
 vi.mock('@/components/courses/UploadMaterialDialog', () => ({
-  UploadMaterialDialog: ({ children, ...props }: any) => <div data-testid="uploadmaterialdialog" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/ErrorBoundary', () => ({
-  ErrorBoundary: ({ children, ...props }: any) => <div data-testid="errorboundary" {...props}>{children}</div>
+  UploadMaterialDialog: ({ open }: { open: boolean }) => <div data-testid="upload-dialog" data-open={String(open)} />,
 }));
 
 import CoursesManagement from '@/pages/courses/CoursesManagement';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('CoursesManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CoursesManagement />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    h.roles = ['admin'];
+    h.uploadsInBuild = false;
+  });
+
+  it('shows the Courses Management heading with the courses and materials tables', () => {
+    render(<CoursesManagement />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Courses Management' })).toBeInTheDocument();
+    expect(screen.getByTestId('coursestable')).toHaveTextContent('courses:');
+    expect(screen.getByTestId('materialstable')).toHaveTextContent('materials:');
+  });
+
+  it('lets a course manager open the Create Course dialog', () => {
+    render(<CoursesManagement />);
+    expect(screen.getByTestId('create-dialog')).toHaveAttribute('data-open', 'false');
+    fireEvent.click(screen.getByRole('button', { name: /Add Course/ }));
+    expect(screen.getByTestId('create-dialog')).toHaveAttribute('data-open', 'true');
+  });
+
+  it('hides Add Course from a teacher, who cannot manage courses', () => {
+    h.roles = ['teacher'];
+    render(<CoursesManagement />);
+    expect(screen.queryByRole('button', { name: /Add Course/ })).toBeNull();
+  });
+
+  it('passes the typed search to the courses table', () => {
+    render(<CoursesManagement />);
+    fireEvent.change(screen.getByPlaceholderText('Search courses...'), { target: { value: 'bio' } });
+    expect(screen.getByTestId('coursestable')).toHaveTextContent('courses:bio');
+    expect(screen.getByPlaceholderText('Search materials...')).toHaveValue('bio');
+  });
+
+  it('offers no upload control or dialog when file uploads are not in the build, even for a teacher', () => {
+    h.roles = ['teacher'];
+    render(<CoursesManagement />);
+    expect(screen.queryByRole('button', { name: /Upload Material/ })).toBeNull();
+    expect(screen.queryByTestId('upload-dialog')).toBeNull();
+  });
+
+  it('lets a teacher open the upload dialog when uploads are in the build', () => {
+    h.roles = ['teacher'];
+    h.uploadsInBuild = true;
+    render(<CoursesManagement />);
+    fireEvent.click(screen.getByRole('button', { name: /Upload Material/ }));
+    expect(screen.getByTestId('upload-dialog')).toHaveAttribute('data-open', 'true');
   });
 });

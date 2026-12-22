@@ -173,6 +173,7 @@ describe('getAllRoles', () => {
 
   it('every item is a valid AppRole', () => {
     const roles = getAllRoles();
+    expect(roles.length).toBeGreaterThan(0);
     roles.forEach((r: AppRole) => {
       expect(isValidRole(r)).toBe(true);
     });

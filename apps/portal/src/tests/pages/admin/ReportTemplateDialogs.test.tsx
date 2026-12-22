@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,7 +26,7 @@ vi.mock('@/components/ui/select', () => ({
   SelectValue: () => <div />,
 }));
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children }: any) => <div>{children}</div>,
+  Dialog: ({ children, open }: { children?: React.ReactNode; open?: boolean }) => (open ? <div>{children}</div> : null),
   DialogContent: ({ children }: any) => <div>{children}</div>,
   DialogDescription: ({ children }: any) => <div>{children}</div>,
   DialogFooter: ({ children }: any) => <div>{children}</div>,
@@ -34,7 +34,7 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogTitle: ({ children }: any) => <div>{children}</div>,
 }));
 vi.mock('@/components/ui/alert-dialog', () => ({
-  AlertDialog: ({ children }: any) => <div>{children}</div>,
+  AlertDialog: ({ children, open }: { children?: React.ReactNode; open?: boolean }) => (open ? <div>{children}</div> : null),
   AlertDialogAction: ({ children, ...p }: any) => <button {...p}>{children}</button>,
   AlertDialogCancel: ({ children, ...p }: any) => <button {...p}>{children}</button>,
   AlertDialogContent: ({ children }: any) => <div>{children}</div>,
@@ -60,18 +60,22 @@ const defaultFormData = {
 
 describe('ReportTemplateDialogs', () => {
   describe('CreateReportTemplateDialog', () => {
-    it('renders without crashing', () => {
-      const { container } = wrap(
-        <CreateReportTemplateDialog
-          open={false}
-          onOpenChange={vi.fn()}
-          formData={defaultFormData}
-          setFormData={vi.fn()}
-          onSubmit={vi.fn()}
-          isCreating={false}
-        />
+    it('shows no form while closed; when open, Cancel closes it and Create Template submits once', () => {
+      const onOpenChange = vi.fn();
+      const onSubmit = vi.fn();
+      const props = { onOpenChange, formData: defaultFormData, setFormData: vi.fn(), onSubmit, isCreating: false };
+      const { queryByText, getByText, rerender } = wrap(<CreateReportTemplateDialog open={false} {...props} />);
+      expect(queryByText('Create Report Template')).toBeNull();
+      expect(queryByText('Create Template')).toBeNull();
+
+      rerender(
+        <QueryClientProvider client={qc}><MemoryRouter><CreateReportTemplateDialog open {...props} /></MemoryRouter></QueryClientProvider>
       );
-      expect(container).toBeTruthy();
+      fireEvent.click(getByText('Cancel'));
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+      expect(onSubmit).not.toHaveBeenCalled();
+      fireEvent.click(getByText('Create Template'));
+      expect(onSubmit).toHaveBeenCalledTimes(1);
     });
 
     it('renders Create Report Template title', () => {
@@ -104,15 +108,22 @@ describe('ReportTemplateDialogs', () => {
   });
 
   describe('DeleteReportTemplateDialog', () => {
-    it('renders without crashing when deleteTemplateId is null', () => {
-      const { container } = wrap(
-        <DeleteReportTemplateDialog
-          deleteTemplateId={null}
-          onClose={vi.fn()}
-          onDelete={vi.fn()}
-        />
+    it('shows no delete confirmation while no template is selected, and deletes only on confirm', () => {
+      const onDelete = vi.fn();
+      const { queryByText, getByText, rerender } = wrap(
+        <DeleteReportTemplateDialog deleteTemplateId={null} onClose={vi.fn()} onDelete={onDelete} />
       );
-      expect(container).toBeTruthy();
+      expect(queryByText('Delete Template?')).toBeNull();
+      expect(queryByText('Delete')).toBeNull();
+
+      rerender(
+        <QueryClientProvider client={qc}><MemoryRouter>
+          <DeleteReportTemplateDialog deleteTemplateId="tmpl-1" onClose={vi.fn()} onDelete={onDelete} />
+        </MemoryRouter></QueryClientProvider>
+      );
+      expect(onDelete).not.toHaveBeenCalled();
+      fireEvent.click(getByText('Delete'));
+      expect(onDelete).toHaveBeenCalledTimes(1);
     });
 
     it('renders Delete Template? title when id is set', () => {

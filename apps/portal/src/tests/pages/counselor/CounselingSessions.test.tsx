@@ -85,9 +85,11 @@ describe('CounselingSessions', () => {
     createSessionMutate.mockClear();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<CounselingSessions />);
-    expect(container).toBeTruthy();
+  it('shows the empty-sessions row and offers the loaded students in the schedule form', () => {
+    const { getByText, getByRole } = wrap(<CounselingSessions />);
+    expect(getByText('No sessions found.')).toBeTruthy();
+    expect(getByRole('option', { name: 'Amina Otieno' })).toHaveValue('student-1');
+    expect(createSessionMutate).not.toHaveBeenCalled();
   });
 
   // R6-16: ?action=checkin (Counselor dashboard "Student Check-in") opens the

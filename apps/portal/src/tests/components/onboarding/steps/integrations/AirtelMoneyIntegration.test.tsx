@@ -79,6 +79,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { AirtelMoneyIntegration } from '@/components/onboarding/steps/integrations/AirtelMoneyIntegration';
+import { Analytics } from '@/lib/analytics';
 
 const createQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -92,11 +93,6 @@ const wrap = (ui: React.ReactElement, qc = createQC()) =>
 describe('AirtelMoneyIntegration', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
-
-  it('renders without crashing', () => {
-    const { container } = wrap(<AirtelMoneyIntegration onComplete={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
 
   it('renders the card component', () => {
     wrap(<AirtelMoneyIntegration onComplete={vi.fn()} />);
@@ -140,11 +136,25 @@ describe('AirtelMoneyIntegration', () => {
     expect(buttons.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('renders with correlationId prop', () => {
-    const { container } = wrap(
-      <AirtelMoneyIntegration onComplete={vi.fn()} correlationId="corr-123" />
+  it('saves the credentials, tags the onboarding analytics with the given correlationId and completes', async () => {
+    const onComplete = vi.fn();
+    wrap(<AirtelMoneyIntegration onComplete={onComplete} correlationId="corr-123" />);
+    const inputs = screen.getAllByTestId('input') as HTMLInputElement[];
+    const byId = (id: string) => inputs.find((i) => i.id === id)!;
+    fireEvent.input(byId('merchantId'), { target: { value: 'M123' } });
+    fireEvent.input(byId('apiKey'), { target: { value: 'client-id' } });
+    fireEvent.input(byId('apiSecret'), { target: { value: 'client-secret' } });
+    fireEvent.click(screen.getAllByTestId('button').find((b) => b.textContent?.includes('Save Configuration'))!);
+
+    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    expect(postMock).toHaveBeenCalledWith('/integrations/credentials', {
+      type: 'payment',
+      provider: 'airtel_money',
+      credentials: expect.objectContaining({ merchant_id: 'M123', api_key: 'client-id', api_secret: 'client-secret' }),
+    });
+    expect(Analytics.trackOnboardingStepCompleted).toHaveBeenCalledWith(
+      'integrations_airtel_money', expect.any(Number), 0, 'corr-123',
     );
-    expect(container).toBeTruthy();
   });
 
   it('renders environment select element', () => {

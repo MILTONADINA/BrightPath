@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -94,9 +94,16 @@ describe('PaymentGatewaySettings', () => {
     mockHookReturn.loadError = null;
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PaymentGatewaySettings />);
-    expect(container).toBeTruthy();
+  it('shows both gateways as disabled and not configured, and saves the current M-Pesa settings', () => {
+    mockHookReturn.saveMpesaSettings.mockClear();
+    const { getByTestId, getAllByText, getByText, queryByTestId } = wrap(<PaymentGatewaySettings />);
+    expect(getByTestId('pageheader').getAttribute('title')).toBe('Payment Gateway Settings');
+    expect(getAllByText('Disabled')).toHaveLength(2);
+    expect(getAllByText('Not configured')).toHaveLength(2);
+    expect(queryByTestId('errorstate')).toBeNull();
+
+    fireEvent.click(getByText('Save M-Pesa Settings'));
+    expect(mockHookReturn.saveMpesaSettings).toHaveBeenCalledWith(mockHookReturn.mpesaSettings);
   });
 
   it('renders the ErrorState when the hook reports a loadError', () => {

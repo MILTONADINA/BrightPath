@@ -81,9 +81,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SupportTicketsDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SupportTicketsDashboard />);
-    expect(container).toBeTruthy();
+  it('shows the Support Tickets heading and requests all tickets unfiltered on first render', () => {
+    supportMocks.useTickets.mockClear();
+    const { getByRole, getByTestId } = wrap(<SupportTicketsDashboard />);
+    expect(getByRole('heading', { level: 1, name: 'Support Tickets' })).toBeInTheDocument();
+    expect(supportMocks.useTickets).toHaveBeenCalledWith(undefined, undefined);
+    expect(getByTestId('SupportTicketTable')).toBeInTheDocument();
   });
 
   it('reads table-backed tickets and patches status through the real API hook', () => {

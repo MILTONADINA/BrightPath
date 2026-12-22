@@ -1,32 +1,45 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+const h = vi.hoisted(() => ({ language: 'en', activateLanguage: vi.fn() }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: h.language } }) }));
+vi.mock('@/i18n/config', () => ({ activateLanguage: (code: string) => h.activateLanguage(code) }));
 
 import { LanguageSwitcher } from '@/components/shared/LanguageSwitcher';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('LanguageSwitcher', () => {
-  it('renders LanguageSwitcher without crashing', () => {
-    const { container } = wrap(<LanguageSwitcher />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    h.language = 'en';
+    h.activateLanguage.mockResolvedValue(undefined);
+  });
+
+  it('names the active language on the trigger', () => {
+    h.language = 'sw';
+    render(<LanguageSwitcher />);
+    expect(screen.getByRole('button', { name: /Kiswahili/ })).toBeInTheDocument();
+  });
+
+  it('falls back to English for an unsupported active language', () => {
+    h.language = 'de';
+    render(<LanguageSwitcher />);
+    expect(screen.getByRole('button', { name: /English/ })).toBeInTheDocument();
+  });
+
+  it('lists the four supported languages and activates the one chosen', async () => {
+    render(<LanguageSwitcher />);
+    fireEvent.click(screen.getByRole('button', { name: /English/ }));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items.map((i) => i.textContent)).toEqual([
+      expect.stringContaining('English'),
+      expect.stringContaining('Kiswahili'),
+      expect.stringContaining('Français'),
+      expect.stringContaining('العربية'),
+    ]);
+    expect(items[0]).toHaveTextContent('✓');
+    expect(items[2]).not.toHaveTextContent('✓');
+    fireEvent.click(items[2]);
+    expect(h.activateLanguage).toHaveBeenCalledWith('fr');
   });
 });

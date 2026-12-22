@@ -53,9 +53,9 @@ describe('OnboardingFunnel', () => {
     Object.assign(funnel, { data: null, isLoading: true, error: null });
   });
 
-  it('renders OnboardingFunnel without crashing', () => {
-    const { container } = wrap(<OnboardingFunnel startDate={undefined as any} endDate={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('shows the loading message while funnel data loads', () => {
+    wrap(<OnboardingFunnel />);
+    expect(screen.getByText('Loading funnel data...')).toBeInTheDocument();
   });
 
   it('renders and retries a failed funnel read instead of returning null', () => {

@@ -1,28 +1,27 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+import { render, screen, fireEvent } from '@testing-library/react';
 
 import { SkipToContent } from '@/components/accessibility/SkipToContent';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('SkipToContent', () => {
-  it('renders SkipToContent without crashing', () => {
-    const { container } = wrap(<SkipToContent targetId="id1" label="test" />);
-    expect(container).toBeTruthy();
+  it('renders a "Skip to main content" link to #main-content by default', () => {
+    render(<SkipToContent />);
+    expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', '#main-content');
+  });
+
+  it('uses the given label and target, and moves focus to the target on click', () => {
+    const target = document.createElement('main');
+    target.id = 'page-body';
+    target.tabIndex = -1;
+    target.scrollIntoView = vi.fn();
+    document.body.appendChild(target);
+
+    render(<SkipToContent targetId="page-body" label="Skip to page" />);
+    const link = screen.getByRole('link', { name: 'Skip to page' });
+    expect(link).toHaveAttribute('href', '#page-body');
+    fireEvent.click(link);
+    expect(document.activeElement).toBe(target);
+    expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    target.remove();
   });
 });

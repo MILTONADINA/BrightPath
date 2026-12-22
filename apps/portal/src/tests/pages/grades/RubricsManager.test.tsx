@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -71,9 +71,15 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('RubricsManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<RubricsManager />);
-    expect(container).toBeTruthy();
+  it('lists the rubric row (name, description, max points, Template badge) and its count', () => {
+    wrap(<RubricsManager />);
+    expect(screen.getByText('1 rubrics')).toBeInTheDocument();
+    const row = screen.getByText('Essay Rubric').closest<HTMLElement>('[data-testid="tablerow"]');
+    expect(row).not.toBeNull();
+    expect(within(row!).getByText('d')).toBeInTheDocument();
+    expect(within(row!).getByText('100')).toBeInTheDocument();
+    expect(within(row!).getByText('Template')).toBeInTheDocument();
+    expect(screen.queryByText('No rubrics')).toBeNull();
   });
 
   it('gates the active toggle behind the owner-gated flag (disabled, coming-soon)', () => {

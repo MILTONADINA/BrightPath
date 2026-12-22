@@ -115,11 +115,6 @@ describe('CreateFeeProfileDialog', () => {
     };
   });
 
-  it('renders without crashing when open', () => {
-    const { container } = wrap(<CreateFeeProfileDialog {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows "Create Fee Profile" title in create mode', () => {
     wrap(<CreateFeeProfileDialog {...defaultProps} />);
     expect(screen.getAllByText('Create Fee Profile').length).toBeGreaterThanOrEqual(1);

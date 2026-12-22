@@ -1,60 +1,83 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
-}));
-
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import type { SupportTicket } from '@/lib/api/platform';
 import { SupportTicketTable } from '@/pages/platform/SupportTicketTable';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const onStatusUpdate = vi.fn<(ticketId: string, status: SupportTicket['status']) => void>();
+
+const urgent: SupportTicket = {
+  id: 'tk-1',
+  subject: 'Fees page down',
+  description: 'Parents cannot pay',
+  status: 'open',
+  priority: 'urgent',
+  created_at: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+  tenant_name: 'Nairobi Academy',
+};
+const bare: SupportTicket = {
+  id: 'tk-2',
+  subject: 'Question about reports',
+  status: 'in_progress',
+  priority: null,
+  created_at: null,
+  tenants: { name: 'Lagos College' },
+};
+const orphan: SupportTicket = { id: 'tk-3', subject: 'Orphan ticket', status: 'resolved' };
+
+const rowOf = (subject: string) => {
+  const row = screen.getByText(subject).closest('tr');
+  if (!row) throw new Error(`no row for ${subject}`);
+  return row;
+};
+
+beforeEach(() => onStatusUpdate.mockReset());
 
 describe('SupportTicketTable', () => {
-  it('renders SupportTicketTable without crashing', () => {
-    const { container } = wrap(<SupportTicketTable tickets={undefined} onStatusUpdate={vi.fn()} />);
-    expect(container).toBeTruthy();
+  it('shows the empty message and no table when tickets are undefined', () => {
+    render(<SupportTicketTable tickets={undefined} onStatusUpdate={onStatusUpdate} />);
+    expect(screen.getByText('No tickets in this category')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('shows the empty message when the category has no tickets', () => {
+    render(<SupportTicketTable tickets={[]} onStatusUpdate={onStatusUpdate} />);
+    expect(screen.getByText('No tickets in this category')).toBeInTheDocument();
+  });
+
+  it('lists each ticket with subject, description, tenant, priority, status and age', () => {
+    render(<SupportTicketTable tickets={[urgent, bare, orphan]} onStatusUpdate={onStatusUpdate} />);
+    expect(screen.getAllByRole('row')).toHaveLength(4);
+    const first = rowOf('Fees page down');
+    expect(within(first).getByText('Parents cannot pay')).toBeInTheDocument();
+    expect(within(first).getByText('Nairobi Academy')).toBeInTheDocument();
+    expect(within(first).getByText('urgent')).toBeInTheDocument();
+    expect(within(first).getByText('open')).toBeInTheDocument();
+    expect(within(first).getByText('about 3 hours ago')).toBeInTheDocument();
+  });
+
+  it('falls back to the joined tenant name, medium priority, a dash date and "No description"', () => {
+    render(<SupportTicketTable tickets={[bare, orphan]} onStatusUpdate={onStatusUpdate} />);
+    const second = rowOf('Question about reports');
+    expect(within(second).getByText('No description')).toBeInTheDocument();
+    expect(within(second).getByText('Lagos College')).toBeInTheDocument();
+    expect(within(second).getByText('medium')).toBeInTheDocument();
+    expect(within(second).getByText('in progress')).toBeInTheDocument();
+    expect(within(second).getByText('-')).toBeInTheDocument();
+    expect(within(rowOf('Orphan ticket')).getAllByText('-')).toHaveLength(2);
+  });
+
+  it('preselects each ticket status in its status picker', () => {
+    render(<SupportTicketTable tickets={[urgent, bare]} onStatusUpdate={onStatusUpdate} />);
+    expect(within(rowOf('Fees page down')).getByRole('combobox')).toHaveTextContent('Open');
+    expect(within(rowOf('Question about reports')).getByRole('combobox')).toHaveTextContent('In Progress');
+  });
+
+  it('updates exactly the chosen ticket to the chosen status', () => {
+    render(<SupportTicketTable tickets={[urgent, bare]} onStatusUpdate={onStatusUpdate} />);
+    expect(onStatusUpdate).not.toHaveBeenCalled();
+    fireEvent.mouseDown(within(rowOf('Question about reports')).getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: 'Resolved' }));
+    expect(onStatusUpdate).toHaveBeenCalledTimes(1);
+    expect(onStatusUpdate).toHaveBeenCalledWith('tk-2', 'resolved');
   });
 });

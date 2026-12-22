@@ -19,11 +19,17 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PasswordInput', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <PasswordInput id="test-pw" value="" onChange={vi.fn()} />
+  it('masks the value in a field labelled Password and toggles to Hide password when revealed', () => {
+    const { getByLabelText, getByRole } = wrap(
+      <PasswordInput id="test-pw" value="s3cret-value" onChange={vi.fn()} />
     );
-    expect(container).toBeTruthy();
+    const input = getByLabelText('Password');
+    expect(input).toHaveAttribute('id', 'test-pw');
+    expect(input).toHaveAttribute('type', 'password');
+    expect(input).toHaveValue('s3cret-value');
+    fireEvent.click(getByRole('button', { name: 'Show password' }));
+    expect(input).toHaveAttribute('type', 'text');
+    expect(getByRole('button', { name: 'Hide password' })).toBeInTheDocument();
   });
 
   it('renders a password input field', () => {

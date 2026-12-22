@@ -1,32 +1,30 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/shared/LoadingSpinner', () => ({
-  LoadingSpinner: (props: any) => <div data-testid="LoadingSpinner">{props.children || 'LoadingSpinner'}</div>
-}));
+import { describe, it, expect } from 'vitest';
+import { lazy } from 'react';
+import { render, screen } from '@testing-library/react';
 
 import { LazyLoadBoundary } from '@/components/shared/LazyLoadBoundary';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('LazyLoadBoundary', () => {
-  it('renders LazyLoadBoundary without crashing', () => {
-    const { container } = wrap(<LazyLoadBoundary><span>content</span></LazyLoadBoundary>);
-    expect(container).toBeTruthy();
+  it('renders ready children directly', () => {
+    render(<LazyLoadBoundary><span>content</span></LazyLoadBoundary>);
+    expect(screen.getByText('content')).toBeInTheDocument();
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+  });
+
+  it('shows the default "Loading..." spinner while a lazy child is pending, then the child', async () => {
+    let resolve: (m: { default: () => JSX.Element }) => void = () => undefined;
+    const Lazy = lazy(() => new Promise<{ default: () => JSX.Element }>((r) => { resolve = r; }));
+    render(<LazyLoadBoundary><Lazy /></LazyLoadBoundary>);
+    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    resolve({ default: () => <span>loaded page</span> });
+    expect(await screen.findByText('loaded page')).toBeInTheDocument();
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+  });
+
+  it('uses a custom fallback when provided', () => {
+    const Lazy = lazy(() => new Promise<{ default: () => JSX.Element }>(() => undefined));
+    render(<LazyLoadBoundary fallback={<p>Please wait</p>}><Lazy /></LazyLoadBoundary>);
+    expect(screen.getByText('Please wait')).toBeInTheDocument();
+    expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
   });
 });

@@ -69,11 +69,6 @@ const wrap = (ui: React.ReactElement) => {
 };
 
 describe('CSVManagement', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<CSVManagement />);
-    expect(container).toBeTruthy();
-  });
-
   it('reports a scoped export refusal instead of presenting an empty file', async () => {
     wrap(<CSVManagement />);
     await waitFor(() =>

@@ -100,11 +100,6 @@ const wrap = (ui: React.ReactElement) => render(
 describe('DepartmentChairDashboard', () => {
   beforeEach(() => { dashboardState.error = null; });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<DepartmentChairDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('labels the semester selector only for the new section it controls', () => {
     wrap(<DepartmentChairDashboard />);
     expect(screen.getByText('New section semester')).toBeTruthy();

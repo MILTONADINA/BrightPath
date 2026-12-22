@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,11 +13,20 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const disc = vi.hoisted(() => ({
+  incidents: [] as unknown[],
+  hearings: [] as unknown[],
+  sanctions: [] as unknown[],
+  stats: null as null | { totalIncidents: number; activeSanctions: number; pendingHearings: number },
+  incidentsError: null as Error | null,
+  isLoading: false,
+}));
+
 vi.mock('@/hooks/useDisciplinary', () => ({
-  useIncidents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useHearings: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useSanctions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDisciplinaryStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useIncidents: () => ({ data: disc.incidents, isLoading: disc.isLoading, error: disc.incidentsError }),
+  useHearings: () => ({ data: disc.hearings, isLoading: false, error: null }),
+  useSanctions: () => ({ data: disc.sanctions, isLoading: false, error: null }),
+  useDisciplinaryStats: () => ({ data: disc.stats, isLoading: false, error: null }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -68,8 +77,55 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DisciplinaryManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<DisciplinaryManager />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    disc.incidents = [];
+    disc.hearings = [];
+    disc.sanctions = [];
+    disc.stats = null;
+    disc.incidentsError = null;
+    disc.isLoading = false;
+  });
+
+  it('with no records shows the three empty states and "0 incidents"', () => {
+    const { getAllByTestId, getByText } = wrap(<DisciplinaryManager />);
+    expect(getAllByTestId('emptystate').map((e) => e.getAttribute('title'))).toEqual([
+      'No incidents', 'No hearings', 'No sanctions',
+    ]);
+    expect(getByText('0 incidents')).toBeTruthy();
+  });
+
+  it('lists an incident with its student, category and severity, and shows the stats tile values', () => {
+    disc.incidents = [{
+      id: 'inc-1', incident_date: '2026-03-04', category: 'Bullying', severity: 'high', status: 'resolved',
+      students: { first_name: 'Ada', last_name: 'Obi' },
+    }];
+    disc.stats = { totalIncidents: 7, activeSanctions: 2, pendingHearings: 3 };
+    const { getByText, getAllByTestId } = wrap(<DisciplinaryManager />);
+    expect(getByText('Ada Obi')).toBeTruthy();
+    expect(getByText('Bullying')).toBeTruthy();
+    expect(getByText('high')).toBeTruthy();
+    expect(getByText('resolved')).toBeTruthy();
+    expect(getByText('1 incidents')).toBeTruthy();
+    const tile = (label: string) => getByText(label, { selector: '[data-testid="cardtitle"]' })
+      .closest('[data-testid="card"]')?.querySelector('[data-testid="cardcontent"]')?.textContent;
+    expect(tile('Total Incidents')).toBe('7');
+    expect(tile('Pending Hearings')).toBe('3');
+    expect(tile('Active Sanctions')).toBe('2');
+    expect(getAllByTestId('emptystate').map((e) => e.getAttribute('title'))).toEqual(['No hearings', 'No sanctions']);
+  });
+
+  it('when a read fails shows the load-failure state instead of empty lists', () => {
+    disc.incidentsError = new Error('offline');
+    const { getByTestId, queryByTestId } = wrap(<DisciplinaryManager />);
+    expect(getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load disciplinary records');
+    expect(queryByTestId('emptystate')).toBeNull();
+  });
+
+  it('while loading shows a progress indicator only', () => {
+    disc.isLoading = true;
+    const { getByRole, queryByTestId } = wrap(<DisciplinaryManager />);
+    expect(getByRole('progressbar')).toBeTruthy();
+    expect(queryByTestId('emptystate')).toBeNull();
+    expect(queryByTestId('pageheader')).toBeNull();
   });
 });

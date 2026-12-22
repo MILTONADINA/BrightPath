@@ -1,47 +1,32 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
-  TabsContent: ({ children, ...props }: any) => <div data-testid="tabscontent" {...props}>{children}</div>,
-  TabsList: ({ children, ...props }: any) => <div data-testid="tabslist" {...props}>{children}</div>,
-  TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>
-}));
+import { render, screen, fireEvent } from '@testing-library/react';
 
 vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+  PageHeader: ({ title, description }: { title: string; description: string }) => <header><h1>{title}</h1><p>{description}</p></header>,
 }));
-
 vi.mock('@/components/admin/boarding/K12BoardingTab', () => ({
-  K12BoardingTab: ({ children, ...props }: any) => <div data-testid="k12boardingtab" {...props}>{children}</div>
+  K12BoardingTab: () => <div data-testid="k12boardingtab" />,
 }));
-
 vi.mock('@/components/admin/boarding/TertiaryHostelTab', () => ({
-  TertiaryHostelTab: ({ children, ...props }: any) => <div data-testid="tertiaryhosteltab" {...props}>{children}</div>
+  TertiaryHostelTab: () => <div data-testid="tertiaryhosteltab" />,
 }));
 
 import BoardingManagementPage from '@/pages/admin/BoardingManagement';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('BoardingManagementPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<BoardingManagementPage />);
-    expect(container).toBeTruthy();
+  it('opens on the K-12 Boarding tab under the Boarding & Hostel Management heading', () => {
+    render(<BoardingManagementPage />);
+    expect(screen.getByRole('heading', { name: 'Boarding & Hostel Management' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'K-12 Boarding' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('k12boardingtab')).toBeInTheDocument();
+    expect(screen.queryByTestId('tertiaryhosteltab')).toBeNull();
+  });
+
+  it('switches to the tertiary hostel management when University Hostels is chosen', () => {
+    render(<BoardingManagementPage />);
+    fireEvent.click(screen.getByRole('tab', { name: 'University Hostels' }));
+    expect(screen.getByRole('tab', { name: 'University Hostels' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('tertiaryhosteltab')).toBeInTheDocument();
+    expect(screen.queryByTestId('k12boardingtab')).toBeNull();
   });
 });

@@ -37,6 +37,7 @@ describe('SELECT_COLUMNS', () => {
   });
 
   it('columns are comma-separated strings (no SELECT * )', () => {
+    expect(Object.values(SELECT_COLUMNS).length).toBeGreaterThan(0);
     Object.values(SELECT_COLUMNS).forEach((cols) => {
       expect(cols).not.toBe('*');
       expect(cols).toContain('id');

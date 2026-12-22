@@ -90,11 +90,6 @@ describe('OverdueBooksTab', () => {
     expect(screen.queryByText('School context unavailable')).toBeNull();
   });
 
-  it('renders OverdueBooksTab without crashing', () => {
-    const { container } = wrap(<OverdueBooksTab />);
-    expect(container).toBeTruthy();
-  });
-
   it('R121-35 / INV-TIME-001: passes the resolved tenant day into the plain API mapper', async () => {
     wrap(<OverdueBooksTab />);
     await waitFor(() => {

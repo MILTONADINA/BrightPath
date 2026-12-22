@@ -83,11 +83,6 @@ const wrap = (ui: React.ReactElement) =>
   );
 
 describe('StaffDirectoryRow', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders a table row', () => {
     wrap(<StaffDirectoryRow member={baseMember} onEdit={vi.fn()} />);
     expect(screen.getByTestId('staff-row')).toBeTruthy();

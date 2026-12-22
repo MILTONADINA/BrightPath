@@ -75,9 +75,26 @@ describe('BillingDashboard', () => {
     hookState.value = { stats: undefined, recentActivity: undefined, upcomingDue: undefined, isLoading: false, error: null };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<BillingDashboard />);
-    expect(container).toBeTruthy();
+  it('shows both empty-list messages when there is no recent or upcoming activity', () => {
+    const { getByText, queryByTestId } = wrap(<BillingDashboard />);
+    expect(getByText('No recent activity')).toBeInTheDocument();
+    expect(getByText('✓ No upcoming due invoices')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).not.toBeInTheDocument();
+  });
+
+  it('shows only a spinner while billing data loads', () => {
+    hookState.value = { ...hookState.value, isLoading: true };
+    const { getByRole, queryByText } = wrap(<BillingDashboard />);
+    expect(getByRole('progressbar')).toBeInTheDocument();
+    expect(queryByText('No recent activity')).not.toBeInTheDocument();
+  });
+
+  it('shows the load-failure state instead of empty lists when billing data errors', () => {
+    hookState.value = { ...hookState.value, error: new Error('billing offline') };
+    const { getByTestId, queryByText } = wrap(<BillingDashboard />);
+    expect(getByTestId('errorstate')).toHaveAttribute('title', 'Failed to load');
+    expect(queryByText('No recent activity')).not.toBeInTheDocument();
+    expect(queryByText('✓ No upcoming due invoices')).not.toBeInTheDocument();
   });
 
   it('renders the invoice number and the DTO amount field in Recent Activity', () => {

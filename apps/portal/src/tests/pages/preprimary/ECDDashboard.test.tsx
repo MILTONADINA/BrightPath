@@ -118,11 +118,6 @@ describe('ECDDashboard', () => {
     expect(queryByText('0 completed')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ECDDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders ECD Dashboard heading', () => {
     const { getByText } = wrap(<ECDDashboard />);
     expect(getByText('ECD Dashboard')).toBeTruthy();

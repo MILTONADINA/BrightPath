@@ -59,11 +59,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EmailTemplatesManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<EmailTemplatesManager />);
-    expect(container).toBeTruthy();
-  });
-
   it('does not expose disconnected template persistence controls (INV-TRUTH-003)', () => {
     templateState.data = null;
     saveTemplate.mockClear();

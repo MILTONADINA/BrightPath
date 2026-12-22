@@ -175,11 +175,6 @@ describe('IdentityStep', () => {
     mockProviderMfa();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<IdentityStep {...defaultProps} />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Secure Your Account title', () => {
     wrap(<IdentityStep {...defaultProps} />);
     expect(screen.getByText('Secure Your Account')).toBeTruthy();

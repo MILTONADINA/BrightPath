@@ -46,9 +46,11 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('BatchOperations', () => {
   beforeEach(() => { vi.clearAllMocks(); hook.error = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<BatchOperations />);
-    expect(container).toBeTruthy();
+  it('shows the Batch Operations heading and "No batch operations" when the history is empty', () => {
+    const { getByRole, getByText, queryByRole } = wrap(<BatchOperations />);
+    expect(getByRole('heading', { level: 1, name: /Batch Operations/ })).toBeInTheDocument();
+    expect(getByText('No batch operations')).toBeInTheDocument();
+    expect(queryByRole('button', { name: 'Retry batches' })).toBeNull();
   });
 
   it('renders a retryable outage instead of an empty operation history', () => {

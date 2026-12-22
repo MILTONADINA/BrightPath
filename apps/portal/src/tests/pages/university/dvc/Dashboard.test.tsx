@@ -83,11 +83,6 @@ describe('DVCDashboard', () => {
     dvcState.pendingPage = { items: [], meta: { page: 1, limit: 25, total: 0, hasMore: false } };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<DVCDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders a failed dependency distinctly from authoritative empty metrics', () => {
     dvcState.error = new Error('DVC API offline');
     wrap(<DVCDashboard />);

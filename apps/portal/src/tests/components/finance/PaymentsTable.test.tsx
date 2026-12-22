@@ -102,9 +102,11 @@ describe('PaymentsTable', () => {
     paymentTableState.restartFromFirstPage.mockReset();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<PaymentsTable searchQuery={undefined as any} />);
-    expect(container).toBeTruthy();
+  it('with a successful empty ledger shows "No payments found" and offers no continuation', () => {
+    const view = wrap(<PaymentsTable searchQuery="" />);
+    expect(view.getAllByText('No payments found').length).toBeGreaterThan(0);
+    expect(view.queryByText('Load older payments')).toBeNull();
+    expect(paymentTableState.fetchNextPage).not.toHaveBeenCalled();
   });
 
   it('offers and follows the server continuation for older payments', () => {

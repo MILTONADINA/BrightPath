@@ -1,34 +1,30 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+const st = vi.hoisted(() => ({ setupRenders: 0 }));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
+// MFASetup owns the BFF ceremony and has its own tests; the page only frames it.
 vi.mock('@/components/mfa/MFASetup', () => ({
-  MFASetup: ({ children, ...props }: any) => <div data-testid="mfasetup" {...props}>{children}</div>
+  MFASetup: () => {
+    st.setupRenders += 1;
+    return <section aria-label="Two-step sign-in setup">MFA setup ceremony</section>;
+  },
 }));
 
 import MFASettings from '@/pages/MFASettings';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+describe('MFASettings page', () => {
+  it('has one level-1 "Security Settings" heading and the two-step sign-in description', () => {
+    render(<MFASettings />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Security Settings' })).toBeInTheDocument();
+    expect(screen.getByText('Manage two-step sign-in for your account')).toBeInTheDocument();
+  });
 
-describe('MFASettings', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<MFASettings />);
-    expect(container).toBeTruthy();
+  it('mounts exactly one MFA setup ceremony without any role-label gate', () => {
+    st.setupRenders = 0;
+    render(<MFASettings />);
+    expect(screen.getAllByRole('region', { name: 'Two-step sign-in setup' })).toHaveLength(1);
+    expect(st.setupRenders).toBeGreaterThan(0);
   });
 });

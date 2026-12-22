@@ -144,11 +144,6 @@ describe('FeeStructuresTable', () => {
     };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<FeeStructuresTable searchQuery="" />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Name column header', () => {
     wrap(<FeeStructuresTable searchQuery="" />);
     expect(screen.getByText('Name')).toBeInTheDocument();

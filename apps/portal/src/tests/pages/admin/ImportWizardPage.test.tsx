@@ -1,56 +1,52 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const imp = vi.hoisted(() => ({
+  importStudents: vi.fn(),
+  importGrades: vi.fn(),
+  isImporting: false,
+}));
 
 vi.mock('@/hooks/useImport', () => ({
-  useImport: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useImport: () => ({ importStudents: imp.importStudents, importGrades: imp.importGrades, isImporting: imp.isImporting }),
 }));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
-}));
+vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 import ImportWizardPage from '@/pages/admin/ImportWizardPage';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const renderIt = () => render(<MemoryRouter><ImportWizardPage /></MemoryRouter>);
+const csv = (name: string) => new File(['full_name\nAda'], name, { type: 'text/csv' });
+
+beforeEach(() => {
+  imp.importStudents.mockReset().mockResolvedValue(undefined);
+  imp.importGrades.mockReset().mockResolvedValue(undefined);
+  imp.isImporting = false;
+});
 
 describe('ImportWizardPage', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<ImportWizardPage />);
-    expect(container).toBeTruthy();
+  it('starts Ready with no files and both import buttons disabled', () => {
+    renderIt();
+    expect(screen.getByText('Ready')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Import Students/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Import Grades/ })).toBeDisabled();
+  });
+
+  it('imports exactly the selected student CSV and never calls the grade import', () => {
+    const { container } = renderIt();
+    const file = csv('students.csv');
+    fireEvent.change(container.querySelector('#students') as HTMLInputElement, { target: { files: [file] } });
+    expect(screen.getByText('Selected: students.csv')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Import Students/ }));
+    expect(imp.importStudents).toHaveBeenCalledWith(file);
+    expect(imp.importGrades).not.toHaveBeenCalled();
+  });
+
+  it('disables both imports and shows Importing... while an import runs', () => {
+    imp.isImporting = true;
+    renderIt();
+    expect(screen.getByText('Importing...')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Import Students/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Import Grades/ })).toBeDisabled();
   });
 });

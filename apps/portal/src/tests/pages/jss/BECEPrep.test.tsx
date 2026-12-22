@@ -81,11 +81,6 @@ describe('BECEPrep', () => {
     expect(queryByText('Active Students')).toBeNull();
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<BECEPrep />);
-    expect(container).toBeTruthy();
-  });
-
   // #34: "Avg. Progress" printed a definite "0%" and a <Progress value={0} /> bar
   // with no query behind either, next to three cards computed from tenant data.
   // No per-student module progress source exists (fetchBECEPrepModules returns []

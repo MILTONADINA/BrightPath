@@ -151,7 +151,7 @@ export function FloatingMenu() {
 
                 return (
                   <Button
-                    key={item.title}
+                    key={item.url}
                     variant={isActive ? "secondary" : "ghost"}
                     sx={{ width: '100%', justifyContent: 'flex-start', gap: { lg: 1.5 }, height: { lg: 48 }, minHeight: { lg: '48px' }, fontSize: { lg: '0.875rem' } }}
                     onClick={() => { void handleItemClick(item); }}

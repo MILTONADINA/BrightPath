@@ -1,58 +1,70 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbCurrentLink, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('Breadcrumb', () => {
-  it('renders Breadcrumb without crashing', () => {
-    const { container } = wrap(<Breadcrumb><span>content</span></Breadcrumb>);
-    expect(container).toBeTruthy();
+  it('renders a navigation landmark listing each crumb with the default "/" separator', () => {
+    render(
+      <Breadcrumb>
+        <BreadcrumbLink href="/home">Home</BreadcrumbLink>
+        <BreadcrumbPage>Students</BreadcrumbPage>
+      </Breadcrumb>,
+    );
+    const nav = screen.getByRole('navigation');
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('Home');
+    expect(items[1]).toHaveTextContent('Students');
+    expect(nav).toHaveTextContent('Home/Students');
   });
 
-  it('renders BreadcrumbList without crashing', () => {
-    const { container } = wrap(<BreadcrumbList><span>content</span></BreadcrumbList>);
-    expect(container).toBeTruthy();
+  it('uses a custom separator when given one', () => {
+    render(
+      <Breadcrumb separator=">">
+        <span>A</span>
+        <span>B</span>
+      </Breadcrumb>,
+    );
+    expect(screen.getByRole('navigation')).toHaveTextContent('A>B');
   });
 
-  it('renders BreadcrumbItem without crashing', () => {
-    const { container } = wrap(<BreadcrumbItem><span>content</span></BreadcrumbItem>);
-    expect(container).toBeTruthy();
+  it('BreadcrumbList is the same landmark component as Breadcrumb', () => {
+    expect(BreadcrumbList).toBe(Breadcrumb);
+    render(<BreadcrumbList><span>Only</span></BreadcrumbList>);
+    expect(screen.getByRole('navigation')).toHaveTextContent('Only');
   });
 
-  it('renders BreadcrumbLink without crashing', () => {
-    const { container } = wrap(<BreadcrumbLink><span>content</span></BreadcrumbLink>);
-    expect(container).toBeTruthy();
+  it('BreadcrumbItem wraps its content in a span carrying the className', () => {
+    render(<BreadcrumbItem className="crumb">content</BreadcrumbItem>);
+    const el = screen.getByText('content');
+    expect(el.tagName).toBe('SPAN');
+    expect(el).toHaveClass('crumb');
   });
 
-  it('renders BreadcrumbPage without crashing', () => {
-    const { container } = wrap(<BreadcrumbPage><span>content</span></BreadcrumbPage>);
-    expect(container).toBeTruthy();
+  it('BreadcrumbLink renders a link to its href', () => {
+    render(<BreadcrumbLink href="/students">Students</BreadcrumbLink>);
+    expect(screen.getByRole('link', { name: 'Students' })).toHaveAttribute('href', '/students');
   });
 
-  it('renders BreadcrumbCurrentLink without crashing', () => {
-    const { container } = wrap(<BreadcrumbCurrentLink><span>content</span></BreadcrumbCurrentLink>);
-    expect(container).toBeTruthy();
+  it('BreadcrumbLink with asChild renders the child element instead of its own link', () => {
+    render(<BreadcrumbLink asChild><a href="/custom">Custom</a></BreadcrumbLink>);
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute('href', '/custom');
   });
 
-  it('renders BreadcrumbSeparator without crashing', () => {
-    const { container } = wrap(<BreadcrumbSeparator />);
-    expect(container).toBeTruthy();
+  it('BreadcrumbPage (and its BreadcrumbCurrentLink alias) render plain text, not a link', () => {
+    expect(BreadcrumbCurrentLink).toBe(BreadcrumbPage);
+    render(<BreadcrumbPage className="current">Grades</BreadcrumbPage>);
+    expect(screen.getByText('Grades')).toHaveClass('current');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('BreadcrumbSeparator defaults to "/" and renders custom content when given', () => {
+    const { rerender } = render(<BreadcrumbSeparator className="sep" />);
+    expect(screen.getByText('/')).toHaveClass('sep');
+    rerender(<BreadcrumbSeparator>›</BreadcrumbSeparator>);
+    expect(screen.getByText('›')).toBeInTheDocument();
+    expect(screen.queryByText('/')).toBeNull();
   });
 });

@@ -79,9 +79,10 @@ describe('ClassSectionsTab', () => {
     classesWire.error = null;
   });
 
-  it('renders ClassSectionsTab without crashing', () => {
-    const { container } = wrap(<ClassSectionsTab />);
-    expect(container).toBeTruthy();
+  it('shows the "No Classes" empty state (not an error) for a successful empty class list', () => {
+    wrap(<ClassSectionsTab />);
+    expect(screen.getByRole('heading', { level: 3, name: 'No Classes' })).toBeInTheDocument();
+    expect(screen.queryByText('Classes unavailable')).toBeNull();
   });
 
   it('does not present a failed class read as an empty class list', () => {

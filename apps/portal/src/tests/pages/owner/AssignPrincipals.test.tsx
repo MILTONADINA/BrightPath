@@ -76,11 +76,6 @@ describe('AssignPrincipals', () => {
     ownerApi.users.mockResolvedValue([]);
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<AssignPrincipals />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders leadership actions and searches rows through the shared DataTable contract', async () => {
     wrap(<AssignPrincipals />);
 

@@ -118,11 +118,6 @@ describe('BankAccountIntegration', () => {
   });
   afterEach(() => cleanup());
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<BankAccountIntegration />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the card component', () => {
     wrap(<BankAccountIntegration />);
     expect(screen.getByTestId('card')).toBeTruthy();
@@ -182,10 +177,23 @@ describe('BankAccountIntegration', () => {
     expect(screen.getByTestId('alert')).toBeTruthy();
   });
 
-  it('accepts onComplete prop', () => {
+  it('calls onComplete only after a valid save succeeds, never on a refused save', async () => {
     const onComplete = vi.fn();
     const { container } = wrap(<BankAccountIntegration onComplete={onComplete} />);
-    expect(container).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Save Bank Details'));
+    await Promise.resolve();
+    expect(bankHooks.mutateAsync).not.toHaveBeenCalled();
+    expect(onComplete).not.toHaveBeenCalled();
+
+    fireEvent.change(container.querySelector('#bank-name')!, { target: { value: 'Equity Bank' } });
+    fireEvent.change(container.querySelector('#account-name')!, { target: { value: 'New School' } });
+    fireEvent.change(container.querySelector('#account-number')!, { target: { value: '555000111' } });
+    fireEvent.change(container.querySelector('#account-currency')!, { target: { value: 'KES' } });
+    fireEvent.click(screen.getByText('Save Bank Details'));
+
+    await vi.waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    expect(bankHooks.mutateAsync).toHaveBeenCalledTimes(1);
   });
 
   // REGRESSION (F0228). The button says "Update Bank Details"; pre-fix the save

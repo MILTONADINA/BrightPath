@@ -1,40 +1,45 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
+import { describe, it, expect } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import type { ReactElement } from 'react';
 import { UpgradeCTA } from '@/components/entitlements/UpgradeCTA';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+function renderAt(ui: ReactElement) {
+  return render(
+    <MemoryRouter initialEntries={['/feature']}>
+      <Routes>
+        <Route path="/feature" element={ui} />
+        <Route path="/settings/billing" element={<h1>Billing settings</h1>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
 
 describe('UpgradeCTA', () => {
-  it('renders UpgradeCTA without crashing', () => {
-    const { container } = wrap(<UpgradeCTA featureKey={undefined as any} title="test" description="test" />);
-    expect(container).toBeTruthy();
+  it('names a known locked feature with its catalogue title and description', () => {
+    renderAt(<UpgradeCTA featureKey="sms_messaging" />);
+    expect(screen.getByText('SMS Messaging')).toBeInTheDocument();
+    expect(screen.getByText('Send SMS notifications to parents and students')).toBeInTheDocument();
+  });
+
+  it('prefers caller-supplied title and description over the catalogue text', () => {
+    renderAt(<UpgradeCTA featureKey="sso" title="Campus SSO" description="Sign in with your campus account" />);
+    expect(screen.getByText('Campus SSO')).toBeInTheDocument();
+    expect(screen.getByText('Sign in with your campus account')).toBeInTheDocument();
+    expect(screen.queryByText('Single Sign-On')).toBeNull();
+  });
+
+  it('falls back to a generic premium-feature message for an unknown feature key', () => {
+    renderAt(<UpgradeCTA featureKey="not_a_feature" />);
+    expect(screen.getByText('Premium Feature')).toBeInTheDocument();
+    expect(screen.getByText('This feature is available on higher tier plans')).toBeInTheDocument();
+  });
+
+  it('the Upgrade Your Plan button navigates to billing settings', () => {
+    renderAt(<UpgradeCTA featureKey="attendance" />);
+    expect(screen.queryByRole('heading', { name: 'Billing settings' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade Your Plan' }));
+    expect(screen.getByRole('heading', { name: 'Billing settings' })).toBeInTheDocument();
+    expect(screen.queryByText('Attendance Tracking')).toBeNull();
   });
 });

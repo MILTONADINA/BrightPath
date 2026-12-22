@@ -44,13 +44,6 @@ const nextSlot: TimetableSlot = {
 };
 
 describe('ClassBanner', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(
-      <ClassBanner currentPeriod={undefined} nextPeriod={undefined} />
-    );
-    expect(container).toBeTruthy();
-  });
-
   it('renders no more classes message when no periods', () => {
     const { getByText } = wrap(
       <ClassBanner currentPeriod={undefined} nextPeriod={undefined} />
@@ -104,11 +97,6 @@ describe('ClassBanner', () => {
 });
 
 describe('SlotRow', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SlotRow slot={currentSlot} isCurrent={false} />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders time range', () => {
     const { getByText } = wrap(<SlotRow slot={currentSlot} isCurrent={false} />);
     expect(getByText('08:00 - 09:00')).toBeTruthy();

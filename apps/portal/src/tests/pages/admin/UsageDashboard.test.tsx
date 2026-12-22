@@ -56,11 +56,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('UsageDashboard', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<UsageDashboard />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders tenant plan limits and never coerces null API usage to zero (INV-TRUTH-002)', () => {
     wrap(<UsageDashboard />);
     expect(screen.getByText('10 of 40 seats')).toBeInTheDocument();

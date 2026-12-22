@@ -69,11 +69,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AutomationWorkflows', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AutomationWorkflows />);
-    expect(container).toBeTruthy();
-  });
-
   it('only offers trigger types the backend WorkflowTriggerType enum accepts', () => {
     const { container } = wrap(<AutomationWorkflows />);
     // Radix Select keeps SelectItems mounted; their values must match the

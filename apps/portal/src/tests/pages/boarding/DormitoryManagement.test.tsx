@@ -72,9 +72,12 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('DormitoryManagement', () => {
   it('INV-TRUTH-001: distinguishes a boarding stats outage from zero rooms', () => { boardingStatsError = new Error('offline'); const { getByTestId, queryByText } = wrap(<DormitoryManagement />); expect(getByTestId('errorstate')).toBeTruthy(); expect(queryByText('Total Rooms')).toBeNull(); boardingStatsError = null; });
-  it('renders without crashing', () => {
-    const { container } = wrap(<DormitoryManagement />);
-    expect(container).toBeTruthy();
+  it('shows the Dormitory Management header with "No dormitories" and "No rooms" empty states when nothing is configured', () => {
+    const { getByTestId, getByText, queryByTestId } = wrap(<DormitoryManagement />);
+    expect(getByTestId('pageheader')).toHaveAttribute('title', 'Dormitory Management');
+    expect(getByText('No dormitories')).toBeInTheDocument();
+    expect(getByText('No rooms')).toBeInTheDocument();
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('renders dormitory Type/Location/Status from the mapped hook shape', () => {

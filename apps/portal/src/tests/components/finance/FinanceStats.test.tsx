@@ -40,9 +40,15 @@ describe('FinanceStats', () => {
     });
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<FinanceStats />);
-    expect(container).toBeTruthy();
+  it('fetches the summary once and shows four stat cards with zero paid and overdue counts', async () => {
+    wrap(<FinanceStats />);
+    const paid = (await screen.findByText('Paid Invoices')).closest('[data-testid="card"]');
+    expect(paid).toHaveTextContent(/^Paid Invoices0$/);
+    expect(screen.getByText('Overdue').closest('[data-testid="card"]')).toHaveTextContent(/^Overdue0$/);
+    expect(screen.getByText('Total Revenue')).toBeInTheDocument();
+    expect(screen.getByText('Outstanding')).toBeInTheDocument();
+    expect(fetchFinanceSummaryStats).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('renders summary amounts in the backend-named currency', async () => {

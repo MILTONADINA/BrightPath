@@ -58,11 +58,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('UsersRoles', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<UsersRoles />);
-    expect(container).toBeTruthy();
-  });
-
   it('shows Users & Roles page header', () => {
     const { getByText } = wrap(<UsersRoles />);
     expect(getByText('Users & Roles')).toBeTruthy();

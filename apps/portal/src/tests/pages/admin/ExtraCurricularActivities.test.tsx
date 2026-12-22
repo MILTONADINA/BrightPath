@@ -77,9 +77,22 @@ describe('ExtraCurricularActivities', () => {
     activityReads.stats = { data: null, isLoading: false, error: null, refetch: vi.fn() };
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<ExtraCurricularActivities />);
-    expect(container).toBeTruthy();
+  it('shows the page header, the KPI labels and the no-activities message for an empty school', () => {
+    activityReads.stats.data = { totalActivities: 0, activeActivities: 0, totalParticipation: 0, upcomingSessions: 0 };
+    wrap(<ExtraCurricularActivities />);
+    expect(screen.getByTestId('pageheader')).toHaveAttribute('title', 'Extra-Curricular Activities');
+    expect(screen.getByText('Total Activities')).toBeInTheDocument();
+    expect(screen.getByText('No activities found')).toBeInTheDocument();
+    expect(screen.queryByTestId('errorstate')).toBeNull();
+  });
+
+  it('shows the measured activity KPIs from the stats read', () => {
+    activityReads.stats.data = { totalActivities: 14, activeActivities: 11, totalParticipation: 312, upcomingSessions: 6 };
+    wrap(<ExtraCurricularActivities />);
+    expect(screen.getByText('14')).toBeInTheDocument();
+    expect(screen.getByText('11')).toBeInTheDocument();
+    expect(screen.getByText('312')).toBeInTheDocument();
+    expect(screen.getByText('6')).toBeInTheDocument();
   });
 
   it('renders and retries a stats rejection before zero activity KPIs', () => {

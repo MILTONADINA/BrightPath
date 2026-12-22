@@ -55,11 +55,12 @@ describe('generateDefaultSlots', () => {
 
   it('returns slots sorted by day', () => {
     const slots = generateDefaultSlots();
-    for (let i = 1; i < slots.length; i++) {
-      if (slots[i].dayOfWeek === slots[i - 1].dayOfWeek) {
-        expect(slots[i].startTime >= slots[i - 1].startTime).toBe(true);
-      }
-    }
+    expect(slots.length).toBeGreaterThan(1);
+    const keys = slots.map((s) => `${s.dayOfWeek}|${s.startTime}`);
+    const sorted = [...slots]
+      .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime))
+      .map((s) => `${s.dayOfWeek}|${s.startTime}`);
+    expect(keys).toEqual(sorted);
   });
 });
 
@@ -270,12 +271,8 @@ describe('generateTimetableLegacy', () => {
     });
 
     // Result should be sorted by day then time
-    for (let i = 1; i < result.length; i++) {
-      if (result[i].dayOfWeek === result[i - 1].dayOfWeek) {
-        expect(result[i].startTime >= result[i - 1].startTime).toBe(true);
-      } else {
-        expect(result[i].dayOfWeek > result[i - 1].dayOfWeek).toBe(true);
-      }
-    }
+    const keys = result.map((r) => `${r.dayOfWeek}|${r.startTime}`);
+    expect(keys.length).toBe(3);
+    expect(keys).toEqual([...keys].sort());
   });
 });

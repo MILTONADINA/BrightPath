@@ -41,8 +41,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('VisitorCheckInDialog', () => {
-  it('renders without crashing when closed', () => {
-    const { container } = wrap(
+  it('shows no check-in form or buttons while closed', () => {
+    const { queryByText, queryByPlaceholderText } = wrap(
       <VisitorCheckInDialog
         open={false}
         onOpenChange={vi.fn()}
@@ -52,7 +52,9 @@ describe('VisitorCheckInDialog', () => {
         isPending={false}
       />
     );
-    expect(container).toBeTruthy();
+    expect(queryByText('Visitor Check-In')).not.toBeInTheDocument();
+    expect(queryByPlaceholderText('Full name')).not.toBeInTheDocument();
+    expect(queryByText('Check In')).not.toBeInTheDocument();
   });
 
   it('renders dialog content when open', () => {

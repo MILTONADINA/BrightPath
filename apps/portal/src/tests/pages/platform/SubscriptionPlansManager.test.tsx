@@ -1,62 +1,106 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+type Plan = {
+  id: string;
+  name: string;
+  description?: string;
+  price_monthly?: string;
+  price_annually?: string;
+  is_active?: boolean;
+  max_users?: number;
+};
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const hook = vi.hoisted(() => ({
+  plans: undefined as Plan[] | undefined,
+  isLoading: false,
+  error: null as Error | null,
+  deleteMutate: vi.fn<(id: string) => void>(),
+}));
 
 vi.mock('@/hooks/useSubscriptionManagement', () => ({
-  useSubscriptionPlans: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDeleteSubscriptionPlan: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/table', () => ({
-  Table: ({ children, ...props }: any) => <div data-testid="table" {...props}>{children}</div>,
-  TableBody: ({ children, ...props }: any) => <div data-testid="tablebody" {...props}>{children}</div>,
-  TableCell: ({ children, ...props }: any) => <div data-testid="tablecell" {...props}>{children}</div>,
-  TableHead: ({ children, ...props }: any) => <div data-testid="tablehead" {...props}>{children}</div>,
-  TableHeader: ({ children, ...props }: any) => <div data-testid="tableheader" {...props}>{children}</div>,
-  TableRow: ({ children, ...props }: any) => <div data-testid="tablerow" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+  useSubscriptionPlans: () => ({ data: hook.plans, isLoading: hook.isLoading, error: hook.error }),
+  useDeleteSubscriptionPlan: () => ({ mutate: hook.deleteMutate }),
 }));
 
 import SubscriptionPlansManager from '@/pages/platform/SubscriptionPlansManager';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const basic: Plan = {
+  id: 'plan-basic',
+  name: 'Basic',
+  description: 'Small schools',
+  price_monthly: '29.50',
+  price_annually: '1290.00',
+  is_active: true,
+  max_users: 50,
+};
+const legacy: Plan = { id: 'plan-legacy', name: 'Legacy', is_active: false };
+
+// A stat card is the Paper whose text starts with its title (the table badges reuse the words).
+const statCard = (title: string) => {
+  const card = screen
+    .getAllByText(title)
+    .map((el) => el.closest('.MuiPaper-root'))
+    .find((el) => el?.textContent?.startsWith(title));
+  if (!(card instanceof HTMLElement)) throw new Error(`no card for ${title}`);
+  return card;
+};
+
+beforeEach(() => {
+  hook.plans = undefined;
+  hook.isLoading = false;
+  hook.error = null;
+  hook.deleteMutate.mockReset();
+});
 
 describe('SubscriptionPlansManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SubscriptionPlansManager />);
-    expect(container).toBeTruthy();
+  it('shows only a progress indicator while plans load', () => {
+    hook.isLoading = true;
+    render(<SubscriptionPlansManager />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Subscription Plans' })).toBeNull();
+  });
+
+  it('shows the failure state, never an empty catalogue, when the plan read fails', () => {
+    hook.error = new Error('plans read failed');
+    render(<SubscriptionPlansManager />);
+    expect(screen.getByText('Failed to load')).toBeInTheDocument();
+    expect(screen.getByText('Please try again or contact support.')).toBeInTheDocument();
+    expect(screen.queryByText('No plans')).toBeNull();
+  });
+
+  it('shows the empty state and zero counts when no plans exist', () => {
+    hook.plans = [];
+    render(<SubscriptionPlansManager />);
+    expect(screen.getByRole('heading', { name: 'Subscription Plans' })).toBeInTheDocument();
+    expect(screen.getByText('No plans')).toBeInTheDocument();
+    expect(screen.getByText('0 subscription plans')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('lists each plan with description, USD prices, user cap and status', () => {
+    hook.plans = [basic, legacy];
+    render(<SubscriptionPlansManager />);
+    const basicRow = screen.getByText('Basic').closest('tr');
+    const legacyRow = screen.getByText('Legacy').closest('tr');
+    if (!basicRow || !legacyRow) throw new Error('rows missing');
+    expect(within(basicRow).getByText('Small schools')).toBeInTheDocument();
+    expect(within(basicRow).getByText('$ 29.5')).toBeInTheDocument();
+    expect(within(basicRow).getByText('$ 1,290')).toBeInTheDocument();
+    expect(within(basicRow).getByText('50')).toBeInTheDocument();
+    expect(within(basicRow).getByText('Active')).toBeInTheDocument();
+    expect(within(legacyRow).getByText('-')).toBeInTheDocument();
+    expect(within(legacyRow).getAllByText('$ 0')).toHaveLength(2);
+    expect(within(legacyRow).getByText('∞')).toBeInTheDocument();
+    expect(within(legacyRow).getByText('Inactive')).toBeInTheDocument();
+  });
+
+  it('counts total, active and inactive plans', () => {
+    hook.plans = [basic, legacy, { ...basic, id: 'plan-pro', name: 'Pro' }];
+    render(<SubscriptionPlansManager />);
+    expect(within(statCard('Total Plans')).getByText('3')).toBeInTheDocument();
+    expect(within(statCard('Active')).getByText('2')).toBeInTheDocument();
+    expect(within(statCard('Inactive')).getByText('1')).toBeInTheDocument();
+    expect(screen.getByText('3 subscription plans')).toBeInTheDocument();
   });
 });

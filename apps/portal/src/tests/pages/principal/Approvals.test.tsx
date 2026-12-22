@@ -103,9 +103,12 @@ describe('Approvals', () => {
     principalPortalService.denyLeaveRequest.mockResolvedValue(undefined);
   });
 
-  it('renders without crashing', () => {
-    const { container } = wrap(<Approvals />);
-    expect(container).toBeTruthy();
+  it('loads both pending queues for the tenant and shows All clear when both are empty', async () => {
+    const { findByText, queryByTestId } = wrap(<Approvals />);
+    expect(await findByText('All clear')).toBeInTheDocument();
+    expect(principalPortalService.getPendingAssessments).toHaveBeenCalledWith('t1');
+    expect(principalPortalService.getPendingLeaveRequests).toHaveBeenCalledWith('t1');
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 
   it('describes and labels the submitted-to-verified action honestly', async () => {

@@ -69,10 +69,18 @@ describe('MessageTemplates', () => {
     deleteMessageTemplate.mockReset();
   });
 
-  it('renders MessageTemplates without crashing', () => {
-    fetchMessageTemplates.mockResolvedValue({ data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } });
-    const { container } = wrap(<MessageTemplates />);
-    expect(container).toBeTruthy();
+  it('shows a complete page with its labelled edit/delete controls and no partial-page note', async () => {
+    fetchMessageTemplates.mockResolvedValue({
+      data: [
+        { id: 'srv-2', tenant_id: 't1', name: 'Whole List', type: 'email', body: 'B', variables: [], is_default: false, created_at: '2026-01-01' },
+      ],
+      meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+    });
+    wrap(<MessageTemplates />);
+    expect(await screen.findByText('Whole List')).toBeInTheDocument();
+    expect(screen.getByLabelText('Edit Whole List')).toBeInTheDocument();
+    expect(screen.getByLabelText('Delete Whole List')).toBeInTheDocument();
+    expect(screen.queryByText(/Showing the newest/)).not.toBeInTheDocument();
   });
 
   it('says when the loaded page is not the whole template list', async () => {

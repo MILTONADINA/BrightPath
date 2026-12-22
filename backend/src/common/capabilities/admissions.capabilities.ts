@@ -8,6 +8,11 @@
  * so every capability-gated admissions operation refuses until one is bound.
  */
 export const ADMISSIONS_CAPABILITIES = [
+  // School-named, explicit operation grants only; no role inherits publishing.
+  'admissions.evidence_criteria_publish',
+  'admissions.offer_terms_publish',
+  'admissions.expiry_policy_publish',
+  'admissions.capacity_publish',
   'admissions.evidence_request',
   // FR-002 evidence responses: receipt (reserve + confirm into private file
   // custody) and verification are separate capabilities, so receiving evidence

@@ -11662,6 +11662,10 @@ model admission_applications {
 }
 
 model admission_policy_versions {
+  signed_by                 String?                      @db.Uuid
+  grant_id                  String?                      @db.Uuid
+  signoff_ref               String?                      @db.VarChar(240)
+  intent_id                 String?                      @db.VarChar(120)
   id                        String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id                 String                       @db.Uuid
   organization_id           String                       @db.Uuid
@@ -11674,6 +11678,7 @@ model admission_policy_versions {
   evidence_requests         admission_evidence_requests[]
 
   @@unique([tenant_id, organization_id, policy_kind, version])
+  @@unique([tenant_id, organization_id, intent_id], map: "admission_policy_publication_intent_key")
   @@unique([tenant_id, organization_id, id])
   @@schema("public")
 }
@@ -11773,6 +11778,10 @@ model admission_offers {
 }
 
 model admission_expiry_policy_versions {
+  signed_by           String?  @db.Uuid
+  grant_id            String?  @db.Uuid
+  signoff_ref         String?  @db.VarChar(240)
+  intent_id           String?  @db.VarChar(120)
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String   @db.Uuid
   organization_id     String   @db.Uuid
@@ -11781,6 +11790,7 @@ model admission_expiry_policy_versions {
   created_at          DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, version], map: "admission_expiry_policy_versions_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "admission_expiry_publication_intent_key")
   @@unique([tenant_id, organization_id, id], map: "admission_expiry_policy_versions_scope_id_key")
   @@schema("public")
 }
@@ -11832,6 +11842,10 @@ model admission_appeals {
 // versions are append-only and have no default; a reservation holds one slot in
 // 1..capacity (partial unique index on active slots) and leaves RESERVED once.
 model admission_capacity_versions {
+  signed_by       String?  @db.Uuid
+  grant_id        String?  @db.Uuid
+  signoff_ref     String?  @db.VarChar(240)
+  intent_id       String?  @db.VarChar(120)
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
   organization_id String   @db.Uuid
@@ -11842,6 +11856,7 @@ model admission_capacity_versions {
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, programme_id, period_id, version], map: "admission_capacity_versions_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "admission_capacity_publication_intent_key")
   @@unique([tenant_id, organization_id, id], map: "admission_capacity_versions_scope_id_key")
   @@schema("public")
 }

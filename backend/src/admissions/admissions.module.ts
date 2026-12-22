@@ -4,6 +4,7 @@ import { AdmissionsEvidenceItemModule } from './admissions-evidence-item.module'
 import { AdmissionsOutboxRelayModule } from './admissions-outbox-relay.module';
 import { AdmissionsOfferResponseModule } from './admissions-offer-response.module';
 import { AdmissionsWithdrawalModule } from './admissions-withdrawal.module';
+import { AdmissionsPolicyPublicationService } from './admissions-policy-publication.service';
 
 /**
  * Admissions surface. Every route is gated by the release profile; no admissions
@@ -17,6 +18,8 @@ import { AdmissionsWithdrawalModule } from './admissions-withdrawal.module';
  * (FR-002, BP-APPLICATION-EVIDENCE-REQUEST-001) are AdmissionsEvidenceItemModule.
  */
 @Module({
+  // Internal publishers only: no route, catalogue entry or release admission.
+  providers: [AdmissionsPolicyPublicationService],
   imports: [
     AdmissionsOfferResponseModule,
     AdmissionsWithdrawalModule,

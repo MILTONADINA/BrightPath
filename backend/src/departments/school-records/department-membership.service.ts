@@ -49,7 +49,7 @@ export const DEPARTMENT_MEMBERSHIP_RULES: SchoolRecordRules<DepartmentMembership
       if (!staff || !department) throw refuse('NOT_FOUND');
       return {
         subjectUserId: staff.user_id,
-        payload: {
+        fields: {
           staff_id: input.staff_id,
           department_id: input.department_id,
           is_primary: input.is_primary ?? false,

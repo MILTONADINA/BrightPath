@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { writeSchoolRecordAudit } from './school-record-audit.helper';
+import { payloadView } from './school-record-payload.helper';
 import {
+  canonicalIds,
   refuse,
   type SchoolRecordActor,
   type SchoolRecordApprovers,
@@ -24,7 +26,7 @@ export function versionView(row: VersionRow) {
     school_id: row.organization_id,
     record_key: row.record_key,
     version_no: row.version_no,
-    payload: row.payload,
+    payload: payloadView(row),
     ends: row.ends,
     effective_from: row.effective_from.toISOString(),
     reason: row.reason,
@@ -61,7 +63,8 @@ export class SchoolRecordLifecycle<Input extends SchoolRecordDraftInput> {
     private readonly rules: SchoolRecordRules<Input>,
   ) {}
 
-  async draft(actor: SchoolRecordActor, input: Input) {
+  async draft(actor: SchoolRecordActor, request: Input) {
+    const input = canonicalIds(request);
     const scope = { tenantId: actor.tenantId, schoolId: input.school_id };
     const schools = await this.drafters.draftingSchools(
       actor.tenantId,
@@ -86,7 +89,7 @@ export class SchoolRecordLifecycle<Input extends SchoolRecordDraftInput> {
 
     if (await this.rules.existingRow(this.prisma, scope, input))
       throw refuse('EXISTING_ROW_UNRECONCILED');
-    const { subjectUserId, payload } = await this.rules.check(
+    const { subjectUserId, fields } = await this.rules.check(
       this.prisma,
       scope,
       input,
@@ -97,7 +100,7 @@ export class SchoolRecordLifecycle<Input extends SchoolRecordDraftInput> {
       tenant_id: scope.tenantId,
       organization_id: scope.schoolId,
       family,
-      record_key: this.rules.key(input),
+      record_key: this.rules.key(input, scope),
     };
     const latest = await this.prisma.school_record_versions.findFirst({
       where: series,
@@ -110,7 +113,7 @@ export class SchoolRecordLifecycle<Input extends SchoolRecordDraftInput> {
           data: {
             ...series,
             version_no: (latest?.version_no ?? 0) + 1,
-            payload,
+            ...fields,
             subject_user_id: subjectUserId,
             ends: input.ends ?? false,
             effective_from: new Date(input.effective_from),
@@ -148,9 +151,11 @@ export class SchoolRecordLifecycle<Input extends SchoolRecordDraftInput> {
 
   async publish(
     actor: SchoolRecordActor,
-    versionId: string,
-    input: { school_id: string; intent_id: string },
+    id: string,
+    request: { school_id: string; intent_id: string },
   ) {
+    const versionId = id.toLowerCase();
+    const input = canonicalIds(request);
     const { family } = this.rules;
     // Asked before any read, so an unnamed caller learns nothing.
     const named = await this.approvers.isNamedApprover(
@@ -235,8 +240,10 @@ export class SchoolRecordLifecycle<Input extends SchoolRecordDraftInput> {
     version: VersionRow,
     input: { intent_id: string },
   ) {
+    // Still unpublished after a unique collision: another write won a race.
+    if (!version.publication) throw refuse('VERSION_CONFLICT');
     if (
-      version.publication?.published_by !== actor.userId ||
+      version.publication.published_by !== actor.userId ||
       version.publication.intent_id !== input.intent_id
     )
       throw refuse('ALREADY_PUBLISHED');
@@ -245,8 +252,9 @@ export class SchoolRecordLifecycle<Input extends SchoolRecordDraftInput> {
 
   async list(
     actor: SchoolRecordActor,
-    query: { school_id: string; limit?: number; cursor?: string },
+    request: { school_id: string; limit?: number; cursor?: string },
   ) {
+    const query = canonicalIds(request);
     const schools = await this.drafters.draftingSchools(
       actor.tenantId,
       actor.userId,

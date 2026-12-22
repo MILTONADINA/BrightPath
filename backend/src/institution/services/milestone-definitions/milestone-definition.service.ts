@@ -1,8 +1,5 @@
+import { createHash } from 'node:crypto';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import {
-  payloadOf,
-  textOf,
-} from '../../../departments/school-records/school-record-in-force.helper';
 import { SchoolRecordLifecycle } from '../../../departments/school-records/school-record.lifecycle';
 import {
   SCHOOL_RECORD_APPROVERS,
@@ -21,25 +18,34 @@ const FAMILY = 'developmental_milestone' as const;
 export const MILESTONE_DEFINITION_RULES: SchoolRecordRules<MilestoneDefinitionDraftDto> =
   {
     family: FAMILY,
-    // A new definition takes the intent id, so a replay names the same one.
-    key: (input) => input.milestone_id ?? input.intent_id,
+    key: (input, scope) => input.milestone_id ?? newDefinitionKey(input, scope),
+    // Run on the effective key: a client never takes an existing row.
     async existingRow(prisma, scope, input) {
-      if (!input.milestone_id) return false;
-      const [row, series] = await Promise.all([
-        prisma.developmental_milestones.findFirst({
-          where: { id: input.milestone_id, tenant_id: scope.tenantId },
-          select: { id: true },
-        }),
-        prisma.school_record_versions.findFirst({
-          where: {
-            tenant_id: scope.tenantId,
-            family: FAMILY,
-            record_key: input.milestone_id,
+      const rows = await prisma.developmental_milestones.findMany({
+        where: {
+          tenant_id: scope.tenantId,
+          id: {
+            in: input.milestone_id
+              ? [input.milestone_id]
+              : [newDefinitionKey(input, scope), input.intent_id],
           },
-          select: { id: true },
-        }),
-      ]);
-      return row !== null && series === null;
+        },
+        select: { id: true },
+        take: 2,
+      });
+      if (rows.length === 0) return false;
+      if (!input.milestone_id) return true;
+      // Governed only once a version of it has been published.
+      const published = await prisma.school_record_versions.findFirst({
+        where: {
+          tenant_id: scope.tenantId,
+          family: FAMILY,
+          record_key: input.milestone_id,
+          publication: { isNot: null },
+        },
+        select: { id: true },
+      });
+      return published === null;
     },
     async check(prisma, scope, input) {
       if (input.milestone_id) {
@@ -61,7 +67,7 @@ export const MILESTONE_DEFINITION_RULES: SchoolRecordRules<MilestoneDefinitionDr
       }
       return {
         subjectUserId: null,
-        payload: {
+        fields: {
           domain: input.domain,
           milestone_name: input.milestone_name,
           description: input.description ?? null,
@@ -74,28 +80,50 @@ export const MILESTONE_DEFINITION_RULES: SchoolRecordRules<MilestoneDefinitionDr
     },
     // SR-006: the row child progress references; never updated afterwards.
     async onFirstPublication(tx, version) {
-      const payload = payloadOf(version.payload);
-      await tx.developmental_milestones.createMany({
-        data: [
-          {
-            id: version.record_key,
-            tenant_id: version.tenant_id,
-            organization_id: version.organization_id,
-            domain: textOf(payload.domain),
-            milestone_name: textOf(payload.milestone_name),
-            description: textOf(payload.description) || null,
-            age_range_months_min: Number(payload.age_range_months_min),
-            age_range_months_max: Number(payload.age_range_months_max),
-            indicators: Array.isArray(payload.indicators)
-              ? payload.indicators.map((i) => textOf(i))
-              : [],
-            sort_order: Number(payload.sort_order),
-          },
-        ],
-        skipDuplicates: true,
+      // A row already under this id is never adopted: the publication fails
+      // (another tenant's row fails on the primary key instead).
+      const taken = await tx.developmental_milestones.findFirst({
+        where: { id: version.record_key, tenant_id: version.tenant_id },
+        select: { id: true },
+      });
+      if (taken) throw refuse('EXISTING_ROW_UNRECONCILED');
+      // The table CHECK makes the required fields present for this family.
+      await tx.developmental_milestones.create({
+        data: {
+          id: version.record_key,
+          tenant_id: version.tenant_id,
+          organization_id: version.organization_id,
+          domain: version.domain as string,
+          milestone_name: version.milestone_name as string,
+          description: version.description,
+          age_range_months_min: version.age_range_months_min as number,
+          age_range_months_max: version.age_range_months_max as number,
+          indicators: version.indicators,
+          sort_order: version.sort_order,
+        },
       });
     },
   };
+
+/**
+ * The key of a new definition is derived by the server from tenant, school and
+ * intent: a replay names the same one and a client cannot choose it.
+ */
+function newDefinitionKey(
+  input: { intent_id: string },
+  scope: { tenantId: string; schoolId: string },
+): string {
+  const hex = createHash('sha256')
+    .update(`${FAMILY}|${scope.tenantId}|${scope.schoolId}|${input.intent_id}`)
+    .digest('hex');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    `5${hex.slice(13, 16)}`,
+    `8${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join('-');
+}
 
 /** feature-62 SR-001..SR-007: developmental milestone definitions, J087. */
 @Injectable()

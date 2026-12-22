@@ -31,7 +31,9 @@ export class GovernedDepartmentsService extends DepartmentsService {
       departmentId: id,
     });
     // Not counted again when the staff row already names this department.
-    const added = governed.filter((m) => m.staff.department !== id).length;
+    const added = governed.filter(
+      (m) => m.staff.department?.toLowerCase() !== id.toLowerCase(),
+    ).length;
     return { ...stats, staffCount: stats.staffCount + added };
   }
 

@@ -132,6 +132,7 @@ Engineering picks of 2026-12-22 (owner may overrule). These clauses carry no req
 - **SR-004 (version in force)**: For a record key the version in force at time T is the published version with the highest number whose `effective_from` and publication are at or before T. An ending version in force means the record is not held. Readers use only the version in force; a draft or a future version changes nothing.
 - **SR-005 (existing rows)**: Forward lifecycle only. No existing row is mapped, imported, rewritten or deleted. A record key that already has a row in `staff_departments`, `staff_subject_assignments` or (for milestones) `developmental_milestones` without a version series is refused with `SCHOOL_RECORD.EXISTING_ROW_UNRECONCILED` until the owner decides reconciliation, and a reader keeps using that row exactly as before.
 - **SR-006 (milestones and child progress)**: The first publication of a milestone definition inserts one `developmental_milestones` row under the record key so that child progress can reference it; that row is never updated, and every reader takes name, domain, ages, indicators and retirement from the version in force. Progress can be recorded only against a definition in force and not retired, of the learner's own school. No age, domain or content is supplied by the platform, and no retention period, deletion or purge of child data is defined here.
+- **SR-008 (ids)**: Every id is compared and stored in lower case, so another letter case names the same record. The key of a new definition is derived by the server, never chosen by the client; a row that already exists under an id is refused and never adopted, and a definition counts as governed only once a version of it is published.
 - **SR-007 (routes)**: Every route validates a DTO; a write carries an `intent_id` and a replay returns the first result (a different payload under the same `intent_id` answers `SCHOOL_RECORD.INTENT_REUSED`); lists page at most 100; a school outside the caller's scope reads and writes nothing.
 
 #### Acceptance criteria
@@ -142,6 +143,8 @@ Engineering picks of 2026-12-22 (owner may overrule). These clauses carry no req
 - **SR-AC4**: Another tenant or school reads and writes nothing.
 - **SR-AC5**: Malformed input is refused, lists stop at 100, a replay applies once, a release runtime refuses every route.
 - **SR-AC6**: The migration replays with row security enabled, client roles granted nothing and the append-only guard holding.
+- **SR-AC7**: The upper-case form of an id is treated exactly as the lower-case form: same series, same refusal.
+- **SR-AC8**: A client cannot take an existing row as a new record; a first publication never adopts one.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

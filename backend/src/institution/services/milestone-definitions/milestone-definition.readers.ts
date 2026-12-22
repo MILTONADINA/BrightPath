@@ -1,9 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import {
-  inForceRecords,
-  payloadOf,
-  textOf,
-} from '../../../departments/school-records/school-record-in-force.helper';
+import { inForceRecords } from '../../../departments/school-records/school-record-in-force.helper';
 import {
   resolveActorCapabilityOrganizationScope,
   scopeCoversOrganization,
@@ -25,37 +21,36 @@ export async function governedDefinitions(
   const versions = prisma.school_record_versions;
   const series = versions
     ? await versions.findMany({
-        where: { tenant_id: tenantId, family: FAMILY },
+        where: {
+          tenant_id: tenantId,
+          family: FAMILY,
+          publication: { isNot: null },
+        },
         select: { record_key: true },
       })
     : [];
-  const ids = [...new Set(series.map((v) => v.record_key))];
+  const ids = [...new Set(series.map((v) => v.record_key.toLowerCase()))];
   const records = ids.length
     ? await inForceRecords(prisma, { tenantId, family: FAMILY })
     : [];
   const current = new Map(
-    records.map((row) => {
-      const payload = payloadOf(row.payload);
-      const indicators = Array.isArray(payload.indicators)
-        ? payload.indicators.map((i) => textOf(i))
-        : [];
-      return [
-        row.record_key,
-        {
-          organization_id: row.organization_id,
-          content: {
-            domain: textOf(payload.domain),
-            milestone_name: textOf(payload.milestone_name),
-            description: textOf(payload.description) || null,
-            age_range_months_min: Number(payload.age_range_months_min),
-            age_range_months_max: Number(payload.age_range_months_max),
-            indicators,
-            sort_order: Number(payload.sort_order ?? 0),
-            is_active: !row.ends,
-          },
+    // The table CHECK makes the required fields present for this family.
+    records.map((row) => [
+      row.record_key,
+      {
+        organization_id: row.organization_id,
+        content: {
+          domain: row.domain as string,
+          milestone_name: row.milestone_name as string,
+          description: row.description,
+          age_range_months_min: row.age_range_months_min as number,
+          age_range_months_max: row.age_range_months_max as number,
+          indicators: row.indicators,
+          sort_order: row.sort_order,
+          is_active: !row.ends,
         },
-      ];
-    }),
+      },
+    ]),
   );
   return { ids, current };
 }
@@ -127,8 +122,10 @@ export async function withDefinitionsInForce<
 }
 
 /**
- * SR-006: progress against a governed definition needs a version in force, not
- * retired, at the learner's own school. Other definitions are unaffected.
+ * The milestone must be the caller tenant's (Prisma bypasses RLS, and the
+ * progress read's include would otherwise leak a foreign definition). SR-006:
+ * progress against a governed definition also needs a version in force, not
+ * retired, at the learner's own school. Every miss is a 404.
  */
 export async function assertMilestoneRecordable(
   prisma: PrismaService,
@@ -136,9 +133,16 @@ export async function assertMilestoneRecordable(
   milestoneId: string,
   studentId: string,
 ): Promise<void> {
+  const milestone = await prisma.developmental_milestones.findFirst({
+    where: { id: milestoneId, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!milestone) throw new NotFoundException('Milestone not found');
   const { ids, current } = await governedDefinitions(prisma, tenantId);
-  if (!ids.includes(milestoneId)) return;
-  const definition = current.get(milestoneId);
+  // The database matches a uuid in any letter case; compare its own form.
+  const id = milestone.id.toLowerCase();
+  if (!ids.includes(id)) return;
+  const definition = current.get(id);
   const student = await prisma.students.findFirst({
     where: { id: studentId, tenant_id: tenantId },
     select: { organization_id: true },

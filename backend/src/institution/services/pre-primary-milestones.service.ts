@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { RecordMilestoneProgressDto } from '../dto/institution.dto';
@@ -89,11 +85,7 @@ export class PrePrimaryMilestonesService {
     // bypasses RLS, so confirm the milestone is the caller's before the write.
     // Otherwise getMilestoneProgress's include:{developmental_milestones} would
     // leak a foreign tenant's milestone definition. 404 on miss (no leak).
-    const milestone = await this.prisma.developmental_milestones.findFirst({
-      where: { id: data.milestone_id, tenant_id: profile.tenant_id },
-      select: { id: true },
-    });
-    if (!milestone) throw new NotFoundException('Milestone not found');
+    // A governed definition also needs a version in force (feature-62 SR-006).
     await assertMilestoneRecordable(
       this.prisma,
       profile.tenant_id,

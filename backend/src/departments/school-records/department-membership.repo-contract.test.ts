@@ -64,13 +64,32 @@ describe('feature-62 governed department membership (migrated database)', () => 
     }
   });
 
+  it('SR-AC6 the database refuses a version without the fields of its family or with an upper-case key', async () => {
+    const insert = (family: string, key: string) =>
+      refused(`INSERT INTO public.school_record_versions
+        (tenant_id, organization_id, family, record_key, version_no, effective_from, reason,
+         drafted_by, intent_id, intent_digest)
+        VALUES ('${W.tenant}', '${W.schoolA}', '${family}', '${key}', 1, now(), 'probe',
+         '${W.drafterUser}', gen_random_uuid(), 'x')`);
+    for (const family of [
+      'staff_department',
+      'staff_subject_assignment',
+      'developmental_milestone',
+    ]) {
+      expect(await insert(family, `bare-${family}`)).toContain(
+        'school_record_versions_fields_check',
+      );
+    }
+    expect(await insert('staff_department', 'UPPER')).toContain('check');
+  });
+
   it('SR-AC2 the database itself refuses a self-published or self-assigned version', async () => {
     const insert = (id: string, subject: string) =>
       `INSERT INTO public.school_record_versions
-        (id, tenant_id, organization_id, family, record_key, version_no, payload, subject_user_id,
-         effective_from, reason, drafted_by, intent_id, intent_digest)
-        VALUES ('${id}', '${W.tenant}', '${W.schoolA}', 'staff_department', 'probe-${id}', 1, '{}',
-         '${subject}', now(), 'probe', '${W.drafterUser}', '${id}', 'x')`;
+        (id, tenant_id, organization_id, family, record_key, version_no, staff_id, department_id,
+         subject_user_id, effective_from, reason, drafted_by, intent_id, intent_digest)
+        VALUES ('${id}', '${W.tenant}', '${W.schoolA}', 'staff_department', 'probe-${id}', 1,
+         '${W.member}', '${W.deptA}', '${subject}', now(), 'probe', '${W.drafterUser}', '${id}', 'x')`;
     const version = '20000000-0000-4000-8000-000000000001';
     expect(
       await refused(

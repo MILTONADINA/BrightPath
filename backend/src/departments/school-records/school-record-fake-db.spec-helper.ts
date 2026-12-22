@@ -23,7 +23,11 @@ const UNIQUE: Record<string, string[][]> = {
     ['tenant_id', 'organization_id', 'family', 'record_key', 'version_no'],
   ],
   school_record_publications: [['version_id'], ['tenant_id', 'intent_id']],
+  developmental_milestones: [['id']],
 };
+
+const isUuidColumn = (column: string) =>
+  column === 'id' || column.endsWith('_id');
 
 const isRow = (value: unknown): value is Row =>
   value !== null && typeof value === 'object' && !(value instanceof Date);
@@ -63,7 +67,12 @@ export function fakeDb() {
       }
       const value = row[key];
       if (cond === null) return value === null || value === undefined;
-      if (!isRow(cond)) return value === cond;
+      // A uuid column matches any letter case; a text column does not.
+      if (!isRow(cond)) {
+        return isUuidColumn(key) && typeof cond === 'string'
+          ? value === cond.toLowerCase()
+          : value === cond;
+      }
       if (Array.isArray(cond.notIn)) return !cond.notIn.includes(value);
       // The one relation predicate read: a staff row's memberships.
       const some = cond.some;
@@ -89,18 +98,37 @@ export function fakeDb() {
     });
   };
 
+  /**
+   * SR-AC4 census: how often each `table: predicated fields` read was sent.
+   * The counts make one query losing a predicate visible even when another
+   * query has the same shape.
+   */
+  const queries = new Map<string, number>();
+  const census = () =>
+    [...queries].map(([signature, n]) => `${signature} x${n}`).sort();
+
   const delegate = (name: string) => {
     const shape = (row: Row, args: Args): Row =>
       args.include?.publication
         ? { ...row, publication: publicationOf(row) }
         : { ...row };
-    const select = (args: Args = {}) =>
-      order(
+    const note = (args: Args) => {
+      const fields = Object.entries(args.where ?? {})
+        .filter(([, cond]) => cond !== undefined)
+        .map(([field]) => field)
+        .sort();
+      const signature = `${name}: ${fields.join(' ')}`;
+      queries.set(signature, (queries.get(signature) ?? 0) + 1);
+    };
+    const select = (args: Args = {}) => {
+      note(args);
+      return order(
         rows(name).filter((r) => matches(r, args.where)),
         args.orderBy,
       )
         .slice(0, args.take)
         .map((r) => shape(r, args));
+    };
     const insert = (args: Args) => {
       const row: Row = {
         id: randomUUID(),
@@ -127,14 +155,6 @@ export function fakeDb() {
       findUnique: (args?: Args) => Promise.resolve(select(args)[0] ?? null),
       count: (args?: Args) => Promise.resolve(select(args).length),
       create: (args: Args) => new Promise((done) => done(insert(args))),
-      createMany: (args: { data: Row[] }) =>
-        new Promise((done) => {
-          const fresh = args.data.filter(
-            (data) => !rows(name).some((r) => r.id === data.id),
-          );
-          fresh.forEach((data) => insert({ data }));
-          done({ count: fresh.length });
-        }),
     };
   };
 
@@ -146,15 +166,29 @@ export function fakeDb() {
       return Promise.resolve([]);
     },
   };
+  /** All or nothing, as the database is: a throw removes what was inserted. */
+  const transaction = async (work: (tx: unknown) => unknown) => {
+    const before = Object.entries(tables).map(
+      ([name, held]) => [name, held.length] as const,
+    );
+    const lengths = new Map(before);
+    try {
+      return await work(client);
+    } catch (error) {
+      for (const [name, held] of Object.entries(tables)) {
+        held.length = lengths.get(name) ?? 0;
+      }
+      throw error;
+    }
+  };
   const client: object = new Proxy(target, {
     get(_, name: string) {
-      if (name === '$transaction')
-        return (work: (tx: unknown) => unknown) => work(client);
+      if (name === '$transaction') return transaction;
       if (name in target) return target[name];
       if (name === 'then') return undefined;
       if (!delegates.has(name)) delegates.set(name, delegate(name));
       return delegates.get(name);
     },
   });
-  return { prisma: client as PrismaService, tables, sql };
+  return { prisma: client as PrismaService, tables, sql, census };
 }

@@ -91,6 +91,7 @@ export function departmentMembershipScenarios(db: () => PrismaService) {
 
     expect(await members()).toEqual([
       expect.objectContaining({
+        tenant_id: W.tenant,
         staff_id: W.member,
         role_in_dept: 'member',
         left_at: null,
@@ -152,6 +153,26 @@ export function departmentMembershipScenarios(db: () => PrismaService) {
     await expect(
       service().draft(drafter, input({ department_id: W.deptLegacy })),
     ).rejects.toMatchObject(refusal('EXISTING_ROW_UNRECONCILED'));
+  });
+
+  it('SR-AC7 upper-case ids name the same series, and still block the delete', async () => {
+    const lower = await service().draft(drafter, input());
+    const upper = await service().draft(
+      drafter,
+      input({
+        staff_id: W.member.toUpperCase(),
+        department_id: W.deptA.toUpperCase(),
+      }),
+    );
+    expect(upper.record_key).toBe(lower.record_key);
+    expect(upper.version_no).toBe(lower.version_no + 1);
+    await publish(upper.id.toUpperCase());
+    await expect(
+      departments().remove(W.deptA.toUpperCase(), scope),
+    ).rejects.toThrow('1 active governed staff membership(s)');
+    const end = await service().draft(drafter, input({ ends: true }));
+    await publish(end.id);
+    expect(await members()).toEqual([]);
   });
 
   it('SR-AC4 another school or tenant reads and writes nothing', async () => {

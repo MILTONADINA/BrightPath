@@ -15,7 +15,20 @@ CREATE TABLE public.school_record_versions (
   family VARCHAR(40) NOT NULL,
   record_key VARCHAR(200) NOT NULL,
   version_no INTEGER NOT NULL,
-  payload JSONB NOT NULL,
+  staff_id UUID,
+  department_id UUID,
+  subject_id UUID,
+  class_id UUID,
+  academic_year_id UUID,
+  is_primary BOOLEAN,
+  role_in_dept VARCHAR(100),
+  domain VARCHAR(100),
+  milestone_name VARCHAR(255),
+  description TEXT,
+  age_range_months_min INTEGER,
+  age_range_months_max INTEGER,
+  indicators TEXT[],
+  sort_order INTEGER,
   subject_user_id UUID,
   ends BOOLEAN NOT NULL DEFAULT false,
   effective_from TIMESTAMPTZ(6) NOT NULL,
@@ -27,7 +40,21 @@ CREATE TABLE public.school_record_versions (
   CONSTRAINT school_record_versions_family_check
     CHECK (family IN ('staff_department', 'staff_subject_assignment', 'developmental_milestone')),
   CONSTRAINT school_record_versions_version_no_check CHECK (version_no >= 1),
+  CONSTRAINT school_record_versions_fields_check CHECK (
+    CASE family
+      WHEN 'staff_department' THEN
+        staff_id IS NOT NULL AND department_id IS NOT NULL AND subject_user_id IS NOT NULL
+      WHEN 'staff_subject_assignment' THEN
+        staff_id IS NOT NULL AND subject_id IS NOT NULL AND subject_user_id IS NOT NULL
+      ELSE
+        domain IS NOT NULL AND milestone_name IS NOT NULL
+        AND age_range_months_min IS NOT NULL AND age_range_months_max IS NOT NULL
+        AND age_range_months_min <= age_range_months_max
+    END
+  ),
   CONSTRAINT school_record_versions_reason_check CHECK (length(btrim(reason)) > 0),
+  -- SR-008: one spelling per record; an upper-case id cannot open a second series.
+  CONSTRAINT school_record_versions_key_case_check CHECK (record_key = lower(record_key)),
   -- SR-003: nobody drafts their own membership or assignment.
   CONSTRAINT school_record_versions_self_check
     CHECK (subject_user_id IS NULL OR subject_user_id <> drafted_by),

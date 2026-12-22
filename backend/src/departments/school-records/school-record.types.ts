@@ -52,6 +52,20 @@ export interface SchoolRecordScope {
   schoolId: string;
 }
 
+/**
+ * SR-008: a uuid column matches any letter case but a record key is text, so
+ * every `*_id` field is lower-cased before anything is compared or stored.
+ */
+export function canonicalIds<Input extends object>(input: Input): Input {
+  const copy = { ...input };
+  for (const [field, value] of Object.entries(input)) {
+    if (field.endsWith('_id') && typeof value === 'string') {
+      Object.assign(copy, { [field]: value.toLowerCase() });
+    }
+  }
+  return copy;
+}
+
 /** The fields every draft carries, whatever the family. */
 export interface SchoolRecordDraftInput {
   school_id: string;
@@ -61,10 +75,32 @@ export interface SchoolRecordDraftInput {
   ends?: boolean;
 }
 
+/** The typed columns a family writes (FR-008: no queried fact lives in JSON). */
+export type SchoolRecordFields = Partial<
+  Pick<
+    Prisma.school_record_versionsUncheckedCreateInput,
+    | 'staff_id'
+    | 'department_id'
+    | 'subject_id'
+    | 'class_id'
+    | 'academic_year_id'
+    | 'is_primary'
+    | 'role_in_dept'
+    | 'domain'
+    | 'milestone_name'
+    | 'description'
+    | 'age_range_months_min'
+    | 'age_range_months_max'
+    | 'indicators'
+    | 'sort_order'
+  >
+>;
+
 /** What one family adds to the shared lifecycle. */
 export interface SchoolRecordRules<Input extends SchoolRecordDraftInput> {
   family: SchoolRecordFamily;
-  key(input: Input): string;
+  /** Built from canonical (lower-case) ids only. */
+  key(input: Input, scope: SchoolRecordScope): string;
   /** SR-005: true when an existing, unversioned row already holds this key. */
   existingRow(
     prisma: PrismaService,
@@ -78,17 +114,12 @@ export interface SchoolRecordRules<Input extends SchoolRecordDraftInput> {
     input: Input,
   ): Promise<{
     subjectUserId: string | null;
-    payload: Prisma.InputJsonObject;
+    fields: SchoolRecordFields;
   }>;
   /** Runs in the publication transaction of a series' first publication. */
   onFirstPublication?(
     tx: Prisma.TransactionClient,
-    version: {
-      tenant_id: string;
-      organization_id: string;
-      record_key: string;
-      payload: Prisma.JsonValue;
-    },
+    version: Prisma.school_record_versionsGetPayload<object>,
   ): Promise<void>;
 }
 

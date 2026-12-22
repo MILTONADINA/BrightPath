@@ -60,7 +60,7 @@ export const SUBJECT_ASSIGNMENT_RULES: SchoolRecordRules<SubjectAssignmentDraftD
         throw refuse('NOT_FOUND');
       return {
         subjectUserId: staff.user_id,
-        payload: {
+        fields: {
           staff_id: input.staff_id,
           subject_id: input.subject_id,
           class_id: input.class_id ?? null,

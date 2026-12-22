@@ -56,15 +56,3 @@ export async function inForceRecords(
   }
   return [...latest.values()];
 }
-
-/** A payload string; anything else reads as empty and matches no id. */
-export function textOf(value: Prisma.JsonValue | undefined): string {
-  return typeof value === 'string' ? value : '';
-}
-
-/** A version payload as an object; anything else reads as empty. */
-export function payloadOf(value: Prisma.JsonValue): Prisma.JsonObject {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? value
-    : {};
-}

@@ -11,13 +11,12 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { DepartmentMembershipDraftDto } from './department-membership.dto';
 import { DepartmentMembershipService } from './department-membership.service';
@@ -40,14 +39,14 @@ export class DepartmentMembershipController {
 
   @Post('versions')
   @ApiOperation({ summary: 'Draft a department membership version' })
-  @ApiCreatedResponse({ type: SchoolRecordVersionDto })
+  @ProjectedResponse(SchoolRecordVersionDto, { created: true })
   draft(@Body() dto: DepartmentMembershipDraftDto, @Req() req: Request) {
     return this.memberships.draft(requireActor(req), dto);
   }
 
   @Post('versions/:versionId/publication')
   @ApiOperation({ summary: 'Publish a department membership version' })
-  @ApiCreatedResponse({ type: SchoolRecordVersionDto })
+  @ProjectedResponse(SchoolRecordVersionDto, { created: true })
   publish(
     @Param('versionId', ParseUUIDPipe) versionId: string,
     @Body() dto: SchoolRecordPublishDto,
@@ -58,7 +57,7 @@ export class DepartmentMembershipController {
 
   @Get('versions')
   @ApiOperation({ summary: 'List department membership versions of a school' })
-  @ApiOkResponse({ type: SchoolRecordPageDto })
+  @ProjectedResponse(SchoolRecordPageDto)
   list(@Query() query: SchoolRecordListQueryDto, @Req() req: Request) {
     return this.memberships.list(requireActor(req), query);
   }

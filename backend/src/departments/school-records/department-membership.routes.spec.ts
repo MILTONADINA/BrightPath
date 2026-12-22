@@ -1,6 +1,10 @@
 /** feature-62 SR-002, SR-003, SR-007 at the department membership routes. */
 import { Test } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, type Type } from '@nestjs/common';
+import {
+  RESPONSE_DTO_KEY,
+  projectResponse,
+} from '../../common/validation/response-projection';
 import type { Request } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PrismaModule } from '../../prisma/prisma.module';
@@ -59,6 +63,35 @@ describe('department membership routes', () => {
         'query',
       ),
     ).rejects.toThrow('Bad Request');
+  });
+
+  it('SR-AC5 answers only the declared fields of a version and a page', () => {
+    const version = {
+      id: uuid(1),
+      school_id: W.schoolA,
+      payload: { staff_id: W.member },
+      intent_digest: 'internal',
+    };
+    const shown = {
+      id: uuid(1),
+      school_id: W.schoolA,
+      payload: { staff_id: W.member },
+    };
+    for (const handler of ['draft', 'publish', 'list'] as const) {
+      const dto = Reflect.getMetadata(
+        RESPONSE_DTO_KEY,
+        DepartmentMembershipController.prototype[handler],
+      ) as Type<unknown>;
+      const value =
+        handler === 'list'
+          ? { data: [version], meta: { limit: 1, nextCursor: null } }
+          : version;
+      expect(projectResponse(dto, value)).toEqual(
+        handler === 'list'
+          ? { data: [shown], meta: { limit: 1, nextCursor: null } }
+          : shown,
+      );
+    }
   });
 
   it('SR-AC5 is refused in a release runtime on every route', async () => {

@@ -29550,7 +29550,21 @@ model school_record_versions {
   family          String                      @db.VarChar(40)
   record_key      String                      @db.VarChar(200)
   version_no      Int
-  payload         Json
+  // Typed fields of the families (a CHECK per family says which are required).
+  staff_id             String?  @db.Uuid
+  department_id        String?  @db.Uuid
+  subject_id           String?  @db.Uuid
+  class_id             String?  @db.Uuid
+  academic_year_id     String?  @db.Uuid
+  is_primary           Boolean?
+  role_in_dept         String?  @db.VarChar(100)
+  domain               String?  @db.VarChar(100)
+  milestone_name       String?  @db.VarChar(255)
+  description          String?
+  age_range_months_min Int?
+  age_range_months_max Int?
+  indicators           String[]
+  sort_order           Int?
   subject_user_id String?                     @db.Uuid
   ends            Boolean                     @default(false)
   effective_from  DateTime                    @db.Timestamptz(6)

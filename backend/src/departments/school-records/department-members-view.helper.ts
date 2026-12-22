@@ -24,7 +24,7 @@ export async function withGovernedMembers<
     ...department,
     staff_departments: [
       ...(department.staff_departments ?? []),
-      ...governed.map(({ staff, organization_id: _school, ...membership }) => ({
+      ...governed.map(({ staff, ...membership }) => ({
         ...membership,
         tenant_id: scope.tenantId,
         left_at: null,

@@ -1,8 +1,4 @@
-import {
-  inForceRecords,
-  payloadOf,
-  textOf,
-} from '../../departments/school-records/school-record-in-force.helper';
+import { inForceRecords } from '../../departments/school-records/school-record-in-force.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 
 type ReadClient = Pick<
@@ -40,15 +36,13 @@ export async function governedAssignments(
   });
   const held = records
     .filter((row) => !row.ends)
-    .map((row) => {
-      const payload = payloadOf(row.payload);
-      return {
-        id: row.id,
-        record_key: row.record_key,
-        staff_id: textOf(payload.staff_id),
-        subject_id: textOf(payload.subject_id),
-      };
-    })
+    // The table CHECK makes both ids present for this family.
+    .map((row) => ({
+      id: row.id,
+      record_key: row.record_key,
+      staff_id: row.staff_id as string,
+      subject_id: row.subject_id as string,
+    }))
     .filter((a) => !staffIds || staffIds.includes(a.staff_id));
   if (held.length === 0) return [];
 

@@ -11,13 +11,12 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
+import { ProjectedResponse } from '../../../common/validation/response-projection';
 import { SupabaseGuard } from '../../../auth/supabase.guard';
 import { requireActor } from '../../../departments/school-records/school-record-actor.helper';
 import {
@@ -40,14 +39,14 @@ export class MilestoneDefinitionController {
 
   @Post('versions')
   @ApiOperation({ summary: 'Draft a developmental milestone version' })
-  @ApiCreatedResponse({ type: SchoolRecordVersionDto })
+  @ProjectedResponse(SchoolRecordVersionDto, { created: true })
   draft(@Body() dto: MilestoneDefinitionDraftDto, @Req() req: Request) {
     return this.definitions.draft(requireActor(req), dto);
   }
 
   @Post('versions/:versionId/publication')
   @ApiOperation({ summary: 'Publish a developmental milestone version' })
-  @ApiCreatedResponse({ type: SchoolRecordVersionDto })
+  @ProjectedResponse(SchoolRecordVersionDto, { created: true })
   publish(
     @Param('versionId', ParseUUIDPipe) versionId: string,
     @Body() dto: SchoolRecordPublishDto,
@@ -58,7 +57,7 @@ export class MilestoneDefinitionController {
 
   @Get('versions')
   @ApiOperation({ summary: 'List milestone versions of a school' })
-  @ApiOkResponse({ type: SchoolRecordPageDto })
+  @ProjectedResponse(SchoolRecordPageDto)
   list(@Query() query: SchoolRecordListQueryDto, @Req() req: Request) {
     return this.definitions.list(requireActor(req), query);
   }

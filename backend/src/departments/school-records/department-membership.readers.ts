@@ -1,9 +1,5 @@
 import type { PrismaService } from '../../prisma/prisma.service';
-import {
-  inForceRecords,
-  payloadOf,
-  textOf,
-} from './school-record-in-force.helper';
+import { inForceRecords } from './school-record-in-force.helper';
 
 export interface GovernedMembershipQuery {
   tenantId: string;
@@ -29,27 +25,24 @@ export async function governedMemberships(
     family: 'staff_department',
     schoolIds: query.schoolIds,
     ...(query.departmentId && {
-      recordKey: { endsWith: `:${query.departmentId}` },
+      // Keys are stored lower-case; a route id may arrive in any case.
+      recordKey: { endsWith: `:${query.departmentId.toLowerCase()}` },
     }),
   });
   const held = records
     .filter((row) => !row.ends)
-    .map((row) => {
-      const payload = payloadOf(row.payload);
-      return {
-        id: row.id,
-        organization_id: row.organization_id,
-        staff_id: textOf(payload.staff_id),
-        department_id: textOf(payload.department_id),
-        is_primary: payload.is_primary === true,
-        role_in_dept:
-          typeof payload.role_in_dept === 'string'
-            ? payload.role_in_dept
-            : null,
-        joined_at: row.effective_from,
-      };
-    })
-    .filter((m) => !query.staffId || m.staff_id === query.staffId);
+    // The table CHECK makes both ids present for this family.
+    .map((row) => ({
+      id: row.id,
+      staff_id: row.staff_id as string,
+      department_id: row.department_id as string,
+      is_primary: row.is_primary === true,
+      role_in_dept: row.role_in_dept,
+      joined_at: row.effective_from,
+    }))
+    .filter(
+      (m) => !query.staffId || m.staff_id === query.staffId.toLowerCase(),
+    );
   if (held.length === 0) return [];
 
   const staffIds = [...new Set(held.map((m) => m.staff_id))];

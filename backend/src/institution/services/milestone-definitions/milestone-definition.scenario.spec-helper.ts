@@ -75,6 +75,11 @@ export function milestoneDefinitionScenarios(db: () => PrismaService) {
       await service().list(drafter, { school_id: W.schoolA })
     ).data.filter((v) => v.record_key === key);
     await publish(draft.id);
+    expect(
+      await db().developmental_milestones.findFirst({
+        where: { id: key, tenant_id: W.tenant },
+      }),
+    ).toMatchObject({ organization_id: W.schoolA });
     expect(await listed()).toEqual(['Existing definition', 'First wording']);
     expect(await listed('synthetic')).toEqual(['First wording']);
     await expect(record(key)).resolves.toMatchObject({ milestone_id: key });
@@ -156,6 +161,30 @@ export function milestoneDefinitionScenarios(db: () => PrismaService) {
     await expect(record(atB.record_key)).rejects.toThrow('Milestone not found');
   });
 
+  const existingRow = () =>
+    db().developmental_milestones.findFirst({
+      where: { id: W.milestoneLegacy, tenant_id: W.tenant },
+    });
+
+  it('SR-AC8 an intent id equal to an existing row id cannot take that row', async () => {
+    const before = await existingRow();
+    await expect(
+      service().draft(drafter, input({ intent_id: W.milestoneLegacy })),
+    ).rejects.toMatchObject(refusal('EXISTING_ROW_UNRECONCILED'));
+    expect(await existingRow()).toEqual(before);
+  });
+
+  it('SR-AC7 the upper-case form of a governed id is refused like the lower-case form', async () => {
+    const draft = await service().draft(actor(W.drafterBUser), {
+      ...input({ milestone_name: 'School B only' }),
+      school_id: W.schoolB,
+    });
+    await publish(draft.id, approver, W.schoolB);
+    for (const id of [draft.record_key, draft.record_key.toUpperCase()]) {
+      await expect(record(id)).rejects.toThrow('Milestone not found');
+    }
+  });
+
   it('SR-AC3 a retired definition leaves the list, takes no progress and keeps its history', async () => {
     const retire = await service().draft(
       drafter,
@@ -184,5 +213,30 @@ export function milestoneDefinitionScenarios(db: () => PrismaService) {
       milestone_name: 'Retired wording',
       is_active: false,
     });
+  });
+
+  // Last: it leaves an unversioned row behind, which every list then shows.
+  it('SR-AC8 the server derives a new key and the first publication never adopts a row', async () => {
+    const body = input({ milestone_name: 'Derived key' });
+    const draft = await service().draft(drafter, body);
+    expect(draft.record_key).not.toBe(body.intent_id);
+    await db().developmental_milestones.create({
+      data: {
+        id: draft.record_key,
+        tenant_id: W.tenant,
+        domain: 'existing',
+        milestone_name: 'Arrived meanwhile',
+        age_range_months_min: 1,
+        age_range_months_max: 2,
+      },
+    });
+    await expect(publish(draft.id)).rejects.toMatchObject(
+      refusal('EXISTING_ROW_UNRECONCILED'),
+    );
+    // No publication, so the row is not governed and reads as before.
+    expect((await listed('existing')).sort()).toEqual([
+      'Arrived meanwhile',
+      'Existing definition',
+    ]);
   });
 }

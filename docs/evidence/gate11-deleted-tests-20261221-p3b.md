@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 6 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 7 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 14; RENAMED 5; DELETED WITH REASON 35; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
+Totals: FOLDED 15; RENAMED 8; DELETED WITH REASON 39; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -216,6 +216,35 @@ Base → launch → after declarations: 22 → 17 → 17; retained unchanged/cha
   FOLDED. Same handler with empty-string tenant/sub is in the CLAIMLESS × identityRoutes matrix. It asserts ForbiddenException and no downstream call. UUIDs are retained; new DTO instances are equivalent empty inputs for this pre-service refusal.
   Current backend/src/timetable/timetable-entries.controller.spec.ts:350: TimetableEntriesController > request with %s > %s is refused and never reaches the service. Row {"method": "getAvailableSlots", "shape": "falsy tenant/sub", "shape_line": 344, "table_line": 332, "callback_line": 350}.
 
+## 7. backend/src/institution/services/primary.service.spec.ts
+
+Base → launch → after declarations: 45 → 40 → 40; retained unchanged/changed 37/0.
+
+- Base :62 PrimaryService > should be defined (occurrence 0)
+  DELETED WITH REASON. Duplicate construction-only presence is subsumed by a real tenant-predicated module query.
+  Current backend/src/institution/services/primary.service.spec.ts:62: PrimaryService > findAllModules scopes to tenant.
+- Base :724 PrimaryService > instance > should be defined (occurrence 0)
+  DELETED WITH REASON. Duplicate construction-only presence is subsumed by a real tenant-predicated module query.
+  Current backend/src/institution/services/primary.service.spec.ts:62: PrimaryService > findAllModules scopes to tenant.
+- Base :738 PrimaryService > updateProgress — branch edge cases (occurrence 0)
+  RENAMED. Same omitted-argument call now asserts ForbiddenException, Tenant not found and exact undefined-id profile lookup.
+  Current backend/src/institution/services/primary.service.spec.ts:728: PrimaryService > updateProgress without a caller tenant is refused (Tenant not found).
+- Base :746 PrimaryService > branch coverage — fallback arms > getDashboard with studentId provided (L39 arm0) (occurrence 0)
+  DELETED WITH REASON. getDashboard has no method implementation in PrimaryService at audit base or launch. Optional call therefore did nothing; the real getProgress test asserts the intended student predicate.
+  Current backend/src/institution/services/primary.service.spec.ts:746: PrimaryService > getProgress — studentId provided > getProgress with a studentId reads that student progress inside the caller tenant.
+- Base :761 PrimaryService > getProgress — studentId provided > should use studentId when provided (L39 arm=0) (occurrence 0)
+  RENAMED. Same supplied-student call now asserts [] and exact tenant/student query plus actor role lookup.
+  Current backend/src/institution/services/primary.service.spec.ts:746: PrimaryService > getProgress — studentId provided > getProgress with a studentId reads that student progress inside the caller tenant.
+- Base :779 PrimaryService > getStudentProfile branch: studentId provided > should use provided studentId instead of userId (occurrence 0)
+  DELETED WITH REASON. getStudentProfile has no method implementation in PrimaryService at audit base or launch. The real supplied-student progress test proves the intended tenant/student predicates, not the old swallowed TypeError.
+  Current backend/src/institution/services/primary.service.spec.ts:746: PrimaryService > getProgress — studentId provided > getProgress with a studentId reads that student progress inside the caller tenant.
+- Base :791 PrimaryService > getProgress — studentId provided > should use studentId in where clause when provided (occurrence 0)
+  FOLDED. Duplicate supplied-student getProgress scenario is consolidated into the exact returned [] and complete tenant/student/include/take query assertion. Literal tenant/student ids differ; the scoped provided-student branch is preserved.
+  Current backend/src/institution/services/primary.service.spec.ts:746: PrimaryService > getProgress — studentId provided > getProgress with a studentId reads that student progress inside the caller tenant. Row {"method": "getProgress", "input": "explicit student id", "callback_line": 746}.
+- Base :803 PrimaryService > getProgress — studentId provided > should compute _targetStudentId from profile when studentId absent (occurrence 0)
+  RENAMED. Same omitted-student call now asserts [] and tenant-only where/take:100; the old title incorrectly claimed an own-student filter.
+  Current backend/src/institution/services/primary.service.spec.ts:795: PrimaryService > getProgress — studentId provided > getProgress without a studentId reads the tenant progress rows (no student filter), capped at 100.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -265,6 +294,10 @@ Tests:       46 passed, 46 total
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/timetable/timetable-entries.controller.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/timetable/timetable-entries.controller.spec.ts".
 Tests:       35 passed, 35 total
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/institution/services/primary.service.spec.ts" "--maxWorkers=2" "--colors=false"
+Exit 0; Ran all test suites within paths "src/institution/services/primary.service.spec.ts".
+Tests:       40 passed, 40 total
 
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
@@ -425,7 +458,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/institution/services/primary.service.spec.ts
 - backend/src/boarding/boarding.service.spec.ts
 - backend/src/grades/grades-read.controller.spec.ts
 - backend/src/academic/terms.service.spec.ts

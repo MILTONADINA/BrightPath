@@ -111,6 +111,8 @@ const service = ts.createLanguageService({
   readDirectory: ts.sys.readDirectory,
   directoryExists: ts.sys.directoryExists,
   getDirectories: ts.sys.getDirectories,
+  // pnpm links packages: without realpath a second, ungenerated client is resolved.
+  realpath: ts.sys.realpath,
 });
 const typeErrors = (file) =>
   [...service.getSyntacticDiagnostics(file), ...service.getSemanticDiagnostics(file)].map((diagnostic) =>

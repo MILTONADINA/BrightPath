@@ -1,5 +1,40 @@
 # Security operations / audit bounded build — 2026-12-22
 
+The R3 section immediately below is current. It supersedes the "non-activating,
+no route" statements in the older sections: routes now exist and refuse.
+
+## R3 — clauses, acceptance criteria and tests
+
+Criterion ids (G, P, S, V, R, N, E, D, DB, L, C) are the `spec_map` entries of
+`module-build-security-audit-r3-report.json`, which holds each mutation's exact
+find/replace, failing line and passing line. F33 and F55 are
+`features/feature-33-security-operations.md` and
+`features/feature-55-api-provider-observability.md`.
+
+| Behaviour | Clause | Criteria | Test file (under `backend/src/`) |
+| --- | --- | --- | --- |
+| Appointment required, never self-made, current | F33 FR-016 | G01-G04 | `security-ops/security-governed-lifecycle.spec.ts` |
+| Denial log carries no identifier | F33 FR-022 | G05, R23 | same, and `security-ops/security-round-assignment-lifecycle.spec.ts` |
+| Work-order type versions, retry, lock, scope | F33 FR-017 | P01-P12 | `security-ops/security-governed-lifecycle.spec.ts` |
+| Safety decision append and correction, own school | F33 FR-018 | S01-S10 | same |
+| Entry procedure and retention refuse | F33 FR-021 | V01, V02 | same |
+| Round assignment issue, revoke, reassign | F33 FR-019 | R01-R22, DB01, DB02, DB05 | `security-ops/security-round-assignment-lifecycle.spec.ts`, audit probe |
+| Revoked authority refused at read and sync | F33 FR-020 | N01-N06 | `security-ops/security-round-assignment-lifecycle.spec.ts` |
+| Database append-only for records and receipts | F33 FR-023 | DB07-DB13, C-FR023 | governed probe |
+| No certifying your own work | F33 FR-024 | L08, L09, C-FR024 | `security-ops/security-governed-lifecycle.spec.ts` |
+| Routes, DTOs, scoped pages, family gate | F33 FR-025 | L01-L07, C-FR025, C-ROUTE-UNIQUE | `security-ops/security-governed-routes.spec.ts` |
+| Denied audit fact without a target | F33 FR-026 | L10 | same |
+| "Nobody is named" answer | F33 FR-027, F55 FR-018 | C-FR027 | `security-ops/security-approver-not-named.spec.ts` |
+| Restricted evidence writer | F55 FR-014 | E01-E08, E17 | `audit/operation-evidence-lifecycle.spec.ts` |
+| Append-only, superseding, retained refusals | F55 FR-015 | E09-E16, DB03, DB04, DB06 | same, audit probe |
+| What the completion evaluator counts | F55 FR-016 | D01-D06 | `audit/operation-evidence-lifecycle.spec.ts` |
+| Publication routes and school reader | F55 FR-017 | E20-E24, C-FR055-017 | `audit/operation-evidence-routes.spec.ts` |
+
+Cited, not built by this branch: chained audit facts are already append-only
+(feature 78 FR-007). Owner-only and not written: the lawful identity and
+retention matrix (J129, J131), and which school may hold a control-plane
+evidence slot.
+
 Continuation: the R2 section below is the current disposition. The first-round
 record and its receipts are retained as history, not repeated as R2 evidence.
 

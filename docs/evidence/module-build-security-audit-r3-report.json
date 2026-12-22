@@ -1,6 +1,23 @@
 {
  "verdict": "PARTIAL",
- "stage": "map checkpoint; the build phase follows",
+ "out_of_lane": [
+  "features/feature-33-security-operations.md and feature-55-api-provider-observability.md: clauses written (ordered by this round)",
+  "supabase/migrations/20261222123100: adds triggers to four existing tables (ordered by the scope change; no table, column or row changed)"
+ ],
+ "commits": [
+  "ba28347780 docs(spec): own the security-operations and evidence behaviours this branch built",
+  "88048b1657 test(security-audit): cover refusals, two-school and two-tenant isolation, locks and denial logs",
+  "bbbb261656 test(security-audit): cover refusals, two-school and two-tenant isolation, locks and denial logs",
+  "48e3bc6e1f test(security-audit): prove client roles lack read access to the two new history tables",
+  "82a4584afc fix(security-audit): database refuses changes to lifecycle records and their receipts",
+  "d91a388f88 fix(security-ops): the assignee or completer cannot record the safety decision (FR-024); red then 41 passing",
+  "e167e87ca5 feat(security-ops): governed lifecycle routes, scoped keyset readers and denied audit facts",
+  "e9d3124702 feat(audit): restricted evidence publication routes with a school-scoped keyset reader",
+  "579d062c79 test(security-ops): the probe completes orders as the assignee (FR-024) and asserts each truncate guard; probe passes, 7 trigger controls fail",
+  "5eed9fe8ac test(security-audit): cover the unbound list refusal, the pass-through of other errors and the page-limit transform",
+  "a591003972 fix(security-audit): move approver routes to round-appointments (path collided with the officer list; new test red then green) and bind every new response DTO",
+  "d322f6a984 feat(security-audit): say when a school has named no approver (FR-027, feature 55 FR-018); red 3 of 3, green with 141 passing across six specs"
+ ],
  "spec_map": [
   {
    "criterion": "G01-no-source [AC4]",
@@ -1703,6 +1720,449 @@
      "replace": "    assert.deepEqual(drift.mismatches, []);\n    await db.exec(\"GRANT SELECT ON public.operation_evidence_publications TO authenticated\");\n"
     }
    ]
+  },
+  {
+   "criterion": "L01-types-school [AC5]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: publishes a type and lists only the caller school",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a publishes a type and lists only the caller school, without digests or foreign rows | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "        ...lifecycleScope(actor),\n        ...afterSecurityCursor",
+     "replace": "        tenant_id: actor.tenantId,\n        ...afterSecurityCursor"
+    }
+   ]
+  },
+  {
+   "criterion": "L02-types-page [AC3]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: pages types with a cursor",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a pages types with a cursor and never past the requested limit | expect(received).toHaveLength(expected) || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/security-ops/security-governed-configuration.service.ts",
+   "mutation": [
+    {
+     "find": "const page = securityPage(rows, limit);",
+     "replace": "const page = securityPage(rows, 1000);"
+    }
+   ]
+  },
+  {
+   "criterion": "L03-safety-order-owner [AC5]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: records a safety decision and lists the order history",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a records a safety decision and lists the order history of this school only | expect(received).rejects.toMatchObject() || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "    await requireWorkOrder(this.prisma, actor, workOrderId);\n",
+     "replace": ""
+    }
+   ]
+  },
+  {
+   "criterion": "L04-safety-cursor [AC3]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: records a safety decision and lists the order history",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a records a safety decision and lists the order history of this school only | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "          ...(cursor && {",
+     "replace": "          ...(!cursor && cursor && {"
+    }
+   ]
+  },
+  {
+   "criterion": "L05-rounds-school [AC5]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: issues, reassigns, revokes and lists round assignments",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a issues, reassigns, revokes and lists round assignments of this school only | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.service.ts",
+   "mutation": [
+    {
+     "find": "        ...lifecycleScope(actor),\n        ...afterSecurityCursor",
+     "replace": "        tenant_id: actor.tenantId,\n        ...afterSecurityCursor"
+    }
+   ]
+  },
+  {
+   "criterion": "L06-rounds-reader [AC4]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: refuses the assignment list",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a refuses the assignment list to a person who is not a named approver | expect(received).rejects.toMatchObject() || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/security-ops/security-round-assignment-lifecycle.helper.ts",
+   "mutation": [
+    {
+     "find": "    !(await principalInSchool(prisma, actor, actor.userId)) ||\n    !(await source.isNamedApprover(\n      actor.schoolId,\n      'security_round_assignments',\n      actor.userId,\n    ))",
+     "replace": "    false"
+    }
+   ]
+  },
+  {
+   "criterion": "L07-family-gate [AC4]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: registers the routes and writers",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a registers the routes and writers with the security family controllers | expect(received).toContain(expected) // indexOf || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/security-ops/security-ops.module.ts",
+   "mutation": [
+    {
+     "find": "    FacilitySafetyDecisionsController,\n    SecurityRoundAssignmentsController,\n  ],",
+     "replace": "    SecurityRoundAssignmentsController,\n  ],"
+    }
+   ]
+  },
+  {
+   "criterion": "L08-self-assignee [AC4]",
+   "clause": "FR-024 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses a safety decision by the order assignee_id",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a refuses a safety decision by the order assignee_id | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "[order.assignee_id, order.completed_by]",
+     "replace": "[order.completed_by]"
+    }
+   ]
+  },
+  {
+   "criterion": "L09-self-completer [AC4]",
+   "clause": "FR-024 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses a safety decision by the order completed_by",
+   "red": "\u25cf governed writers: isolation, actor binding, locking and denial log \u203a refuses a safety decision by the order completed_by | expect(received).rejects.toMatchObject() || Tests:       1 failed, 40 skipped, 41 total",
+   "green": "Tests:       40 skipped, 1 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts",
+   "mutation": [
+    {
+     "find": "[order.assignee_id, order.completed_by]",
+     "replace": "[order.assignee_id]"
+    }
+   ]
+  },
+  {
+   "criterion": "L10-denied-fact [AC3]",
+   "clause": "FR-026 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: leaves a denied audit fact",
+   "red": "\u25cf FR-025 governed lifecycle routes \u203a leaves a denied audit fact with no target for a refused appointment, approver or self decision | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 18 skipped, 19 total",
+   "green": "Tests:       18 skipped, 1 passed, 19 total",
+   "code": "backend/src/audit/integrity/denied-authority-fact.helper.ts",
+   "mutation": [
+    {
+     "find": "    if (reason)\n",
+     "replace": "    if (reason && false)\n"
+    }
+   ]
+  },
+  {
+   "criterion": "E20-list-school [AC5]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: pages only the caller school publications",
+   "red": "\u25cf feature 55 FR-017 operation evidence publication routes \u203a pages only the caller school publications, at most the limit | expect(received).toBe(expected) // Object.is equality || Tests:       1 failed, 16 skipped, 17 total",
+   "green": "Tests:       16 skipped, 1 passed, 17 total",
+   "code": "backend/src/audit/operation-evidence-publication-reader.service.ts",
+   "mutation": [
+    {
+     "find": "where: { ...scope, ...(query.cursor && { id: { gt: query.cursor } }) },",
+     "replace": "where: { tenant_id: actor.tenantId, ...(query.cursor && { id: { gt: query.cursor } }) },"
+    }
+   ]
+  },
+  {
+   "criterion": "E21-list-limit [AC3]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: pages only the caller school publications",
+   "red": "\u25cf feature 55 FR-017 operation evidence publication routes \u203a pages only the caller school publications, at most the limit | expect(received).toEqual(expected) // deep equality || Tests:       1 failed, 16 skipped, 17 total",
+   "green": "Tests:       16 skipped, 1 passed, 17 total",
+   "code": "backend/src/audit/operation-evidence-publication-reader.service.ts",
+   "mutation": [
+    {
+     "find": "const data = rows.slice(0, limit).map(publicationView);",
+     "replace": "const data = rows.map(publicationView);"
+    }
+   ]
+  },
+  {
+   "criterion": "E22-list-named [AC4]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: refuses the list to another school collector-less person",
+   "red": "\u25cf feature 55 FR-017 operation evidence publication routes \u203a refuses the list to another school collector-less person and leaves a denied fact without a target | expect(received).rejects.toMatchObject() || Tests:       1 failed, 16 skipped, 17 total",
+   "green": "Tests:       16 skipped, 1 passed, 17 total",
+   "code": "backend/src/audit/operation-evidence-publication-reader.service.ts",
+   "mutation": [
+    {
+     "find": "!(await this.collectors.isNamedApprover(\n        actor.schoolId,\n        'operation_evidence_collection',\n        actor.userId,\n      ))",
+     "replace": "false"
+    }
+   ]
+  },
+  {
+   "criterion": "E23-list-unbound [AC4]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: refuses both routes while no collector binding exists",
+   "red": "\u25cf feature 55 FR-017 operation evidence publication routes \u203a refuses both routes while no collector binding exists | expect(received).rejects.toMatchObject() || Tests:       1 failed, 16 skipped, 17 total",
+   "green": "Tests:       16 skipped, 1 passed, 17 total",
+   "code": "backend/src/audit/operation-evidence-publication-reader.service.ts",
+   "mutation": [
+    {
+     "find": "if (!this.collectors) evidencePublicationUnavailable();",
+     "replace": "if (!this.collectors) return { data: [], has_more: false, next_cursor: null };"
+    }
+   ]
+  },
+  {
+   "criterion": "E24-registration [AC3]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: registers the controller and both services",
+   "red": "\u25cf feature 55 FR-017 operation evidence publication routes \u203a registers the controller and both services in the audit module | expect(received).toContain(expected) // indexOf || Tests:       1 failed, 16 skipped, 17 total",
+   "green": "Tests:       16 skipped, 1 passed, 17 total",
+   "code": "backend/src/audit/audit.module.ts",
+   "mutation": [
+    {
+     "find": "    OperationEvidencePublicationsController,\n  ],",
+     "replace": "  ],"
+    }
+   ]
+  },
+  {
+   "criterion": "DB07-types-change [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER facility_work_order_types_append_only ON public.facility_work_order_types\");\n"
+    }
+   ]
+  },
+  {
+   "criterion": "DB08-types-truncate [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER facility_work_order_types_no_truncate ON public.facility_work_order_types\");\n"
+    }
+   ]
+  },
+  {
+   "criterion": "DB09-safety-change [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER facility_safety_decisions_append_only ON public.facility_work_order_safety_decisions\");\n"
+    }
+   ]
+  },
+  {
+   "criterion": "DB10-safety-truncate [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER facility_safety_decisions_no_truncate ON public.facility_work_order_safety_decisions\");\n"
+    }
+   ]
+  },
+  {
+   "criterion": "DB11-assignment-change [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER security_round_assignments_append_only ON public.security_round_assignments\");\n"
+    }
+   ]
+  },
+  {
+   "criterion": "DB12-assignment-truncate [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER security_round_assignments_no_truncate ON public.security_round_assignments\");\n"
+    }
+   ]
+  },
+  {
+   "criterion": "DB13-receipts [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "\u25cf J132/J133 committed-chain writer-to-reader persistence \u203a runs shipped lifecycle writers, closure, safety correction, audit rollback and direct-role refusals on PGlite | Command failed: /opt/homebrew/Cellar/node/26.14.0_2/bin/node /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222/backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs /Users/milton/Projects/BrightPath-runtime/work/w-bld-module-build-security-audit-1222 || Tests:       1 failed, 1 total",
+   "green": "Tests:       1 passed, 1 total",
+   "code": "backend/src/security-ops/security-governed-lifecycle.pglite-runner.cjs",
+   "mutation": [
+    {
+     "find": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n",
+     "replace": "    assert.ok(audit.rows.every((row) => row.changes.authority_reference === 'school-appointment-1'));\n    await db.exec(\"DROP TRIGGER security_lifecycle_receipts_append_only ON public.audit_logs\");\n"
+    }
+   ]
+  },
+  {
+   "criterion": "C-FR023 [AC3]",
+   "clause": "FR-023 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.repo-contract.test.ts :: runs shipped lifecycle writers",
+   "red": "(written before the code) AssertionError: Missing expected rejection: UPDATE public.facility_work_order_types SET tenant_id = tenant_id",
+   "green": "Tests: 1 passed, 1 total",
+   "code": "supabase/migrations/20261222123100_security_lifecycle_history_append_only.sql"
+  },
+  {
+   "criterion": "C-FR024 [AC4]",
+   "clause": "FR-024 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-lifecycle.spec.ts :: refuses a safety decision by the order",
+   "red": "(written before the code) Tests: 2 failed, 39 skipped, 41 total (Received promise resolved instead of rejected)",
+   "green": "Tests: 41 passed, 41 total",
+   "code": "backend/src/security-ops/facility-safety-decision.service.ts"
+  },
+  {
+   "criterion": "C-FR025 [AC3,AC4,AC5]",
+   "clause": "FR-025, FR-026 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: FR-025 governed lifecycle routes",
+   "red": "(written before the code) Tests: 19 failed, 19 total (empty skeletons)",
+   "green": "Tests: 22 passed, 22 total",
+   "code": "backend/src/security-ops/security-governed.controller.ts"
+  },
+  {
+   "criterion": "C-FR055-017 [AC3,AC4,AC5]",
+   "clause": "FR-017 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/audit/operation-evidence-routes.spec.ts :: operation evidence publication routes",
+   "red": "(written before the code) Tests: 17 failed, 17 total (empty skeletons)",
+   "green": "Tests: 18 passed, 18 total",
+   "code": "backend/src/audit/operation-evidence-publications.controller.ts"
+  },
+  {
+   "criterion": "C-ROUTE-UNIQUE [AC3]",
+   "clause": "FR-025 (features/feature-33-security-operations.md)",
+   "test": "backend/src/security-ops/security-governed-routes.spec.ts :: binds no method and path twice",
+   "red": "(written before the code) Expected [] Received [\"0 security-ops/round-assignments\"]",
+   "green": "Tests: 22 passed, 22 total",
+   "code": "backend/src/security-ops/security-round-assignments.controller.ts"
+  },
+  {
+   "criterion": "C-FR027 [AC4]",
+   "clause": "FR-027 (features/feature-33-security-operations.md), FR-018 (features/feature-55-api-provider-observability.md)",
+   "test": "backend/src/security-ops/security-approver-not-named.spec.ts :: a school that has named nobody is told so",
+   "red": "(written before the code) Tests: 3 failed, 3 total",
+   "green": "Tests: 141 passed, 141 total (six spec files)",
+   "code": "backend/src/security-ops/security-governed-lifecycle.helper.ts"
   }
+ ],
+ "ac1_ac2": "Discharged by the R3 table in docs/evidence/module-build-security-audit-20261222.md",
+ "audit_items": {
+  "J129": "NOT CODED: visitor entry procedure lifecycle waits for counsel (identity and retention matrix); the route refuses.",
+  "J130": "CODED IN LANE (issue, revoke, reassign, list, sync refusal). Still missing, outside lanes: approver binding, catalogue, OpenAPI/SDK, screens. Reissuing the same officer for the same round stays refused.",
+  "J131": "NOT CODED: retention periods wait for counsel; the route refuses.",
+  "J132": "CODED IN LANE (publish, list). Missing outside lanes: appointment binding, catalogue, OpenAPI/SDK, screens.",
+  "J133": "CODED IN LANE (record, correct, history). Missing outside lanes: appointment binding, a safety capability id, catalogue, OpenAPI/SDK, screens. The order creator may still certify (only assignee and completer are refused).",
+  "J140": "CODED IN LANE (publish, list). Missing: retention (counsel); which school may hold a platform operation slot (decision); outside lanes: collector and pipeline binding, catalogue, OpenAPI/SDK, screens."
+ },
+ "risks": {
+  "append_only": "FULLY CODED for every record this branch writes (triggers proven in PGlite; real PostgreSQL not run).",
+  "denial_logged_without_identifiers": "FULLY CODED for the new writers and routes (log line and denied audit fact).",
+  "reader_scoped": "FULLY CODED for the new list routes. The platform completion reader has no tenant predicate by design (control plane, capability with no grants).",
+  "unaudited_elevated_path": "No such path added; self appointment, self approval, self collection and self certification by assignee or completer are refused.",
+  "secrets_in_logs": "No new log line carries an identifier, token or personal datum (tests pin the three denial lines)."
+ },
+ "tests_added": [
+  "backend/src/security-ops/security-governed-routes.spec.ts",
+  "backend/src/security-ops/security-approver-not-named.spec.ts",
+  "backend/src/audit/operation-evidence-routes.spec.ts",
+  "cases added to security-governed-lifecycle.spec.ts, security-round-assignment-lifecycle.spec.ts, operation-evidence-lifecycle.spec.ts and both PGlite probes"
+ ],
+ "defects_found": [
+  "Lifecycle records and their replay receipts could be updated or deleted in the database (fixed, migration 20261222123100).",
+  "The assignee or completer could record the site-safety decision on their own work (fixed).",
+  "The client-role read check for the two R2 tables passed even with SELECT granted (fixed in the probe).",
+  "My own new approver list collided with GET security-ops/round-assignments (fixed: round-appointments; a test now catches the class).",
+  "My FR-024 commit left the governed PGlite probe red and I did not rerun it at once (fixed; the trigger controls taken meanwhile were discarded and rerun)."
+ ],
+ "survivors_redundant": [
+  "Not mutated as separate proofs because a second check hides them: the replay actor filter alone (digest binds the actor), the second-revocation id check, the second tenant/school comparison on the current evidence slot."
+ ],
+ "not_built": [
+  "Release-runtime refusal code of its own: unlisted routes are refused by the existing global admission guard and family gate.",
+  "Portal and Flutter screens (outside lanes).",
+  "Incident and visitor audit receipts written by the earlier feature-33 services stay unprotected unchained rows (not this branch)."
+ ],
+ "ports": [
+  "SECURITY_LIFECYCLE_AUTHORITY.resolve / hasNamedApprover? (security.workorder_type.publish, facility.workorder.safety.record)",
+  "SECURITY_ROUND_APPROVERS.isNamedApprover / hasNamedApprover? (security_round_assignments)",
+  "OPERATION_EVIDENCE_COLLECTORS.isNamedApprover / hasNamedApprover? / currentBinding / validateEvidence (operation_evidence_collection)",
+  "All unbound: every route refuses."
+ ],
+ "catalogue_entries_needed": [
+  "POST /api/v1/security-ops/work-order-types",
+  "GET /api/v1/security-ops/work-order-types",
+  "POST /api/v1/security-ops/work-orders/:id/safety-decisions",
+  "GET /api/v1/security-ops/work-orders/:id/safety-decisions",
+  "POST /api/v1/security-ops/entry-procedures",
+  "POST /api/v1/security-ops/retention-policies",
+  "POST /api/v1/security-ops/round-appointments",
+  "GET /api/v1/security-ops/round-appointments",
+  "POST /api/v1/security-ops/round-appointments/:id/revoke",
+  "POST /api/v1/security-ops/round-appointments/:id/reassign",
+  "POST /api/v1/audit/operation-evidence/publications",
+  "GET /api/v1/audit/operation-evidence/publications"
+ ],
+ "module_registration_needed": [
+  "None for app.module.ts: both modules already imported; services and controllers registered inside them."
+ ],
+ "owners_to_do": [
+  "Regenerate backend/operation-catalogue.json (generate-operation-catalogue --check says STALE), OpenAPI and both client projections (not run here).",
+  "Move G5.5 census pins 3241->3253, 3070->3082, 3236->3248 with the catalogue (release-operation-disabled.census.G5.5.spec.ts).",
+  "Shared error registry: SECURITY_LIFECYCLE_{INVALID,STALE_OR_REUSED,AUTHORITY_NOT_AVAILABLE,AUTHORITY_REQUIRED,SELF_DECISION,APPOINTEE_NOT_NAMED}, SECURITY_ROUND_APPROVER_{NOT_AVAILABLE,REQUIRED,NOT_NAMED}, OPERATION_EVIDENCE_{PUBLICATION_NOT_AVAILABLE,COLLECTOR_REQUIRED,COLLECTOR_NOT_NAMED,INVALID,ARTIFACT_MISMATCH,STALE_OR_REUSED,RESULT_FAILED,RESULT_INVALID}, SECURITY_ENTRY_PROCEDURE_LAWFUL_POLICY_NOT_AVAILABLE, SECURITY_RETENTION_POLICY_OWNER_DECISION_REQUIRED.",
+  "Capability ids for safety decisions and round appointment (common/capabilities).",
+  "Migration review declarations and restore notes for 20261222123000 and 123100; real-PostgreSQL R124 regression (Docker forbidden here).",
+  "The R2 tables reference tenants without cascade, so they block tenant deletion.",
+  "scripts/openapi-breaking-exceptions.json cites feature-33 \"line 151\"; the new clauses moved that line.",
+  "crypto-inventory.json is stale (same message as recorded in R1 and R2 as inherited); not regenerated."
+ ],
+ "checks": {
+  "module_run": "at 5eed9fe8ac: Test Suites: 117 passed; Tests: 935 passed; Statements 98.71% (4308/4364). Five uncovered changed lines then got tests. Later commits (route rename, projection, not-named) reran only their spec files.",
+  "tsc_whole_backend": "clean, run once, before commits a591003972 and d322f6a984",
+  "tenancy": "tenancy invariants: 436 findings; 114 current / 114 recorded identities",
+  "mount_scope": "PASS: 7077 backend jest specs read only inside backend/",
+  "spec_check": "\"features\": 2, \"problems\": 0",
+  "release_catalogue": "failures=2 (UNRECOGNIZED_BINDING academic-publication and asset stores, files not in this diff; base not rerun), unmapped_new=0",
+  "other_census_reds": "release-catalogue-rows-views row 41 and list-paging attendance routes: files not in this diff; base not rerun"
+ },
+ "lessons": [
+  "runTestsByPath needs a src/ path | 121 first mutants were all invalid | harness | treat a missing summary line as INVALID | second run 119 killed",
+  "SET ROLE read assertion proves nothing | assert has_table_privilege | R2 probe | negative control per grant | DB05/06 survived then killed",
+  "New rule broke a probe that was not rerun | fixed probe | builder | rerun every test naming a changed service | DB07-13 rerun",
+  "CASCADE truncate masks the parent guard | assert each trigger from pg_trigger | probe | one control per trigger | DB08/12 survived then killed",
+  "New route duplicated an existing binding | renamed | builder | duplicate-binding test | red then green",
+  "agent-lessons.jsonl is outside the checkout this brief allows | not appended | brief vs rules file | CTO to append | n/a"
  ]
 }

@@ -10,10 +10,10 @@
     "backend/src/staff/staff.service.spec.ts",
     "backend/src/timetable/timetable-entries.controller.spec.ts",
     "backend/src/institution/services/primary.service.spec.ts",
-    "backend/src/boarding/boarding.service.spec.ts"
+    "backend/src/boarding/boarding.service.spec.ts",
+    "backend/src/grades/grades-read.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/grades/grades-read.controller.spec.ts",
     "backend/src/academic/terms.service.spec.ts",
     "backend/src/classes/classes.service.spec.ts",
     "backend/src/search/indexers/student.indexer.spec.ts",
@@ -26,9 +26,9 @@
     "backend/src/teacher/teacher.controller.spec.ts",
     "backend/src/tvet/tvet.controller.spec.ts"
   ],
-  "folded": 20,
+  "folded": 23,
   "renamed": 8,
-  "deleted_with_reason": 40,
+  "deleted_with_reason": 41,
   "deleted_without_reason": 6,
   "restored": {
     "count": 6,
@@ -186,6 +186,18 @@
         "Ran all test suites within paths \"src/boarding/boarding.service.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-7.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/grades/grades-read.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/grades/grades-read.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       13 passed, 13 total",
+        "Time:        3.097 s",
+        "Ran all test suites within paths \"src/grades/grades-read.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-8.log"
     }
   ],
   "checks": [
@@ -11214,6 +11226,374 @@
             "line": 1624,
             "direct": true,
             "file": "backend/src/boarding/boarding.service.spec.ts"
+          }
+        }
+      ]
+    },
+    {
+      "rank": 9,
+      "file": "backend/src/grades/grades-read.controller.spec.ts",
+      "status": "DONE",
+      "base_declarations": 14,
+      "launch_declarations": 11,
+      "after_declarations": 11,
+      "retained_unchanged": 10,
+      "retained_changed": 0,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "GradesReadController > should be defined",
+          "occurrence": 0,
+          "line": 58,
+          "direct": true
+        },
+        {
+          "title": "authorizes exam officers for the staff grade feed",
+          "path": "GradesReadController > findAll > authorizes exam officers for the staff grade feed",
+          "occurrence": 0,
+          "line": 65,
+          "direct": true
+        },
+        {
+          "title": "should list grades with filters and pagination from a single query DTO",
+          "path": "GradesReadController > findAll > should list grades with filters and pagination from a single query DTO",
+          "occurrence": 0,
+          "line": 74,
+          "direct": true
+        },
+        {
+          "title": "should use default page and limit when not provided",
+          "path": "GradesReadController > findAll > should use default page and limit when not provided",
+          "occurrence": 0,
+          "line": 101,
+          "direct": true
+        },
+        {
+          "title": "should respect explicit page and limit",
+          "path": "GradesReadController > findAll > should respect explicit page and limit",
+          "occurrence": 0,
+          "line": 111,
+          "direct": true
+        },
+        {
+          "title": "should pass through all query filters",
+          "path": "GradesReadController > findAll > should pass through all query filters",
+          "occurrence": 0,
+          "line": 121,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "GradesReadController > findAll > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 150,
+          "direct": true
+        },
+        {
+          "title": "should return grades for a specific student",
+          "path": "GradesReadController > findByStudent > should return grades for a specific student",
+          "occurrence": 0,
+          "line": 162,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "GradesReadController > findByStudent > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 176,
+          "direct": true
+        },
+        {
+          "title": "should calculate weighted average for a student",
+          "path": "GradesReadController > calculateAverage > should calculate weighted average for a student",
+          "occurrence": 0,
+          "line": 192,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "GradesReadController > calculateAverage > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 213,
+          "direct": true
+        },
+        {
+          "title": "findAll — empty user object",
+          "path": "GradesReadController > findAll — empty user object",
+          "occurrence": 0,
+          "line": 224,
+          "direct": true
+        },
+        {
+          "title": "findByStudent — empty user object",
+          "path": "GradesReadController > findByStudent — empty user object",
+          "occurrence": 0,
+          "line": 230,
+          "direct": true
+        },
+        {
+          "title": "calculateAverage — empty user object",
+          "path": "GradesReadController > calculateAverage — empty user object",
+          "occurrence": 0,
+          "line": 238,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "authorizes exam officers for the staff grade feed",
+          "path": "GradesReadController > findAll > authorizes exam officers for the staff grade feed",
+          "occurrence": 0,
+          "line": 61,
+          "direct": true
+        },
+        {
+          "title": "should list grades with filters and pagination from a single query DTO",
+          "path": "GradesReadController > findAll > should list grades with filters and pagination from a single query DTO",
+          "occurrence": 0,
+          "line": 70,
+          "direct": true
+        },
+        {
+          "title": "should use default page and limit when not provided",
+          "path": "GradesReadController > findAll > should use default page and limit when not provided",
+          "occurrence": 0,
+          "line": 97,
+          "direct": true
+        },
+        {
+          "title": "should respect explicit page and limit",
+          "path": "GradesReadController > findAll > should respect explicit page and limit",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true
+        },
+        {
+          "title": "should pass through all query filters",
+          "path": "GradesReadController > findAll > should pass through all query filters",
+          "occurrence": 0,
+          "line": 117,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "GradesReadController > findAll > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "should return grades for a specific student",
+          "path": "GradesReadController > findByStudent > should return grades for a specific student",
+          "occurrence": 0,
+          "line": 158,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "GradesReadController > findByStudent > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 172,
+          "direct": true
+        },
+        {
+          "title": "should calculate weighted average for a student",
+          "path": "GradesReadController > calculateAverage > should calculate weighted average for a student",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "GradesReadController > calculateAverage > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 209,
+          "direct": true
+        },
+        {
+          "title": "%s — empty user object is 403 Tenant context required",
+          "path": "GradesReadController > %s — empty user object is 403 Tenant context required",
+          "occurrence": 0,
+          "line": 225,
+          "direct": false
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "authorizes exam officers for the staff grade feed",
+          "path": "GradesReadController > findAll > authorizes exam officers for the staff grade feed",
+          "occurrence": 0,
+          "line": 61,
+          "direct": true
+        },
+        {
+          "title": "should list grades with filters and pagination from a single query DTO",
+          "path": "GradesReadController > findAll > should list grades with filters and pagination from a single query DTO",
+          "occurrence": 0,
+          "line": 70,
+          "direct": true
+        },
+        {
+          "title": "should use default page and limit when not provided",
+          "path": "GradesReadController > findAll > should use default page and limit when not provided",
+          "occurrence": 0,
+          "line": 97,
+          "direct": true
+        },
+        {
+          "title": "should respect explicit page and limit",
+          "path": "GradesReadController > findAll > should respect explicit page and limit",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true
+        },
+        {
+          "title": "should pass through all query filters",
+          "path": "GradesReadController > findAll > should pass through all query filters",
+          "occurrence": 0,
+          "line": 117,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "GradesReadController > findAll > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 146,
+          "direct": true
+        },
+        {
+          "title": "should return grades for a specific student",
+          "path": "GradesReadController > findByStudent > should return grades for a specific student",
+          "occurrence": 0,
+          "line": 158,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "GradesReadController > findByStudent > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 172,
+          "direct": true
+        },
+        {
+          "title": "should calculate weighted average for a student",
+          "path": "GradesReadController > calculateAverage > should calculate weighted average for a student",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "rejects with 403 and never calls the service when tenant_id is missing",
+          "path": "GradesReadController > calculateAverage > rejects with 403 and never calls the service when tenant_id is missing",
+          "occurrence": 0,
+          "line": 209,
+          "direct": true
+        },
+        {
+          "title": "%s — empty user object is 403 Tenant context required",
+          "path": "GradesReadController > %s — empty user object is 403 Tenant context required",
+          "occurrence": 0,
+          "line": 225,
+          "direct": false
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should list grades with filters and pagination from a single query DTO",
+          "reason": "Construction-only presence is subsumed by the exact grade-list delegation assertion.",
+          "old": {
+            "title": "should be defined",
+            "path": "GradesReadController > should be defined",
+            "occurrence": 0,
+            "line": 58,
+            "direct": true
+          },
+          "target": {
+            "title": "should list grades with filters and pagination from a single query DTO",
+            "path": "GradesReadController > findAll > should list grades with filters and pagination from a single query DTO",
+            "occurrence": 0,
+            "line": 70,
+            "direct": true,
+            "file": "backend/src/grades/grades-read.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "%s — empty user object is 403 Tenant context required",
+          "reason": "Same handler, ids, empty query and empty user claims now execute in it.each, asserting the exact ForbiddenException message and no service call. The added authorizedRoles does not bypass the tenant-first refusal.",
+          "row": {
+            "method": "findAll",
+            "shape": "empty user object",
+            "table_line": 226,
+            "callback_line": 225
+          },
+          "old": {
+            "title": "findAll — empty user object",
+            "path": "GradesReadController > findAll — empty user object",
+            "occurrence": 0,
+            "line": 224,
+            "direct": true
+          },
+          "target": {
+            "title": "%s — empty user object is 403 Tenant context required",
+            "path": "GradesReadController > %s — empty user object is 403 Tenant context required",
+            "occurrence": 0,
+            "line": 225,
+            "direct": false,
+            "file": "backend/src/grades/grades-read.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "%s — empty user object is 403 Tenant context required",
+          "reason": "Same handler, ids, empty query and empty user claims now execute in it.each, asserting the exact ForbiddenException message and no service call. The added authorizedRoles does not bypass the tenant-first refusal.",
+          "row": {
+            "method": "findByStudent",
+            "shape": "empty user object",
+            "table_line": 227,
+            "callback_line": 225
+          },
+          "old": {
+            "title": "findByStudent — empty user object",
+            "path": "GradesReadController > findByStudent — empty user object",
+            "occurrence": 0,
+            "line": 230,
+            "direct": true
+          },
+          "target": {
+            "title": "%s — empty user object is 403 Tenant context required",
+            "path": "GradesReadController > %s — empty user object is 403 Tenant context required",
+            "occurrence": 0,
+            "line": 225,
+            "direct": false,
+            "file": "backend/src/grades/grades-read.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "%s — empty user object is 403 Tenant context required",
+          "reason": "Same handler, ids, empty query and empty user claims now execute in it.each, asserting the exact ForbiddenException message and no service call. The added authorizedRoles does not bypass the tenant-first refusal.",
+          "row": {
+            "method": "calculateAverage",
+            "shape": "empty user object",
+            "table_line": 228,
+            "callback_line": 225
+          },
+          "old": {
+            "title": "calculateAverage — empty user object",
+            "path": "GradesReadController > calculateAverage — empty user object",
+            "occurrence": 0,
+            "line": 238,
+            "direct": true
+          },
+          "target": {
+            "title": "%s — empty user object is 403 Tenant context required",
+            "path": "GradesReadController > %s — empty user object is 403 Tenant context required",
+            "occurrence": 0,
+            "line": 225,
+            "direct": false,
+            "file": "backend/src/grades/grades-read.controller.spec.ts"
           }
         }
       ]

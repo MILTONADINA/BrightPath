@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 8 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 9 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 20; RENAMED 8; DELETED WITH REASON 40; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
+Totals: FOLDED 23; RENAMED 8; DELETED WITH REASON 41; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -268,6 +268,23 @@ Base → launch → after declarations: 82 → 78 → 78; retained unchanged/cha
   FOLDED. Duplicate null-capacity allocation scenario now uses a complete active-room/placement world and asserts BadRequestException at zero occupancy. Literal ids and dates differ; the preserved behavior is null capacity refusal, not acceptance of incomplete room doubles.
   Current backend/src/boarding/boarding.service.spec.ts:1624: BoardingService > allocateBed — room at full capacity > should throw when room is at capacity with null capacity (L169). Row {"method": "allocateBed", "input": "null room capacity, zero occupancy", "callback_line": 1624}.
 
+## 9. backend/src/grades/grades-read.controller.spec.ts
+
+Base → launch → after declarations: 14 → 11 → 11; retained unchanged/changed 10/0.
+
+- Base :58 GradesReadController > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by the exact grade-list delegation assertion.
+  Current backend/src/grades/grades-read.controller.spec.ts:70: GradesReadController > findAll > should list grades with filters and pagination from a single query DTO.
+- Base :224 GradesReadController > findAll — empty user object (occurrence 0)
+  FOLDED. Same handler, ids, empty query and empty user claims now execute in it.each, asserting the exact ForbiddenException message and no service call. The added authorizedRoles does not bypass the tenant-first refusal.
+  Current backend/src/grades/grades-read.controller.spec.ts:225: GradesReadController > %s — empty user object is 403 Tenant context required. Row {"method": "findAll", "shape": "empty user object", "table_line": 226, "callback_line": 225}.
+- Base :230 GradesReadController > findByStudent — empty user object (occurrence 0)
+  FOLDED. Same handler, ids, empty query and empty user claims now execute in it.each, asserting the exact ForbiddenException message and no service call. The added authorizedRoles does not bypass the tenant-first refusal.
+  Current backend/src/grades/grades-read.controller.spec.ts:225: GradesReadController > %s — empty user object is 403 Tenant context required. Row {"method": "findByStudent", "shape": "empty user object", "table_line": 227, "callback_line": 225}.
+- Base :238 GradesReadController > calculateAverage — empty user object (occurrence 0)
+  FOLDED. Same handler, ids, empty query and empty user claims now execute in it.each, asserting the exact ForbiddenException message and no service call. The added authorizedRoles does not bypass the tenant-first refusal.
+  Current backend/src/grades/grades-read.controller.spec.ts:225: GradesReadController > %s — empty user object is 403 Tenant context required. Row {"method": "calculateAverage", "shape": "empty user object", "table_line": 228, "callback_line": 225}.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -325,6 +342,10 @@ Tests:       40 passed, 40 total
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/boarding/boarding.service.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/boarding/boarding.service.spec.ts".
 Tests:       78 passed, 78 total
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/grades/grades-read.controller.spec.ts" "--maxWorkers=2" "--colors=false"
+Exit 0; Ran all test suites within paths "src/grades/grades-read.controller.spec.ts".
+Tests:       13 passed, 13 total
 
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
@@ -485,7 +506,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/grades/grades-read.controller.spec.ts
 - backend/src/academic/terms.service.spec.ts
 - backend/src/classes/classes.service.spec.ts
 - backend/src/search/indexers/student.indexer.spec.ts

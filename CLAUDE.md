@@ -213,8 +213,10 @@ pnpm --filter backend test           # Backend tests (Jest)
 cd apps/flutter && flutter test       # Flutter unit/widget tests
 
 # One test file, or one test by name (extra arguments go to the test runner)
-pnpm --filter backend test src/path/to/file.spec.ts
-pnpm --filter backend test src/path/to/file.spec.ts -t "test name"
+pnpm --filter backend exec jest src/path/to/file.spec.ts
+pnpm --filter backend exec jest src/path/to/file.spec.ts -t "test name"
+# not `pnpm --filter backend test <path>`: the script's ignore-pattern option takes the
+# path as one more pattern, and the whole backend suite runs
 pnpm --filter @brightpath/portal test src/path/to/file.test.tsx
 pnpm --filter @brightpath/portal test src/path/to/file.test.tsx -t "test name"
 cd apps/flutter && flutter test test/path/to/file_test.dart --plain-name "test name"

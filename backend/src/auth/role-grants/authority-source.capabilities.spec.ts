@@ -14,6 +14,8 @@ import {
   HOLDER,
   OPERATOR_PERSON,
 } from './authority-source.world.spec-helper';
+import { lifecycleElevationPurpose } from '../../tenancy-lifecycle/session-elevation-step-up.adapter';
+import { UniversityResearchCapabilityService } from '../../university/university-research-capability.service';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 
 /**
@@ -309,4 +311,53 @@ describe('FR-045 / FR-046 a missing input or a dead profile refuses', () => {
       expect(decision.granted).toBe(false);
     }
   });
+});
+
+/**
+ * What the asserting routes do today. A change outside this feature that
+ * unblocks one of these fails here, and the row is then moved.
+ */
+describe('AS-AC5 current route blockers', () => {
+  it.each([
+    'school.create',
+    'school.archive',
+    'saas.suspend',
+    'saas.trial.start',
+    'saas.catalog.manage',
+    'saas.catalog.approve',
+  ] as const)(
+    '%s: granted, but authority.assert has no step-up for it',
+    async (capability) => {
+      const world = authorityWorld();
+      world.grant(capability);
+      const person = capability.startsWith('school.')
+        ? HOLDER
+        : OPERATOR_PERSON;
+      expect(lifecycleElevationPurpose(capability)).toBeNull();
+      await expect(
+        world.tenancy.assert(person, capability),
+      ).rejects.toMatchObject({ code: 'LIFECYCLE.STEP_UP.REQUIRED' });
+    },
+  );
+
+  it.each(RESEARCH.map((row) => row[0]))(
+    '%s: the research service does not ask this source yet',
+    async (capability) => {
+      const world = authorityWorld();
+      world.grant(capability);
+      await expect(world.ask(capability, HOLDER)).resolves.toEqual({
+        granted: true,
+      });
+      const service = new UniversityResearchCapabilityService({
+        research_capability_grants: { findMany: () => Promise.resolve([]) },
+      } as never);
+      await expect(
+        service.holdsCapability(
+          { tenantId: 't1', userId: HOLDER } as never,
+          capability as never,
+          's1',
+        ),
+      ).resolves.toBe(false);
+    },
+  );
 });

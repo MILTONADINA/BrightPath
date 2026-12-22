@@ -23,11 +23,15 @@ import { UniversityResearchExaminerController } from '../../university/universit
 import { UniversityResearchGrantsController } from '../../university/university-research-grants.controller';
 import { UniversityResearchResultController } from '../../university/university-research-result.controller';
 import { UniversityResearchReviewReceiptController } from '../../university/university-research-review-receipt.controller';
+import { UniversityResearchSupervisionReadController } from '../../university/university-research-supervision-read.controller';
 import { UniversityResearchSupervisorController } from '../../university/university-research-supervisor.controller';
 import { ReleaseAdmissionGuard } from '../../common/guards/release-admission.guard';
 import { authorityWorld, NOW } from './authority-source.world.spec-helper';
 
-/** Feature 30 AS-AC6 (FR-047). */
+/**
+ * Feature 30 AS-AC6 (FR-047). Proven for the guard with no release admitter or
+ * authority gate bound; with one bound, the catalogue decides per operation.
+ */
 const CONTROLLERS = [
   CommercialOfferController,
   EntitlementSuspensionController,
@@ -53,6 +57,7 @@ const CONTROLLERS = [
   UniversityResearchResultController,
   UniversityResearchReviewReceiptController,
   UniversityResearchSupervisorController,
+  UniversityResearchSupervisionReadController,
 ];
 
 type Handler = (...args: unknown[]) => unknown;

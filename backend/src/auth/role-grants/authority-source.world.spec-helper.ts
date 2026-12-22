@@ -94,6 +94,7 @@ export function authorityWorld() {
   return {
     state,
     resolver,
+    tenancy,
     profiles,
     writes: () => writes.length,
     grant(capability: SourcedCapability) {

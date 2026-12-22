@@ -1,0 +1,107 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "The public routes for J122, J123 and J164 are built and tested, but they are not mounted, not catalogued and have no portal screens or generated clients (other owners). The other rows stay held. Five shared checks are red for reasons listed under checks.",
+  "commits": [
+    "69a4812eb5 assignment HTTP DTOs, scoped history, no-approver refusal",
+    "799a030d0e routes for welfare, placement and HR assignments",
+    "f45bc28022 HTTP to real Prisma/PGlite row proof",
+    "daf9b5ff78 refuse history for a school outside the actor tenant",
+    "866313b2f3 mountable modules, refusing approver by default",
+    "this report (the following commit)"
+  ],
+  "jobs_built": [
+    { "id": "J122", "routes": ["POST /api/v1/boarding/schools/:schoolId/welfare-assignments/decisions", "GET /api/v1/boarding/schools/:schoolId/welfare-assignments"] },
+    { "id": "J123", "routes": ["POST /api/v1/boarding/schools/:schoolId/placement-assignments/decisions", "GET /api/v1/boarding/schools/:schoolId/placement-assignments"] },
+    { "id": "J164", "routes": ["POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions", "GET /api/v1/staff/schools/:schoolId/hr-assignments"] }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "features/feature-06-boarding.md FR-002 BP-BOARDING-PLACE-001, FR-009 BP-BOARDING-WELFARE-001",
+      "test": "backend/src/boarding/assignment-http.spec.ts :: lists an empty page honestly, uses scoped ordered keysets and minimizes history; has a validated published contract for both HTTP operations",
+      "red": "mutation @Max(100) to @Max(1000): expected 400 \"Bad Request\", got 200 \"OK\" (3 failed, 86 passed)",
+      "green": "Tests: 89 passed, 89 total",
+      "code": "backend/src/boarding/dto/assignment-decision.dto.ts, the three *-assignments.controller.ts files"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "features/feature-06-boarding.md FR-002, FR-009; INV-TENANCY-001",
+      "test": "assignment-http.spec.ts :: refuses another tenant reaching the same school id, on read and write, with no effect; refuses foreign school and absent authentication before domain queries",
+      "red": "before the fix: expected 404 \"Not Found\", got 200 \"OK\" (3 failed). Mutations of the history tenant or school predicate, the school-in-tenant check, the route scope check and each write lock's tenant predicate each failed a test",
+      "green": "Tests: 89 passed, 89 total",
+      "code": "backend/src/boarding/assignment-history.service.ts, assignment-http.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "standing answer A2; features/feature-06-boarding.md FR-002, FR-009",
+      "test": "assignment-http.spec.ts :: refuses approval when nobody is named and carries the invite-and-name prompt; refuses self-appointment; refuses the assigned person correcting or revoking their own assignment; refuses each family with the real default port",
+      "red": "mutation self check removed: expected 403 \"Forbidden\", got 201 \"Created\" (6 failed); named check removed: same line (8 failed)",
+      "green": "Tests: 89 passed, 89 total",
+      "code": "backend/src/boarding/assignment-approver.port.ts",
+      "interpretation": "The routes are one step: the named approver records the decision. 'Never by its author' is applied as A2's rule that the actor is never the person assigned. No propose-then-approve flow exists."
+    },
+    {
+      "criterion": "AC4",
+      "clause": "standing answer A6",
+      "test": "assignment-http.spec.ts :: every new route remains refused with the real closed catalogue in a release runtime; refuses the welfare|placement|hr routes only because they are uncatalogued; enforces the write and read budgets in the real throttler",
+      "red": "guard admits unmapped: expected 404 \"Not Found\", got 200 \"OK\"; guard refuses compiled entries: expected 200 \"OK\", got 404 \"Not Found\"; throttle loosened: expected 429 \"Too Many Requests\", got 201 \"Created\"",
+      "green": "Tests: 89 passed, 89 total",
+      "code": "the three controllers (@Throttle: 10 writes, 60 reads a minute)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "features/feature-17 FR-010/FR-013/FR-016 (cited by round 2; not on this round's SPEC line)",
+      "test": "assignment-http.spec.ts :: preserves HR job-source and exact-date refusals over HTTP",
+      "red": "mutation job target admitted: expected 404 \"Not Found\", got 201 \"Created\"",
+      "green": "Tests: 89 passed, 89 total",
+      "code": "backend/src/staff/hr-staff-assignment-target.helper.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "this round's brief",
+      "test": "eslint over the inherited files; git status",
+      "red": "backend/src/boarding/dto/assignment-decision.dto.ts 19:17 error prettier/prettier; 11 untracked and 2 modified files",
+      "green": "eslint exit 0; all 13 inherited files committed, none dropped",
+      "code": "commits 69a4812eb5, 799a030d0e, f45bc28022"
+    }
+  ],
+  "tests": {
+    "jest src/boarding src/staff": "Test Suites: 351 passed, 351 total; Tests: 2870 passed, 2870 total",
+    "docs/evidence/module-build-boarding-people-http-row-proof.mjs": "WHOLE_CHAIN replayed=738 failures=0; R3 HTTP_PERSISTENCE welfare=2 placement=2 hr=2 audits=9 grants=0 job=refused (run after daf9b5ff78 and before the modules)",
+    "coverage of the new files": "100% statements, functions and lines; no module-wide comparison with the base was run this round",
+    "eslint, targeted strict tsc on the changed files": "exit 0; no whole-project type check"
+  },
+  "checks": {
+    "check-tenancy-invariants.mjs": "436 findings, 114 current / 114 recorded identities",
+    "check-backend-jest-mount-scope.mjs": "PASS: 7078 backend jest specs read only inside backend/",
+    "release census jest paths": "red: 2 failed, 457 passed. release-catalogue-list-paging.census.spec.ts:209 (four attendance NO_MODE) and release-catalogue-rows-views.spec.ts:330. Same two that round 1 reproduced on base 47588cb224",
+    "check-release-catalogue.mjs": "red: entries=176 failures=2 (publication.policy.current.read, asset.stock.lot.quarantine_expired) unmapped_new=0; same lines round 1 reproduced on base",
+    "generate-operation-catalogue.mjs --check": "red: STALE backend/operation-catalogue.json; stale on base per round 1, and these routes are not in it",
+    "security-inventories.mjs --check": "red: crypto-inventory.json is stale; reproduced on base by round 2",
+    "other shared suites": "jest.repo-contract and supabase preflight_g3_4 were not rerun this round (round 1 found them red on base); the real-PostgreSQL regression needs Docker, which this job forbids"
+  },
+  "migrations": [],
+  "rows_not_built": [
+    { "id": "J088, J104", "why": "tertiary accommodation and money scope: owner" },
+    { "id": "J090", "why": "lawful dietary projection and clinical source: owner or counsel" },
+    { "id": "J102", "why": "custody authority issuer: held by round 1" },
+    { "id": "J167", "why": "payroll payee accounts: needs the owner" },
+    { "id": "J172", "why": "no enabling writer, by decision" },
+    { "id": "J164 job targets", "why": "no authoritative job-position source is approved" }
+  ],
+  "module_registration_needed": [
+    "Import BoardingAssignmentsModule (backend/src/boarding/boarding-assignments.module.ts) and HrStaffAssignmentsModule (backend/src/staff/hr-staff-assignments.module.ts) in backend/src/app.module.ts, together with their catalogue entries"
+  ],
+  "ports": [
+    "ASSIGNMENT_APPROVER (AssignmentApproverPort.isNamedApprover(schoolId, family, personId)), bound to RefusingAssignmentApprover in BoardingAssignmentsModule. Families: boarding.welfare.assignments, boarding.placement.assignments, employment.assignments. The approver-grant owner replaces that one provider with a tenant-bound grant check"
+  ],
+  "catalogue_entries_needed": [
+    "The six routes under jobs_built (decisions: INTENT_ID idempotency; lists: LIVE_KEYSET, max 100), then the canonical generators for the operation catalogue, OpenAPI, TypeScript and Dart",
+    "Still open from round 1: the four boarding owner-boundary binding refreshes"
+  ],
+  "follow_ups": [
+    "Register ASSIGNMENT_NAMED_APPROVER_REQUIRED, ASSIGNMENT_SELF_APPROVAL_REFUSED, ASSIGNMENT_DECISION_INVALID, ASSIGNMENT_VERSION_CONFLICT, HR_ASSIGNMENT_DATE_REQUIRED, HR_ASSIGNMENT_TARGET_NOT_AVAILABLE in the shared error registry",
+    "Portal screens with loading, empty, error, refusal and invite-and-name-an-approver states",
+    "Decide whether 'never by its author' needs a two-person propose-then-approve flow beyond actor differs from subject"
+  ]
+}

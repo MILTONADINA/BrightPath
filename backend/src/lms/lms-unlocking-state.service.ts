@@ -14,6 +14,42 @@ import {
 const MAX_MODULES = 500;
 const MAX_FACTS = 5000;
 
+/**
+ * The completion version each override selects. A correction recorded before a
+ * revocation was known does not survive it; one recorded afterwards is the
+ * authorized correction path (FR-014).
+ */
+function acceptedCompletions(
+  overrides: readonly {
+    kind: string;
+    module_id: string;
+    corrected_version: number;
+    created_at: Date;
+  }[],
+  evidence: readonly {
+    module_id: string;
+    evidence_version: number;
+    revoked_at: Date | null;
+    created_at: Date;
+  }[],
+): Map<string, number> {
+  const accepted = new Map<string, number>();
+  for (const o of overrides) {
+    if (o.kind !== 'completion') continue;
+    const outlived = evidence.some(
+      (e) =>
+        e.module_id === o.module_id &&
+        e.evidence_version > o.corrected_version &&
+        e.revoked_at !== null &&
+        Math.max(+e.revoked_at, +(e.created_at ?? e.revoked_at)) >=
+          +o.created_at,
+    );
+    if (!outlived) accepted.set(o.module_id, o.corrected_version);
+    else accepted.delete(o.module_id);
+  }
+  return accepted;
+}
+
 export interface LmsUnlockStateView {
   course_id: string;
   graph_version: number;
@@ -69,16 +105,18 @@ export class LmsUnlockingStateService {
         ],
       },
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
-      select: { kind: true, module_id: true, corrected_version: true },
+      select: {
+        kind: true,
+        module_id: true,
+        corrected_version: true,
+        created_at: true,
+      },
       take: MAX_FACTS,
     });
     const graphFor = new Map<string, number>();
-    const accepted = new Map<string, number>();
     for (const o of overrides) {
-      (o.kind === 'prerequisite' ? graphFor : accepted).set(
-        o.module_id,
-        o.corrected_version,
-      );
+      if (o.kind === 'prerequisite')
+        graphFor.set(o.module_id, o.corrected_version);
     }
     const edgesOf = (version: number | undefined): LmsPrerequisiteEdge[] =>
       (graphs.find((g) => g.version === version)
@@ -90,7 +128,12 @@ export class LmsUnlockingStateService {
     );
     const evidence = await this.prisma.lms_completion_evidence.findMany({
       where: { ...scope, learner_id: actor.actorId },
-      select: { module_id: true, evidence_version: true, revoked_at: true },
+      select: {
+        module_id: true,
+        evidence_version: true,
+        revoked_at: true,
+        created_at: true,
+      },
       orderBy: [{ evidence_version: 'desc' }, { id: 'asc' }],
       take: MAX_FACTS,
     });
@@ -100,6 +143,7 @@ export class LmsUnlockingStateService {
       );
       throw new ConflictException({ code: 'LMS_COMPLETION_READ_INCOMPLETE' });
     }
+    const accepted = acceptedCompletions(overrides, evidence);
     const modules = computeLmsUnlockState(
       units.map((u) => u.id),
       edges,

@@ -117,6 +117,31 @@ describe('LMS current completion lifecycle readers', () => {
     },
   );
 
+  it('FR-014: an override recorded after the revocation is the correction path and unlocks', async () => {
+    const f = fixture();
+    f.db.tables.lms_completion_evidence.push({
+      ...f.scope,
+      id: 'revocation-2',
+      evidence_version: 2,
+      revoked_at: new Date('2026-01-01T00:00:00Z'),
+      created_at: new Date('2026-01-01T00:00:00Z'),
+    });
+    const unlocked = async () =>
+      (await f.read()).modules.find((m) => m.module_id === dependent)?.unlocked;
+    // Revoked at an earlier time but recorded after the override: still locked.
+    f.db.tables.lms_unlock_overrides[0].created_at = new Date(
+      '2026-02-01T00:00:00Z',
+    );
+    f.db.tables.lms_completion_evidence[1].created_at = new Date(
+      '2026-03-01T00:00:00Z',
+    );
+    await expect(unlocked()).resolves.toBe(false);
+    f.db.tables.lms_unlock_overrides[0].created_at = new Date(
+      '2026-04-01T00:00:00Z',
+    );
+    await expect(unlocked()).resolves.toBe(true);
+  });
+
   it('fails closed when a capped history could have omitted a superseding revocation', async () => {
     const f = fixture();
     for (let version = 2; version <= 5000; version++) {

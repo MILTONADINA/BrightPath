@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardPage from '@/pages/Dashboard';
@@ -42,16 +42,19 @@ describe('practice first-school landing without release admission', () => {
     expect(state.navigate).not.toHaveBeenCalled();
     expect(state.read).toHaveBeenCalled();
   });
-  it('never calls school reads for a platform operator', () => {
+  it('never calls school reads for a platform operator', async () => {
     state.platform = true;
     render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+    await act(async () => { await Promise.resolve(); });
     expect(state.navigate).toHaveBeenCalledWith('/platform-admin', { replace: true });
+    expect(screen.queryByRole('heading', { name: 'Your school dashboard' })).not.toBeInTheDocument();
     expect(state.read).not.toHaveBeenCalled();
   });
   it('does not widen release admission or replace the released admin route', () => {
     vi.stubEnv('MODE', 'production');
     const page = render(<MemoryRouter><DashboardPage /></MemoryRouter>);
     expect(state.navigate).toHaveBeenCalledWith('/admin/dashboard', { replace: true });
+    expect(screen.queryByText('First-school setup is not available yet in this release.')).not.toBeInTheDocument();
     expect(state.read).not.toHaveBeenCalled();
     page.unmount();
     render(<MemoryRouter><AdminDashboard /></MemoryRouter>);

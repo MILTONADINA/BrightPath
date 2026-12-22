@@ -12294,7 +12294,14 @@ model boarding_placement_assignments {
   granted_by      String    @db.Uuid
   granted_at      DateTime  @default(now()) @db.Timestamptz(6)
   revoked_at      DateTime? @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  intent_id       String?   @db.Uuid
+  decision_request Json?
+  prior_id        String?   @db.Uuid
+  endings         boarding_placement_assignment_endings[]
 
+  @@unique([tenant_id, organization_id, id], map: "boarding_placement_assignment_scope_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "boarding_placement_assignment_intent_key")
   @@index([tenant_id, organization_id, dormitory_id, staff_user_id, capability], map: "boarding_placement_assignments_lookup_idx")
   @@schema("public")
 }
@@ -29563,5 +29570,22 @@ model boarding_welfare_assignment_endings {
 
   @@unique([tenant_id, organization_id, intent_id], map: "boarding_welfare_ending_intent_key")
   @@unique([tenant_id, organization_id, assignment_id], map: "boarding_welfare_ending_assignment_key")
+  @@schema("public")
+}
+
+model boarding_placement_assignment_endings {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  assignment_id    String   @db.Uuid
+  effective_at     DateTime @db.Timestamptz(6)
+  actor_id         String   @db.Uuid
+  intent_id        String   @db.Uuid
+  decision_request Json
+  created_at       DateTime @default(now()) @db.Timestamptz(6)
+  assignment       boarding_placement_assignments @relation(fields: [tenant_id, organization_id, assignment_id], references: [tenant_id, organization_id, id], onDelete: Restrict)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "boarding_placement_ending_intent_key")
+  @@unique([tenant_id, organization_id, assignment_id], map: "boarding_placement_ending_assignment_key")
   @@schema("public")
 }

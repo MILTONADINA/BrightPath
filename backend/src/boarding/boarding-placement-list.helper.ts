@@ -82,7 +82,7 @@ export async function actorDormitoryGrants(
             BOARDING_DORMITORY_CAPABILITY.OCCUPANCY,
           ],
         },
-        revoked_at: null,
+        ...liveBoardingAssignmentWhere(),
         ...orgWhere,
       },
       select,

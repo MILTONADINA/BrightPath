@@ -1,0 +1,543 @@
+// Host-only whole-chain proof; intentionally not a backend-only Jest spec.
+import assert from 'node:assert/strict';
+import { before, after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+import {
+  replayChain,
+  expectedColumns,
+  actualColumns,
+  compare,
+} from '../../scripts/lib/pglite-whole-chain-replay.mjs';
+import { readFileSync } from 'node:fs';
+import serviceModule from '../../backend/src/platform-pricing/platform-pricing.service.ts';
+import adapterModule from '../../backend/src/platform-pricing/postgres-pricing.adapter.ts';
+
+const { PlatformPricingService } = serviceModule;
+const { PostgresPricingAdapter } = adapterModule;
+const start = new Date('2027-01-01T00:00:00Z');
+const end = new Date('2027-05-01T00:00:00Z');
+const tables = [
+  'platform_price_list_versions',
+  'platform_region_map_versions',
+  'platform_trial_term_versions',
+  'platform_pricing_publications',
+  'platform_accepted_quotes',
+];
+let db, publicData, scope, otherScope;
+const queryDocument = async (sql, values = []) => (await db.query(sql, values)).rows[0].document;
+const quote = (country, count, at = start) =>
+  queryDocument('SELECT public.platform_pricing_quote($1,$2::numeric,$3) AS document', [
+    country,
+    count,
+    at,
+  ]);
+const publish = (kind, payload, at = new Date('2099-01-01T00:00:00Z')) =>
+  queryDocument('SELECT public.platform_pricing_publish($1,$2,$3::jsonb,$4) AS document', [
+    kind,
+    at,
+    JSON.stringify(payload),
+    'operator-1',
+  ]);
+async function isolated(run) {
+  await db.exec('BEGIN');
+  try {
+    await run();
+  } finally {
+    await db.exec('ROLLBACK');
+  }
+}
+async function fixture() {
+  const tenantId = randomUUID(),
+    organizationId = randomUUID();
+  await db.query(
+    "INSERT INTO public.tenants(id,name,type,slug,country_code) VALUES ($1,'Pricing test','school',$1::uuid::text,'KE')",
+    [tenantId]
+  );
+  const schoolId = await db.transaction(async (tx) => {
+    await tx.query(
+      "INSERT INTO public.organizations(id,tenant_id,name,type) VALUES ($1,$2,'Pricing school','school')",
+      [organizationId, tenantId]
+    );
+    return (
+      await tx.query(
+        "INSERT INTO public.schools(tenant_id,organization_id,name) VALUES ($1,$2,'Pricing school') RETURNING id",
+        [tenantId, organizationId]
+      )
+    ).rows[0].id;
+  });
+  return {
+    tenantId,
+    schoolId,
+    country: 'KE',
+    activeStudents: '76',
+    periodStartsAt: start,
+    periodEndsAt: end,
+  };
+}
+function service(calls = []) {
+  const pool = {
+    query: async (sql, values) => {
+      calls.push({ sql, values });
+      return db.query(sql, values);
+    },
+  };
+  return new PlatformPricingService(
+    new PostgresPricingAdapter(pool),
+    {
+      school: (actor, school) => {
+        assert.equal(actor, 'actor-1');
+        assert.equal(school, scope.schoolId);
+        return Promise.resolve(scope);
+      },
+      assertPublisher: (actor, kind) => {
+        assert.equal(actor, 'operator-1');
+        assert.equal(kind, 'trial_terms');
+        return Promise.resolve();
+      },
+    },
+    () => start
+  );
+}
+before(async () => {
+  const result = await replayChain(
+    fileURLToPath(new URL('../../supabase/migrations', import.meta.url))
+  );
+  db = result.db;
+  assert.deepEqual(result.failures, []);
+  const expected = expectedColumns(
+    readFileSync(new URL('../../backend/prisma/schema.prisma', import.meta.url), 'utf8')
+  );
+  const delta = compare(
+    {
+      ...expected,
+      models: expected.models,
+    },
+    await actualColumns(db)
+  );
+  assert.deepEqual(delta.mismatches, []);
+  assert.equal(expected.models.filter((m) => tables.includes(m.table)).length, 5);
+  assert.ok(delta.columns >= 40, 'non-vacuous new-model column comparison');
+  console.log(
+    `PERSISTENCE: whole chain replayed ${result.files.length} migrations; failures=0; new Prisma columns match`
+  );
+  publicData = await queryDocument('SELECT public.platform_pricing_public_prices($1) AS document', [
+    start,
+  ]);
+  scope = await fixture();
+  otherScope = await fixture();
+  const mutation = process.env.PRICING_MUTATION;
+  if (mutation) {
+    const changes = {
+      minimum: [
+        'platform_pricing_quote(text,numeric,timestamptz)',
+        'greatest(subtotal,minimum)',
+        'subtotal',
+      ],
+      rounding: [
+        'platform_pricing_quote(text,numeric,timestamptz)',
+        "subtotal := (price->>'unit_minor')::numeric * students;",
+        "subtotal := trunc((price->>'unit_minor')::numeric * students / 100) * 100;",
+      ],
+      fraction: [
+        'platform_pricing_quote(text,numeric,timestamptz)',
+        'students <> trunc(students)',
+        'false',
+      ],
+      scope: [
+        'platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text)',
+        'AND tenant_id = tenant FOR KEY SHARE',
+        'FOR KEY SHARE',
+      ],
+      reconfirm: [
+        'platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text)',
+        'expected IS DISTINCT FROM calculated',
+        'false',
+      ],
+      version: [
+        'platform_pricing_public_prices(timestamptz)',
+        'WHERE effective_at <= at_time',
+        'WHERE true',
+      ],
+      future: [
+        'platform_pricing_publish(text,timestamptz,jsonb,text)',
+        'effective < statement_timestamp()',
+        'false',
+      ],
+      replay: [
+        'platform_pricing_accept(uuid,uuid,text,numeric,timestamptz,timestamptz,jsonb,text)',
+        'IF FOUND THEN',
+        'IF false THEN',
+      ],
+      validation: ['platform_pricing_valid_payload(text,jsonb)', 'RETURN false;', 'RETURN true;'],
+    };
+    if (mutation === 'timezone')
+      await db.exec(
+        "SET timezone='Africa/Nairobi'; ALTER FUNCTION public.platform_pricing_quote(text,numeric,timestamptz) RESET timezone"
+      );
+    else if (mutation === 'immutable')
+      await db.exec('DROP TRIGGER pricing_no_rewrite ON public.platform_price_list_versions');
+    else if (mutation === 'audit')
+      await db.exec(
+        'DROP TRIGGER pricing_publication_audit ON public.platform_trial_term_versions'
+      );
+    else if (mutation === 'regions')
+      await db.exec(
+        "DROP TRIGGER pricing_no_rewrite ON public.platform_region_map_versions; UPDATE public.platform_region_map_versions SET payload=jsonb_set(payload,'{UG}','\"WORLD\"')"
+      );
+    else if (mutation === 'trial')
+      await db.exec(
+        "DROP TRIGGER pricing_no_rewrite ON public.platform_trial_term_versions; UPDATE public.platform_trial_term_versions SET payload=jsonb_set(payload,'{length_days}','31')"
+      );
+    else if (mutation === 'rls')
+      await db.exec('ALTER TABLE public.platform_price_list_versions DISABLE ROW LEVEL SECURITY');
+    else if (mutation === 'privileges')
+      await db.exec('GRANT INSERT ON public.platform_price_list_versions TO anon');
+    else {
+      const [signature, from, to] = changes[mutation] ?? [];
+      assert.ok(signature, `unknown mutation ${mutation}`);
+      const definition = (
+        await db.query('SELECT pg_get_functiondef($1::regprocedure) AS definition', [signature])
+      ).rows[0].definition;
+      assert.ok(definition.includes(from), `mutation anchor ${mutation}`);
+      await db.exec(definition.replaceAll(from, to));
+    }
+    console.log(`MUTATION_APPLIED: ${mutation}`);
+  }
+});
+after(async () => {
+  if (db) await db.close();
+});
+
+test('seeded regional prices and all minimum boundaries', async () => {
+  for (const [country, boundary, unit, minimum, currency, period] of [
+    ['KE', 75, 10000n, 750000n, 'KES', 'term'],
+    ['UG', 75, 80n, 6000n, 'USD', 'term'],
+    ['US', 50, 200n, 10000n, 'USD', 'month'],
+  ]) {
+    for (const count of [0, boundary - 1, boundary, boundary + 1]) {
+      const q = await quote(country, String(count));
+      const subtotal = BigInt(count) * unit;
+      assert.equal(q.amount_minor, (subtotal < minimum ? minimum : subtotal).toString());
+      assert.equal(q.subtotal_minor, subtotal.toString());
+      assert.equal(q.minimum_applied, subtotal < minimum);
+      assert.equal(q.currency, currency);
+      assert.equal(q.period, period);
+      assert.equal(q.period_starts_at, '2027-01-01T00:00:00+00:00');
+      assert.equal(q.tax, null);
+      assert.equal(q.prepaid, true);
+      assert.equal(q.all_modules, true);
+      assert.equal(q.setup_fee_minor, '0');
+      assert.equal(q.sms_pricing, 'at_cost');
+    }
+  }
+});
+
+test('exact cents and integer-only count inputs never round money', async () => {
+  assert.equal((await quote('UG', '101')).amount_minor, '8080');
+  assert.equal((await quote('UG', '101.0')).amount_minor, '8080');
+  for (const count of ['1.5', '-1', 'NaN', 'Infinity', '2147483648', null])
+    await assert.rejects(quote('UG', count), /Invalid pricing input/);
+  for (const country of ['ZZ', 'ke', '', null])
+    await assert.rejects(quote(country, '100'), /Invalid pricing input|Pricing unavailable/);
+  await assert.rejects(quote('KE', '1', new Date('2020-01-01T00:00:00Z')), /Pricing unavailable/);
+});
+
+test('region map covers all countries and areas without a wildcard', async () => {
+  const countries = publicData.region_map.countries;
+  assert.equal(Object.keys(countries).length, 249);
+  const africa =
+    'DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW EH IO RE YT SH TF'.split(
+      ' '
+    );
+  for (const country of africa) assert.equal((await quote(country, '100')).region, 'AFRICA');
+  assert.equal(countries.KE, 'KENYA');
+  assert.equal(countries.US, 'WORLD');
+  assert.equal(countries.ZZ, undefined);
+});
+
+test('public portal and marketing reads carry trial terms, tax and no publisher identity', async () => {
+  const data = await service().publicPrices();
+  assert.equal(data.trial_terms.terms.length_days, 30);
+  assert.equal(data.trial_terms.terms.sms_allowance, 0);
+  for (const version of Object.values(data)) {
+    assert.equal(version.version, 1);
+    assert.equal(version.tax, null);
+    assert.equal('published_by' in version, false);
+  }
+  const unavailable = await queryDocument(
+    'SELECT public.platform_pricing_public_prices($1) AS document',
+    [new Date('2020-01-01T00:00:00Z')]
+  );
+  assert.deepEqual(unavailable, {
+    price_list: null,
+    region_map: null,
+    trial_terms: null,
+  });
+});
+
+test('new versions affect the next billing period, never a period already begun', async () =>
+  isolated(async () => {
+    const current = await quote('KE', '100');
+    const nextAt = new Date('2099-01-01T00:00:00Z');
+    const prices = structuredClone(publicData.price_list.prices);
+    prices.KENYA.unit_minor = '12000';
+    const next = await publish('price_list', prices, nextAt);
+    const map = { ...publicData.region_map.countries, UG: 'WORLD' };
+    const mapVersion = await publish('region_map', map, nextAt);
+    const trial = await publish('trial_terms', { length_days: 31, sms_allowance: 5 }, nextAt);
+    assert.equal(next.version, 2);
+    assert.deepEqual(await quote('KE', '100'), current);
+    assert.deepEqual(await quote('KE', '100', new Date(nextAt.getTime() - 1)), {
+      ...current,
+      period_starts_at: '2098-12-31T23:59:59.999+00:00',
+    });
+    const future = await quote('KE', '100', nextAt);
+    assert.equal(future.amount_minor, '1200000');
+    assert.equal(future.price_list_version_id, next.id);
+    assert.equal(future.region_map_version_id, mapVersion.id);
+    assert.equal(future.trial_terms_version_id, trial.id);
+    assert.equal((await quote('UG', '100', nextAt)).period, 'month');
+    const payload = (
+      await db.query('SELECT payload FROM public.platform_trial_term_versions WHERE id=$1', [
+        trial.id,
+      ])
+    ).rows[0].payload;
+    assert.deepEqual(payload, { length_days: 31, sms_allowance: 5 });
+  }));
+
+test('products above Number safe integer range remain exact strings', async () =>
+  isolated(async () => {
+    const prices = structuredClone(publicData.price_list.prices);
+    prices.WORLD.unit_minor = '999999999999999999';
+    await publish('price_list', prices);
+    const q = await quote('US', '2147483647', new Date('2099-01-01T00:00:00Z'));
+    assert.equal(q.amount_minor, (999999999999999999n * 2147483647n).toString());
+  }));
+
+test('publication is audited atomically and rejects invalid or retroactive versions', async () =>
+  isolated(async () => {
+    const calls = [],
+      svc = service(calls);
+    await db.exec('SET LOCAL ROLE service_role');
+    const published = await svc.publish(
+      'operator-1',
+      'trial_terms',
+      new Date('2099-01-01T00:00:00Z'),
+      { length_days: 30, sms_allowance: 10 }
+    );
+    await db.exec('RESET ROLE');
+    const events = (
+      await db.query('SELECT * FROM public.platform_pricing_publications WHERE version_id=$1', [
+        published.id,
+      ])
+    ).rows;
+    assert.equal(events.length, 1);
+    assert.equal(events[0].published_by, 'operator-1');
+    assert.equal(events[0].kind, 'trial_terms');
+    assert.equal(events[0].version, 2);
+    assert.deepEqual(calls[0].values, [
+      'trial_terms',
+      new Date('2099-01-01T00:00:00Z'),
+      '{"length_days":30,"sms_allowance":10}',
+      'operator-1',
+    ]);
+    await db.exec('SAVEPOINT audit_failure');
+    await db.exec(
+      "CREATE FUNCTION public.pricing_test_audit_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'audit unavailable'; END $$; CREATE TRIGGER pricing_test_audit_failure BEFORE INSERT ON public.platform_pricing_publications FOR EACH ROW EXECUTE FUNCTION public.pricing_test_audit_failure()"
+    );
+    await assert.rejects(
+      publish(
+        'trial_terms',
+        { length_days: 30, sms_allowance: 10 },
+        new Date('2100-01-01T00:00:00Z')
+      ),
+      /audit unavailable/
+    );
+    await db.exec('ROLLBACK TO audit_failure');
+    assert.equal(
+      (await db.query('SELECT count(*)::int AS n FROM public.platform_trial_term_versions')).rows[0]
+        .n,
+      2
+    );
+    console.log(
+      'PERSISTENCE_WRITE: service_role publication committed with one audit; audit failure rolled back the version'
+    );
+  }));
+
+test('invalid publication payloads and past effective dates are refused', async () => {
+  const invalid = [
+    ['trial_terms', { length_days: 0, sms_allowance: 1 }],
+    ['trial_terms', { length_days: 30, sms_allowance: -1 }],
+    ['trial_terms', { length_days: 30.5, sms_allowance: 0 }],
+    ['trial_terms', {}],
+    ['trial_terms', []],
+    ['region_map', { KE: 'WORLD' }],
+    ['region_map', { KE: 'KENYA', ZZ: 'INVALID' }],
+    ['price_list', {}],
+    [
+      'price_list',
+      {
+        ...publicData.price_list.prices,
+        WORLD: { ...publicData.price_list.prices.WORLD, unit_minor: '0.8' },
+      },
+    ],
+  ];
+  for (const [kind, payload] of invalid)
+    await assert.rejects(publish(kind, payload), /check constraint/);
+  await assert.rejects(publish('invalid', {}), /Invalid pricing publication/);
+  await assert.rejects(
+    publish('trial_terms', { length_days: 30, sms_allowance: 0 }, new Date('2026-12-22T00:01:00Z')),
+    /Invalid pricing publication/
+  );
+  await isolated(async () => {
+    await publish('trial_terms', { length_days: 30, sms_allowance: 0 });
+    await db.exec('SAVEPOINT duplicate_effective');
+    await assert.rejects(
+      publish('trial_terms', { length_days: 30, sms_allowance: 0 }),
+      /effective dates must increase/
+    );
+    await db.exec('ROLLBACK TO duplicate_effective');
+  });
+});
+
+test('accepted quotes are exact, immutable, replay-safe and scoped through a real transport', async () =>
+  isolated(async () => {
+    const calls = [],
+      svc = service(calls);
+    await db.exec('SET LOCAL ROLE service_role');
+    const expected = await svc.schoolQuote('actor-1', scope.schoolId);
+    assert.deepEqual(await svc.quote('KE', '76'), expected);
+    assert.equal(await svc.accepted('actor-1', scope.schoolId), null);
+    const accepted = await svc.accept('actor-1', scope.schoolId, expected);
+    assert.deepEqual(accepted.quote, expected);
+    assert.equal(accepted.tenant_id, scope.tenantId);
+    assert.equal(accepted.school_id, scope.schoolId);
+    assert.deepEqual(calls[3].values, [
+      scope.tenantId,
+      scope.schoolId,
+      'KE',
+      '76',
+      start,
+      end,
+      JSON.stringify(expected),
+      'actor-1',
+    ]);
+    assert.deepEqual(await svc.accept('actor-1', scope.schoolId, expected), accepted);
+    assert.deepEqual(await svc.accepted('actor-1', scope.schoolId), accepted);
+    const original = { ...scope };
+    try {
+      scope.activeStudents = '77';
+      assert.deepEqual(await svc.schoolQuote('actor-1', scope.schoolId), expected);
+      assert.deepEqual(await svc.accept('actor-1', scope.schoolId, expected), accepted);
+      scope.periodStartsAt = new Date('2027-05-01T00:00:00Z');
+      scope.periodEndsAt = new Date('2027-09-01T00:00:00Z');
+      assert.equal((await svc.schoolQuote('actor-1', scope.schoolId)).amount_minor, '770000');
+    } finally {
+      Object.assign(scope, original);
+    }
+    assert.equal(
+      await queryDocument('SELECT public.platform_pricing_accepted($1,$2,$3) AS document', [
+        otherScope.tenantId,
+        scope.schoolId,
+        start,
+      ]),
+      null
+    );
+    await db.exec('RESET ROLE');
+    await db.exec('SAVEPOINT immutable_accept');
+    await assert.rejects(
+      db.query('UPDATE public.platform_accepted_quotes SET quote=quote WHERE id=$1', [accepted.id]),
+      /immutable/
+    );
+    await db.exec('ROLLBACK TO immutable_accept');
+    const next = new Date('2099-01-01T00:00:00Z');
+    const prices = structuredClone(publicData.price_list.prices);
+    prices.KENYA.unit_minor = '11000';
+    await publish('price_list', prices, next);
+    assert.deepEqual(await svc.accepted('actor-1', scope.schoolId), accepted);
+    console.log(
+      'PERSISTENCE_WRITE: service_role accepted quote read back unchanged; added students deferred to next period'
+    );
+  }));
+
+test('forged acceptance, changed quantity, and swapped tenant-school are refused', async () => {
+  const expected = await quote('KE', '76');
+  const values = [
+    scope.tenantId,
+    scope.schoolId,
+    'KE',
+    '76',
+    start,
+    end,
+    JSON.stringify(expected),
+    'actor-1',
+  ];
+  const accept = (args) =>
+    queryDocument(
+      'SELECT public.platform_pricing_accept($1,$2,$3,$4::numeric,$5,$6,$7::jsonb,$8) AS document',
+      args
+    );
+  await assert.rejects(
+    accept(values.with(6, JSON.stringify({ ...expected, amount_minor: '1' }))),
+    /reconfirmation/
+  );
+  await assert.rejects(accept(values.with(3, '77')), /reconfirmation/);
+  await assert.rejects(accept(values.with(0, otherScope.tenantId)), /scope denied/);
+  await assert.rejects(accept(values.with(5, start)), /Invalid pricing period/);
+  await isolated(async () => {
+    await accept(values);
+    await db.exec('SAVEPOINT conflict');
+    await assert.rejects(accept(values.with(7, 'actor-2')), /Accepted pricing conflict/);
+    await db.exec('ROLLBACK TO conflict');
+  });
+});
+
+test('published versions cannot be edited, deleted or truncated by operators', async () => {
+  await service().accept('actor-1', scope.schoolId, await quote('KE', '76'));
+  for (const table of tables) {
+    for (const sql of [
+      `UPDATE public.${table} SET id=id`,
+      `DELETE FROM public.${table}`,
+      `TRUNCATE public.${table}`,
+    ]) {
+      await assert.rejects(db.exec(sql), /immutable/);
+    }
+  }
+});
+
+test('browser privileges and independent RLS deny every new table and function', async () =>
+  isolated(async () => {
+    for (const role of ['anon', 'authenticated', 'service_role']) {
+      for (const table of tables) {
+        const result = await db.query(
+          "SELECT has_table_privilege($1,$2,'INSERT') AS insert, has_table_privilege($1,$2,'UPDATE') AS update, has_table_privilege($1,$2,'DELETE') AS delete, relrowsecurity AS rls FROM pg_class WHERE oid=$2::regclass",
+          [role, `public.${table}`]
+        );
+        assert.deepEqual(result.rows[0], {
+          insert: false,
+          update: false,
+          delete: false,
+          rls: true,
+        });
+      }
+    }
+    // Remove the outer schema/ACL barriers only inside this rollback-only proof,
+    // so an empty SELECT demonstrates RLS rather than an earlier denial.
+    await db.exec('GRANT USAGE ON SCHEMA public TO anon, authenticated');
+    for (const table of tables)
+      await db.exec(`GRANT SELECT ON public.${table} TO anon, authenticated`);
+    for (const role of ['anon', 'authenticated']) {
+      await db.exec(`SET LOCAL ROLE ${role}`);
+      for (const table of tables)
+        assert.deepEqual((await db.query(`SELECT * FROM public.${table}`)).rows, []);
+      await db.exec('RESET ROLE');
+      const allowed = (
+        await db.query(
+          "SELECT has_function_privilege($1,'public.platform_pricing_quote(text,numeric,timestamptz)','EXECUTE') AS allowed",
+          [role]
+        )
+      ).rows[0].allowed;
+      assert.equal(allowed, false);
+    }
+  }));

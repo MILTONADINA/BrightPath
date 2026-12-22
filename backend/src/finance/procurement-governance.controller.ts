@@ -30,6 +30,12 @@ import {
   GovernedProcurementDraftDto,
   GovernedProcurementPublishDto,
 } from './dto/procurement-governance.dto';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  GovernedProcurementDraftPageResponseDto,
+  GovernedProcurementDraftResponseDto,
+  GovernedProcurementVersionResponseDto,
+} from './dto/governed-response.dto';
 import { RequisitionPageQueryDto } from './dto/requisition-page-query.dto';
 import {
   type ProcurementActor,
@@ -62,6 +68,7 @@ export class ProcurementGovernanceController {
   @Get('drafts')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Drafts awaiting publication (one bounded page)' })
+  @ProjectedResponse(GovernedProcurementDraftPageResponseDto)
   listDrafts(
     @Req() req: RoleScopedRequest,
     @Query() query: RequisitionPageQueryDto,
@@ -72,6 +79,7 @@ export class ProcurementGovernanceController {
   @Post('drafts')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Draft a supplier or purchase order version' })
+  @ProjectedResponse(GovernedProcurementDraftResponseDto, { created: true })
   draft(
     @Req() req: RoleScopedRequest,
     @Body() dto: GovernedProcurementDraftDto,
@@ -88,6 +96,7 @@ export class ProcurementGovernanceController {
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Publish a draft as a named approver' })
   @ApiParam({ name: 'draftId', format: 'uuid' })
+  @ProjectedResponse(GovernedProcurementVersionResponseDto, { created: true })
   @ApiConflictResponse({
     description:
       'Approver required (details.action INVITE_AND_NAME_APPROVER), stale version, supplier not in force or order number taken',

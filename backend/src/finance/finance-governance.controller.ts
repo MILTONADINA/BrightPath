@@ -30,6 +30,12 @@ import {
   FinanceGovernanceDraftDto,
   FinanceGovernancePublicationDto,
 } from './dto/finance-governance.dto';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import {
+  FinanceGovernanceDraftPageResponseDto,
+  FinanceGovernanceDraftResponseDto,
+  FinanceGovernanceVersionResponseDto,
+} from './dto/governed-response.dto';
 import { RequisitionPageQueryDto } from './dto/requisition-page-query.dto';
 import type { FinanceGovernanceActor } from './finance-governance-contract.helper';
 import { FinanceGovernanceService } from './finance-governance.service';
@@ -77,6 +83,7 @@ export class FinanceGovernanceController {
   @Get('drafts')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Fund and provider drafts (one bounded page)' })
+  @ProjectedResponse(FinanceGovernanceDraftPageResponseDto)
   listDrafts(
     @Req() req: RoleScopedRequest,
     @Query() query: RequisitionPageQueryDto,
@@ -92,6 +99,7 @@ export class FinanceGovernanceController {
   @Post('drafts')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Draft a school fund or provider version' })
+  @ProjectedResponse(FinanceGovernanceDraftResponseDto, { created: true })
   draft(@Req() req: RoleScopedRequest, @Body() dto: FinanceGovernanceDraftDto) {
     const { organization_id, ...body } = dto;
     return this.governance.draft(this.actor(req, organization_id), body);
@@ -101,6 +109,7 @@ export class FinanceGovernanceController {
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Publish or retire a draft as a named approver' })
   @ApiConflictResponse({ description: 'Not available or stale version' })
+  @ProjectedResponse(FinanceGovernanceVersionResponseDto, { created: true })
   publish(
     @Req() req: RoleScopedRequest,
     @Body() dto: FinanceGovernancePublicationDto,

@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import AlertTitle from '@mui/material/AlertTitle';
+import { insightsRefusal, UNAVAILABLE_STATES, type InsightsRefusal } from './InsightsPanel.unavailable';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -40,7 +43,10 @@ const severityColor = {
 export function InsightsPanel() {
   const queryClient = useQueryClient();
 
-  const { data, isLoading, error } = useQuery({
+  // A refused refresh outlives nothing newer: a later successful read supersedes it.
+  const [refused, setRefused] = useState<{ code: InsightsRefusal; readAt: number } | null>(null);
+
+  const { data, dataUpdatedAt, isLoading, error } = useQuery({
     queryKey: ['ai-insights'],
     queryFn: async () => {
       const res = await backendApi.get<{ insights: Insight[] }>('/analytics/insights');
@@ -52,14 +58,21 @@ export function InsightsPanel() {
   const handleRefresh = async () => {
     try {
       await backendApi.post('/analytics/insights/refresh');
+      setRefused(null);
       void queryClient.invalidateQueries({ queryKey: ['ai-insights'] });
     } catch (error: unknown) {
       prodConsole.error("[InsightsPanel] Failed to refresh insights:", error);
-      toast.error("Failed to refresh insights. Please try again.");
+      const code = insightsRefusal(error);
+      if (code) setRefused({ code, readAt: dataUpdatedAt });
+      else toast.error("Failed to refresh insights. Please try again.");
     }
   };
 
-  const insights = (data as { insights?: Insight[] })?.insights ?? [];
+  const refusal = insightsRefusal(error) ?? (refused?.readAt === dataUpdatedAt ? refused.code : null);
+  const unavailable = refusal ? UNAVAILABLE_STATES[refusal] : null;
+  // INV-TRUTH-247: while refused, no figure from an earlier answer is shown.
+  const insights = unavailable ? [] : ((data as { insights?: Insight[] })?.insights ?? []);
+  const retry = <Button size="small" onClick={() => { void handleRefresh(); }}>Retry</Button>;
 
   return (
     <Card sx={{ mb: 3 }}>
@@ -81,13 +94,20 @@ export function InsightsPanel() {
           </Box>
         )}
 
-        {error && (
-          <Alert severity="error" action={<Button size="small" onClick={() => { void handleRefresh(); }}>Retry</Button>}>
+        {unavailable && (
+          <Alert severity="warning" action={unavailable.canRetry ? retry : undefined}>
+            <AlertTitle>{unavailable.title}</AlertTitle>
+            {unavailable.detail}
+          </Alert>
+        )}
+
+        {error && !unavailable && (
+          <Alert severity="error" action={retry}>
             Failed to load insights
           </Alert>
         )}
 
-        {!isLoading && !error && insights.length === 0 && (
+        {!isLoading && !error && !unavailable && insights.length === 0 && (
           <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
             Add more student data to unlock AI insights
           </Typography>

@@ -51,6 +51,68 @@ describe('InsightsPanel', () => {
     await waitFor(() => expect(h.post).toHaveBeenCalledWith('/analytics/insights/refresh'));
   });
 
+  // INV-TRUTH-247. The shape the backend exception filter sends: the stable name is
+  // `error.message`; `error.code` is only the status fallback.
+  const refusal = (message: string) => ({
+    response: { status: 503, data: { success: false, data: null, error: { code: 'SERVICE_UNAVAILABLE', message } } },
+  });
+  const figure = { category: 'finance', severity: 'info', title: 'Fees on track', description: 'Collections at 80%', affectedCount: 3 };
+
+  it.each([
+    ['GEMINI_NOT_CONFIGURED', 'AI insights are not set up'],
+    ['GEMINI_UNAVAILABLE', 'AI insights are temporarily unavailable'],
+  ])('shows %s as its own unavailable state, not as a load failure', async (code, title) => {
+    h.get.mockRejectedValue(refusal(code));
+    wrap();
+    expect(await screen.findByText(title)).toBeInTheDocument();
+    expect(screen.queryByText('Failed to load insights')).not.toBeInTheDocument();
+    expect(screen.queryByText('Add more student data to unlock AI insights')).not.toBeInTheDocument();
+  });
+
+  it('offers no retry when no AI account is set up', async () => {
+    h.get.mockRejectedValue(refusal('GEMINI_NOT_CONFIGURED'));
+    wrap();
+    await screen.findByText('AI insights are not set up');
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['GEMINI_NOT_CONFIGURED', 'AI insights are not set up'],
+    ['GEMINI_UNAVAILABLE', 'AI insights are temporarily unavailable'],
+  ])('a refresh refused with %s removes the earlier figures and shows the state', async (code, title) => {
+    h.get.mockResolvedValue({ data: { insights: [figure] } });
+    h.post.mockRejectedValue(refusal(code));
+    wrap();
+    await screen.findByText('Fees on track');
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh insights' }));
+    expect(await screen.findByText(title)).toBeInTheDocument();
+    expect(screen.queryByText('Fees on track')).not.toBeInTheDocument();
+    expect(screen.queryByText('Affects 3 students')).not.toBeInTheDocument();
+    expect(h.toastError).not.toHaveBeenCalled();
+  });
+
+  it('a later read refused by the provider shows no figure from the earlier answer', async () => {
+    h.get.mockResolvedValueOnce({ data: { insights: [figure] } }).mockRejectedValue(refusal('GEMINI_UNAVAILABLE'));
+    h.post.mockResolvedValue({ data: {} });
+    wrap();
+    await screen.findByText('Fees on track');
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh insights' }));
+    expect(await screen.findByText('AI insights are temporarily unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Fees on track')).not.toBeInTheDocument();
+  });
+
+  it('a refresh that succeeds after a refusal brings the answer back', async () => {
+    h.get.mockResolvedValue({ data: { insights: [figure] } });
+    h.post.mockRejectedValueOnce(refusal('GEMINI_UNAVAILABLE')).mockResolvedValue({ data: {} });
+    wrap();
+    await screen.findByText('Fees on track');
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh insights' }));
+    await screen.findByText('AI insights are temporarily unavailable');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Fees on track')).toBeInTheDocument();
+    expect(screen.queryByText('AI insights are temporarily unavailable')).not.toBeInTheDocument();
+  });
+
   it('reports a failed refresh with an error toast', async () => {
     h.get.mockResolvedValue({ data: { insights: [] } });
     h.post.mockRejectedValue(new Error('denied'));

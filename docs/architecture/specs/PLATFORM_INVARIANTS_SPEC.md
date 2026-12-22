@@ -947,6 +947,8 @@ Invitation links:
 a re-issue refused before its transaction:
 `backend/src/onboarding/feature96-FR-009.invitation-reissue.spec.ts`.
 Cross-origin list: `backend/src/serverless.spec.ts`.
+Unavailable state of the insights screen:
+`apps/portal/src/tests/components/analytics/InsightsPanel.test.tsx`.
 
 ### INV-TRUTH-026 — Integer measurements MUST remain exact
 

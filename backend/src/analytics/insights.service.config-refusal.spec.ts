@@ -1,6 +1,7 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { PrismaService } from '../prisma/prisma.service';
 import { InsightsService } from './insights.service';
 import { InsightsGeminiService } from './insights-gemini.service';
@@ -41,6 +42,27 @@ it.each([undefined, '', '   '])(
     expect(gemini.callGemini).not.toHaveBeenCalled();
     expect(fallback).not.toHaveBeenCalled();
     await module.close();
+  },
+);
+
+// The portal panel reads these names from `error.message` of the envelope.
+it.each(['GEMINI_NOT_CONFIGURED', 'GEMINI_UNAVAILABLE'])(
+  'sends %s to the caller as the envelope message of a 503',
+  (name) => {
+    const json = jest.fn();
+    const response = {
+      status: jest.fn(() => ({ json })),
+      setHeader: jest.fn(),
+    };
+    const request = { url: '/x', path: '/x', method: 'GET', headers: {} };
+    new HttpExceptionFilter().catch(new ServiceUnavailableException(name), {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => request,
+      }),
+    } as never);
+    expect(response.status).toHaveBeenCalledWith(503);
+    expect(json.mock.calls[0][0].error.message).toBe(name);
   },
 );
 

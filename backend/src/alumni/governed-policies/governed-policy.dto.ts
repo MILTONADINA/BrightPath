@@ -45,6 +45,7 @@ export class PolicyDecisionDto extends PolicyEvidenceDto {
   @ApiProperty({ minimum: 0, description: 'Latest version seen (0: none)' })
   @IsInt()
   @Min(0)
+  @Max(2147483647)
   expectedVersion!: number;
 }
 

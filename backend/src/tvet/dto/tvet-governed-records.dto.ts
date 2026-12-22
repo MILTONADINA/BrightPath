@@ -75,7 +75,11 @@ export class TvetAssessorQualificationRequestDto extends TvetGovernedRequestDto 
 export class TvetPlacementRecordRequestDto extends TvetGovernedRequestDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() attachment_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() partner_id!: string;
-  @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) base_version!: number;
+  @ApiProperty({ minimum: 0 })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  base_version!: number;
   @ApiProperty() @IsBoolean() withdrawn!: boolean;
 }
 

@@ -88,6 +88,11 @@ const CALLER_SCOPED_DETAIL_KEYS: ReadonlySet<string> = new Set([
   // STALE_BASE, GRADE.SUBMISSION.INCOMPLETE): the portal labels it from the
   // cohort it already loaded (use-grade-submission.ts).
   'learner_id',
+  // The caller's own acting school, server-resolved, which the "invite and
+  // name an approver" prompt is raised for (features 47, 48, 49). Only the
+  // wave c1 rows allowlist these keys.
+  'organizationId',
+  'school_id',
 ]);
 
 /**

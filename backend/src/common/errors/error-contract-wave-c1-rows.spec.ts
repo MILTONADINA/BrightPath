@@ -96,7 +96,7 @@ describe('BP-ERROR-CONTRACT-001 wave c1 codes', () => {
     'ALUMNI_POLICY_NAMED_APPROVER_REQUIRED',
     'ALUMNI_POLICY_SELF_APPROVAL',
   ])(
-    'AC4 %s keeps its prompt on the wire; a private id is redacted',
+    'AC4 %s keeps its prompt on the wire and drops every other detail',
     (code) => {
       const answer = filterException(
         new ProvenRefusal({
@@ -114,7 +114,7 @@ describe('BP-ERROR-CONTRACT-001 wave c1 codes', () => {
       expect(answer.body.error.details).toEqual({
         prompt: 'INVITE_AND_NAME_APPROVER',
         family: 'alumni.quiet_hours',
-        organizationId: '[redacted]',
+        organizationId: SCHOOL,
       });
     },
   );
@@ -137,7 +137,19 @@ describe('BP-ERROR-CONTRACT-001 wave c1 codes', () => {
     expect(answer.body.error.details).toEqual({
       action: 'INVITE_AND_NAME_APPROVER',
       approver_family: 'JOURNEY',
-      school_id: '[redacted]',
+      school_id: SCHOOL,
     });
+  });
+
+  it('AC4 only the wave c1 rows allowlist a school id', () => {
+    const codes = ERROR_REGISTRY.filter((e) =>
+      e.details.some((key) => ['organizationId', 'school_id'].includes(key)),
+    ).map((e) => e.code);
+    expect(codes.sort()).toEqual([
+      'ALUMNI.EVIDENCE.NAMED_APPROVER_REQUIRED',
+      'ALUMNI.EVIDENCE.SELF_APPROVAL_REFUSED',
+      'ALUMNI.POLICY.NAMED_APPROVER_REQUIRED',
+      'ALUMNI.POLICY.SELF_APPROVAL',
+    ]);
   });
 });

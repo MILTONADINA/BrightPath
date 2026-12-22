@@ -253,6 +253,30 @@ module selector. The skip count here is Jest's `-t` filtering, not source skips:
   prohibited by this task's pre-flight constraint. The CTO must run
   `bash scripts/run-r124-finance-postgres-regression.sh` before assembly closure.
 
+## Round 3 (spec-first evidence for what is built)
+
+No product code changed. Owning clauses, the numbered criteria C1-C24 (tagged
+with the brief's AC1-AC5), their mapped tests, red and green lines, defects and
+what is not built are in `module-build-sync-offline-r3-report.json`.
+
+| Criteria | Behaviour | Owning clause |
+| --- | --- | --- |
+| C1 | boundary publication refused pending counsel | feature-27 FR-012 |
+| C2 | retained-report creation refused pending counsel | feature-57 FR-030 |
+| C3 | delivery operations refuse while uncatalogued | feature-31 FR-039 |
+| C4-C6 | named approver, scope, evidence, non-self | feature-31 FR-040 |
+| C7-C9, C24 | published immutable delivery policy | feature-31 FR-041 |
+| C10-C14 | delivery observation and correction | feature-31 FR-042 |
+| C15-C20 | applied once, explicit conflict and retry states | feature-31 FR-043 |
+| C21-C23 | tenant and school isolation | feature-31 FR-044 |
+
+Reproduce with `node docs/evidence/module-build-sync-offline-r3-mutations.mjs`
+(clean tree) and `node docs/evidence/module-build-sync-offline-r3-guards.mjs`.
+
+Round 3 lessons: evidence scripts must resolve paths from their own location;
+a permission probe must name the refused table; scope tests need a store that
+evaluates `where`; a TypeScript language service over pnpm needs `realpath`.
+
 ## Continuation LESSONS
 
 Anomaly | Instance fix | Tool cause | Class check | Proof

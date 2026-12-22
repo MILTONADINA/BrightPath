@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ReportCardDeliveryModule } from './report-card-delivery.module';
 import { RecordBoundariesReportCardIssueReadService } from './report-card-issue-read.service';
 import { RecordBoundariesReportCardIssuesController } from './report-card-issues.controller';
 import { RecordBoundariesReportCardIssuesService } from './report-card-issues.service';
@@ -9,6 +10,7 @@ import { RecordBoundariesReportCardIssuesService } from './report-card-issues.se
  * lineage. PrismaService comes from the global PrismaModule.
  */
 @Module({
+  imports: [ReportCardDeliveryModule],
   controllers: [RecordBoundariesReportCardIssuesController],
   providers: [
     RecordBoundariesReportCardIssuesService,

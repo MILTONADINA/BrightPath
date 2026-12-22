@@ -5,9 +5,15 @@
     "d81981f1e3 feat(signup): no plan gates a school's own data export (INV-AUTHZ-558)",
     "8d8f1aa3b7 feat(signup): governed lifecycle for cancellation and subscription policies (J136, J201)",
     "6e23cd5d18 feat(signup): project the commercial policy responses (INV-AUTHZ-564)",
-    "(plus the commit holding this report)"
+    "c93408a2d8 docs(signup): record the round 6 integration evidence",
+    "fix(signup): queued jobs follow the standing; a published policy supersedes",
+    "(plus the commit holding this corrected report)"
   ],
   "owed_by_other_owners_first": [
+    "G3.4 table census pin supabase/migrations/tests/preflight-g3-4.helper.mjs:361: 316 -> 317. All three preflight_g3_4 tests are red. The reached table is very likely school_trial_lifecycle (now imported by the scheduler and drain paths); no catalogue entry was added and the pin was not edited",
+    "Domain persistence contract: commercial_policy_drafts and commercial_policy_publications need the independent review of their CONTROL_PLANE authorization contract (CLOSED_CLASS_CONTRACT_UNREVIEWED), and commercial_policy_drafts.terms needs a JSON extension registration (backend/src/common/domain-persistence-contract/json-boundary.helper.ts:56)",
+    "backend/operation-catalogue.json: generate-operation-catalogue --check says STALE (round 5 recorded it as inherited)",
+    "PICK TO CONFIRM BEFORE MERGE: the export plan exemption applies to every school in every runtime, paid tenants and release runtimes included (the release export authority still refuses there today)",
     "scripts/check-tenancy-invariants.mjs:765 TRIAGE_SHA256 must become 070eb9b722300c62fb8dcb5e8232d4ed22715aad9f5264cba33fb4eb36e40291 (size stays 298): this round moved two cited lines (relay 57->70, tertiary dispatch 57->66) and updated scripts/tenancy-blindspot-triage.md; the pin was not edited, so check-tenancy-invariants is red",
     "G5.5 pins: compiled bindings 3241 -> 3251, non-catalogued 3070 -> 3080, emergency-disable 3236 -> 3246 (6 from rounds 3-4, 4 from this round)",
     "release catalogue: 4 new routes under /platform/commercial-policies (refused in a release runtime today; check-release-catalogue failures=0 unmapped_new=0)",
@@ -18,7 +24,7 @@
     "stopped": {
       "POST /integrations/:provider/attendance": "read-only-write-census.spec.ts 'refuses an attendance check-in' (402 SUBSCRIPTION.INACTIVE)",
       "POST /integrations/video/webhooks/:accountRef": "census 'refuses a video participation callback' (402)",
-      "GET /internal/jobs/drain": "census 'blocks every tenant job of a school with no paid subscription'",
+      "GET /internal/jobs/drain": "backend/src/queues/job-gate.standing.spec.ts: blocks a read-only school whatever its subscription row says, runs a trial school's jobs, keeps the subscription rule elsewhere (red before the code: 2 failed, 3 passed; green: in the 171-test run)",
       "GET /internal/cron/admissions-notice-relay": "read-only-notices.spec.ts admission notices (school excluded from the selection)",
       "GET /internal/cron/comm-outbox": "read-only-notices.spec.ts school messages (held row stays queued, generation 0)",
       "GET /internal/cron/tertiary-notice-dispatch": "read-only-notices.spec.ts attendance notices",
@@ -162,18 +168,26 @@
   "red_checks_not_fixed": [
     "check-tenancy-invariants: TRIAGE_SHA256 (mine, needs the pin owner; see first block)",
     "G5.5 census: pins (see first block)",
-    "release-catalogue-rows-views row 41 and release-catalogue-list-paging (attendance routes): files this round does not touch; base run not repeated",
+    "release-catalogue-rows-views row 41 and release-catalogue-list-paging (attendance routes): UNPROVEN as inherited; their files are not in git diff d0aa824daf..HEAD but no run on the base was made",
+    "after the fix commit: job-gate, job-drain, export, commercial-policies and census 171 passed; tsc exit 0; chain proof PASS; check-migration-order PASS; check-tenancy-invariants --selftest OK; prisma validate OK",
     "check-migration-rls, check-migration-review, check-domain-persistence-contract: findings on the 20261222* migrations of rounds 3-4 and the joined parts; after this round's last migration edit no finding names commercial_policy tables in check-migration-rls or check-migration-review output"
   ],
   "not_done": [
     {"what": "A portal screen for the policy lifecycle", "why": "platform console work; no authority is bound, so every call would answer 403"},
-    {"what": "Queued jobs during the trial", "why": "the job gate (backend/src/queues/job-gate.helper.ts:107-125) asks tenant_subscription only, so a trial school, which holds no row, has EVERY queued job blocked, invitation and notice e-mail included. This rule asks only for read-only; fixing it is a separate, important decision"},
+    {"what": "Trial SMS allowance on queued SMS", "why": "queued jobs now run during the trial, and the queued SMS path does not spend the trial SMS allowance; with practice simulators there is no cost"},
+    {"what": "An audit row for drafts and for platform-default publications", "why": "audit_logs needs a tenant; the append-only draft and publication rows carry actor and time"},
+    {"what": "Retiring a cancellation version with no successor", "why": "the new trigger refuses UPDATE on tenant_cancellation_policies (an existing table), so the 'retired' state is unreachable; a version ends by its valid_to or by a later version"},
+    {"what": "A billing or standing notice sender", "why": "none exists, so that exception to the held notices is not tested"},
+    {"what": "A bound on the standing read", "why": "writeBlockedTenants reads every trial account on each cron run and drain job gate reads one per job"},
+    {"what": "run-r124-finance-postgres-regression.sh, repo-contract jest", "why": "the first needs a real PostgreSQL server (Docker forbidden here) although schema.prisma and a migration changed; the second was not run"},
     {"what": "Queued report export for a read-only school", "why": "closed for every school (OWNER-EXPORT-001)"},
     {"what": "Behavioural test per kept route", "why": "kept routes are proven by guard admission and by not consulting the standing, not by running each handler"},
     {"what": "Docker, real PostgreSQL server, whole suites", "why": "forbidden or out of scope"}
   ],
   "process_deviations": [
     "Edited scripts/tenancy-blindspot-triage.md once with python3 -c and read-only-write-census.spec.ts once with a Python script file, against the file-tools-only rule; both results were checked by their tests",
+    "Ran several jest selections over whole folders, against the one-changed-file rule",
+    "AC3 to AC8 share one commit (plus two follow-ups) instead of one per criterion",
     "Lesson lines are listed here only, not appended to agent-lessons.jsonl (outside the one checkout this task may change)"
   ],
   "LESSONS": [

@@ -30,6 +30,7 @@ import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
 } from './error-contract-v1-rows';
+import { WAVE_C2_LEGACY_ALIASES } from './error-contract-wave-c2';
 
 /** Envelope major the server emits. Clients treat any other value as unknown. */
 export const ERROR_ENVELOPE_VERSION = 1;
@@ -329,6 +330,7 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     // to the registered 403 refusal without renaming the emitted code.
     FEATURE_NOT_ENTITLED: ErrorCode.OPERATION_NOT_PERMITTED,
     ...FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
+    ...WAVE_C2_LEGACY_ALIASES,
   });
 
 const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(

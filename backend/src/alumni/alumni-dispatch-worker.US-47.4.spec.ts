@@ -51,6 +51,10 @@ describe('US-47.4 reminders, emergency notices and fundraising stay separate', (
     models.alumni_purpose_consents.findFirst.mockResolvedValue(
       activeConsent({ purpose: 'EVENT_REMINDER', channel: 'SMS' }),
     );
+    models.alumni_governed_policy_receipts.findFirst.mockResolvedValue({
+      operation: 'COST_APPROVE',
+      target_id: 'cost-1',
+    });
     models.alumni_cost_owner_approvals.findFirst.mockResolvedValue({
       id: 'cost-1',
     });
@@ -79,7 +83,7 @@ describe('US-47.4 reminders, emergency notices and fundraising stay separate', (
 
   it('quiet hours stay a distinct check for non-emergency purposes', async () => {
     const { run, models, deliver } = setup([newsletterRow()]);
-    models.alumni_quiet_hours_policies.findFirst.mockResolvedValue(null);
+    models.alumni_governed_policy_receipts.findFirst.mockResolvedValue(null);
     const summary = await run();
     expect(summary).toMatchObject({ dropped: 1, sent: 0 });
     expect(models.alumni_newsletter_dispatches.updateMany).toHaveBeenCalledWith(

@@ -6,6 +6,7 @@ import {
 import { createHash } from 'node:crypto';
 import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import type { AlumniPolicyPorts } from './governed-policies/governed-policy.ports';
 import { DomainException, ErrorCode } from '../common/errors';
 import { requireTenantId } from '../common/require-tenant-id';
 import type {
@@ -90,6 +91,8 @@ export interface AlumniJcDeps {
   prisma: PrismaService;
   audit: AuditService;
   ports: AlumniJobsCommunityPorts;
+  /** Governed quiet-hours access for dispatch; absent means refused. */
+  policyPorts?: AlumniPolicyPorts;
 }
 
 export interface AlumniJcActor {

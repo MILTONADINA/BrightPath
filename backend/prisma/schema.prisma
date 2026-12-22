@@ -29609,3 +29609,29 @@ model tvet_producer_reviews {
   @@unique([tenant_id, organization_id, submission_id])
   @@schema("public")
 }
+
+/// Append-only governed alumni policy proposals, publication and subject choices.
+model alumni_governed_policy_receipts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  stream          String
+  version_no      Int
+  operation       String
+  actor_id        String   @db.Uuid
+  subject_id      String   @db.Uuid
+  target_id       String?  @db.Uuid
+  supersedes_id   String?  @db.Uuid
+  reason          String
+  evidence_ref    String
+  provenance      String
+  payload         Json
+  intent_id       String
+  intent_digest   String
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, stream, version_no], map: "alumni_policy_stream_version")
+  @@unique([tenant_id, organization_id, intent_id], map: "alumni_policy_intent")
+  @@unique([id, tenant_id, organization_id, stream], map: "alumni_policy_receipt_scope")
+  @@schema("public")
+}

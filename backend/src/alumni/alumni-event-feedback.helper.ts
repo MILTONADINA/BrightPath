@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Prisma } from '@prisma/client';
+import { Prisma, type alumni_event_feedback_grants } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   feedbackVerdict,
@@ -12,6 +12,11 @@ import {
   refuse,
   requestDigest,
 } from './alumni-onboarding-events-contribution.helper';
+import { AlumniFeedbackGrantsService } from './governed-policies/feedback-grants.service';
+import {
+  type AlumniPolicyPorts,
+  REFUSED_ALUMNI_POLICY_PORTS,
+} from './governed-policies/governed-policy.ports';
 
 /**
  * Feature 48 FR-013 / US-48.8: event feedback under the exact grant.
@@ -20,8 +25,9 @@ import {
  * identity binding) to the graduate whose registration is `participant_id`,
  * in this tenant and leaf school. Registration, check-in and attendance derive
  * no feedback permission (`permissionsFromParticipation`); only the exact
- * `EVENT_FEEDBACK` grant for this event and participant, effective now and
- * not withdrawn, authorizes one response.
+ * `EVENT_FEEDBACK` grant for this event and participant whose latest governed
+ * receipt is a grant (not a withdrawal) authorizes one response. A grant row
+ * with no governed receipt authorizes nothing.
  *
  * The grant is re-read on every submission, so a participant who declined or
  * withdrew is refused even when the request is a queued or offline retry that
@@ -32,6 +38,7 @@ import {
 
 export const FEEDBACK_PURPOSE = 'EVENT_FEEDBACK';
 const RESPONSE_VERSION = 1;
+const OPERATION = 'event.feedback.submit';
 
 export class AlumniEventOpsFeedbackReceiptResponseDto {
   @ApiProperty({ format: 'uuid' })
@@ -156,14 +163,10 @@ async function replayCommitted(deps: AlumniOecDeps, input: FeedbackInput) {
 }
 
 export async function submitEventFeedback(
-  deps: AlumniOecDeps,
+  deps: AlumniOecDeps & { policyPorts?: AlumniPolicyPorts },
   input: FeedbackInput,
   now: Date = new Date(),
 ): Promise<AlumniEventOpsFeedbackReceiptResponseDto> {
-  const scope = {
-    tenant_id: input.tenantId,
-    organization_id: input.organizationId,
-  };
   const actor = {
     tenantId: input.tenantId,
     organizationId: input.organizationId,
@@ -181,85 +184,29 @@ export async function submitEventFeedback(
   if (permissionsFromParticipation().feedback)
     throw domainError(ErrorCode.ALUMNI_CONSENT_MISSING);
 
-  const grant = await deps.prisma.alumni_event_feedback_grants.findFirst({
-    where: {
-      ...scope,
-      event_id: input.eventId,
-      participant_id: input.participantId,
-      purpose: FEEDBACK_PURPOSE,
-    },
-    orderBy: { granted_at: 'desc' },
+  const grants = new AlumniFeedbackGrantsService({
+    prisma: deps.prisma,
+    audit: deps.audit,
+    ports: deps.policyPorts ?? REFUSED_ALUMNI_POLICY_PORTS,
   });
-  const effective =
-    grant && grant.granted_at.getTime() <= now.getTime() ? grant : null;
-  const existing = effective
-    ? await deps.prisma.alumni_event_feedback_responses.findFirst({
-        where: { ...scope, grant_id: effective.id },
-        select: { id: true },
-      })
-    : null;
-  const verdict = feedbackVerdict({
-    grant: effective
-      ? {
-          eventId: effective.event_id,
-          participantId: effective.participant_id,
-          purpose: effective.purpose,
-          withdrawnAt: effective.withdrawn_at,
-        }
-      : null,
-    eventId: input.eventId,
-    participantId: input.participantId,
-    alreadyResponded: !!existing,
-  });
-  if (!verdict.ok) await refuse(deps, actor, 'event.feedback.submit', verdict);
-  const g = effective!;
-
   try {
-    return await deps.prisma.$transaction(async (tx) => {
-      // Compare-and-set on the grant: a withdrawal that lands between the read
-      // and this write leaves the grant unmatched and the submission refused.
-      const stillCurrent = await tx.alumni_event_feedback_grants.count({
-        where: {
-          ...scope,
-          id: g.id,
-          event_id: input.eventId,
-          participant_id: input.participantId,
-          purpose: FEEDBACK_PURPOSE,
-          withdrawn_at: null,
-        },
-      });
-      if (stillCurrent !== 1)
-        throw domainError(ErrorCode.ALUMNI_CONSENT_MISSING);
-      const row = (await tx.alumni_event_feedback_responses.create({
-        data: {
-          ...scope,
-          grant_id: g.id,
-          event_id: input.eventId,
-          participant_id: input.participantId,
-          answers: normaliseAnswers(input.answers),
-          version: RESPONSE_VERSION,
-          intent_id: input.intentId,
-        },
-      })) as ResponseRow;
-      await deps.audit.logAwait(
-        {
-          tenantId: input.tenantId,
-          userId: input.principalId,
-          action: 'CREATE',
-          resourceType: 'alumni.event.feedback.submitted',
-          resourceId: row.id,
-          schoolId: input.organizationId,
-          // Answers are not copied into the audit trail (minimum disclosure).
-          changes: {
-            version: row.version,
-            receipt_id: row.receipt_id,
-            answer_count: input.answers.length,
-          },
-        },
-        { tx },
-      );
-      return receipt(row, g.audience);
-    });
+    // The grant read and the response write share the lock a withdrawal
+    // takes, so a withdrawal lands before both or after both.
+    const outcome = await grants.withCurrentGrant(
+      actor,
+      { eventId: input.eventId, participantId: input.participantId },
+      (tx, grant) => writeResponse(deps, tx, grant, input),
+      now,
+      () =>
+        refuse(deps, actor, OPERATION, {
+          code: ErrorCode.ALUMNI_CONSENT_MISSING,
+          signal: 'purpose_grant_missing',
+        }),
+    );
+    // A refusal is recorded after the lock is released.
+    if (!outcome.ok)
+      return await refuse(deps, actor, OPERATION, outcome.refused);
+    return outcome.stored;
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -273,4 +220,66 @@ export async function submitEventFeedback(
     }
     throw error;
   }
+}
+
+type Written =
+  | { ok: false; refused: Parameters<typeof refuse>[3] }
+  | { ok: true; stored: AlumniEventOpsFeedbackReceiptResponseDto };
+
+/** Runs inside the grant lock: one response per grant, with its audit row. */
+async function writeResponse(
+  deps: AlumniOecDeps,
+  tx: Prisma.TransactionClient,
+  grant: alumni_event_feedback_grants,
+  input: FeedbackInput,
+): Promise<Written> {
+  const scope = {
+    tenant_id: input.tenantId,
+    organization_id: input.organizationId,
+  };
+  const existing = await tx.alumni_event_feedback_responses.findFirst({
+    where: { ...scope, grant_id: grant.id },
+    select: { id: true },
+  });
+  const verdict = feedbackVerdict({
+    grant: {
+      eventId: grant.event_id,
+      participantId: grant.participant_id,
+      purpose: grant.purpose,
+      withdrawnAt: grant.withdrawn_at,
+    },
+    eventId: input.eventId,
+    participantId: input.participantId,
+    alreadyResponded: !!existing,
+  });
+  if (!verdict.ok) return { ok: false, refused: verdict };
+  const row = (await tx.alumni_event_feedback_responses.create({
+    data: {
+      ...scope,
+      grant_id: grant.id,
+      event_id: input.eventId,
+      participant_id: input.participantId,
+      answers: normaliseAnswers(input.answers),
+      version: RESPONSE_VERSION,
+      intent_id: input.intentId,
+    },
+  })) as ResponseRow;
+  await deps.audit.logAwait(
+    {
+      tenantId: input.tenantId,
+      userId: input.principalId,
+      action: 'CREATE',
+      resourceType: 'alumni.event.feedback.submitted',
+      resourceId: row.id,
+      schoolId: input.organizationId,
+      // Answers are not copied into the audit trail (minimum disclosure).
+      changes: {
+        version: row.version,
+        receipt_id: row.receipt_id,
+        answer_count: input.answers.length,
+      },
+    },
+    { tx },
+  );
+  return { ok: true, stored: receipt(row, grant.audience) };
 }

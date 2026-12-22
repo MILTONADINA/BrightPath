@@ -46,3 +46,8 @@ ALTER TABLE public.learner_team_membership_details ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.learner_team_membership_details
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT ON public.learner_team_membership_details TO service_role;
+
+-- Only the backend role; every client role stays without a policy or a grant.
+CREATE POLICY learner_team_membership_details_service_only
+  ON public.learner_team_membership_details TO service_role
+  USING (true) WITH CHECK (true);

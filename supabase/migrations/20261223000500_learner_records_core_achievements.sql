@@ -161,3 +161,14 @@ REVOKE ALL ON public.learner_record_versions, public.learner_record_publications
 GRANT SELECT, INSERT ON public.learner_record_versions,
   public.learner_record_publications, public.learner_achievement_details
   TO service_role;
+
+-- Only the backend role; every client role stays without a policy or a grant.
+CREATE POLICY learner_record_versions_service_only
+  ON public.learner_record_versions TO service_role
+  USING (true) WITH CHECK (true);
+CREATE POLICY learner_record_publications_service_only
+  ON public.learner_record_publications TO service_role
+  USING (true) WITH CHECK (true);
+CREATE POLICY learner_achievement_details_service_only
+  ON public.learner_achievement_details TO service_role
+  USING (true) WITH CHECK (true);

@@ -128,5 +128,11 @@ export function versionContent(
     organization_id: _school,
     ...content
   } = stored;
-  return content;
+  // INV-VERIFY-078: the stored dates are calendar days, not instants.
+  return Object.fromEntries(
+    Object.entries(content).map(([key, value]) => [
+      key,
+      value instanceof Date ? value.toISOString().slice(0, 10) : value,
+    ]),
+  );
 }

@@ -31,3 +31,8 @@ ALTER TABLE public.learner_certificate_details ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.learner_certificate_details
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT ON public.learner_certificate_details TO service_role;
+
+-- Only the backend role; every client role stays without a policy or a grant.
+CREATE POLICY learner_certificate_details_service_only
+  ON public.learner_certificate_details TO service_role
+  USING (true) WITH CHECK (true);

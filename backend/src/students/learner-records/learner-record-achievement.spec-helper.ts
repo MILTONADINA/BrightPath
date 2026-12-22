@@ -81,6 +81,9 @@ export function achievementScenarios(
     );
     expect(held.meta.total).toBe(3);
     expect(held.data.filter((row) => row.content === null)).toHaveLength(1);
+    expect(held.data.map((row) => row.content?.achievement_date)).toContain(
+      '2026-03-01',
+    );
   });
 
   it('LR-AC-1: the drafter and an unnamed person cannot publish', async () => {

@@ -29541,3 +29541,27 @@ model webhook_deliveries_legacy {
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }
+
+/// Immutable institution-published delivery vocabulary. No retention or provider authority is implied.
+model report_card_delivery_policy_versions {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  version_no      Int
+  intent_id       String    @db.Uuid
+  intent_digest   String
+  channels        String[]
+  recipient_relationships String[]
+  effective_from  DateTime  @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  prepared_by     String    @db.Uuid
+  published_by    String    @db.Uuid
+  reason          String
+  evidence        String
+  provenance      String
+  published_at    DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, version_no], map: "report_card_delivery_policy_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "report_card_delivery_policy_intent_key")
+  @@schema("public")
+}

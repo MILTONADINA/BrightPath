@@ -35,7 +35,7 @@ export function achievementScenarios(
     const read = async (page = {}, tenant = world.tenant) =>
       kit.reader.achievements(world.learner, tenant, page);
     const titles = async () =>
-      (await read()).data.map((row) => (row as { title: string }).title);
+      (await read()).data.map((row) => String(Reflect.get(row, 'title')));
     return { prisma, world, ...kit, entry, draft, read, titles };
   };
 
@@ -261,7 +261,7 @@ export function achievementScenarios(
     do {
       const page = await t.read({ limit: 1, cursor });
       expect(page.meta.total).toBe(4);
-      seen.push(...page.data.map((row) => (row as { title: string }).title));
+      seen.push(...page.data.map((row) => String(Reflect.get(row, 'title'))));
       cursor = page.meta.nextCursor ?? undefined;
       // Bounded: a cursor that does not advance fails instead of spinning.
     } while (cursor && seen.length < 8);

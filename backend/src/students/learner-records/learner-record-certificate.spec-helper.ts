@@ -59,13 +59,13 @@ export function certificateScenarios(
         valid_until: new Date('2030-12-31T00:00:00.000Z'),
       }),
     ]);
-    const issued = (page.data[0] as { issued_date: Date }).issued_date;
     // The school's calendar day of publication (Africa/Nairobi), not an input.
-    expect(issued.toISOString().slice(0, 10)).toBe(
-      new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Africa/Nairobi',
-      }).format(new Date()),
-    );
+    const day = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Nairobi',
+    }).format(new Date());
+    expect(page.data[0]).toMatchObject({
+      issued_date: new Date(`${day}T00:00:00.000Z`),
+    });
   });
 
   it('LR-AC-2 FR-015: a revocation is a new version that supersedes', async () => {

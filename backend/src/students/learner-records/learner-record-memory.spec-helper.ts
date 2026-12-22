@@ -74,7 +74,11 @@ function table(options: {
         Object.assign(rows.find((row) => holds(row, where)) as Row, data),
       ),
     create: ({ data }: { data: Row }) => {
-      const row = { id: randomUUID(), ...options.defaults?.(), ...data };
+      const row: Row = {
+        id: randomUUID(),
+        ...options.defaults?.(),
+        ...data,
+      };
       const clash = options.unique?.some((keys) =>
         rows.some((held) => keys.every((key) => held[key] === row[key])),
       );

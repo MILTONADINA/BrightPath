@@ -209,9 +209,8 @@ for (const [criterion, label, file, find, replace, spec, expected] of M) {
   lines.push(JSON.stringify(entry));
 }
 // Written after the last clean-tree check, and only for a whole run.
-if (only) {
-  writeFileSync('docs/evidence/module-build-sync-offline-r3-mutations-routes.jsonl', `${lines.join('\n')}\n`);
-} else {
+// A filtered run only prints: it must never replace a recorded run.
+if (!only) {
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const summary = JSON.stringify({ head, mutants: lines.length, problems: failures });
   writeFileSync('docs/evidence/module-build-sync-offline-r3-mutations.jsonl', `${[...lines, summary].join('\n')}\n`);

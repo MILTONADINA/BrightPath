@@ -14,10 +14,30 @@ import {
 
 const MIGRATION = '20261222125000_report_card_delivery_policy_versions.sql';
 
-/** FR-046: the two delivery lists, scoped to one school and paginated. */
+const DRAFTS_MIGRATION =
+  '20261222125100_report_card_delivery_policy_drafts.sql';
+
+/** FR-046: the delivery lists, scoped to one school and paginated. */
 @Injectable()
 export class ReportCardDeliveryReadService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async policyDrafts(actor: DeliveryActor, page: number, size: number) {
+    this.admit(actor, 'report-card.delivery.policy.draft.list');
+    const where = deliveryScope(actor);
+    return withRecordSchema(DRAFTS_MIGRATION, async () => {
+      const [rows, total] = await Promise.all([
+        this.prisma.report_card_delivery_policy_drafts.findMany({
+          where,
+          orderBy: { prepared_at: 'desc' },
+          skip: (page - 1) * size,
+          take: size,
+        }),
+        this.prisma.report_card_delivery_policy_drafts.count({ where }),
+      ]);
+      return { rows, total };
+    });
+  }
 
   async policyVersions(actor: DeliveryActor, page: number, size: number) {
     this.admit(actor, 'report-card.delivery.policy.list');

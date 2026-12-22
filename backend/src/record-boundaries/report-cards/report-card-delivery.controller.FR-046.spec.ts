@@ -10,6 +10,7 @@ import { RolesGuard } from '../../auth/roles.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { PrismaService } from '../../prisma/prisma.service';
 import * as governance from './report-card-delivery-governance.helper';
+import { ReportCardDeliveryDraftController } from './report-card-delivery-draft.controller';
 import { ReportCardDeliveryObservationController } from './report-card-delivery-observation.controller';
 import { ReportCardDeliveryPolicyController } from './report-card-delivery-policy.controller';
 import { ReportCardDeliveryLifecycleService } from './report-card-delivery-lifecycle.service';
@@ -82,6 +83,7 @@ describe('FR-045 and FR-046 delivery routes', () => {
     };
     const module = await Test.createTestingModule({
       controllers: [
+        ReportCardDeliveryDraftController,
         ReportCardDeliveryPolicyController,
         ReportCardDeliveryObservationController,
       ],
@@ -125,6 +127,7 @@ describe('FR-045 and FR-046 delivery routes', () => {
   it.each([
     ['post', `${BASE}/policy-drafts`, draftBody],
     ['post', `${BASE}/policy-versions`, publishBody],
+    ['get', `${BASE}/policy-drafts?school_id=${O}`, undefined],
     ['get', `${BASE}/policy-versions?school_id=${O}`, undefined],
     ['post', `${BASE}/observations`, observationBody],
     ['get', `${BASE}/observations?school_id=${O}&issue_id=${I}`, undefined],
@@ -243,6 +246,25 @@ describe('FR-045 and FR-046 delivery routes', () => {
     await http
       .get(`${BASE}/observations?school_id=${O2}&issue_id=${I}`)
       .expect(404);
+  });
+
+  it("lists this school's drafts with their content for the approver", async () => {
+    admitted();
+    const http = await start();
+    session = { sub: S, tenant_id: T };
+    await http.post(`${BASE}/policy-drafts`).send(draftBody).expect(201);
+    store.drafts.push({ ...store.drafts[0], id: 'theirs', tenant_id: T2 });
+    session = { sub: A, tenant_id: T };
+    const page = await http
+      .get(`${BASE}/policy-drafts?school_id=${O}`)
+      .expect(200);
+    expect(page.body).toMatchObject({
+      total: 1,
+      page: 1,
+      page_size: 20,
+      items: [{ channels: ['email'], prepared_by: S }],
+    });
+    await http.get(`${BASE}/policy-drafts?school_id=${O2}`).expect(404);
   });
 
   it("another preparer cannot take over a draft's intent", async () => {

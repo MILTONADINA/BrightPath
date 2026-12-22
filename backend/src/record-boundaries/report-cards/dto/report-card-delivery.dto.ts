@@ -174,6 +174,14 @@ export class DeliveryObservationDto {
   @ApiProperty({ format: 'date-time' }) recorded_at!: string;
 }
 
+export class DeliveryPolicyDraftPageDto {
+  @ApiProperty({ type: [DeliveryPolicyDraftDto] })
+  items!: DeliveryPolicyDraftDto[];
+  @ApiProperty() total!: number;
+  @ApiProperty() page!: number;
+  @ApiProperty() page_size!: number;
+}
+
 export class DeliveryPolicyVersionPageDto {
   @ApiProperty({ type: [DeliveryPolicyVersionDto] })
   items!: DeliveryPolicyVersionDto[];

@@ -1,0 +1,158 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "scripts/check-migration-review.mjs FAILS on the joined parts' migrations, not on this round's: 20261222151000 (POLICY_MISSING, RESTORE_PATH_MISSING), 152000 and 153000 (RESTORE_PATH_MISSING), 154000 (POLICY_MISSING x2, RESTORE_PATH_MISSING x2). This blocks the gate. RESTORE_PATH_MISSING reads the creating file's header, so it needs an owner decision: a header edit while those files are still unmerged and unapplied, or reviewed baseline entries. No committed migration was edited.",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts is red (3 tests) because of round 2's 22 routes: COMPILED_BINDINGS must move 3241 -> 3263",
+    "backend/operation-catalogue.json is stale; openapi.json, the TypeScript projection and the Dart SDKs need regeneration",
+    "docs/evidence/module-build-university-exam-policies-persistence.mjs was replaced as AC5 orders; its name is outside the university-wiring-* lane pattern",
+    "No clause was written for the approver binding, the school-effective proposer rule or the readers: features/ and the invariants spec are outside this lane"
+  ],
+  "behaviour_changes_to_accept": [
+    "A policy row recorded outside the publication ledger is no longer honoured by any of the registration or research readers. A school with such rows gets the not-configured refusal until it publishes through the ledger. No row was moved or changed.",
+    "Capstone: a programme with no published classification now refuses the presentation record and contributes nothing to an award. Before, a programme with no rule row passed. Only a published non_capstone classification passes without a rule.",
+    "In flight: an appointment whose rule_version was never published shows the review as pending; a decision on a defence recorded under an unpublished vocabulary is refused.",
+    "A new defence record must name the vocabulary in force, which is its publication id."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "brief AC1; standing answer A3 (superseding records); no matching requirement id in the SPEC line",
+      "test": "docs/evidence/university-wiring-r3-ending-persistence.mjs",
+      "red": "error: new row for relation \"research_governance_decisions\" violates check constraint \"research_governance_decisions_check2\" (740 migrations, before the file existed)",
+      "green": "PASS: whole-chain PGlite replay (741 migrations, zero failures) ... PASS: direct end accepted by the database for the out-of-ledger row ... PASS: the ledger stays append-only",
+      "code": "supabase/migrations/20261222151100_research_governance_out_of_ledger_endings.sql",
+      "note": "Widens one CHECK and adds a partial unique index; rewrites no row. Other tenant and other school are refused by the production helper predicates (the database has no constraint on resource_id). check-migration-review.mjs reports nothing for this file; the script as a whole fails on the earlier files listed in out_of_lane."
+    },
+    {
+      "criterion": "AC2",
+      "clause": "brief AC2; BP-BLUEPRINT-0559-001 (version provenance, nearest); standing answers A1 and A4",
+      "test": "university-published-policy-readers.spec.ts (registration family); university-research-policy-readers.spec.ts (examination family); negative cases in the decision, defence, supervision-read, late-override and examiner specs",
+      "red": "registration: Tests: 10 failed, 2 passed, 12 total (Expected: 1 Received: 7). examination: Tests: 10 failed, 1 passed, 11 total",
+      "green": "Test Suites: 290 passed, 290 total; Tests: 2767 passed, 2767 total",
+      "code": "registration-policies/policy-read.helper.ts, examination-policies/published-policy.helper.ts and the readers below",
+      "note": "Qualification family: no reader wired, so it has no test. See readers_left."
+    },
+    {
+      "criterion": "AC3",
+      "clause": "brief AC3; standing answers A2 and A6",
+      "test": "panels/research-governance-availability.service.spec.ts",
+      "red": "Matcher error: received value must be a promise (the service always answered not_available)",
+      "green": "Tests: 14 passed, 14 total",
+      "code": "panels/research-governance-availability.service.ts",
+      "note": "Available means: not emergency-disabled, the signed release admits the issuing route, and the person asking is the named approver. No route calls the service yet."
+    },
+    {
+      "criterion": "AC4",
+      "clause": "brief AC4; standing answer A3",
+      "test": "university-out-of-ledger-ending.spec.ts and the persistence probe",
+      "red": "Tests: 5 failed, 10 passed, 15 total (NotFoundException RESEARCH_GOVERNANCE_SUBJECT_NOT_FOUND)",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "panels/research-governance-authority.helper.ts, panels/research-governance-write.helper.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "brief AC5",
+      "test": "docs/evidence/module-build-university-exam-policies-persistence.mjs",
+      "red": "AssertionError [ERR_ASSERTION] at module-build-university-exam-policies-persistence.mjs:69",
+      "green": "PASS: explicit non-capstone classification persists without fabricating a capstone rule",
+      "code": "the same file (round 2's probe moved over it). No gate names it; no floor or pin changed."
+    },
+    {
+      "criterion": "AC6",
+      "clause": "brief AC6; standing answer A6",
+      "test": "release-operation-disabled.census.G5.5.spec.ts and generate-operation-catalogue.mjs --check, run not edited",
+      "red": "Expected length: 3241 Received length: 3263; STALE: backend/operation-catalogue.json does not match source",
+      "green": "not applicable: the owners move these",
+      "code": "none"
+    }
+  ],
+  "commits": ["28c8d25f12", "6f9225dd6a", "e9bd10f082", "f849426e9e", "b2cefeebfd", "0464cbd82c", "2098d007db", "plus the commit that carries this report"],
+  "new_migration": "supabase/migrations/20261222151100_research_governance_out_of_ledger_endings.sql",
+  "readers_wired": [
+    "registration: university-lecturer-assignment.helper currentWorkloadRule; university-offering-publication-write.helper; university-registration-draft.service; university-section-allocation.helper; university-offering-browse.service; university-waitlist.helper; university-course-draft.helper; university-registration-sources.helper; university-registration-late-override.helper (recorded version)",
+    "examination: university-research-examiner.service; university-research-review-receipt.helper (appointed version); research-supervisor-facts.helper supervision rule; university-research-supervision-read.service; university-research-capstone.helper; university-research-defence.service; university-research-decision.service (recorded version)",
+    "panels (round 2): holdsCapability, findLivePanelRow"
+  ],
+  "readers_left": [
+    {
+      "readers": "research-supervisor-facts.helper qualifications and conflicts; university-research-examiner.service conflicts; university-research-supervision-read.service conflict flag; university-catalogue-reads.helper readLecturerQualifications and readAchievementEvidence; university-offering-publication.helper providerAdmitted and lecturerFacts; university-registration-sources.helper and university-prerequisite-evaluation.helper receipts",
+      "why": "The only governed read (readQualificationFact) is limited to the family's .read named approver, so a registrar publishing or a learner registering would be refused; letting consumers read without it is a new authority decision. The facts are also keyed by institution criterion codes that existing rows do not carry (A5 mapping), and dropping the existing conflict declarations would weaken the conflict check."
+    },
+    {
+      "readers": "university research authority status (panel and capability availability projection)",
+      "why": "Needs a new response field, so a DTO and contract change that moves generated files and pins."
+    }
+  ],
+  "catalogue_entries_needed": [
+    "POST /api/v1/university/governance/research-policies/:family/drafts",
+    "POST /api/v1/university/governance/research-policies/:family/publications",
+    "POST /api/v1/university/governance/research-policies/:family/withdrawals",
+    "GET /api/v1/university/governance/research-policies/:family/current",
+    "GET /api/v1/university/governance/research-policies/:family/versions/:id",
+    "POST /api/v1/university/governance/registration-policies/:family/drafts",
+    "POST /api/v1/university/governance/registration-policies/:family/publications",
+    "POST /api/v1/university/governance/registration-policies/:family/withdrawals",
+    "GET /api/v1/university/governance/registration-policies/:family/current",
+    "GET /api/v1/university/governance/registration-policies/:family/versions/:id",
+    "POST /api/v1/university/governance/research-decisions/appointments",
+    "POST /api/v1/university/governance/research-decisions/endings",
+    "POST /api/v1/university/governance/research-decisions/capability-issues",
+    "POST /api/v1/university/governance/research-decisions/capability-revocations",
+    "GET /api/v1/university/governance/research-decisions/current",
+    "GET /api/v1/university/governance/research-decisions/versions/:id",
+    "POST /api/v1/university/governance/qualifications/:family/policies",
+    "GET /api/v1/university/governance/qualifications/:family/policies/current",
+    "GET /api/v1/university/governance/qualifications/:family/policies/versions/:id",
+    "POST /api/v1/university/governance/qualifications/:family/facts",
+    "GET /api/v1/university/governance/qualifications/:family/facts/current",
+    "GET /api/v1/university/governance/qualifications/:family/facts/versions/:id"
+  ],
+  "issuer_catalogue_needed": "backend/src/auth/role-grants/first-school-role.catalogue.ts: the new approver families",
+  "pins_to_move": [
+    {"file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59", "pin": "COMPILED_BINDINGS", "from": 3241, "to": 3263, "effect": "derived figures become denied 3092 and emergency-disable refused 3258"},
+    {"file": "same file:82", "pin": "TYPED_CATALOGUE_BINDINGS", "from": 169, "to": "169 + one per typed entry added (191 if all 22 are added); not measured"},
+    {"file": "supabase/migrations/tests/preflight-g3-4.helper.mjs", "pin": "census.operations.length", "from": "current", "to": "moves only when catalogue entries are added; not measured"}
+  ],
+  "regeneration_commands": [
+    "node scripts/generate-operation-catalogue.mjs",
+    "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npm run swagger:export",
+    "node scripts/shared-ts-projection.mjs --write",
+    "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --write",
+    "bash scripts/mobile-dart-sdk.sh --write"
+  ],
+  "tests": {
+    "jest src/university src/approver-grants with coverage (final, --maxWorkers=2)": "Test Suites: 290 passed, 290 total; Tests: 2767 passed, 2767 total",
+    "coverage": "Statements 98.98% (12411/12538), Branches 87.62%, Functions 99.84%, Lines 99.26%; uncovered statements or functions on lines changed this round: none (24 production files)",
+    "coverage_base_3879f87089 (from round 2, different selector)": "statements 98.94, branches 87.81, functions 99.83, lines 99.24",
+    "jest -c jest.repo-contract.config.js": "Test Suites: 1 failed, 89 passed; Tests: 1 failed, 516 passed (inherited, below)",
+    "jest release-operation-disabled.census.G5.5": "Tests: 3 failed, 3 passed, 6 total (pins above)",
+    "tsc --noEmit --incremental false": "exit 0",
+    "eslint src/university/**/*.ts src/approver-grants/**/*.ts": "exit 0",
+    "check-release-catalogue.mjs": "entries=176 failures=0 unmapped_new=0",
+    "check-tenancy-invariants.mjs": "114 current / 114 recorded identities",
+    "security-inventories.mjs --check": "security inventories: current",
+    "check-backend-jest-mount-scope.mjs": "PASS: 7086 backend jest specs read only inside backend/",
+    "module-build-university-panels and exam-policy probes": "panels probe not rerun this round; exam probe PASS",
+    "bash -n scripts/ci-local-gates.sh": "exit 0"
+  },
+  "inherited_red": [
+    "surface-repo-conformance.repo-contract.test.ts, FR-011 openapi.json digest: round 2 recorded the same failure on base 3879f87089; this round changed none of its inputs"
+  ],
+  "not_run": [
+    "scripts/run-r124-finance-postgres-regression.sh (no Docker)",
+    "supabase/migrations/tests/preflight_g3_4_*.test.mjs and the tests that name ci-local-gates.sh (not changed files; the machine-load rule allows changed test files only)",
+    "node docs/evidence/module-build-university-panels-persistence.mjs"
+  ],
+  "disclosures": [
+    "guard-dangerous-bash refused one local git grep for policy-table writers: its path list matched the hosted-Supabase rule. It was not rephrased; the writer facts come from the part evidence files.",
+    "The first final coverage command did not start (zsh expanded the unquoted globs) and was run again quoted.",
+    "The repo-contract run started before the load message and ran with --maxWorkers=3.",
+    "The research-policy and registration specs that use in-memory doubles now treat their fixture rows as published (stated in the helpers); refusals are proved in the two new reader specs."
+  ],
+  "LESSONS": [
+    "The session scratchpad is shared between jobs: m1.txt to m4.txt were overwritten by another job | moved to a per-job folder; the earlier commit subjects were checked with git log | the harness gives concurrent agents one scratchpad and the rules do not ask for a job folder | rules change needed: message files under <scratchpad>/<job key>/ | the harness reported the four files changed on disk",
+    "zsh expanded --collectCoverageFrom=university/**/*.ts and the command in the job rules did not start | quoted the globs | the rules file gives the command with $(ls ...) and quoting that the COMMANDS section forbids or loses | give the quoted literal form in the rules file | 'no matches found', then the quoted run passed",
+    "The joined parts' migrations fail check-migration-review and two rounds did not report it | reported here | parts were told the owner job writes restore notes | run check-migration-review.mjs when a part with a migration is joined | the FAIL list in out_of_lane",
+    "agent-lessons.jsonl was not appended | lessons are here | the brief limits changes to the checkout while the rules ask for a file outside it | state which wins | not applicable"
+  ]
+}

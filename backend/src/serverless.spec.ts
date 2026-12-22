@@ -76,7 +76,6 @@ const ISOLATED_ENV = [
   'FRONTEND_URL',
   'MARKETING_URL',
   'VERCEL_PREVIEW_SCOPE',
-  'VERCEL_PREVIEW_PROJECTS',
   'BFF_WEB_SESSION_ENABLED',
   'BFF_SESSION_ACTIVE_KEY_ID',
   'BFF_SESSION_KEYS',
@@ -103,7 +102,6 @@ afterEach(() => {
 function configureOrigins(): void {
   process.env.FRONTEND_URL = 'https://bright-path-ten.vercel.app/';
   process.env.MARKETING_URL = 'https://marketing.example.org';
-  process.env.VERCEL_PREVIEW_PROJECTS = ' bright-path-ten , other-project';
   process.env.VERCEL_PREVIEW_SCOPE = 'miltons-projects-42574343';
 }
 
@@ -136,22 +134,30 @@ describe('serverless handler — INV-TRUTH-247 no built-in origin', () => {
     async (blank) => {
       process.env.FRONTEND_URL = blank;
       process.env.MARKETING_URL = blank;
-      process.env.VERCEL_PREVIEW_PROJECTS = blank;
       process.env.VERCEL_PREVIEW_SCOPE = blank;
       expect(accessHeaders(await preflight(PREVIEW))).toEqual([]);
     },
   );
 
   it.each([
-    ['VERCEL_PREVIEW_PROJECTS', undefined],
     ['VERCEL_PREVIEW_SCOPE', undefined],
-    ['VERCEL_PREVIEW_PROJECTS', '.*'],
     ['VERCEL_PREVIEW_SCOPE', '.*'],
+    ['FRONTEND_URL', undefined],
+    ['FRONTEND_URL', 'https://portal.example.org'],
+    ['FRONTEND_URL', 'https://a.b.vercel.app'],
   ])('admits no preview origin when %s is %p', async (name, value) => {
     configureOrigins();
     if (value === undefined) delete process.env[name];
     else process.env[name] = value;
     expect(accessHeaders(await preflight(PREVIEW))).toEqual([]);
+  });
+
+  it('takes the preview project from a configured vercel.app origin', async () => {
+    process.env.MARKETING_URL = 'https://other-project.vercel.app';
+    process.env.VERCEL_PREVIEW_SCOPE = 'some-team';
+    const origin = 'https://other-project-git-dev-some-team.vercel.app';
+    const res = await preflight(origin);
+    expect(res.headers['Access-Control-Allow-Origin']).toBe(origin);
   });
 
   it('admits exactly the configured origins', async () => {

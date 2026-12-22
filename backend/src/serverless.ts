@@ -38,20 +38,19 @@ const ALLOWED_ORIGINS = [process.env.FRONTEND_URL, process.env.MARKETING_URL]
   .filter((o): o is string => !!o);
 
 // Preview deployments are `<project>-<hash-or-git-branch>-<team-scope>.vercel.app`.
-// The pattern exists only when BOTH the exact project slugs and the team scope
-// are configured, so a look-alike project outside that scope never receives
-// credentialed CORS (CWE-942). A value that is not a plain slug is refused
-// before it can reach the regular expression.
+// The projects are those of the configured `<project>.vercel.app` origins, and
+// the pattern exists only when the team scope is configured too, so a
+// look-alike project outside that scope never receives credentialed CORS
+// (CWE-942). Only plain slugs can reach the regular expression.
 const SLUG = /^[a-z0-9-]+$/;
+const PROJECT_ORIGIN = /^https:\/\/([a-z0-9-]+)\.vercel\.app$/;
 
 function previewOriginPattern(): RegExp | undefined {
   const scope = process.env.VERCEL_PREVIEW_SCOPE?.trim() ?? '';
-  const projects = (process.env.VERCEL_PREVIEW_PROJECTS ?? '')
-    .split(',')
-    .map((p) => p.trim())
-    .filter(Boolean);
+  const projects = ALLOWED_ORIGINS.flatMap(
+    (origin) => PROJECT_ORIGIN.exec(origin)?.[1] ?? [],
+  );
   if (!SLUG.test(scope) || !projects.length) return undefined;
-  if (!projects.every((p) => SLUG.test(p))) return undefined;
   return new RegExp(
     `^https://(${projects.join('|')})-[a-z0-9-]+-${scope}\\.vercel\\.app$`,
   );

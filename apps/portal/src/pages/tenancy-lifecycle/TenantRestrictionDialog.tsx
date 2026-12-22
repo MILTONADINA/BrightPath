@@ -155,6 +155,7 @@ export default function TenantRestrictionDialog({
               <TextField
                 select
                 id="tenant-restriction-kind"
+                disabled={saving}
                 label="Type"
                 value={kind}
                 onChange={(e) => setKind(e.target.value as 'restrict' | 'suspend')}
@@ -166,6 +167,7 @@ export default function TenantRestrictionDialog({
             )}
             <TextField
               id="tenant-restriction-effective"
+              disabled={saving}
               label="Effective time (your local time)"
               type="datetime-local"
               value={effective}
@@ -182,6 +184,7 @@ export default function TenantRestrictionDialog({
             />
             <TextField
               id="tenant-restriction-reason"
+              disabled={saving}
               label="Reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}

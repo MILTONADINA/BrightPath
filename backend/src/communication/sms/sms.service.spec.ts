@@ -538,6 +538,27 @@ describe('SmsService', () => {
     });
   });
 
+  it.each([
+    ['empty tenantId', { tenantId: '', to: [], message: '' }],
+    ['no recipients', { tenantId: 't1', to: [], message: 'Hello' }],
+    [
+      'with recipients',
+      { tenantId: 't1', to: ['+254****0001'], message: 'Test msg' },
+    ],
+    ['legacy non-Error fixture', { to: '+254****0000', message: 'test' }],
+  ])(
+    'restores the malformed object-form sendSms call: %s',
+    async (_label, dto) => {
+      await expect(
+        Reflect.apply(service.sendSms, service, [dto]),
+      ).rejects.toBeInstanceOf(TypeError);
+      expect(admittingProviderGate.admit).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.broadcast_logs.create).not.toHaveBeenCalled();
+      expect(mockEntitlements.incrementUsage).not.toHaveBeenCalled();
+    },
+  );
+
   // L97 arm=1 — non-Error thrown in sendSms catch block
   describe('sendSms — non-Error thrown', () => {
     it('a provider send that rejects with a non-Error reports SMS delivery failed and suppresses the provider detail', async () => {

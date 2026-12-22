@@ -638,6 +638,101 @@ describe('EntitlementsService', () => {
     });
   });
 
+  describe('restored missing-argument declarations characterize internal calls, not HTTP admission', () => {
+    it('getTenantEntitlements queries its exact subscription selector and returns no grants', async () => {
+      await expect(
+        Reflect.apply(service.getTenantEntitlements, service, []),
+      ).resolves.toEqual([]);
+      expect(
+        mockPrismaService.tenant_subscription.findUnique,
+      ).toHaveBeenCalledWith({
+        where: { tenant_id: undefined },
+        select: {
+          plan_id: true,
+          status: true,
+          updated_at: true,
+          current_period_end: true,
+          plan_catalog: { select: { features: true, updated_at: true } },
+        },
+      });
+    });
+
+    it('incrementUsage binds the absent tenant and counter instead of inventing them', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-09-15T12:00:00.000Z'));
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
+      await expect(
+        Reflect.apply(service.incrementUsage, service, []),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$executeRaw.mock.calls[0].slice(1)).toEqual([
+        undefined,
+        undefined,
+        1,
+        1,
+        '2026-09-01T00:00:00.000Z',
+        '2026-10-01T00:00:00.000Z',
+        1,
+        1,
+      ]);
+    });
+
+    it('getCurrentUsage preserves absent predicates and returns the exact mocked count', async () => {
+      const eq = jest.fn().mockReturnThis();
+      const chain = {
+        select: jest.fn().mockReturnThis(),
+        eq,
+        gte: jest.fn().mockReturnThis(),
+        lte: jest.fn().mockReturnThis(),
+        maybeSingle: jest
+          .fn()
+          .mockResolvedValue({ data: { count_value: 7 }, error: null }),
+      };
+      mockSupabaseService.getClient.mockReturnValue({
+        from: jest.fn().mockReturnValue(chain),
+      });
+      await expect(
+        Reflect.apply(service.getCurrentUsage, service, []),
+      ).resolves.toBe(7);
+      expect(eq.mock.calls).toEqual([
+        ['tenant_id', undefined],
+        ['counter_key', undefined],
+      ]);
+    });
+
+    it('logEntitlementDenial preserves absent input in the exact audit record', async () => {
+      await expect(
+        Reflect.apply(service.logEntitlementDenial, service, []),
+      ).resolves.toBeUndefined();
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+        data: {
+          tenant_id: undefined,
+          user_id: undefined,
+          action: 'entitlement_denied',
+          resource_type: 'entitlement',
+          resource_id: null,
+          status: 'denied',
+          changes: {
+            feature_key: undefined,
+            denial_reason: undefined,
+            requested_action: null,
+            metadata: {},
+          },
+        },
+      });
+    });
+
+    it('subscribeToPlan refuses missing arguments with the registered offer code and no database call', async () => {
+      await expect(
+        Reflect.apply(service.subscribeToPlan, service, []),
+      ).rejects.toMatchObject({ code: 'SAAS.OFFER.UNAVAILABLE' });
+      expect(
+        mockPrismaService.tenant_subscription.findUnique,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
+    });
+  });
+
   // Retargets the former try/catch "null count_value" blocks, which called
   // methods the facade no longer has (checkCounter, checkQuota, ...): the
   // students_count cap and the atomic upsert are proven above

@@ -2576,6 +2576,113 @@ describe('FinancialService', () => {
         fetchSpy.mockRestore();
       });
 
+      it('restores non-ok Daraja query responses as typed unavailability without writes', async () => {
+        livePrisma.payments.findFirst.mockResolvedValue({
+          id: 'pay-1',
+          student_id: 'stu-1',
+          status: 'pending',
+          payment_reference: 'checkout-123',
+          amount: 1000,
+          currency: 'KES',
+          invoice_id: null,
+          updated_at: new Date('2026-04-01'),
+        });
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce(
+            new Response(JSON.stringify({ access_token: 'test-token-1' })),
+          )
+          .mockResolvedValueOnce(new Response(null, { status: 503 }));
+        try {
+          const result = liveService.checkMpesaStatus('t1', 'checkout-123');
+          await expect(result).rejects.toBeInstanceOf(
+            ServiceUnavailableException,
+          );
+          await expect(result).rejects.toMatchObject({
+            response: { code: 'MPESA_STATUS_UNAVAILABLE' },
+          });
+          expect(fetchSpy).toHaveBeenCalledTimes(2);
+          expect(fetchSpy.mock.calls[1][0]).toBe(
+            'https://sandbox.safaricom.co.ke/mpesa/stkpushquery/v1/query',
+          );
+          expect(livePrisma.payments.updateMany).not.toHaveBeenCalled();
+          expect(livePrisma.invoices.updateMany).not.toHaveBeenCalled();
+        } finally {
+          fetchSpy.mockRestore();
+        }
+      });
+
+      it.each([
+        ['missing invoice', null],
+        [
+          'null invoice total',
+          { id: 'inv-1', amount_paid: null, total_amount: null },
+        ],
+      ])(
+        'restores status-only success with %s without invoice reads or writes',
+        async (_label, invoice) => {
+          livePrisma.payments.findFirst.mockResolvedValue({
+            id: 'pay-1',
+            student_id: 'stu-1',
+            status: 'pending',
+            payment_reference: 'checkout-123',
+            amount: 1000,
+            currency: 'KES',
+            invoice_id: 'inv-1',
+            updated_at: new Date('2026-04-01'),
+          });
+          livePrisma.invoices.findFirst.mockResolvedValue(invoice);
+          const fetchSpy = jest
+            .spyOn(global, 'fetch')
+            .mockResolvedValueOnce(
+              new Response(JSON.stringify({ access_token: 'test-token-1' })),
+            )
+            .mockResolvedValueOnce(
+              new Response(
+                JSON.stringify({ ResultCode: '0', ResultDesc: 'OK' }),
+              ),
+            );
+          try {
+            await expect(
+              liveService.checkMpesaStatus('t1', 'checkout-123'),
+            ).resolves.toMatchObject({
+              status: 'pending',
+              provider_observation: 'status_only',
+            });
+            expect(fetchSpy).toHaveBeenCalledTimes(2);
+            expect(livePrisma.invoices.findFirst).not.toHaveBeenCalled();
+            expect(livePrisma.invoices.updateMany).not.toHaveBeenCalled();
+            expect(livePrisma.payments.updateMany).not.toHaveBeenCalled();
+          } finally {
+            fetchSpy.mockRestore();
+          }
+        },
+      );
+
+      it('restores an already-failed payment without contacting Daraja or writing', async () => {
+        livePrisma.payments.findFirst.mockResolvedValue({
+          id: 'pay-1',
+          student_id: 'stu-1',
+          status: 'failed',
+          payment_reference: 'checkout-123',
+          amount: 1000,
+          currency: 'KES',
+          invoice_id: null,
+          updated_at: new Date('2026-04-01'),
+        });
+        const fetchSpy = jest.spyOn(global, 'fetch');
+        try {
+          await expect(
+            liveService.checkMpesaStatus('t1', 'checkout-123'),
+          ).resolves.toMatchObject({ status: 'failed' });
+          expect(fetchSpy).not.toHaveBeenCalled();
+          expect(livePrisma.payments.updateMany).not.toHaveBeenCalled();
+          expect(livePrisma.invoices.updateMany).not.toHaveBeenCalled();
+        } finally {
+          fetchSpy.mockRestore();
+        }
+      });
+
       it('should return local state when payment is already completed', async () => {
         const payment = {
           id: 'pay-1',
@@ -2620,6 +2727,18 @@ describe('FinancialService', () => {
       expect(fn).not.toHaveBeenCalled();
     }
   }
+
+  it('restores createFeeStructure without arguments as a TypeError without a fee insert', async () => {
+    await expect(
+      Reflect.apply(service.createFeeStructure, service, []),
+    ).rejects.toBeInstanceOf(TypeError);
+    expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+    expect(mockPrismaService.$executeRaw).toHaveBeenCalledWith(
+      Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${'fee-structure-catalog:[null]'}, 0))`,
+    );
+    expect(mockPrismaService.fee_structures.findFirst).not.toHaveBeenCalled();
+    expect(mockPrismaService.fee_structures.create).not.toHaveBeenCalled();
+  });
 
   it('createInvoice — branch edge cases', async () => {
     await expectFailsClosedBeforePrisma(

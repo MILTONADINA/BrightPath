@@ -20,7 +20,14 @@
     "../../backend/src/tvet/competency/tvet-producer-scope.spec-helper.ts",
     "../../backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts",
     "../../backend/src/tvet/competency/tvet-rule-publication.spec.ts",
-    "../../backend/src/tvet/competency/tvet-rule-publication-window.spec.ts"
+    "../../backend/src/tvet/competency/tvet-rule-publication-window.spec.ts",
+    "../../backend/src/tvet/competency/tvet-governed-records.spec-helper.ts",
+    "../../backend/src/tvet/competency/tvet-assessor-qualification.spec.ts",
+    "../../backend/src/tvet/tvet-placement-record.spec.ts",
+    "../../backend/src/tvet/tvet-governed-records.controller.spec.ts",
+    "../../backend/src/tvet/tvet-catalog-pagination.service.spec.ts",
+    "../../backend/src/tvet/competency/tvet-competency-prisma.spec-helper.ts",
+    "../../backend/src/tvet/competency/tvet-competency-prisma-mock.spec-helper.ts"
   ],
   "include": [],
   "exclude": []

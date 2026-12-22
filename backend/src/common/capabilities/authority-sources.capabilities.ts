@@ -91,6 +91,12 @@ export const AUTHORITY_SOURCES: Readonly<
   'tenant.delete': ownerOfNamedTenant,
   'saas.suspend': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'saas.trial.start': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  'saas.catalog.manage': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  'saas.catalog.approve': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+  },
 });
 
 export function authoritySourceOf(

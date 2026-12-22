@@ -7,6 +7,7 @@ import {
   authoritySourceOf,
   type SourcedCapability,
 } from '../../common/capabilities/authority-sources.capabilities';
+import { CommercialOfferService } from '../../tenancy-lifecycle/commercial-offer.service';
 import {
   NOW,
   authorityWorld,
@@ -62,6 +63,11 @@ const LIFECYCLE: Row[] = [
   ['tenant.delete', 'TENANT_OWNER', 'TENANT', 'NO_TARGET_TENANT'],
   ['saas.suspend', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.trial.start', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+];
+
+const COMMERCIAL: Row[] = [
+  ['saas.catalog.manage', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['saas.catalog.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
 const ROWS: Row[] = [...RESEARCH, ...PROFILE, ...OPS, ...RELEASE, ...LIFECYCLE];
@@ -204,4 +210,38 @@ describe('AS-AC3 / FR-045 tenant owner through the grant port', () => {
       });
     },
   );
+});
+
+describe('AS-AC4 / FR-044 the drafter cannot approve', () => {
+  it.each([
+    'saas.catalog.approve',
+    'ops.signal_inventory.approve',
+    'release.manifest.admit',
+  ] as const)('%s is refused to the drafter', async (capability) => {
+    const world = authorityWorld();
+    world.grant(capability);
+    const question = { capability, personId: OPERATOR_PERSON };
+    await expect(
+      world.resolver.decide({ ...question, drafterId: OPERATOR_PERSON }),
+    ).resolves.toEqual({
+      granted: false,
+      reason: 'DRAFTER_CANNOT_APPROVE',
+    });
+    await expect(
+      world.resolver.decide({ ...question, drafterId: 'op-2' }),
+    ).resolves.toEqual({ granted: true });
+  });
+
+  it('the offer service itself refuses the author, whatever the grant says', async () => {
+    const draft = { id: 'o1', state: 'draft', authored_by: OPERATOR_PERSON };
+    const updateMany = jest.fn();
+    const table = { findUnique: jest.fn(async () => draft), updateMany };
+    const offers = new CommercialOfferService({
+      commercial_offers: table,
+    } as never);
+    await expect(offers.approve(OPERATOR_PERSON, 'o1')).rejects.toMatchObject({
+      code: 'SAAS.OFFER.APPROVAL_CONFLICT',
+    });
+    expect(updateMany).not.toHaveBeenCalled();
+  });
 });

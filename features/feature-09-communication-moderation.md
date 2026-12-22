@@ -455,7 +455,22 @@ first result; the same `intent_id` with another body is refused
 the catalogue admits it. An impersonation session can neither draft nor approve.
 Role names grant nothing.
 
-**Audience (`BP-COMMS-AUDIENCE-LIFECYCLE`, proposed).**
+Acceptance criteria of this section:
+
+1. An audience is drafted for one purpose and published by a different,
+   school-named person; a published version is superseded, never edited.
+2. A quiet-hours version is drafted and signed by a different, school-named
+   person; the worker applies only the signed version in force and otherwise
+   suppresses.
+3. Dispatch uses only the published audience version in force, never one
+   published for another purpose, and otherwise refuses.
+4. No record, member or policy of another tenant or school is returned or
+   accepted.
+5. Routes are validated and paginated, a replay is applied once, every operation
+   is refused in a release runtime, and the database keeps both records
+   append-only and closed to client roles.
+
+**Audience.**
 
 - Draft: a staff member who holds `communication.dispatch` for the school drafts
   one audience for exactly one purpose, one conversation they are a current
@@ -478,7 +493,7 @@ Role names grant nothing.
   unknown one. A message takes its purpose from the audience; only relationships
   of that purpose receive it. A dispatch accepted under version N stays on N.
 
-**Quiet-hours policy (`BP-COMMS-QUIET-HOURS-LIFECYCLE`, proposed).**
+**Quiet-hours policy.**
 
 - Draft: a staff member who holds `communication.dispatch` for the school enters
   channel, window (`none`, or `daily` start and end minute), IANA time zone,

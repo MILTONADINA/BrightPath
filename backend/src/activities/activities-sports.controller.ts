@@ -19,7 +19,7 @@ import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
 import { ActivitiesSportsFacadeService } from './activities-sports-facade.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
@@ -80,17 +80,17 @@ export class ActivitiesSportsController {
   @Get('sports/stats')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Get sports statistics' })
-  getSportsStats(@Req() req: Request) {
+  getSportsStats(@Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.sportsFacade.getSportsStats(tenantId);
+    return this.sportsFacade.getSportsStats(tenantId, req.organizationScope);
   }
 
   @Get('sports/teams')
   @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List sports teams' })
-  getSportsTeams(@Req() req: Request) {
+  getSportsTeams(@Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.sportsFacade.getSportsTeams(tenantId);
+    return this.sportsFacade.getSportsTeams(tenantId, req.organizationScope);
   }
 
   @Get('sports/events')

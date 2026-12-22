@@ -7,7 +7,9 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  Optional,
 } from '@nestjs/common';
+import { LearnerRecordReader } from './learner-records/learner-record-reader';
 import {
   ApiTags,
   ApiOperation,
@@ -40,7 +42,11 @@ import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard, StudentSchoolScopeGuard)
 export class StudentsRecordsController {
-  constructor(private readonly studentsService: StudentsService) {}
+  constructor(
+    private readonly studentsService: StudentsService,
+    /** Bound by importing LearnerRecordsModule (feature 03 FR-014). */
+    @Optional() private readonly records?: LearnerRecordReader,
+  ) {}
 
   @Get(':id/certificates')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
@@ -52,11 +58,10 @@ export class StudentsRecordsController {
     @Request() req: AuthenticatedRequest,
     @Query() query: StudentRecordPageQueryDto,
   ) {
-    return this.studentsService.getCertificates(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      query,
-    );
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.records
+      ? this.records.certificates(id, tenantId, query)
+      : this.studentsService.getCertificates(id, tenantId, query);
   }
 
   @Get(':id/achievements')
@@ -69,10 +74,9 @@ export class StudentsRecordsController {
     @Request() req: AuthenticatedRequest,
     @Query() query: StudentRecordPageQueryDto,
   ) {
-    return this.studentsService.getAchievements(
-      id,
-      requireTenantId(req.user?.tenant_id),
-      query,
-    );
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.records
+      ? this.records.achievements(id, tenantId, query)
+      : this.studentsService.getAchievements(id, tenantId, query);
   }
 }

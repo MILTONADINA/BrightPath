@@ -4,6 +4,7 @@ import { ActivitiesHousesService } from './activities-houses.service';
 import type { HouseCreateInput } from './activities-houses-write.helper';
 import { ActivitiesHousePointsService } from './activities-house-points.service';
 import { ActivitiesSportsService } from './activities-sports.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 @Injectable()
 export class ActivitiesSportsFacadeService {
@@ -78,12 +79,12 @@ export class ActivitiesSportsFacadeService {
   }
 
   // ── Sports ───────────────────────────────────────────────────────────
-  getSportsStats(tenantId: string) {
-    return this.sportsService.getSportsStats(tenantId);
+  getSportsStats(tenantId: string, ...scope: [ActorOrganizationScope?]) {
+    return this.sportsService.getSportsStats(tenantId, ...scope);
   }
 
-  getSportsTeams(tenantId: string) {
-    return this.sportsService.getSportsTeams(tenantId);
+  getSportsTeams(tenantId: string, ...scope: [ActorOrganizationScope?]) {
+    return this.sportsService.getSportsTeams(tenantId, ...scope);
   }
 
   createSportsTeam(

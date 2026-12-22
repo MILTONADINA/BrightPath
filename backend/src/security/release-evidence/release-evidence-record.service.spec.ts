@@ -131,9 +131,9 @@ describe('release evidence recording (FR-023)', () => {
     expect(store.records).toHaveLength(0);
   });
 
-  it('AC2 a release whose stored bytes cannot be read is not a release', async () => {
+  it('AC2 a release with no usable catalogue digest is not a release', async () => {
     const store = fakeStore();
-    store.manifestBytes = 'not json';
+    store.catalogueDigest = 'unknown';
     const { service: s } = service(PRODUCER, store);
     expect(await refusalCode(s.record(req, validBody()))).toBe(
       'RELEASE.MANIFEST.NOT_FOUND',

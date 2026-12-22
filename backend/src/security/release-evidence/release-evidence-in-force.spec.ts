@@ -6,7 +6,14 @@ import {
   enforcementWithSupplyChain,
   type PostureEvidenceRow,
 } from '../security-supply-chain-posture.helper';
-import { ARTIFACT, CATALOGUE } from './release-evidence.spec-helper';
+import { ReleaseEvidenceRecordService } from './release-evidence-record.service';
+import {
+  ARTIFACT,
+  CATALOGUE,
+  fakeStore,
+  PRODUCER,
+  validBody,
+} from './release-evidence.spec-helper';
 
 jest.mock(
   '../../common/capabilities/security-keys-supply-chain.capabilities',
@@ -119,6 +126,48 @@ describe('posture shows only evidence in force (FR-025)', () => {
         select: expect.objectContaining({ id: true, supersedes_id: true }),
       }),
     );
+  });
+});
+
+describe('what the producer records is what the readers show (FR-023, FR-025)', () => {
+  const req = { user: { sub: 'op', tenant_id: 't' } } as never;
+
+  it('AC4 a recorded PASS is shown and its recorded correction replaces it', async () => {
+    const store = fakeStore();
+    const producer = new ReleaseEvidenceRecordService(store.prisma, {
+      authorise: async () => PRODUCER,
+    });
+    const reader = asPrisma({
+      release_evidence: store.prisma.release_evidence,
+      encryption_key_versions: { findMany: jest.fn().mockResolvedValue([]) },
+    });
+    const deployment = new SecurityReleaseEvidenceService(store.prisma);
+
+    const first = await producer.record(req, {
+      ...validBody(),
+      kind: 'DEPLOYMENT',
+    });
+    await producer.record(req, {
+      ...validBody(),
+      intent_id: '22222222-2222-4222-8222-222222222222',
+    });
+    expect(
+      (await supplyChainPostureFlags(reader, RUNNING, NOW)).supply_chain_scans,
+    ).toBe(true);
+    await expect(
+      deployment.latest(req, { surface: 'backend' }),
+    ).resolves.toMatchObject({ verified_artifact_digest: ARTIFACT });
+
+    await producer.record(req, {
+      ...validBody(),
+      intent_id: '33333333-3333-4333-8333-333333333333',
+      kind: 'DEPLOYMENT',
+      result: 'FAIL',
+      supersedes_id: first.id,
+    });
+    await expect(
+      deployment.latest(req, { surface: 'backend' }),
+    ).resolves.toMatchObject({ verified_artifact_digest: null });
   });
 });
 

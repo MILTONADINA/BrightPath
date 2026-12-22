@@ -25,47 +25,6 @@ export const validBody = (): RecordReleaseEvidenceDto => ({
   population_count: 12,
 });
 
-/** An admitted release manifest that passes parseManifest. */
-export const manifestBytes = () =>
-  JSON.stringify({
-    schema_version: 1,
-    manifest_id: 'm-1',
-    sequence: 1,
-    predecessor_digest: null,
-    not_before: '2026-01-01T00:00:00Z',
-    not_after: '2027-01-01T00:00:00Z',
-    target_environment: 'test',
-    cohort_key: 'cohort',
-    profile: {
-      profile_key: 'p',
-      version: 1,
-      bindings: Object.fromEntries(
-        [
-          'jurisdiction',
-          'institution',
-          'locale',
-          'device',
-          'identity',
-          'provider',
-          'journey_data_owner',
-        ].map((k) => [k, 'x']),
-      ),
-    },
-    artifact_set_digest: ARTIFACT,
-    operation_catalogue_digest: CATALOGUE,
-    dependency_graph_digest: 'd'.repeat(64),
-    configuration_digest: 'd'.repeat(64),
-    evidence_digest: 'd'.repeat(64),
-    issuer: 'test',
-    provenance: { commit_sha: 'e'.repeat(40), ci_run_ref: 'run' },
-    controls: {
-      suspendable: true,
-      revocable: true,
-      rollback_to_digest: null,
-    },
-    enabled_operations: [],
-  });
-
 export const uniqueViolation = () =>
   new Prisma.PrismaClientKnownRequestError('unique', {
     code: 'P2002',
@@ -74,13 +33,13 @@ export const uniqueViolation = () =>
 
 type Row = Record<string, unknown> & { id: string; captured_at: Date };
 
-/** In-memory release_evidence, release_manifests and audit facts. */
+/** In-memory release_evidence, release_profile_manifests and audit facts. */
 export function fakeStore() {
   const store = {
     records: [] as Row[],
     audits: [] as Array<Record<string, unknown>>,
     releaseReads: 0,
-    manifestBytes: manifestBytes(),
+    catalogueDigest: CATALOGUE,
     hideIntentOnce: false,
     failWrite: null as Error | null,
     prisma: undefined as unknown as PrismaService,
@@ -89,17 +48,21 @@ export function fakeStore() {
   const matches = (row: Row, where: Record<string, unknown>) =>
     Object.entries(where).every(([key, value]) => row[key] === value);
   const tables = {
-    release_manifests: {
-      findUnique: ({ where }: { where: { manifest_digest: string } }) => {
+    release_profile_manifests: {
+      findFirst: ({ where }: { where: { manifest_digest: string } }) => {
         store.releaseReads += 1;
         return Promise.resolve(
           where.manifest_digest === RELEASE
-            ? { manifest_bytes: store.manifestBytes }
+            ? {
+                artifact_manifest_id: ARTIFACT,
+                catalogue_digest: store.catalogueDigest,
+              }
             : null,
         );
       },
     },
     release_evidence: {
+      findMany: () => Promise.resolve([...store.records].reverse()),
       findUnique: ({ where }: { where: Record<string, unknown> }) => {
         if ('intent_id' in where && store.hideIntentOnce) {
           store.hideIntentOnce = false;

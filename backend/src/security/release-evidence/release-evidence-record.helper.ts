@@ -1,4 +1,3 @@
-import { parseManifest } from '../../common/release-manifest-verifier';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { PrismaService } from '../../prisma/prisma.service';
@@ -82,29 +81,31 @@ export function replayOrRefuse(
 }
 
 /**
- * The release must exist and the evidence must speak for its artifact. The
- * catalogue digest comes from the admitted manifest, never from the caller.
+ * The release must exist and the evidence must speak for its artifact. A
+ * release is a manifest release control admitted (feature 39): its artifact
+ * and catalogue digests are the identity the posture reader asks for. The
+ * catalogue digest comes from that row, never from the caller.
  */
 export async function releaseBinding(
-  prisma: Pick<PrismaService, 'release_manifests'>,
+  prisma: Pick<PrismaService, 'release_profile_manifests'>,
   dto: RecordReleaseEvidenceDto,
 ): Promise<{ catalogue_digest: string }> {
-  const row = await prisma.release_manifests.findUnique({
+  const release = await prisma.release_profile_manifests.findFirst({
     where: { manifest_digest: dto.release_manifest_digest },
-    select: { manifest_bytes: true },
+    orderBy: { generation: 'desc' },
+    select: { artifact_manifest_id: true, catalogue_digest: true },
   });
-  const manifest = row ? parseManifest(row.manifest_bytes) : null;
-  if (!manifest)
+  if (!release || !SHA256_HEX.test(release.catalogue_digest))
     throw new DomainException(
       ErrorCode.RELEASE_MANIFEST_NOT_FOUND,
       'No admitted release has this digest',
     );
-  if (manifest.artifact_set_digest !== dto.artifact_digest)
+  if (release.artifact_manifest_id !== dto.artifact_digest)
     throw new DomainException(
       ErrorCode.RELEASE_PROVENANCE_BROKEN,
       'The artifact is not the artifact of this release',
     );
-  return { catalogue_digest: manifest.operation_catalogue_digest };
+  return { catalogue_digest: release.catalogue_digest };
 }
 
 export function lineageConflict(): DomainException {

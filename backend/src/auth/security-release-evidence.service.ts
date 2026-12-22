@@ -25,9 +25,10 @@ const EVIDENCE_READ_LIMIT = 100;
  * EVIDENCE_MISSING (503), never a pass.
  *
  * FR-014 / US-80.4: the verified artifact digest exists only once the
- * post-activation check (scripts/verify-vercel-deployment.mjs against the
- * BuildProvenanceRecord) has recorded a DEPLOYMENT row for that exact
- * artifact. With no DEPLOYMENT row for the newest artifact the running
+ * post-activation check against the BuildProvenanceRecord has been recorded
+ * as a DEPLOYMENT row for that exact artifact, through the producer in
+ * security/release-evidence (FR-023). No script records it today:
+ * scripts/verify-vercel-deployment.mjs only verifies. With no DEPLOYMENT row for the newest artifact the running
  * artifact is unproven, so the answer is EVIDENCE_MISSING; a failing
  * DEPLOYMENT row is reported with a null digest so operators see the
  * rejection.

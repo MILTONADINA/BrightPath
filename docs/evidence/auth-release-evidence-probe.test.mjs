@@ -80,6 +80,15 @@ test('AC2 a second row for the same intent and a partial provenance are refused'
   assert.equal(await count(), before);
 });
 
+test('AC2 the audit fact written in the same transaction is accepted', async () => {
+  const { id } = await append({ kind: 'DEPLOYMENT', surface: 'marketing' });
+  await db.query(
+    `INSERT INTO public.control_plane_audit_facts (action, resource_type, resource_id, outcome_code, actor_id, details)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    ['release.evidence.recorded', 'release_evidence', id, 'RECORDED', PRODUCER, { kind: 'DEPLOYMENT', result: 'PASS' }],
+  );
+});
+
 test('AC3 update, delete and truncate are refused', async () => {
   const { id } = await append();
   await assert.rejects(db.query(`UPDATE public.release_evidence SET result = 'FAIL' WHERE id = $1`, [id]), /append-only/);

@@ -12,10 +12,10 @@
     "backend/src/institution/services/primary.service.spec.ts",
     "backend/src/boarding/boarding.service.spec.ts",
     "backend/src/grades/grades-read.controller.spec.ts",
-    "backend/src/academic/terms.service.spec.ts"
+    "backend/src/academic/terms.service.spec.ts",
+    "backend/src/classes/classes.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/classes/classes.service.spec.ts",
     "backend/src/search/indexers/student.indexer.spec.ts",
     "backend/src/auth/roles.controller.spec.ts",
     "backend/src/calendar/calendar.controller.spec.ts",
@@ -28,15 +28,16 @@
   ],
   "folded": 23,
   "renamed": 8,
-  "deleted_with_reason": 42,
-  "deleted_without_reason": 7,
+  "deleted_with_reason": 43,
+  "deleted_without_reason": 8,
   "restored": {
-    "count": 7,
-    "runtime_cases": 8,
+    "count": 8,
+    "runtime_cases": 9,
     "files": [
       "backend/src/finance/invoices.service.spec.ts",
       "backend/src/assessments/assessments.service.spec.ts",
-      "backend/src/academic/terms.service.spec.ts"
+      "backend/src/academic/terms.service.spec.ts",
+      "backend/src/classes/classes.service.spec.ts"
     ],
     "definition": "Count is original unexplained declarations repaired; runtime_cases separately counts parameterized test cases."
   },
@@ -231,6 +232,38 @@
         "Ran all test suites within paths \"src/academic/terms.service.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-9.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/classes/classes.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-10\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=classes/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/classes/classes.service.spec.ts\".",
+      "summary": [
+        "Statements   : 59.59% ( 205/344 )",
+        "Branches     : 46.25% ( 68/147 )",
+        "Functions    : 70.49% ( 43/61 )",
+        "Lines        : 59.3% ( 188/317 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       51 passed, 51 total",
+        "Time:        5.229 s",
+        "Ran all test suites within paths \"src/classes/classes.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-10.log"
+    },
+    {
+      "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/classes/classes.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-10\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=classes/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/classes/classes.service.spec.ts\".",
+      "summary": [
+        "Statements   : 59.59% ( 205/344 )",
+        "Branches     : 46.25% ( 68/147 )",
+        "Functions    : 70.49% ( 43/61 )",
+        "Lines        : 59.3% ( 188/317 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       50 passed, 50 total",
+        "Time:        4.356 s",
+        "Ran all test suites within paths \"src/classes/classes.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-10.log"
     }
   ],
   "checks": [
@@ -248,6 +281,11 @@
       "command": "pnpm --filter backend exec eslint src/academic/terms.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT terms.service.spec.ts PASS\\n'",
       "exit": 0,
       "last_line": "G11_ESLINT terms.service.spec.ts PASS"
+    },
+    {
+      "command": "pnpm --filter backend exec eslint src/classes/classes.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT classes.service.spec.ts PASS\\n'",
+      "exit": 0,
+      "last_line": "G11_ESLINT classes.service.spec.ts PASS"
     }
   ],
   "follow_ups": [],
@@ -12302,6 +12340,1135 @@
           }
         }
       ]
+    },
+    {
+      "rank": 11,
+      "file": "backend/src/classes/classes.service.spec.ts",
+      "status": "DONE",
+      "base_declarations": 52,
+      "launch_declarations": 50,
+      "after_declarations": 51,
+      "retained_unchanged": 50,
+      "retained_changed": 0,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "ClassesService > should be defined",
+          "occurrence": 0,
+          "line": 126,
+          "direct": true
+        },
+        {
+          "title": "queries class_subjects scoped by class section and tenant",
+          "path": "ClassesService > getSubjects > queries class_subjects scoped by class section and tenant",
+          "occurrence": 0,
+          "line": 134,
+          "direct": true
+        },
+        {
+          "title": "rejects a section owned by another school before reading subjects",
+          "path": "ClassesService > getSubjects > rejects a section owned by another school before reading subjects",
+          "occurrence": 0,
+          "line": 148,
+          "direct": true
+        },
+        {
+          "title": "should create a class and auto-create default section in a transaction",
+          "path": "ClassesService > create > should create a class and auto-create default section in a transaction",
+          "occurrence": 0,
+          "line": 192,
+          "direct": true
+        },
+        {
+          "title": "should handle class with no code",
+          "path": "ClassesService > create > should handle class with no code",
+          "occurrence": 0,
+          "line": 225,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant class_teacher_id (staff) before writing",
+          "path": "ClassesService > create > rejects a cross-tenant class_teacher_id (staff) before writing",
+          "occurrence": 0,
+          "line": 253,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant academic_year_id before writing",
+          "path": "ClassesService > create > rejects a cross-tenant academic_year_id before writing",
+          "occurrence": 0,
+          "line": 284,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant grade_level_id before writing",
+          "path": "ClassesService > create > rejects a cross-tenant grade_level_id before writing",
+          "occurrence": 0,
+          "line": 303,
+          "direct": true
+        },
+        {
+          "title": "requires the grade level to be global or owned by the class school",
+          "path": "ClassesService > create > requires the grade level to be global or owned by the class school",
+          "occurrence": 0,
+          "line": 322,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant organization_id before writing",
+          "path": "ClassesService > create > rejects a cross-tenant organization_id before writing",
+          "occurrence": 0,
+          "line": 351,
+          "direct": true
+        },
+        {
+          "title": "should return paginated classes for a user",
+          "path": "ClassesService > findAll > should return paginated classes for a user",
+          "occurrence": 0,
+          "line": 385,
+          "direct": true
+        },
+        {
+          "title": "filters to schools carried by class-route-authorizing rows only",
+          "path": "ClassesService > findAll > filters to schools carried by class-route-authorizing rows only",
+          "occurrence": 0,
+          "line": 410,
+          "direct": true
+        },
+        {
+          "title": "projects only the narrow PII-clamped class-teacher fields",
+          "path": "ClassesService > findAll > projects only the narrow PII-clamped class-teacher fields",
+          "occurrence": 0,
+          "line": 439,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "ClassesService > findAll > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 481,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when profile has null tenant_id",
+          "path": "ClassesService > findAll > should throw ForbiddenException when profile has null tenant_id",
+          "occurrence": 0,
+          "line": 489,
+          "direct": true
+        },
+        {
+          "title": "should apply academicYearId filter",
+          "path": "ClassesService > findAll > should apply academicYearId filter",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "should apply teacherId filter",
+          "path": "ClassesService > findAll > should apply teacherId filter",
+          "occurrence": 0,
+          "line": 515,
+          "direct": true
+        },
+        {
+          "title": "should paginate correctly",
+          "path": "ClassesService > findAll > should paginate correctly",
+          "occurrence": 0,
+          "line": 531,
+          "direct": true
+        },
+        {
+          "title": "should report hasMore false on last page",
+          "path": "ClassesService > findAll > should report hasMore false on last page",
+          "occurrence": 0,
+          "line": 546,
+          "direct": true
+        },
+        {
+          "title": "returns tenant-scoped section ids and enrollment context in a reconciled page",
+          "path": "ClassesService > findAllSections > returns tenant-scoped section ids and enrollment context in a reconciled page",
+          "occurrence": 0,
+          "line": 571,
+          "direct": true
+        },
+        {
+          "title": "honours an explicit offset page and limit with stable ordering",
+          "path": "ClassesService > findAllSections > honours an explicit offset page and limit with stable ordering",
+          "occurrence": 0,
+          "line": 618,
+          "direct": true
+        },
+        {
+          "title": "limits the section picker to schools from authorizing role rows",
+          "path": "ClassesService > findAllSections > limits the section picker to schools from authorizing role rows",
+          "occurrence": 0,
+          "line": 647,
+          "direct": true
+        },
+        {
+          "title": "throws ForbiddenException when the user has no tenant",
+          "path": "ClassesService > findAllSections > throws ForbiddenException when the user has no tenant",
+          "occurrence": 0,
+          "line": 675,
+          "direct": true
+        },
+        {
+          "title": "should update a class after verifying existence",
+          "path": "ClassesService > update > should update a class after verifying existence",
+          "occurrence": 0,
+          "line": 688,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent class",
+          "path": "ClassesService > update > should throw NotFoundException for non-existent class",
+          "occurrence": 0,
+          "line": 703,
+          "direct": true
+        },
+        {
+          "title": "rejects a same-tenant class owned by another school before update",
+          "path": "ClassesService > update > rejects a same-tenant class owned by another school before update",
+          "occurrence": 0,
+          "line": 711,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant class_teacher_id on update before writing",
+          "path": "ClassesService > update > rejects a cross-tenant class_teacher_id on update before writing",
+          "occurrence": 0,
+          "line": 732,
+          "direct": true
+        },
+        {
+          "title": "allows a patch with no FK fields (guard makes no lookups)",
+          "path": "ClassesService > update > allows a patch with no FK fields (guard makes no lookups)",
+          "occurrence": 0,
+          "line": 756,
+          "direct": true
+        },
+        {
+          "title": "should soft-delete a class by setting is_active to false",
+          "path": "ClassesService > remove > should soft-delete a class by setting is_active to false",
+          "occurrence": 0,
+          "line": 775,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent class",
+          "path": "ClassesService > remove > should throw NotFoundException for non-existent class",
+          "occurrence": 0,
+          "line": 810,
+          "direct": true
+        },
+        {
+          "title": "should create a grade level for the user tenant",
+          "path": "ClassesService > createGradeLevel > should create a grade level for the user tenant",
+          "occurrence": 0,
+          "line": 834,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "ClassesService > createGradeLevel > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 863,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant organization_id",
+          "path": "ClassesService > createGradeLevel > rejects a cross-tenant organization_id",
+          "occurrence": 0,
+          "line": 873,
+          "direct": true
+        },
+        {
+          "title": "should return grade levels for the user tenant",
+          "path": "ClassesService > findAllGradeLevels > should return grade levels for the user tenant",
+          "occurrence": 0,
+          "line": 902,
+          "direct": true
+        },
+        {
+          "title": "does not fabricate completeness by capping a tenant with 101 levels",
+          "path": "ClassesService > findAllGradeLevels > does not fabricate completeness by capping a tenant with 101 levels",
+          "occurrence": 0,
+          "line": 922,
+          "direct": true
+        },
+        {
+          "title": "returns only global levels and levels owned by an authorized school",
+          "path": "ClassesService > findAllGradeLevels > returns only global levels and levels owned by an authorized school",
+          "occurrence": 0,
+          "line": 945,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "ClassesService > findAllGradeLevels > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 975,
+          "direct": true
+        },
+        {
+          "title": "should update a grade level after verifying existence",
+          "path": "ClassesService > updateGradeLevel > should update a grade level after verifying existence",
+          "occurrence": 0,
+          "line": 999,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent grade level",
+          "path": "ClassesService > updateGradeLevel > should throw NotFoundException for non-existent grade level",
+          "occurrence": 0,
+          "line": 1020,
+          "direct": true
+        },
+        {
+          "title": "archives a truly empty grade level after verifying existence",
+          "path": "ClassesService > removeGradeLevel > archives a truly empty grade level after verifying existence",
+          "occurrence": 0,
+          "line": 1041,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent grade level",
+          "path": "ClassesService > removeGradeLevel > should throw NotFoundException for non-existent grade level",
+          "occurrence": 0,
+          "line": 1066,
+          "direct": true
+        },
+        {
+          "title": "rejects deletion of another school grade level",
+          "path": "ClassesService > removeGradeLevel > rejects deletion of another school grade level",
+          "occurrence": 0,
+          "line": 1074,
+          "direct": true
+        },
+        {
+          "title": "preserves fee and exam records by archiving the grade level",
+          "path": "ClassesService > removeGradeLevel > preserves fee and exam records by archiving the grade level",
+          "occurrence": 0,
+          "line": 1091,
+          "direct": true
+        },
+        {
+          "title": "should return a class by id and tenant",
+          "path": "ClassesService > findOne > should return a class by id and tenant",
+          "occurrence": 0,
+          "line": 1119,
+          "direct": true
+        },
+        {
+          "title": "throws NotFound when class not found",
+          "path": "ClassesService > findOne > throws NotFound when class not found",
+          "occurrence": 0,
+          "line": 1145,
+          "direct": true
+        },
+        {
+          "title": "binds a class detail read to the caller school scope",
+          "path": "ClassesService > findOne > binds a class detail read to the caller school scope",
+          "occurrence": 0,
+          "line": 1153,
+          "direct": true
+        },
+        {
+          "title": "should count active enrollments on class_section_id (not class_id)",
+          "path": "ClassesService > getStudentCount > should count active enrollments on class_section_id (not class_id)",
+          "occurrence": 0,
+          "line": 1176,
+          "direct": true
+        },
+        {
+          "title": "should rethrow on DB error (never mask a failure as an empty class)",
+          "path": "ClassesService > getStudentCount > should rethrow on DB error (never mask a failure as an empty class)",
+          "occurrence": 0,
+          "line": 1190,
+          "direct": true
+        },
+        {
+          "title": "should query timetable_entries for classId and tenantId",
+          "path": "ClassesService > getTimetable (line 86) > should query timetable_entries for classId and tenantId",
+          "occurrence": 0,
+          "line": 1199,
+          "direct": true
+        },
+        {
+          "title": "rejects another school section before reading its timetable",
+          "path": "ClassesService > getTimetable (line 86) > rejects another school section before reading its timetable",
+          "occurrence": 0,
+          "line": 1221,
+          "direct": true
+        },
+        {
+          "title": "getStudentCount — branch edge cases",
+          "path": "ClassesService > getStudentCount — branch edge cases",
+          "occurrence": 0,
+          "line": 1239,
+          "direct": true
+        },
+        {
+          "title": "getStudentCount returns 0 for an empty class",
+          "path": "ClassesService > branch coverage — fallback arms > getStudentCount returns 0 for an empty class",
+          "occurrence": 0,
+          "line": 1247,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "queries class_subjects scoped by class section and tenant",
+          "path": "ClassesService > getSubjects > queries class_subjects scoped by class section and tenant",
+          "occurrence": 0,
+          "line": 130,
+          "direct": true
+        },
+        {
+          "title": "rejects a section owned by another school before reading subjects",
+          "path": "ClassesService > getSubjects > rejects a section owned by another school before reading subjects",
+          "occurrence": 0,
+          "line": 144,
+          "direct": true
+        },
+        {
+          "title": "should create a class and auto-create default section in a transaction",
+          "path": "ClassesService > create > should create a class and auto-create default section in a transaction",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "should handle class with no code",
+          "path": "ClassesService > create > should handle class with no code",
+          "occurrence": 0,
+          "line": 221,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant class_teacher_id (staff) before writing",
+          "path": "ClassesService > create > rejects a cross-tenant class_teacher_id (staff) before writing",
+          "occurrence": 0,
+          "line": 249,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant academic_year_id before writing",
+          "path": "ClassesService > create > rejects a cross-tenant academic_year_id before writing",
+          "occurrence": 0,
+          "line": 280,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant grade_level_id before writing",
+          "path": "ClassesService > create > rejects a cross-tenant grade_level_id before writing",
+          "occurrence": 0,
+          "line": 299,
+          "direct": true
+        },
+        {
+          "title": "requires the grade level to be global or owned by the class school",
+          "path": "ClassesService > create > requires the grade level to be global or owned by the class school",
+          "occurrence": 0,
+          "line": 318,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant organization_id before writing",
+          "path": "ClassesService > create > rejects a cross-tenant organization_id before writing",
+          "occurrence": 0,
+          "line": 347,
+          "direct": true
+        },
+        {
+          "title": "should return paginated classes for a user",
+          "path": "ClassesService > findAll > should return paginated classes for a user",
+          "occurrence": 0,
+          "line": 381,
+          "direct": true
+        },
+        {
+          "title": "filters to schools carried by class-route-authorizing rows only",
+          "path": "ClassesService > findAll > filters to schools carried by class-route-authorizing rows only",
+          "occurrence": 0,
+          "line": 406,
+          "direct": true
+        },
+        {
+          "title": "projects only the narrow PII-clamped class-teacher fields",
+          "path": "ClassesService > findAll > projects only the narrow PII-clamped class-teacher fields",
+          "occurrence": 0,
+          "line": 435,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "ClassesService > findAll > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 477,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when profile has null tenant_id",
+          "path": "ClassesService > findAll > should throw ForbiddenException when profile has null tenant_id",
+          "occurrence": 0,
+          "line": 485,
+          "direct": true
+        },
+        {
+          "title": "should apply academicYearId filter",
+          "path": "ClassesService > findAll > should apply academicYearId filter",
+          "occurrence": 0,
+          "line": 495,
+          "direct": true
+        },
+        {
+          "title": "should apply teacherId filter",
+          "path": "ClassesService > findAll > should apply teacherId filter",
+          "occurrence": 0,
+          "line": 511,
+          "direct": true
+        },
+        {
+          "title": "should paginate correctly",
+          "path": "ClassesService > findAll > should paginate correctly",
+          "occurrence": 0,
+          "line": 527,
+          "direct": true
+        },
+        {
+          "title": "should report hasMore false on last page",
+          "path": "ClassesService > findAll > should report hasMore false on last page",
+          "occurrence": 0,
+          "line": 542,
+          "direct": true
+        },
+        {
+          "title": "returns tenant-scoped section ids and enrollment context in a reconciled page",
+          "path": "ClassesService > findAllSections > returns tenant-scoped section ids and enrollment context in a reconciled page",
+          "occurrence": 0,
+          "line": 567,
+          "direct": true
+        },
+        {
+          "title": "honours an explicit offset page and limit with stable ordering",
+          "path": "ClassesService > findAllSections > honours an explicit offset page and limit with stable ordering",
+          "occurrence": 0,
+          "line": 614,
+          "direct": true
+        },
+        {
+          "title": "limits the section picker to schools from authorizing role rows",
+          "path": "ClassesService > findAllSections > limits the section picker to schools from authorizing role rows",
+          "occurrence": 0,
+          "line": 643,
+          "direct": true
+        },
+        {
+          "title": "throws ForbiddenException when the user has no tenant",
+          "path": "ClassesService > findAllSections > throws ForbiddenException when the user has no tenant",
+          "occurrence": 0,
+          "line": 671,
+          "direct": true
+        },
+        {
+          "title": "should update a class after verifying existence",
+          "path": "ClassesService > update > should update a class after verifying existence",
+          "occurrence": 0,
+          "line": 684,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent class",
+          "path": "ClassesService > update > should throw NotFoundException for non-existent class",
+          "occurrence": 0,
+          "line": 699,
+          "direct": true
+        },
+        {
+          "title": "rejects a same-tenant class owned by another school before update",
+          "path": "ClassesService > update > rejects a same-tenant class owned by another school before update",
+          "occurrence": 0,
+          "line": 707,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant class_teacher_id on update before writing",
+          "path": "ClassesService > update > rejects a cross-tenant class_teacher_id on update before writing",
+          "occurrence": 0,
+          "line": 728,
+          "direct": true
+        },
+        {
+          "title": "allows a patch with no FK fields (guard makes no lookups)",
+          "path": "ClassesService > update > allows a patch with no FK fields (guard makes no lookups)",
+          "occurrence": 0,
+          "line": 752,
+          "direct": true
+        },
+        {
+          "title": "should soft-delete a class by setting is_active to false",
+          "path": "ClassesService > remove > should soft-delete a class by setting is_active to false",
+          "occurrence": 0,
+          "line": 771,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent class",
+          "path": "ClassesService > remove > should throw NotFoundException for non-existent class",
+          "occurrence": 0,
+          "line": 806,
+          "direct": true
+        },
+        {
+          "title": "should create a grade level for the user tenant",
+          "path": "ClassesService > createGradeLevel > should create a grade level for the user tenant",
+          "occurrence": 0,
+          "line": 830,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "ClassesService > createGradeLevel > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 859,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant organization_id",
+          "path": "ClassesService > createGradeLevel > rejects a cross-tenant organization_id",
+          "occurrence": 0,
+          "line": 869,
+          "direct": true
+        },
+        {
+          "title": "should return grade levels for the user tenant",
+          "path": "ClassesService > findAllGradeLevels > should return grade levels for the user tenant",
+          "occurrence": 0,
+          "line": 898,
+          "direct": true
+        },
+        {
+          "title": "does not fabricate completeness by capping a tenant with 101 levels",
+          "path": "ClassesService > findAllGradeLevels > does not fabricate completeness by capping a tenant with 101 levels",
+          "occurrence": 0,
+          "line": 918,
+          "direct": true
+        },
+        {
+          "title": "returns only global levels and levels owned by an authorized school",
+          "path": "ClassesService > findAllGradeLevels > returns only global levels and levels owned by an authorized school",
+          "occurrence": 0,
+          "line": 941,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "ClassesService > findAllGradeLevels > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 971,
+          "direct": true
+        },
+        {
+          "title": "should update a grade level after verifying existence",
+          "path": "ClassesService > updateGradeLevel > should update a grade level after verifying existence",
+          "occurrence": 0,
+          "line": 995,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent grade level",
+          "path": "ClassesService > updateGradeLevel > should throw NotFoundException for non-existent grade level",
+          "occurrence": 0,
+          "line": 1016,
+          "direct": true
+        },
+        {
+          "title": "archives a truly empty grade level after verifying existence",
+          "path": "ClassesService > removeGradeLevel > archives a truly empty grade level after verifying existence",
+          "occurrence": 0,
+          "line": 1037,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent grade level",
+          "path": "ClassesService > removeGradeLevel > should throw NotFoundException for non-existent grade level",
+          "occurrence": 0,
+          "line": 1062,
+          "direct": true
+        },
+        {
+          "title": "rejects deletion of another school grade level",
+          "path": "ClassesService > removeGradeLevel > rejects deletion of another school grade level",
+          "occurrence": 0,
+          "line": 1070,
+          "direct": true
+        },
+        {
+          "title": "preserves fee and exam records by archiving the grade level",
+          "path": "ClassesService > removeGradeLevel > preserves fee and exam records by archiving the grade level",
+          "occurrence": 0,
+          "line": 1087,
+          "direct": true
+        },
+        {
+          "title": "should return a class by id and tenant",
+          "path": "ClassesService > findOne > should return a class by id and tenant",
+          "occurrence": 0,
+          "line": 1115,
+          "direct": true
+        },
+        {
+          "title": "throws NotFound when class not found",
+          "path": "ClassesService > findOne > throws NotFound when class not found",
+          "occurrence": 0,
+          "line": 1141,
+          "direct": true
+        },
+        {
+          "title": "binds a class detail read to the caller school scope",
+          "path": "ClassesService > findOne > binds a class detail read to the caller school scope",
+          "occurrence": 0,
+          "line": 1149,
+          "direct": true
+        },
+        {
+          "title": "should count active enrollments on class_section_id (not class_id)",
+          "path": "ClassesService > getStudentCount > should count active enrollments on class_section_id (not class_id)",
+          "occurrence": 0,
+          "line": 1172,
+          "direct": true
+        },
+        {
+          "title": "should rethrow on DB error (never mask a failure as an empty class)",
+          "path": "ClassesService > getStudentCount > should rethrow on DB error (never mask a failure as an empty class)",
+          "occurrence": 0,
+          "line": 1186,
+          "direct": true
+        },
+        {
+          "title": "should query timetable_entries for classId and tenantId",
+          "path": "ClassesService > getTimetable (line 86) > should query timetable_entries for classId and tenantId",
+          "occurrence": 0,
+          "line": 1195,
+          "direct": true
+        },
+        {
+          "title": "rejects another school section before reading its timetable",
+          "path": "ClassesService > getTimetable (line 86) > rejects another school section before reading its timetable",
+          "occurrence": 0,
+          "line": 1217,
+          "direct": true
+        },
+        {
+          "title": "getStudentCount returns 0 for an empty class",
+          "path": "ClassesService > branch coverage — fallback arms > getStudentCount returns 0 for an empty class",
+          "occurrence": 0,
+          "line": 1235,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "queries class_subjects scoped by class section and tenant",
+          "path": "ClassesService > getSubjects > queries class_subjects scoped by class section and tenant",
+          "occurrence": 0,
+          "line": 130,
+          "direct": true
+        },
+        {
+          "title": "rejects a section owned by another school before reading subjects",
+          "path": "ClassesService > getSubjects > rejects a section owned by another school before reading subjects",
+          "occurrence": 0,
+          "line": 144,
+          "direct": true
+        },
+        {
+          "title": "should create a class and auto-create default section in a transaction",
+          "path": "ClassesService > create > should create a class and auto-create default section in a transaction",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "should handle class with no code",
+          "path": "ClassesService > create > should handle class with no code",
+          "occurrence": 0,
+          "line": 221,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant class_teacher_id (staff) before writing",
+          "path": "ClassesService > create > rejects a cross-tenant class_teacher_id (staff) before writing",
+          "occurrence": 0,
+          "line": 249,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant academic_year_id before writing",
+          "path": "ClassesService > create > rejects a cross-tenant academic_year_id before writing",
+          "occurrence": 0,
+          "line": 280,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant grade_level_id before writing",
+          "path": "ClassesService > create > rejects a cross-tenant grade_level_id before writing",
+          "occurrence": 0,
+          "line": 299,
+          "direct": true
+        },
+        {
+          "title": "requires the grade level to be global or owned by the class school",
+          "path": "ClassesService > create > requires the grade level to be global or owned by the class school",
+          "occurrence": 0,
+          "line": 318,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant organization_id before writing",
+          "path": "ClassesService > create > rejects a cross-tenant organization_id before writing",
+          "occurrence": 0,
+          "line": 347,
+          "direct": true
+        },
+        {
+          "title": "should return paginated classes for a user",
+          "path": "ClassesService > findAll > should return paginated classes for a user",
+          "occurrence": 0,
+          "line": 381,
+          "direct": true
+        },
+        {
+          "title": "filters to schools carried by class-route-authorizing rows only",
+          "path": "ClassesService > findAll > filters to schools carried by class-route-authorizing rows only",
+          "occurrence": 0,
+          "line": 406,
+          "direct": true
+        },
+        {
+          "title": "projects only the narrow PII-clamped class-teacher fields",
+          "path": "ClassesService > findAll > projects only the narrow PII-clamped class-teacher fields",
+          "occurrence": 0,
+          "line": 435,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "ClassesService > findAll > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 477,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when profile has null tenant_id",
+          "path": "ClassesService > findAll > should throw ForbiddenException when profile has null tenant_id",
+          "occurrence": 0,
+          "line": 485,
+          "direct": true
+        },
+        {
+          "title": "should apply academicYearId filter",
+          "path": "ClassesService > findAll > should apply academicYearId filter",
+          "occurrence": 0,
+          "line": 495,
+          "direct": true
+        },
+        {
+          "title": "should apply teacherId filter",
+          "path": "ClassesService > findAll > should apply teacherId filter",
+          "occurrence": 0,
+          "line": 511,
+          "direct": true
+        },
+        {
+          "title": "should paginate correctly",
+          "path": "ClassesService > findAll > should paginate correctly",
+          "occurrence": 0,
+          "line": 527,
+          "direct": true
+        },
+        {
+          "title": "should report hasMore false on last page",
+          "path": "ClassesService > findAll > should report hasMore false on last page",
+          "occurrence": 0,
+          "line": 542,
+          "direct": true
+        },
+        {
+          "title": "returns tenant-scoped section ids and enrollment context in a reconciled page",
+          "path": "ClassesService > findAllSections > returns tenant-scoped section ids and enrollment context in a reconciled page",
+          "occurrence": 0,
+          "line": 567,
+          "direct": true
+        },
+        {
+          "title": "honours an explicit offset page and limit with stable ordering",
+          "path": "ClassesService > findAllSections > honours an explicit offset page and limit with stable ordering",
+          "occurrence": 0,
+          "line": 614,
+          "direct": true
+        },
+        {
+          "title": "limits the section picker to schools from authorizing role rows",
+          "path": "ClassesService > findAllSections > limits the section picker to schools from authorizing role rows",
+          "occurrence": 0,
+          "line": 643,
+          "direct": true
+        },
+        {
+          "title": "throws ForbiddenException when the user has no tenant",
+          "path": "ClassesService > findAllSections > throws ForbiddenException when the user has no tenant",
+          "occurrence": 0,
+          "line": 671,
+          "direct": true
+        },
+        {
+          "title": "should update a class after verifying existence",
+          "path": "ClassesService > update > should update a class after verifying existence",
+          "occurrence": 0,
+          "line": 684,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent class",
+          "path": "ClassesService > update > should throw NotFoundException for non-existent class",
+          "occurrence": 0,
+          "line": 699,
+          "direct": true
+        },
+        {
+          "title": "rejects a same-tenant class owned by another school before update",
+          "path": "ClassesService > update > rejects a same-tenant class owned by another school before update",
+          "occurrence": 0,
+          "line": 707,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant class_teacher_id on update before writing",
+          "path": "ClassesService > update > rejects a cross-tenant class_teacher_id on update before writing",
+          "occurrence": 0,
+          "line": 728,
+          "direct": true
+        },
+        {
+          "title": "allows a patch with no FK fields (guard makes no lookups)",
+          "path": "ClassesService > update > allows a patch with no FK fields (guard makes no lookups)",
+          "occurrence": 0,
+          "line": 752,
+          "direct": true
+        },
+        {
+          "title": "should soft-delete a class by setting is_active to false",
+          "path": "ClassesService > remove > should soft-delete a class by setting is_active to false",
+          "occurrence": 0,
+          "line": 771,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent class",
+          "path": "ClassesService > remove > should throw NotFoundException for non-existent class",
+          "occurrence": 0,
+          "line": 806,
+          "direct": true
+        },
+        {
+          "title": "should create a grade level for the user tenant",
+          "path": "ClassesService > createGradeLevel > should create a grade level for the user tenant",
+          "occurrence": 0,
+          "line": 830,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "ClassesService > createGradeLevel > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 859,
+          "direct": true
+        },
+        {
+          "title": "rejects a cross-tenant organization_id",
+          "path": "ClassesService > createGradeLevel > rejects a cross-tenant organization_id",
+          "occurrence": 0,
+          "line": 869,
+          "direct": true
+        },
+        {
+          "title": "should return grade levels for the user tenant",
+          "path": "ClassesService > findAllGradeLevels > should return grade levels for the user tenant",
+          "occurrence": 0,
+          "line": 898,
+          "direct": true
+        },
+        {
+          "title": "does not fabricate completeness by capping a tenant with 101 levels",
+          "path": "ClassesService > findAllGradeLevels > does not fabricate completeness by capping a tenant with 101 levels",
+          "occurrence": 0,
+          "line": 918,
+          "direct": true
+        },
+        {
+          "title": "returns only global levels and levels owned by an authorized school",
+          "path": "ClassesService > findAllGradeLevels > returns only global levels and levels owned by an authorized school",
+          "occurrence": 0,
+          "line": 941,
+          "direct": true
+        },
+        {
+          "title": "should throw ForbiddenException when user has no tenant",
+          "path": "ClassesService > findAllGradeLevels > should throw ForbiddenException when user has no tenant",
+          "occurrence": 0,
+          "line": 971,
+          "direct": true
+        },
+        {
+          "title": "should update a grade level after verifying existence",
+          "path": "ClassesService > updateGradeLevel > should update a grade level after verifying existence",
+          "occurrence": 0,
+          "line": 995,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent grade level",
+          "path": "ClassesService > updateGradeLevel > should throw NotFoundException for non-existent grade level",
+          "occurrence": 0,
+          "line": 1016,
+          "direct": true
+        },
+        {
+          "title": "archives a truly empty grade level after verifying existence",
+          "path": "ClassesService > removeGradeLevel > archives a truly empty grade level after verifying existence",
+          "occurrence": 0,
+          "line": 1037,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException for non-existent grade level",
+          "path": "ClassesService > removeGradeLevel > should throw NotFoundException for non-existent grade level",
+          "occurrence": 0,
+          "line": 1062,
+          "direct": true
+        },
+        {
+          "title": "rejects deletion of another school grade level",
+          "path": "ClassesService > removeGradeLevel > rejects deletion of another school grade level",
+          "occurrence": 0,
+          "line": 1070,
+          "direct": true
+        },
+        {
+          "title": "preserves fee and exam records by archiving the grade level",
+          "path": "ClassesService > removeGradeLevel > preserves fee and exam records by archiving the grade level",
+          "occurrence": 0,
+          "line": 1087,
+          "direct": true
+        },
+        {
+          "title": "should return a class by id and tenant",
+          "path": "ClassesService > findOne > should return a class by id and tenant",
+          "occurrence": 0,
+          "line": 1115,
+          "direct": true
+        },
+        {
+          "title": "throws NotFound when class not found",
+          "path": "ClassesService > findOne > throws NotFound when class not found",
+          "occurrence": 0,
+          "line": 1141,
+          "direct": true
+        },
+        {
+          "title": "binds a class detail read to the caller school scope",
+          "path": "ClassesService > findOne > binds a class detail read to the caller school scope",
+          "occurrence": 0,
+          "line": 1149,
+          "direct": true
+        },
+        {
+          "title": "should count active enrollments on class_section_id (not class_id)",
+          "path": "ClassesService > getStudentCount > should count active enrollments on class_section_id (not class_id)",
+          "occurrence": 0,
+          "line": 1172,
+          "direct": true
+        },
+        {
+          "title": "should rethrow on DB error (never mask a failure as an empty class)",
+          "path": "ClassesService > getStudentCount > should rethrow on DB error (never mask a failure as an empty class)",
+          "occurrence": 0,
+          "line": 1186,
+          "direct": true
+        },
+        {
+          "title": "should query timetable_entries for classId and tenantId",
+          "path": "ClassesService > getTimetable (line 86) > should query timetable_entries for classId and tenantId",
+          "occurrence": 0,
+          "line": 1195,
+          "direct": true
+        },
+        {
+          "title": "rejects another school section before reading its timetable",
+          "path": "ClassesService > getTimetable (line 86) > rejects another school section before reading its timetable",
+          "occurrence": 0,
+          "line": 1217,
+          "direct": true
+        },
+        {
+          "title": "getStudentCount with no arguments rejects a missing section before counting",
+          "path": "ClassesService > branch coverage — fallback arms > getStudentCount with no arguments rejects a missing section before counting",
+          "occurrence": 0,
+          "line": 1235,
+          "direct": true
+        },
+        {
+          "title": "getStudentCount returns 0 for an empty class",
+          "path": "ClassesService > branch coverage — fallback arms > getStudentCount returns 0 for an empty class",
+          "occurrence": 0,
+          "line": 1250,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "queries class_subjects scoped by class section and tenant",
+          "reason": "Construction-only presence is subsumed by exact subject query and returned rows.",
+          "old": {
+            "title": "should be defined",
+            "path": "ClassesService > should be defined",
+            "occurrence": 0,
+            "line": 126,
+            "direct": true
+          },
+          "target": {
+            "title": "queries class_subjects scoped by class section and tenant",
+            "path": "ClassesService > getSubjects > queries class_subjects scoped by class section and tenant",
+            "occurrence": 0,
+            "line": 130,
+            "direct": true,
+            "file": "backend/src/classes/classes.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITHOUT REASON",
+          "target_title": "getStudentCount with no arguments rejects a missing section before counting",
+          "reason": "RESTORED the omitted-argument call in the existing tenant-wide scope fixture. A missing-section double yields NotFoundException, exact undefined id/tenant lookup and no enrollment count. This does not establish Prisma runtime acceptance of undefined ids.",
+          "old": {
+            "title": "getStudentCount — branch edge cases",
+            "path": "ClassesService > getStudentCount — branch edge cases",
+            "occurrence": 0,
+            "line": 1239,
+            "direct": true
+          },
+          "target": {
+            "title": "getStudentCount with no arguments rejects a missing section before counting",
+            "path": "ClassesService > branch coverage — fallback arms > getStudentCount with no arguments rejects a missing section before counting",
+            "occurrence": 0,
+            "line": 1235,
+            "direct": true,
+            "file": "backend/src/classes/classes.service.spec.ts"
+          }
+        }
+      ]
     }
   ],
   "lessons": [
@@ -12539,6 +13706,77 @@
       },
       "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/terms.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-9\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/academic/terms.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-9\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=academic/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "uncovered_changed_non_test_lines": []
+    },
+    {
+      "spec": "backend/src/classes/classes.service.spec.ts",
+      "selection": "Identical single-spec selector; classes/**/*.ts collected. Diagnostic only, no non-test changes.",
+      "base": {
+        "lines": {
+          "total": 317,
+          "covered": 188,
+          "skipped": 0,
+          "pct": 59.3
+        },
+        "statements": {
+          "total": 344,
+          "covered": 205,
+          "skipped": 0,
+          "pct": 59.59
+        },
+        "functions": {
+          "total": 61,
+          "covered": 43,
+          "skipped": 0,
+          "pct": 70.49
+        },
+        "branches": {
+          "total": 147,
+          "covered": 68,
+          "skipped": 0,
+          "pct": 46.25
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "current": {
+        "lines": {
+          "total": 317,
+          "covered": 188,
+          "skipped": 0,
+          "pct": 59.3
+        },
+        "statements": {
+          "total": 344,
+          "covered": 205,
+          "skipped": 0,
+          "pct": 59.59
+        },
+        "functions": {
+          "total": 61,
+          "covered": 43,
+          "skipped": 0,
+          "pct": 70.49
+        },
+        "branches": {
+          "total": 147,
+          "covered": 68,
+          "skipped": 0,
+          "pct": 46.25
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/classes/classes.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-10\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=classes/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/classes/classes.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-10\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=classes/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "uncovered_changed_non_test_lines": []
     }
   ]

@@ -6,6 +6,7 @@ describe('SettingsDataPrivacyService', () => {
   let service: SettingsDataPrivacyService;
 
   const prisma = {
+    privacy_legal_holds: { findFirst: jest.fn().mockResolvedValue(null) },
     system_settings: { upsert: jest.fn().mockResolvedValue({ id: 'ss-1' }) },
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'al-1' }) },
     // The deletion request + its compliance audit row commit atomically; the

@@ -13763,6 +13763,56 @@ model institution_schema_variants {
   @@schema("public")
 }
 
+/// Append-only draft of a schema variant version (J126). Control-plane class.
+model institution_schema_variant_drafts {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind                  String
+  code                  String   @db.VarChar(50)
+  name                  String   @db.VarChar(255)
+  version               String   @db.VarChar(50)
+  institution_types     String[]
+  availability          String
+  supersedes_variant_id String?  @db.Uuid
+  effective_from        DateTime @db.Timestamptz(6)
+  reason                String   @db.VarChar(500)
+  drafted_by            String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, drafted_by], map: "institution_schema_variant_drafts_author_key")
+  @@schema("public")
+}
+
+/// Who published which draft, from when, and what it replaced. Append-only.
+model institution_schema_variant_publications {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  variant_id            String   @unique(map: "institution_schema_variant_publications_variant_key") @db.Uuid
+  draft_id              String   @unique(map: "institution_schema_variant_publications_draft_key") @db.Uuid
+  kind                  String
+  code                  String   @db.VarChar(50)
+  supersedes_variant_id String?  @unique(map: "institution_schema_variant_publications_supersedes_key") @db.Uuid
+  effective_from        DateTime @db.Timestamptz(6)
+  decision_ref          String   @db.VarChar(200)
+  drafted_by            String   @db.Uuid
+  published_by          String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// ZERO_OR_ONE store of the lifecycle writes that have no school.
+model locale_policy_control_intents {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actor_id      String   @db.Uuid
+  operation     String
+  intent_id     String   @db.VarChar(128)
+  effect_digest String   @db.VarChar(64)
+  record_id     String   @db.Uuid
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([actor_id, operation, intent_id], map: "locale_policy_control_intents_key")
+  @@schema("public")
+}
+
 model academic_level_structures {
   id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id         String           @db.Uuid
@@ -13825,6 +13875,56 @@ model academic_subject_versions {
   @@schema("public")
 }
 
+/// Append-only draft of a legal hold (J128). School data.
+model privacy_legal_hold_drafts {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String    @db.Uuid
+  organization_id    String    @db.Uuid
+  subject_ref        String    @db.Uuid
+  ground             String    @db.VarChar(200)
+  authority          String    @db.VarChar(200)
+  expires_at         DateTime? @db.Timestamptz(6)
+  supersedes_hold_id String?   @db.Uuid
+  reason             String    @db.VarChar(500)
+  drafted_by         String    @db.Uuid
+  created_at         DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id, drafted_by], map: "privacy_legal_hold_drafts_author_key")
+  @@schema("public")
+}
+
+/// Which draft a hold came from and who drafted and placed it. Append-only.
+model privacy_legal_hold_publications {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  hold_id         String   @unique(map: "privacy_legal_hold_publications_hold_key") @db.Uuid
+  draft_id        String   @unique(map: "privacy_legal_hold_publications_draft_key") @db.Uuid
+  drafted_by      String   @db.Uuid
+  published_by    String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id], map: "idx_privacy_legal_hold_publications_scope")
+  @@schema("public")
+}
+
+/// The recorded step that released a hold. Append-only.
+model privacy_legal_hold_lifts {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  hold_id             String   @unique(map: "privacy_legal_hold_lifts_hold_key") @db.Uuid
+  placed_by           String   @db.Uuid
+  lifted_by           String   @db.Uuid
+  reason              String   @db.VarChar(500)
+  evidence_ref        String   @db.VarChar(200)
+  replaced_by_hold_id String?  @db.Uuid
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id], map: "idx_privacy_legal_hold_lifts_scope")
+  @@schema("public")
+}
+
 /// FR-010: references into the counsel-approved legal matrix; no numeric default.
 model jurisdiction_profiles {
   id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -13837,6 +13937,41 @@ model jurisdiction_profiles {
   created_at                 DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, matrix_version], map: "jurisdiction_profiles_tenant_matrix_key")
+  @@unique([tenant_id, id], map: "jurisdiction_profiles_tenant_scope_key")
+  @@schema("public")
+}
+
+/// Append-only draft of a jurisdiction profile (J127). Control-plane, per tenant.
+model jurisdiction_profile_drafts {
+  id                         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                  String   @db.Uuid
+  country_code               String   @db.VarChar(2)
+  matrix_version             String   @db.VarChar(50)
+  rights_deadline_policy_ref String   @db.VarChar(200)
+  retention_policy_ref       String   @db.VarChar(200)
+  supersedes_profile_id      String?  @db.Uuid
+  effective_from             DateTime @db.Timestamptz(6)
+  reason                     String   @db.VarChar(500)
+  drafted_by                 String   @db.Uuid
+  created_at                 DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, id, drafted_by], map: "jurisdiction_profile_drafts_author_key")
+  @@schema("public")
+}
+
+/// Who published which draft, from when, and what it replaced. Append-only.
+model jurisdiction_profile_publications {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id             String   @db.Uuid
+  profile_id            String   @unique(map: "jurisdiction_profile_publications_profile_key") @db.Uuid
+  draft_id              String   @unique(map: "jurisdiction_profile_publications_draft_key") @db.Uuid
+  supersedes_profile_id String?  @unique(map: "jurisdiction_profile_publications_supersedes_key") @db.Uuid
+  effective_from        DateTime @db.Timestamptz(6)
+  decision_ref          String   @db.VarChar(200)
+  drafted_by            String   @db.Uuid
+  published_by          String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
   @@schema("public")
 }
 
@@ -13945,6 +14080,7 @@ model privacy_legal_holds {
   created_by      String    @db.Uuid
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, organization_id, id, created_by], map: "privacy_legal_holds_placer_key")
   @@index([tenant_id, organization_id, subject_ref], map: "idx_privacy_legal_holds_subject")
   @@schema("public")
 }

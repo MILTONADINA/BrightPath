@@ -421,7 +421,10 @@ echo "     INV-AUTHZ-110: the owner-only Amendment 4 signing script's show path 
 node_test_floor 'ADR-007 Amendment 4 signing script (no signature)' scripts/sign-adr007-amendment-4.test.mjs 13
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-110: the owner receipt tool's show path, signed-state and blocked refusals run without a signature."
-node_test_floor 'owner signature receipt tool (no signature)' scripts/sign-owner-receipt.test.mjs 32
+node_test_floor 'owner signature receipt tool (no signature)' scripts/sign-owner-receipt.test.mjs 35
+[ $? -ne 0 ] && fail=1
+echo "     INV-AUTHZ-323: the owner-cells packet changes only the three owner cells and applies only after a verified owner-signed ACCEPT bound to the patch bytes."
+node_test_floor 'owner-cells packet (no signature)' scripts/owner-cells-packet.test.mjs 11
 [ $? -ne 0 ] && fail=1
 echo "     INV-AUTHZ-047 / ADR-007 AC-006 (gate [6]): the pre-principal response proof is produced"
 echo "     only from the built artifact, and a leaked userId, a missing subject key or another"
@@ -2029,6 +2032,13 @@ node_test_floor 'PROFILE-R2 per-ID traceability is generated and fresh' scripts/
 node_test_floor 'G1.5 stale-example checker and its refusals' scripts/g1-5-stale-examples.test.mjs 7
 [ $? -ne 0 ] && fail=1
 
+# INV-VERIFY-215: the V1 completion record agrees with the checklist, the evidence
+# inventory, the dated row record and the per-row classification, and its V1
+# first-school fact anchors hold at the checked head.
+node_test_floor 'V1 preflight completion record agreement proofs' scripts/check-v1-preflight-completion.test.mjs 10 && \
+  node scripts/check-v1-preflight-completion.mjs
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[42] DTO validation bounds fit the columns they ultimately write."
 echo "     INV-CONTRACT-007: @Max, @MaxLength and bounded numeric regexes"
 echo "     are useful only when the accepted value fits the destination; a"
@@ -2526,7 +2536,7 @@ node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/cront
 [ $? -ne 0 ] && fail=1
 node_test_floor 'seed and journey clients adopt session rotation (INV-SEC-217)' deploy/selfhost/tests/web-session-client.test.mjs 5
 [ $? -ne 0 ] && fail=1
-node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170)' deploy/selfhost/tests/first-school-onboarding.test.mjs 5
+node_test_floor 'first-school invitation setup ceremony (INV-AUTHZ-170, INV-AUTHZ-322)' deploy/selfhost/tests/first-school-onboarding.test.mjs 7
 [ $? -ne 0 ] && fail=1
 node_test_floor 'seed invitation step-up matches server (INV-SEC-268)' deploy/selfhost/tests/seed-bound-invitation.test.mjs 6
 [ $? -ne 0 ] && fail=1

@@ -302,6 +302,10 @@ ITEMS.update({
         "ADR-007 Amendment 7: cohort-change route, boot policy v4, bound invitation step-up (activates nothing)",
         "docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md",
         "de7c131d02670690a1e9f3a8ff37f1a379afba3caa473d5c38984aa7cbe5ee82", "ADR-007 AMENDMENT 7"),
+    "OWNER-CELLS-1218": reviewed_draft_item(
+        "Three first-school register cells APPLIES (STRUCT-GLOBAL-AC-PENDING; activates nothing)",
+        "docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md",
+        "fa3dc34bb8e5c3fe847f74814a5f5e11e62a814cb189a0bf763ff1dd7d157abb", "OWNER CELLS 1218"),
 })
 
 

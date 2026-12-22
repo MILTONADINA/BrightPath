@@ -1,6 +1,8 @@
 # Amendment 5 — target-specific activation step
 
-Status: DRAFT — NOT ACCEPTED, NOT SIGNED. No ENABLED transition is approved.
+Status: ACCEPTED BY THE OWNER 2026-12-18 CST — SIGNED (document decision only; activates nothing).
+
+Draft status before the decision: DRAFT — NOT ACCEPTED, NOT SIGNED. No ENABLED transition is approved.
 
 The proposed procedure follows ADR-007 and signed Amendment 4. A5 and its
 TRUST-R4 successor receipt activate nothing. Manifest admission records an

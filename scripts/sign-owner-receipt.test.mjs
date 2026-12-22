@@ -23,9 +23,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const scratch = realpathSync(tmpdir());
 const SCRIPT = 'scripts/sign-owner-receipt.py';
 const A4 = 'scripts/sign-adr007-amendment-4.py';
-// Hermetic git config: the signing script drops GIT_* variables and reads the global git
-// config through HOME, so an operator's own signing setup (for example a custom
-// gpg.ssh.program) would otherwise decide these tests. Every fixture sets what it needs.
+// INV-AUTHZ-324: the host's own git configuration (HOME/.gitconfig such as a custom
+// gpg.ssh.program, /etc/gitconfig, or GIT_CONFIG_* environment entries) must not decide
+// a fixture's outcome: every child sees an empty home and no inherited git configuration.
 const hermeticHome = mkdtempSync(join(realpathSync(tmpdir()), 'bp-sign-home-'));
 process.on('exit', () => rmSync(hermeticHome, { recursive: true, force: true }));
 const env = {
@@ -36,12 +36,15 @@ const env = {
   PYTHONDONTWRITEBYTECODE: '1',
   LC_ALL: 'C',
 };
+for (const name of Object.keys(env))
+  if (name === 'GIT_CONFIG_GLOBAL' || name === 'GIT_CONFIG_PARAMETERS' || /^GIT_CONFIG_(COUNT|KEY_|VALUE_)/.test(name)) delete env[name];
 const DRAFTS = {
   'OWNER-INVITE-002': 'docs/product/owner-decisions/OWNER-INVITE-002-PLATFORM-ADMIN-INVITATION.draft.md',
   'TRUST-R5': 'docs/product/owner-decisions/ADR007_TRUST_R5_FIRST_SCHOOL_RECEIPT.draft.md',
   'A5-MANIFEST': 'docs/product/receipts/A5-PUBLICATION-MANIFEST.draft.md',
   'A5-ACTIVATION': 'docs/product/receipts/A5-ACTIVATION-STEP.draft.md',
   A7: 'docs/architecture/ADR/ADR-007-AMENDMENT-7-COHORT-CHANGE-ROUTE.draft.md',
+  'OWNER-CELLS-1218': 'docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md',
 };
 const ITEMS = ['A3', 'A5', 'PROFILE-R2', 'OWNER-DECISIONS', 'ADR012-O1-O6', 'ADR012-A2', ...Object.keys(DRAFTS)];
 const A2 = 'docs/architecture/ADR/ADR-012-AMENDMENT-A2-V1-NATIVE-AT-LAUNCH.md';
@@ -54,6 +57,14 @@ const RECEIPT = 'docs/product/owner-decisions/OWNER-IDENTITY-001-NATIVE-CUSTODY.
 const REVIEWED_A2 = '11fa0651f6cfb812af9d7ef74b93886f9eb89b84';
 const SIGNED = /^Already signed by the owner: /m;
 const A5 = 'docs/architecture/ADR/ADR-007-AMENDMENT-5-PRE-PRINCIPAL-FIRST-SCHOOL.draft.md';
+
+test('INV-AUTHZ-324: fixtures run with an empty home and no global or system git configuration', () => {
+  assert.notEqual(env.HOME, process.env.HOME);
+  assert.equal(env.GIT_CONFIG_NOSYSTEM, '1');
+  assert.deepEqual(Object.keys(env).filter((name) => /^GIT_CONFIG_(GLOBAL|PARAMETERS|COUNT|KEY_|VALUE_)/.test(name)), []);
+  const listed = spawnSync('git', ['config', '--list', '--show-origin'], { cwd: scratch, env, encoding: 'utf8' });
+  assert.equal(listed.stdout, '');
+});
 
 test('signed receipt uses the dated feature namespace, never the current owner branch', () => {
   const s = signingFixture();

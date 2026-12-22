@@ -33,6 +33,13 @@ const FILES = [
   SPEC,
   'docs/architecture/BLUEPRINT_RECONCILIATION.json',
   'docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md',
+  // The upgraded reconcile.py runs the owner-cells verifier for the three
+  // owner-settled cells; the verifier reads these from the tree in the clone.
+  'scripts/owner-cells-accept.py',
+  'scripts/sign-adr007-amendment-4.py',
+  'docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md',
+  'docs/evidence/owner-cells-packet-20261218/cells.patch',
+  'docs/evidence/owner-cells-packet-20261218/refresh-register-pin.py',
   OUT_JSON,
   OUT_MD,
 ];

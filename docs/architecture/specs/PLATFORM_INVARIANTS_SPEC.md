@@ -19341,6 +19341,44 @@ docs tree reports 0; planted unmarked, out-of-window, passing-mention and
 excluded fixtures in a disposable docs tree prove refusal and the documented
 exclusions).
 
+### INV-VERIFY-215 — The V1 preflight completion record MUST agree with the checklist, the evidence inventory and the dated row record, and its fact anchors MUST hold at the checked head
+
+**Applies to:** the V1 completion record section of
+`docs/architecture/PREFLIGHT_CHECKLIST.md`, the inventory
+`docs/release/V1_PREFLIGHT_EVIDENCE.md`, the dated record
+`docs/evidence/preflight-v1-rows-20261208.json` and the per-row classification
+`docs/evidence/preflight-v1-classification-20261217.md`. The record grants no
+release, activation, convergence or live approval.
+
+**Normative:** The record's binding MUST equal the checklist's 58 checkbox
+rows in source order; every classification row MUST cite a checkbox line,
+carry exactly one of PROVEN-LOCALLY, PROVABLE-LOCALLY-NOW, NEEDS-REAL-HOST or
+OWNER-ONLY, and repeat its dated status exactly; the recorded totals MUST
+agree across the classification, the inventory header, the dated record and
+the record itself; every repository path a classification row or the record
+cites MUST resolve at the checked head; and the record's V1 first-school fact
+anchors — the bound step-up migration of `f915743738`, the two
+BP-SAAS-ACTIVATE-001 catalogue ids, the activation snapshot column, the
+agreement-offer billing period and the withdrawn trial — MUST hold at the
+head the record names. A head the record names MUST exist and be an ancestor
+of HEAD.
+
+**Falsified by:** a hand-edited total, a dropped, duplicated or reordered row,
+an unknown class, a status that differs from the dated record, a cited line
+that is not a checkbox, a cited path that no longer resolves, a moved anchor
+file, a binding head that is not an ancestor, or a record that drops the
+rehearsal gate or any required reference.
+
+**Why:** three hand-maintained records (the 12-08 status inventory, the
+12-17 closure classification and the checklist binding) plus the V1
+first-school facts in decision notes had no forced agreement; the totals
+script's own CLI reported stale source evidence on dev while the record prose
+stood still, and closed PR #887 left the computed-status mechanism unmerged.
+
+**Enforced by:** gate [41] runs
+`scripts/check-v1-preflight-completion.test.mjs` (the real tree plus nine
+mutation fixtures) and `scripts/check-v1-preflight-completion.mjs`.
+
 ### INV-VERIFY-191 — A first-school portal save MUST show saved only on the server's 2xx, and MUST treat no answer or a 5xx as an unknown outcome retried under the same intent
 
 **Applies to:** the first-school portal screens that send an effectful write
@@ -19746,6 +19784,89 @@ tenant's offers.
 **Enforced by:** `backend/src/release-authority/first-school-entitlement-registry.spec.ts`
 and `backend/src/release-authority/first-school-entitlement.http.spec.ts`.
 
+### INV-AUTHZ-190 — A manifest-enabled operation MUST NOT be refused by a second, hard-coded admission list
+
+**Applies to:** every controller-, guard- or helper-level release check that
+runs after `ReleaseAdmissionGuard` on a route whose operation a signed profile
+manifest enables.
+
+**Normative:** In a release-restricted runtime (`isReleaseRestrictedRuntime`)
+the signed ADR-007 manifest is the only admission authority. For an operation
+the signed manifest enables, a route-level release check MUST take its
+admission term from the single runtime decision (`releaseTermAdmits` /
+`manifestAdmitsRoute` in
+`backend/src/release-authority/runtime-operation-admission.helper.ts`): the
+operation is admitted only when the ADR-007 decision attached to the request
+names that request's own compiled route. A per-feature list (the staging
+`RELEASE_ADMISSION_SET`, a static `admitted` flag or a static admitted set)
+MUST NOT be consulted there: it can neither enable an operation the manifest
+does not admit nor veto one it does, and signed staging cell overrides do not
+apply. A staging admission list applies only to the staging boot-policy schema
+(`bp.boot-policy.staging.v1`) in an explicit development/test runtime. In a
+release-restricted runtime a PENDING global-acceptance cell of the operation's
+register row remains a separate deny-only term; this clause never discharges
+one. Deny-by-default is unchanged: an absent decision, or one naming another
+route, refuses with the check's existing code.
+
+**Falsified by:** an operation that the practice v4 PUBLICATION or SCHOOL
+profile enables being refused with `RELEASE.OPERATION.DISABLED` or
+`RELEASE_AUTHORITY_UNAVAILABLE` by a route guard while its register cells are
+held open; such an operation refused with its cells as committed without the
+cell term itself reporting a PENDING cell; a route-level release check
+admitting without the ADR-007 decision for its own route; or a staging
+admission set changing a restricted-runtime decision.
+
+**Why:** A production-mode rehearsal at c3de3d9e88 (2026-12-17) took the signed
+PUBLICATION profile to ENABLED and the platform administrator invitation still
+answered 404 `RELEASE.OPERATION.DISABLED`: its gate consulted the staging
+admission list, which a restricted runtime never loads. The level-structure and
+assessment-definition routes were vetoed the same way by static lists. The
+production-mode census (INV-AUTHZ-167) overrides route guards, so it reported
+these operations as admitted. Checks that still read a static or staging list
+serve only operations no current profile enables (employment, backup,
+invitation reissue and accept, recovery assist, contact change, learner
+relationships, account rows); converting them is required before a profile
+enables them, and the class test only sees route guards, not service-level
+checks.
+
+**Enforced by:** `backend/src/release-authority/manifest-admission-class.inv-authz-190.spec.ts`
+and `backend/src/release-authority/runtime-operation-admission.helper.spec.ts`.
+
+### INV-AUTHZ-191 — A first-school journey operation MUST be admitted unless a named PENDING register cell refuses it
+
+**Applies to:** every operation of the first-school journey (platform
+administrator invitation issue, invitation setup-complete, web-session sign-in,
+status and MFA enrol/verify/challenge, and the first-school smoke's
+level-structure and attendance-policy calls) in a release-restricted runtime
+whose signed PUBLICATION and SCHOOL profiles enable it.
+
+**Normative:** With the ADR-007 decision for its own route attached, a journey
+operation MUST pass every route-level release gate, or be refused only by the
+deny-only register-cell term of INV-AUTHZ-190, and every such refusal MUST be
+attributable to the exact register row and global criterion whose cell is
+`PENDING` in both the runtime applicability table and
+`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`. A refusal that no cell term
+reports is a defect. The pinned refusal set changes only as the direct
+consequence of a governed register edit (two-record reconciliation and owner
+receipt under STRUCT-GLOBAL-AC-PENDING); a signed manifest, a test or a worker
+never discharges a cell. Journey operations admitted although their catalogue
+row carries `PENDING` cells are disclosed by name, not silently accepted.
+
+**Falsified by:** a journey operation refused by a route gate with no cell term
+reporting a `PENDING` cell; a refused operation whose named cell is not
+`PENDING` in the register CSV; a cell disposed in the runtime table without the
+register, or the register without the runtime table; or a journey operation
+newly admitted or refused without the pinned set changing.
+
+**Why:** A production-mode rehearsal of HOSTED_RUNBOOK step 13 (2026-12-17)
+answered 404 `RELEASE.OPERATION.DISABLED` for the platform administrator
+invitation after INV-AUTHZ-190 removed the list vetoes; the remaining refusal
+was the `BP-INVITATION-ISSUE-001` AC-005 cell, and the step-14 smoke's
+level-structure calls are refused by `BP-ACADEMIC-LEVEL-001` AC-005/006. The
+blockers must be named cells an owner can settle, not an opaque 404.
+
+**Enforced by:** `backend/src/release-authority/first-school-journey-cells.inv-authz-191.spec.ts`.
+
 ### INV-AUTHZ-195 — An account state the approved documents say ends access MUST end it at every authority guard, from one list
 
 **Applies to:** `backend/src/auth/account-access-status.ts` and every
@@ -19783,3 +19904,116 @@ strategy and by RolesGuard exactly like a suspended one") and
 `backend/src/auth/passkey-authentication.helper.spec.ts` ("never binds a
 compromised account (INV-AUTHZ-195) to a ceremony, even with live
 credentials").
+
+### INV-AUTHZ-321 — The level-structure screen MUST show every degraded state and keep nothing
+
+**Applies to:** the portal level-structure screen
+(`apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx`), the
+only client of `BP-ACADEMIC-LEVEL-001` (GET `/academic/level-structures/in-force`,
+POST `/academic/level-structures`) in FIRST_SCHOOL_PORTAL_V1, whose section 6
+boundary is online-only.
+
+**Normative:** Under `BP-GLOBAL-AC-005` the screen MUST show offline, pending,
+indeterminate (lost response), refused (release-disabled or missing capability,
+each naming its cause and that nothing was saved) and conflicted states
+distinctly. A lost response MUST NOT read as success or failure, and only the
+user retries it, with the same `intent_id` and `Idempotency-Key`. Offline, the
+screen sends, queues and replays nothing, shows no stale in-force version, and
+keeps no form, intent or answer in browser storage.
+
+**Falsified by:** a retry the user did not make; a retry under a new intent; a
+lost response shown as saved or as failed; a refusal that tells the user to
+check the values; any request while offline or any write to browser storage.
+
+**Why:** The three first-school register cells the owner must settle
+(STRUCT-GLOBAL-AC-PENDING) need the criterion's online degraded half proven on
+the surface that exists before the owner decides; the release refusal said
+"Check the values", which hid that nothing could be saved.
+
+The same holds for the portal surface of `BP-INVITATION-ISSUE-001`, the school
+invitation issue and revoke (`apps/portal/src/pages/identity/useInviteStaff.ts`):
+a lost answer is indeterminate and retried only by the user under the same
+intent, a refusal is definitive and rotates the intent, and offline nothing is
+sent, queued, replayed or stored.
+
+**Enforced by:** `apps/portal/src/pages/settings/locale-policy/BP-ACADEMIC-LEVEL-001.AC-005.degraded.test.tsx`,
+`apps/portal/src/pages/identity/__tests__/BP-INVITATION-ISSUE-001.AC-005.degraded.test.tsx`.
+
+### INV-AUTHZ-322 — A refused or lost platform invitation issue MUST stop the operator driver visibly
+
+**Applies to:** the operator's API driver
+(`deploy/selfhost/seed/first-school-onboarding.mjs`), the only client of
+`BP-INVITATION-ISSUE-001` (POST `/platform/tenants/:tenantId/administrator-invitations`)
+in FIRST_SCHOOL_PORTAL_V1, which has no portal screen for it.
+
+**Normative:** A refused issue (for example 404 `RELEASE.OPERATION.DISABLED`)
+or a lost response MUST end the driver with an explicit refusal before setup or
+sign-in, with no purported success and nothing kept. The driver MUST NOT retry by
+itself; an operator retry MUST send the same body and intent with a fresh
+single-use elevation, and a replay without the one-time link MUST refuse.
+
+**Falsified by:** a setup or sign-in call after a refused or lost issue; an
+automatic retry; a retry with a different intent or body; a replay without the
+link treated as success.
+
+**Why:** `BP-GLOBAL-AC-005` for this row has no UI half in the profile (row 10
+has no portal caller); its degraded behavior lives in the operator's driver and
+the server's same-intent replay, and must be proven there.
+
+**Enforced by:** `deploy/selfhost/tests/first-school-onboarding.test.mjs` (gate `[71]` floor).
+
+### INV-AUTHZ-323 — An owner-only register cell MUST change only after the owner's signed receipt, and only by its reviewed patch
+
+**Applies to:** the three first-school cells of
+`docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` reserved to the owner by
+STRUCT-GLOBAL-AC-PENDING (`BP-INVITATION-ISSUE-001` AC-005,
+`BP-ACADEMIC-LEVEL-001` AC-005 and AC-006), their receipt
+`docs/product/receipts/OWNER-CELLS-FIRST-SCHOOL-20261218.draft.md` (signing item
+`OWNER-CELLS-1218`) and the packet `docs/evidence/owner-cells-packet-20261218`.
+
+**Normative:** The packet's patch MUST change exactly those three register
+cells from `PENDING` to `APPLIES` and otherwise only the files their rebind
+needs; it MUST NOT write the owner receipt. A Status line is never trusted on
+its own: the apply script and the reconciliation tool MUST accept the receipt
+only through `scripts/owner-cells-accept.py`, which requires that the last
+commit touching the receipt changed only its draft Status line into the exact
+ACCEPTED text, carries a valid SSH signature of the owner key (the owner
+verification of `scripts/sign-adr007-amendment-4.py`: owner principal, ED25519,
+`OWNER_FINGERPRINT`), and that the patch, the register-pin helper and (before
+applying) the register have exactly the sha256 the signed receipt names. The
+apply script MUST refuse before any write otherwise and, on any later stop,
+MUST restore its starting HEAD and tree, undoing any local commit it made. An
+agent never runs a signing mode.
+
+**Falsified by:** a patch that changes a fourth cell, a non-cell column or the
+receipt; an apply run that changes any file while the receipt is a draft, is
+accepted by an unsigned commit or one signed by a non-owner key, names other
+patch or helper bytes, or was signed for a register that has since changed; an
+apply run that leaves a modified tree or a commit after a failed check; a
+reconciliation that counts a settled cell without a verified owner-signed ACCEPT.
+
+**Why:** A worker edit of these cells would be a self-issued owner disposition;
+the owner's act must be one signed step, after which engineering work is
+mechanical and checked.
+
+**Enforced by:** `scripts/owner-cells-packet.test.mjs` (gate `[6]` floor), `scripts/sign-owner-receipt.test.mjs` (gate `[6]` floor).
+
+### INV-AUTHZ-324 — Owner-signing fixtures MUST NOT inherit the host's git configuration
+
+**Applies to:** every child process `scripts/sign-owner-receipt.test.mjs`
+starts, including its disposable signing repositories.
+
+**Normative:** Fixtures MUST run with an empty home directory, no system git
+configuration and no `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_PARAMETERS` or
+`GIT_CONFIG_COUNT`/`KEY_*`/`VALUE_*` entries, so a host setting (for example a
+custom `gpg.ssh.program`) can neither fail nor pass a signing check.
+
+**Falsified by:** `git config --list` inside the fixture environment printing
+any entry.
+
+**Why:** In a cloud container whose `~/.gitconfig` set `gpg.ssh.program`, five
+ADR-012 A2 signing tests refused with "custom SSH signing programs are outside
+this reviewed script" while the tool was correct; the outcome depended on the
+machine, not the code.
+
+**Enforced by:** `scripts/sign-owner-receipt.test.mjs` (gate `[6]` floor).

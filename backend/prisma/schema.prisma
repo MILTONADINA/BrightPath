@@ -11662,6 +11662,10 @@ model admission_applications {
 }
 
 model admission_policy_versions {
+  reason                    String?                      @db.VarChar(2000)
+  effective_from            DateTime?                    @db.Timestamptz(6)
+  effective_to              DateTime?                    @db.Timestamptz(6)
+  evidence_provenance       Json?
   signed_by                 String?                      @db.Uuid
   grant_id                  String?                      @db.Uuid
   signoff_ref               String?                      @db.VarChar(240)
@@ -11778,6 +11782,10 @@ model admission_offers {
 }
 
 model admission_expiry_policy_versions {
+  reason              String?  @db.VarChar(2000)
+  effective_from      DateTime? @db.Timestamptz(6)
+  effective_to        DateTime? @db.Timestamptz(6)
+  evidence_provenance Json?
   signed_by           String?  @db.Uuid
   grant_id            String?  @db.Uuid
   signoff_ref         String?  @db.VarChar(240)
@@ -11842,6 +11850,10 @@ model admission_appeals {
 // versions are append-only and have no default; a reservation holds one slot in
 // 1..capacity (partial unique index on active slots) and leaves RESERVED once.
 model admission_capacity_versions {
+  reason          String?  @db.VarChar(2000)
+  effective_from  DateTime? @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  evidence_provenance Json?
   signed_by       String?  @db.Uuid
   grant_id        String?  @db.Uuid
   signoff_ref     String?  @db.VarChar(240)

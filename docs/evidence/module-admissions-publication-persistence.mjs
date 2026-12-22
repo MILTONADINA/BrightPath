@@ -33,7 +33,7 @@ async function isolatedPostgres() {
 const { db, failures } = postgres ? { db: await isolatedPostgres(), failures: [] } : await replayChain(resolve('supabase/migrations'));
 const baseline = JSON.parse(readFileSync('scripts/pglite-whole-chain-replay-baseline.json', 'utf8'));
 console.log(postgres ? 'POSTGRES: isolated pre-migrated fixture; no migrations applied' : `REPLAY failures: ${JSON.stringify(failures)}`);
-assert(!failures.some((f) => f.file.startsWith('20261222104000_')), 'new migration must replay');
+assert(!failures.some((f) => /^(20261222104000_|20261222181)/.test(f.file)), 'publication migrations must replay');
 // Record inherited substrate failures verbatim, rather than implying zero.
 console.log(`REPLAY baseline schema: ${Object.keys(baseline).join(',')}`);
 assert.deepEqual(failures, baseline.replay_failures, 'whole-chain failures must match the existing shrink-only baseline');
@@ -54,6 +54,20 @@ if (mutation) {
   console.log(`MUTATION active: SQL ${mutation} authority refusal removed; a missing-rejection assertion must fail`);
 }
 const T = '10000000-0000-4000-8000-000000000001';
+const provenanceMutation = process.argv.find((arg) => arg.startsWith('--mutate-sql-provenance='))?.split('=')[1];
+if (provenanceMutation) {
+  assert(!postgres, 'provenance mutation is restricted to disposable PGlite');
+  assert(['EVIDENCE_CRITERIA', 'OFFER_TERMS', 'EXPIRY', 'CAPACITY'].includes(provenanceMutation));
+  const migration = readFileSync('supabase/migrations/20261222181000_admission_publication_provenance.sql', 'utf8');
+  const start = migration.indexOf('CREATE FUNCTION');
+  const end = migration.indexOf('END $$;', start) + 'END $$;'.length;
+  const table = provenanceMutation === 'EXPIRY' ? 'admission_expiry_policy_versions' : provenanceMutation === 'CAPACITY' ? 'admission_capacity_versions' : 'admission_policy_versions';
+  const bypass = table === 'admission_policy_versions'
+    ? `IF TG_TABLE_NAME = '${table}' THEN IF NEW.policy_kind = '${provenanceMutation}' THEN RETURN NEW; END IF; END IF;`
+    : `IF TG_TABLE_NAME = '${table}' THEN RETURN NEW; END IF;`;
+  await db.exec(migration.slice(start, end).replace('CREATE FUNCTION', 'CREATE OR REPLACE FUNCTION').replace('BEGIN', `BEGIN\n  ${bypass}`));
+  console.log(`MUTATION active: ${provenanceMutation} structured provenance refusal removed`);
+}
 const S = '20000000-0000-4000-8000-000000000001';
 const U = '30000000-0000-4000-8000-000000000001';
 const A = '30000000-0000-4000-8000-000000000002';
@@ -114,7 +128,7 @@ function shim(conn) {
     },
     create: async ({ data }) => {
       const columns = Object.keys(data); assert(columns.every((c) => /^[a-z_]+$/.test(c)));
-      const values = Object.values(data);
+      const values = Object.entries(data).map(([column, value]) => column === 'evidence_provenance' ? JSON.stringify(value) : value);
       return (await conn.query(`INSERT INTO public.${table} (${columns.join(',')}) VALUES (${values.map((_,i) => `$${i+1}`).join(',')}) RETURNING *`, values)).rows[0];
     },
   };
@@ -133,11 +147,24 @@ const commands = [
   { kind: 'OFFER_TERMS', deadline_policy_ref: 'deadline-1', terms_version: 'terms-1' },
   { kind: 'EXPIRY', deadline_policy_ref: 'deadline-1' },
   { kind: 'CAPACITY', programme_id: P, period_id: D, capacity: 3 },
-].map((value) => ({ ...value, organization_id: S, base_version: 0, grant_id: G, signoff_ref: 'school-signoff-1', intent_id: `intent-${value.kind}` }));
+].map((value) => ({ ...value, organization_id: S, base_version: 0, grant_id: G, signoff_ref: 'school-signoff-1', intent_id: `intent-${value.kind}`, reason: 'School approved publication', effective_from: '2026-12-22T00:00:00.000Z', effective_to: null, evidence_provenance: [{ reference: 'approval-1', source_ref: 'school-record-1', recorded_by: U, recorded_at: '2026-12-21T00:00:00.000Z' }] }));
 const tableFor = (kind) => kind === 'CAPACITY' ? 'admission_capacity_versions' : kind === 'EXPIRY' ? 'admission_expiry_policy_versions' : 'admission_policy_versions';
 for (const dto of commands) {
   const first = await service.publish(actor, dto);
   assert.equal((await service.publish(actor, dto)).id, first.id);
+  assert.equal(first.reason, dto.reason);
+  assert.equal(first.effective_from.toISOString(), dto.effective_from);
+  assert.equal(first.effective_to, null);
+  assert.deepEqual(first.evidence_provenance, dto.evidence_provenance);
+  const provenanceAudit = (await db.query(`SELECT changes FROM public.audit_logs WHERE tenant_id=$1 AND school_id=$2 AND resource_id=$3`, [T,S,first.id])).rows[0];
+  assert.deepEqual(provenanceAudit.changes.evidence_provenance, dto.evidence_provenance);
+  await assert.rejects(service.publish(actor, { ...dto, reason: 'different reason' }), /different content/);
+  for (const invalid of [{ reason: null }, { effective_from: null }, { effective_to: dto.effective_from }, { evidence_provenance: [] }, { evidence_provenance: [{ reference: 'incomplete' }] }]) {
+    const { id, created_at, ...data } = first;
+    assert(id && created_at);
+    await assert.rejects(shim(db)[tableFor(dto.kind)].create({ data: { ...data, version: 2, intent_id: `invalid-provenance-${dto.kind}`, ...invalid } }), /structured provenance|recorded evidence|provenance is incomplete/);
+  }
+  console.log(`PASS provenance ${dto.kind}: SQL readback, atomic audit, replay mismatch and five direct-write refusals`);
   await assert.rejects(service.publish(actor, { ...dto, intent_id: `stale-${dto.kind}` }), /base version is stale/);
   await assert.rejects(service.publish(actor, { ...dto, signoff_ref: 'changed' }), /different content/);
   await assert.rejects(db.query(`UPDATE public.${tableFor(dto.kind)} SET signoff_ref='rewrite' WHERE id=$1`, [first.id]), /append.only/);

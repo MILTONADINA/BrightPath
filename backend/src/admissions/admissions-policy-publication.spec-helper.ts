@@ -23,6 +23,17 @@ export function command(kind: PublicationKind): AdmissionPublication {
     base_version: 0,
     intent_id: 'intent-publish-1',
     signoff_ref: 'school-signoff-1',
+    reason: 'School approved publication',
+    effective_from: '2026-12-22T00:00:00.000Z',
+    effective_to: null,
+    evidence_provenance: [
+      {
+        reference: 'approval-1',
+        source_ref: 'school-record-1',
+        recorded_by: ACTOR.userId,
+        recorded_at: '2026-12-21T00:00:00.000Z',
+      },
+    ],
   };
   switch (kind) {
     case 'CAPACITY':

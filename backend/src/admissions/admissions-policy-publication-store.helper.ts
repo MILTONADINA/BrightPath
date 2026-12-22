@@ -5,6 +5,10 @@ import {
 } from './admissions-policy-publication-input.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  provenanceData,
+  sameProvenance,
+} from './admissions-publication-provenance.helper';
 
 type PublishedRow =
   | Prisma.admission_policy_versionsGetPayload<object>
@@ -64,6 +68,7 @@ export async function insertPublication(
   dto: AdmissionPublication,
 ) {
   const data = {
+    ...provenanceData(dto),
     ...publicationScope(actor, dto),
     version: dto.base_version + 1,
     signed_by: actor.userId,
@@ -108,7 +113,8 @@ export function replayPublication(
     row.version === dto.base_version + 1 &&
     row.signed_by === actor.userId &&
     row.grant_id === dto.grant_id &&
-    row.signoff_ref === dto.signoff_ref;
+    row.signoff_ref === dto.signoff_ref &&
+    sameProvenance(row, dto);
   if (dto.kind === 'CAPACITY') {
     same =
       same &&

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { recordAdmissionFact } from './admissions-fact.helper';
+import { provenanceData } from './admissions-publication-provenance.helper';
 import {
   assertPublicationGrant,
   publicationNotFound,
@@ -84,6 +85,7 @@ export class AdmissionsPolicyPublicationService {
             resourceType: 'AdmissionPolicyPublication',
             resourceId: row.id,
             changes: {
+              ...provenanceData(dto),
               kind: dto.kind,
               version: row.version,
               grant_id: dto.grant_id,

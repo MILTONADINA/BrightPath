@@ -1,5 +1,9 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  PublicationProvenance,
+  validProvenance,
+} from './admissions-publication-provenance.helper';
 
 export const PUBLICATION_CAPABILITIES = {
   EVIDENCE_CRITERIA: 'admissions.evidence_criteria_publish',
@@ -9,7 +13,7 @@ export const PUBLICATION_CAPABILITIES = {
 } as const;
 export type PublicationKind = keyof typeof PUBLICATION_CAPABILITIES;
 
-interface PublicationBase {
+interface PublicationBase extends PublicationProvenance {
   organization_id: string;
   base_version: number;
   intent_id: string;
@@ -65,7 +69,8 @@ export function validatePublication(dto: AdmissionPublication): void {
     dto.base_version >= 0 &&
     dto.base_version < 2147483647 &&
     text(dto.intent_id, 120) &&
-    text(dto.signoff_ref, 240);
+    text(dto.signoff_ref, 240) &&
+    validProvenance(dto);
   if (dto.kind === 'CAPACITY') {
     valid =
       valid &&

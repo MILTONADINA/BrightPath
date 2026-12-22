@@ -858,3 +858,10 @@ No product code changed.
 | ISO.48 | Predicate removed: tvet-invalidation-review.helper.ts:79 school_id=${ctx.organizationId}::uuid | `backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-021: a foreign receipt neither marks, appears in nor blocks the home review` |
 | ISO.49 | Predicate removed: tvet-invalidation-review.helper.ts:123 tenant_id=${ctx.tenantId}::uuid | `backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another tenant BP-BLUEPRINT-0610-001 FR-021: a foreign receipt neither marks, appears in nor blocks the home review` |
 | ISO.50 | Predicate removed: tvet-invalidation-review.helper.ts:123 school_id=${ctx.organizationId}::uuid | `backend/src/tvet/competency/tvet-producer-scope.pglite.spec.ts :: J160/J162 producer SQL against a real database, two tenants and two schools a request or row of another school BP-BLUEPRINT-0610-001 FR-021: a foreign receipt neither marks, appears in nor blocks the home review` |
+
+## Round 6: J085 and J161 (supersedes the NOT BUILT rows above for these two)
+
+J161 (feature 91 FR-022, FR-023) and J085 (feature 92 FR-018, FR-019) are built in the backend lane as forward
+lifecycles. No existing row is mapped, merged, imported or rewritten. They are not reachable until their owners register
+the two controllers, catalogue six operations and bind the approver port. The full account, the criterion map, the
+mutants, the owner questions and the two route checks that refuse this head are in `module-build-tvet-r6-report.json`.

@@ -1,0 +1,389 @@
+{
+  "verdict": "PARTIAL",
+  "base": "63fd42fbbc838dca07fa69c922eed210e3ab95d2",
+  "branch": "feature/rows-41-43-20261221",
+  "completion": "In-lane implementation verified; not a clean assembly, release admission, canonical backend receipt, or live deployment. Required owner-controlled fixtures, census assertions, generation and citation pins are handed off below.",
+  "parts": [
+    {
+      "name": "row 41 legacy statement route authority",
+      "confirmed_at": [
+        "backend/src/finance/finance-students.controller.ts at BASE:39,60-72,94-109",
+        "backend/src/finance/finance-statement-students-scope.helper.ts:43-78"
+      ],
+      "gap": "The controller required FIN_ROLES and the picker re-derived scope from profile/user_roles instead of the school grant. A grant-only principal could not use either route.",
+      "changed": "Both existing routes now require BP-STATEMENT-VIEW-001 through FinanceStudentStatementGuard (the existing SchoolCapabilityGuard decision with registered finance refusal codes). Unrelated controller methods retain their original RolesGuard policies. The picker receives the session tenant and granted school scope directly and narrows a selected leaf/profile id in its WHERE.",
+      "now_at": [
+        "backend/src/finance/finance-students.controller.ts:65-77,100-116",
+        "backend/src/finance/finance-student-statement.guard.ts:11-19",
+        "backend/src/finance/finance-student-statement-access.helper.ts:48-110"
+      ]
+    },
+    {
+      "name": "row 41 student school/tenant refusal",
+      "confirmed_at": [
+        "backend/src/finance/finance-student-statement.helper.ts:67-78,94-151",
+        "backend/src/finance/finance-organization-scope.helper.ts:607-618,649-657"
+      ],
+      "gap": "Snapshot reads already predicate tenant and conditionally school. A tenant-wide legacy role scope deliberately omits the school predicate, and there was no scoped student existence check, so a sibling learner could receive an empty successful statement rather than the same 404 as a missing learner.",
+      "changed": "The grant-only wrapper rejects empty/tenant-wide scope and checks id + authenticated tenant + nondeleted student + granted schools before any ledger read. It passes the same school-only scope to the unchanged snapshot and preserves settlement-derived money.",
+      "now_at": [
+        "backend/src/finance/finance-student-statement-access.helper.ts:17-45"
+      ]
+    },
+    {
+      "name": "earlier statement cohort work",
+      "already_built_by": [
+        "9eb6b333db",
+        "fa45769a159084007cd0167b1b4b678e67f0edab"
+      ],
+      "scope": "9eb6b333db moved GET /finance/statements/:studentId to the school grant. fa45769a15 repairs the typed test stub, not the legacy routes. The existing statement-cohort.BP-STATEMENT-VIEW-001.spec.ts pins preparer/approver grants, label-only refusal, revoked/wrong-capability refusal, tenant spoofing and named-school refusal; its service is stubbed. It does not exercise the two legacy controller routes or their actual student/ledger queries.",
+      "changed": "Skipped; the cohort spec is untouched."
+    },
+    {
+      "name": "row 43 report projection",
+      "already_built_by": "ac27389d6f",
+      "confirmed_at": [
+        "backend/src/reports/report-projection.controller.ts:44-50,69-78",
+        "backend/src/reports/report-projection.definitions.ts:13-20",
+        "backend/src/reports/report-projection.module.ts:13-16",
+        "apps/portal/e2e/list-a-report-view.ts:33,47-60",
+        "apps/portal/src/pages/principal/ReportProjectionView.tsx:39-45",
+        "apps/portal/src/lib/api/tenant-isolation-reports.ts:96-110"
+      ],
+      "scope": "The first-school report journey opens attendance-daily. The screen uses the route parameter to request GET /reports/attendance-daily with limit 25 and an optional cursor. The projection definition and module registration exist; its migration version row is a separate prerequisite. LINKED_REPORT_PROJECTIONS remains empty, so this is not a claim about a discovery menu.",
+      "changed": "Skipped as already built; the existing seven projection tests were run, rather than accepting the historical journey log as fresh proof."
+    }
+  ],
+  "commits": [
+    {
+      "ref": "HEAD (the single commit containing this report)",
+      "message": "fix(finance): replace label-gated statements with school grants; mutation and HTTP tests prove isolation"
+    }
+  ],
+  "files": [
+    "backend/src/finance/finance-students.controller.ts",
+    "backend/src/finance/finance-students.service.ts",
+    "backend/src/finance/finance-students.controller.spec.ts",
+    "backend/src/finance/finance-students.service.spec.ts",
+    "backend/src/finance/finance-student-statement-access.helper.ts",
+    "backend/src/finance/finance-student-statement.guard.ts",
+    "backend/src/finance/finance-students.statement-grants.spec.ts",
+    "backend/src/finance/finance-students.statement-grants.http.spec.ts",
+    "docs/evidence/rows-41-43-20261221.json"
+  ],
+  "tests": [
+    {
+      "command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "exit_code": 0,
+      "last_line": "Done in 12.8s"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance/finance-students.statement-grants.spec.ts --maxWorkers=2",
+      "phase": "before fix",
+      "exit_code": 1,
+      "result_line": "Tests:       15 failed, 6 passed, 21 total",
+      "last_line": "\u2009ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL\u2009 Command failed with exit code 1: jest src/finance/finance-students.statement-grants.spec.ts --maxWorkers=2"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance/finance-students.statement-grants.spec.ts src/finance/finance-students.controller.spec.ts src/finance/finance-students.service.spec.ts src/reports/BP-REPORT-VIEW-001.attendance-daily.spec.ts --maxWorkers=2",
+      "exit_code": 0,
+      "result_line": "Tests:       72 passed, 72 total",
+      "last_line": "Ran all test suites matching src/finance/finance-students.statement-grants.spec.ts|src/finance/finance-students.controller.spec.ts|src/finance/finance-students.service.spec.ts|src/reports/BP-REPORT-VIEW-001.attendance-daily.spec.ts."
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance/finance-students.statement-grants.spec.ts --maxWorkers=2 --silent",
+      "phases": [
+        {
+          "mutation": "replace school guard with RolesGuard",
+          "result_line": "Tests:       2 failed, 21 passed, 23 total",
+          "exit_code": 1
+        },
+        {
+          "restored": true,
+          "result_line": "Tests:       23 passed, 23 total",
+          "last_line": "Time:        1.388 s, estimated 5 s",
+          "exit_code": 0
+        },
+        {
+          "mutation": "remove student organization predicate",
+          "result_line": "Tests:       4 failed, 19 passed, 23 total",
+          "exit_code": 1
+        },
+        {
+          "restored": true,
+          "result_line": "Tests:       23 passed, 23 total",
+          "last_line": "Time:        1.899 s, estimated 2 s",
+          "exit_code": 0
+        },
+        {
+          "mutation": "remove the empty/tenant-wide scope refusal",
+          "result_line": "Tests:       1 failed, 22 passed, 23 total",
+          "exit_code": 1,
+          "restored_in": "final focused 25-test run and final module coverage run"
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/finance/finance-students.statement-grants.http.spec.ts src/finance/finance-students.statement-grants.spec.ts --maxWorkers=2 --silent",
+      "phases": [
+        {
+          "mutation": "final finance grant adapter replaced by RolesGuard on both routes",
+          "exit_code": 1,
+          "result_line": "Tests:       3 failed, 22 passed, 25 total",
+          "HTTP_evidence": "    Received: 403"
+        },
+        {
+          "restored": true,
+          "exit_code": 0,
+          "result_line": "Tests:       25 passed, 25 total",
+          "last_line": "Time:        1.106 s, estimated 2 s"
+        }
+      ]
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 pnpm --filter backend exec jest src/finance/finance-students.statement-grants.http.spec.ts src/finance/finance-forbidden-code.contract.spec.ts --maxWorkers=2 --silent",
+      "exit_code": 1,
+      "result_line": "Tests:       1 failed, 12 passed, 13 total",
+      "reason": "The refusal contract passed; the new HTTP fixture initially omitted access_grant_revocations. Fixed the fixture, then the restored focused HTTP run passed."
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 pnpm --filter backend exec jest src/release-catalogue src/common/guards/release-operation-disabled.census.G5.5.spec.ts src/common/validation/response-projection-route-wide.spec.ts src/common/separation-of-duty.census.spec.ts src/auth/role-grants/role-grant-rebinding.spec.ts --maxWorkers=2 --silent",
+      "exit_code": 1,
+      "result_line": "Tests:       3 failed, 448 passed, 451 total",
+      "reason": "Two task-induced out-of-lane assertions still describe the old authorization; one inherited attendance paging census red is reproduced on BASE."
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 pnpm --filter backend exec jest -c jest.repo-contract.config.js --maxWorkers=2 --silent",
+      "exit_code": 1,
+      "result_line": "Tests:       1 failed, 513 passed, 514 total",
+      "reason": "Dart projection digest drift also reproduced in the complete BASE scratch tree."
+    },
+    {
+      "command": "env -u G34_POSTGRES_URL -u G34_POSTGRES_CONTAINER nice -n 10 node --test --test-concurrency=1 supabase/migrations/tests/preflight_g3_4_*.test.mjs",
+      "exit_code": 1,
+      "result_line": "\u2139 fail 3",
+      "reason": "All stop at the pre-existing missing asset quarantine route in the operation inventory. The finance proof reproduces the same assertion on BASE."
+    },
+    {
+      "command": "nice -n 10 node scripts/check-tenancy-invariants.mjs --selftest",
+      "exit_code": 0,
+      "last_line": "selftest OK: 38 probe and ratchet cases hold"
+    },
+    {
+      "command": "nice -n 10 node scripts/check-tenancy-invariants.mjs",
+      "exit_code": 1,
+      "last_line": "  triage row TENANCY-001|backend/src/finance/finance-students.service.ts|profiles.findUnique|where:id: triage citation does not name the query: backend/src/finance/finance-students.service.ts:30 does not hold profiles.findUnique",
+      "reason": "Owner must refresh the source-bound citation and its hash; no new query debt is authorized."
+    },
+    {
+      "command": "nice -n 10 node scripts/security-inventories.mjs --check",
+      "exit_code": 1,
+      "last_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+      "base_same": true
+    },
+    {
+      "command": "nice -n 10 node scripts/generate-operation-catalogue.mjs --check",
+      "exit_code": 1,
+      "last_line": "STALE: backend/operation-catalogue.json does not match source"
+    },
+    {
+      "command": "nice -n 10 node scripts/check-release-catalogue.mjs",
+      "exit_code": 1,
+      "result_line": "release-catalogue: UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired -> POST /api/v1/assets/stores/lots/quarantine-expired",
+      "last_line": "release-catalogue: entries=170 failures=1 catalogue_unmapped_binding_total=3071 unmapped_new=0 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline)",
+      "base_same": true
+    },
+    {
+      "command": "nice -n 10 node scripts/check-backend-jest-mount-scope.mjs",
+      "exit_code": 0,
+      "last_line": "PASS: 7058 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "command": "nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "exit_code": 0,
+      "result_lines": [
+        "\u2139 pass 15",
+        "\u2139 fail 0"
+      ],
+      "last_line": "\u2139 duration_ms 75.402625"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/finance/finance-students.controller.ts src/finance/finance-students.service.ts src/finance/finance-students.controller.spec.ts src/finance/finance-students.service.spec.ts src/finance/finance-students.statement-grants.spec.ts src/finance/finance-students.statement-grants.http.spec.ts src/finance/finance-student-statement-access.helper.ts src/finance/finance-student-statement.guard.ts --max-warnings=0 && printf 'LINT_PASS all eight changed backend files; zero warnings\\n'",
+      "exit_code": 0,
+      "last_line": "LINT_PASS all eight changed backend files; zero warnings"
+    },
+    {
+      "command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json && printf 'TYPECHECK_PASS backend tsc --noEmit --incremental false -p tsconfig.json\\n'",
+      "exit_code": 0,
+      "last_line": "TYPECHECK_PASS backend tsc --noEmit --incremental false -p tsconfig.json"
+    }
+  ],
+  "coverage": {
+    "identical_selector": "NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx jest /src/finance/ --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --testPathIgnorePatterns='\\.integration\\.spec\\.ts$' --maxWorkers=2 --coverage --coverageDirectory=<base-module-or-head-final> --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='finance/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.repo-contract.test.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}' --silent",
+    "base_directory": "/Users/milton/.hermes/cache/scratch/rows-41-43-base.ExgNDk/backend",
+    "base_summary": [
+      "Statements   : 98.78% ( 14787/14969 )",
+      "Branches     : 89.48% ( 8884/9928 )",
+      "Functions    : 98.88% ( 2208/2233 )",
+      "Lines        : 99.07% ( 13662/13789 )"
+    ],
+    "base_tests": "Tests:       4905 passed, 4905 total",
+    "head_summary": [
+      "Statements   : 98.78% ( 14824/15006 )",
+      "Branches     : 89.49% ( 8898/9943 )",
+      "Functions    : 98.88% ( 2213/2238 )",
+      "Lines        : 99.08% ( 13696/13823 )"
+    ],
+    "head_tests": "Tests:       1 failed, 4929 passed, 4930 total",
+    "head_failure": "ledger-settled-invoice.SEC-045-046.http.spec.ts still supplies a role-label snapshot without grant-store and student-ownership tables; owner update needed, not inherited and not counted as passing. The new grant-only HTTP test proves the same allocated-settlement values with the actual guard.",
+    "uncovered_changed_lines": [],
+    "uncovered_changed_functions": [],
+    "proof_command": "python3 /Users/milton/.hermes/cache/scratch/rows-41-43-coverage-proof.py",
+    "proof_lines": [
+      "FINANCE_COVERAGE base=14787/14969 (98.784154%) head=14824/15006 (98.787152%) not_lower=True",
+      "COVERAGE_DELTA_PASS uncovered_changed_lines=0 uncovered_changed_functions=0"
+    ],
+    "source_caps": [
+      "SOURCE_CAP backend/src/finance/finance-students.controller.ts lines=150 cap=150 within_cap=True",
+      "SOURCE_CAP backend/src/finance/finance-students.service.ts lines=192 cap=200 within_cap=True"
+    ],
+    "not_canonical": true
+  },
+  "catalogue_entries_needed": [
+    {
+      "route": "GET /api/v1/finance/students/list-for-statements",
+      "operation_id": "FinanceStudentsController_listForStatements",
+      "catalogue_operation_id": "owner must assign",
+      "reason": "Grant-only, session-tenant and school-scoped picker; mapping/enabling remains an owner act."
+    },
+    {
+      "route": "GET /api/v1/finance/students/:studentId/statement",
+      "operation_id": "FinanceStudentsController_statement",
+      "catalogue_operation_id": "owner must assign",
+      "reason": "Legacy alias now grant-only and by-id school scoped. Review alias semantics against cohort view; do not enable by inference."
+    },
+    {
+      "route": "GET /api/v1/reports/:projection",
+      "operation_id": "ReportProjectionController_view",
+      "catalogue_operation_id": "owner must assign if profile admits it",
+      "reason": "Already grant-only and attendance-daily registered, but the catalogue notes that it spans all granted schools; release scope classification remains owner-controlled."
+    }
+  ],
+  "regen_needed": [
+    {
+      "path": "backend/operation-catalogue.json",
+      "reason": "Static source guard metadata changed; check reports STALE. Owner runs canonical generator and downstream binding checks."
+    },
+    {
+      "path": "docs/security/inventories/crypto-inventory.json",
+      "reason": "Already stale on BASE; owner generator, not hand edits."
+    },
+    {
+      "path": "backend/openapi.json and client projections if deterministic export changes",
+      "reason": "No route/DTO schema or released operation id was added; owner should run deterministic freshness and regenerate TS/Dart/mobile projections only for an actual wire-contract delta."
+    }
+  ],
+  "baseline_changes_needed": [
+    {
+      "file": "scripts/tenancy-blindspot-triage.md:234",
+      "direction": "source citation refresh only; no debt increase",
+      "reason": "finance-students.service.ts profile identity query moved from cited :30 to :35."
+    },
+    {
+      "file": "scripts/check-tenancy-invariants.mjs TRIAGE_SHA256",
+      "direction": "owner refresh of the reviewed citation pin only",
+      "reason": "Only if the owner updates the triage citation; no floor/count/ratchet increase."
+    },
+    {
+      "file": "backend/src/auth/role-grants/role-grant-rebinding.spec.ts",
+      "direction": "tighten mixed-controller structural assertion; do not add a label-gated exception",
+      "reason": "The text scan now sees BP-STATEMENT-VIEW-001 beside unrelated RolesGuard routes. Assert both statement handlers are grant-only and keep the existing remaining role policies."
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-rows-views.spec.ts:320-349",
+      "direction": "replace obsolete source-fact assertion with grant-only behavior assertion; do not remove assertions",
+      "reason": "It explicitly requires the legacy statement to retain role metadata, the exact defect repaired here."
+    },
+    {
+      "file": "backend/src/common/surface-repo-conformance.baseline.json",
+      "direction": "no worker change; owner resolves inherited Dart projection identity drift",
+      "reason": "Same FR-011 reviewed/observed Dart digest mismatch on BASE and HEAD. Never blindly accept a new digest."
+    }
+  ],
+  "follow_ups": [
+    {
+      "path": "backend/src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts and ledger-settled-invoice.SEC-045-046.spec-helper.ts",
+      "owner_action": "Seed the actual statement grant, revocations and active organization/student predicate-aware tables. Keep every settlement-money assertion. Do not restore role-label authorization."
+    },
+    {
+      "path": "apps/portal/src/hooks/useFinanceExport/useStatementGeneration.ts; apps/portal/src/hooks/useFees/exports-statements.ts; apps/portal/src/lib/api/financial/statement-students.ts; apps/portal/src/lib/api/financial/student-statement.ts",
+      "owner_action": "Verify presentation admission and neutral denials against actual finance preparer/approver grants. Existing wire fields do not change; role-label-only administrator callers are intentionally denied."
+    },
+    {
+      "path": "deploy/selfhost/seed/e2e-principals.mjs; apps/portal/e2e; staging fixture scripts",
+      "owner_action": "Reuse the existing finance preparer/approver grants in statement journeys. No out-of-lane client or seed was edited."
+    },
+    {
+      "path": "backend/src/release-catalogue/release-catalogue.entries.ts; backend/operation-catalogue.json",
+      "owner_action": "Resolve the inherited asset.stock.lot.quarantine_expired missing binding and rerun G3.4 all domains."
+    },
+    {
+      "path": "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts",
+      "owner_action": "Resolve inherited NO_MODE on the four attendance routes; reproduced on BASE."
+    }
+  ],
+  "inherited_proofs": [
+    {
+      "command": "nice -n 10 node scripts/check-release-catalogue.mjs",
+      "workdir": "/Users/milton/.hermes/cache/scratch/rows-41-43-base.ExgNDk",
+      "same_line": "release-catalogue: UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired -> POST /api/v1/assets/stores/lots/quarantine-expired"
+    },
+    {
+      "command": "nice -n 10 node scripts/security-inventories.mjs --check",
+      "workdir": "/Users/milton/.hermes/cache/scratch/rows-41-43-base.ExgNDk",
+      "same_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write"
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx jest src/release-catalogue/release-catalogue-list-paging.census.spec.ts --maxWorkers=2 --silent",
+      "workdir": "/Users/milton/.hermes/cache/scratch/rows-41-43-base.ExgNDk/backend",
+      "same_line": "    +   \"GET /api/v1/attendance/configured-sessions: NO_MODE\","
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 nice -n 10 npx jest -c jest.repo-contract.config.js src/common/surface-repo-conformance.repo-contract.test.ts --maxWorkers=2 --silent",
+      "workdir": "/Users/milton/.hermes/cache/scratch/rows-41-43-base.ExgNDk/backend",
+      "same_line": "  \u25cf surface-repo-conformance over the real tree \u203a FR-011 projection identities against the checked-in openapi.json digest"
+    },
+    {
+      "command": "env -u G34_POSTGRES_URL -u G34_POSTGRES_CONTAINER TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node --test --test-concurrency=1 supabase/migrations/tests/preflight_g3_4_finance.test.mjs",
+      "workdir": "/Users/milton/.hermes/cache/scratch/rows-41-43-base.ExgNDk",
+      "same_line": "  AssertionError [ERR_ASSERTION]: POST /api/v1/assets/stores/lots/quarantine-expired"
+    }
+  ],
+  "unrun": [
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run",
+      "reason": "Docker prohibited; whole backend battery belongs to canonical lane."
+    },
+    {
+      "command": "node scripts/canonical-backend-verification.mjs check",
+      "reason": "No canonical receipt generated by this task."
+    },
+    {
+      "command": "pnpm --filter @brightpath/portal exec playwright test e2e/list-a-attendance.spec.ts --workers=2",
+      "reason": "Requires browser and running stack; both outside this task."
+    },
+    {
+      "command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 npm run swagger:export",
+      "reason": "Owner controls generated artifacts; no generation writes authorized here."
+    }
+  ],
+  "proposed_clause_without_id": "Every retained compatibility route for a school-granted operation must decide authority from that operation grant, pass the authenticated tenant and the same grant-derived school scope into its source reads, and refuse an out-of-scope by-id resource identically to a missing one before materializing dependent data. Existing OWNER-GRANT-001, INV-TENANCY-013 and INV-AUTHZ-048 already supply the core contract; owner may add these tests to their enforcement citations without assigning new authority.",
+  "LESSONS": [
+    "Role migration exposed bare finance 403 codes | reuse financeForbidden in the grant adapter and service scope refusal | SchoolCapabilityGuard and requireTenantId use generic ForbiddenException while finance requires a registered code | existing finance-forbidden-code.contract.spec.ts plus new real HTTP test | module run failed before adapter; final module run has only the explicitly handed-off old ledger fixture failure.",
+    "Label-only HTTP fixture became invalid | new grant-only HTTP fixture supplies grants, revocations, leaf and scoped student table | ledger-settled-invoice.SEC-045-046.spec-helper.ts:13-50 is a role-row snapshot, not a statement grant | new finance-students.statement-grants.http.spec.ts | guard removal 403; restored 200 with paid 100.00 and outstanding 0.00.",
+    "New HTTP fixture omitted revocation delegate | add access_grant_revocations from grantStoreFake | liveSchoolGrantRows reads the revocation table at school-capability-grants.helper.ts:125 | full real guard in the HTTP test | exact TypeError observed, then restored focused tests pass.",
+    "Broad Jest substring selected finance sibling modules and exceeded default heap | anchor selector at /src/finance/ and use 8192 MB worker heap for both comparison runs | plain Jest path is a regex substring, not a module boundary; base-only backend archive lacked cross-repo inputs | identical base/head selector and nonvacuous suite counts | valid BASE 368 suites, HEAD 370 suites; the failed exploratory run is not coverage evidence.",
+    "Worker kernel eviction lost exported scratch variables and persisted cwd caused relative lookup misses | all later probes use absolute paths/explicit workdirs; root coverage artifact absence verified | worker runtime environment is not stable across execute_code kernel eviction | explicit-path final coverage and base root markers | NO_ROOT_COVERAGE_ARTIFACT; final absolute-path coverage has a real coverage-final.json.",
+    "Source-bound triage citation moved | no prohibited pin edited; precise :30 to :35 owner handoff | scripts/tenancy-blindspot-triage.md:234 is bound to the profile query position and check-tenancy-invariants.mjs pins its hash | required tenancy checker | exact citation refusal retained; not reported passing."
+  ]
+}

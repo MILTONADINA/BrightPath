@@ -27,6 +27,7 @@ jest.mock(
 
 import { MessageVersionsService } from './message-versions.service';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { asPrisma } from '../../release-control/governed/testing/governed-memory.spec-helper';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 const ORG = '00000000-0000-4000-8000-000000000a01';
@@ -238,7 +239,7 @@ describe('FR-014 message retract', () => {
 
   it('locks the message row before it reads anything (GR-12)', async () => {
     const prisma = makePrisma();
-    await new MessageVersionsService(prisma as never).retract(
+    await new MessageVersionsService(asPrisma(prisma)).retract(
       MSG,
       INTENT,
       sender,
@@ -293,7 +294,7 @@ describe('FR-014 message retract', () => {
       heldAtWrite = holds.length > 0;
       return Promise.resolve({ count: 1 });
     });
-    const result = await new MessageVersionsService(prisma as never).retract(
+    const result = await new MessageVersionsService(asPrisma(prisma)).retract(
       MSG,
       INTENT,
       sender,

@@ -6,6 +6,8 @@ export interface SchoolBillingScope {
   country: string;
   firstStartsAt: string;
   planVersion: string;
+  /** Set when the first paid period follows a trial; equals firstStartsAt. */
+  trialEndsAt?: string;
 }
 export interface PriceSnapshot {
   version: string;
@@ -24,6 +26,8 @@ export interface CountSnapshot {
   cutoff: string;
   sourceVersion: string;
   evidenceRef: string;
+  /** Present only when the count was taken before the period started. */
+  countedAt?: string;
 }
 export interface PeriodSnapshot {
   scope: SchoolBillingScope;

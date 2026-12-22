@@ -18,6 +18,7 @@ import {
   UnconfiguredBillingDependencies,
   assertPracticeRuntime,
 } from './billing-period.ports';
+import { BillingPeriodService } from './billing-period.service';
 
 describe('practice period pricing policy', () => {
   it.each([
@@ -128,6 +129,23 @@ describe('practice period pricing policy', () => {
       number: 'PRACTICE-ONLY-period-1',
       practiceOnly: true,
     });
+  });
+  it('cannot be constructed in a release runtime', () => {
+    const f = fixture();
+    const build = (runtime: string) =>
+      new BillingPeriodService(
+        runtime,
+        f.db,
+        f.scopes,
+        f.counts,
+        f.prices,
+        f.numbers,
+        f.lifecycle,
+        f.payments,
+        f.standing,
+      );
+    expect(() => build('release')).toThrow('BILLING_PRACTICE_ONLY');
+    expect(() => build('practice')).not.toThrow();
   });
   it('matches provider evidence to every frozen dimension before reconciliation', async () => {
     const f = fixture();

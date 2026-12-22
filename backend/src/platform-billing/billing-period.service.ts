@@ -15,12 +15,8 @@ import type {
   SchoolBillingScope,
 } from './billing-period.types';
 import { refuse } from './billing-period.types';
-import {
-  amountMinor,
-  assertPayment,
-  instant,
-  nextMonth,
-} from './billing-period-policy.helper';
+import { assertPayment, instant } from './billing-period-policy.helper';
+import { freezePeriod } from './billing-period-freeze.helper';
 import { BillingPeriodStore } from './billing-period.store';
 import { projectStanding } from './billing-standing.helper';
 
@@ -49,6 +45,8 @@ export class BillingPeriodService {
     const scope = await this.scopes.resolve(tenantId, schoolId);
     if (scope.tenantId !== tenantId || scope.schoolId !== schoolId)
       refuse('BILLING_SCOPE_MISMATCH');
+    if (scope.trialEndsAt && scope.trialEndsAt !== scope.firstStartsAt)
+      refuse('BILLING_TRIAL_BOUNDARY_MISMATCH');
     return scope;
   }
   async open(
@@ -57,63 +55,30 @@ export class BillingPeriodService {
     expectedStart: string,
   ): Promise<BillingPeriod> {
     const scope = await this.scope(tenantId, schoolId);
-    const period = await this.db.transaction(async (sql) => {
-      const store = new BillingPeriodStore(sql, scope);
-      const now = await store.lock();
-      const periods = await store.periods();
-      const existing = periods.find(
-        (p) => p.snapshot.startsAt === expectedStart,
-      );
-      if (existing) return existing;
-      const previous = periods.at(-1);
-      if (expectedStart !== (previous?.snapshot.endsAt ?? scope.firstStartsAt))
-        refuse('BILLING_PERIOD_NOT_NEXT');
-      if (instant(expectedStart) > now) refuse('BILLING_PERIOD_NOT_DUE');
-      if (
-        previous &&
-        !(await store.events()).some(
-          (e) => e.period_id === previous.id && e.kind === 'renewal_linked',
-        )
-      )
-        refuse('BILLING_PREVIOUS_RENEWAL_PENDING');
-      const price = await this.prices.at(scope.country, expectedStart);
-      if (price.country !== scope.country) refuse('BILLING_COUNTRY_MISMATCH');
-      const learners = await this.counts.count(scope, expectedStart);
-      const amount = amountMinor(price, learners, expectedStart);
-      const calendar =
-        price.cadence === 'term'
-          ? await store.calendar(expectedStart, now)
-          : null;
-      const allocated = await sql.query<{ id: string }>(
-        'SELECT gen_random_uuid() AS id',
-      );
-      const id = allocated.rows[0].id;
-      const invoice = await this.numbers.reserve(id);
-      if (!invoice.number || !invoice.practiceOnly)
-        refuse('BILLING_LEGAL_SERIES_UNAPPROVED');
-      const terms = await sql.query<{ term_no: number }>(
-        `SELECT COALESCE(MAX(term_no),0)+1 AS term_no FROM public.subscription_terms
-         WHERE tenant_id=$1 AND subscription_id=$2`,
-        [tenantId, scope.subscriptionId],
-      );
-      const frozen: BillingPeriod = {
-        id,
-        snapshot: {
-          scope,
-          price,
-          learners,
-          startsAt: expectedStart,
-          endsAt: calendar?.endsAt ?? nextMonth(expectedStart),
-          calendarVersion: calendar?.version ?? null,
-          amountMinor: amount,
-          invoiceNumber: invoice.number,
-          practiceOnly: invoice.practiceOnly,
-          termNo: terms.rows[0].term_no,
-        },
-      };
-      await store.insert(frozen);
-      return frozen;
-    });
+    return this.freezeAndLink(scope, expectedStart, false);
+  }
+  /** A school in its trial may pay early; the period still starts at the trial end. */
+  async openForTrialPayment(
+    tenantId: string,
+    schoolId: string,
+  ): Promise<BillingPeriod> {
+    const scope = await this.scope(tenantId, schoolId);
+    if (!scope.trialEndsAt) refuse('BILLING_NOT_IN_TRIAL');
+    return this.freezeAndLink(scope, scope.trialEndsAt, true);
+  }
+  private async freezeAndLink(
+    scope: SchoolBillingScope,
+    expectedStart: string,
+    early: boolean,
+  ): Promise<BillingPeriod> {
+    const ports = {
+      counts: this.counts,
+      prices: this.prices,
+      numbers: this.numbers,
+    };
+    const period = await this.db.transaction((sql) =>
+      freezePeriod(sql, scope, ports, expectedStart, early),
+    );
     await this.link(scope, period);
     return period;
   }

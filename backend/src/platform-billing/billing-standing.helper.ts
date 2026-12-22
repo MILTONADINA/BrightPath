@@ -14,6 +14,13 @@ export async function projectStanding(
   const due = periods.filter(
     (p) => new Date(p.snapshot.startsAt) <= now && !paid.has(p.id),
   );
+  // Until the period that follows a trial is paid, access ends with the trial:
+  // no grace, and a prepared but unpaid period confers nothing.
+  const opening = periods[0];
+  const trialEndsAt = opening
+    ? opening.snapshot.scope.trialEndsAt
+    : store.scope.trialEndsAt;
+  const unconverted = !!trialEndsAt && !(opening && paid.has(opening.id));
   for (const period of due) {
     await store.event(period.id, 'reminder_due', {
       channel: 'in_app',
@@ -23,9 +30,11 @@ export async function projectStanding(
   }
   const first = due[0];
   const latest = periods.at(-1);
-  const deadline = first
-    ? new Date(new Date(first.snapshot.startsAt).getTime() + 14 * 86400000)
-    : new Date(latest?.snapshot.endsAt ?? now);
+  const deadline = unconverted
+    ? new Date(trialEndsAt)
+    : first
+      ? new Date(new Date(first.snapshot.startsAt).getTime() + 14 * 86400000)
+      : new Date(latest?.snapshot.endsAt ?? now);
   const standing = now < deadline ? 'full' : 'read_only';
   if (first && standing === 'read_only') {
     await store.event(first.id, 'read_only', {

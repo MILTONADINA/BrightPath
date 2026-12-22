@@ -9,6 +9,7 @@ import {
   requireCommSchool,
   type CommLifecycleActor,
 } from '../audiences/comm-lifecycle.helper';
+import { commError } from '../audiences/comm-lifecycle-errors';
 import {
   COMM_CAPABILITY_GRANTS,
   type CommCapabilityGrantSource,
@@ -44,7 +45,7 @@ export class CommQuietHoursDraftService {
         });
         if (prior) {
           if (prior.request_digest !== digest || prior.drafted_by !== actorId) {
-            throw new ConflictException(COMM_INTENT_REUSED);
+            throw new ConflictException(commError(COMM_INTENT_REUSED));
           }
           return prior;
         }

@@ -1,11 +1,12 @@
 import { UnprocessableEntityException } from '@nestjs/common';
+import { commError } from '../audiences/comm-lifecycle-errors';
 import { isValidTimeZone } from '../cross-cutting/comm-quiet-hours.helper';
 import type { DraftCommQuietHoursDto } from './dto/comm-quiet-hours-policy.dto';
 
 export const COMM_QUIET_HOURS_INVALID = 'COMM_QUIET_HOURS_INVALID';
 
 export function refuseInvalidQuietHours(): never {
-  throw new UnprocessableEntityException(COMM_QUIET_HOURS_INVALID);
+  throw new UnprocessableEntityException(commError(COMM_QUIET_HOURS_INVALID));
 }
 
 /**

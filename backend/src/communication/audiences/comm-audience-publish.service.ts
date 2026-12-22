@@ -22,6 +22,7 @@ import {
   requireCommSchool,
   type CommLifecycleActor,
 } from './comm-lifecycle.helper';
+import { commError } from './comm-lifecycle-errors';
 import type {
   CommAudienceResponseDto,
   PublishCommAudienceDto,
@@ -66,7 +67,7 @@ export class CommAudiencePublishService {
             prior.publish_reason !== dto.reason ||
             prior.organization_id !== dto.organization_id
           ) {
-            throw new ConflictException(COMM_INTENT_REUSED);
+            throw new ConflictException(commError(COMM_INTENT_REUSED));
           }
           return toAudienceResponse(tx, prior);
         }
@@ -74,7 +75,7 @@ export class CommAudiencePublishService {
           where: { id: draftId, ...scope },
         });
         if (!draft) {
-          throw new NotFoundException(COMM_AUDIENCE_DRAFT_NOT_FOUND);
+          throw new NotFoundException(commError(COMM_AUDIENCE_DRAFT_NOT_FOUND));
         }
         assertSecondPerson(actorId, draft.drafted_by);
         return this.write(tx, actorId, draft, dto);
@@ -97,7 +98,7 @@ export class CommAudiencePublishService {
       select: { id: true },
     });
     if (published) {
-      throw new ConflictException(COMM_AUDIENCE_ALREADY_PUBLISHED);
+      throw new ConflictException(commError(COMM_AUDIENCE_ALREADY_PUBLISHED));
     }
     if (draft.supersedes_audience_id) {
       await requireAudienceInForce(

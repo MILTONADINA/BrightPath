@@ -12,6 +12,7 @@ import {
   requireCommCapability,
   type CommCapabilityGrantSource,
 } from '../outbox/comm-capability-grants';
+import { commError } from './comm-lifecycle-errors';
 
 export const COMM_INTENT_REUSED = 'COMM_INTENT_REUSED';
 export const COMM_VERSION_CONFLICT = 'COMM_VERSION_CONFLICT';
@@ -45,7 +46,8 @@ export async function requireCommSchool(
     where: { id: organizationId, tenant_id: tenantId },
     select: { id: true },
   });
-  if (!school) throw new NotFoundException(COMM_SCHOOL_NOT_AVAILABLE);
+  if (!school)
+    throw new NotFoundException(commError(COMM_SCHOOL_NOT_AVAILABLE));
 }
 
 /** The module's existing capability, held for this school. Role names grant nothing. */
@@ -71,7 +73,7 @@ export async function refuseRacedWrite<T>(write: Promise<T>): Promise<T> {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === 'P2002'
     ) {
-      throw new ConflictException(COMM_VERSION_CONFLICT);
+      throw new ConflictException(commError(COMM_VERSION_CONFLICT));
     }
     throw error;
   }

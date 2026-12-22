@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { commError } from './comm-lifecycle-errors';
 
 export const COMM_AUDIENCE_NOT_IN_FORCE = 'COMM_AUDIENCE_NOT_IN_FORCE';
 
@@ -36,7 +37,7 @@ export async function requireAudienceInForce(
     select: { id: true },
   });
   if (!audience || !audience.series_id || successor) {
-    throw new ConflictException(COMM_AUDIENCE_NOT_IN_FORCE);
+    throw new ConflictException(commError(COMM_AUDIENCE_NOT_IN_FORCE));
   }
   return { series_id: audience.series_id };
 }

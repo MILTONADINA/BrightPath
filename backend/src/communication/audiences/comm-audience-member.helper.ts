@@ -7,6 +7,7 @@ import {
   type UserRoleScopeReader,
 } from '../../common/organization-scope.helper';
 import { ACTIVE_STATES } from '../recipient-link-rules.helper';
+import { commError } from './comm-lifecycle-errors';
 
 export const COMM_AUDIENCE_MEMBER_NOT_AVAILABLE =
   'COMM_AUDIENCE_MEMBER_NOT_AVAILABLE';
@@ -87,6 +88,8 @@ export async function assertAudienceMembers(
     links.length !== relationshipIds.length ||
     !links.every((l) => inSchool.has(l.learner_ref) && known.has(l.person_ref))
   ) {
-    throw new UnprocessableEntityException(COMM_AUDIENCE_MEMBER_NOT_AVAILABLE);
+    throw new UnprocessableEntityException(
+      commError(COMM_AUDIENCE_MEMBER_NOT_AVAILABLE),
+    );
   }
 }

@@ -19,6 +19,7 @@ import {
   requireCommSchool,
   type CommLifecycleActor,
 } from './comm-lifecycle.helper';
+import { commError } from './comm-lifecycle-errors';
 import type {
   CommAudienceDraftPageDto,
   CommAudienceListQueryDto,
@@ -113,7 +114,8 @@ export class CommAudienceReadService {
       where: { id: draftId, ...where },
       select: { id: true },
     });
-    if (!draft) throw new NotFoundException(COMM_AUDIENCE_DRAFT_NOT_FOUND);
+    if (!draft)
+      throw new NotFoundException(commError(COMM_AUDIENCE_DRAFT_NOT_FOUND));
     const members = { ...where, draft_id: draft.id };
     const [items, total] = await Promise.all([
       this.prisma.comm_audience_draft_members.findMany({

@@ -26,6 +26,7 @@
  */
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
 import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
+import { COMM_LIFECYCLE_ERROR_ROWS } from './error-contract-comm-lifecycle-rows';
 import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
@@ -302,6 +303,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   }),
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
+  ...COMM_LIFECYCLE_ERROR_ROWS,
 ]);
 
 /**

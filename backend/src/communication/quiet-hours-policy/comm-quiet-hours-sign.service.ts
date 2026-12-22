@@ -18,6 +18,7 @@ import {
   requireCommSchool,
   type CommLifecycleActor,
 } from '../audiences/comm-lifecycle.helper';
+import { commError } from '../audiences/comm-lifecycle-errors';
 import { refuseInvalidQuietHours } from './comm-quiet-hours-rules.helper';
 import { quietHoursPolicyViews } from './comm-quiet-hours-view.helper';
 import type {
@@ -67,7 +68,7 @@ export class CommQuietHoursSignService {
             prior.sign_reason !== dto.reason ||
             prior.organization_id !== dto.organization_id
           ) {
-            throw new ConflictException(COMM_INTENT_REUSED);
+            throw new ConflictException(commError(COMM_INTENT_REUSED));
           }
           return (await quietHoursPolicyViews(tx, [prior], now))[0];
         }
@@ -75,7 +76,9 @@ export class CommQuietHoursSignService {
           where: { id: draftId, ...scope },
         });
         if (!draft) {
-          throw new NotFoundException(COMM_QUIET_HOURS_DRAFT_NOT_FOUND);
+          throw new NotFoundException(
+            commError(COMM_QUIET_HOURS_DRAFT_NOT_FOUND),
+          );
         }
         assertSecondPerson(actorId, draft.drafted_by);
         const signed = await this.write(tx, actorId, draft, dto, now);
@@ -101,10 +104,10 @@ export class CommQuietHoursSignService {
       select: { version: true, draft_id: true },
     });
     if (latest && latest.draft_id === draft.id) {
-      throw new ConflictException(COMM_QUIET_HOURS_ALREADY_SIGNED);
+      throw new ConflictException(commError(COMM_QUIET_HOURS_ALREADY_SIGNED));
     }
     if (latest && latest.version >= draft.version) {
-      throw new ConflictException(COMM_QUIET_HOURS_STALE_VERSION);
+      throw new ConflictException(commError(COMM_QUIET_HOURS_STALE_VERSION));
     }
     if (draft.effective_to && draft.effective_to <= now) {
       refuseInvalidQuietHours();

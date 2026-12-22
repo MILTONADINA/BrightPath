@@ -23,6 +23,7 @@ import {
   requireCommSchool,
   type CommLifecycleActor,
 } from './comm-lifecycle.helper';
+import { commError } from './comm-lifecycle-errors';
 import type {
   CommAudienceDraftResponseDto,
   DraftCommAudienceDto,
@@ -63,7 +64,7 @@ export class CommAudienceDraftService {
         });
         if (prior) {
           if (prior.request_digest !== digest || prior.drafted_by !== actorId) {
-            throw new ConflictException(COMM_INTENT_REUSED);
+            throw new ConflictException(commError(COMM_INTENT_REUSED));
           }
           return prior;
         }
@@ -89,7 +90,7 @@ export class CommAudienceDraftService {
     });
     if (!participant) {
       throw new UnprocessableEntityException(
-        COMM_AUDIENCE_CONVERSATION_NOT_AVAILABLE,
+        commError(COMM_AUDIENCE_CONVERSATION_NOT_AVAILABLE),
       );
     }
     const language = await tx.communication_language_activations.findFirst({
@@ -98,7 +99,7 @@ export class CommAudienceDraftService {
     });
     if (!language) {
       throw new UnprocessableEntityException(
-        COMM_AUDIENCE_LOCALE_NOT_ACTIVATED,
+        commError(COMM_AUDIENCE_LOCALE_NOT_ACTIVATED),
       );
     }
     const scope = { tenant_id: tenantId, organization_id: dto.organization_id };

@@ -1,4 +1,5 @@
 import { ForbiddenException, Logger } from '@nestjs/common';
+import { commError } from './comm-lifecycle-errors';
 
 /**
  * features/feature-09 "Audience and quiet-hours policy lifecycles": the people a
@@ -55,12 +56,12 @@ export async function requireNamedCommApprover(
 ): Promise<void> {
   if (await isNamedCommApprover(approvers, schoolId, family, personId)) return;
   logger.warn(`Denied approval family=${family}`);
-  throw new ForbiddenException(COMM_APPROVER_REQUIRED);
+  throw new ForbiddenException(commError(COMM_APPROVER_REQUIRED));
 }
 
 /** Nobody approves their own draft, named or not. */
 export function assertSecondPerson(actorId: string, draftedBy: string): void {
   if (actorId === draftedBy) {
-    throw new ForbiddenException(COMM_SELF_APPROVAL_REFUSED);
+    throw new ForbiddenException(commError(COMM_SELF_APPROVAL_REFUSED));
   }
 }

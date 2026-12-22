@@ -19,6 +19,7 @@ import {
   type PreSchoolSession,
 } from './signup-pre-school.store';
 import { SignupPersonBffService } from './signup-person-bff.service';
+import type { SignupPersonBffRuntime } from './signup-person-bff.runtime';
 import { SignupPracticeMailbox } from '../auth/self-signup/signup-practice-mailbox.helper';
 import {
   registration,
@@ -110,7 +111,9 @@ export function bffFixture() {
   const admission = { assertPractice: jest.fn() };
   const policy = new BffHttpPolicy(origin, 86400, crypto);
   const mailbox = new SignupPracticeMailbox(() => ({ NODE_ENV: 'test' }));
+  const openSchool = { open: jest.fn() };
   return {
+    openSchool,
     crypto,
     handle,
     query,
@@ -120,6 +123,12 @@ export function bffFixture() {
     service,
     admission,
     policy,
-    runtime: { service, admission, bff: { policy }, mailbox },
+    runtime: {
+      service,
+      admission,
+      bff: { policy },
+      mailbox,
+      openSchool: openSchool as SignupPersonBffRuntime['openSchool'],
+    },
   };
 }

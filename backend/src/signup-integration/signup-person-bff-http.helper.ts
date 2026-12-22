@@ -1,7 +1,15 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { BFF_PRIVATE_HEADERS } from '../auth/bff-http-policy.helper';
 import type { SignupPersonBffRuntime } from './signup-person-bff.runtime';
+import type {
+  SignupBffSchoolDto,
+  SignupBffSchoolOpenedDto,
+} from './signup-person-bff.dto';
 
 function live(
   runtime: SignupPersonBffRuntime | null,
@@ -61,4 +69,32 @@ export async function resumeSignup(
   const progress = await runtime.service.resume(handle);
   res.setHeader('X-BP-CSRF', runtime.bff.policy.csrfToken(handle));
   return progress;
+}
+export async function openSignupSchool(
+  value: SignupPersonBffRuntime | null,
+  req: Request,
+  res: Response,
+  dto: SignupBffSchoolDto,
+  intent: string,
+): Promise<SignupBffSchoolOpenedDto> {
+  const { runtime, handle } = signupRequest(value, req, res);
+  // No bound offer authority: refuse before the password reaches the provider.
+  if (!runtime.openSchool) {
+    throw new ServiceUnavailableException('SCHOOL_TRIAL_OFFER_UNAVAILABLE');
+  }
+  const { password, ...school } = dto;
+  const opened = await runtime.openSchool.open(handle, password, intent, {
+    ...school,
+  });
+  const policy = runtime.bff.policy;
+  res.setHeader(
+    'Set-Cookie',
+    policy.sessionCookie(opened.handle, opened.absoluteExpiresAt, new Date()),
+  );
+  res.setHeader('X-BP-CSRF', policy.csrfToken(opened.handle));
+  return {
+    stage: 'open',
+    schoolId: opened.result.schoolId,
+    trialEndsAt: opened.result.trialEndsAt,
+  };
 }

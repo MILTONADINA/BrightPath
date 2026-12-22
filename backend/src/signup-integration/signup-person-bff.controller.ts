@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   Inject,
   Post,
@@ -25,9 +26,12 @@ import {
   SignupBffConfirmDto,
   SignupBffProgressDto,
   SignupBffRegisterDto,
+  SignupBffSchoolDto,
+  SignupBffSchoolOpenedDto,
 } from './signup-person-bff.dto';
 import {
   bootstrapSignup,
+  openSignupSchool,
   resumeSignup,
   signupRequest,
 } from './signup-person-bff-http.helper';
@@ -91,5 +95,20 @@ export class SignupPersonBffController {
   ): Promise<SignupBffProgressDto> {
     const { runtime, handle } = signupRequest(this.runtime, req, res);
     return runtime.service.confirm(handle, dto.code, req.ip ?? '');
+  }
+  @Post('school')
+  @BffRoute('handle')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Open the confirmed person school and replace signup custody',
+  })
+  @ProjectedResponse(SignupBffSchoolOpenedDto)
+  school(
+    @Body() dto: SignupBffSchoolDto,
+    @Headers('idempotency-key') intent: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SignupBffSchoolOpenedDto> {
+    return openSignupSchool(this.runtime, req, res, dto, intent ?? '');
   }
 }

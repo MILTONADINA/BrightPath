@@ -1,4 +1,8 @@
-import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import {
+  ValidationPipe,
+  RequestMethod,
+  type INestApplication,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
 import request from 'supertest';
@@ -180,15 +184,107 @@ describe('served pre-school BFF transport', () => {
     expect(f.query).not.toHaveBeenCalled();
     expect(f.person.register).not.toHaveBeenCalled();
   });
+  const school = {
+    name: 'Founders School',
+    country_code: 'KE',
+    institution_type: 'PRIMARY',
+    topology: 'standalone',
+    expected_student_count: 80,
+  };
+  const password = 'test-password-1!';
+  /** Every mounted route, read from the controller so a new one cannot be missed. */
+  function mountedRoutes() {
+    const proto = SignupPersonBffController.prototype;
+    return Object.getOwnPropertyNames(proto).flatMap((name) => {
+      const handler: unknown = Object.getOwnPropertyDescriptor(
+        proto,
+        name,
+      )?.value;
+      if (name === 'constructor' || typeof handler !== 'function') return [];
+      const path: unknown = Reflect.getMetadata('path', handler);
+      if (typeof path !== 'string') return [];
+      const method: unknown = Reflect.getMetadata('method', handler);
+      return [
+        {
+          path: `/practice/signup/${path}`,
+          get: method === RequestMethod.GET,
+        },
+      ];
+    });
+  }
+  function addSchool(extra: Record<string, unknown> = {}) {
+    return request(app.getHttpServer())
+      .post('/practice/signup/school')
+      .set(headers)
+      .set('Cookie', `__Host-bp_session=${f.handle}`)
+      .set('X-BP-CSRF', f.policy.csrfToken(f.handle))
+      .set('Idempotency-Key', 'idem-0001')
+      .send({ ...school, password, ...extra });
+  }
+  it('adds the school and replaces pre-school custody with the school session, returning no credential', async () => {
+    const next = f.crypto.createHandle().handle;
+    f.openSchool.open.mockResolvedValueOnce({
+      handle: next,
+      absoluteExpiresAt: new Date(Date.now() + 600_000),
+      result: {
+        schoolId: '10000000-0000-4000-8000-000000000020',
+        trialEndsAt: '2027-01-21T12:00:00.000Z',
+      },
+    });
+    const response = await addSchool().expect(200);
+    expect(response.body).toEqual({
+      stage: 'open',
+      schoolId: '10000000-0000-4000-8000-000000000020',
+      trialEndsAt: '2027-01-21T12:00:00.000Z',
+    });
+    expect(f.openSchool.open).toHaveBeenCalledWith(
+      f.handle,
+      password,
+      'idem-0001',
+      school,
+    );
+    expect(response.headers['set-cookie'][0]).toContain(
+      `__Host-bp_session=${next};`,
+    );
+    expect(response.headers['set-cookie'][0]).toContain('HttpOnly');
+    expect(response.headers['x-bp-csrf']).toBe(f.policy.csrfToken(next));
+    expect(JSON.stringify(response.body)).not.toMatch(/token|refresh|access/i);
+  });
+  it('refuses a caller-chosen identity, tenant or missing CSRF before any school effect', async () => {
+    f.openSchool.open.mockClear();
+    await addSchool({ tenant_id: 'tenant-1' }).expect(400);
+    await addSchool({ founder_subject: 'person-1' }).expect(400);
+    await request(app.getHttpServer())
+      .post('/practice/signup/school')
+      .set(headers)
+      .set('Cookie', `__Host-bp_session=${f.handle}`)
+      .send({ ...school, password })
+      .expect(403);
+    expect(f.openSchool.open).not.toHaveBeenCalled();
+  });
+  it('refuses add-school with a stable code while no trial offer authority is bound', async () => {
+    const bound = f.runtime.openSchool;
+    f.runtime.openSchool = null;
+    try {
+      const response = await addSchool().expect(503);
+      expect(response.body.message).toBe('SCHOOL_TRIAL_OFFER_UNAVAILABLE');
+    } finally {
+      f.runtime.openSchool = bound;
+    }
+  });
   it('every route is uncatalogued and refused in a release runtime before its own authority', async () => {
     const prior = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     try {
-      for (const name of ['bootstrap', 'register', 'confirm', 'resume']) {
-        const call =
-          name === 'resume'
-            ? request(app.getHttpServer()).get(`/practice/signup/${name}`)
-            : request(app.getHttpServer()).post(`/practice/signup/${name}`);
+      const routes = mountedRoutes();
+      expect(routes.map((r) => r.path).sort()).toEqual(
+        ['bootstrap', 'confirm', 'register', 'resume', 'school'].map(
+          (name) => `/practice/signup/${name}`,
+        ),
+      );
+      for (const route of routes) {
+        const agent = request(app.getHttpServer());
+        const call = route.get ? agent.get(route.path) : agent.post(route.path);
         await call.set(headers).send({}).expect(404);
       }
       expect(f.query).not.toHaveBeenCalled();
@@ -205,11 +301,20 @@ describe('served pre-school BFF transport', () => {
     const closed = module.createNestApplication();
     await closed.init();
     try {
-      await request(closed.getHttpServer())
-        .post('/practice/signup/bootstrap')
-        .set(headers)
-        .send({})
-        .expect(404);
+      for (const route of mountedRoutes()) {
+        const agent = request(closed.getHttpServer());
+        const call = route.get ? agent.get(route.path) : agent.post(route.path);
+        const response = await call
+          .set(headers)
+          .send({
+            ...school,
+            password,
+            email: 'a@example.test',
+            code: '000001',
+          })
+          .expect(404);
+        expect(response.body.message).toBe('RELEASE.OPERATION.DISABLED');
+      }
     } finally {
       await closed.close();
     }

@@ -12,6 +12,7 @@ import {
   testPassword,
 } from '../auth/self-signup/signup.spec-helper';
 import { createSignupPersonBffRuntime } from './signup-person-bff.runtime';
+import { SignupSchoolHandoff } from './signup-school-handoff.helper';
 import { SignupStore } from '../auth/self-signup/signup.store';
 import { SignupAdminProvider } from '../auth/self-signup/signup-provider.helper';
 import { registration } from '../auth/self-signup/signup.spec-helper';
@@ -199,6 +200,19 @@ describe('practice installation refuses unless every authority term holds', () =
       ),
     ).toEqual({ stage: 'confirm_email' });
     expect(runtime.mailbox.take('founder@example.test')?.text).toMatch(/\d{6}/);
+    // No trial offer authority bound: school opening stays refused.
+    expect(runtime.openSchool).toBeNull();
+    const bound = createSignupPersonBffRuntime(
+      db,
+      boot,
+      f.runtime.bff,
+      () => ({ ...env, SUPABASE_ANON_KEY: 'test-token-1' }),
+      {
+        strategy: { validateProviderAccessToken: jest.fn() },
+        offers: () => () => Promise.resolve(null),
+      },
+    );
+    expect(bound?.openSchool).toBeInstanceOf(SignupSchoolHandoff);
   });
   it('accepts a verified marked practice boot only with the explicit switch', () => {
     const env = practiceEnvironment();

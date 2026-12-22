@@ -18,6 +18,11 @@ import {
 } from './signup-person-bff.runtime';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { SignupApprovalBoundary } from './signup-approval-boundary.helper';
+import { SupabaseStrategy } from '../auth/supabase.strategy';
+import {
+  SIGNUP_TRIAL_OFFERS,
+  type SignupTrialOffers,
+} from './signup-trial-opening.helper';
 
 /** Routes have a refusing null runtime unless verified practice AND explicit config exist. */
 @Module({
@@ -30,14 +35,28 @@ import { SignupApprovalBoundary } from './signup-approval-boundary.helper';
   controllers: [SignupPersonBffController],
   providers: [
     SignupApprovalBoundary,
+    // Refusing default: school opening stays off until an offer authority exists.
+    { provide: SIGNUP_TRIAL_OFFERS, useValue: null },
     {
       provide: SIGNUP_PERSON_BFF_RUNTIME,
-      inject: [PrismaService, RELEASE_AUTHORITY_BOOT, BFF_WEB_SESSION_RUNTIME],
+      inject: [
+        PrismaService,
+        RELEASE_AUTHORITY_BOOT,
+        BFF_WEB_SESSION_RUNTIME,
+        SupabaseStrategy,
+        SIGNUP_TRIAL_OFFERS,
+      ],
       useFactory: (
         db: PrismaService,
         boot: ReleaseAuthorityBootSource,
         bff: BffWebSessionRuntime | null,
-      ) => createSignupPersonBffRuntime(db, boot, bff),
+        strategy: SupabaseStrategy,
+        offers: SignupTrialOffers | null,
+      ) =>
+        createSignupPersonBffRuntime(db, boot, bff, () => process.env, {
+          strategy,
+          offers,
+        }),
     },
   ],
   exports: [SignupApprovalBoundary],

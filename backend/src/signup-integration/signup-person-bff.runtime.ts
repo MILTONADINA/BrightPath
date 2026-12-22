@@ -16,8 +16,17 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { ReleaseAuthorityBootSource } from '../release-authority/release-authority-gate.helper';
 import { SignupPracticeAdmission } from './signup-practice-admission.helper';
 import { SignupPreSchoolStore } from './signup-pre-school.store';
+import { BffProviderExchange } from '../auth/bff-provider-exchange.helper';
+import type { SupabaseStrategy } from '../auth/supabase.strategy';
+import { schoolSignupTrial } from '../school-signup/school-signup-trial.helper';
+import { SignupSchoolHandoff } from './signup-school-handoff.helper';
+import {
+  signupVerifiedOwner,
+  type SignupTrialOffers,
+} from './signup-trial-opening.helper';
 import { SignupPersonBffService } from './signup-person-bff.service';
 
+const PROVIDER_TIMEOUT_MS = 10_000;
 export const SIGNUP_PERSON_BFF_RUNTIME = Symbol('SIGNUP_PERSON_BFF_RUNTIME');
 export interface SignupPersonBffRuntime {
   service: SignupPersonBffService;
@@ -25,6 +34,12 @@ export interface SignupPersonBffRuntime {
   admission: Pick<SignupPracticeAdmission, 'assertPractice'>;
   /** Local process custody only; never mounted as a browser operation. */
   mailbox: SignupPracticeMailbox;
+  /** Null until a trial offer authority is bound. */
+  openSchool: Pick<SignupSchoolHandoff, 'open'> | null;
+}
+export interface SignupSchoolBindings {
+  strategy: Pick<SupabaseStrategy, 'validateProviderAccessToken'>;
+  offers: SignupTrialOffers | null;
 }
 /** Configuration-off reads no keys or provider settings; release still refuses with the flag on. */
 export function createSignupPersonBffRuntime(
@@ -33,6 +48,7 @@ export function createSignupPersonBffRuntime(
   bff: Pick<BffWebSessionRuntime, 'policy'> | null,
   environment: () => Readonly<Record<string, string | undefined>> = () =>
     process.env,
+  school?: SignupSchoolBindings,
 ): SignupPersonBffRuntime | null {
   const env = environment();
   if (env.SELF_SIGNUP_ENABLED !== 'true' || !bff) return null;
@@ -83,19 +99,45 @@ export function createSignupPersonBffRuntime(
       },
     },
   });
+  const sessions = new SignupPreSchoolStore(
+    db,
+    crypto,
+    env.SELF_SIGNUP_POLICY_VERSION,
+    config.lifetime.absoluteSeconds,
+  );
+  const offers = school?.offers;
   return {
-    service: new SignupPersonBffService(
-      new SignupPreSchoolStore(
-        db,
-        crypto,
-        env.SELF_SIGNUP_POLICY_VERSION,
-        config.lifetime.absoluteSeconds,
-      ),
-      person,
-      registrations,
-    ),
+    service: new SignupPersonBffService(sessions, person, registrations),
     bff,
     admission,
     mailbox,
+    openSchool:
+      school && offers
+        ? new SignupSchoolHandoff(
+            db,
+            sessions,
+            crypto,
+            new BffProviderExchange(
+              env.SUPABASE_URL ?? '',
+              env.SUPABASE_ANON_KEY ?? '',
+              PROVIDER_TIMEOUT_MS,
+              providerInternalTransport(env),
+            ),
+            school.strategy,
+            schoolSignupTrial(
+              (connection) => ({
+                verifiedOwner: signupVerifiedOwner(connection),
+                policy: offers(connection),
+              }),
+              admission,
+              { now: () => new Date() },
+            ),
+            admission,
+            {
+              idleMs: config.lifetime.idleSeconds * 1000,
+              absoluteMs: config.lifetime.absoluteSeconds * 1000,
+            },
+          )
+        : null,
   };
 }

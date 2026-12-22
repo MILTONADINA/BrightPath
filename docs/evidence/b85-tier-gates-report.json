@@ -53,7 +53,7 @@
    "code": "docs/evidence/cloud-reports/b80-cloud8-draft-prs-891-20261218.md"
   }
  ],
- "refusal_mutations": "scripts/owner-cells-accept.py mutated on a temporary copy basis and put back (cmp identical). status-prefix: draft test fails; signature check removed: unsigned and stranger-key tests fail; bound-bytes: edited-patch, other-bytes and replay tests fail; only-Status-line: changes-more test fails. All seven refusal tests failed under a mutant.",
+ "refusal_mutations": "scripts/owner-cells-accept.py mutated in place, then put back from a backup (cmp identical). status-prefix: draft test fails; signature check removed: unsigned and stranger-key tests fail; bound-bytes: edited-patch, other-bytes and replay tests fail; only-Status-line: changes-more test fails. All seven refusal tests failed under a mutant.",
  "other_checks": [
   "check-portal-csv-encoding.mjs exit 0",
   "check-direct-db-calls.mjs --selftest exit 0 and plain run exit 0",

@@ -3933,8 +3933,8 @@
       "artifact": "backend/src/academic/courses.service.ts:77 [47e674db8] Bare-array courses contract returns at most 100 rows with no signal (courses-page.helper.ts:34 is the same cap). | pre-fix reproducing evidence: backend/src/academic/academic-convergence-pagination.repro.spec.ts 'courses findAll without page/limit': Expected length: 150 / Received length: 100 | fixed by merged PR #494",
       "regression_test": {
         "path": "backend/src/academic/courses.service.spec.ts",
-        "body_sha256": "f0df791c8579113f1fa120b5475ff42a260c7dec64f0b5952a23b194410a4a1e",
-        "revert_proof": "PR #494 body revert->fail->restore->pass evidence (Each fix: revert \u2192 1 failed, restore \u2192 passed (exact jest lines in ba1803c7e's message).). Pinned spec: academic/courses.service.spec.ts."
+        "body_sha256": "224a4d158614a0ad68c5b7552b95bda999090e47cce06d3bba8673a145f2d04d",
+        "revert_proof": "PR #494 body revert->fail->restore->pass evidence (Each fix: revert \u2192 1 failed, restore \u2192 passed (exact jest lines in ba1803c7e's message).). Pinned spec: academic/courses.service.spec.ts. | re-pinned 2026-12-22 (batch 85, 3aa88825ab + 0f63eafdc0 + 42d05faaaf: vacuous is-defined and no-argument blocks removed or replaced by typed-refusal assertions, expect 43 -> 47). Revert proof replayed on beb703c6ec: courses findAll answers a call without page/limit with the bare 100-row array (pre-ba1803c7e7 shape) -> Tests: 3 failed, 20 passed, 23 total; restored -> Tests: 23 passed, 23 total."
       },
       "owner_decision_id": null
     },

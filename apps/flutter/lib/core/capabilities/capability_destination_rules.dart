@@ -1,11 +1,9 @@
 /// Native route families and the atomic catalogue operation each requires
 /// (feature 41 FR-009, FR-010).
 ///
-/// A rule with a null [CapabilityRouteRule.operationId] is NEVER admitted:
-/// the owner-decided release `catalogue_operation_id` values (LB-09, ADR-007)
-/// do not exist yet, and guessing one would be inventing authority. When the
-/// signed catalogue publishes an id, the integrator binds it via the provider; the
-/// destination then appears only while the live projection admits that id.
+/// operationId uses the requirement vocabulary returned by /me/capabilities,
+/// not a Swagger operationId or a backend route-inventory id. A null binding
+/// stays refused until the catalogue owner publishes its entry-handler mapping.
 ///
 /// [prototypeModule] marks the existing prototype screens (finance-payment,
 /// health, security) that must stay unreachable, including by deep link,
@@ -21,11 +19,15 @@ final nativeCapabilityRulesProvider = Provider<List<CapabilityRouteRule>>(
 );
 
 class CapabilityRouteRule {
-  /// Route prefix; matches the path itself and its children.
+  /// Route prefix, with optional named segments; also matches children.
   final String routePrefix;
 
   /// Catalogue operation id; null means "not yet published: never admitted".
   final String? operationId;
+
+  /// First network handler used to load this route; documentation, not authority.
+  /// Multiple entries identify existing feed branches, never alternative grants.
+  final List<String> firstBackendBindings;
 
   /// Feature-41 prototype module this route belongs to, if any.
   final String? prototypeModule;
@@ -33,11 +35,23 @@ class CapabilityRouteRule {
   const CapabilityRouteRule({
     required this.routePrefix,
     required this.operationId,
+    this.firstBackendBindings = const [],
     this.prototypeModule,
   });
 
-  bool matches(String path) =>
-      path == routePrefix || path.startsWith('$routePrefix/');
+  bool matches(String path) {
+    final pattern = routePrefix.split('/');
+    final segments = path.split('/');
+    if (segments.length < pattern.length) return false;
+    for (var i = 0; i < pattern.length; i++) {
+      if (pattern[i].startsWith(':')) {
+        if (segments[i].isEmpty) return false;
+      } else if (pattern[i] != segments[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
 }
 
 /// Routes that need no operation: sign-in, account ceremonies and the landing
@@ -58,15 +72,57 @@ const capabilityUnavailableRoute = '/capability-unavailable';
 /// `/attendance/mark` (marking) is gated separately from `/attendance`
 /// (viewing): two operations on one screen family are independent.
 const nativeCapabilityRules = <CapabilityRouteRule>[
-  // Daily operations (FR-010). Ids pending LB-09.
-  CapabilityRouteRule(routePrefix: '/attendance/mark', operationId: null),
-  CapabilityRouteRule(routePrefix: '/attendance', operationId: null),
-  CapabilityRouteRule(routePrefix: '/grades/entry', operationId: null),
-  CapabilityRouteRule(routePrefix: '/grades', operationId: null),
-  CapabilityRouteRule(routePrefix: '/messages/new', operationId: null),
-  CapabilityRouteRule(routePrefix: '/messages', operationId: null),
-  CapabilityRouteRule(routePrefix: '/timetable', operationId: null),
+  // Legacy entry reads have no release-catalogue binding. Do not substitute a
+  // later write's capability for the first read's missing authority.
+  CapabilityRouteRule(
+    routePrefix: '/attendance/mark',
+    operationId: null,
+    firstBackendBindings: ['GET /api/v1/students'],
+  ),
+  CapabilityRouteRule(
+    routePrefix: '/attendance',
+    operationId: null,
+    firstBackendBindings: ['GET /api/v1/classes'],
+  ),
+  CapabilityRouteRule(
+    routePrefix: '/grades/entry',
+    operationId: null,
+    firstBackendBindings: ['GET /api/v1/classes'],
+  ),
+  CapabilityRouteRule(
+    routePrefix: '/grades',
+    operationId: null,
+    firstBackendBindings: [
+      'GET /api/v1/grades',
+      'GET /api/v1/students/by-profile/:profileId/id',
+      'GET /api/v1/parents/:parentId/linked-students',
+    ],
+  ),
+  CapabilityRouteRule(
+    routePrefix: '/messages/new',
+    operationId: null,
+    firstBackendBindings: ['GET /api/v1/conversations/available-teachers'],
+  ),
+  CapabilityRouteRule(
+    routePrefix: '/messages',
+    operationId: null,
+    firstBackendBindings: ['GET /api/v1/messages/conversations'],
+  ),
+  CapabilityRouteRule(
+    routePrefix: '/messages/:conversationId',
+    operationId: null,
+    firstBackendBindings: ['GET /api/v1/messages'],
+  ),
+  // release-catalogue.entries.ts: timetable.version.current_read has this
+  // requirement_id, which is the verified capability projection's vocabulary.
+  CapabilityRouteRule(
+    routePrefix: '/timetable',
+    operationId: 'BP-TIMETABLE-VIEW-001',
+    firstBackendBindings: ['GET /api/v1/timetables/current'],
+  ),
   CapabilityRouteRule(routePrefix: '/approvals', operationId: null),
+  // Neither approvals nor notifications has a registered native screen yet.
+  CapabilityRouteRule(routePrefix: '/notifications', operationId: null),
   // Prototype modules: unavailable at every boundary unless admitted.
   CapabilityRouteRule(
     routePrefix: '/payments',
@@ -98,9 +154,18 @@ CapabilityRouteRule? capabilityRuleFor(
   CapabilityRouteRule? best;
   for (final rule in rules) {
     if (!rule.matches(path)) continue;
-    if (best == null || rule.routePrefix.length > best.routePrefix.length) {
+    // Prefer deeper rules, then static segments over parameters at that depth.
+    final specificity = _specificity(rule);
+    final bestSpecificity = best == null ? -1 : _specificity(best);
+    if (best == null || specificity > bestSpecificity) {
       best = rule;
     }
   }
   return best;
+}
+
+int _specificity(CapabilityRouteRule rule) {
+  final segments = rule.routePrefix.split('/');
+  return segments.length * 1000 +
+      segments.where((segment) => !segment.startsWith(':')).length;
 }

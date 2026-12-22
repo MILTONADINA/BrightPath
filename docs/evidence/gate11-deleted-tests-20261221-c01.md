@@ -1,35 +1,243 @@
-# Gate 11 deleted declarations — continuation c01
+# Gate 11 deleted declarations — c01 continuation
 
-Status: PARTIAL (teacher, integrations and library complete; three assigned files remain).
-Base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: 0ff3060c91.
+Status: DONE for the six assigned files only. Base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch 0ff3060c91.
+Six-file c01 continuation only; no claim to finish all 139 files in the parent task.
 
-TeacherService: 129 base declarations, 110 at launch, 118 after restoration. Eight unasserted zero-argument calls are restored with typed rejection or exact result/call assertions. Eleven other removed declarations have surviving behavior or renamed coverage; the complete line-bound inventory will be included as this continuation finishes.
+Totals: FOLDED 24; RENAMED 3; DELETED WITH REASON 48; DELETED WITHOUT REASON 24, all 24 restored.
+The JSON companion contains the complete base, launch and final declaration inventories. Retained/rewritten declarations are counted separately. All pre-existing test bodies and assertions are byte-preserved; no production file, floor, detector, baseline or generated contract changed.
 
-Verification command:
+## backend/src/teacher/teacher.service.spec.ts
+
+Declarations 129 → 110 → 118; retained/rewritten 110.
+
+- Base 221: should be defined — DELETED WITH REASON. The Nest setup constructs the service and this behavioral call returns the exact staff row, subsuming instance existence. Surviving test: backend/src/teacher/teacher.service.spec.ts:223 — should return staff record for user.
+- Base 2422: getTimetable — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/teacher/teacher.service.spec.ts:2419 — getTimetable — branch edge cases.
+- Base 2428: createHomework — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/teacher/teacher.service.spec.ts:2427 — createHomework — branch edge cases.
+- Base 2434: getMyClasses — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/teacher/teacher.service.spec.ts:2434 — getMyClasses — branch edge cases.
+- Base 2440: getClassRoster — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/teacher/teacher.service.spec.ts:2442 — getClassRoster — branch edge cases.
+- Base 2446: getTeacherCourses — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/teacher/teacher.service.spec.ts:2459 — getTeacherCourses — branch edge cases.
+- Base 2452: createAssessment — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/teacher/teacher.service.spec.ts:2467 — createAssessment — branch edge cases.
+- Base 2458: getAssessmentRoster — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/teacher/teacher.service.spec.ts:2474 — getAssessmentRoster — branch edge cases.
+- Base 2464: getAnalyticsPerformance — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/teacher/teacher.service.spec.ts:2484 — getAnalyticsPerformance — branch edge cases.
+- Base 2472: createHomework handles due_date provided (ternary true arm) — DELETED WITH REASON. The old malformed positional homework call never asserted conversion; the surviving test supplies the real input shape and checks the persisted Date. Surviving test: backend/src/teacher/teacher.service.spec.ts:2626 — should convert due_date string to Date when provided (L238 arm=0).
+- Base 2518: getAnalyticsPerformance handles null marks_obtained — RENAMED. The surviving analytics test drives canonical aggregate rows and asserts the null-average zero fallback and pass rate, replacing unused raw-grade fixture variants. Surviving test: backend/src/teacher/teacher.service.spec.ts:2576 — should handle null marks_obtained in performance calc.
+- Base 2533: createAssignment with due_date (L238 arm0) — DELETED WITH REASON. The old malformed positional homework call never asserted conversion; the surviving test supplies the real input shape and checks the persisted Date. Surviving test: backend/src/teacher/teacher.service.spec.ts:2626 — should convert due_date string to Date when provided (L238 arm=0).
+- Base 2544: getTeachingLoad with new subject_id (L336 if arm1) — DELETED WITH REASON. The optional getTeachingLoad name is absent even at base, so it invoked no product code; the surviving canonical course-map test asserts the intended new-subject, missing-name and class-fold behavior. Surviving test: backend/src/teacher/teacher.service.spec.ts:2545 — should handle entries with null subject name and no class section (L336,339,343).
+- Base 2553: getTeachingLoad with null subject name (L339 ?? arm) — DELETED WITH REASON. The optional getTeachingLoad name is absent even at base, so it invoked no product code; the surviving canonical course-map test asserts the intended new-subject, missing-name and class-fold behavior. Surviving test: backend/src/teacher/teacher.service.spec.ts:2545 — should handle entries with null subject name and no class section (L336,339,343).
+- Base 2562: getTeachingLoad with class section (L343 if arm1) — DELETED WITH REASON. The optional getTeachingLoad name is absent even at base, so it invoked no product code; the surviving canonical course-map test asserts the intended new-subject, missing-name and class-fold behavior. Surviving test: backend/src/teacher/teacher.service.spec.ts:2545 — should handle entries with null subject name and no class section (L336,339,343).
+- Base 2571: createEvent with date (L426 arm0) — DELETED WITH REASON. The old malformed positional assessment call never reached the intended date behavior; the surviving test owns its references and checks the exact converted due date. Surviving test: backend/src/teacher/teacher.service.spec.ts:2659 — should use provided date for due_date.
+- Base 2582: getClassPerformance with null marks_obtained (L576,L582 ?? arms) — DELETED WITH REASON. The surviving analytics test drives canonical aggregate rows and asserts the null-average zero fallback and pass rate, replacing unused raw-grade fixture variants. Surviving test: backend/src/teacher/teacher.service.spec.ts:2576 — should handle null marks_obtained in performance calc.
+- Base 2679: should convert date to Date when provided (L426 arm=0) — DELETED WITH REASON. The old malformed positional assessment call never reached the intended date behavior; the surviving test owns its references and checks the exact converted due date. Surviving test: backend/src/teacher/teacher.service.spec.ts:2659 — should use provided date for due_date.
+- Base 2708: should use 0 when marks_obtained.toNumber is null (L576, L582) — DELETED WITH REASON. The surviving analytics test drives canonical aggregate rows and asserts the null-average zero fallback and pass rate, replacing unused raw-grade fixture variants. Surviving test: backend/src/teacher/teacher.service.spec.ts:2576 — should handle null marks_obtained in performance calc.
+
+## backend/src/integrations/integrations.service.spec.ts
+
+Declarations 62 → 45 → 49; retained/rewritten 45.
+
+- Base 252: should be defined — DELETED WITH REASON. A live credential-save operation checks the injected encryption delegate and therefore subsumes construction-only existence. Surviving test: backend/src/integrations/integrations.service.spec.ts:253 — delegates encryption to the canonical EncryptionService.
+- Base 981: syncToLMS with error chain (L195 arm1+arm2) — DELETED WITH REASON. The optional syncToLMS name is absent even at base and invoked nothing; the surviving supported provider-probe test checks the intended HTTP-error outcome instead. Surviving test: backend/src/integrations/integrations.service.spec.ts:1054 — should use e.message when errorMessage is missing.
+- Base 987: syncFromSIS with error chain (L237 arm1+arm2) — DELETED WITH REASON. The optional syncFromSIS name is absent even at base and invoked nothing; the surviving supported provider-probe test checks the intended HTTP-error outcome instead. Surviving test: backend/src/integrations/integrations.service.spec.ts:1094 — should use e.message when nested error.message is missing.
+- Base 999: should fall back through error chain when response.data.errorMessage is null (L195 arm=1,2) — DELETED WITH REASON. The deleted malformed testConnection signature did not reach M-Pesa error handling; the surviving admitted call supplies the actual provider argument and proves the sanitized failure for missing errorMessage. Surviving test: backend/src/integrations/integrations.service.spec.ts:1054 — should use e.message when errorMessage is missing.
+- Base 1010: should fall back through error chain when response.data.error.message is null (L237 arm=1,2) — DELETED WITH REASON. The surviving Stripe test drives the same empty nested error object on the real probe, asserts sanitized failure and separately proves public admission still refuses Stripe before HTTP. Surviving test: backend/src/integrations/integrations.service.spec.ts:1094 — should use e.message when nested error.message is missing.
+- Base 1021: should use e.message when no response.data.errorMessage — DELETED WITH REASON. The deleted malformed testConnection signature did not reach M-Pesa error handling; the surviving admitted call supplies the actual provider argument and proves the sanitized failure for missing errorMessage. Surviving test: backend/src/integrations/integrations.service.spec.ts:1054 — should use e.message when errorMessage is missing.
+- Base 1035: should fallback to Unknown error when no message properties exist — DELETED WITH REASON. The surviving admitted M-Pesa probe drives response.data without either error-message property and asserts the exact sanitized failure envelope. Surviving test: backend/src/integrations/integrations.service.spec.ts:1073 — should use Unknown error when both are missing.
+- Base 1098: should handle Stripe errors with message only — DELETED WITH REASON. The surviving real Stripe probe throws a plain Error with only a message and asserts the exact sanitized failure. Surviving test: backend/src/integrations/integrations.service.spec.ts:1017 — uses e.message when response.data.error.message is missing.
+- Base 1104: should handle Stripe errors with no message at all — DELETED WITH REASON. The surviving real Stripe probe throws an object with no response or message and asserts the exact sanitized failure. Surviving test: backend/src/integrations/integrations.service.spec.ts:1029 — falls back to "Unknown error" when error has neither response nor message.
+- Base 1113: should use e.message when errorMessage is missing — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/integrations/integrations.service.spec.ts:1054 — should use e.message when errorMessage is missing.
+- Base 1131: should use Unknown error when both are missing — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/integrations/integrations.service.spec.ts:1073 — should use Unknown error when both are missing.
+- Base 1150: should use e.message when nested error.message is missing — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/integrations/integrations.service.spec.ts:1094 — should use e.message when nested error.message is missing.
+- Base 1166: should use Unknown error when no message available — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/integrations/integrations.service.spec.ts:1113 — should use Unknown error when no message available.
+- Base 1184: should use e.message when response error message is missing — DELETED WITH REASON. The surviving Stripe test drives the same empty nested error object on the real probe, asserts sanitized failure and separately proves public admission still refuses Stripe before HTTP. Surviving test: backend/src/integrations/integrations.service.spec.ts:1094 — should use e.message when nested error.message is missing.
+- Base 1200: should use Unknown error when both message sources are falsy — DELETED WITH REASON. The surviving Stripe probe drives response.data without a message and asserts the exact sanitized failure while the public operation remains refused. Surviving test: backend/src/integrations/integrations.service.spec.ts:1113 — should use Unknown error when no message available.
+- Base 1219: should fall back to e.message when response.data.error.message is missing — DELETED WITH REASON. The surviving Stripe test drives the same empty nested error object on the real probe, asserts sanitized failure and separately proves public admission still refuses Stripe before HTTP. Surviving test: backend/src/integrations/integrations.service.spec.ts:1094 — should use e.message when nested error.message is missing.
+- Base 1233: should fall back to Unknown error when no message properties exist — DELETED WITH REASON. The surviving real Stripe probe throws an object with no response or message and asserts the exact sanitized failure. Surviving test: backend/src/integrations/integrations.service.spec.ts:1029 — falls back to "Unknown error" when error has neither response nor message.
+
+## backend/src/library/library.controller.spec.ts
+
+Declarations 54 → 39 → 39; retained/rewritten 29.
+
+- Base 57: should be defined — DELETED WITH REASON. The Nest-constructed controller returns the expected list and delegates exact tenant and actor arguments, subsuming construction-only existence. Surviving test: backend/src/library/library.controller.spec.ts:94 — should list books.
+- Base 363: createBook — user absent — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent createBook is refused and never reaches the service; route row 409; assertion 465.
+- Base 368: createBook — falsy tenant/sub — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with falsy tenant/sub createBook is refused and never reaches the service; route row 409; assertion 465.
+- Base 376: findAllBooks — user absent — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent findAllBooks is refused and never reaches the service; route row 416; assertion 465.
+- Base 381: findAllBooks — falsy tenant/sub — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with falsy tenant/sub findAllBooks is refused and never reaches the service; route row 416; assertion 465.
+- Base 391: findBook — user absent — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent findBook is refused and never reaches the service; route row 423; assertion 465.
+- Base 399: findBook — falsy tenant/sub — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with falsy tenant/sub findBook is refused and never reaches the service; route row 423; assertion 465.
+- Base 406: updateBook — user absent — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent updateBook is refused and never reaches the service; route row 430; assertion 465.
+- Base 415: updateBook — falsy tenant/sub — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with falsy tenant/sub updateBook is refused and never reaches the service; route row 430; assertion 465.
+- Base 424: deleteBook — user absent — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent deleteBook is refused and never reaches the service; route row 437; assertion 465.
+- Base 432: deleteBook — falsy tenant/sub — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with falsy tenant/sub deleteBook is refused and never reaches the service; route row 437; assertion 465.
+- Base 439: getStats — user absent — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent getStats is refused and never reaches the service; route row 444; assertion 465.
+- Base 444: getStats — falsy tenant/sub — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with falsy tenant/sub getStats is refused and never reaches the service; route row 444; assertion 465.
+- Base 449: createBook null — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent createBook is refused and never reaches the service; route row 409; assertion 465.
+- Base 454: createBook user-empty — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user empty createBook is refused and never reaches the service; route row 409; assertion 465.
+- Base 459: findAllBooks null — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent findAllBooks is refused and never reaches the service; route row 416; assertion 465.
+- Base 464: findAllBooks user-empty — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user empty findAllBooks is refused and never reaches the service; route row 416; assertion 465.
+- Base 469: findBook null — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent findBook is refused and never reaches the service; route row 423; assertion 465.
+- Base 474: findBook user-empty — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user empty findBook is refused and never reaches the service; route row 423; assertion 465.
+- Base 479: updateBook null — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent updateBook is refused and never reaches the service; route row 430; assertion 465.
+- Base 484: updateBook user-empty — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user empty updateBook is refused and never reaches the service; route row 430; assertion 465.
+- Base 489: deleteBook null — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent deleteBook is refused and never reaches the service; route row 437; assertion 465.
+- Base 494: deleteBook user-empty — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user empty deleteBook is refused and never reaches the service; route row 437; assertion 465.
+- Base 499: getStats null — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user absent getStats is refused and never reaches the service; route row 444; assertion 465.
+- Base 504: getStats user-empty — FOLDED. The claimless identity matrix preserves this route and request shape, asserting ForbiddenException before any corresponding service call. Surviving test: backend/src/library/library.controller.spec.ts:461 — LibraryController request with user empty getStats is refused and never reaches the service; route row 444; assertion 465.
+
+## backend/src/notifications/notification.service.spec.ts
+
+Declarations 147 → 134 → 137; retained/rewritten 134.
+
+- Base 241: should be defined — DELETED WITH REASON. The constructed facade returns a mapped notification with exact title, body, read state and channels, subsuming instance existence. Surviving test: backend/src/notifications/notification.service.spec.ts:225 — should return mapped notifications for a user.
+- Base 3602: getPreferences — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/notifications/notification.service.spec.ts:3595 — getPreferences — branch edge cases.
+- Base 3675: is exercised during constructor when firebase throws — DELETED WITH REASON. The surviving test actually invokes Firebase initialization with a thrown non-Error, asserting its stringified warning and disabled push state rather than construction or test-local string conversion. Surviving test: backend/src/notifications/notification.service.spec.ts:3958 — should stringify non-Error Firebase initialization failures.
+- Base 3684: handles non-Error in FCM catch block — DELETED WITH REASON. The surviving test drives a real FCM send rejection with a string and asserts the exact Error returned by the push service. Surviving test: backend/src/notifications/notification.service.spec.ts:3903 — sendPushNotification catches non-Error exception (L300 arm1).
+- Base 3698: handles null existing settings — DELETED WITH REASON. Registration now uses atomic SQL rather than reading settings; the surviving zero-row test asserts the tenant-bound create with the exact token and platform. Surviving test: backend/src/notifications/notification.service.spec.ts:576 — should create new record when the row does not exist (0 rows affected).
+- Base 3706: handles existing settings with null tokens — DELETED WITH REASON. Null existing-token JSON is handled by atomic SQL rather than a settings read; the surviving test asserts the bound token/platform and absence of whole-column settings updates. Surviving test: backend/src/notifications/notification.service.spec.ts:515 — R69: evicts the token from OTHER users then atomically upserts (no read-modify-write).
+- Base 3756: send with channel fallback when channels[0] is empty (L135) — DELETED WITH REASON. The old send name is absent even at base; the actual supported empty-channel send is asserted as suppressed before any notification row is created. Surviving test: backend/src/notifications/notification.service.spec.ts:3937 — should use in_app when channels array is empty and no push (L135) — NOT_PROVEN: an empty channel list is suppressed before the in_app fallback.
+- Base 3922: should handle Firebase init error as non-Error (L62) — DELETED WITH REASON. The surviving test actually invokes Firebase initialization with a thrown non-Error, asserting its stringified warning and disabled push state rather than construction or test-local string conversion. Surviving test: backend/src/notifications/notification.service.spec.ts:3958 — should stringify non-Error Firebase initialization failures.
+- Base 3951: should use 0 when hour/minute parts not found (L194,L195) — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/notifications/notification.service.spec.ts:3626 — should use 0 when hour/minute parts not found (L194,L195).
+- Base 3968: should handle non-Error in firebase initialization — DELETED WITH REASON. The surviving test actually invokes Firebase initialization with a thrown non-Error, asserting its stringified warning and disabled push state rather than construction or test-local string conversion. Surviving test: backend/src/notifications/notification.service.spec.ts:3958 — should stringify non-Error Firebase initialization failures.
+- Base 3976: should default hour and minute to 0 when parts not found — DELETED WITH REASON. The old scheduleNotification name is absent even at base and tested no clock parsing; the restored real quiet-hours helper test now checks missing-part midnight boundaries. Surviving test: backend/src/notifications/notification.service.spec.ts:3626 — should use 0 when hour/minute parts not found (L194,L195).
+- Base 3990: should handle non-Error thrown during Firebase init — DELETED WITH REASON. The surviving test actually invokes Firebase initialization with a thrown non-Error, asserting its stringified warning and disabled push state rather than construction or test-local string conversion. Surviving test: backend/src/notifications/notification.service.spec.ts:3958 — should stringify non-Error Firebase initialization failures.
+- Base 4003: should handle timezone with missing hour/minute formatToParts — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/notifications/notification.service.spec.ts:3643 — should handle timezone with missing hour/minute formatToParts.
+
+## backend/src/gdpr/gdpr.service.spec.ts
+
+Declarations 34 → 22 → 27; retained/rewritten 22.
+
+- Base 620: should have requestDataErasure method — DELETED WITH REASON. The approved-case erasure test calls the real method and asserts its anonymization write and result, subsuming method existence. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:424 — should anonymize profile and log audit trail.
+- Base 699: findConsentsByUser — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:711 — findConsentsByUser — branch edge cases.
+- Base 705: upsertConsent — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:718 — upsertConsent — branch edge cases.
+- Base 711: updateConsent — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:726 — updateConsent — branch edge cases.
+- Base 717: requestDataExport — branch edge cases — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:734 — requestDataExport — branch edge cases.
+- Base 792: recordConsent with granted=false (L94 arm1) — DELETED WITH REASON. The optional recordConsent name is absent even at base; the supported consent update now asserts granted=false, cleared grant time and the null-version compare-and-set. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:886 — should handle null version and granted=false (L94 granted_at null, L95 version ?? 0).
+- Base 801: recordConsent with null version (L95 ?? arm) — DELETED WITH REASON. The optional recordConsent name is absent even at base; the restored supported upsert checks granted=true, timestamp and version zero-to-one compare-and-set. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:772 — recordConsent with null existing version (L95).
+- Base 810: eraseData with null reason (L299 ?? arm) — DELETED WITH REASON. The old eraseData name is absent even at base; the supported approved-case erasure test actually asserts the null-reason audit description contains Not provided. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:934 — should use Not provided when reason is null.
+- Base 819: recordConsent with null existing version (L95) — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:772 — recordConsent with null existing version (L95).
+- Base 847: should use "Not provided" when reason is null (L299 arm=1) — DELETED WITH REASON. The old eraseData name is absent even at base; the supported approved-case erasure test actually asserts the null-reason audit description contains Not provided. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:934 — should use Not provided when reason is null.
+- Base 877: should show Not provided when reason is null — DELETED WITH REASON. The old eraseData name is absent even at base; the supported approved-case erasure test actually asserts the null-reason audit description contains Not provided. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:934 — should use Not provided when reason is null.
+- Base 889: should include Not provided in audit description when reason is null — DELETED WITH REASON. The old eraseData name is absent even at base; the supported approved-case erasure test actually asserts the null-reason audit description contains Not provided. Surviving test: backend/src/gdpr/gdpr.service.spec.ts:934 — should use Not provided when reason is null.
+
+## backend/src/finance/payment-cleanup.service.spec.ts
+
+Declarations 47 → 37 → 41; retained/rewritten 34.
+
+- Base 129: should be defined — DELETED WITH REASON. The Nest-constructed cleanup service executes the empty scan and checks database calls, subsuming instance existence. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:131 — should process stale payments without errors when none exist.
+- Base 1122: handles payment with null metadata (|| {} fallback) — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1119 — handles payment with null metadata (|| {} fallback).
+- Base 1138: handles cleanup with zero count result — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1139 — handles cleanup with zero count result.
+- Base 1149: handleStalePendingPayments with null metadata (L57,L70,L71 || arms) — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1149 — handleStalePendingPayments with null metadata (L57,L70,L71 || arms).
+- Base 1178: handleStalePendingPayments with metadata.cleanup_retries=0 (L92 || arm) — DELETED WITH REASON. The restored real provider-failure compare-and-set test asserts a zero-row warning, no invoice credit and no false resolution audit, replacing ineffective facade stubs or incomplete transaction fixtures. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1171 — should log warning when payment was already processed (count=0).
+- Base 1203: handleStalePendingPayments result.count === 0 (L137 else-if arm) — DELETED WITH REASON. The restored real provider-failure compare-and-set test asserts a zero-row warning, no invoice credit and no false resolution audit, replacing ineffective facade stubs or incomplete transaction fixtures. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1171 — should log warning when payment was already processed (count=0).
+- Base 1284: queryMpesaStatus with undefined ResultCode (L233 ?? arm) — RENAMED. The same M-Pesa query and missing ResultCode fixture survive under a clearer title with an exact pending observation assertion. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1361 — queryMpesaStatus with an undefined ResultCode reports pending, never completed.
+- Base 1307: queryMtnStatus with production environment (L244 arm0) — RENAMED. The same production MTN query survives under a clearer title with an exact unknown observation, correctly refusing incomplete monetary truth. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1382 — queryMtnStatus in production: SUCCESSFUL without authenticated amount and currency stays unknown.
+- Base 1332: should skip invoice update when updateMany returns count 0 — DELETED WITH REASON. The restored real provider-failure compare-and-set test asserts a zero-row warning, no invoice credit and no false resolution audit, replacing ineffective facade stubs or incomplete transaction fixtures. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1171 — should log warning when payment was already processed (count=0).
+- Base 1365: should handle payment with null metadata in toQuery path — DELETED WITH REASON. The surviving null-metadata M-Pesa test makes the real provider query, asserts a tenant/reference-bound retry increment from zero to one and proves no invoice mutation. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1233 — treats null payment metadata as zero retries: a still-pending provider status records cleanup_retries 1.
+- Base 1397: should use empty object when payment.metadata is null in needsReview path — DELETED WITH REASON. The restored real provider-failure compare-and-set test asserts a zero-row warning, no invoice credit and no false resolution audit, replacing ineffective facade stubs or incomplete transaction fixtures. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1171 — should log warning when payment was already processed (count=0).
+- Base 1429: should log warning when payment was already processed (count=0) — DELETED WITHOUT REASON → RESTORED. No equivalent assertion survived; this declaration is restored with an exact observable result, typed refusal or precise downstream-call assertion. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1171 — should log warning when payment was already processed (count=0).
+- Base 1461: should handle payment with null metadata via || {} fallback — DELETED WITH REASON. The surviving null-metadata M-Pesa test makes the real provider query, asserts a tenant/reference-bound retry increment from zero to one and proves no invoice mutation. Surviving test: backend/src/finance/payment-cleanup.service.spec.ts:1233 — treats null payment metadata as zero retries: a still-pending provider status records cleanup_retries 1.
+
+## Verification
+
     nice -n 10 pnpm --filter backend exec jest src/teacher/teacher.service.spec.ts --maxWorkers=2 --colors=false
     Tests:       118 passed, 118 total
+    Ran all test suites matching src/teacher/teacher.service.spec.ts.
 
-Lint command:
-    nice -n 10 pnpm --filter backend exec eslint src/teacher/teacher.service.spec.ts --max-warnings=0
-    C01 TEACHER ESLINT PASS
-
-Follow-up: backend/src/teacher/teacher-classes.service.ts:120 permits the out-of-signature zero-argument roster read with undefined predicates. The restored test records current behavior, not HTTP authorization; product source is outside this lane.
-
-## Integrations
-
-Four missing HTTP-error shapes are restored; the actual provider probe asserts the sanitized failure envelope and one mocked HTTP request, while Stripe remains refused at public admission. The focused spec returned `Tests:       49 passed, 49 total`; focused ESLint returned `C01 INTEGRATIONS ESLINT PASS`.
-
-## Library
-
-No spec edits required. Twenty-four removed declarations are FOLDED into the claimless identity matrix at backend/src/library/library.controller.spec.ts:460-470. Each route row at lines 407-449 makes the same controller call; the callback at lines 465-468 asserts ForbiddenException and no service call. The construction-only declaration is covered by `should list books` at line 94, which checks both result and exact delegated tenant/actor arguments.
-
-Mapping rule: titles ending `user absent` or `null` map to `request with user absent`; `falsy tenant/sub` maps to that same matrix shape; `user-empty` maps to `request with user empty`. Route names are preserved. Full original-line-to-expanded-title mappings are retained in the final JSON inventory.
+    nice -n 10 pnpm --filter backend exec jest src/integrations/integrations.service.spec.ts --maxWorkers=2 --colors=false
+    Tests:       49 passed, 49 total
+    Ran all test suites matching src/integrations/integrations.service.spec.ts.
 
     nice -n 10 pnpm --filter backend exec jest src/library/library.controller.spec.ts --maxWorkers=2 --colors=false
     Tests:       61 passed, 61 total
+    Ran all test suites matching src/library/library.controller.spec.ts.
 
-Mutation rule fixed before execution: first twenty removed non-construction library declarations ordered by original line. These twenty source declarations map to sixteen distinct runtime matrix rows (four old `null` declarations duplicate old absent-user calls). Each production method body was replaced only in the owned scratch tree with `return { wrong: true };`; all selected rows failed at spec line 465, and exact original production bytes were restored.
+    nice -n 10 pnpm --filter backend exec jest src/notifications/notification.service.spec.ts --maxWorkers=2 --colors=false
+    Tests:       137 passed, 137 total
+    Ran all test suites matching src/notifications/notification.service.spec.ts.
 
-    nice -n 10 node /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutations.mjs
-    C01 FOLDED_SAMPLE held=20/20 unique_rows=16 production_bytes_restored=true
-    C01 RESTORED_FOLDED Tests:       45 skipped, 16 passed, 61 total
+    nice -n 10 pnpm --filter backend exec jest src/gdpr/gdpr.service.spec.ts --maxWorkers=2 --colors=false
+    Tests:       27 passed, 27 total
+    Ran all test suites matching src/gdpr/gdpr.service.spec.ts.
+
+    nice -n 10 pnpm --filter backend exec jest src/finance/payment-cleanup.service.spec.ts --maxWorkers=2 --colors=false
+    Tests:       41 passed, 41 total
+    Ran all test suites matching src/finance/payment-cleanup.service.spec.ts.
+
+    python3 scripts/count-assertion-free-specs.py --selftest
+    PASS: assertion-free detector selftest (3 positive, 2 negative shapes)
+
+    python3 scripts/count-assertion-free-specs.py backend/src 800 0
+    175
+
+    nice -n 10 node scripts/check-backend-jest-mount-scope.mjs
+    PASS: 7056 backend jest specs read only inside backend/ (INV-VERIFY-097)
+
+    nice -n 10 node --test scripts/script-tests-registered.test.mjs
+    ℹ duration_ms 506.511667
+
+    TMPDIR=/Users/milton/.hermes/cache/scratch SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline MIN_FILES=1300 MIN_BLOCKS=19000 nice -n 10 sh scripts/portal-vacuous-test-ratchet.sh
+    PASS (improved — tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)
+    backend vacuous tests: 11 (baseline 26) over 56219 tests in 7056 files
+
+    nice -n 10 pnpm --filter backend exec eslint src/teacher/teacher.service.spec.ts --max-warnings=0 && printf 'C01 TEACHER ESLINT PASS\n'
+    C01 TEACHER ESLINT PASS
+
+    nice -n 10 pnpm --filter backend exec eslint src/integrations/integrations.service.spec.ts --max-warnings=0 && printf 'C01 INTEGRATIONS ESLINT PASS\n'
+    C01 INTEGRATIONS ESLINT PASS
+
+    nice -n 10 pnpm --filter backend exec eslint src/notifications/notification.service.spec.ts --max-warnings=0 && printf 'C01 NOTIFICATION ESLINT PASS\n'
+    C01 NOTIFICATION ESLINT PASS
+
+    nice -n 10 pnpm --filter backend exec eslint src/gdpr/gdpr.service.spec.ts --max-warnings=0 && printf 'C01 GDPR ESLINT PASS\n'
+    C01 GDPR ESLINT PASS
+
+    nice -n 10 pnpm --filter backend exec eslint src/finance/payment-cleanup.service.spec.ts --max-warnings=0 && printf 'C01 FINANCE ESLINT PASS\n'
+    C01 FINANCE ESLINT PASS
+
+Focused ESLint passed for all five changed backend specs; the library spec required no edit. Each test file ran once in full; the isolated scratch mutant/restored selections are additional, explicitly named proof runs.
+
+## Folded sample
+
+First twenty FOLDED library declarations ordered by original source line, excluding construction-only declarations; repeated old absent/null declarations map to the same expanded row and are not counted as distinct runtime tests.
+Twenty old declarations map to sixteen distinct expanded rows; this is not a claim of twenty independent runtime cases. Each of six controller bodies in an owned scratch copy was replaced with return { wrong: true }; the selected rows failed at library.controller.spec.ts:465:15. Production bytes were restored before the final selected-row run.
+
+- Base 363 createBook — user absent: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 368 createBook — falsy tenant/sub: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 449 createBook null: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 454 createBook user-empty: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 376 findAllBooks — user absent: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 381 findAllBooks — falsy tenant/sub: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 459 findAllBooks null: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 464 findAllBooks user-empty: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 391 findBook — user absent: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 399 findBook — falsy tenant/sub: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 469 findBook null: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 474 findBook user-empty: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 406 updateBook — user absent: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 415 updateBook — falsy tenant/sub: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 479 updateBook null: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 484 updateBook user-empty: Tests:       3 failed, 58 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 424 deleteBook — user absent: Tests:       2 failed, 59 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 432 deleteBook — falsy tenant/sub: Tests:       2 failed, 59 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 439 getStats — user absent: Tests:       2 failed, 59 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+- Base 444 getStats — falsy tenant/sub: Tests:       2 failed, 59 skipped, 61 total; at /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt/mutants-QugYRo/backend/src/library/library.controller.spec.ts:465:15.
+
+    Tests:       45 skipped, 16 passed, 61 total
+
+## Follow-ups
+
+- backend/src/teacher/teacher-classes.service.ts:120: Out-of-signature no-argument roster invocation reaches a read with undefined class and tenant predicates; this fixture documents existing behavior, not HTTP authorization. Test: getClassRoster — branch edge cases.
+- backend/src/gdpr/gdpr-export-subject.helper.ts:36: Out-of-signature no-argument export reaches reads with undefined tenant and subject predicates; the unit fixture documents current behavior, not an admitted endpoint. Test: requestDataExport — branch edge cases.
+- backend/src/notifications/notification-preferences.service.ts:21: Legacy no-tenant/no-user invocation reaches an upsert with undefined user and null tenant; product validation decisions are outside this test-only lane. Test: getPreferences — branch edge cases.
+
+## Unrun
+
+Whole backend suite, canonical 99/99/99/81 receipt, module-wide coverage comparisons, full backend tsc and full CI: not run in this bounded single-spec continuation; no production statements/functions changed.
+No Docker, hosted provider operations, generated contracts, migrations, pushes, merges or release approval.
+
+## LESSONS
+
+Lost missing-part tests merely recalculated test-local expressions | restored real quiet-hours helper calls with Intl boundary fixtures | earlier deletion removed behavior not covered by invalid-timezone tests | zero/missing-hour boundary assertions | notification spec: 137 passed.
+Bare required-argument service calls had been removed | restored exact calls using Reflect.apply without casts or suppressions | signature drift hid missing-input behavior | typed refusals or exact results plus effect assertions | all six focused specs passed.
+Formatting of newly inserted long expects did not match Prettier | formatting-only patches | backend prettier/prettier | focused per-file ESLint before commit | TEACHER/INTEGRATIONS/NOTIFICATION/GDPR/FINANCE ESLINT PASS.
+Kernel state was evicted during evidence generation | evidence generation moved to an owned scratch script with on-disk inputs | execute_code persistent-kernel eviction | self-contained source-bound generation and JSON parsing | final report checks reconcile all dispositions and preserve every existing test body.
+Inherited shell TMPDIR differed from the documented scratch root | removed the empty owned directory and set explicit Hermes scratch | shell environment | scratch copy path asserted by the probe | mutations ran only below /Users/milton/.hermes/cache/scratch/g11-c01.MW5MEt.
+The file reader truncated the restored-row selector beyond 2000 columns | long command values encoded as bounded parts with exact concatenation | file tool long-line clipping | JSON round-trip plus maximum-line assertion | source-bound report refuses any output line above 1900 characters.

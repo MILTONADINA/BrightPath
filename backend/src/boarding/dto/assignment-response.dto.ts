@@ -1,0 +1,70 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+/** Deliberately excludes decision_request, reasons and evidence provenance. */
+export class AssignmentReceiptDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+}
+
+export class AssignmentListItemDto extends AssignmentReceiptDto {
+  @ApiProperty({ format: 'date-time' })
+  effective_from!: Date;
+
+  @ApiProperty({ nullable: true, type: Date, format: 'date-time' })
+  effective_to!: Date | null;
+
+  @ApiProperty({ nullable: true, type: String, format: 'uuid' })
+  prior_id!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: Date,
+    format: 'date-time',
+    description:
+      'Appended ending instant; may be future. History does not imply current authority.',
+  })
+  ending_at!: Date | null;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  dormitory_id?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  staff_user_id?: string;
+
+  @ApiPropertyOptional()
+  capability?: string;
+
+  @ApiPropertyOptional({ nullable: true, type: Date, format: 'date-time' })
+  revoked_at?: Date | null;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  employment_id?: string;
+
+  @ApiPropertyOptional()
+  kind?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  target_id?: string;
+}
+
+export class AssignmentPageMetaDto {
+  @ApiProperty({ minimum: 1, maximum: 100 })
+  limit!: number;
+
+  @ApiProperty()
+  hasMore!: boolean;
+
+  @ApiProperty({ nullable: true, type: String, format: 'uuid' })
+  nextCursor!: string | null;
+}
+
+export class AssignmentPageDto {
+  @ApiProperty()
+  success!: boolean;
+
+  @ApiProperty({ type: [AssignmentListItemDto] })
+  data!: AssignmentListItemDto[];
+
+  @ApiProperty({ type: AssignmentPageMetaDto })
+  meta!: AssignmentPageMetaDto;
+}

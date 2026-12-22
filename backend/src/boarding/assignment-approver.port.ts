@@ -15,6 +15,32 @@ export class RefusingAssignmentApprover implements AssignmentApproverPort {
   }
 }
 
+/** Proven no-effect refusal; the canonical filter preserves these safe hints. */
+export class AssignmentNamedApproverRequired extends ForbiddenException {
+  readonly provenNoEffect = true;
+
+  constructor(family: string) {
+    super({
+      code: 'ASSIGNMENT_NAMED_APPROVER_REQUIRED',
+      message: 'Invite and name an approver for this assignment family.',
+      unavailable: true,
+      next_action: 'INVITE_AND_NAME_APPROVER',
+      details: { family, next_action: 'INVITE_AND_NAME_APPROVER' },
+    });
+  }
+}
+
+export async function requireNamedAssignmentApprover(
+  port: AssignmentApproverPort,
+  schoolId: string,
+  family: string,
+  actorId: string,
+): Promise<void> {
+  if (!(await port.isNamedApprover(schoolId, family, actorId))) {
+    throw new AssignmentNamedApproverRequired(family);
+  }
+}
+
 export async function requireAssignmentApprover(
   port: AssignmentApproverPort,
   schoolId: string,
@@ -25,11 +51,5 @@ export async function requireAssignmentApprover(
   if (actorId === subjectId) {
     throw new ForbiddenException({ code: 'ASSIGNMENT_SELF_APPROVAL_REFUSED' });
   }
-  if (!(await port.isNamedApprover(schoolId, family, actorId))) {
-    throw new ForbiddenException({
-      code: 'ASSIGNMENT_NAMED_APPROVER_REQUIRED',
-      unavailable: true,
-      next_action: 'INVITE_AND_NAME_APPROVER',
-    });
-  }
+  await requireNamedAssignmentApprover(port, schoolId, family, actorId);
 }

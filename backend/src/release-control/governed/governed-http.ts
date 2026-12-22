@@ -22,6 +22,7 @@ import {
 } from '../../common/request-identity';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { hasValidatedBffPrincipal } from '../../auth/bff-request-intake.guard';
+import { UserRole } from '../../auth/roles.decorator';
 import type { SchoolScope } from './governed.ports';
 
 export interface GovernedRequest {
@@ -33,6 +34,16 @@ export interface GovernedRequest {
   };
   organizationScope?: ActorOrganizationScope;
 }
+
+/** Who may reach a school route. The authority ports grant; a role never does. */
+export const SCHOOL_ROUTE_ROLES = [
+  UserRole.ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.DEPUTY_ACADEMICS,
+  UserRole.DIRECTOR_OF_STUDIES,
+  UserRole.EXAM_OFFICER,
+  UserRole.TEACHER,
+];
 
 export class GovernedPageQueryDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 100 })

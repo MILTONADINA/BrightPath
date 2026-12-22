@@ -30,6 +30,10 @@ const REFUSALS = {
     409,
     'This key is already bound to a different request.',
   ],
+  EVIDENCE_HOLD_TARGET_UNKNOWN: [422, 'Nothing of this school has this id.'],
+  EVIDENCE_HOLD_EXPIRY_PAST: [422, 'The expiry must be in the future.'],
+  EVIDENCE_HOLD_NOTHING_TO_RELEASE: [409, 'No hold is in force to release.'],
+  EVIDENCE_HOLD_LEGAL_NOT_RELEASABLE: [409, 'A legal hold is not released.'],
   CALLBACK_OPERATION_UNKNOWN: [422, 'No provider contract has this operation.'],
   CALLBACK_ACCOUNT_SCOPE_UNKNOWN: [422, 'Unknown tenant or school.'],
   CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT: [

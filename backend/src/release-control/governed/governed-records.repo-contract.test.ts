@@ -13,6 +13,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ProviderCallbackAccountsService } from '../../integrations/governed-callback-accounts.service';
 import { governedCallbackRoutes } from '../../integrations/governed-callback-routes.helper';
 import { GovernedRecords } from './governed-records.service';
+import { hasBlockingHold } from '../../files/usage/files-cleanup.helper';
+import { EvidenceHoldsService } from '../../files/usage/governed-evidence-holds.service';
 
 const ROOT = join(__dirname, '../../../..');
 const TENANT = randomUUID();
@@ -25,8 +27,15 @@ let records: GovernedRecords;
 
 const sql = <T = Record<string, unknown>>(text: string) =>
   prisma.$queryRawUnsafe<T[]>(text);
-const refused = (text: string) =>
-  expect(prisma.$executeRawUnsafe(text)).rejects.toThrow();
+/**
+ * The statement must be refused by the database, for the stated reason. The
+ * socket server drops the connection after an error, so one throwaway query
+ * takes that loss before the next real one.
+ */
+const refused = async (text: string, reason: RegExp) => {
+  await expect(prisma.$executeRawUnsafe(text)).rejects.toThrow(reason);
+  await prisma.$queryRawUnsafe('SELECT 1').catch(() => undefined);
+};
 const code = async (promise: Promise<unknown>) => {
   try {
     await promise;
@@ -93,6 +102,54 @@ describe('GR-AC6 governed tables', () => {
       expect([t.relrowsecurity, t.client]).toEqual([true, false]);
   });
 
+  it('J163 writes a hold the purge reads; the release is its one permitted change', async () => {
+    const school = randomUUID();
+    const file = randomUUID();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.organizations (id, tenant_id, name, type) VALUES ('${school}', '${TENANT}', 'S', 'group')`,
+    );
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.file_objects (id, tenant_id, organization_id, server_path, purpose, bytes, checksum, content_type, created_by)
+       VALUES ('${file}', '${TENANT}', '${school}', 'p/${file}', 'document', 1, repeat('a', 64), 'application/pdf', '${DRAFTER}')`,
+    );
+    const scope = { tenantId: TENANT, organizationId: school };
+    const service = new EvidenceHoldsService(prisma, records, {
+      canDraft: async () => true,
+      isNamedApprover: async () => true,
+    });
+    const publish = async (action: 'PLACE' | 'RELEASE') => {
+      const draft = await service.draft(scope, DRAFTER, randomUUID(), {
+        organizationId: school,
+        action,
+        targetType: 'file_object',
+        targetId: file,
+        holdRef: 'case-1',
+        purpose: 'inquiry',
+        legalHold: false,
+      });
+      await service.publish(scope, APPROVER, randomUUID(), draft.id);
+    };
+    const blocked = () =>
+      prisma.$transaction((tx) =>
+        hasBlockingHold(tx, {
+          id: file,
+          tenant_id: TENANT,
+          organization_id: school,
+        } as never),
+      );
+    await publish('PLACE');
+    expect(await blocked()).toBe(true);
+    await publish('RELEASE');
+    expect(await blocked()).toBe(false);
+    expect((await service.list(scope, DRAFTER, {})).items).toHaveLength(2);
+    await refused(`DELETE FROM public.evidence_holds`, /no_delete/);
+    await refused(`DELETE FROM public.school_record_drafts`, /append-only/);
+    await refused(
+      `UPDATE public.school_record_publications SET published_by = drafted_by`,
+      /append-only/,
+    );
+  });
+
   it('J139 routes a published account and the database refuses changes and self-approval', async () => {
     await prisma.$executeRawUnsafe(
       `INSERT INTO public.provider_operation_contracts (provider_operation, contract_version, callback_class, algorithm, replay_window_seconds, payload_max_bytes)
@@ -120,12 +177,23 @@ describe('GR-AC6 governed tables', () => {
     await service.draft(DRAFTER, randomUUID(), { ...body, keyRefs: ['new'] });
     const routes = await governedCallbackRoutes(prisma)('payment.fixture');
     expect(routes.map((r) => r.keyRefs)).toEqual([['key-ref-1']]);
-    await refused(`UPDATE public.platform_record_drafts SET version = 9`);
-    await refused(`DELETE FROM public.platform_record_publications`);
-    await refused(`TRUNCATE public.platform_record_drafts CASCADE`);
+    await refused(
+      `UPDATE public.platform_record_drafts SET version = 9`,
+      /append-only/,
+    );
+    await refused(
+      `DELETE FROM public.platform_record_publications`,
+      /append-only/,
+    );
+    await refused(
+      `TRUNCATE public.platform_record_drafts CASCADE`,
+      /append-only/,
+    );
     await refused(
       `INSERT INTO public.platform_record_publications (draft_id, drafted_by, published_by, intent_id, request_digest)
-       SELECT id, drafted_by, drafted_by, gen_random_uuid(), repeat('0', 64) FROM public.platform_record_drafts LIMIT 1`,
+       SELECT id, drafted_by, drafted_by, gen_random_uuid(), repeat('0', 64) FROM public.platform_record_drafts
+       WHERE id NOT IN (SELECT draft_id FROM public.platform_record_publications) LIMIT 1`,
+      /two_people/,
     );
   });
 });

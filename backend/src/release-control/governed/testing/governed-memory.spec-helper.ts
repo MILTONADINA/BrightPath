@@ -95,8 +95,7 @@ export class MemoryTable {
     return found.slice(0, query.take);
   }
 
-  findFirst = (query?: Query) =>
-    Promise.resolve(this.select(query)[0] ?? null);
+  findFirst = (query?: Query) => Promise.resolve(this.select(query)[0] ?? null);
   findUnique = this.findFirst;
   findMany = (query?: Query) => Promise.resolve(this.select(query));
   create = (query: Query) =>

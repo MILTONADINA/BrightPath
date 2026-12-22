@@ -19,6 +19,8 @@ import {
   requireGovernanceGrant,
 } from './finance-governance-store.helper';
 import { publishGovernanceVersion } from './finance-governance-publish.helper';
+import { listGovernanceDrafts } from './finance-governance-list.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /** Unregistered deliberately: A6 requires catalogue and contract owner handoff.
  * Pattern: fee-policy-publish.service.ts:110-165 (lock, independent immutable
@@ -82,6 +84,14 @@ export class FinanceGovernanceService {
       });
       return rows[0];
     });
+  }
+
+  async listDrafts(
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+    query: { limit?: number; after?: string },
+  ) {
+    return listGovernanceDrafts(this.prisma, tenantId, scope, query);
   }
 
   async publish(

@@ -21,7 +21,7 @@
       "red": "error: new row for relation \"research_governance_decisions\" violates check constraint \"research_governance_decisions_check2\" (740 migrations, before the file existed)",
       "green": "PASS: whole-chain PGlite replay (741 migrations, zero failures) ... PASS: direct end accepted by the database for the out-of-ledger row ... PASS: the ledger stays append-only",
       "code": "supabase/migrations/20261222151100_research_governance_out_of_ledger_endings.sql",
-      "note": "Widens one CHECK and adds a partial unique index; rewrites no row. Other tenant and other school are refused by the production helper predicates (the database has no constraint on resource_id). check-migration-review.mjs reports nothing for this file; the script as a whole fails on the earlier files listed in out_of_lane."
+      "note": "Widens one CHECK and adds a partial unique index; rewrites no row. Other tenant and other school are refused by the production helper predicates (the database has no constraint on resource_id). check-migration-review.mjs exits 1 overall (the earlier files in out_of_lane) and reports nothing for this file."
     },
     {
       "criterion": "AC2",
@@ -37,9 +37,9 @@
       "clause": "brief AC3; standing answers A2 and A6",
       "test": "panels/research-governance-availability.service.spec.ts",
       "red": "Matcher error: received value must be a promise (the service always answered not_available)",
-      "green": "Tests: 14 passed, 14 total",
+      "green": "Tests: 16 passed, 16 total",
       "code": "panels/research-governance-availability.service.ts",
-      "note": "Available means: not emergency-disabled, the signed release admits the issuing route, and the person asking is the named approver. No route calls the service yet."
+      "note": "Available means: not emergency-disabled, the signed release admits the issuing route, and the person asking is the named approver. No route calls the service yet. The old availability spec, which asserted that the answer is always not_available, was replaced as a whole."
     },
     {
       "criterion": "AC4",
@@ -66,7 +66,27 @@
       "code": "none"
     }
   ],
-  "commits": ["28c8d25f12", "6f9225dd6a", "e9bd10f082", "f849426e9e", "b2cefeebfd", "0464cbd82c", "2098d007db", "plus the commit that carries this report"],
+  "commits": ["28c8d25f12", "6f9225dd6a", "e9bd10f082", "f849426e9e", "b2cefeebfd", "0464cbd82c", "2098d007db", "a228101d93", "c810764935", "plus the commit that carries this revision of the report"],
+  "not_done": [
+    "Qualification readers and the authority-status availability projection (see readers_left)",
+    "School-timezone conversion for the publication windows, which the registration part handed to the wiring owner: the draft-save and course-draft readers compare the ledger window with new Date(), the others with the tenant-local day",
+    "No route for the availability service, no list route, no screen"
+  ],
+  "mutation_proofs": {
+    "method": "one mutant at a time, one spec file, --maxWorkers=2, restored with Edit; git status empty afterwards",
+    "write helper, tenant predicate removed": "Tests: 2 failed, 13 passed",
+    "write helper, school predicate removed": "Tests: 2 failed, 13 passed",
+    "write helper, subject binding on the staff lookup removed": "Tests: 1 failed, 14 passed",
+    "write helper, already-recorded check removed": "Tests: 3 failed, 12 passed",
+    "authority helper, every action treated as an ending": "Tests: 2 failed, 13 passed",
+    "registration in-force read, not-draft filter removed": "Tests: 4 failed, 10 passed",
+    "registration version read, school predicate removed": "Tests: 5 failed, 9 passed",
+    "research in-force read, not-draft filter removed": "Tests: 1 failed, 12 passed",
+    "research in-force read, school predicate removed": "Tests: 1 failed, 12 passed",
+    "availability, release term removed": "Tests: 6 failed, 8 passed",
+    "availability, approver term removed": "Tests: 6 failed, 8 passed"
+  },
+  "seed_and_fixture_impact": "git grep for the policy tables in backend/src outside university, backend/test, apps/portal/e2e, deploy and scripts found only approver-families.ts (family names) and four contract or review JSON files: no seed or fixture inserts policy rows directly",
   "new_migration": "supabase/migrations/20261222151100_research_governance_out_of_ledger_endings.sql",
   "readers_wired": [
     "registration: university-lecturer-assignment.helper currentWorkloadRule; university-offering-publication-write.helper; university-registration-draft.service; university-section-allocation.helper; university-offering-browse.service; university-waitlist.helper; university-course-draft.helper; university-registration-sources.helper; university-registration-late-override.helper (recorded version)",
@@ -111,7 +131,7 @@
   "pins_to_move": [
     {"file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59", "pin": "COMPILED_BINDINGS", "from": 3241, "to": 3263, "effect": "derived figures become denied 3092 and emergency-disable refused 3258"},
     {"file": "same file:82", "pin": "TYPED_CATALOGUE_BINDINGS", "from": 169, "to": "169 + one per typed entry added (191 if all 22 are added); not measured"},
-    {"file": "supabase/migrations/tests/preflight-g3-4.helper.mjs", "pin": "census.operations.length", "from": "current", "to": "moves only when catalogue entries are added; not measured"}
+    {"file": "supabase/migrations/tests/preflight-g3-4.helper.mjs:348", "pin": "census.operations.length", "from": 176, "to": "176 + one per catalogue entry added (198 if all 22 are added); not measured, no entry exists yet"}
   ],
   "regeneration_commands": [
     "node scripts/generate-operation-catalogue.mjs",
@@ -132,16 +152,16 @@
     "check-tenancy-invariants.mjs": "114 current / 114 recorded identities",
     "security-inventories.mjs --check": "security inventories: current",
     "check-backend-jest-mount-scope.mjs": "PASS: 7086 backend jest specs read only inside backend/",
-    "module-build-university-panels and exam-policy probes": "panels probe not rerun this round; exam probe PASS",
+    "node module-build-university-panels-persistence.mjs (after the new migration)": "PASS: RLS enabled and authenticated business-data access refused (all 5 PASS lines)",
+    "jest research-governance-availability.service.spec.ts (after the added case)": "Tests: 16 passed, 16 total",
     "bash -n scripts/ci-local-gates.sh": "exit 0"
   },
   "inherited_red": [
-    "surface-repo-conformance.repo-contract.test.ts, FR-011 openapi.json digest: round 2 recorded the same failure on base 3879f87089; this round changed none of its inputs"
+    "surface-repo-conformance.repo-contract.test.ts, FR-011 openapi.json digest: round 2 recorded this test failing on base 3879f87089. Only the test title and count were read this round, not the failure line or digest; this round changed none of its inputs"
   ],
   "not_run": [
     "scripts/run-r124-finance-postgres-regression.sh (no Docker)",
-    "supabase/migrations/tests/preflight_g3_4_*.test.mjs and the tests that name ci-local-gates.sh (not changed files; the machine-load rule allows changed test files only)",
-    "node docs/evidence/module-build-university-panels-persistence.mjs"
+    "supabase/migrations/tests/preflight_g3_4_*.test.mjs and the tests that name ci-local-gates.sh (not changed files; the machine-load rule allows changed test files only)"
   ],
   "disclosures": [
     "guard-dangerous-bash refused one local git grep for policy-table writers: its path list matched the hosted-Supabase rule. It was not rephrased; the writer facts come from the part evidence files.",

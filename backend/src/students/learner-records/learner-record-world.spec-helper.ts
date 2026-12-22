@@ -85,13 +85,11 @@ export function learnerRecordKit(
     publish: (
       versionId: string,
       actor: string = approver,
-      school: string = world.school,
       intent: string = randomUUID(),
       tenant: string = world.tenant,
     ) =>
       publications.publish(tenant, actor, family, versionId, {
         intent_id: intent,
-        school_id: school,
       }),
   };
 }

@@ -206,17 +206,9 @@ export class PublishLearnerRecordDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   intent_id!: string;
-
-  @ApiProperty({ format: 'uuid', description: 'School of the version' })
-  @IsUUID()
-  school_id!: string;
 }
 
 export class LearnerRecordListQueryDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  school_id!: string;
-
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUUID()

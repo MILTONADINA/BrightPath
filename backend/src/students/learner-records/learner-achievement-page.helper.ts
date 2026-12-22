@@ -4,7 +4,7 @@ import type { StudentRecordPageQueryDto } from '../dto/student-record-page-query
 import { getStudentAchievements } from '../students-profile-records.helper';
 import { versionsInForce } from './learner-record-in-force.helper';
 import { mergedRecordPage, type DatedRow } from './learner-record-merge.helper';
-import { liveLearner } from './learner-record-learner.helper';
+import { recordLearner } from './learner-record-learner.helper';
 
 const owner = {
   students: {
@@ -22,7 +22,7 @@ export async function learnerAchievementsPage(
   tenantId: string,
   page: StudentRecordPageQueryDto = {},
 ) {
-  const learner = await liveLearner(prisma, studentId, tenantId);
+  const learner = await recordLearner(prisma, studentId, tenantId);
   const inForce = learner
     ? await versionsInForce(
         prisma,

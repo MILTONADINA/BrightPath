@@ -77,7 +77,7 @@ export function achievementScenarios(
       t.world.tenant,
       t.drafter,
       'student-achievement',
-      { school_id: t.world.school, student_id: t.world.learner },
+      { student_id: t.world.learner },
     );
     expect(held.meta.total).toBe(3);
     expect(held.data.filter((row) => row.content === null)).toHaveLength(1);
@@ -169,13 +169,12 @@ export function achievementScenarios(
       response: { code: 'LEARNER_RECORD.INTENT.CONFLICT' },
     });
     const intent = randomUUID();
-    const publish = () =>
-      t.publish(first.version_id, t.approver, t.world.school, intent);
+    const publish = () => t.publish(first.version_id, t.approver, intent);
     const published = await publish();
     await expect(publish()).resolves.toEqual(published);
     const other = await t.draft(t.entry('Another'));
     await expect(
-      t.publish(other.version_id, t.approver, t.world.school, intent),
+      t.publish(other.version_id, t.approver, intent),
     ).rejects.toMatchObject({
       response: { code: 'LEARNER_RECORD.INTENT.CONFLICT' },
     });
@@ -189,40 +188,37 @@ export function achievementScenarios(
       t.draft(t.entry('X', '2026-03-01', { student_id: world.siblingLearner })),
     ).rejects.toThrow('Student not found');
     const first = await t.draft(t.entry('Mine'));
-    t.authority.name(world.siblingSchool, 'student-achievement', t.approver);
-    await expect(
-      t.publish(first.version_id, t.approver, world.siblingSchool),
-    ).rejects.toThrow('Record version not found');
-    await expect(
-      t.publish(
-        first.version_id,
-        t.approver,
-        world.school,
-        randomUUID(),
-        world.otherTenant,
-      ),
-    ).rejects.toThrow('Record version not found');
-    await expect(
-      t.lists.list(world.tenant, t.drafter, 'student-achievement', {
-        school_id: world.siblingSchool,
-      }),
-    ).rejects.toMatchObject({
+    const stranger = randomUUID();
+    t.authority.name(world.siblingSchool, 'student-achievement', stranger);
+    const notNamed = {
+      response: { code: 'LEARNER_RECORD.APPROVER.NOT_NAMED' },
+    };
+    const notGranted = {
       response: { code: 'LEARNER_RECORD.AUTHORITY.NOT_GRANTED' },
-    });
-    const sibling = await t.lists.list(
+    };
+    // Named only at the sibling school, or calling from another tenant.
+    await expect(t.publish(first.version_id, stranger)).rejects.toMatchObject(
+      notNamed,
+    );
+    await expect(
+      t.publish(first.version_id, t.approver, randomUUID(), world.otherTenant),
+    ).rejects.toMatchObject(notNamed);
+    await expect(
+      t.lists.list(world.tenant, stranger, 'student-achievement', {}),
+    ).rejects.toMatchObject(notGranted);
+    await expect(
+      t.lists.list(world.otherTenant, t.approver, 'student-achievement', {}),
+    ).rejects.toMatchObject(notGranted);
+    const also = await t.draft(t.entry('Also'));
+    const own = await t.lists.list(
       world.tenant,
       t.approver,
       'student-achievement',
-      { school_id: world.siblingSchool },
+      {},
     );
-    expect(sibling.meta.total).toBe(0);
-    const foreign = await t.lists.list(
-      world.otherTenant,
-      t.approver,
-      'student-achievement',
-      { school_id: world.school },
+    expect(own.data.map((row) => row.version_id).sort()).toEqual(
+      [first.version_id, also.version_id].sort(),
     );
-    expect(foreign.meta.total).toBe(0);
     await t.publish(first.version_id);
     await expect(t.read({}, world.otherTenant)).resolves.toMatchObject({
       data: [],
@@ -274,21 +270,33 @@ export function achievementScenarios(
     });
   });
 
-  it('LR-AC-2: history stays when the learner is withdrawn', async () => {
+  it('LR-AC-2: a withdrawn learner keeps the history and it can be corrected', async () => {
     const t = await start();
-    await t.publish((await t.draft(t.entry('Kept'))).version_id);
+    const first = await t.draft(t.entry('Kept'));
+    await t.publish(first.version_id);
     await t.prisma.students.update({
       where: { id: t.world.learner },
       data: { deleted_at: new Date() },
     });
-    // The student read rules hide a deleted learner; the history remains.
-    await expect(t.titles()).resolves.toEqual([]);
-    await expect(
-      t.prisma.learner_record_versions.count({
-        where: { tenant_id: t.world.tenant },
-      }),
-    ).resolves.toBe(1);
+    await expect(t.titles()).resolves.toEqual(['Kept']);
+    const held = await t.lists.list(
+      t.world.tenant,
+      t.approver,
+      'student-achievement',
+      { student_id: t.world.learner },
+    );
+    expect(held.meta.total).toBe(1);
     await expect(t.draft(t.entry('New'))).rejects.toThrow('Student not found');
+    const revoke = await t.draft({
+      intent_id: randomUUID(),
+      student_id: t.world.learner,
+      record_id: first.record_id,
+      base_version: 1,
+      action: 'REVOKE',
+      reason: 'Issued in error',
+    });
+    await t.publish(revoke.version_id);
+    await expect(t.titles()).resolves.toEqual([]);
   });
 
   it('LR-AC-3: a year or term of another tenant is refused', async () => {

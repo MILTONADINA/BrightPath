@@ -66,11 +66,14 @@ export class LearnerRecordsService {
         id: draft.student_id,
         tenant_id: tenantId,
         organization_id: organizationId,
-        deleted_at: null,
       },
-      select: { id: true },
+      select: { deleted_at: true },
     });
-    if (!learner) throw new NotFoundException('Student not found');
+    // A withdrawn learner's records can still be corrected or revoked, but
+    // no new record is started for them.
+    if (!learner || (learner.deleted_at && !draft.record_id)) {
+      throw new NotFoundException('Student not found');
+    }
     // A revocation carries no content, whatever the caller sent.
     const content = action === 'SET' ? draft : { ...draft, ...NO_CONTENT };
     await assertContentReferences(this.prisma, scope, content);

@@ -41,19 +41,21 @@ describe('feature 03 J098 student achievement records', () => {
     const fix = { record_id: first.record_id, reason: 'Fix' };
     await draft({ ...fix, base_version: 1 });
     await draft({ ...fix, base_version: 2, action: 'REVOKE' });
-    await kit.lists.list(world.tenant, kit.drafter, family, {
-      school_id: world.school,
-    });
+    await kit.lists.list(world.tenant, kit.drafter, family, {});
     await kit.reader.achievements(world.learner, world.tenant);
-    const wheres = spies.flatMap((spy) =>
-      spy.mock.calls.map(([query]) => query?.where),
-    );
+    // Publication looks a version up by its own id and derives the school.
+    const wheres = spies
+      .flatMap((spy) => spy.mock.calls.map(([query]) => query))
+      // The school-derivation query asks which schools hold the family.
+      .filter((query) => !query || !('distinct' in query))
+      .map((query) => query?.where)
+      .filter((where) => !where || !('id' in where));
     expect(wheres.length).toBeGreaterThan(8);
     for (const where of wheres) {
-      expect(where).toMatchObject({
-        tenant_id: world.tenant,
-        organization_id: world.school,
-      });
+      expect(where).toMatchObject({ tenant_id: world.tenant });
+      expect([world.school, { in: [world.school] }]).toContainEqual(
+        where?.organization_id,
+      );
     }
   });
 
@@ -92,7 +94,7 @@ describe('feature 03 J098 student achievement records', () => {
     const input = t.entry('Mine');
     const first = await t.draft(input);
     const intent = randomUUID();
-    await t.publish(first.version_id, t.approver, world.school, intent);
+    await t.publish(first.version_id, t.approver, intent);
     const other = t.entry('Theirs', '2026-03-01', {
       student_id: world.siblingLearner,
     });
@@ -104,7 +106,7 @@ describe('feature 03 J098 student achievement records', () => {
     });
     const theirs = await t.draft(other, t.approver);
     await expect(
-      t.publish(theirs.version_id, t.drafter, world.siblingSchool, intent),
+      t.publish(theirs.version_id, t.drafter, intent),
     ).rejects.toMatchObject({
       response: { code: 'LEARNER_RECORD.VERSION.ALREADY_PUBLISHED' },
     });

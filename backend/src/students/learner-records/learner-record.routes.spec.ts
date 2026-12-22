@@ -122,9 +122,7 @@ describe('LR-AC-4 learner record routes', () => {
     expect(again.body).toEqual(first.body);
     // FR-006: the declared response DTOs drop nothing the routes answer.
     const listed = await t.http
-      .get(
-        `/learner-records/student-achievement/versions?school_id=${t.world.school}`,
-      )
+      .get(`/learner-records/student-achievement/versions`)
       .expect(200);
     expect(undeclaredResponseKeys(LearnerRecordListDto, listed.body)).toEqual(
       [],
@@ -195,11 +193,11 @@ describe('LR-AC-4 learner record routes', () => {
       t.world.school,
     );
     const url = '/learner-records/student-achievement/versions';
-    const school = `school_id=${t.world.school}`;
-    await t.http.get(`${url}?${school}&limit=101`).expect(400);
-    await t.http.get(`${url}`).expect(400);
-    await t.http.get(`/learner-records/other/versions?${school}`).expect(400);
-    const page = await t.http.get(`${url}?${school}&limit=100`).expect(200);
+    await t.http.get(`${url}?limit=101`).expect(400);
+    // The school is derived by the server: naming one is refused.
+    await t.http.get(`${url}?school_id=${t.world.school}`).expect(400);
+    await t.http.get('/learner-records/other/versions').expect(400);
+    const page = await t.http.get(`${url}?limit=100`).expect(200);
     expect(page.body).toEqual({
       data: [],
       meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
@@ -226,7 +224,7 @@ describe('LR-AC-4 learner record routes', () => {
       .post(
         `/learner-records/student-achievement/versions/${randomUUID()}/publication`,
       )
-      .send({ intent_id: randomUUID(), school_id: t.world.school })
+      .send({ intent_id: randomUUID() })
       .expect(403);
     expect(publish.body.error).toMatchObject({
       code: 'LEARNER_RECORD.APPROVER.NOT_NAMED',
@@ -239,9 +237,7 @@ describe('LR-AC-4 learner record routes', () => {
     process.env.VERCEL = '1';
     const t = await appWith(new TestAuthority(), true);
     const response = await t.http
-      .get(
-        `/learner-records/student-achievement/versions?school_id=${t.world.school}`,
-      )
+      .get(`/learner-records/student-achievement/versions`)
       .expect((res) => expect([404, 503]).toContain(res.status));
     expect(response.body.error.code).toMatch(/RELEASE/);
     await t.app.close();

@@ -37,8 +37,7 @@ describe('learner record edges', () => {
     expect(two).toEqual(one);
     expect(t.tables.learner_record_versions.rows).toHaveLength(1);
     const intent = randomUUID();
-    const publish = () =>
-      t.publish(one.version_id, t.approver, t.world.school, intent);
+    const publish = () => t.publish(one.version_id, t.approver, intent);
     const [first, second] = await Promise.all([publish(), publish()]);
     expect(second).toEqual(first);
     expect(t.tables.learner_record_publications.rows).toHaveLength(1);

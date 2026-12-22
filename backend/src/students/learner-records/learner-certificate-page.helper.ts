@@ -7,7 +7,7 @@ import type { PrismaService } from '../../prisma/prisma.service';
 import type { StudentRecordPageQueryDto } from '../dto/student-record-page-query.dto';
 import { getStudentCertificates } from '../students-profile-records.helper';
 import { versionsInForce } from './learner-record-in-force.helper';
-import { liveLearner } from './learner-record-learner.helper';
+import { recordLearner } from './learner-record-learner.helper';
 import { mergedRecordPage, type DatedRow } from './learner-record-merge.helper';
 
 const owner = {
@@ -27,7 +27,7 @@ export async function learnerCertificatesPage(
   tenantId: string,
   page: StudentRecordPageQueryDto = {},
 ) {
-  const learner = await liveLearner(prisma, studentId, tenantId);
+  const learner = await recordLearner(prisma, studentId, tenantId);
   const inForce = learner
     ? await versionsInForce(
         prisma,

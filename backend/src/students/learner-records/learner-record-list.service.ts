@@ -14,7 +14,7 @@ import { versionView } from './learner-record.view';
 import { LearnerRecordRefusal } from './learner-record.refusal';
 import type { LearnerRecordFamily } from './learner-record.types';
 
-/** FR-017: the versions of one school, for those who draft or publish them. */
+/** FR-017: versions, for those who draft or publish them in their school. */
 @Injectable()
 export class LearnerRecordListService {
   constructor(
@@ -27,31 +27,15 @@ export class LearnerRecordListService {
     tenantId: string,
     actorUserId: string,
     family: LearnerRecordFamily,
-    query: {
-      school_id: string;
-      student_id?: string;
-      limit?: number;
-      cursor?: string;
-    },
+    query: { student_id?: string; limit?: number; cursor?: string },
   ) {
-    const school = await this.authority.draftingSchoolId(
-      tenantId,
-      actorUserId,
-      family,
-    );
-    const admitted =
-      school === query.school_id ||
-      (await this.authority.isNamedApprover(
-        query.school_id,
-        family,
-        actorUserId,
-      ));
-    if (!admitted) {
+    const schools = await this.schoolsOf(tenantId, actorUserId, family);
+    if (schools.length === 0) {
       throw new LearnerRecordRefusal('LEARNER_RECORD.AUTHORITY.NOT_GRANTED');
     }
     const where = {
       tenant_id: tenantId,
-      organization_id: query.school_id,
+      organization_id: { in: schools },
       family,
       student_id: query.student_id,
     };
@@ -78,5 +62,34 @@ export class LearnerRecordListService {
       })),
       meta,
     };
+  }
+
+  /**
+   * The schools whose versions the caller may read, derived by the server: the
+   * one they draft for, and those holding this family that named them.
+   */
+  private async schoolsOf(
+    tenantId: string,
+    actorUserId: string,
+    family: LearnerRecordFamily,
+  ): Promise<string[]> {
+    const drafting = await this.authority.draftingSchoolId(
+      tenantId,
+      actorUserId,
+      family,
+    );
+    const holding = await this.prisma.learner_record_versions.findMany({
+      where: { tenant_id: tenantId, family },
+      select: { organization_id: true },
+      distinct: ['organization_id'],
+      take: 500,
+    });
+    const schools = new Set(drafting ? [drafting] : []);
+    for (const id of new Set(holding.map((row) => row.organization_id))) {
+      if (await this.authority.isNamedApprover(id, family, actorUserId)) {
+        schools.add(id);
+      }
+    }
+    return [...schools];
   }
 }

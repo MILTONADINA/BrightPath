@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   isUniqueViolation,
   writeActivityAudit,
@@ -33,32 +33,30 @@ export class LearnerRecordPublicationService {
     actorUserId: string,
     family: LearnerRecordFamily,
     versionId: string,
-    input: { intent_id: string; school_id: string },
+    input: { intent_id: string },
   ) {
-    const named = await this.authority.isNamedApprover(
-      input.school_id,
-      family,
-      actorUserId,
-    );
+    // The school is the version's own, never a value the caller supplies.
     const version = await this.prisma.learner_record_versions.findFirst({
-      where: {
-        id: versionId,
-        tenant_id: tenantId,
-        organization_id: input.school_id,
-        family,
-      },
+      where: { id: versionId, tenant_id: tenantId, family },
       include: { publication: true },
     });
     // The drafter is told about the second person even when also unnamed.
     if (version?.drafted_by === actorUserId) {
       throw new LearnerRecordRefusal('LEARNER_RECORD.PUBLISH.SELF');
     }
-    if (!named) {
+    // An unknown version answers like an unnamed caller: no existence leak.
+    const named =
+      version &&
+      (await this.authority.isNamedApprover(
+        version.organization_id,
+        family,
+        actorUserId,
+      ));
+    if (!version || !named) {
       throw new LearnerRecordRefusal('LEARNER_RECORD.APPROVER.NOT_NAMED');
     }
-    if (!version) throw new NotFoundException('Record version not found');
 
-    const scope = { tenantId, organizationId: input.school_id };
+    const scope = { tenantId, organizationId: version.organization_id };
     const digest = requestDigest({ versionId, actorUserId });
     const replay = () => this.replayPublication(scope, input.intent_id, digest);
     const earlier = await replay();

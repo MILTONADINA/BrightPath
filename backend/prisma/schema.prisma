@@ -10091,6 +10091,54 @@ model subject_catalogue_versions {
   @@schema("public")
 }
 
+/// STRUCT-PROG-001: append-only draft of an academic_programs record.
+model academic_programme_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  programme_id    String   @db.Uuid
+  department_id   String   @db.Uuid
+  code            String   @db.VarChar(50)
+  name            String   @db.VarChar(255)
+  program_type    String   @db.VarChar(100)
+  duration_years  Decimal  @db.Decimal(3, 1)
+  total_credits   Int
+  description     String?  @db.VarChar(4000)
+  requirements    String?  @db.VarChar(4000)
+  is_offered      Boolean
+  effective_from  DateTime @db.Timestamptz(6)
+  base_version    Int
+  reason          String   @db.VarChar(500)
+  drafted_by      String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  intent_digest   String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "academic_programme_drafts_intent_key")
+  @@unique([id, tenant_id, organization_id, programme_id, drafted_by, effective_from], map: "academic_programme_drafts_content_key")
+  @@index([tenant_id, organization_id, id], map: "academic_programme_drafts_page_idx")
+  @@schema("public")
+}
+
+/// STRUCT-PROG-002: append-only publication by a second, school-named person.
+model academic_programme_versions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  programme_id    String   @db.Uuid
+  version_no      Int
+  draft_id        String   @unique(map: "academic_programme_versions_draft_key") @db.Uuid
+  drafted_by      String   @db.Uuid
+  published_by    String   @db.Uuid
+  effective_from  DateTime @db.Timestamptz(6)
+  intent_id       String   @db.VarChar(128)
+  published_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, programme_id, version_no], map: "academic_programme_versions_version_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "academic_programme_versions_intent_key")
+  @@schema("public")
+}
+
 model student_subject_enrollments {
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id    String    @db.Uuid
@@ -17712,6 +17760,8 @@ model tertiary_programme_versions {
   tenant_id       String        @db.Uuid
   organization_id String        @db.Uuid
   programme_key   String        @db.VarChar(64)
+  /// STRUCT-PROG-005: the academic_programs record; NULL on earlier versions.
+  academic_program_id String?   @db.Uuid
   version         Int
   components      String[]      @default([])
   rule_provenance String[]      @default([])

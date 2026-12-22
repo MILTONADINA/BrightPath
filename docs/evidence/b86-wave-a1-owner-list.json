@@ -1,0 +1,125 @@
+{
+  "wave": "b86-wave-a1",
+  "note": "Names only, no counts to pin. Everything listed is to be catalogued DISABLED; nothing is enabled or admitted.",
+  "blocks_named_approval_everywhere": {
+    "file": "backend/src/approver-grants/approver-families.ts (owner of approver-grants; APPROVER_FAMILIES, additive)",
+    "add_families": [
+      "staff_department",
+      "staff_subject_assignment",
+      "developmental_milestone",
+      "student-achievement",
+      "student-certificate",
+      "sports-team-membership"
+    ],
+    "effect_until_done": "SchoolNamedApprovers answers no for these six, so no person can be named and no version can be published. No further wiring change is needed once they are listed."
+  },
+  "branches": {
+    "approver-grants (97bfc55314)": {
+      "app_module_imports": [],
+      "note": "ApproverGrantsModule is imported by the feature modules that bind it. It has no controller.",
+      "catalogue_entries_disabled": [],
+      "dropped_from_merge": ["docs/security/inventories/crypto-inventory.json"],
+      "owed_by_other_lanes": [
+        "backend/src/auth/principal-exit-fence.helper.ts: end nominations through the append-only path before this is activated (approver-grants-r3-report.json, adapters)",
+        "backend/src/gdpr/gdpr-canonical-membership.helper.ts: the same"
+      ]
+    },
+    "nb-staffing (1e25013acb)": {
+      "app_module_imports": [
+        { "class": "DepartmentMembershipModule", "path": "./departments/school-records/department-membership.module" },
+        { "class": "SubjectAssignmentModule", "path": "./hod/subject-assignments/subject-assignment.module" },
+        { "class": "MilestoneDefinitionModule", "path": "./institution/services/milestone-definitions/milestone-definition.module" }
+      ],
+      "catalogue_entries_disabled": [
+        "POST /api/v1/staffing/department-memberships/versions",
+        "POST /api/v1/staffing/department-memberships/versions/:versionId/publication",
+        "GET /api/v1/staffing/department-memberships/versions",
+        "POST /api/v1/staffing/subject-assignments/versions",
+        "POST /api/v1/staffing/subject-assignments/versions/:versionId/publication",
+        "GET /api/v1/staffing/subject-assignments/versions",
+        "POST /api/v1/institution/pre-primary/milestone-definitions/versions",
+        "POST /api/v1/institution/pre-primary/milestone-definitions/versions/:versionId/publication",
+        "GET /api/v1/institution/pre-primary/milestone-definitions/versions"
+      ],
+      "new_tables": ["school_record_versions", "school_record_publications"],
+      "migrations": ["20261223001500_nb_staffing_school_records.sql"],
+      "dropped_from_merge": ["docs/security/inventories/crypto-inventory.json"],
+      "later_round_legacy_only_readers": [
+        "backend/src/messages/conversation-recipient-directory.helper.ts:180",
+        "backend/src/messages/conversation-recipient-directory.helper.ts:280",
+        "backend/src/messages/conversation-recipient-directory.helper.ts:386",
+        "backend/src/record-boundaries/messages/message-class-audience.helper.ts:88",
+        "supabase/migrations/20260817021000_w008_hod_authority_and_scoping.sql:23 (SQL function)"
+      ],
+      "unbound_ports": [
+        "DepartmentCapabilityDrafters: DEPARTMENT_CAPABILITY_GRANTS source (feature 30 grant owner)",
+        "SUBJECT_ASSIGNMENT_DRAFTERS: no capability exists",
+        "MILESTONE_DEFINITION_DRAFTERS: no capability exists"
+      ]
+    },
+    "nb-students-activities (f8da699586)": {
+      "app_module_imports": [],
+      "note": "LearnerRecordsModule is imported by StudentsModule and ActivitiesModule, so its routes are already in the router. The existing student achievement, certificate and sports reads now query the new tables: apply the migrations before this code is deployed.",
+      "catalogue_entries_disabled": [
+        "POST /api/v1/learner-records/student-achievement/versions",
+        "POST /api/v1/learner-records/student-certificate/versions",
+        "POST /api/v1/learner-records/sports-team-membership/versions",
+        "POST /api/v1/learner-records/:family/versions/:versionId/publication",
+        "GET /api/v1/learner-records/:family/versions"
+      ],
+      "owner_pick": "Whether the membership routes join the activities family release gate.",
+      "new_tables": [
+        "learner_record_versions",
+        "learner_record_publications",
+        "learner_achievement_details",
+        "learner_certificate_details",
+        "learner_team_membership_details"
+      ],
+      "migrations": [
+        "20261223000500_learner_records_core_achievements.sql",
+        "20261223000510_learner_records_certificates.sql",
+        "20261223000520_learner_records_team_memberships.sql"
+      ],
+      "dropped_from_merge": ["docs/security/inventories/crypto-inventory.json"],
+      "also_owed": "The data-subject export and erasure inventories were not extended for the five new tables (branch report).",
+      "unbound_ports": [
+        "ACTIVITY_CAPABILITY_GRANTS inside LearnerRecordsModule (and ActivitiesModule): activity grant owner",
+        "certificate drafting: no capability exists"
+      ]
+    },
+    "module-build-school-day (ccf87d8947)": {
+      "app_module_imports": [],
+      "catalogue_entries_disabled": [],
+      "unbound_ports": [
+        "WORK_LEAVE_GRANTS (employment.leave.read): a capability grant, not a school-named approver family; work and leave grant owner"
+      ],
+      "cto_decisions": [
+        "GET /principal/approvals/counts answers 403 for every caller while no leave grant is bound, assessment and expense counts included",
+        "The leave queue pages by a bare record id, not an integrity-bound cursor"
+      ],
+      "owed_by_other_lanes": [
+        "portal: page the leave queue, handle 400 PAGE.CURSOR.INVALID and 403, show the practice catalogue as not available",
+        "backend institution readers of kcpe_prep_modules: decide whether PEC-1 covers them"
+      ]
+    }
+  },
+  "owner_actions_in_order": [
+    "Add the six approver families.",
+    "Add the three app.module imports.",
+    "Catalogue the routes above as DISABLED, regenerate backend/operation-catalogue.json, move the G3.4 and G5.5 census pins and response projection floors it measures.",
+    "Export backend/openapi.json (new routes, typed learner record content, leave queue cursor and limit, 400/403/503 answers, new registry codes), then regenerate the shared TypeScript projection and Dart SDK.",
+    "node scripts/check-wire-contract-roundtrip.mjs --write and the floor update it asks for.",
+    "node scripts/security-inventories.mjs --write.",
+    "scripts/tenancy-blindspot-triage.md: principal-approvals.service.ts citation :32 becomes :52, then re-pin TRIAGE_SHA256 (in a scratch copy it was ba17e4fea5d9d4701937161c5abfd0ecf5ffcccf4a7da52ca24bf4ba463fbcd6 and the gate then passed)."
+  ],
+  "persistence_contract_registrations": [],
+  "json_column_registrations": [],
+  "red_until_owner_acts": [
+    "check-tenancy-invariants: stale triage citation",
+    "security-inventories --check: crypto-inventory.json stale",
+    "generate-operation-catalogue --check: STALE",
+    "check-wire-contract-roundtrip: floor, three unmapped dates, stale inventory (they need the openapi export)",
+    "release-operation-disabled.census.G5.5.spec.ts: compiled binding counts",
+    "openapi freshness"
+  ]
+}

@@ -7,7 +7,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
-import { ProjectResponseOnto } from '../common/validation/response-projection';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { Roles } from '../auth/roles.decorator';
 import {
   ApiBearerAuth,
@@ -43,7 +43,7 @@ export class OfflineBoundariesController {
   /** FR-012: takes no value, so none can stand in for counsel's decision. */
   @Post()
   @Roles(...SYNC_WRITE_ROLES)
-  @ProjectResponseOnto(OfflineBoundariesManifestDto)
+  @ProjectedResponse(OfflineBoundariesManifestDto, { created: true })
   @ApiOperation({ summary: 'Publish a surface boundary (not available)' })
   @ApiNotFoundResponse({
     description: 'RELEASE.OPERATION.DISABLED (COUNSEL_POLICY_REQUIRED).',

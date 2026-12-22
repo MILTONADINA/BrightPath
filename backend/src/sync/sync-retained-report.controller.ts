@@ -16,7 +16,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
-import { ProjectResponseOnto } from '../common/validation/response-projection';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -35,7 +35,7 @@ export class SyncRetainedReportController {
 
   /** FR-030: takes no value, so none can stand in for counsel's decision. */
   @Post()
-  @ProjectResponseOnto(SyncRetainedReportViewDto)
+  @ProjectedResponse(SyncRetainedReportViewDto, { created: true })
   @ApiOperation({ summary: 'Create a retained report (not available)' })
   @ApiNotFoundResponse({
     description: 'RELEASE.OPERATION.DISABLED (COUNSEL_POLICY_REQUIRED).',

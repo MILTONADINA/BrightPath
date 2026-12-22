@@ -150,7 +150,7 @@ const typeErrors = (file) =>
 function jest(spec) {
   const report = join(out, 'jest.json');
   writeFileSync(report, '');
-  spawnSync('pnpm', ['exec', 'jest', `src/${spec}`, '--json', `--outputFile=${report}`], {
+  spawnSync('pnpm', ['exec', 'jest', `src/${spec}`, '--maxWorkers=2', '--json', `--outputFile=${report}`], {
     cwd: resolve('backend'),
     encoding: 'utf8',
   });

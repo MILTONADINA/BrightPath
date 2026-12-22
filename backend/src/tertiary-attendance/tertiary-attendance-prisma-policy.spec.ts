@@ -98,6 +98,23 @@ describe('Attendance institution-published policies (A1-A4; unbound)', () => {
     await expect(
       store.publish(scope, { ...input, subjectId: input.actorId }),
     ).rejects.toThrow('Self');
+    const prompt = {
+      family: input.family,
+      organizationId: scope.organizationId,
+    };
+    await expect(store.publish(scope, input)).rejects.toMatchObject({
+      code: 'TERTIARY.POLICY.MISSING',
+      response: expect.objectContaining({
+        details: { action: 'invite_and_name_approver', ...prompt },
+      }),
+    });
+    await expect(
+      store.publish(scope, { ...input, subjectId: input.actorId }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        details: { action: 'ask_another_approver', ...prompt },
+      }),
+    });
     expect(db.$queryRaw).not.toHaveBeenCalled();
   });
 

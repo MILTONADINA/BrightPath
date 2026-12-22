@@ -1,4 +1,7 @@
+import 'reflect-metadata';
+import { MODULE_METADATA } from '@nestjs/common/constants';
 import { ErrorCode } from '../common/errors/error-codes';
+import { TertiaryAttendanceModule } from './tertiary-attendance.module';
 import { DisabledTertiaryAttendanceEvidenceStore } from './tertiary-attendance-evidence-flow.helper';
 import { database } from './tertiary-attendance-prisma-components.spec-helper';
 import {
@@ -48,6 +51,19 @@ describe('AC6 runtime binding of the course-attendance store', () => {
         code: ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
       });
     }
+  });
+
+  it('is what the module binds, for both store ports', () => {
+    const providers: unknown = Reflect.getMetadata(
+      MODULE_METADATA.PROVIDERS,
+      TertiaryAttendanceModule,
+    );
+    expect(providers).toEqual(
+      expect.arrayContaining([
+        TERTIARY_ATTENDANCE_STORE_PROVIDER,
+        TERTIARY_ATTENDANCE_EVIDENCE_STORE_PROVIDER,
+      ]),
+    );
   });
 
   it('wires the factories to the process environment', () => {

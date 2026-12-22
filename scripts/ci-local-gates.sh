@@ -555,6 +555,8 @@ node_test_floor 'agent configuration rejection and preservation' scripts/agent-t
 # INV-SEC-127: the seven guard mutations, replayed on copies (ran in no gate and was broken until 2026-12-18).
 node scripts/run-agent-tool-config-mutations.mjs
 [ $? -ne 0 ] && fail=1
+node_test_floor 'direct-database gate behind a symbolic link' scripts/check-direct-db-calls.test.mjs 2
+[ $? -ne 0 ] && fail=1
 node --test scripts/check-portal-csv-encoding.test.mjs \
   && node scripts/check-portal-csv-encoding.mjs
 [ $? -ne 0 ] && fail=1

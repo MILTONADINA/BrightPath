@@ -1276,7 +1276,7 @@ describe('PrePrimaryService', () => {
         },
       });
       expect(progress.update).toHaveBeenCalledWith({
-        where: { id: 'mp1' },
+        where: { id: 'mp1', tenant_id: 'tenant-1' },
         data: {
           status: 'achieved',
           observed_date: new Date('2024-06-15'),

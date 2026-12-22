@@ -3,8 +3,25 @@ import {
   MpesaSubscriptionDefinitiveRejection,
   MpesaSubscriptionRequestNotSentError,
 } from '../finance/subscription-mpesa-provider.helper';
-import type { PlatformPaymentReleaseReason } from './platform-payment-contract';
-import { PlatformPaymentError } from './platform-payment-helper';
+import type {
+  PlatformPaymentRecord,
+  PlatformPaymentReleaseReason,
+} from './platform-payment-contract';
+import { PlatformPaymentError, refuse } from './platform-payment-helper';
+
+/**
+ * A day after a send with no reference, nothing automatic can settle it: the
+ * answer names the operator action. Age alone never frees the claim.
+ */
+export function assertNotStranded(row: PlatformPaymentRecord, now: Date): void {
+  if (
+    !row.binding &&
+    !row.released &&
+    row.dispatchedAt &&
+    now.getTime() - new Date(row.dispatchedAt).getTime() >= 86400000
+  )
+    refuse('PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED');
+}
 
 /** A step before the provider request failed: nothing was sent. */
 export class PlatformPaymentNotSent extends PlatformPaymentError {

@@ -332,6 +332,13 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
         row.released = event.reason;
         if (row.status !== 'quarantined') row.status = 'failed';
       }
+      // Money reported after an operator gave the attempt up is never hidden.
+      if (
+        event.kind === 'observed' &&
+        row.released === 'operator_no_intent' &&
+        event.observation.reportedStatus === 'paid'
+      )
+        row.status = 'quarantined';
       if (event.kind === 'bound') {
         row.binding = structuredClone(event.binding);
         if (event.actor === 'provider') row.referenceUnconfirmed = true;

@@ -13,7 +13,7 @@ import {
   refuse,
   validateExpected,
 } from './platform-payment-helper';
-import { releaseFor } from './platform-payment-failure';
+import { assertNotStranded, releaseFor } from './platform-payment-failure';
 
 /** Dormant practice coordinator; registering it alone enables no HTTP route. */
 export class PlatformPaymentService {
@@ -48,7 +48,11 @@ export class PlatformPaymentService {
     if (row.binding) return this.ledger.get(scope);
     // Refusals known with nothing sent never consume the claim.
     await provider.preflight(expected, phone);
-    if (!(await this.ledger.claim(scope))) return this.ledger.get(scope);
+    if (!(await this.ledger.claim(scope))) {
+      const current = await this.ledger.get(scope);
+      assertNotStranded(current, this.runtime.now());
+      return current;
+    }
     let binding;
     try {
       binding = await provider.create(expected, phone);
@@ -90,6 +94,14 @@ export class PlatformPaymentService {
     const row = await this.ledger.get(scope);
     this.assertRecord(scope, row, provider);
     if (!row.binding) {
+      if (row.released) return row;
+      // Claimed, never dispatched and nothing recorded: nothing was sent, and
+      // the database refuses a dispatch after the release.
+      if (row.status === 'pending' && row.claimed && !row.dispatchedAt) {
+        await this.ledger.release(scope, 'not_sent');
+        return this.ledger.get(scope);
+      }
+      assertNotStranded(row, this.runtime.now());
       const recovered = await provider.recover?.(row.expected);
       if (!recovered) return row;
       await this.ledger.bind(scope, recovered, 'initiation');
@@ -97,6 +109,23 @@ export class PlatformPaymentService {
     }
     const observation = await provider.reconcile(row.expected, row.binding);
     await this.ledger.append(scope, observation);
+    return this.ledger.get(scope);
+  }
+
+  /**
+   * The operator action named by PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED,
+   * after checking the provider shows no payable request. The database refuses
+   * it for a bound, recent or unsent attempt, or without actor and evidence.
+   * The host admits who may call it; no route exists here.
+   */
+  async retireStranded(
+    scope: PlatformPaymentScope,
+    providerId: string,
+    operator: { actorId: string; evidence: string },
+  ) {
+    const provider = this.provider(providerId);
+    this.assertRecord(scope, await this.ledger.get(scope), provider);
+    await this.ledger.release(scope, 'operator_no_intent', operator);
     return this.ledger.get(scope);
   }
 

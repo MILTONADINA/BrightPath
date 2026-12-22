@@ -15,6 +15,10 @@ const SECTIONS = [
   'an unknown send outcome keeps the claim',
   'a terminal provider failure retires the reservation',
   'the database refuses a release without its proof',
+  'a failed account read after the claim frees it',
+  'a claim left before any send is released by reconcile',
+  'a lost card reply older than a day names the operator action',
+  'a lost M-Pesa reply older than a day names the operator action',
 ];
 
 /** Host-only repository contract: money flows on the replayed chain. */

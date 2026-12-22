@@ -171,7 +171,7 @@ describe('R5 Stripe same-key lost initiation reply recovery', () => {
     );
     f.clock.now = () => new Date('2026-12-23T09:00:00Z');
     await expect(f.service.reconcile(expected, 'stripe')).rejects.toThrow(
-      'PROVIDER_OUTCOME_UNKNOWN',
+      'PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED',
     );
     expect(f.posts()).toBe(1);
     expect((await f.ledger.get(expected)).binding).toBeNull();
@@ -204,9 +204,9 @@ describe('R5 Stripe same-key lost initiation reply recovery', () => {
     const f = fixture();
     await f.ledger.reserve(expected, 'stripe', stripeCustody.merchant);
     await f.ledger.claim(expected);
-    await expect(f.service.reconcile(expected, 'stripe')).rejects.toThrow(
-      'PROVIDER_OUTCOME_UNKNOWN',
-    );
+    await expect(
+      f.service.reconcile(expected, 'stripe'),
+    ).resolves.toMatchObject({ released: 'not_sent', binding: null });
     expect(f.posts()).toBe(0);
   });
 });

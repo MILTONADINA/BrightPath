@@ -172,6 +172,98 @@ try {
       assert.equal((await row(scope)).status, 'pending');
     }
   });
+  await section(
+    'a failed account read after the claim frees it',
+    async () => {
+      for (const failAccountAt of [2, 3]) {
+        const scope = await seed();
+        const transport = h.stripeStub({ failAccountAt });
+        const { service } = h.stripeService(transport);
+        await assert.rejects(
+          service.collect(scope, 'stripe'),
+          (error) => error.code === 'PROVIDER_REQUEST_NOT_SENT',
+        );
+        assert.deepEqual(
+          [transport.posts, (await kinds(scope)).at(-1)],
+          [0, 'released:not_sent'],
+        );
+        await paidAgain(scope, (retry) => service.collect(retry, 'stripe'));
+        assert.equal(transport.posts, 1);
+      }
+    },
+  );
+  await section(
+    'a claim left before any send is released by reconcile',
+    async () => {
+      const scope = await seed();
+      const transport = h.stripeStub();
+      const { service } = h.stripeService(transport);
+      await h.ledger.reserve(scope, 'stripe', 'acct_test1');
+      await h.ledger.claim(scope);
+      assert.equal(
+        (await service.reconcile(scope, 'stripe')).released,
+        'not_sent',
+      );
+      await paidAgain(scope, (retry) => service.collect(retry, 'stripe'));
+      assert.equal(transport.posts, 1);
+    },
+  );
+  const OPERATOR = { actorId: 'operator-1', evidence: 'provider shows none' };
+  const stranded = (error) =>
+    error.code === 'PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED';
+  for (const [name, country] of [
+    ['a lost card reply older than a day names the operator action', 'GH'],
+    ['a lost M-Pesa reply older than a day names the operator action', 'KE'],
+  ])
+    await section(name, async () => {
+      const scope = await seed(country);
+      const kenya = country === 'KE';
+      const provider = kenya ? 'mpesa' : 'stripe';
+      const transport = kenya
+        ? h.mpesaStub({ loseStk: true })
+        : h.stripeStub({ losePost: true });
+      const service = kenya
+        ? h.mpesaService(transport)
+        : h.stripeService(transport).service;
+      const collect = () => service.collect(scope, provider, PHONE);
+      const sends = () => (kenya ? transport.stk : transport.posts);
+      await assert.rejects(
+        collect(),
+        (error) => error.code === 'PROVIDER_OUTCOME_UNKNOWN',
+      );
+      const retire = (operator = OPERATOR) =>
+        service.retireStranded(scope, provider, operator);
+      await assert.rejects(retire(), /PLATFORM_PAYMENT_RELEASE_REFUSED/);
+      h.clock.at = new Date('2026-12-23T13:00:00Z');
+      await assert.rejects(service.reconcile(scope, provider), stranded);
+      await assert.rejects(collect(), stranded);
+      // Age alone releases nothing.
+      assert.equal((await row(scope)).status, 'pending');
+      await assert.rejects(
+        retire({ actorId: 'operator-1', evidence: '' }),
+        /PLATFORM_PAYMENT_RELEASE_REFUSED/,
+      );
+      assert.equal((await retire()).released, 'operator_no_intent');
+      assert.equal(sends(), 1);
+      Object.assign(transport, kenya ? { loseStk: false } : { losePost: false });
+      await paidAgain(scope, (retry) =>
+        service.collect(retry, provider, PHONE),
+      );
+      assert.equal(sends(), 2);
+      if (!kenya) return;
+      // A late report on the given-up attempt is quarantined, never hidden.
+      await h.ledger.bind(
+        scope,
+        { providerRef: 'ck-late', merchantRequestId: 'm-late' },
+        'callback',
+      );
+      await h.ledger.append(scope, {
+        status: 'paid',
+        eventId: 'query:late',
+        fingerprint: 'late',
+      });
+      assert.equal((await h.ledger.get(scope)).status, 'quarantined');
+    });
 } finally {
   await h.db.close();
 }

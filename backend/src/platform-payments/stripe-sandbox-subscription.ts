@@ -21,6 +21,7 @@ import {
   sameExpected,
   validateExpected,
 } from './platform-payment-helper';
+import { beforeSend } from './platform-payment-failure';
 
 class StripeHttpFailure extends Error {
   readonly response: { status: number; data: unknown };
@@ -91,9 +92,9 @@ export class StripeSandboxSubscriptionInitiation implements StripePlatformInitia
     expected?: PlatformPaymentExpected,
   ) {
     if (!this.assertSandbox(this.custody)) refuse('PROVIDER_NOT_CONFIGURED');
-    await this.account();
+    await beforeSend(() => this.account());
     const stored = await this.dispatch.take(tenantId, invoiceId, expected);
-    const terms = this.terms(stored);
+    const terms = await beforeSend(() => this.terms(stored));
     const intent = await createStripeSubscriptionIntent(
       terms,
       stored.paymentId,

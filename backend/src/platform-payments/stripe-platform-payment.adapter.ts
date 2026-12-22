@@ -18,6 +18,7 @@ import {
   isExactUnits,
   withinFiveMinutes,
 } from './platform-payment-helper';
+import { beforeSend } from './platform-payment-failure';
 
 export interface StripePlatformCustody {
   merchant: string;
@@ -64,7 +65,7 @@ export class StripePlatformPaymentAdapter implements PlatformPaymentProvider {
   }
 
   async create(expected: PlatformPaymentExpected) {
-    await this.preflight(expected);
+    await beforeSend(() => this.preflight(expected));
     const started = await this.initiation.initiate(
       expected.tenantId,
       expected.invoiceId,

@@ -1,0 +1,263 @@
+// Host-only PostgreSQL-engine behaviour proof of the platform-payment triggers
+// and indexes on the whole committed migration chain, through the real quote,
+// journal and ledger classes. No network, provider or shared stack. Run with
+// `node --import tsx` from the repository root; prints one JSON report of
+// section name to "ok" or the failure, for
+// platform-payment-triggers.repo-contract.test.ts.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
+
+const require = createRequire(import.meta.url);
+const { PostgresPlatformPaymentJournal } = require('./platform-payment-postgres.ts');
+const { PostgresPlatformPaymentQuotes } = require('./platform-payment-quotes.ts');
+const { PlatformPaymentJournalLedger } = require('./platform-payment-ledger.ts');
+
+const { db, files, failures } = await replayChain(
+  fileURLToPath(new URL('../../../supabase/migrations', import.meta.url)),
+);
+const pool = {
+  query: (sql, values) => db.query(sql, values),
+  connect: async () => ({
+    query: (sql, values) => db.query(sql, values),
+    release() {},
+  }),
+};
+const runtime = { mode: 'practice', now: () => new Date('2026-12-22T12:00:00Z') };
+const quotes = new PostgresPlatformPaymentQuotes(pool);
+const journal = new PostgresPlatformPaymentJournal(pool);
+const ledger = new PlatformPaymentJournalLedger(journal, runtime);
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+let next = 1000;
+
+const addSchool = async (tenantId, country) => {
+  const schoolId = id((next += 1));
+  await db.transaction(async (tx) => {
+    await tx.query(
+      `INSERT INTO public.organizations (id,tenant_id,name,type,is_active) VALUES ($1,$2,$1::uuid::text,'school',true)`,
+      [schoolId, tenantId],
+    );
+    await tx.query(
+      `INSERT INTO public.schools (id,tenant_id,organization_id,name,country) VALUES ($1,$2,$1,$1::uuid::text,$3)`,
+      [schoolId, tenantId, country],
+    );
+  });
+  return schoolId;
+};
+/** One invoice of 100.00 with its pending reservation row and no quote yet. */
+const reservation = async (
+  tenantId,
+  schoolId,
+  country = 'GH',
+  reference = (paymentId, kenya) =>
+    `${kenya ? 'mpesa' : 'stripe'}-reservation:${paymentId}`,
+) => {
+  const kenya = country === 'KE';
+  const scope = {
+    tenantId,
+    schoolId,
+    invoiceId: id((next += 1)),
+    paymentId: id((next += 1)),
+    quoteId: `quote-${next}`,
+    country,
+    currency: kenya ? 'KES' : 'USD',
+    amountMinor: '10000',
+  };
+  await db.query(
+    `INSERT INTO public.subscription_invoices
+     (id,tenant_id,invoice_number,amount,total_amount,currency,billing_period_start,billing_period_end,due_date,status)
+     VALUES ($1,$2,$1::uuid::text,100,100,$3,'2027-01-01','2027-02-01','2027-01-01','pending')`,
+    [scope.invoiceId, tenantId, scope.currency],
+  );
+  await db.query(
+    `INSERT INTO public.subscription_payments
+     (id,tenant_id,invoice_id,amount,currency,payment_method,payment_reference,status)
+     VALUES ($1,$2,$3,100,$4,$5,$6,'pending')`,
+    [
+      scope.paymentId,
+      tenantId,
+      scope.invoiceId,
+      scope.currency,
+      kenya ? 'mpesa' : 'card',
+      reference(scope.paymentId, kenya),
+    ],
+  );
+  return scope;
+};
+const tenant = async (country = 'GH') => {
+  const tenantId = id((next += 1));
+  await db.query(
+    `INSERT INTO public.tenants (id,name,type,slug,country_code) VALUES ($1,'Proof','school',$1::uuid::text,$2)`,
+    [tenantId, country],
+  );
+  return { tenantId, schoolId: await addSchool(tenantId, country) };
+};
+const seed = async (country = 'GH', at) => {
+  const owner = at ?? (await tenant(country));
+  const scope = await reservation(owner.tenantId, owner.schoolId, country);
+  await quotes.publish(scope);
+  return scope;
+};
+const open = async (scope, ref, provider = 'stripe', merchant = 'acct_test1') => {
+  await ledger.reserve(scope, provider, merchant);
+  await ledger.claim(scope);
+  if (ref) await ledger.bind(scope, { providerRef: ref, merchantRequestId: '' });
+};
+const rows = async (scope) =>
+  (
+    await db.query(
+      `SELECT entry FROM public.platform_payment_journal
+       WHERE tenant_id=$1 AND school_id=$2 AND payment_id=$3 ORDER BY sequence`,
+      [scope.tenantId, scope.schoolId, scope.paymentId],
+    )
+  ).rows.map((row) => row.entry);
+const contradictions = async (scope) =>
+  (await rows(scope)).filter((e) => e.kind === 'contradicted').length;
+/** A writer that skips the ledger, to prove what the database alone refuses. */
+const insert = async (scope, entry, provider = 'stripe', merchant = 'acct_test1') =>
+  db.query(
+    `INSERT INTO public.platform_payment_journal
+     (tenant_id,school_id,payment_id,sequence,provider,merchant,entry) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb)`,
+    [
+      scope.tenantId,
+      scope.schoolId,
+      scope.paymentId,
+      (await rows(scope)).length + 1,
+      provider,
+      merchant,
+      JSON.stringify(entry),
+    ],
+  );
+const observed = (observation) => ({
+  kind: 'observed',
+  actor: 'server',
+  at: runtime.now().toISOString(),
+  observation,
+});
+const paid = (eventId) => ({ status: 'paid', eventId, fingerprint: eventId });
+
+const report = { migrations: files.length, failures, sections: {} };
+const section = async (name, body) => {
+  try {
+    await body();
+    report.sections[name] = 'ok';
+  } catch (error) {
+    report.sections[name] = String(error.message)
+      .split('\n')
+      .slice(0, 4)
+      .join(' | ');
+  }
+};
+
+/** Two payments of different scope see one event id; the first is untouched. */
+const isolated = async (a, b, eventId) => {
+  await open(a, `ref-${a.paymentId}`);
+  await open(b, `ref-${b.paymentId}`);
+  await ledger.append(a, paid(eventId));
+  const before = await rows(a);
+  await ledger.append(b, {
+    status: 'indeterminate',
+    eventId,
+    fingerprint: 'other-body',
+  });
+  assert.deepEqual(await rows(a), before);
+  assert.equal(await contradictions(b), 0);
+  assert.equal((await rows(b)).at(-1).observation?.eventId, eventId);
+};
+
+try {
+  await section('conflict loop keeps to the writing tenant', async () => {
+    await isolated(await seed(), await seed(), 'evt-tenant');
+  });
+  await section('conflict loop keeps to the writing school', async () => {
+    const first = await seed();
+    const sibling = {
+      tenantId: first.tenantId,
+      schoolId: await addSchool(first.tenantId, 'GH'),
+    };
+    await isolated(first, await seed('GH', sibling), 'evt-school');
+  });
+  await section('every trigger read names tenant and school', async () => {
+    const source = (
+      await db.query(
+        `SELECT pg_get_functiondef('public.platform_payment_journal_guard()'::regprocedure) AS f`,
+      )
+    ).rows[0].f;
+    const reads = source
+      .split(/(?=\bFROM public\.platform_payment_)/)
+      .slice(1)
+      .map((part) => part.split(/;|\bLOOP\b/)[0]);
+    assert.ok(reads.length >= 7, `expected the trigger reads, found ${reads.length}`);
+    assert.deepEqual(
+      reads.filter(
+        (read) =>
+          !(/\btenant_id\s*=/.test(read) && /\bschool_id\s*=/.test(read)),
+      ),
+      [],
+    );
+  });
+  await section('a replayed contradiction fans out once per payment', async () => {
+    const c = await seed();
+    const d = await seed('GH', c);
+    await open(c, 'ref-fan-c');
+    await open(d, 'ref-fan-d');
+    await ledger.append(c, paid('evt-fan'));
+    const changed = { ...paid('evt-fan'), fingerprint: 'changed' };
+    await assert.rejects(ledger.append(d, changed), /REPLAY_CONFLICT/);
+    await assert.rejects(ledger.append(d, changed), /REPLAY_CONFLICT/);
+    assert.deepEqual(
+      [await contradictions(c), await contradictions(d)],
+      [1, 1],
+    );
+  });
+  await section('one event id settles one payment only', async () => {
+    const a = await seed();
+    const b = await seed();
+    await open(a, 'ref-settle-a');
+    await open(b, 'ref-settle-b');
+    await ledger.append(a, paid('evt-settle'));
+    await assert.rejects(
+      insert(b, observed(paid('evt-settle'))),
+      /platform_payment_one_settlement_per_event/,
+    );
+    await assert.rejects(
+      ledger.append(b, paid('evt-settle')),
+      /PLATFORM_PAYMENT_REPLAY_CONFLICT/,
+    );
+    assert.equal((await ledger.get(b)).status, 'quarantined');
+  });
+  await section('the database refuses paid over a review reason', async () => {
+    const k = await seed('KE');
+    await open(k, null, 'mpesa', '174379');
+    await ledger.bind(k, { providerRef: 'checkout-r', merchantRequestId: 'm-r' });
+    await ledger.append(k, {
+      status: 'indeterminate',
+      eventId: 'mpesa-review:1',
+      fingerprint: '1',
+      mpesa: { reason: 'duplicate_metadata' },
+    });
+    await assert.rejects(
+      insert(k, observed(paid('query:r')), 'mpesa', '174379'),
+      /PLATFORM_PAYMENT_RECONCILIATION_REQUIRED/,
+    );
+  });
+  await section(
+    'the database refuses paid on an unconfirmed callback reference',
+    async () => {
+      const k = await seed('KE');
+      await open(k, null, 'mpesa', '174379');
+      const ref = { providerRef: 'checkout-k', merchantRequestId: 'm-k' };
+      await ledger.bind(k, ref, 'callback');
+      await assert.rejects(
+        insert(k, observed(paid('query:k')), 'mpesa', '174379'),
+        /PLATFORM_PAYMENT_REFERENCE_UNCONFIRMED/,
+      );
+      await ledger.bind(k, ref);
+      await insert(k, observed(paid('query:k')), 'mpesa', '174379');
+    },
+  );
+} finally {
+  await db.close();
+}
+process.stdout.write(JSON.stringify(report));

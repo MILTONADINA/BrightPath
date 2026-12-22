@@ -2063,7 +2063,11 @@ school.
 `backend/src/finance/subscription-mpesa-provider.helper.spec.ts`,
 `backend/src/finance/subscription-stripe-provider.helper.spec.ts` (the amount
 text) and `backend/src/platform-payments/platform-payment-rls.repo-contract.test.ts`
-(row-level security and the tenant index, on the replayed chain).
+(row-level security and the tenant index, on the replayed chain) and
+`backend/src/platform-payments/platform-payment-triggers.repo-contract.test.ts`
+(the database behaviour: the tenant and school predicates of the conflict loop,
+one contradiction fact per payment, one settlement per event id and the paid
+refusals under review).
 
 ### INV-MONEY-063 — Cancellation and invoice projections MUST include net ledger allocations
 

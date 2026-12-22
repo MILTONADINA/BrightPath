@@ -26,6 +26,7 @@ import {
 } from '@/lib/api/locale-policy';
 import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
 import { useOnline } from './LocalePolicyScreenState.helpers';
+import { LevelSupersedeAction } from './LocaleTransitionActions';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -154,7 +155,7 @@ export default function LevelStructuresPage() {
       {structures.isLoading && <LoadingState label="Loading level structure versions" />}
       {structures.isError && <FailureState error={structures.error} />}
       {structures.isSuccess && rows.length === 0 && <EmptyState>No levels yet.</EmptyState>}
-      {online && rows.length > 0 && (
+      {rows.length > 0 && (
         <Stack component="ol" aria-label="Level structure versions" spacing={2} sx={{ pl: 0, listStyle: 'none' }}>
           {rows.map((s) => (
             <Box component="li" key={s.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>
@@ -172,6 +173,8 @@ export default function LevelStructuresPage() {
                   </li>
                 ))}
               </Box>
+              {s.status === 'current' && organizationId && <LevelSupersedeAction row={s}
+                organizationId={organizationId} online={online} variants={available} />}
             </Box>
           ))}
         </Stack>

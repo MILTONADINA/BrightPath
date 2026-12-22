@@ -49,6 +49,24 @@ const inForceAt = (now: Date) => ({
   publication: { is: { published_at: { lte: now } } },
 });
 
+/**
+ * One publication at a time per record lineage, until the transaction ends:
+ * the version check and the projection then see every earlier publication.
+ */
+export async function lockRecord(
+  tx: Prisma.TransactionClient,
+  scope: GovernedScope,
+  family: string,
+  recordKey: string,
+): Promise<void> {
+  const owner =
+    scope === 'platform'
+      ? 'platform'
+      : `${scope.tenantId}|${scope.organizationId}`;
+  const name = `${owner}|${family}|${recordKey}`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${name}, 0))`;
+}
+
 export function governedStore(db: GovernedDb, scope: GovernedScope) {
   return scope === 'platform' ? platformStore(db) : schoolStore(db, scope);
 }

@@ -94,6 +94,8 @@ afterAll(async () => {
 });
 
 const operators = { isNamedOperator: async () => true };
+// The whole chain is replayed and each refused statement is followed by a wait.
+jest.setTimeout(60_000);
 
 describe('GR-AC6 governed tables', () => {
   it('have row security on and grant client roles nothing', async () => {
@@ -109,6 +111,22 @@ describe('GR-AC6 governed tables', () => {
     expect(tables).toHaveLength(4);
     for (const t of tables)
       expect([t.relrowsecurity, t.client]).toEqual([true, false]);
+  });
+
+  it('refuses a school record that pairs a school with another tenant', async () => {
+    const other = randomUUID();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.tenants (id, name, type, slug, country_code) VALUES ('${other}', 'O', 'school', 'o-${other}', 'KE')`,
+    );
+    const school = randomUUID();
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO public.organizations (id, tenant_id, name, type) VALUES ('${school}', '${other}', 'S', 'group')`,
+    );
+    await refused(
+      `INSERT INTO public.school_record_drafts (tenant_id, organization_id, family, record_key, version, content, drafted_by, intent_id, request_digest)
+       VALUES ('${TENANT}', '${school}', 'f', 'k', 1, '{}', '${DRAFTER}', gen_random_uuid(), repeat('0', 64))`,
+      /school_record_drafts_school_fk/,
+    );
   });
 
   it('J163 writes a hold the purge reads; the release is its one permitted change', async () => {
@@ -246,6 +264,7 @@ describe('GR-AC6 governed tables', () => {
           gates: [],
           auditPolicy: 'none',
           recoveryPath: 'none',
+          digest: 'sha256:fixture',
         }),
       },
     );

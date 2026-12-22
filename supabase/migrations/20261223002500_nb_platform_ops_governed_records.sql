@@ -26,6 +26,7 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bp_governed_record_append_only() FROM PUBLIC, anon, authenticated;
 
+--   platform_record_drafts  CONTROL_PLANE  owner: platform operations (feature 55)
 CREATE TABLE public.platform_record_drafts (
   id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   family         varchar(48)  NOT NULL CHECK (family ~ '^[a-z][a-z_]*$'),
@@ -41,6 +42,7 @@ CREATE TABLE public.platform_record_drafts (
   CONSTRAINT platform_record_drafts_author_key UNIQUE (id, drafted_by)
 );
 
+--   platform_record_publications  CONTROL_PLANE  owner: platform operations (feature 55)
 CREATE TABLE public.platform_record_publications (
   draft_id       uuid PRIMARY KEY,
   drafted_by     uuid         NOT NULL,
@@ -58,7 +60,7 @@ CREATE TABLE public.platform_record_publications (
 CREATE TABLE public.school_record_drafts (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id       uuid         NOT NULL REFERENCES public.tenants (id) ON DELETE RESTRICT,
-  organization_id uuid         NOT NULL REFERENCES public.organizations (id) ON DELETE RESTRICT,
+  organization_id uuid         NOT NULL,
   family          varchar(48)  NOT NULL CHECK (family ~ '^[a-z][a-z_]*$'),
   record_key      varchar(300) NOT NULL CHECK (btrim(record_key) <> ''),
   version         integer      NOT NULL CHECK (version >= 1),
@@ -67,6 +69,8 @@ CREATE TABLE public.school_record_drafts (
   drafted_at      timestamptz(6) NOT NULL DEFAULT now(),
   intent_id       uuid         NOT NULL,
   request_digest  char(64)     NOT NULL,
+  CONSTRAINT school_record_drafts_school_fk FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations (tenant_id, id) ON DELETE RESTRICT,
   CONSTRAINT school_record_drafts_version_key
     UNIQUE (tenant_id, organization_id, family, record_key, version),
   CONSTRAINT school_record_drafts_intent_key UNIQUE (tenant_id, intent_id),
@@ -91,6 +95,9 @@ CREATE TABLE public.school_record_publications (
     UNIQUE (draft_id, tenant_id, organization_id, drafted_by),
   CONSTRAINT school_record_publications_intent_key UNIQUE (tenant_id, intent_id)
 );
+
+CREATE INDEX school_record_publications_school_idx
+  ON public.school_record_publications (tenant_id, organization_id);
 
 CREATE TRIGGER platform_record_drafts_append_only
   BEFORE UPDATE OR DELETE ON public.platform_record_drafts

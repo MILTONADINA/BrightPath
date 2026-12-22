@@ -35,6 +35,8 @@ export interface CompiledOperation {
   gates: string[];
   auditPolicy: string;
   recoveryPath: string;
+  /** The artifact's own digest of this record; never computed here. */
+  digest: string;
 }
 
 export const COMPILED_OPERATION_SOURCE = Symbol('COMPILED_OPERATION_SOURCE');
@@ -94,7 +96,7 @@ export class OperationCatalogueEntriesService {
 
   private async compiled(id: string): Promise<Content> {
     const record = await this.source.describe(id);
-    if (!record) throw refusal('CATALOGUE_OPERATION_NOT_COMPILED');
+    if (!record?.digest) throw refusal('CATALOGUE_OPERATION_NOT_COMPILED');
     return { ...record, catalogueOperationId: id };
   }
 
@@ -128,7 +130,7 @@ export class OperationCatalogueEntriesService {
         gates: content.gates,
         audit_policy: content.auditPolicy,
         recovery_path: content.recoveryPath,
-        digest: requestDigest(content),
+        digest: content.digest,
       },
     });
   }

@@ -15,7 +15,7 @@ import {
   governedView,
   requestDigest,
 } from './governed-records.helper';
-import { GovernedScope, governedStore } from './governed.stores';
+import { GovernedScope, governedStore, lockRecord } from './governed.stores';
 
 export type { GovernedPage, GovernedView } from './governed-records.helper';
 
@@ -61,8 +61,11 @@ export class GovernedRecords {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const store = governedStore(tx, scope);
-        const draft = await store.byId(family, draftId);
-        if (!draft) throw refusal('GOVERNED_RECORD_NOT_FOUND');
+        const found = await store.byId(family, draftId);
+        if (!found) throw refusal('GOVERNED_RECORD_NOT_FOUND');
+        await lockRecord(tx, scope, family, found.record_key);
+        // Read again: the publication may have happened while we waited.
+        const draft = (await store.byId(family, draftId)) ?? found;
         const replay = await store.publicationByIntent(intentId);
         if (replay) {
           if (replay.request_digest !== request)

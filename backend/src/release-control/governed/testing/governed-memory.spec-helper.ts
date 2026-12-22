@@ -146,6 +146,9 @@ export function governedMemory<T extends Record<string, MemoryTable>>(
     school_record_drafts: school.drafts,
     school_record_publications: school.publications,
     ...tables,
+    // The transaction-scoped record lock; one process needs none.
+    $executeRaw: (_sql: unknown, _name: unknown): Promise<number> =>
+      Promise.resolve(0),
     $transaction: async <R>(run: (tx: unknown) => Promise<R>): Promise<R> =>
       run(db),
   };

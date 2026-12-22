@@ -60,6 +60,27 @@ describe('GR-01 races and failures', () => {
     expect(s.db.platform_record_publications.rows).toHaveLength(1);
   });
 
+  it('reads the version in force only after taking the record lock', async () => {
+    const s = setup();
+    const { id } = await draft(s.records);
+    const names: unknown[] = [];
+    // What the lock waited for: a newer version published by someone else.
+    s.db.$executeRaw = async (_sql: unknown, name: unknown) => {
+      names.push(name);
+      const newer = await s.db.platform_record_drafts.create({
+        data: { family: 'f', record_key: 'k', version: 2 },
+      });
+      await s.db.platform_record_publications.create({
+        data: { draft_id: newer.id, intent_id: randomUUID() },
+      });
+      return 0;
+    };
+    await expect(publish(s.records, id)).rejects.toMatchObject({
+      response: { code: 'GOVERNED_VERSION_STALE' },
+    });
+    expect(names).toEqual(['platform|f|k']);
+  });
+
   it('a store failure is passed on, never reported as a conflict', async () => {
     const s = setup();
     const { id } = await draft(s.records);

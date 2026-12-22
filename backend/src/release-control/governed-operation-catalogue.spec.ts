@@ -42,6 +42,7 @@ const compiled: CompiledOperation = {
   gates: [],
   auditPolicy: 'none',
   recoveryPath: 'none',
+  digest: 'sha256:fixture-from-the-artifact',
 };
 
 function setup(artifact = new Map([['fixture.read', compiled]])) {
@@ -86,7 +87,7 @@ describe('J170 governed operation catalogue entries', () => {
         catalogue_operation_id: 'fixture.read',
         binding: compiled.binding,
         requirement_id: compiled.requirementId,
-        digest: expect.stringMatching(/^[0-9a-f]{64}$/),
+        digest: 'sha256:fixture-from-the-artifact',
       },
     ]);
     expect(await code(s.service.draft(DRAFTER, randomUUID(), body))).toBe(
@@ -109,6 +110,13 @@ describe('J170 governed operation catalogue entries', () => {
       operators,
     );
     expect(await code(unbound.draft(DRAFTER, randomUUID(), body))).toBe(
+      'CATALOGUE_OPERATION_NOT_COMPILED',
+    );
+  });
+
+  it('GR-08 refuses a compiled record that carries no digest', async () => {
+    const s = setup(new Map([['fixture.read', { ...compiled, digest: '' }]]));
+    expect(await code(s.service.draft(DRAFTER, randomUUID(), body))).toBe(
       'CATALOGUE_OPERATION_NOT_COMPILED',
     );
   });

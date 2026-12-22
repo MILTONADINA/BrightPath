@@ -1,3 +1,5 @@
+import { ProjectResponseOnto } from '../common/validation/response-projection';
+import { ApiTertiaryReadOk } from './university-tertiary-http.helper';
 import {
   Body,
   Controller,
@@ -22,10 +24,7 @@ import {
   QualificationProgrammeQueryDto,
   QualificationVersionParamsDto,
 } from './dto/university-governance.dto';
-import {
-  ApiUniversityLifecycleSuccess,
-  ApiUniversityRead,
-} from './university-lifecycle.docs';
+import { ApiUniversityLifecycleSuccess } from './university-lifecycle.docs';
 import { GOVERNANCE_ROUTE_ROLES } from './university-governance-roles';
 import { lifecycleActor } from './university-lifecycle-http.helper';
 import { qualificationPolicyView } from './university-governance-http.helper';
@@ -44,6 +43,7 @@ export class UniversityQualificationPoliciesController {
   @Post()
   @HttpCode(200)
   @ApiOperation({ summary: 'Publish an immutable qualification code list' })
+  @ProjectResponseOnto(QualificationPolicyView)
   @ApiUniversityLifecycleSuccess('Published policy', QualificationPolicyView)
   async publish(
     @Param() params: QualificationParamsDto,
@@ -61,7 +61,8 @@ export class UniversityQualificationPoliciesController {
   }
   @Get('current')
   @ApiOperation({ summary: 'Read the policy for a new evaluation' })
-  @ApiUniversityRead(QualificationPolicyView, 'Current policy', 422)
+  @ProjectResponseOnto(QualificationPolicyView)
+  @ApiTertiaryReadOk(QualificationPolicyView, 'Current policy', 422)
   async current(
     @Param() params: QualificationParamsDto,
     @Query() dto: QualificationProgrammeQueryDto,
@@ -78,7 +79,8 @@ export class UniversityQualificationPoliciesController {
   }
   @Get('versions/:id')
   @ApiOperation({ summary: 'Read one exact immutable policy version' })
-  @ApiUniversityRead(QualificationPolicyView, 'Exact policy', 422)
+  @ProjectResponseOnto(QualificationPolicyView)
+  @ApiTertiaryReadOk(QualificationPolicyView, 'Exact policy', 422)
   async version(
     @Param() params: QualificationVersionParamsDto,
     @Query() dto: QualificationProgrammeQueryDto,

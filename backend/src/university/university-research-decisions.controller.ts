@@ -1,3 +1,5 @@
+import { ProjectResponseOnto } from '../common/validation/response-projection';
+import { ApiTertiaryReadOk } from './university-tertiary-http.helper';
 import {
   Body,
   Controller,
@@ -23,10 +25,7 @@ import {
   ResearchDecisionWriteDto,
 } from './dto/university-governance.dto';
 import { LifecycleSchoolQueryDto } from './dto/university-lifecycle.dto';
-import {
-  ApiUniversityLifecycleSuccess,
-  ApiUniversityRead,
-} from './university-lifecycle.docs';
+import { ApiUniversityLifecycleSuccess } from './university-lifecycle.docs';
 import { GOVERNANCE_ROUTE_ROLES } from './university-governance-roles';
 import { lifecycleActor } from './university-lifecycle-http.helper';
 import {
@@ -48,6 +47,7 @@ export class UniversityResearchDecisionsController {
   @Post('appointments')
   @HttpCode(200)
   @ApiOperation({ summary: 'Append an independent panel appointment' })
+  @ProjectResponseOnto(ResearchDecisionView)
   @ApiUniversityLifecycleSuccess('Recorded decision', ResearchDecisionView)
   appoint(
     @Body() dto: ResearchDecisionWriteDto,
@@ -58,6 +58,7 @@ export class UniversityResearchDecisionsController {
   @Post('endings')
   @HttpCode(200)
   @ApiOperation({ summary: 'Append the ending of a panel appointment' })
+  @ProjectResponseOnto(ResearchDecisionView)
   @ApiUniversityLifecycleSuccess('Recorded decision', ResearchDecisionView)
   end(@Body() dto: ResearchDecisionWriteDto, @Req() req: RoleScopedRequest) {
     return this.decide(req, dto, 'end');
@@ -65,6 +66,7 @@ export class UniversityResearchDecisionsController {
   @Post('capability-issues')
   @HttpCode(200)
   @ApiOperation({ summary: 'Append an independent research capability issue' })
+  @ProjectResponseOnto(ResearchDecisionView)
   @ApiUniversityLifecycleSuccess('Recorded decision', ResearchDecisionView)
   issue(@Body() dto: ResearchDecisionWriteDto, @Req() req: RoleScopedRequest) {
     return this.decide(req, dto, 'issue');
@@ -72,13 +74,15 @@ export class UniversityResearchDecisionsController {
   @Post('capability-revocations')
   @HttpCode(200)
   @ApiOperation({ summary: 'Append the revocation of a research capability' })
+  @ProjectResponseOnto(ResearchDecisionView)
   @ApiUniversityLifecycleSuccess('Recorded decision', ResearchDecisionView)
   revoke(@Body() dto: ResearchDecisionWriteDto, @Req() req: RoleScopedRequest) {
     return this.decide(req, dto, 'revoke');
   }
   @Get('current')
   @ApiOperation({ summary: 'Read the appointment or capability in force' })
-  @ApiUniversityRead(ResearchDecisionView, 'Decision in force')
+  @ProjectResponseOnto(ResearchDecisionView)
+  @ApiTertiaryReadOk(ResearchDecisionView, 'Decision in force')
   async current(
     @Query() dto: ResearchDecisionQueryDto,
     @Req() req: RoleScopedRequest,
@@ -94,7 +98,8 @@ export class UniversityResearchDecisionsController {
   }
   @Get('versions/:id')
   @ApiOperation({ summary: 'Read one exact recorded decision' })
-  @ApiUniversityRead(ResearchDecisionView, 'Recorded decision')
+  @ProjectResponseOnto(ResearchDecisionView)
+  @ApiTertiaryReadOk(ResearchDecisionView, 'Recorded decision')
   async version(
     @Param() params: LifecycleIdParamsDto,
     @Query() dto: LifecycleSchoolQueryDto,

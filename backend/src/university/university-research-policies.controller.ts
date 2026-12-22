@@ -1,7 +1,6 @@
-import {
-  ApiUniversityLifecycleSuccess,
-  ApiUniversityRead,
-} from './university-lifecycle.docs';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
+import { ApiTertiaryReadOk } from './university-tertiary-http.helper';
+import { ApiUniversityLifecycleSuccess } from './university-lifecycle.docs';
 import {
   Body,
   Controller,
@@ -49,6 +48,7 @@ export class UniversityResearchPoliciesController {
   @ApiOperation({
     summary: 'Draft an institution research policy without publishing it',
   })
+  @ProjectResponseOnto(UniversityLifecycleView)
   @ApiUniversityLifecycleSuccess('Immutable draft receipt')
   draft(
     @Param() params: ResearchPolicyParamsDto,
@@ -62,6 +62,7 @@ export class UniversityResearchPoliciesController {
   @ApiOperation({
     summary: 'Independently publish an exact research policy draft',
   })
+  @ProjectResponseOnto(UniversityLifecycleView)
   @ApiUniversityLifecycleSuccess('Immutable publication receipt')
   publish(
     @Param() params: ResearchPolicyParamsDto,
@@ -75,6 +76,7 @@ export class UniversityResearchPoliciesController {
   @ApiOperation({
     summary: 'Append an effective withdrawal without rewriting history',
   })
+  @ProjectResponseOnto(UniversityLifecycleView)
   @ApiUniversityLifecycleSuccess('Immutable withdrawal receipt')
   withdraw(
     @Param() params: ResearchPolicyParamsDto,
@@ -87,7 +89,8 @@ export class UniversityResearchPoliciesController {
   @ApiOperation({
     summary: 'Read the current institution publication for a new evaluation',
   })
-  @ApiUniversityRead(UniversityLifecycleView, 'Current published policy', 422)
+  @ProjectResponseOnto(UniversityLifecycleView)
+  @ApiTertiaryReadOk(UniversityLifecycleView, 'Current published policy', 422)
   async current(
     @Param() params: ResearchPolicyParamsDto,
     @Query() dto: ResearchPolicyQueryDto,
@@ -106,7 +109,8 @@ export class UniversityResearchPoliciesController {
   @ApiOperation({
     summary: 'Read an exact immutable research policy publication',
   })
-  @ApiUniversityRead(UniversityLifecycleView, 'Exact published policy', 422)
+  @ProjectResponseOnto(UniversityLifecycleView)
+  @ApiTertiaryReadOk(UniversityLifecycleView, 'Exact published policy', 422)
   async version(
     @Param() params: ResearchPolicyVersionParamsDto,
     @Query() dto: ResearchPolicyQueryDto,

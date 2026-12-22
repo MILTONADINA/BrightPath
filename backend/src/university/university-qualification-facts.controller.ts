@@ -1,3 +1,5 @@
+import { ProjectResponseOnto } from '../common/validation/response-projection';
+import { ApiTertiaryReadOk } from './university-tertiary-http.helper';
 import {
   Body,
   Controller,
@@ -24,10 +26,7 @@ import {
   QualificationProgrammeQueryDto,
   QualificationVersionParamsDto,
 } from './dto/university-governance.dto';
-import {
-  ApiUniversityLifecycleSuccess,
-  ApiUniversityRead,
-} from './university-lifecycle.docs';
+import { ApiUniversityLifecycleSuccess } from './university-lifecycle.docs';
 import { GOVERNANCE_ROUTE_ROLES } from './university-governance-roles';
 import { lifecycleActor } from './university-lifecycle-http.helper';
 import { qualificationFactView } from './university-governance-http.helper';
@@ -48,6 +47,7 @@ export class UniversityQualificationFactsController {
   @ApiOperation({
     summary: 'Append a declaration, decision, correction or revocation',
   })
+  @ProjectResponseOnto(QualificationFactView)
   @ApiUniversityLifecycleSuccess('Recorded evidence', QualificationFactView)
   async record(
     @Param() params: QualificationParamsDto,
@@ -67,7 +67,8 @@ export class UniversityQualificationFactsController {
   }
   @Get('current')
   @ApiOperation({ summary: 'Read current evidence; unknown is never clear' })
-  @ApiUniversityRead(QualificationCurrentFactView, 'Current evidence', 422)
+  @ProjectResponseOnto(QualificationCurrentFactView)
+  @ApiTertiaryReadOk(QualificationCurrentFactView, 'Current evidence', 422)
   async current(
     @Param() params: QualificationParamsDto,
     @Query() dto: QualificationFactQueryDto,
@@ -91,7 +92,8 @@ export class UniversityQualificationFactsController {
   }
   @Get('versions/:id')
   @ApiOperation({ summary: 'Read one exact immutable evidence record' })
-  @ApiUniversityRead(QualificationFactView, 'Exact evidence', 422)
+  @ProjectResponseOnto(QualificationFactView)
+  @ApiTertiaryReadOk(QualificationFactView, 'Exact evidence', 422)
   async version(
     @Param() params: QualificationVersionParamsDto,
     @Query() dto: QualificationProgrammeQueryDto,

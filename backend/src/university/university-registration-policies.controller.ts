@@ -1,7 +1,6 @@
-import {
-  ApiUniversityLifecycleSuccess,
-  ApiUniversityRead,
-} from './university-lifecycle.docs';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
+import { ApiTertiaryReadOk } from './university-tertiary-http.helper';
+import { ApiUniversityLifecycleSuccess } from './university-lifecycle.docs';
 import {
   Body,
   Controller,
@@ -32,7 +31,9 @@ import {
 } from './university-governance-roles';
 import {
   lifecycleActor,
+  registrationCommand,
   registrationPolicyView,
+  registrationScope,
 } from './university-lifecycle-http.helper';
 
 @ApiTags('University registration policy lifecycles')
@@ -49,17 +50,17 @@ export class UniversityRegistrationPoliciesController {
   @ApiOperation({
     summary: 'Draft an institution policy without requiring an approver',
   })
+  @ProjectResponseOnto(UniversityLifecycleView)
   @ApiUniversityLifecycleSuccess('Immutable draft receipt')
   async draft(
     @Param() params: RegistrationPolicyParamsDto,
     @Body() dto: RegistrationPolicyDraftDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const { fact } = await this.service.draft(lifecycleActor(req), {
-      ...dto,
-      family: params.family,
-      base_id: dto.base_id ?? null,
-    });
+    const { fact } = await this.service.draft(
+      lifecycleActor(req),
+      registrationCommand(params, dto),
+    );
     return registrationPolicyView(fact);
   }
   @Post(':family/publications')
@@ -67,17 +68,17 @@ export class UniversityRegistrationPoliciesController {
   @ApiOperation({
     summary: 'Publish an independently reviewed exact policy draft',
   })
+  @ProjectResponseOnto(UniversityLifecycleView)
   @ApiUniversityLifecycleSuccess('Immutable publication receipt')
   async publish(
     @Param() params: RegistrationPolicyParamsDto,
     @Body() dto: RegistrationPolicyDecisionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const { fact } = await this.service.publish(lifecycleActor(req), {
-      ...dto,
-      family: params.family,
-      base_id: dto.base_id ?? null,
-    });
+    const { fact } = await this.service.publish(
+      lifecycleActor(req),
+      registrationCommand(params, dto),
+    );
     return registrationPolicyView(fact);
   }
   @Post(':family/withdrawals')
@@ -85,24 +86,25 @@ export class UniversityRegistrationPoliciesController {
   @ApiOperation({
     summary: 'Append a reasoned withdrawal without altering old evaluations',
   })
+  @ProjectResponseOnto(UniversityLifecycleView)
   @ApiUniversityLifecycleSuccess('Immutable withdrawal receipt')
   async withdraw(
     @Param() params: RegistrationPolicyParamsDto,
     @Body() dto: RegistrationPolicyDecisionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const { fact } = await this.service.withdraw(lifecycleActor(req), {
-      ...dto,
-      family: params.family,
-      base_id: dto.base_id ?? null,
-    });
+    const { fact } = await this.service.withdraw(
+      lifecycleActor(req),
+      registrationCommand(params, dto),
+    );
     return registrationPolicyView(fact);
   }
   @Get(':family/current')
   @ApiOperation({
     summary: 'Read a current governed policy for a new evaluation',
   })
-  @ApiUniversityRead(
+  @ProjectResponseOnto(UniversityLifecycleView)
+  @ApiTertiaryReadOk(
     UniversityLifecycleView,
     'Current published policy',
     409,
@@ -114,16 +116,16 @@ export class UniversityRegistrationPoliciesController {
     @Req() req: RoleScopedRequest,
   ) {
     return registrationPolicyView(
-      await this.service.current(lifecycleActor(req), {
-        organization_id: dto.organization_id,
-        programme_key: dto.programme_key,
-        family: params.family,
-      }),
+      await this.service.current(
+        lifecycleActor(req),
+        registrationScope(params, dto),
+      ),
     );
   }
   @Get(':family/versions/:id')
   @ApiOperation({ summary: 'Read an exact immutable policy publication' })
-  @ApiUniversityRead(
+  @ProjectResponseOnto(UniversityLifecycleView)
+  @ApiTertiaryReadOk(
     UniversityLifecycleView,
     'Exact published policy',
     409,
@@ -137,11 +139,7 @@ export class UniversityRegistrationPoliciesController {
     return registrationPolicyView(
       await this.service.bound(
         lifecycleActor(req),
-        {
-          organization_id: dto.organization_id,
-          programme_key: dto.programme_key,
-          family: params.family,
-        },
+        registrationScope(params, dto),
         params.id,
       ),
     );

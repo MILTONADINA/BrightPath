@@ -16,7 +16,27 @@ import type {
   UniversityLifecycleView,
   ResearchPolicyParamsDto,
   ResearchPolicyWriteDto,
+  RegistrationPolicyParamsDto,
+  RegistrationPolicyQueryDto,
 } from './dto/university-lifecycle.dto';
+
+export function registrationCommand<T extends { base_id?: string | null }>(
+  params: RegistrationPolicyParamsDto,
+  dto: T,
+) {
+  return { ...dto, family: params.family, base_id: dto.base_id ?? null };
+}
+/** Named fields only: the tenant is added from the request context later. */
+export function registrationScope(
+  params: RegistrationPolicyParamsDto,
+  dto: RegistrationPolicyQueryDto,
+) {
+  return {
+    organization_id: dto.organization_id,
+    programme_key: dto.programme_key,
+    family: params.family,
+  };
+}
 
 export function lifecycleActor(request: RoleScopedRequest) {
   return {

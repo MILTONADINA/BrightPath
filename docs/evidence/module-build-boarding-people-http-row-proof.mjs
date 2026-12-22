@@ -122,8 +122,8 @@ try {
     await request(app.getHttpServer()).get(`${path}?limit=101`).expect(400);
     await request(app.getHttpServer()).post(`${path}/decisions`).send({ ...body, tenant_id: ref(9) }).expect(400);
     tenant = ref(9);
-    const foreign = await request(app.getHttpServer()).get(path).expect(200);
-    assert.deepEqual(foreign.body.data, []);
+    const foreign = await request(app.getHttpServer()).get(path).expect(404);
+    assert.equal(foreign.body.data, null);
     await request(app.getHttpServer()).post(`${path}/decisions`).send(body).expect(404);
     tenant = ids.tenant;
     await request(app.getHttpServer()).get(path.replace(ids.school, ref(9))).expect(404);

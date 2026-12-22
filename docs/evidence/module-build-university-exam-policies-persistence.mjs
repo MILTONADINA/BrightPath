@@ -1,3 +1,5 @@
+// A draft asks no approver and needs a proposer role; the refusal is proven on
+// publication.
 // In-process, disposable whole-chain proof. No hosted connection or migration apply.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -64,9 +66,12 @@ try {
   for (const family of POLICY_FAMILIES) {
     const base = { ...command(family), intentId: randomUUID(), validFrom: new Date(future), validTo: new Date(future + 3600000) };
     await assert.rejects(service.current(context, ids.school, ids.programme, family), (e) => e.response.code === 'RESEARCH.POLICY.NOT_AVAILABLE');
+    const student = { ...author, roleRows: [{ role: 'student', organization_id: ids.school }] };
+    await assert.rejects(service.transition(student, base), (e) => e.response.code === 'UNIVERSITY_POLICY_PROPOSER_REQUIRED');
+    const callsBefore = grantCalls.length;
     const draft = await service.transition(author, base);
     assert.deepEqual(draft.evidence, base.evidence);
-    assert.deepEqual(grantCalls.at(-1), [ids.school, family, ids.author]);
+    assert.equal(grantCalls.length, callsBefore);
     const publish = { ...base, intentId: randomUUID(), transition: 'publish', draftId: draft.id };
     await assert.rejects(service.transition(author, publish), (e) => e.response.code === 'RESEARCH.POLICY.SELF_APPROVAL');
     const publication = await service.transition(context, publish);
@@ -83,7 +88,8 @@ try {
     const corrected = await service.transition(context, { ...base, intentId: randomUUID(), transition: 'publish', expectedHeadId: publication.id, draftId: replacement.id, validFrom: replacement.valid_from });
     assert.equal(corrected.previous_id, publication.id);
     await assert.rejects(service.transition(context, { ...base, intentId: randomUUID(), expectedHeadId: publication.id }), (e) => e.response.code === 'RESEARCH.POLICY.VERSION_CONFLICT');
-    const withdrawal = await service.transition(context, { ...base, intentId: randomUUID(), transition: 'withdraw', expectedHeadId: corrected.id, validFrom: new Date(future + 2000) });
+    await assert.rejects(service.transition(context, { ...base, intentId: randomUUID(), transition: 'withdraw', expectedHeadId: corrected.id, validFrom: new Date(future + 2000) }), (e) => e.response.code === 'RESEARCH.POLICY.SELF_APPROVAL');
+    const withdrawal = await service.transition(author, { ...base, intentId: randomUUID(), transition: 'withdraw', expectedHeadId: corrected.id, validFrom: new Date(future + 2000) });
     assert.equal(withdrawal.previous_id, corrected.id);
     assert.equal((await service.current(context, ids.school, ids.programme, family, new Date(future + 1))).id, publication.id);
     assert.equal((await service.current(context, ids.school, ids.programme, family, new Date(future + 1001))).id, corrected.id);
@@ -91,7 +97,7 @@ try {
     assert.equal((await service.bound(context, ids.school, ids.programme, family, publication.id)).id, publication.id);
     await assert.rejects(service.bound({ ...context, tenantId: randomUUID() }, ids.school, ids.programme, family, publication.id), (e) => e.response.code === 'RESEARCH.POLICY.NOT_FOUND');
     granted = false;
-    await assert.rejects(service.transition(author, { ...base, intentId: randomUUID(), expectedHeadId: withdrawal.id }), (e) => e.response.code === 'RESEARCH.POLICY.APPROVER_REQUIRED');
+    await assert.rejects(service.transition(context, { ...base, intentId: randomUUID(), transition: 'publish', expectedHeadId: withdrawal.id, draftId: replacement.id }), (e) => e.response.code === 'RESEARCH.POLICY.APPROVER_REQUIRED');
     granted = true;
     console.log(`PASS: ${family} real Prisma draft/publish/replay/correct/withdraw/bound-read and grant refusal`);
   }

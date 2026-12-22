@@ -142,8 +142,12 @@ function table(rows: Row[]) {
     const found = rows.filter((row) =>
       Object.entries(where).every(([key, value]) => row[key] === value),
     );
-    const [key] = Object.keys(orderBy ?? {});
-    if (key) found.sort((a, b) => Number(b[key]) - Number(a[key]));
+    const [order] = Object.entries(orderBy ?? {});
+    if (order) {
+      const [key, direction] = order;
+      const sign = direction === 'asc' ? 1 : -1;
+      found.sort((a, b) => sign * (Number(a[key]) - Number(b[key])));
+    }
     return found[0] ?? null;
   };
   return {

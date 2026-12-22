@@ -98,7 +98,7 @@ class WholeChain {
         ? ', effective_window AS window'
         : '';
     const [row] = await this.run(
-      `SELECT *${alias} FROM public.${table} WHERE ${keys.map((k, i) => `${k}=$${i + 1}`).join(' AND ')}${order ? ` ORDER BY ${order} DESC` : ''} LIMIT 1`,
+      `SELECT *${alias} FROM public.${table} WHERE ${keys.map((k, i) => `${k}=$${i + 1}`).join(' AND ')}${order ? ` ORDER BY ${order} ${orderBy?.[order] === 'asc' ? 'ASC' : 'DESC'}` : ''} LIMIT 1`,
       Object.values(where),
     );
     return row ? typed(row) : null;

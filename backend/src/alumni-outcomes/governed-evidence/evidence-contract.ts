@@ -53,6 +53,7 @@ interface ReceiptBasis {
   expiresAt: Date;
   sourceEvidenceRef: string;
   reason: string;
+  /** Submission id of the version in force that this one corrects, else null. */
   supersedesRef: string | null;
 }
 

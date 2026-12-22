@@ -14384,6 +14384,143 @@ model security_entry_procedures {
   @@schema("public")
 }
 
+// Feature 33 FR-016..FR-020: governed record lifecycles. Append-only in the
+// database; the same-scope foreign keys and checks live in the migrations.
+
+model security_entry_procedure_drafts {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  required_fields      String[] @default([])
+  retention_class      String   @db.VarChar(60)
+  day_boundary_minutes Int
+  base_version         Int
+  reason               String   @db.VarChar(500)
+  drafted_by           String   @db.Uuid
+  intent_id            String   @db.Uuid
+  request_digest       String   @db.VarChar(64)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "security_entry_procedure_drafts_intent_key")
+  @@schema("public")
+}
+
+model security_entry_procedure_publications {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  draft_id        String   @unique(map: "security_entry_procedure_publications_draft_key") @db.Uuid
+  drafted_by      String   @db.Uuid
+  published_by    String   @db.Uuid
+  version         Int
+  reason          String   @db.VarChar(500)
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  published_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "security_entry_procedure_publications_intent_key")
+  @@schema("public")
+}
+
+model security_retention_policy_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  record_kind     String   @db.VarChar(30)
+  retention_class String   @db.VarChar(60)
+  period_days     Int
+  base_version    Int
+  reason          String   @db.VarChar(500)
+  drafted_by      String   @db.Uuid
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "security_retention_policy_drafts_intent_key")
+  @@schema("public")
+}
+
+model security_retention_policy_publications {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  draft_id        String   @unique(map: "security_retention_policy_publications_draft_key") @db.Uuid
+  drafted_by      String   @db.Uuid
+  published_by    String   @db.Uuid
+  record_kind     String   @db.VarChar(30)
+  retention_class String   @db.VarChar(60)
+  version         Int
+  reason          String   @db.VarChar(500)
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  published_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "security_retention_policy_publications_intent_key")
+  @@unique([tenant_id, organization_id, record_kind, version], map: "security_retention_policy_publications_kind_version_key")
+  @@schema("public")
+}
+
+model security_profile_version_drafts {
+  id                       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_id               String   @db.VarChar(100)
+  parameters               Json
+  evidence_max_age_seconds Int
+  base_version             Int
+  reason                   String   @db.VarChar(500)
+  drafted_by               String   @db.Uuid
+  intent_id                String   @unique(map: "security_profile_version_drafts_intent_key") @db.Uuid
+  request_digest           String   @db.VarChar(64)
+  created_at               DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model security_profile_version_publications {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  draft_id          String   @unique(map: "security_profile_version_publications_draft_key") @db.Uuid
+  drafted_by        String   @db.Uuid
+  approved_by       String   @db.Uuid
+  profile_id        String   @db.VarChar(100)
+  version           Int
+  weakened_settings String[] @default([])
+  reason            String   @db.VarChar(500)
+  intent_id         String   @unique(map: "security_profile_version_publications_intent_key") @db.Uuid
+  request_digest    String   @db.VarChar(64)
+  published_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model redirect_allowlist_version_drafts {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  surface        String   @db.VarChar(20)
+  origins        String[]
+  base_version   Int
+  reason         String   @db.VarChar(500)
+  drafted_by     String   @db.Uuid
+  intent_id      String   @unique(map: "redirect_allowlist_version_drafts_intent_key") @db.Uuid
+  request_digest String   @db.VarChar(64)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model redirect_allowlist_version_publications {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  draft_id       String   @unique(map: "redirect_allowlist_version_publications_draft_key") @db.Uuid
+  drafted_by     String   @db.Uuid
+  approved_by    String   @db.Uuid
+  surface        String   @db.VarChar(20)
+  version        Int
+  reason         String   @db.VarChar(500)
+  intent_id      String   @unique(map: "redirect_allowlist_version_publications_intent_key") @db.Uuid
+  request_digest String   @db.VarChar(64)
+  published_at   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([surface, version], map: "redirect_allowlist_version_publications_version_key")
+  @@schema("public")
+}
+
 model security_visitor_entries {
   id                        String    @id @db.Uuid
   tenant_id                 String    @db.Uuid

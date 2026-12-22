@@ -34,3 +34,7 @@ export const REMOVE_OPERATION: ApiOperationOptions = {
 export const REMOVE_LAST_FACTOR: ApiResponseNoStatusOptions = {
   description: 'AUTH.MFA.LAST_FACTOR',
 };
+export const PORTAL_CHANNEL_REFUSED: ApiResponseNoStatusOptions = {
+  description:
+    'AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED: a portal session cookie is refused on every native MFA route; use the web-session MFA ceremony.',
+};

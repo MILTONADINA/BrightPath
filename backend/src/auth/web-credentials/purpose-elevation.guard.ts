@@ -24,9 +24,10 @@ import {
 /**
  * Feature 42 FR-009 / US-42.4 global elevation stage.
  *
- * Registered as an APP_GUARD right after CredentialChannelGuard, so it runs
- * after the BFF intake (the only authenticator that has run at that point)
- * and before every route guard and handler. For a route named in
+ * Not registered as an APP_GUARD: PurposeElevationInterceptor runs this
+ * decision after every guard (release gates and authorization first,
+ * INV-SEC-276) and before every other interceptor and the handler. For a
+ * route named in
  * ELEVATION_PURPOSE_ROUTES and a request on the BFF_SESSION channel, a live
  * elevation for that exact purpose, session, principal and tenant is required
  * (403 AUTH.ELEVATION.REQUIRED). This is how tenant-lifecycle routes are

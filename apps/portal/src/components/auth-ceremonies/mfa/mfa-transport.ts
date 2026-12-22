@@ -10,9 +10,9 @@
  * wrapper below reads the error body's `code` and nothing else; a success
  * body (which may hold the one-time otpauth URI) is never inspected here.
  */
-import { currentCsrfToken, webSessionMfa, type MfaEnrolment } from '@/lib/api/auth/web-session';
+import { currentCsrfToken, NATIVE_MFA_CHANNEL_REFUSED, webSessionMfa, type MfaEnrolment } from '@/lib/api/auth/web-session';
 import { webSessionRequest, WebSessionError } from '@/lib/api/auth/web-session-helpers';
-import { readErrorCode, type MfaAction } from './mfa-error-map';
+import { readErrorCode } from './mfa-error-map';
 
 export type { MfaEnrolment };
 
@@ -55,8 +55,9 @@ function capturingFetch(sink: { code: string | null; responded: boolean }): type
   };
 }
 
-async function call<T>(action: MfaAction, body: Record<string, unknown>, intentId: string): Promise<T> {
-  return send<T>(`/auth/mfa/${action}`, { ...body, intent_id: intentId }, intentId);
+/** INV-SEC-275: the native routes refuse this channel; answered locally, no request. */
+function nativeRouteRefused(): Promise<never> {
+  return Promise.reject(new MfaTransportError(NATIVE_MFA_CHANNEL_REFUSED, false));
 }
 
 async function send<T>(path: string, body: Record<string, unknown>, idempotencyKey?: string): Promise<T> {
@@ -90,9 +91,11 @@ export const bffMfaTransport: MfaTransport = {
   // before the second factor; the native /auth/mfa/challenge is not.
   challenge: (factorId, code) =>
     send<MfaResult>('/auth/web-session/mfa/challenge', { factor_ref: factorId, code }),
-  replace: (factorId, replacementFactorId, intentId) =>
-    call<MfaResult>('replace', { factor_id: factorId, replacement_factor_id: replacementFactorId }, intentId),
-  remove: (factorId, intentId) => call<MfaResult>('remove', { factor_id: factorId }, intentId),
+  // INV-SEC-275: /auth/mfa/replace|remove admit only the native Bearer channel.
+  // The portal's replacement is the web-session ceremony (BffMfaSettingsPanel);
+  // there is no portal remove ceremony. Both read as "not available".
+  replace: () => nativeRouteRefused(),
+  remove: () => nativeRouteRefused(),
 };
 
 /**

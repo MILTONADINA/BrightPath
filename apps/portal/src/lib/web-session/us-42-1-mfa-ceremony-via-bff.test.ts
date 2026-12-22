@@ -211,6 +211,14 @@ describe('US-42.1 MFA ceremonies stay inside NestJS', () => {
     expect(body(calls[0])).toEqual({ factor_ref: FACTOR, intent_id: INTENT });
   });
 
+  it('INV-SEC-274: replace answered with the registered disabled refusal (404) reads as disabled, not degraded', async () => {
+    const { fn } = fetchReturning(404, {
+      error: { code: 'RELEASE.OPERATION.DISABLED', message: 'This operation is not available.' },
+    });
+    const result = await replaceMfaFactor(FACTOR, INTENT, fn);
+    expect(result).toEqual({ ok: false, failure: 'disabled' });
+  });
+
   it('no CSRF proof means no request and a fresh sign-in', async () => {
     clearCsrfProof();
     const { fn } = fetchReturning(200, ENROLMENT);

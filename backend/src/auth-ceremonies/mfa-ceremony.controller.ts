@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   Header,
   HttpCode,
@@ -16,7 +15,6 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiProperty,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
@@ -33,27 +31,13 @@ import {
   CeremonyReleaseGuard,
 } from './ceremony-release.guard';
 import * as Dto from './dto/auth-ceremonies-mfa.dto';
+import { AuthCeremoniesMfaFactorListDto } from './dto/auth-ceremonies-mfa.dto';
 import * as S from './mfa-ceremony.controller.swagger';
 import { MfaCeremonyService } from './mfa-ceremony.service';
 import { elevationSessionOf } from './mfa-elevation.helper';
 import { hasValidatedBffPrincipal } from '../auth/bff-request-intake.guard';
-
-/** One provider factor as the sign-in step sees it: no secret, no URI, no type. */
-export class AuthCeremoniesMfaFactorDto {
-  @ApiProperty()
-  factor_id!: string;
-
-  @ApiProperty({ type: String, nullable: true, maxLength: 64 })
-  friendly_name!: string | null;
-
-  @ApiProperty()
-  verified!: boolean;
-}
-
-export class AuthCeremoniesMfaFactorListDto {
-  @ApiProperty({ type: [AuthCeremoniesMfaFactorDto], maxItems: 10 })
-  factors!: AuthCeremoniesMfaFactorDto[];
-}
+import { CredentialChannels } from '../common/guards/credential-channel.decorator';
+import { nativeMfaChannelRefused } from './native-mfa-channel.helper';
 
 const subject = (req: AuthenticatedRequest) => requireActorId(req.user.sub);
 
@@ -63,10 +47,14 @@ const subject = (req: AuthenticatedRequest) => requireActorId(req.user.sub);
  * reauthentication proof (403 when stale). Admitted only with
  * BP-IDENTITY-MFA-001 in the profile and both BFF flags on. A verified
  * challenge elevates the caller's CURRENT provider session (aal2).
+ * INV-SEC-275: native (Bearer) channel only; a portal session cookie is
+ * refused on every route by the global channel guard with one 403 code.
  */
 @ApiTags('Auth ceremonies')
 @ApiBearerAuth('supabase-jwt')
 @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED' })
+@ApiForbiddenResponse(S.PORTAL_CHANNEL_REFUSED)
+@CredentialChannels('BEARER')
 @Controller('auth/mfa')
 @CeremonyOperation('BP-IDENTITY-MFA-001')
 @UseGuards(CeremonyReleaseGuard, SupabaseGuard)
@@ -103,16 +91,12 @@ export class MfaCeremonyController {
   @ApiOperation(S.CHALLENGE_OPERATION)
   @ApiOkResponse({ type: Dto.AuthCeremoniesMfaResultDto })
   @ApiUnauthorizedResponse(S.CHALLENGE_SESSION_EXPIRED)
-  @ApiForbiddenResponse({
-    description:
-      'Cookie-session callers must use the web-session MFA ceremony.',
-  })
+  @ApiForbiddenResponse(S.PORTAL_CHANNEL_REFUSED)
   challenge(
     @Req() req: AuthenticatedRequest,
     @Body() body: Dto.AuthCeremoniesMfaChallengeDto,
   ) {
-    if (hasValidatedBffPrincipal(req))
-      throw new ForbiddenException('Use the web-session MFA ceremony');
+    if (hasValidatedBffPrincipal(req)) throw nativeMfaChannelRefused();
     const subjectId = subject(req);
     const sessionId = elevationSessionOf(req, subjectId);
     return this.mfa.challenge(subjectId, body.factor_id, body.code, sessionId);

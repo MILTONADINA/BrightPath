@@ -96,14 +96,19 @@ function projectFactors(body: unknown): MfaFactorSummary[] {
     .map((ref) => ({ factor_id: ref, friendly_name: null, verified: true }));
 }
 
-function mfa<T>(action: 'enroll' | 'challenge' | 'replace' | 'remove', body: Record<string, unknown>, intentId: string) {
-  return webSessionRequest<T>({
-    method: 'POST',
-    path: `/auth/mfa/${action}`,
-    body: { ...body, intent_id: intentId },
-    csrf: currentCsrfToken(),
-    idempotencyKey: intentId,
-  });
+/**
+ * INV-SEC-275: the native `/auth/mfa/*` routes admit only the Bearer channel and
+ * refuse the portal session with 403 AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED. The
+ * portal therefore never sends replace or remove there: it answers locally,
+ * with that code and no request, so every caller reads "not available". The
+ * portal's replacement ceremony is `/auth/web-session/mfa/replace`
+ * (bff-ceremonies-client `replaceMfaFactor`, BffMfaSettingsPanel); there is no
+ * web-session remove ceremony.
+ */
+export const NATIVE_MFA_CHANNEL_REFUSED = 'AUTH.CREDENTIAL.CHANNEL_NOT_ADMITTED';
+
+function nativeMfaRefused(): Promise<never> {
+  return Promise.reject(Object.assign(new WebSessionError('disabled', 0), { code: NATIVE_MFA_CHANNEL_REFUSED }));
 }
 
 export const webSessionMfa = {
@@ -134,8 +139,9 @@ export const webSessionMfa = {
       body: { factor_ref: factorId, code },
       csrf: currentCsrfToken(),
     }),
-  replace: (factorId: string, replacementFactorId: string, intentId = newIntentId()) =>
-    mfa<{ status: string }>('replace', { factor_id: factorId, replacement_factor_id: replacementFactorId }, intentId),
+  // INV-SEC-275: refused locally; see NATIVE_MFA_CHANNEL_REFUSED.
+  replace: (_factorId: string, _replacementFactorId: string, _intentId?: string): Promise<{ status: string }> =>
+    nativeMfaRefused(),
   verify: async (factorId: string, code: string, fetchImpl?: typeof fetch) => {
     const result = await webSessionRequest<{ status: string; sessions_revoked: boolean; csrfToken?: string }>({
       method: 'POST',
@@ -148,6 +154,5 @@ export const webSessionMfa = {
     await getBffSessionClient().reconcileMfaVerification(result.sessions_revoked, result.csrfToken);
     return { ...result, reauthentication_required: result.sessions_revoked };
   },
-  remove: (factorId: string, intentId = newIntentId()) =>
-    mfa<{ status: string }>('remove', { factor_id: factorId }, intentId),
+  remove: (_factorId: string, _intentId?: string): Promise<{ status: string }> => nativeMfaRefused(),
 };

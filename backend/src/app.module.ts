@@ -160,7 +160,7 @@ import {
   BffIntakeGate,
 } from './auth/bff-intake.gate';
 import { CredentialChannelGuard } from './auth/web-credentials/credential-channel.guard';
-import { PurposeElevationGuard } from './auth/web-credentials/purpose-elevation.guard';
+import { PurposeElevationInterceptor } from './auth/web-credentials/purpose-elevation.interceptor';
 import { bffWebSessionRegistered } from './auth/bff-config.helper';
 import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';
 import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';
@@ -453,8 +453,9 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // refused here, after intake verified any cookie principal and before any
     // handler or business effect. Unmarked operations are unchanged (ADR-007).
     { provide: APP_GUARD, useClass: SurfaceCredentialChannelGuard },
-    // Feature 42 FR-009: purpose-bound elevation on mapped routes (BFF channel).
-    { provide: APP_GUARD, useClass: PurposeElevationGuard },
+    // Feature 42 FR-009 purpose-bound elevation is NOT a global guard: it is
+    // the PurposeElevationInterceptor below, so release gates and
+    // authorization decide before step-up (INV-SEC-276).
     // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
     // authenticated user (JWT sub) instead of per-IP so shared-NAT school
     // routers don't let devices starve each other's budget (finding [4]).
@@ -497,6 +498,10 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
     // INV-SEC-236/260: only BFF session routes freeze final enveloped bytes
     // outside response transforms. Other routes retain the imported fence.
     { provide: APP_INTERCEPTOR, useClass: BffResponseFenceInterceptor },
+    // INV-SEC-276 / Feature 42 FR-009: purpose-bound elevation on mapped
+    // routes (BFF channel), evaluated after every guard and before every
+    // other interceptor (no idempotency key is reserved for a refusal).
+    { provide: APP_INTERCEPTOR, useClass: PurposeElevationInterceptor },
     // Global response format interceptor (A3.3)
     // ResponseInterceptor is provided once by the @Global CommonModule
     // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).

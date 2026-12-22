@@ -16,6 +16,32 @@ vi.mock('@/lib/api/auth/web-session', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/auth/web-session')>()),
   webSessionLogout: logout,
 }));
+// INV-SEC-275: Replace runs the web-session replacement ceremony.
+const ceremonies = vi.hoisted(() => ({
+  replaceMfaFactor: vi.fn(async (_ref: string, _intent: string) => ({
+    ok: true as const,
+    value: {
+      factorRef: 'factor-9',
+      otpauthUri: 'otpauth://totp/BrightPath:admin?secret=REPLACEKEYAAAA&issuer=BrightPath',
+      secret: 'REPLACEKEYAAAA',
+      expiresAt: '2026-12-18T10:00:00.000Z',
+    },
+  })),
+  verifyMfaFactor: vi.fn(async (_ref: string, _code: string) => ({
+    ok: true as const,
+    value: { status: 'REPLACED' as const, sessionsRevoked: true },
+  })),
+  fenceFromDenial: vi.fn(async () => undefined),
+}));
+vi.mock('@/lib/web-session/bff-ceremonies-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/web-session/bff-ceremonies-client')>()),
+  replaceMfaFactor: ceremonies.replaceMfaFactor,
+  verifyMfaFactor: ceremonies.verifyMfaFactor,
+}));
+vi.mock('@/lib/web-session/bff-session-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/web-session/bff-session-client')>()),
+  getBffSessionClient: () => ({ fenceFromDenial: ceremonies.fenceFromDenial }),
+}));
 vi.mock('qrcode', () => ({
   toDataURL: vi.fn(async () => 'data:image/png;base64,QUFBQQ=='),
   default: { toDataURL: vi.fn(async () => 'data:image/png;base64,QUFBQQ==') },
@@ -150,7 +176,7 @@ describe('BPA-AUTH-CEREMONIES D4', () => {
     expect(logout).toHaveBeenCalledTimes(1);
   });
 
-  it('BP-BLUEPRINT-0150-R01-AC-001: replacing an authenticator verifies the new one first, then ends sessions', async () => {
+  it('BP-BLUEPRINT-0150-R01-AC-001 / INV-SEC-275: replacing runs the web-session ceremony, verifies the new factor, then ends sessions', async () => {
     const user = userEvent.setup();
     const t = transport();
     const onSignInAgain = vi.fn();
@@ -160,12 +186,17 @@ describe('BPA-AUTH-CEREMONIES D4', () => {
     await screen.findByText(/Both authenticators are set up/);
 
     await user.click(screen.getByRole('button', { name: 'Replace Work phone' }));
-    await enrolOne(user, 'New phone');
+    await user.click(screen.getByRole('button', { name: 'Start replacement' }));
+    await waitFor(() => expect(ceremonies.replaceMfaFactor).toHaveBeenCalledWith('factor-1', expect.any(String)));
+    await user.type(await screen.findByLabelText(/code/i), '654321');
+    await user.click(screen.getByRole('button', { name: /Verify code/i }));
 
-    await waitFor(() => expect(t.replace).toHaveBeenCalledWith('factor-1', 'factor-3', expect.stringMatching(/^intent:/)));
-    const verifyOrder = (t.verify as ReturnType<typeof vi.fn>).mock.invocationCallOrder;
-    const order = verifyOrder[verifyOrder.length - 1];
-    expect(order).toBeLessThan((t.replace as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]);
+    // The replacement is verified against the factor the server enrolled; the
+    // native transport's replace/remove are never called.
+    await waitFor(() => expect(ceremonies.verifyMfaFactor).toHaveBeenCalledWith('factor-9', '654321'));
+    expect(t.replace).not.toHaveBeenCalled();
+    expect(t.remove).not.toHaveBeenCalled();
+    expect(ceremonies.fenceFromDenial).toHaveBeenCalled();
     await user.click(await screen.findByRole('button', { name: /Sign in again/i }));
     expect(onSignInAgain).toHaveBeenCalled();
   });

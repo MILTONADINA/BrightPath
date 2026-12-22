@@ -101,10 +101,12 @@ describe('FR-011 portal web-session client', () => {
     await completeLink('setup', 't'.repeat(43), 'new pw', 'intent:abcdefgh');
     await webSessionMfa.enroll('Phone');
     await webSessionMfa.challenge('f1', '123456');
-    await webSessionMfa.replace('f1', 'f2');
-    await webSessionMfa.remove('f1');
+    // INV-SEC-275: replace/remove are refused locally (no request); see
+    // components/auth-ceremonies/mfa/inv-sec-275-no-native-mfa-route.test.ts.
+    await expect(webSessionMfa.replace('f1', 'f2')).rejects.toBeDefined();
+    await expect(webSessionMfa.remove('f1')).rejects.toBeDefined();
     await webSessionLogout();
-    expect(calls.length).toBe(11);
+    expect(calls.length).toBe(9);
     for (const call of calls) {
       expect(call.url.startsWith('/api/v1/')).toBe(true);
       expect(call.init.credentials).toBe('include');
@@ -118,9 +120,9 @@ describe('FR-011 portal web-session client', () => {
     await webSessionRefresh();
     await completeLink('recovery', 't'.repeat(43), 'new pw', 'intent:abcdefgh');
     await webSessionMfa.challenge('f1', '123456');
-    await webSessionMfa.remove('f1');
+    await webSessionMfa.enroll('Phone');
     await webSessionLogout();
-    // refresh, recovery completion, MFA challenge, MFA removal, logout: five unsafe requests.
+    // refresh, recovery completion, MFA challenge, MFA enrolment, logout: five unsafe requests.
     expect(calls.length).toBe(5);
     for (const call of calls) {
       expect(call.init.method).toBe('POST');

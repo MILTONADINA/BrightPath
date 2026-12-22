@@ -2,15 +2,13 @@ jest.mock('./mfa-elevation.helper', () => ({
   elevationSessionOf: jest.fn().mockReturnValue('sess-1'),
 }));
 
-import {
-  ForbiddenException,
-  UnauthorizedException,
-  type ExecutionContext,
-} from '@nestjs/common';
+import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { BffRequestIntakeGuard } from '../auth/bff-request-intake.guard';
 import { BffHttpPolicy, BFF_COOKIE } from '../auth/bff-http-policy.helper';
 import { BffSessionCrypto } from '../auth/bff-session-crypto.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { MfaCeremonyController } from './mfa-ceremony.controller';
 import { elevationSessionOf } from './mfa-elevation.helper';
 
@@ -105,13 +103,22 @@ describe('MfaCeremonyController', () => {
         }),
     }).canActivate(context);
     const callsBefore = mfa.challenge.mock.calls.length;
-    expect(() =>
+    let refusal: unknown;
+    try {
       ctl.challenge(browser, {
         factor_id: 'f1',
         code: '123456',
         intent_id: 'fixture-intent',
-      }),
-    ).toThrow(ForbiddenException);
+      });
+    } catch (error) {
+      refusal = error;
+    }
+    // INV-SEC-275: the one portal-channel refusal code, status 403.
+    expect(refusal).toBeInstanceOf(DomainException);
+    expect((refusal as DomainException).code).toBe(
+      ErrorCode.AUTH_CREDENTIAL_CHANNEL_NOT_ADMITTED,
+    );
+    expect((refusal as DomainException).getStatus()).toBe(403);
     expect(mfa.challenge).toHaveBeenCalledTimes(callsBefore);
   });
 });

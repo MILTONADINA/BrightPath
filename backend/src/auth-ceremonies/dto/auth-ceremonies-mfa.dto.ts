@@ -80,3 +80,20 @@ export class AuthCeremoniesMfaResultDto {
   @ApiProperty()
   reauthentication_required!: boolean;
 }
+
+/** One provider factor as the sign-in step sees it: no secret, no URI, no type. */
+export class AuthCeremoniesMfaFactorDto {
+  @ApiProperty()
+  factor_id!: string;
+
+  @ApiProperty({ type: String, nullable: true, maxLength: 64 })
+  friendly_name!: string | null;
+
+  @ApiProperty()
+  verified!: boolean;
+}
+
+export class AuthCeremoniesMfaFactorListDto {
+  @ApiProperty({ type: [AuthCeremoniesMfaFactorDto], maxItems: 10 })
+  factors!: AuthCeremoniesMfaFactorDto[];
+}

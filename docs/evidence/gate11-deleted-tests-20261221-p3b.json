@@ -14,10 +14,10 @@
     "backend/src/grades/grades-read.controller.spec.ts",
     "backend/src/academic/terms.service.spec.ts",
     "backend/src/classes/classes.service.spec.ts",
-    "backend/src/search/indexers/student.indexer.spec.ts"
+    "backend/src/search/indexers/student.indexer.spec.ts",
+    "backend/src/auth/roles.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/auth/roles.controller.spec.ts",
     "backend/src/calendar/calendar.controller.spec.ts",
     "backend/src/feature-flags/feature-flag.guard.spec.ts",
     "backend/src/institution/institution.controller.spec.ts",
@@ -28,7 +28,7 @@
   ],
   "folded": 23,
   "renamed": 8,
-  "deleted_with_reason": 45,
+  "deleted_with_reason": 46,
   "deleted_without_reason": 8,
   "restored": {
     "count": 8,
@@ -276,6 +276,18 @@
         "Ran all test suites within paths \"src/search/indexers/student.indexer.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-11.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/auth/roles.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/auth/roles.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       55 passed, 55 total",
+        "Time:        11.639 s",
+        "Ran all test suites within paths \"src/auth/roles.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-12.log"
     }
   ],
   "checks": [
@@ -13739,6 +13751,1185 @@
             "line": 103,
             "direct": true,
             "file": "backend/src/search/indexers/student.indexer.spec.ts"
+          }
+        }
+      ]
+    },
+    {
+      "rank": 13,
+      "file": "backend/src/auth/roles.controller.spec.ts",
+      "status": "DONE",
+      "base_declarations": 55,
+      "launch_declarations": 54,
+      "after_declarations": 54,
+      "retained_unchanged": 51,
+      "retained_changed": 3,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "RolesController > should be defined",
+          "occurrence": 0,
+          "line": 98,
+          "direct": true
+        },
+        {
+          "title": "returns effective roles scoped to the caller tenant",
+          "path": "RolesController > getEffectiveRoles > returns effective roles scoped to the caller tenant",
+          "occurrence": 0,
+          "line": 107,
+          "direct": true
+        },
+        {
+          "title": "fails closed (no cross-tenant query) when caller has no tenant",
+          "path": "RolesController > getEffectiveRoles > fails closed (no cross-tenant query) when caller has no tenant",
+          "occurrence": 0,
+          "line": 140,
+          "direct": true
+        },
+        {
+          "title": "returns role contexts scoped to the caller tenant",
+          "path": "RolesController > getUserRoleContexts > returns role contexts scoped to the caller tenant",
+          "occurrence": 0,
+          "line": 151,
+          "direct": true
+        },
+        {
+          "title": "fails closed when caller has no tenant",
+          "path": "RolesController > getUserRoleContexts > fails closed when caller has no tenant",
+          "occurrence": 0,
+          "line": 163,
+          "direct": true
+        },
+        {
+          "title": "should return all role contexts for the tenant",
+          "path": "RolesController > getAllContexts > should return all role contexts for the tenant",
+          "occurrence": 0,
+          "line": 176,
+          "direct": true
+        },
+        {
+          "title": "narrows the listing to the schools a school-scoped admin holds",
+          "path": "RolesController > getAllContexts > narrows the listing to the schools a school-scoped admin holds",
+          "occurrence": 0,
+          "line": 198,
+          "direct": true
+        },
+        {
+          "title": "fails closed (does NOT list all tenants) when caller has no tenant",
+          "path": "RolesController > getAllContexts > fails closed (does NOT list all tenants) when caller has no tenant",
+          "occurrence": 0,
+          "line": 218,
+          "direct": true
+        },
+        {
+          "title": "should create a new role context",
+          "path": "RolesController > createRoleContext > should create a new role context",
+          "occurrence": 0,
+          "line": 229,
+          "direct": true
+        },
+        {
+          "title": "rejects a target with no profile in the caller tenant",
+          "path": "RolesController > createRoleContext > rejects a target with no profile in the caller tenant",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "IGNORES a body-supplied tenant_id (no spoof) — uses the JWT tenant",
+          "path": "RolesController > createRoleContext > IGNORES a body-supplied tenant_id (no spoof) — uses the JWT tenant",
+          "occurrence": 0,
+          "line": 262,
+          "direct": true
+        },
+        {
+          "title": "throws Forbidden when caller has no tenant (no fallback to body)",
+          "path": "RolesController > createRoleContext > throws Forbidden when caller has no tenant (no fallback to body)",
+          "occurrence": 0,
+          "line": 277,
+          "direct": true
+        },
+        {
+          "title": "rejects an invalid role string on create (no write)",
+          "path": "RolesController > createRoleContext > rejects an invalid role string on create (no write)",
+          "occurrence": 0,
+          "line": 290,
+          "direct": true
+        },
+        {
+          "title": "canonicalises a valid role on create (uppercase/alias → canonical)",
+          "path": "RolesController > createRoleContext > canonicalises a valid role on create (uppercase/alias → canonical)",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN actor minting an owner context (role ceiling)",
+          "path": "RolesController > createRoleContext > rejects an ADMIN actor minting an owner context (role ceiling)",
+          "occurrence": 0,
+          "line": 318,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN actor minting a platform_admin context (role ceiling)",
+          "path": "RolesController > createRoleContext > rejects an ADMIN actor minting a platform_admin context (role ceiling)",
+          "occurrence": 0,
+          "line": 331,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the acting user has no recognised role",
+          "path": "RolesController > createRoleContext > fails closed when the acting user has no recognised role",
+          "occurrence": 0,
+          "line": 342,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV a PLATFORM_ADMIN-only row does not authorize minting a platform_admin context",
+          "path": "RolesController > createRoleContext > SEC-F5-REV a PLATFORM_ADMIN-only row does not authorize minting a platform_admin context",
+          "occurrence": 0,
+          "line": 355,
+          "direct": true
+        },
+        {
+          "title": "rejects an OWNER actor minting a platform_admin context",
+          "path": "RolesController > createRoleContext > rejects an OWNER actor minting a platform_admin context",
+          "occurrence": 0,
+          "line": 366,
+          "direct": true
+        },
+        {
+          "title": "updates only within the caller tenant (updateMany scoped) + returns the row",
+          "path": "RolesController > updateRoleContext > updates only within the caller tenant (updateMany scoped) + returns the row",
+          "occurrence": 0,
+          "line": 381,
+          "direct": true
+        },
+        {
+          "title": "404s a cross-tenant id (count 0)",
+          "path": "RolesController > updateRoleContext > 404s a cross-tenant id (count 0)",
+          "occurrence": 0,
+          "line": 427,
+          "direct": true
+        },
+        {
+          "title": "rejects an update with an invalid role string (no write)",
+          "path": "RolesController > updateRoleContext > rejects an update with an invalid role string (no write)",
+          "occurrence": 0,
+          "line": 439,
+          "direct": true
+        },
+        {
+          "title": "canonicalises a valid role on update (e.g. school_admin → admin)",
+          "path": "RolesController > updateRoleContext > canonicalises a valid role on update (e.g. school_admin → admin)",
+          "occurrence": 0,
+          "line": 449,
+          "direct": true
+        },
+        {
+          "title": "passes through an update with no role field (title only)",
+          "path": "RolesController > updateRoleContext > passes through an update with no role field (title only)",
+          "occurrence": 0,
+          "line": 468,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN actor updating a context to owner (role ceiling)",
+          "path": "RolesController > updateRoleContext > rejects an ADMIN actor updating a context to owner (role ceiling)",
+          "occurrence": 0,
+          "line": 487,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an OWNER row does not authorize demoting an owner context",
+          "path": "RolesController > updateRoleContext > SEC-F5-REV an OWNER row does not authorize demoting an owner context",
+          "occurrence": 0,
+          "line": 502,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN demoting an existing %s context to teacher",
+          "path": "RolesController > updateRoleContext > rejects an ADMIN demoting an existing %s context to teacher",
+          "occurrence": 0,
+          "line": 516,
+          "direct": false
+        },
+        {
+          "title": "deletes only within the caller tenant (deleteMany scoped)",
+          "path": "RolesController > deleteRoleContext > deletes only within the caller tenant (deleteMany scoped)",
+          "occurrence": 0,
+          "line": 536,
+          "direct": true
+        },
+        {
+          "title": "404s a cross-tenant id (target row not found in tenant)",
+          "path": "RolesController > deleteRoleContext > 404s a cross-tenant id (target row not found in tenant)",
+          "occurrence": 0,
+          "line": 560,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN deleting an owner role row (revoke ceiling)",
+          "path": "RolesController > deleteRoleContext > rejects an ADMIN deleting an owner role row (revoke ceiling)",
+          "occurrence": 0,
+          "line": 572,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an OWNER row does not authorize deleting an owner role row",
+          "path": "RolesController > deleteRoleContext > SEC-F5-REV an OWNER row does not authorize deleting an owner role row",
+          "occurrence": 0,
+          "line": 588,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an ADMIN still deletes a teacher role row",
+          "path": "RolesController > deleteRoleContext > SEC-F5-REV an ADMIN still deletes a teacher role row",
+          "occurrence": 0,
+          "line": 600,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an ADMIN cannot delete a sole owner role row",
+          "path": "RolesController > deleteRoleContext > SEC-F5-REV an ADMIN cannot delete a sole owner role row",
+          "occurrence": 0,
+          "line": 612,
+          "direct": true
+        },
+        {
+          "title": "rejects an OWNER deleting a platform_admin role row",
+          "path": "RolesController > deleteRoleContext > rejects an OWNER deleting a platform_admin role row",
+          "occurrence": 0,
+          "line": 625,
+          "direct": true
+        },
+        {
+          "title": "should allow platform_admin all permissions",
+          "path": "RolesController > checkPermission > should allow platform_admin all permissions",
+          "occurrence": 0,
+          "line": 643,
+          "direct": true
+        },
+        {
+          "title": "returns Permission denied (fail closed) when the caller has no tenant",
+          "path": "RolesController > checkPermission > returns Permission denied (fail closed) when the caller has no tenant",
+          "occurrence": 0,
+          "line": 665,
+          "direct": true
+        },
+        {
+          "title": "should allow owner all permissions via wildcard",
+          "path": "RolesController > checkPermission > should allow owner all permissions via wildcard",
+          "occurrence": 0,
+          "line": 675,
+          "direct": true
+        },
+        {
+          "title": "should allow teacher to create assessments",
+          "path": "RolesController > checkPermission > should allow teacher to create assessments",
+          "occurrence": 0,
+          "line": 687,
+          "direct": true
+        },
+        {
+          "title": "should deny teacher to delete students",
+          "path": "RolesController > checkPermission > should deny teacher to delete students",
+          "occurrence": 0,
+          "line": 699,
+          "direct": true
+        },
+        {
+          "title": "should deny access for unknown role",
+          "path": "RolesController > checkPermission > should deny access for unknown role",
+          "occurrence": 0,
+          "line": 709,
+          "direct": true
+        },
+        {
+          "title": "should allow finance to create invoices",
+          "path": "RolesController > checkPermission > should allow finance to create invoices",
+          "occurrence": 0,
+          "line": 719,
+          "direct": true
+        },
+        {
+          "title": "should allow parent to read grades",
+          "path": "RolesController > checkPermission > should allow parent to read grades",
+          "occurrence": 0,
+          "line": 731,
+          "direct": true
+        },
+        {
+          "title": "should check multiple roles and allow if any matches",
+          "path": "RolesController > checkPermission > should check multiple roles and allow if any matches",
+          "occurrence": 0,
+          "line": 743,
+          "direct": true
+        },
+        {
+          "title": "scopes the lookup to the caller tenant (R4-16, no cross-tenant leak)",
+          "path": "RolesController > getIdentityByUsername > scopes the lookup to the caller tenant (R4-16, no cross-tenant leak)",
+          "occurrence": 0,
+          "line": 759,
+          "direct": true
+        },
+        {
+          "title": "should lowercase the email for lookup",
+          "path": "RolesController > getIdentityByUsername > should lowercase the email for lookup",
+          "occurrence": 0,
+          "line": 786,
+          "direct": true
+        },
+        {
+          "title": "throws 400 (not a 500) when username is omitted (R4-16)",
+          "path": "RolesController > getIdentityByUsername > throws 400 (not a 500) when username is omitted (R4-16)",
+          "occurrence": 0,
+          "line": 802,
+          "direct": true
+        },
+        {
+          "title": "returns null without querying when the caller has no tenant",
+          "path": "RolesController > getIdentityByUsername > returns null without querying when the caller has no tenant",
+          "occurrence": 0,
+          "line": 812,
+          "direct": true
+        },
+        {
+          "title": "should return null when user not found",
+          "path": "RolesController > getIdentityByUsername > should return null when user not found",
+          "occurrence": 0,
+          "line": 822,
+          "direct": true
+        },
+        {
+          "title": "scopes the by-id lookup to the caller tenant (R4-16)",
+          "path": "RolesController > getIdentity > scopes the by-id lookup to the caller tenant (R4-16)",
+          "occurrence": 0,
+          "line": 833,
+          "direct": true
+        },
+        {
+          "title": "returns null without querying when the caller has no tenant",
+          "path": "RolesController > getIdentity > returns null without querying when the caller has no tenant",
+          "occurrence": 0,
+          "line": 849,
+          "direct": true
+        },
+        {
+          "title": "should return null when user not found (cross-tenant id 404s)",
+          "path": "RolesController > getIdentity > should return null when user not found (cross-tenant id 404s)",
+          "occurrence": 0,
+          "line": 856,
+          "direct": true
+        },
+        {
+          "title": "getEffectiveRoles — falsy tenant/sub",
+          "path": "RolesController > getEffectiveRoles — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 867,
+          "direct": true
+        },
+        {
+          "title": "getAllContexts — falsy tenant/sub",
+          "path": "RolesController > getAllContexts — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 880,
+          "direct": true
+        },
+        {
+          "title": "createRoleContext — falsy tenant/sub",
+          "path": "RolesController > createRoleContext — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 890,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource",
+          "path": "BPB-SECURITY-PRINCIPAL-THREAT surface > BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource",
+          "occurrence": 0,
+          "line": 924,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "returns effective roles scoped to the caller tenant",
+          "path": "RolesController > getEffectiveRoles > returns effective roles scoped to the caller tenant",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "fails closed (no cross-tenant query) when caller has no tenant",
+          "path": "RolesController > getEffectiveRoles > fails closed (no cross-tenant query) when caller has no tenant",
+          "occurrence": 0,
+          "line": 141,
+          "direct": true
+        },
+        {
+          "title": "returns role contexts scoped to the caller tenant",
+          "path": "RolesController > getUserRoleContexts > returns role contexts scoped to the caller tenant",
+          "occurrence": 0,
+          "line": 152,
+          "direct": true
+        },
+        {
+          "title": "fails closed when caller has no tenant",
+          "path": "RolesController > getUserRoleContexts > fails closed when caller has no tenant",
+          "occurrence": 0,
+          "line": 164,
+          "direct": true
+        },
+        {
+          "title": "should return all role contexts for the tenant",
+          "path": "RolesController > getAllContexts > should return all role contexts for the tenant",
+          "occurrence": 0,
+          "line": 177,
+          "direct": true
+        },
+        {
+          "title": "narrows the listing to the schools a school-scoped admin holds",
+          "path": "RolesController > getAllContexts > narrows the listing to the schools a school-scoped admin holds",
+          "occurrence": 0,
+          "line": 199,
+          "direct": true
+        },
+        {
+          "title": "fails closed (does NOT list all tenants) when caller has no tenant",
+          "path": "RolesController > getAllContexts > fails closed (does NOT list all tenants) when caller has no tenant",
+          "occurrence": 0,
+          "line": 219,
+          "direct": true
+        },
+        {
+          "title": "should create a new role context",
+          "path": "RolesController > createRoleContext > should create a new role context",
+          "occurrence": 0,
+          "line": 230,
+          "direct": true
+        },
+        {
+          "title": "rejects a target with no profile in the caller tenant",
+          "path": "RolesController > createRoleContext > rejects a target with no profile in the caller tenant",
+          "occurrence": 0,
+          "line": 249,
+          "direct": true
+        },
+        {
+          "title": "IGNORES a body-supplied tenant_id (no spoof) — uses the JWT tenant",
+          "path": "RolesController > createRoleContext > IGNORES a body-supplied tenant_id (no spoof) — uses the JWT tenant",
+          "occurrence": 0,
+          "line": 263,
+          "direct": true
+        },
+        {
+          "title": "throws Forbidden when caller has no tenant (no fallback to body)",
+          "path": "RolesController > createRoleContext > throws Forbidden when caller has no tenant (no fallback to body)",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "rejects an invalid role string on create (no write)",
+          "path": "RolesController > createRoleContext > rejects an invalid role string on create (no write)",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "canonicalises a valid role on create (uppercase/alias → canonical)",
+          "path": "RolesController > createRoleContext > canonicalises a valid role on create (uppercase/alias → canonical)",
+          "occurrence": 0,
+          "line": 302,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN actor minting an owner context (role ceiling)",
+          "path": "RolesController > createRoleContext > rejects an ADMIN actor minting an owner context (role ceiling)",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN actor minting a platform_admin context (role ceiling)",
+          "path": "RolesController > createRoleContext > rejects an ADMIN actor minting a platform_admin context (role ceiling)",
+          "occurrence": 0,
+          "line": 332,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the acting user has no recognised role",
+          "path": "RolesController > createRoleContext > fails closed when the acting user has no recognised role",
+          "occurrence": 0,
+          "line": 343,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV a PLATFORM_ADMIN-only row does not authorize minting a platform_admin context",
+          "path": "RolesController > createRoleContext > SEC-F5-REV a PLATFORM_ADMIN-only row does not authorize minting a platform_admin context",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "rejects an OWNER actor minting a platform_admin context",
+          "path": "RolesController > createRoleContext > rejects an OWNER actor minting a platform_admin context",
+          "occurrence": 0,
+          "line": 367,
+          "direct": true
+        },
+        {
+          "title": "updates only within the caller tenant (updateMany scoped) + returns the row",
+          "path": "RolesController > updateRoleContext > updates only within the caller tenant (updateMany scoped) + returns the row",
+          "occurrence": 0,
+          "line": 382,
+          "direct": true
+        },
+        {
+          "title": "404s a cross-tenant id (count 0)",
+          "path": "RolesController > updateRoleContext > 404s a cross-tenant id (count 0)",
+          "occurrence": 0,
+          "line": 428,
+          "direct": true
+        },
+        {
+          "title": "rejects an update with an invalid role string (no write)",
+          "path": "RolesController > updateRoleContext > rejects an update with an invalid role string (no write)",
+          "occurrence": 0,
+          "line": 440,
+          "direct": true
+        },
+        {
+          "title": "canonicalises a valid role on update (e.g. school_admin → admin)",
+          "path": "RolesController > updateRoleContext > canonicalises a valid role on update (e.g. school_admin → admin)",
+          "occurrence": 0,
+          "line": 450,
+          "direct": true
+        },
+        {
+          "title": "passes through an update with no role field (title only)",
+          "path": "RolesController > updateRoleContext > passes through an update with no role field (title only)",
+          "occurrence": 0,
+          "line": 469,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN actor updating a context to owner (role ceiling)",
+          "path": "RolesController > updateRoleContext > rejects an ADMIN actor updating a context to owner (role ceiling)",
+          "occurrence": 0,
+          "line": 488,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an OWNER row does not authorize demoting an owner context",
+          "path": "RolesController > updateRoleContext > SEC-F5-REV an OWNER row does not authorize demoting an owner context",
+          "occurrence": 0,
+          "line": 503,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN demoting an existing %s context to teacher",
+          "path": "RolesController > updateRoleContext > rejects an ADMIN demoting an existing %s context to teacher",
+          "occurrence": 0,
+          "line": 517,
+          "direct": false
+        },
+        {
+          "title": "deletes only within the caller tenant (deleteMany scoped)",
+          "path": "RolesController > deleteRoleContext > deletes only within the caller tenant (deleteMany scoped)",
+          "occurrence": 0,
+          "line": 537,
+          "direct": true
+        },
+        {
+          "title": "404s a cross-tenant id (target row not found in tenant)",
+          "path": "RolesController > deleteRoleContext > 404s a cross-tenant id (target row not found in tenant)",
+          "occurrence": 0,
+          "line": 561,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN deleting an owner role row (revoke ceiling)",
+          "path": "RolesController > deleteRoleContext > rejects an ADMIN deleting an owner role row (revoke ceiling)",
+          "occurrence": 0,
+          "line": 573,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an OWNER row does not authorize deleting an owner role row",
+          "path": "RolesController > deleteRoleContext > SEC-F5-REV an OWNER row does not authorize deleting an owner role row",
+          "occurrence": 0,
+          "line": 589,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an ADMIN still deletes a teacher role row",
+          "path": "RolesController > deleteRoleContext > SEC-F5-REV an ADMIN still deletes a teacher role row",
+          "occurrence": 0,
+          "line": 601,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an ADMIN cannot delete a sole owner role row",
+          "path": "RolesController > deleteRoleContext > SEC-F5-REV an ADMIN cannot delete a sole owner role row",
+          "occurrence": 0,
+          "line": 613,
+          "direct": true
+        },
+        {
+          "title": "rejects an OWNER deleting a platform_admin role row",
+          "path": "RolesController > deleteRoleContext > rejects an OWNER deleting a platform_admin role row",
+          "occurrence": 0,
+          "line": 626,
+          "direct": true
+        },
+        {
+          "title": "should allow platform_admin all permissions",
+          "path": "RolesController > checkPermission > should allow platform_admin all permissions",
+          "occurrence": 0,
+          "line": 644,
+          "direct": true
+        },
+        {
+          "title": "returns Permission denied (fail closed) when the caller has no tenant",
+          "path": "RolesController > checkPermission > returns Permission denied (fail closed) when the caller has no tenant",
+          "occurrence": 0,
+          "line": 666,
+          "direct": true
+        },
+        {
+          "title": "should allow owner all permissions via wildcard",
+          "path": "RolesController > checkPermission > should allow owner all permissions via wildcard",
+          "occurrence": 0,
+          "line": 676,
+          "direct": true
+        },
+        {
+          "title": "should allow teacher to create assessments",
+          "path": "RolesController > checkPermission > should allow teacher to create assessments",
+          "occurrence": 0,
+          "line": 688,
+          "direct": true
+        },
+        {
+          "title": "should deny teacher to delete students",
+          "path": "RolesController > checkPermission > should deny teacher to delete students",
+          "occurrence": 0,
+          "line": 700,
+          "direct": true
+        },
+        {
+          "title": "should deny access for unknown role",
+          "path": "RolesController > checkPermission > should deny access for unknown role",
+          "occurrence": 0,
+          "line": 710,
+          "direct": true
+        },
+        {
+          "title": "should allow finance to create invoices",
+          "path": "RolesController > checkPermission > should allow finance to create invoices",
+          "occurrence": 0,
+          "line": 720,
+          "direct": true
+        },
+        {
+          "title": "should allow parent to read grades",
+          "path": "RolesController > checkPermission > should allow parent to read grades",
+          "occurrence": 0,
+          "line": 732,
+          "direct": true
+        },
+        {
+          "title": "should check multiple roles and allow if any matches",
+          "path": "RolesController > checkPermission > should check multiple roles and allow if any matches",
+          "occurrence": 0,
+          "line": 744,
+          "direct": true
+        },
+        {
+          "title": "scopes the lookup to the caller tenant (R4-16, no cross-tenant leak)",
+          "path": "RolesController > getIdentityByUsername > scopes the lookup to the caller tenant (R4-16, no cross-tenant leak)",
+          "occurrence": 0,
+          "line": 760,
+          "direct": true
+        },
+        {
+          "title": "should lowercase the email for lookup",
+          "path": "RolesController > getIdentityByUsername > should lowercase the email for lookup",
+          "occurrence": 0,
+          "line": 787,
+          "direct": true
+        },
+        {
+          "title": "throws 400 (not a 500) when username is omitted (R4-16)",
+          "path": "RolesController > getIdentityByUsername > throws 400 (not a 500) when username is omitted (R4-16)",
+          "occurrence": 0,
+          "line": 803,
+          "direct": true
+        },
+        {
+          "title": "returns null without querying when the caller has no tenant",
+          "path": "RolesController > getIdentityByUsername > returns null without querying when the caller has no tenant",
+          "occurrence": 0,
+          "line": 813,
+          "direct": true
+        },
+        {
+          "title": "should return null when user not found",
+          "path": "RolesController > getIdentityByUsername > should return null when user not found",
+          "occurrence": 0,
+          "line": 823,
+          "direct": true
+        },
+        {
+          "title": "scopes the by-id lookup to the caller tenant (R4-16)",
+          "path": "RolesController > getIdentity > scopes the by-id lookup to the caller tenant (R4-16)",
+          "occurrence": 0,
+          "line": 834,
+          "direct": true
+        },
+        {
+          "title": "returns null without querying when the caller has no tenant",
+          "path": "RolesController > getIdentity > returns null without querying when the caller has no tenant",
+          "occurrence": 0,
+          "line": 850,
+          "direct": true
+        },
+        {
+          "title": "should return null when user not found (cross-tenant id 404s)",
+          "path": "RolesController > getIdentity > should return null when user not found (cross-tenant id 404s)",
+          "occurrence": 0,
+          "line": 857,
+          "direct": true
+        },
+        {
+          "title": "getEffectiveRoles — falsy tenant/sub",
+          "path": "RolesController > getEffectiveRoles — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 868,
+          "direct": true
+        },
+        {
+          "title": "getAllContexts — falsy tenant/sub",
+          "path": "RolesController > getAllContexts — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 885,
+          "direct": true
+        },
+        {
+          "title": "createRoleContext — falsy tenant/sub",
+          "path": "RolesController > createRoleContext — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 899,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource",
+          "path": "BPB-SECURITY-PRINCIPAL-THREAT surface > BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource",
+          "occurrence": 0,
+          "line": 935,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "returns effective roles scoped to the caller tenant",
+          "path": "RolesController > getEffectiveRoles > returns effective roles scoped to the caller tenant",
+          "occurrence": 0,
+          "line": 108,
+          "direct": true
+        },
+        {
+          "title": "fails closed (no cross-tenant query) when caller has no tenant",
+          "path": "RolesController > getEffectiveRoles > fails closed (no cross-tenant query) when caller has no tenant",
+          "occurrence": 0,
+          "line": 141,
+          "direct": true
+        },
+        {
+          "title": "returns role contexts scoped to the caller tenant",
+          "path": "RolesController > getUserRoleContexts > returns role contexts scoped to the caller tenant",
+          "occurrence": 0,
+          "line": 152,
+          "direct": true
+        },
+        {
+          "title": "fails closed when caller has no tenant",
+          "path": "RolesController > getUserRoleContexts > fails closed when caller has no tenant",
+          "occurrence": 0,
+          "line": 164,
+          "direct": true
+        },
+        {
+          "title": "should return all role contexts for the tenant",
+          "path": "RolesController > getAllContexts > should return all role contexts for the tenant",
+          "occurrence": 0,
+          "line": 177,
+          "direct": true
+        },
+        {
+          "title": "narrows the listing to the schools a school-scoped admin holds",
+          "path": "RolesController > getAllContexts > narrows the listing to the schools a school-scoped admin holds",
+          "occurrence": 0,
+          "line": 199,
+          "direct": true
+        },
+        {
+          "title": "fails closed (does NOT list all tenants) when caller has no tenant",
+          "path": "RolesController > getAllContexts > fails closed (does NOT list all tenants) when caller has no tenant",
+          "occurrence": 0,
+          "line": 219,
+          "direct": true
+        },
+        {
+          "title": "should create a new role context",
+          "path": "RolesController > createRoleContext > should create a new role context",
+          "occurrence": 0,
+          "line": 230,
+          "direct": true
+        },
+        {
+          "title": "rejects a target with no profile in the caller tenant",
+          "path": "RolesController > createRoleContext > rejects a target with no profile in the caller tenant",
+          "occurrence": 0,
+          "line": 249,
+          "direct": true
+        },
+        {
+          "title": "IGNORES a body-supplied tenant_id (no spoof) — uses the JWT tenant",
+          "path": "RolesController > createRoleContext > IGNORES a body-supplied tenant_id (no spoof) — uses the JWT tenant",
+          "occurrence": 0,
+          "line": 263,
+          "direct": true
+        },
+        {
+          "title": "throws Forbidden when caller has no tenant (no fallback to body)",
+          "path": "RolesController > createRoleContext > throws Forbidden when caller has no tenant (no fallback to body)",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "rejects an invalid role string on create (no write)",
+          "path": "RolesController > createRoleContext > rejects an invalid role string on create (no write)",
+          "occurrence": 0,
+          "line": 291,
+          "direct": true
+        },
+        {
+          "title": "canonicalises a valid role on create (uppercase/alias → canonical)",
+          "path": "RolesController > createRoleContext > canonicalises a valid role on create (uppercase/alias → canonical)",
+          "occurrence": 0,
+          "line": 302,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN actor minting an owner context (role ceiling)",
+          "path": "RolesController > createRoleContext > rejects an ADMIN actor minting an owner context (role ceiling)",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN actor minting a platform_admin context (role ceiling)",
+          "path": "RolesController > createRoleContext > rejects an ADMIN actor minting a platform_admin context (role ceiling)",
+          "occurrence": 0,
+          "line": 332,
+          "direct": true
+        },
+        {
+          "title": "fails closed when the acting user has no recognised role",
+          "path": "RolesController > createRoleContext > fails closed when the acting user has no recognised role",
+          "occurrence": 0,
+          "line": 343,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV a PLATFORM_ADMIN-only row does not authorize minting a platform_admin context",
+          "path": "RolesController > createRoleContext > SEC-F5-REV a PLATFORM_ADMIN-only row does not authorize minting a platform_admin context",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "rejects an OWNER actor minting a platform_admin context",
+          "path": "RolesController > createRoleContext > rejects an OWNER actor minting a platform_admin context",
+          "occurrence": 0,
+          "line": 367,
+          "direct": true
+        },
+        {
+          "title": "updates only within the caller tenant (updateMany scoped) + returns the row",
+          "path": "RolesController > updateRoleContext > updates only within the caller tenant (updateMany scoped) + returns the row",
+          "occurrence": 0,
+          "line": 382,
+          "direct": true
+        },
+        {
+          "title": "404s a cross-tenant id (count 0)",
+          "path": "RolesController > updateRoleContext > 404s a cross-tenant id (count 0)",
+          "occurrence": 0,
+          "line": 428,
+          "direct": true
+        },
+        {
+          "title": "rejects an update with an invalid role string (no write)",
+          "path": "RolesController > updateRoleContext > rejects an update with an invalid role string (no write)",
+          "occurrence": 0,
+          "line": 440,
+          "direct": true
+        },
+        {
+          "title": "canonicalises a valid role on update (e.g. school_admin → admin)",
+          "path": "RolesController > updateRoleContext > canonicalises a valid role on update (e.g. school_admin → admin)",
+          "occurrence": 0,
+          "line": 450,
+          "direct": true
+        },
+        {
+          "title": "passes through an update with no role field (title only)",
+          "path": "RolesController > updateRoleContext > passes through an update with no role field (title only)",
+          "occurrence": 0,
+          "line": 469,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN actor updating a context to owner (role ceiling)",
+          "path": "RolesController > updateRoleContext > rejects an ADMIN actor updating a context to owner (role ceiling)",
+          "occurrence": 0,
+          "line": 488,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an OWNER row does not authorize demoting an owner context",
+          "path": "RolesController > updateRoleContext > SEC-F5-REV an OWNER row does not authorize demoting an owner context",
+          "occurrence": 0,
+          "line": 503,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN demoting an existing %s context to teacher",
+          "path": "RolesController > updateRoleContext > rejects an ADMIN demoting an existing %s context to teacher",
+          "occurrence": 0,
+          "line": 517,
+          "direct": false
+        },
+        {
+          "title": "deletes only within the caller tenant (deleteMany scoped)",
+          "path": "RolesController > deleteRoleContext > deletes only within the caller tenant (deleteMany scoped)",
+          "occurrence": 0,
+          "line": 537,
+          "direct": true
+        },
+        {
+          "title": "404s a cross-tenant id (target row not found in tenant)",
+          "path": "RolesController > deleteRoleContext > 404s a cross-tenant id (target row not found in tenant)",
+          "occurrence": 0,
+          "line": 561,
+          "direct": true
+        },
+        {
+          "title": "rejects an ADMIN deleting an owner role row (revoke ceiling)",
+          "path": "RolesController > deleteRoleContext > rejects an ADMIN deleting an owner role row (revoke ceiling)",
+          "occurrence": 0,
+          "line": 573,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an OWNER row does not authorize deleting an owner role row",
+          "path": "RolesController > deleteRoleContext > SEC-F5-REV an OWNER row does not authorize deleting an owner role row",
+          "occurrence": 0,
+          "line": 589,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an ADMIN still deletes a teacher role row",
+          "path": "RolesController > deleteRoleContext > SEC-F5-REV an ADMIN still deletes a teacher role row",
+          "occurrence": 0,
+          "line": 601,
+          "direct": true
+        },
+        {
+          "title": "SEC-F5-REV an ADMIN cannot delete a sole owner role row",
+          "path": "RolesController > deleteRoleContext > SEC-F5-REV an ADMIN cannot delete a sole owner role row",
+          "occurrence": 0,
+          "line": 613,
+          "direct": true
+        },
+        {
+          "title": "rejects an OWNER deleting a platform_admin role row",
+          "path": "RolesController > deleteRoleContext > rejects an OWNER deleting a platform_admin role row",
+          "occurrence": 0,
+          "line": 626,
+          "direct": true
+        },
+        {
+          "title": "should allow platform_admin all permissions",
+          "path": "RolesController > checkPermission > should allow platform_admin all permissions",
+          "occurrence": 0,
+          "line": 644,
+          "direct": true
+        },
+        {
+          "title": "returns Permission denied (fail closed) when the caller has no tenant",
+          "path": "RolesController > checkPermission > returns Permission denied (fail closed) when the caller has no tenant",
+          "occurrence": 0,
+          "line": 666,
+          "direct": true
+        },
+        {
+          "title": "should allow owner all permissions via wildcard",
+          "path": "RolesController > checkPermission > should allow owner all permissions via wildcard",
+          "occurrence": 0,
+          "line": 676,
+          "direct": true
+        },
+        {
+          "title": "should allow teacher to create assessments",
+          "path": "RolesController > checkPermission > should allow teacher to create assessments",
+          "occurrence": 0,
+          "line": 688,
+          "direct": true
+        },
+        {
+          "title": "should deny teacher to delete students",
+          "path": "RolesController > checkPermission > should deny teacher to delete students",
+          "occurrence": 0,
+          "line": 700,
+          "direct": true
+        },
+        {
+          "title": "should deny access for unknown role",
+          "path": "RolesController > checkPermission > should deny access for unknown role",
+          "occurrence": 0,
+          "line": 710,
+          "direct": true
+        },
+        {
+          "title": "should allow finance to create invoices",
+          "path": "RolesController > checkPermission > should allow finance to create invoices",
+          "occurrence": 0,
+          "line": 720,
+          "direct": true
+        },
+        {
+          "title": "should allow parent to read grades",
+          "path": "RolesController > checkPermission > should allow parent to read grades",
+          "occurrence": 0,
+          "line": 732,
+          "direct": true
+        },
+        {
+          "title": "should check multiple roles and allow if any matches",
+          "path": "RolesController > checkPermission > should check multiple roles and allow if any matches",
+          "occurrence": 0,
+          "line": 744,
+          "direct": true
+        },
+        {
+          "title": "scopes the lookup to the caller tenant (R4-16, no cross-tenant leak)",
+          "path": "RolesController > getIdentityByUsername > scopes the lookup to the caller tenant (R4-16, no cross-tenant leak)",
+          "occurrence": 0,
+          "line": 760,
+          "direct": true
+        },
+        {
+          "title": "should lowercase the email for lookup",
+          "path": "RolesController > getIdentityByUsername > should lowercase the email for lookup",
+          "occurrence": 0,
+          "line": 787,
+          "direct": true
+        },
+        {
+          "title": "throws 400 (not a 500) when username is omitted (R4-16)",
+          "path": "RolesController > getIdentityByUsername > throws 400 (not a 500) when username is omitted (R4-16)",
+          "occurrence": 0,
+          "line": 803,
+          "direct": true
+        },
+        {
+          "title": "returns null without querying when the caller has no tenant",
+          "path": "RolesController > getIdentityByUsername > returns null without querying when the caller has no tenant",
+          "occurrence": 0,
+          "line": 813,
+          "direct": true
+        },
+        {
+          "title": "should return null when user not found",
+          "path": "RolesController > getIdentityByUsername > should return null when user not found",
+          "occurrence": 0,
+          "line": 823,
+          "direct": true
+        },
+        {
+          "title": "scopes the by-id lookup to the caller tenant (R4-16)",
+          "path": "RolesController > getIdentity > scopes the by-id lookup to the caller tenant (R4-16)",
+          "occurrence": 0,
+          "line": 834,
+          "direct": true
+        },
+        {
+          "title": "returns null without querying when the caller has no tenant",
+          "path": "RolesController > getIdentity > returns null without querying when the caller has no tenant",
+          "occurrence": 0,
+          "line": 850,
+          "direct": true
+        },
+        {
+          "title": "should return null when user not found (cross-tenant id 404s)",
+          "path": "RolesController > getIdentity > should return null when user not found (cross-tenant id 404s)",
+          "occurrence": 0,
+          "line": 857,
+          "direct": true
+        },
+        {
+          "title": "getEffectiveRoles — falsy tenant/sub",
+          "path": "RolesController > getEffectiveRoles — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 868,
+          "direct": true
+        },
+        {
+          "title": "getAllContexts — falsy tenant/sub",
+          "path": "RolesController > getAllContexts — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 885,
+          "direct": true
+        },
+        {
+          "title": "createRoleContext — falsy tenant/sub",
+          "path": "RolesController > createRoleContext — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 899,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource",
+          "path": "BPB-SECURITY-PRINCIPAL-THREAT surface > BP-BLUEPRINT-0418-AC-001 Valid TLS, RLS and signed URL do not authorize the wrong principal or resource",
+          "occurrence": 0,
+          "line": 935,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "returns effective roles scoped to the caller tenant",
+          "reason": "Construction-only presence is subsumed by exact returned effective-role rows and actor/tenant/school-scoped database arguments.",
+          "old": {
+            "title": "should be defined",
+            "path": "RolesController > should be defined",
+            "occurrence": 0,
+            "line": 98,
+            "direct": true
+          },
+          "target": {
+            "title": "returns effective roles scoped to the caller tenant",
+            "path": "RolesController > getEffectiveRoles > returns effective roles scoped to the caller tenant",
+            "occurrence": 0,
+            "line": 108,
+            "direct": true,
+            "file": "backend/src/auth/roles.controller.spec.ts"
           }
         }
       ]

@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 12 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 13 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 23; RENAMED 8; DELETED WITH REASON 45; DELETED WITHOUT REASON 8; restored declarations 8. Detector after: None.
+Totals: FOLDED 23; RENAMED 8; DELETED WITH REASON 46; DELETED WITHOUT REASON 8; restored declarations 8. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -318,6 +318,14 @@ Base → launch → after declarations: 11 → 9 → 9; retained unchanged/chang
   DELETED WITH REASON. Omitting the only argument supplies undefined, exactly the value in the named existing test. StudentIndexer checks the value and not arguments.length; the assertion proves no indexDocuments call.
   Current backend/src/search/indexers/student.indexer.spec.ts:103: StudentIndexer > indexStudents > should return early for undefined input.
 
+## 13. backend/src/auth/roles.controller.spec.ts
+
+Base → launch → after declarations: 55 → 54 → 54; retained unchanged/changed 51/3.
+
+- Base :98 RolesController > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by exact returned effective-role rows and actor/tenant/school-scoped database arguments.
+  Current backend/src/auth/roles.controller.spec.ts:108: RolesController > getEffectiveRoles > returns effective roles scoped to the caller tenant.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -415,6 +423,10 @@ Tests:       50 passed, 50 total
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/search/indexers/student.indexer.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/search/indexers/student.indexer.spec.ts".
 Tests:       9 passed, 9 total
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/auth/roles.controller.spec.ts" "--maxWorkers=2" "--colors=false"
+Exit 0; Ran all test suites within paths "src/auth/roles.controller.spec.ts".
+Tests:       55 passed, 55 total
 
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
@@ -723,7 +735,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/auth/roles.controller.spec.ts
 - backend/src/calendar/calendar.controller.spec.ts
 - backend/src/feature-flags/feature-flag.guard.spec.ts
 - backend/src/institution/institution.controller.spec.ts

@@ -136,6 +136,57 @@ describe('LR-AC-4 learner record routes', () => {
     await t.app.close();
   });
 
+  it('drafts certificates and memberships through their own DTOs', async () => {
+    const authority = new TestAuthority();
+    const t = await appWith(authority);
+    for (const name of [
+      'student-certificate',
+      'sports-team-membership',
+    ] as const) {
+      authority.drafters.set(`${t.actor.sub}|${name}`, t.world.school);
+    }
+    const team = await t.tables.sports_teams.create({
+      data: { tenant_id: t.world.tenant },
+    });
+    const body = () => ({
+      intent_id: randomUUID(),
+      student_id: t.world.learner,
+    });
+    const certificate = { certificate_type: 'leaving', title: 'C' };
+    const membership = { team_id: team.id, jersey_number: 9 };
+    const certificates = '/learner-records/student-certificate/versions';
+    const memberships = '/learner-records/sports-team-membership/versions';
+    for (const [url, content] of [
+      [
+        certificates,
+        { certificate: { ...certificate, issued_date: '2026-01-01' } },
+      ],
+      [certificates, { achievement }],
+      [memberships, { membership: { ...membership, jersey_number: -1 } }],
+      [memberships, {}],
+    ] as const) {
+      await t.http
+        .post(url)
+        .send({ ...body(), ...content })
+        .expect(400);
+    }
+    await t.http
+      .post(certificates)
+      .send({ ...body(), certificate })
+      .expect(201);
+    await t.http
+      .post(memberships)
+      .send({ ...body(), membership })
+      .expect(201);
+    expect(t.tables.learner_certificate_details.rows).toEqual([
+      expect.objectContaining(certificate),
+    ]);
+    expect(t.tables.learner_team_membership_details.rows).toEqual([
+      expect.objectContaining(membership),
+    ]);
+    await t.app.close();
+  });
+
   it('pages the list at 100 at most and refuses an unknown family', async () => {
     const authority = new TestAuthority();
     const t = await appWith(authority);

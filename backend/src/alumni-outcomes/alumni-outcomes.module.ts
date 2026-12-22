@@ -17,6 +17,19 @@ import {
   ALUMNI_OUTCOME_GRANT_READER,
   NoAlumniOutcomeGrantsReader,
 } from './alumni-outcome-grants.port';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  EVIDENCE_RECEIPT_READER,
+  EVIDENCE_RELEASE_ADMISSION,
+  EvidenceReceiptReader,
+  EvidenceReleaseAdmission,
+  NAMED_EVIDENCE_APPROVER,
+  NamedEvidenceApprover,
+  NoEvidenceReleaseAdmission,
+  NoNamedEvidenceApprover,
+  UnavailableEvidenceReceipts,
+} from './governed-evidence/evidence-contract';
+import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 
 /**
  * Feature 49 (BPB-ALUMNI-OUTCOMES-INTERNATIONAL). Non-activating: every route
@@ -46,6 +59,29 @@ import {
     {
       provide: ALUMNI_OUTCOME_GRANT_READER,
       useClass: NoAlumniOutcomeGrantsReader,
+    },
+    // Governed evidence: all three default bindings refuse (FR-016).
+    { provide: EVIDENCE_RECEIPT_READER, useClass: UnavailableEvidenceReceipts },
+    { provide: NAMED_EVIDENCE_APPROVER, useClass: NoNamedEvidenceApprover },
+    {
+      provide: EVIDENCE_RELEASE_ADMISSION,
+      useClass: NoEvidenceReleaseAdmission,
+    },
+    {
+      provide: GovernedAlumniEvidenceService,
+      inject: [
+        PrismaService,
+        EVIDENCE_RECEIPT_READER,
+        NAMED_EVIDENCE_APPROVER,
+        EVIDENCE_RELEASE_ADMISSION,
+      ],
+      useFactory: (
+        prisma: PrismaService,
+        reader: EvidenceReceiptReader,
+        approvers: NamedEvidenceApprover,
+        admission: EvidenceReleaseAdmission,
+      ) =>
+        new GovernedAlumniEvidenceService(prisma, reader, approvers, admission),
     },
   ],
 })

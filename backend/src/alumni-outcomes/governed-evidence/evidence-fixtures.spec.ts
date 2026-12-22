@@ -133,31 +133,70 @@ export const subjects: Record<EvidenceFamily, string> = {
 export type Row = Record<string, unknown>;
 interface Query {
   where: Row;
-  orderBy?: Row;
+  orderBy?: Row | Row[];
+  take?: number;
+  distinct?: string[];
 }
 
-/** In-memory table that honours equality predicates, so a dropped one shows. */
-function table(rows: Row[]) {
-  const match = ({ where, orderBy }: Query): Row | null => {
-    const found = rows.filter((row) =>
-      Object.entries(where).every(([key, value]) => row[key] === value),
-    );
-    const [order] = Object.entries(orderBy ?? {});
-    if (order) {
-      const [key, direction] = order;
-      const sign = direction === 'asc' ? 1 : -1;
-      found.sort((a, b) => sign * (Number(a[key]) - Number(b[key])));
+/** Sortable form of a stored value: dates and numbers by value, else text. */
+function rank(value: unknown): number | string {
+  return value instanceof Date || typeof value === 'number'
+    ? Number(value)
+    : String(value);
+}
+
+/** An operator this stand-in does not know fails loudly, never matches none. */
+function holds(actual: unknown, expected: unknown): boolean {
+  if (expected instanceof Date) return rank(actual) === rank(expected);
+  if (typeof expected !== 'object' || expected === null) {
+    return actual === expected;
+  }
+  return Object.entries(expected).every(([operator, value]) => {
+    if (operator === 'in' && Array.isArray(value)) {
+      return value.includes(actual);
     }
-    return found[0] ?? null;
+    if (operator === 'gt') return rank(actual) > rank(value);
+    if (operator === 'gte') return rank(actual) >= rank(value);
+    throw new Error(`unsupported operator ${operator}`);
+  });
+}
+
+/** In-memory table that honours predicates and order, so a dropped one shows. */
+function table(rows: Row[]) {
+  const select = ({ where, orderBy, take, distinct }: Query): Row[] => {
+    let found = rows.filter((row) =>
+      Object.entries(where).every(([key, value]) => holds(row[key], value)),
+    );
+    const orders = [orderBy ?? []].flat().flatMap((o) => Object.entries(o));
+    found.sort((a, b) => {
+      for (const [key, direction] of orders) {
+        const [x, y] = [rank(a[key]), rank(b[key])];
+        if (x !== y) return (x < y ? -1 : 1) * (direction === 'asc' ? 1 : -1);
+      }
+      return 0;
+    });
+    if (distinct) {
+      const seen = new Set<string>();
+      found = found.filter((row) => {
+        const key = JSON.stringify(distinct.map((column) => row[column]));
+        return !seen.has(key) && seen.add(key).size > 0;
+      });
+    }
+    return found.slice(0, take);
+  };
+  const add = (data: Row): Row => {
+    const row = { id: `generated-${rows.length + 1}`, ...data };
+    rows.push(row);
+    return row;
   };
   return {
     rows,
-    findFirst: jest.fn(async (query: Query) => match(query)),
-    create: jest.fn(async ({ data }: { data: Row }) => {
-      const row = { id: `generated-${rows.length + 1}`, ...data };
-      rows.push(row);
-      return row;
-    }),
+    findFirst: jest.fn(async (query: Query) => select(query)[0] ?? null),
+    findMany: jest.fn(async (query: Query) => select(query)),
+    create: jest.fn(async ({ data }: { data: Row }) => add(data)),
+    createMany: jest.fn(async ({ data }: { data: Row[] }) => ({
+      count: data.map(add).length,
+    })),
   };
 }
 
@@ -186,11 +225,8 @@ export async function build(receipt: VerifiedEvidence | null = metric()) {
   const tx = {
     alumni_metric_definitions: table([definition]),
     alumni_metric_values: table([]),
-    alumni_geography_projection: {
-      createMany: jest.fn(async ({ data }: { data: Row[] }) => ({
-        count: data.length,
-      })),
-    },
+    alumni_geography_projection: table([]),
+    alumni_report_reads: table([]),
     alumni_journey_evidence: table([]),
     alumni_evidence_submissions: table([]),
     alumni_evidence_publications: table([]),

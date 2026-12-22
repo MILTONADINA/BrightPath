@@ -117,6 +117,11 @@ export interface EvidenceReleaseAdmission {
   ): Promise<boolean>;
 }
 
+/** Module tokens: the three bindings a real activation replaces. */
+export const EVIDENCE_RECEIPT_READER = Symbol('EVIDENCE_RECEIPT_READER');
+export const NAMED_EVIDENCE_APPROVER = Symbol('NAMED_EVIDENCE_APPROVER');
+export const EVIDENCE_RELEASE_ADMISSION = Symbol('EVIDENCE_RELEASE_ADMISSION');
+
 export class NoEvidenceReleaseAdmission implements EvidenceReleaseAdmission {
   isAdmitted(): Promise<boolean> {
     return Promise.resolve(false);

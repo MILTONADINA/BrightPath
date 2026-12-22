@@ -199,6 +199,28 @@ export async function publishEvidence(
   return { version_id: published.id, version, state, replayed: false };
 }
 
+/** At most this many subjects of one family are checked in a single read. */
+const MAX_SUBJECTS = 500;
+
+/** Subjects the school has ever published; in force or not is decided per one. */
+export async function publishedSubjects(
+  db: Prisma.TransactionClient,
+  ctx: AlumniOutcomesContext,
+  family: EvidenceFamily,
+): Promise<string[]> {
+  const rows = await db.alumni_evidence_publications.findMany({
+    where: { ...leafWhere(ctx), family },
+    distinct: ['subject_key'],
+    select: { subject_key: true },
+    orderBy: { subject_key: 'asc' },
+    take: MAX_SUBJECTS + 1,
+  });
+  if (rows.length > MAX_SUBJECTS) {
+    unavailable('ALUMNI.EVIDENCE.TOO_MANY_SUBJECTS');
+  }
+  return rows.map((row) => row.subject_key);
+}
+
 /** The read consumers bind to: the version in force for the caller's school. */
 export async function readEvidence(
   db: Prisma.TransactionClient,
@@ -231,6 +253,8 @@ export async function readEvidence(
   }
   return {
     version_id: latest.id,
+    /** Id of the legacy-table row this version wrote (metric and journey). */
+    submission_id: latest.submission_id,
     version: latest.version,
     supersedes_version_id: latest.supersedes_publication_id,
     policy_version_ref: latest.policy_version_ref,

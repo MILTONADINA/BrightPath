@@ -107,15 +107,17 @@ describe('feature 49 FR-016 and FR-017 row proofs', () => {
       audit_logs: { create: jest.fn() },
     };
     const prisma = {
-      alumni_geography_projection: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ as_of: new Date('2026-11-01') }),
-        findMany: jest.fn().mockResolvedValue([]),
-      },
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
-    const service = new AlumniGeographyService(prisma as never);
+    const evidence = {
+      findInForce: jest
+        .fn()
+        .mockResolvedValue({ as_of: new Date('2026-11-01'), data: null }),
+    };
+    const service = new AlumniGeographyService(
+      prisma as never,
+      evidence as never,
+    );
     const log = jest
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => undefined);

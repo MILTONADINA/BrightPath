@@ -26,6 +26,17 @@ export function unavailable(code: string): never {
   });
 }
 
+/** Only "no version in force"; a closed release or any fault is not that. */
+export function isNotInForce(error: unknown): boolean {
+  if (!(error instanceof ServiceUnavailableException)) return false;
+  const body = error.getResponse();
+  return (
+    typeof body === 'object' &&
+    'code' in body &&
+    body.code === 'ALUMNI.EVIDENCE.NOT_IN_FORCE'
+  );
+}
+
 export function conflict(code: string): never {
   recordAlumniOutcomesSignal(SIGNAL, code);
   throw new ConflictException({

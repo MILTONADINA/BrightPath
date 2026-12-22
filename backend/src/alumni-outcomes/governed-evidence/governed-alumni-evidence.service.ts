@@ -10,9 +10,10 @@ import {
   NoNamedEvidenceApprover,
   UnavailableEvidenceReceipts,
 } from './evidence-contract';
-import { unavailable } from './evidence-guard';
+import { isNotInForce, unavailable } from './evidence-guard';
 import {
   publishEvidence,
+  publishedSubjects,
   readEvidence,
   submitEvidence,
 } from './evidence-steps';
@@ -22,7 +23,8 @@ import {
  * generic CRUD or ready-flag endpoint. Pattern:
  * institution-rules-certification.service.ts:79-112 (version binding) and
  * alumni-metrics.service.ts:65-90 (transaction + canonical audit writer).
- * Never register without the release, authentic-receipt and grant bindings.
+ * Registered with refusing release, receipt and grant bindings; an activation
+ * replaces all three, never only the release.
  */
 export class GovernedAlumniEvidenceService {
   constructor(
@@ -62,6 +64,30 @@ export class GovernedAlumniEvidenceService {
   ) {
     await this.admit(ctx, family);
     return readEvidence(this.prisma, ctx, family, subjectKey, this.clock());
+  }
+
+  /** readInForce for a reader: null when nothing is in force, else it throws. */
+  async findInForce(
+    ctx: AlumniOutcomesContext,
+    family: EvidenceFamily,
+    subjectKey: string,
+  ) {
+    try {
+      return await this.readInForce(ctx, family, subjectKey);
+    } catch (error) {
+      if (isNotInForce(error)) return null;
+      throw error;
+    }
+  }
+
+  /** Every subject's version in force. A closed release refuses, even empty. */
+  async listInForce(ctx: AlumniOutcomesContext, family: EvidenceFamily) {
+    await this.admit(ctx, family);
+    const subjects = await publishedSubjects(this.prisma, ctx, family);
+    const versions = await Promise.all(
+      subjects.map((key) => this.findInForce(ctx, family, key)),
+    );
+    return versions.flatMap((version) => version ?? []);
   }
 
   private bindings() {

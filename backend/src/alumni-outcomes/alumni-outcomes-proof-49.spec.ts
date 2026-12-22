@@ -98,7 +98,7 @@ describe('feature 49 row proofs', () => {
       $transaction: jest.fn(),
       alumni_metric_definitions: { findFirst: jest.fn() },
     };
-    const service = new AlumniMetricsService(prisma as never);
+    const service = new AlumniMetricsService(prisma as never, {} as never);
     await expect(
       service.activate(CTX, {
         organization_id: 'o-1',

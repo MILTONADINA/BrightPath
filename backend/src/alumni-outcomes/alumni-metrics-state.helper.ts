@@ -13,12 +13,14 @@ import {
   leafWhere,
   recordAlumniOutcomesSignal,
 } from './alumni-outcomes-scope.helper';
+import type { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 
 const NOT_FOUND_MESSAGE = 'Metric not found.';
 
 /** Body of AlumniMetricsService.read: NOT_MEASURED (never 0) without a complete basis. */
 export async function readAlumniMetric(
   prisma: PrismaService,
+  evidence: GovernedAlumniEvidenceService,
   ctx: AlumniOutcomesContext,
   metricId: string,
 ): Promise<{ id: string; as_of: Date | null } & MetricReadProjection> {
@@ -28,10 +30,17 @@ export async function readAlumniMetric(
   if (!def) {
     throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, NOT_FOUND_MESSAGE);
   }
-  const value = await prisma.alumni_metric_values.findFirst({
-    where: { ...leafWhere(ctx), metric_id: metricId },
-    orderBy: [{ as_of: 'desc' }, { id: 'desc' }],
-  });
+  // Only the row written by the version in force, never the newest row.
+  const inForce = await evidence.findInForce(ctx, 'METRIC_VALUES', def.id);
+  const value = inForce
+    ? await prisma.alumni_metric_values.findFirst({
+        where: {
+          ...leafWhere(ctx),
+          id: inForce.submission_id,
+          metric_id: def.id,
+        },
+      })
+    : null;
   const valueView: MetricValueView | null = value
     ? {
         numerator: value.numerator?.toString() ?? null,
@@ -42,7 +51,10 @@ export async function readAlumniMetric(
         nonresponse_evidence_ref: value.nonresponse_evidence_ref,
       }
     : null;
-  const projection = projectMetricRead(def as MetricDefinitionView, valueView);
+  const read = projectMetricRead(def as MetricDefinitionView, valueView);
+  // A withheld version stores no number; say suppressed, not never measured.
+  const projection =
+    inForce?.state === 'WITHHELD' ? { ...read, suppressed: true } : read;
   if (projection.completeness === 'NOT_MEASURED') {
     recordAlumniOutcomesSignal('alumni_metric_not_measured_total', 'read');
   }

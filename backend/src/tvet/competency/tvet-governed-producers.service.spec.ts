@@ -165,6 +165,73 @@ describe('J160/J162 server-scoped creator/reviewer handoff', () => {
     ).rejects.toThrow('Not found');
     expect(downstream).not.toHaveBeenCalled();
   });
+  it.each([
+    'review',
+    'requests',
+    'rules',
+    'invalidation',
+    'recordReview',
+  ] as const)(
+    'BP-BLUEPRINT-0612-001 FR-017: %s of a school outside the actor scope answers not found before any handoff',
+    async (method) => {
+      const f = fixture();
+      const handoffs = [
+        jest.spyOn(submissions, 'reviewProducerRequest'),
+        jest.spyOn(submissions, 'listProducerRequests'),
+        jest.spyOn(rules, 'listCompetencyRulePublications'),
+        jest.spyOn(invalidations, 'readInvalidationReview'),
+        jest.spyOn(invalidations, 'recordInvalidationReview'),
+      ];
+      const [tenant, school] = [ctx.tenantId, 'other-school'];
+      const calls = {
+        review: () =>
+          f.service.review(
+            tenant,
+            school,
+            {
+              intentId: 'review-1',
+              submissionId: 'request-1',
+              decision: 'approve',
+              reason: 'r',
+              evidenceRef: 'e',
+            },
+            f.actor,
+          ),
+        requests: () =>
+          f.service.requests(
+            tenant,
+            school,
+            'competency_rule_versions',
+            {},
+            f.actor,
+          ),
+        rules: () =>
+          f.service.rules(
+            tenant,
+            school,
+            { programmeId: 'programme-1', ruleKey: 'rule-1' },
+            f.actor,
+          ),
+        invalidation: () =>
+          f.service.invalidation(tenant, school, 'invalidation-1', f.actor),
+        recordReview: () =>
+          f.service.recordReview(
+            tenant,
+            school,
+            {
+              intentId: 'review-1',
+              invalidationId: 'invalidation-1',
+              reason: 'r',
+              evidenceRef: 'e',
+              followUpRef: 'f',
+            },
+            f.actor,
+          ),
+      };
+      await expect(calls[method]()).rejects.toThrow('Not found');
+      for (const handoff of handoffs) expect(handoff).not.toHaveBeenCalled();
+    },
+  );
   it('keeps the optional default binding refusing even for an administrator', async () => {
     const f = fixture();
     const query = { programmeId: 'programme-1', ruleKey: 'rule-1' };

@@ -216,6 +216,20 @@ try {
   await assert.rejects(db.exec('TRUNCATE public.tvet_producer_reviews'),/TVET_PRODUCER_HISTORY_APPEND_ONLY/);
   await assert.rejects(db.query(`INSERT INTO public.tvet_producer_reviews(id,tenant_id,organization_id,submission_id,reviewer_id,decision,reason,evidence_ref,request_digest)
     VALUES($1,$2,$3,$4,$5,'approve','reason-1','evidence-1','digest-1')`,[id(70),id(1),id(2),id(52),id(4)]),/PRODUCER.SELF_APPROVAL.REFUSED/);
+  // Every UPDATE, DELETE and TRUNCATE guard of both tables, one assertion each.
+  for (const table of ['tvet_producer_submissions', 'tvet_producer_reviews']) {
+    for (const statement of [`UPDATE public.${table} SET request_digest=request_digest`, `DELETE FROM public.${table}`, `TRUNCATE public.${table} CASCADE`]) {
+      await db.exec('BEGIN');
+      await assert.rejects(db.exec(statement), /TVET_PRODUCER_HISTORY_APPEND_ONLY/, statement);
+      await db.exec('ROLLBACK');
+    }
+    const flags = (await db.query(`SELECT relrowsecurity AS rls,
+      has_table_privilege('anon', oid, 'SELECT') AS anon, has_table_privilege('authenticated', oid, 'SELECT') AS authenticated,
+      has_table_privilege('service_role', oid, 'UPDATE') AS service_update, has_table_privilege('service_role', oid, 'DELETE') AS service_delete
+      FROM pg_class WHERE oid=$1::regclass`, [`public.${table}`])).rows[0];
+    assert.deepEqual(flags, { rls: true, anon: false, authenticated: false, service_update: false, service_delete: false }, table);
+  }
+  console.log('PASS FR-017 guards: update/delete/truncate refused on both tables, RLS on, no client or rewrite privilege');
   await db.exec('SET ROLE authenticated');
   await assert.rejects(db.query('SELECT * FROM public.tvet_producer_submissions'));
   await db.exec('RESET ROLE');

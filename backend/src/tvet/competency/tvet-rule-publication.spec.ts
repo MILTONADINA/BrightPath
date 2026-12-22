@@ -155,7 +155,9 @@ describe('J160 immutable competency rule publication', () => {
         { ...input(), baseVersion },
         f.approvers,
       ),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({
+      response: { code: 'COMPETENCY.RULE.SOURCE_REQUIRED' },
+    });
   });
   it.each([new Date('invalid'), new Date('2026-12-21T00:00:00Z')])(
     'refuses invalid or reversed windows',
@@ -168,7 +170,9 @@ describe('J160 immutable competency rule publication', () => {
           { ...input(), effectiveUntil },
           f.approvers,
         ),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({
+        response: { code: 'PRODUCER.PROVENANCE.REQUIRED' },
+      });
     },
   );
   it('refuses an invalid start date and absent rule values', async () => {

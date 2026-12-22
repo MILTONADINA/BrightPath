@@ -1010,11 +1010,14 @@ test('portal security Playwright serves the fresh build without server reuse', (
   assert.match(portalPlaywrightConfig, /forbidOnly: Boolean\(process\.env\.CI\)/);
   assert.match(
     portalPlaywrightConfig,
-    /baseURL: process\.env\.APP_URL \|\| 'http:\/\/localhost:8080'/
+    /baseURL: process\.env\.APP_URL \|\| `http:\/\/127\.0\.0\.1:\$\{localPort\}`/
   );
+  assert.match(portalPlaywrightConfig, /const localPort = Number\(process\.env\.E2E_PORT \|\| '8080'\)/);
+  assert.match(portalPlaywrightConfig, /!Number\.isInteger\(localPort\) \|\| localPort < 1 \|\| localPort > 65535/);
   assert.match(portalPlaywrightConfig, /process\.env\.E2E_SERVE_BUILD === 'true'/);
   assert.match(portalPlaywrightConfig, /command: productionBuildRequired/);
-  assert.match(portalPlaywrightConfig, /'pnpm preview --host 127\.0\.0\.1 --port 8080'/);
+  assert.match(portalPlaywrightConfig, /`pnpm preview --host 127\.0\.0\.1 --port \$\{localPort\} --strictPort`/);
+  assert.match(portalPlaywrightConfig, /port: localPort/);
   assert.match(
     portalPlaywrightConfig,
     /reuseExistingServer: !process\.env\.CI && !productionBuildRequired/

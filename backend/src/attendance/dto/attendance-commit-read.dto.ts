@@ -70,6 +70,7 @@ export class CommittedMarkVersionDto {
 }
 
 export class CommittedMarkVersionPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) paging_mode!: 'LIVE_KEYSET';
   @ApiProperty({ type: [CommittedMarkVersionDto] })
   data!: CommittedMarkVersionDto[];
 

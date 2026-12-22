@@ -252,6 +252,10 @@ async function main() {
     );
     await assert.rejects(
       service.create(ids.a, 'idem-0002', input),
+      /SCHOOL_SIGNUP_DUPLICATE_SCHOOL/,
+    );
+    await assert.rejects(
+      service.create(ids.a, 'idem-0002', { ...input, name: 'Another School' }),
       /SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED/,
     );
     const b = await service.create(ids.b, 'idem-0001', {
@@ -361,7 +365,7 @@ async function main() {
     const rls = await db.query(
       "SELECT count(*)::int AS n FROM pg_class WHERE relname LIKE 'school_signup_%' AND relkind='r' AND relrowsecurity",
     );
-    assert.equal(rls.rows[0].n, 4);
+    assert.equal(rls.rows[0].n, 5); // includes the founder authorization provenance
     console.log(
       'PASS persistence: real chain writes, eight rollback boundaries, replay, group leaf, recorded decision, scoped grants, immutable policy and RLS',
     );

@@ -153,8 +153,9 @@ async function main() {
   // Combined SEC-090/092 landing: measured 149 = 148 + security.lockouts.read, no new tables. First-school integration
   // (measured 155): + release.authority.change_cohort, academic.year.create, learner.onboard.create and SEC-127's
   // auth.bff.web_session_mfa_{factors,enroll,replace}.
-  // Composed source catalogue: 169 existing operations plus quarantine.
-  assert.equal(census.operations.length, 170);
+  // 175 measured by catalogue-owner-pass2-measure-20261222.mjs:
+  // 170 + two own-session reads, tenant restrict/lift and journey signal read.
+  assert.equal(census.operations.length, 175);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
   // 302 = 238 + the tables reached by the scheduler.* entries' import closure. Measured 304: dev already measured 303
   // (this pin was stale at 302 on f2df2f0d68, matching preflight-g3-4.helper.mjs's 303), + learner_onboard_intents,

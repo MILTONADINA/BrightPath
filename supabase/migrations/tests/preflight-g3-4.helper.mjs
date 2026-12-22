@@ -341,8 +341,9 @@ export async function domainProof(t, domain) {
     // 169 (measured) = 157 + batch 81 wave 3's twelve catalogued operations: the six attendance
     // session/policy/commit reads, enrolment.prerequisite.authorize with prerequisite-policy draft/publish,
     // and publication.grade decide/draft.save/publish; no proof floor is reduced.
-    // Composed source catalogue: 169 existing operations plus quarantine.
-    assert.equal(census.operations.length, 170);
+    // 175 measured by catalogue-owner-pass2-measure-20261222.mjs:
+    // 170 + two own-session reads, tenant restrict/lift and journey signal read.
+    assert.equal(census.operations.length, 175);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
     // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the

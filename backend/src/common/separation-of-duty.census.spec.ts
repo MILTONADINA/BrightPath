@@ -186,6 +186,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // A5 setup accepts only the invitation's own claim subject; not maker/checker.
   'auth.bff.setup_complete',
   'auth.bff.web_session_status',
+  // BP-SESSION-CREATE-001: feature-42-web-native-credentials.md:100,174-179
+  // and FIRST_SCHOOL_PORTAL_V1.md:94 bind live authority to the own session;
+  // these two shell prerequisites only read it, with no second actor.
+  'identity.self.roles.read',
+  'identity.self.password_status.read',
   'auth.bff.web_session_refresh',
   'auth.bff.web_session_logout',
   // Amendment 4 OD-RUNTIME-4: purpose-bound prerequisites and platform
@@ -202,6 +207,15 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // offer authoring/approval are separate operations, no second principal here.
   'platform.tenant.activation_offers_read',
   'platform.tenant.subscription_activate',
+  // BP-TENANT-RESTRICT-001: feature-36-tenancy-lifecycle.md:99,199,228-229
+  // and FIRST_SCHOOL_PORTAL_V1.md:89 name separate operator transitions,
+  // not separate principals. The lift's distinct grant is not a second actor.
+  'platform.tenant.restrict',
+  'platform.tenant.restriction_lift',
+  // BP-OPS-SIGNAL-001: feature-08-cohort-profiles.md:74,154,185-186 and
+  // FIRST_SCHOOL_PORTAL_V1.md:133: redacted read, not inventory approval
+  // or the manifest author/approver separation at feature-08:157.
+  'operations.signal.journey.read',
   'release.authority.admit_artifact',
   'release.authority.admit_profile',
   'release.authority.change_cohort',

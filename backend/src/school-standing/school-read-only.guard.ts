@@ -15,7 +15,6 @@ import {
   ALLOW_WHILE_READ_ONLY_KEY,
   SCHOOL_DATA_EXPORT_KEY,
   admitByStanding,
-  admitReadOnlyExport,
 } from './school-standing.decorator';
 import { SCHOOL_STANDING, SchoolStanding } from './school-standing.service';
 
@@ -63,14 +62,7 @@ export class SchoolReadOnlyGuard implements CanActivate {
     const at = this.standing.clock.now();
     if (!SAFE_METHODS.has(request.method) && !exempt)
       requireTrialWrite(access, at);
-    if (!access.mayRead) return true;
-    admitByStanding(request);
-    const readOnly = !access.mayWrite || at.getTime() >= access.validUntilMs;
-    if (
-      readOnly &&
-      this.reflector.get<boolean>(SCHOOL_DATA_EXPORT_KEY, context.getHandler())
-    )
-      admitReadOnlyExport(request);
+    if (access.mayRead) admitByStanding(request);
     return true;
   }
 }

@@ -5646,15 +5646,15 @@ change.
 
 **Enforced by:** `backend/src/signup-integration/signup-approver-census.spec.ts`.
 
-### INV-AUTHZ-558 — A read-only school MUST NOT be refused its own data export for a plan or subscription reason
+### INV-AUTHZ-558 — A school MUST NOT be refused its own data export for a plan or subscription reason
 
 **Applies to:** the file, JSON, cohort and record export routes the portal offers a school administrator
 
-**Normative:** For a tenant whose self sign-up trial record is read-only, a request on an export route
-MUST NOT be refused with `SUBSCRIPTION.INACTIVE` or `FEATURE_NOT_ENTITLED`. The entitlement exemption
-MUST require all of: a handler marked as a school data export (never a controller class), a standing
-snapshot that allows reading and not writing, and the authenticated tenant. It MUST NOT apply during
-the trial, to a paid school, to a restricted or suspended tenant, or to any unmarked route. It removes
+**Normative:** A school takes its own data out in every standing: in its trial, paid and read-only. A
+plan entitlement MUST NOT be consulted for a handler marked as a school data export (the marker goes
+on a handler, never a controller class). For a tenant whose self sign-up trial record allows reading,
+such a route MUST NOT be refused with `SUBSCRIPTION.INACTIVE`. A restricted or suspended trial tenant
+gets no subscription exemption, and an unmarked route keeps its plan entitlement. The exemption removes
 no other check: authentication, roles, export capability, purpose, recipient, lifecycle, release
 admission and every tenant and school predicate apply unchanged, and a refusal by one of those keeps
 its own code. Cancelling and revoking an export, restoring, erasing, paying out and issuing documents
@@ -5662,11 +5662,13 @@ stay writes and stay refused. The queued bulk report-card delivery is closed for
 (OWNER-EXPORT-001, `report-export-policy.helper.ts`); this requirement does not open its route or job
 gate, and opening it MUST settle this exemption there in the same change.
 
-**Falsified by:** a marked export refused with a subscription or entitlement code after the trial end;
-the same exemption reached during the trial, on an unmarked route, or for another tenant's data; a
-cancel, revoke or restore succeeding after the trial end.
+**Falsified by:** a marked export refused with an entitlement code in any standing, or with a
+subscription code while the trial record allows reading; an unmarked route losing its entitlement; an
+export returning another tenant's or school's data; a cancel, revoke or restore succeeding after the
+trial end.
 
-**Why:** Read-only means the school can still take its data out; it grants nothing else.
+**Why:** The data is the school's; a plan or an unpaid bill must not hold it, and the exemption grants
+nothing else.
 
 **Enforced by:** `backend/src/export/export-read-only-standing.spec.ts`.
 

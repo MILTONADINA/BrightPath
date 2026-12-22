@@ -289,17 +289,35 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
     students.exportStudents.mockClear();
   });
 
-  it.each(EXPORT_ROUTES)(
-    '%s %s passes every guard for a trial-expired school',
-    async (verb, path) => {
+  const standings = [
+    ['a trial-expired school', () => row.endsAt],
+    ['a school in its trial', () => now],
+  ] as const;
+
+  describe.each(standings)('for %s', (_name, instant) => {
+    it.each(EXPORT_ROUTES)('%s %s passes every guard', async (verb, path) => {
+      at = instant();
       const response = await call(verb, path);
       // The interceptor runs only after every guard admitted the request.
       expect([admittedHandlers, response.body?.error?.code]).toEqual([
         1,
         expect.not.stringMatching(/SUBSCRIPTION|ENTITLED/),
       ]);
-    },
-  );
+    });
+
+    it('returns the own-school student data and no other', async () => {
+      at = instant();
+      const response = await call(
+        'get',
+        `/export/students/csv?tenantId=${TENANT_B}&organizationId=${SCHOOL_B}`,
+      ).expect(200);
+      expect(response.text).toBe('admission_number\n');
+      expect(filters).toEqual([
+        ['tenant_id', scope.tenantId],
+        ['organization_id', scope.schoolId],
+      ]);
+    });
+  });
 
   it('keeps the student export to the caller tenant and granted school', async () => {
     await call(
@@ -322,10 +340,11 @@ describe('INV-AUTHZ-558 a read-only school exports its own data', () => {
     expect(filters).toEqual([]);
   });
 
-  it('widens no entitlement during the trial', async () => {
+  it('never asks the plan about a school data export', async () => {
+    entitlements.getTenantEntitlements.mockClear();
     at = now;
-    const refused = await call('get', '/export/students/csv').expect(403);
-    expect(refused.body.error.code).toBe('FEATURE_NOT_ENTITLED');
+    await call('get', '/export/students/csv').expect(200);
+    expect(entitlements.getTenantEntitlements).not.toHaveBeenCalled();
   });
 
   it('widens no entitlement on a route that is not a data export', async () => {

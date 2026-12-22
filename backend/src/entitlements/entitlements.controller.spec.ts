@@ -11,6 +11,7 @@ import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import type { Request } from 'express';
 import { QuotaCounterKey } from './quota-counter-key';
 import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
+import { requestFixture } from '../../test/request-fixture';
 
 describe('EntitlementsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -712,6 +713,7 @@ describe('EntitlementsController', () => {
   const tenantless: Array<[string, Request]> = [
     // SupabaseGuard did not populate `user`.
     ['user absent', {} as Partial<Request> as Request],
+    ['user empty', requestFixture({ user: {} })],
     [
       'user without tenant_id',
       { user: { sub: 'user-1', userId: 'user-1' } } as Request,
@@ -817,5 +819,28 @@ describe('EntitlementsController', () => {
       ).rejects.toThrow(new ForbiddenException('Cannot access another tenant'));
       expectNoServiceCall(mocks);
     });
+  });
+
+  it('getEntitlementsForTenant null', async () => {
+    const mocks = armService();
+    await expect(
+      Reflect.apply(_baseCtrl.getEntitlementsForTenant, _baseCtrl, [undefined]),
+    ).rejects.toThrow(TypeError);
+    expectNoServiceCall(mocks);
+  });
+
+  it('getPlanFeatures null id', async () => {
+    const features = [{ feature: 'restored-feature' }];
+    const getPlanFeatures = jest.fn().mockResolvedValue(features);
+    Object.assign(entitlementsService, { getPlanFeatures });
+    await expect(
+      Reflect.apply(
+        subscriptionController.getPlanFeatures,
+        subscriptionController,
+        [undefined],
+      ),
+    ).resolves.toBe(features);
+    expect(getPlanFeatures).toHaveBeenCalledTimes(1);
+    expect(getPlanFeatures).toHaveBeenCalledWith(undefined);
   });
 });

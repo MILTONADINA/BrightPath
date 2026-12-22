@@ -1,0 +1,51 @@
+RMJ_BOOTSTRAP_HTTP method=POST path=/admin/users status=200 code=none
+RMJ_BOOTSTRAP_HTTP method=POST path=/token status=200 code=none
+RMJ_BOOTSTRAP_HTTP method=POST path=/factors status=200 code=none
+RMJ_BOOTSTRAP_HTTP method=POST path=/factors/beeea2a5-ebe9-40e5-bb00-daf3f5d4e8e2/challenge status=200 code=none
+RMJ_BOOTSTRAP_HTTP method=POST path=/factors/beeea2a5-ebe9-40e5-bb00-daf3f5d4e8e2/verify status=200 code=none
+RMJ_BOOTSTRAP_HTTP method=POST path=/api/v1/auth/web-session/login status=200 code=none
+PRACTICE_CUSTODIAN_PREPARED account=created factor=verified grant=confirmed
+PRACTICE_CUSTODIAN_BOOTSTRAP_REPEAT status=1 code=HOSTED_BOOTSTRAP_REFUSED counts=unchanged
+RMJ_BACKEND_RECREATE exit_code=0
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/login status=200 code=none sender=preflight
+RMJ_FROM_ZERO preflight=complete
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=publication
+PRACTICE_HTTP method=POST path=/api/v1/release-authority/manifests/admit-profile status=201 code=none sender=publication
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=publication
+PRACTICE_HTTP method=GET path=/api/v1/release-authority/intents/sha256:ed3fe8ac84ce62eb631d15553a5511d83b670c5c6457607946aced8e2fd845d1 status=200 code=none sender=publication
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=publication
+PRACTICE_HTTP method=POST path=/api/v1/release-authority/manifests/transitions status=200 code=none sender=publication
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=publication
+PRACTICE_HTTP method=GET path=/api/v1/release-authority/intents/sha256:ac131272545d8ec584f04d74f5f67f379dc6c688b2dbf0fe498d219e9c3d4f01 status=200 code=none sender=publication
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=publication
+PRACTICE_HTTP method=POST path=/api/v1/release-authority/manifests/transitions status=200 code=none sender=publication
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=publication
+PRACTICE_HTTP method=GET path=/api/v1/release-authority/intents/sha256:c60573031fa8d91323d1550f468055e08a4feb73be8020e47aaebc4fcfb25ad8 status=200 code=none sender=publication
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=publication
+PRACTICE_HTTP method=POST path=/api/v1/release-authority/manifests/transitions status=200 code=none sender=publication
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=publication
+PRACTICE_HTTP method=GET path=/api/v1/release-authority/intents/sha256:e4b326b587f615940dc48ce2824639be98ef3961c4436399b9e4f397c012b5fd status=200 code=none sender=publication
+RMJ_FROM_ZERO publication=complete
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=provision
+PRACTICE_HTTP method=POST path=/api/v1/platform/tenants/provision status=201 code=none sender=provision
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=provision
+PRACTICE_HTTP method=POST path=/api/v1/platform/tenants/provision status=201 code=none sender=provision
+RMJ_PROVISIONED tenant=f3c54342-cf3e-48f5-a741-ffa8530bd6ed school=c2479466-409c-47c0-8ca8-709a8e10b25c
+PRACTICE_SCHOOL_SIGNED scope=provisioned private_file_reads=none boot_policy=unchanged
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=cohort
+PRACTICE_HTTP method=POST path=/api/v1/release-authority/manifests/admit-profile status=201 code=none sender=cohort
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=cohort
+PRACTICE_HTTP method=GET path=/api/v1/release-authority/intents/sha256:9fa8f57c35ec0ebb6fbd2954dd07549bc0b32b1bcae3434c7c2ea051cf783358 status=200 code=none sender=cohort
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=cohort
+PRACTICE_HTTP method=POST path=/api/v1/release-authority/cohorts/changes status=201 code=none sender=cohort
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=cohort
+PRACTICE_HTTP method=GET path=/api/v1/release-authority/intents/sha256:7723a4bc51aee44029ec44c81842003fc796b3635ab77fdbb9c595653ae74eb8 status=200 code=none sender=cohort
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=cohort
+PRACTICE_HTTP method=POST path=/api/v1/release-authority/manifests/transitions status=200 code=none sender=cohort
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=cohort
+PRACTICE_HTTP method=GET path=/api/v1/release-authority/intents/sha256:8bdf59b225f25e2cc1e623032ae51b1190592c6bb4bab137a902f061d5585e80 status=200 code=none sender=cohort
+RMJ_FROM_ZERO cohort=complete
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/elevate status=200 code=none sender=onboarding
+PRACTICE_HTTP method=POST path=/api/v1/platform/tenants/f3c54342-cf3e-48f5-a741-ffa8530bd6ed/administrator-invitations status=201 code=none sender=onboarding
+PRACTICE_HTTP method=POST path=/api/v1/auth/web-session/setup/complete status=400 code=AUTH.PASSWORD.POLICY_REJECTED sender=onboarding
+RMJ_FROM_ZERO_REFUSED phase=onboarding code=First-school onboarding did not complete; preserve the intent and reconcile through the authorized invitation journey.

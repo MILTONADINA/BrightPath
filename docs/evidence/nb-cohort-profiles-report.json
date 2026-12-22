@@ -1,10 +1,11 @@
 {
   "verdict": "DONE (J124 and J125 fully coded inside the lanes; shared pins and single-owner files are red until their owners move them)",
   "out_of_lane": [
-    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts pins: 3 of 6 tests fail until moved (8 new routes)",
-    "scripts/migration-rls-control-plane-allowlist.json and scripts/migration-review-declarations.json: profile_cell_drafts and profile_cell_publications are unclassified-no-tenant-id",
-    "backend/operation-catalogue.json is STALE (generator owner)",
-    "backend/openapi.json and generated clients not regenerated"
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts: 3 of 6 tests red until the pins move (8 new routes)",
+    "check-domain-persistence-contract: FR-008 profile_cell_drafts.cells needs a JSON extension registration; FR-014 both cell tables need an independently reviewed CONTROL_PLANE contract (backend/src/common/domain-persistence-contract/)",
+    "check-migration-rls: both cell tables need an entry in scripts/migration-rls-control-plane-allowlist.json (and scripts/migration-review-declarations.json)",
+    "backend/operation-catalogue.json STALE; backend/openapi.json and generated clients not regenerated",
+    "CTO DECISION: the two platform membership-list reads are cross-tenant raw SQL; as Prisma delegate calls TENANCY-001 reported them as a new identity (debt may not rise). Sanction the control-plane read or keep the raw form"
   ],
   "items": {
     "J124": "FULLY CODED",
@@ -86,7 +87,7 @@
     {
       "criterion": "AC5",
       "clause": "FR-010, FR-011 Writes",
-      "test": "both unit specs :: routes, DTOs and release refusal; both repo-contract tests :: applies a replayed write once",
+      "test": "both unit specs :: routes, DTOs and release refusal; both repo-contract tests :: applies a replayed write once; release refusal for the real guard chain: release-operation-disabled.census.G5.5.spec.ts, whose per-route mismatch list was empty and which denied 3078 bindings (3070 before plus these 8)",
       "red": "before code: Cannot find module './cohort-profile-lifecycle.port'",
       "green": "Tests: 32 passed; 27 passed",
       "code": "profile-cells.controller.ts, cohort-memberships.controller.ts, dto/"
@@ -100,7 +101,15 @@
       "code": "supabase/migrations/20261222235500_08_profile_cell_lifecycle.sql, 20261222235501_08_cohort_membership_lifecycle.sql"
     }
   ],
-  "commits": ["8acb5bb3ea", "c4a516cd29", "a3c9dddfdf", "f3726efb74", "this report's commit"],
+  "commits": [
+    "8acb5bb3ea",
+    "c4a516cd29",
+    "a3c9dddfdf",
+    "f3726efb74",
+    "0fa2b24ce9",
+    "e13ad766df",
+    "this report's commit"
+  ],
   "migrations": [
     "20261222235500_08_profile_cell_lifecycle.sql (also adds append-only and no-truncate guards to profile_cells)",
     "20261222235501_08_cohort_membership_lifecycle.sql"
@@ -123,10 +132,12 @@
     "cohort_members keeps no writer by design: published versions live in new append-only tables and override it; with none in force it is read as before.",
     "A new profile version is numbered above any version a manifest already names, so publishing cannot widen a signed manifest.",
     "Publishing membership also needs a verified change receipt.",
-    "REVIEW: the two platform membership-list reads (hasMembershipInForce, mergedMembershipRows) are cross-tenant by design and written as raw SQL, which the TENANCY-001 probe does not see.",
+    "The tenant foreign key of the two membership tables is ON DELETE RESTRICT on append-only rows: a tenant with any membership draft can never be deleted.",
     "Idempotency follows the neighbouring body intent_id pattern, bound to the actor."
   ],
-  "rows_not_built": ["No import or rewrite of existing cohort_members or profile_cells rows (A5)."],
+  "rows_not_built": [
+    "No import or rewrite of existing cohort_members or profile_cells rows (A5)."
+  ],
   "catalogue_entries_needed": [
     "POST /api/v1/profile/cells/drafts",
     "POST /api/v1/profile/cells/drafts/:draftId/publication",
@@ -150,28 +161,29 @@
   "proposed_invariant_clause": "A control-plane record that decides tenant cohort membership or an availability claim is append-only, published by a named person other than its drafter, and readers use only the version in force, reading as before when none is.",
   "checks": {
     "eslint on changed backend files": "clean",
-    "tsc --noEmit whole backend": "passed once, before the tenant-scoping and projection follow-up; not repeated (machine load rule)",
-    "tsc over backend/src/cohort-profiles including repo-contract tests": "passed (after fixing two type errors it found)",
-    "check-tenancy-invariants": "114 current / 114 recorded",
+    "tsc --noEmit whole backend": "passed once, before the follow-up commits; not repeated (machine load rule)",
+    "tsc over backend/src/cohort-profiles including repo-contract tests": "exit 0 on the final code",
+    "check-tenancy-invariants": "114 current / 114 recorded, with the two cross-tenant reads written as raw SQL (see out_of_lane)",
     "security-inventories --check": "current",
     "check-backend-jest-mount-scope": "PASS: 7073 backend jest specs read only inside backend/",
-    "check-release-catalogue": "failures=0 unmapped_new=0",
+    "check-release-catalogue": "failures=0 unmapped_new=0, NOT MEANINGFUL: it reads the stale backend/operation-catalogue.json, which lacks the 8 routes",
     "response-projection-route-wide": "3 passed",
     "separation-of-duty census": "6 passed",
     "whole_chain_prisma_parity": "pass 3 fail 0",
-    "check-migration-rls": "FAIL: the two cell tables (out of lane)",
+    "check-migration-rls": "FAIL: the two cell tables",
     "generate-operation-catalogue --check": "STALE (out of lane)",
     "G5.5 census spec": "3 failed, 3 passed (pins, out of lane)",
-    "module jest with coverage, run once before the follow-up": "301 passed, 1 failed (controller count, since fixed); afterwards the specs covering changed code were rerun: 72 passed plus the four lifecycle files"
+    "check-domain-persistence-contract": "FAIL: 3 new findings on the two cell tables",
+    "module jest with coverage on the final code (rerun of the earlier failed run)": "npx jest --maxWorkers=2 src/cohort-profiles --coverage, *.spec.ts, *.test.ts and *.spec-helper.ts excluded: Tests 317 passed, 40 suites; Statements 99.66% (1478/1483), Branches 87.07% (559/642), Functions 100% (229/229), Lines 99.7% (1371/1375)",
+    "unapplied-table fallback": "proven on the database: version table renamed away, cohort_members decides (membership database test, 14 passed)"
   },
-  "coverage": "Every statement and function in the new lifecycle files is covered by the unit specs; the module run showed no uncovered changed statement in pre-existing files. Module-wide coverage was not compared with the base commit.",
+  "coverage": "The 5 uncovered statements are all in files this branch did not change (ops-signal helpers, release-control-history.helper.ts:33, release-control.controller.ts:147); no changed statement is uncovered. Base comparison not done.",
   "not_done": [
-    "run-r124-finance-postgres-regression.sh (no Docker in this job)",
-    "whole repo-contract suite, src/release-catalogue jest folder, preflight_g3_4 tests, domain-persistence contract check",
     "swagger export and client projections",
     "No portal screen (outside the lanes)",
     "Concurrent publication was not run on a multi-connection database; the unique keys and the lost-race tests with stubs cover it",
-    "Fallback when the new tables are not applied is proven with a stubbed Prisma error, not on a database"
+    "run-r124-finance-postgres-regression.sh: it needs Docker (script lines 438-445: \"Docker is required for the mandatory PostgreSQL 17 proof\"), which this job may not use",
+    "whole repo-contract suite, src/release-catalogue jest folder, preflight_g3_4 tests"
   ],
   "lessons": [
     "PGlite socket desynchronises after a raised statement; the reconnect helper now waits for two healthy answers.",

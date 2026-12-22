@@ -504,6 +504,31 @@ describe('SubscriptionService', () => {
   });
 
   describe('handleExpiration — error handling', () => {
+    it('should handle non-Error thrown in expiration check (L175)', async () => {
+      const logError = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+      prisma.tenant_subscription.updateMany.mockResolvedValue({ count: 0 });
+      prisma.tenant_subscription.findMany.mockRejectedValueOnce('string error');
+
+      try {
+        await expect(service.handleExpiration()).rejects.toBe('string error');
+        expect(logError).toHaveBeenCalledWith(
+          'Subscription expiration check failed',
+          'string error',
+        );
+        expect(prisma.tenant_subscription.findMany).toHaveBeenCalledWith({
+          where: { status: SubscriptionStatus.PAST_DUE },
+          select: { tenant_id: true, current_period_end: true },
+          orderBy: { tenant_id: 'asc' },
+          take: 500,
+        });
+        expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
+      } finally {
+        logError.mockRestore();
+      }
+    });
+
     it('R76: RETHROWS a total-run failure so the cron 500s (dead billing loop must be visible)', async () => {
       prisma.tenant_subscription.updateMany.mockRejectedValue(
         new Error('DB down'),

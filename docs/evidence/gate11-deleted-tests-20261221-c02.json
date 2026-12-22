@@ -1,0 +1,1189 @@
+{
+  "verdict": "PARTIAL",
+  "source_base": "6743a871c1499c1cf7385fac111bff9083cc9f2e",
+  "launch_head": "0ff3060c91",
+  "files_done": [
+    "backend/src/subscriptions/subscription.service.spec.ts"
+  ],
+  "files_left": [
+    "backend/src/owner/owner.service.spec.ts",
+    "backend/src/timetable/timetable.controller.spec.ts",
+    "backend/src/analytics/insights.service.spec.ts",
+    "backend/src/feature-flags/feature-flags.service.spec.ts",
+    "backend/src/university/university.service.spec.ts"
+  ],
+  "files": [
+    {
+      "file": "backend/src/subscriptions/subscription.service.spec.ts",
+      "counts": {
+        "base": 43,
+        "launch": 33,
+        "after": 34,
+        "unmatched": 14,
+        "retained": 29,
+        "retained_body_changed": 0,
+        "retained_body_unchanged": 29
+      },
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "SubscriptionService > should be defined",
+          "occurrence": 0,
+          "line": 85,
+          "direct": true
+        },
+        {
+          "title": "should return \"none\" when tenant has no subscription",
+          "path": "SubscriptionService > checkSubscriptionStatus > should return \"none\" when tenant has no subscription",
+          "occurrence": 0,
+          "line": 90,
+          "direct": true
+        },
+        {
+          "title": "should return active status with zero days past due",
+          "path": "SubscriptionService > checkSubscriptionStatus > should return active status with zero days past due",
+          "occurrence": 0,
+          "line": 100,
+          "direct": true
+        },
+        {
+          "title": "should calculate days past due correctly",
+          "path": "SubscriptionService > checkSubscriptionStatus > should calculate days past due correctly",
+          "occurrence": 0,
+          "line": 117,
+          "direct": true
+        },
+        {
+          "title": "should report trial subscription status",
+          "path": "SubscriptionService > checkSubscriptionStatus > should report trial subscription status",
+          "occurrence": 0,
+          "line": 133,
+          "direct": true
+        },
+        {
+          "title": "FR-009 never marks active subscriptions past_due by clock alone",
+          "path": "SubscriptionService > handleExpiration > FR-009 never marks active subscriptions past_due by clock alone",
+          "occurrence": 0,
+          "line": 157,
+          "direct": true
+        },
+        {
+          "title": "should mark expired trials",
+          "path": "SubscriptionService > handleExpiration > should mark expired trials",
+          "occurrence": 0,
+          "line": 176,
+          "direct": true
+        },
+        {
+          "title": "FR-010 never suspends tenants past due for 14+ days",
+          "path": "SubscriptionService > handleExpiration > FR-010 never suspends tenants past due for 14+ days",
+          "occurrence": 0,
+          "line": 199,
+          "direct": true
+        },
+        {
+          "title": "should not suspend tenants past due for less than 14 days",
+          "path": "SubscriptionService > handleExpiration > should not suspend tenants past due for less than 14 days",
+          "occurrence": 0,
+          "line": 215,
+          "direct": true
+        },
+        {
+          "title": "cursor-pages the full past-due set (no take:500 tail starvation)",
+          "path": "SubscriptionService > handleExpiration > cursor-pages the full past-due set (no take:500 tail starvation)",
+          "occurrence": 0,
+          "line": 230,
+          "direct": true
+        },
+        {
+          "title": "should delete Redis cache key when Redis is available",
+          "path": "SubscriptionService > invalidateTenantCache > should delete Redis cache key when Redis is available",
+          "occurrence": 0,
+          "line": 265,
+          "direct": true
+        },
+        {
+          "title": "should not throw when Redis is unavailable",
+          "path": "SubscriptionService > invalidateTenantCache > should not throw when Redis is unavailable",
+          "occurrence": 0,
+          "line": 273,
+          "direct": true
+        },
+        {
+          "title": "should expire cancelled subscriptions past period end",
+          "path": "SubscriptionService > handleExpiration — cancelled subscriptions past period end > should expire cancelled subscriptions past period end",
+          "occurrence": 0,
+          "line": 287,
+          "direct": true
+        },
+        {
+          "title": "should send reminder notification at 3 days past due",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > should send reminder notification at 3 days past due",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "skips subscriptions with null current_period_end",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > skips subscriptions with null current_period_end",
+          "occurrence": 0,
+          "line": 321,
+          "direct": true
+        },
+        {
+          "title": "sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "occurrence": 0,
+          "line": 340,
+          "direct": true
+        },
+        {
+          "title": "skips an admin who already got today’s dunning notice (idempotent) [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > skips an admin who already got today’s dunning notice (idempotent) [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "occurrence": 0,
+          "line": 376,
+          "direct": true
+        },
+        {
+          "title": "should log warning at 7+ days past due",
+          "path": "SubscriptionService > handleExpiration — dunning warning at 7 days > should log warning at 7+ days past due",
+          "occurrence": 0,
+          "line": 412,
+          "direct": true
+        },
+        {
+          "title": "honours a tenant that disabled dunning (no notify, no suspend)",
+          "path": "SubscriptionService > processDunning — per-tenant persisted settings > honours a tenant that disabled dunning (no notify, no suspend)",
+          "occurrence": 0,
+          "line": 433,
+          "direct": true
+        },
+        {
+          "title": "FR-010 a tenant-customised auto-suspend threshold still suspends nothing",
+          "path": "SubscriptionService > processDunning — per-tenant persisted settings > FR-010 a tenant-customised auto-suspend threshold still suspends nothing",
+          "occurrence": 0,
+          "line": 466,
+          "direct": true
+        },
+        {
+          "title": "R76: RETHROWS a total-run failure so the cron 500s (dead billing loop must be visible)",
+          "path": "SubscriptionService > handleExpiration — error handling > R76: RETHROWS a total-run failure so the cron 500s (dead billing loop must be visible)",
+          "occurrence": 0,
+          "line": 510,
+          "direct": true
+        },
+        {
+          "title": "should silently swallow Redis errors",
+          "path": "SubscriptionService > invalidateTenantCache — Redis error handling > should silently swallow Redis errors",
+          "occurrence": 0,
+          "line": 522,
+          "direct": true
+        },
+        {
+          "title": "should return cancelAtPeriodEnd from subscription",
+          "path": "SubscriptionService > checkSubscriptionStatus — cancel_at_period_end > should return cancelAtPeriodEnd from subscription",
+          "occurrence": 0,
+          "line": 533,
+          "direct": true
+        },
+        {
+          "title": "getSubscription with null cancel_at_period_end (L93 ?? arm)",
+          "path": "SubscriptionService > branch coverage — fallback arms > getSubscription with null cancel_at_period_end (L93 ?? arm)",
+          "occurrence": 0,
+          "line": 549,
+          "direct": true
+        },
+        {
+          "title": "handleExpiration catches non-Error stack (L175 arm1)",
+          "path": "SubscriptionService > branch coverage — fallback arms > handleExpiration catches non-Error stack (L175 arm1)",
+          "occurrence": 0,
+          "line": 559,
+          "direct": true
+        },
+        {
+          "title": "dunning at REMINDER_DAYS level (L226 else-if arm1)",
+          "path": "SubscriptionService > branch coverage — fallback arms > dunning at REMINDER_DAYS level (L226 else-if arm1)",
+          "occurrence": 0,
+          "line": 565,
+          "direct": true
+        },
+        {
+          "title": "sendDunningNotification catches non-Error (L276 arm1)",
+          "path": "SubscriptionService > branch coverage — fallback arms > sendDunningNotification catches non-Error (L276 arm1)",
+          "occurrence": 0,
+          "line": 571,
+          "direct": true
+        },
+        {
+          "title": "getSubscriptionDetails with null cancel_at_period_end (L93)",
+          "path": "SubscriptionService > null subscription fields > getSubscriptionDetails with null cancel_at_period_end (L93)",
+          "occurrence": 0,
+          "line": 581,
+          "direct": true
+        },
+        {
+          "title": "should use false when cancel_at_period_end is null (L93)",
+          "path": "SubscriptionService > getStatus — null cancel_at_period_end > should use false when cancel_at_period_end is null (L93)",
+          "occurrence": 0,
+          "line": 596,
+          "direct": true
+        },
+        {
+          "title": "should handle non-Error thrown in expiration check (L175)",
+          "path": "SubscriptionService > handleExpiration — non-Error catch > should handle non-Error thrown in expiration check (L175)",
+          "occurrence": 0,
+          "line": 615,
+          "direct": true
+        },
+        {
+          "title": "should send reminder when days past due >= 3 (L226)",
+          "path": "SubscriptionService > processDunning — reminder days > should send reminder when days past due >= 3 (L226)",
+          "occurrence": 0,
+          "line": 629,
+          "direct": true
+        },
+        {
+          "title": "should handle non-Error thrown (L276)",
+          "path": "SubscriptionService > sendDunningNotification — non-Error catch > should handle non-Error thrown (L276)",
+          "occurrence": 0,
+          "line": 649,
+          "direct": true
+        },
+        {
+          "title": "should default cancel_at_period_end to false when null",
+          "path": "SubscriptionService > checkSubscriptionStatus branch: null cancel_at_period_end > should default cancel_at_period_end to false when null",
+          "occurrence": 0,
+          "line": 668,
+          "direct": true
+        },
+        {
+          "title": "should skip dunning when past_due is only 1 day",
+          "path": "SubscriptionService > handleExpiration branch: past_due but below reminder days > should skip dunning when past_due is only 1 day",
+          "occurrence": 0,
+          "line": 683,
+          "direct": true
+        },
+        {
+          "title": "should handle non-Error thrown during dunning notification",
+          "path": "SubscriptionService > handleExpiration branch: dunning non-Error thrown > should handle non-Error thrown during dunning notification",
+          "occurrence": 0,
+          "line": 699,
+          "direct": true
+        },
+        {
+          "title": "FR-009 counts expired active subscriptions without marking them past_due",
+          "path": "SubscriptionService > handleExpiration branch: active subs expire > FR-009 counts expired active subscriptions without marking them past_due",
+          "occurrence": 0,
+          "line": 719,
+          "direct": true
+        },
+        {
+          "title": "should process all subscription states",
+          "path": "SubscriptionService > handleExpiration — full lifecycle > should process all subscription states",
+          "occurrence": 0,
+          "line": 730,
+          "direct": true
+        },
+        {
+          "title": "should handle non-Error thrown during dunning notification",
+          "path": "SubscriptionService > sendDunning — non-Error in catch > should handle non-Error thrown during dunning notification",
+          "occurrence": 0,
+          "line": 751,
+          "direct": true
+        },
+        {
+          "title": "should stringify non-Error in dunning failure log",
+          "path": "SubscriptionService > sendDunningNotification — non-Error thrown > should stringify non-Error in dunning failure log",
+          "occurrence": 0,
+          "line": 762,
+          "direct": true
+        },
+        {
+          "title": "should process expired and past-due subscriptions",
+          "path": "SubscriptionService > handleExpiration — runs lifecycle checks > should process expired and past-due subscriptions",
+          "occurrence": 0,
+          "line": 776,
+          "direct": true
+        },
+        {
+          "title": "BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant",
+          "path": "SubscriptionService > cancellation > BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant",
+          "occurrence": 0,
+          "line": 821,
+          "direct": true
+        },
+        {
+          "title": "BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history",
+          "path": "SubscriptionService > reactivation > BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history",
+          "occurrence": 0,
+          "line": 969,
+          "direct": true
+        },
+        {
+          "title": "BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals",
+          "path": "SubscriptionService > BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals",
+          "occurrence": 0,
+          "line": 1053,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should return \"none\" when tenant has no subscription",
+          "path": "SubscriptionService > checkSubscriptionStatus > should return \"none\" when tenant has no subscription",
+          "occurrence": 0,
+          "line": 87,
+          "direct": true
+        },
+        {
+          "title": "should return active status with zero days past due",
+          "path": "SubscriptionService > checkSubscriptionStatus > should return active status with zero days past due",
+          "occurrence": 0,
+          "line": 97,
+          "direct": true
+        },
+        {
+          "title": "should calculate days past due correctly",
+          "path": "SubscriptionService > checkSubscriptionStatus > should calculate days past due correctly",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "should report trial subscription status",
+          "path": "SubscriptionService > checkSubscriptionStatus > should report trial subscription status",
+          "occurrence": 0,
+          "line": 130,
+          "direct": true
+        },
+        {
+          "title": "FR-009 never marks active subscriptions past_due by clock alone",
+          "path": "SubscriptionService > handleExpiration > FR-009 never marks active subscriptions past_due by clock alone",
+          "occurrence": 0,
+          "line": 154,
+          "direct": true
+        },
+        {
+          "title": "should mark expired trials",
+          "path": "SubscriptionService > handleExpiration > should mark expired trials",
+          "occurrence": 0,
+          "line": 173,
+          "direct": true
+        },
+        {
+          "title": "FR-010 never suspends tenants past due for 14+ days",
+          "path": "SubscriptionService > handleExpiration > FR-010 never suspends tenants past due for 14+ days",
+          "occurrence": 0,
+          "line": 196,
+          "direct": true
+        },
+        {
+          "title": "should not suspend tenants past due for less than 14 days",
+          "path": "SubscriptionService > handleExpiration > should not suspend tenants past due for less than 14 days",
+          "occurrence": 0,
+          "line": 212,
+          "direct": true
+        },
+        {
+          "title": "cursor-pages the full past-due set (no take:500 tail starvation)",
+          "path": "SubscriptionService > handleExpiration > cursor-pages the full past-due set (no take:500 tail starvation)",
+          "occurrence": 0,
+          "line": 227,
+          "direct": true
+        },
+        {
+          "title": "should delete Redis cache key when Redis is available",
+          "path": "SubscriptionService > invalidateTenantCache > should delete Redis cache key when Redis is available",
+          "occurrence": 0,
+          "line": 262,
+          "direct": true
+        },
+        {
+          "title": "should not throw when Redis is unavailable",
+          "path": "SubscriptionService > invalidateTenantCache > should not throw when Redis is unavailable",
+          "occurrence": 0,
+          "line": 270,
+          "direct": true
+        },
+        {
+          "title": "should expire cancelled subscriptions past period end",
+          "path": "SubscriptionService > handleExpiration — cancelled subscriptions past period end > should expire cancelled subscriptions past period end",
+          "occurrence": 0,
+          "line": 284,
+          "direct": true
+        },
+        {
+          "title": "should send reminder notification at 3 days past due",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > should send reminder notification at 3 days past due",
+          "occurrence": 0,
+          "line": 298,
+          "direct": true
+        },
+        {
+          "title": "skips subscriptions with null current_period_end",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > skips subscriptions with null current_period_end",
+          "occurrence": 0,
+          "line": 318,
+          "direct": true
+        },
+        {
+          "title": "sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "skips an admin who already got today’s dunning notice (idempotent) [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > skips an admin who already got today’s dunning notice (idempotent) [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "occurrence": 0,
+          "line": 373,
+          "direct": true
+        },
+        {
+          "title": "should log warning at 7+ days past due",
+          "path": "SubscriptionService > handleExpiration — dunning warning at 7 days > should log warning at 7+ days past due",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true
+        },
+        {
+          "title": "honours a tenant that disabled dunning (no notify, no suspend)",
+          "path": "SubscriptionService > processDunning — per-tenant persisted settings > honours a tenant that disabled dunning (no notify, no suspend)",
+          "occurrence": 0,
+          "line": 430,
+          "direct": true
+        },
+        {
+          "title": "FR-010 a tenant-customised auto-suspend threshold still suspends nothing",
+          "path": "SubscriptionService > processDunning — per-tenant persisted settings > FR-010 a tenant-customised auto-suspend threshold still suspends nothing",
+          "occurrence": 0,
+          "line": 463,
+          "direct": true
+        },
+        {
+          "title": "R76: RETHROWS a total-run failure so the cron 500s (dead billing loop must be visible)",
+          "path": "SubscriptionService > handleExpiration — error handling > R76: RETHROWS a total-run failure so the cron 500s (dead billing loop must be visible)",
+          "occurrence": 0,
+          "line": 507,
+          "direct": true
+        },
+        {
+          "title": "should silently swallow Redis errors",
+          "path": "SubscriptionService > invalidateTenantCache — Redis error handling > should silently swallow Redis errors",
+          "occurrence": 0,
+          "line": 519,
+          "direct": true
+        },
+        {
+          "title": "should return cancelAtPeriodEnd from subscription",
+          "path": "SubscriptionService > checkSubscriptionStatus — cancel_at_period_end > should return cancelAtPeriodEnd from subscription",
+          "occurrence": 0,
+          "line": 530,
+          "direct": true
+        },
+        {
+          "title": "logs String(error) and rethrows the same non-Error value",
+          "path": "SubscriptionService > handleExpiration — non-Error total-run failure > logs String(error) and rethrows the same non-Error value",
+          "occurrence": 0,
+          "line": 547,
+          "direct": true
+        },
+        {
+          "title": "should default cancel_at_period_end to false when null",
+          "path": "SubscriptionService > checkSubscriptionStatus branch: null cancel_at_period_end > should default cancel_at_period_end to false when null",
+          "occurrence": 0,
+          "line": 564,
+          "direct": true
+        },
+        {
+          "title": "should skip dunning when past_due is only 1 day",
+          "path": "SubscriptionService > handleExpiration branch: past_due but below reminder days > should skip dunning when past_due is only 1 day",
+          "occurrence": 0,
+          "line": 579,
+          "direct": true
+        },
+        {
+          "title": "logs \"Dunning failed for tenant\" and still finishes the run",
+          "path": "SubscriptionService > handleExpiration branch: per-tenant non-Error fault is contained > logs \"Dunning failed for tenant\" and still finishes the run",
+          "occurrence": 0,
+          "line": 596,
+          "direct": true
+        },
+        {
+          "title": "FR-009 counts expired active subscriptions without marking them past_due",
+          "path": "SubscriptionService > handleExpiration branch: active subs expire > FR-009 counts expired active subscriptions without marking them past_due",
+          "occurrence": 0,
+          "line": 618,
+          "direct": true
+        },
+        {
+          "title": "expires lapsed trials and period-ended cancellations, then pages PAST_DUE tenants",
+          "path": "SubscriptionService > handleExpiration — full lifecycle > expires lapsed trials and period-ended cancellations, then pages PAST_DUE tenants",
+          "occurrence": 0,
+          "line": 628,
+          "direct": true
+        },
+        {
+          "title": "logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+          "path": "SubscriptionService > sendDunningNotification — non-Error thrown > logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+          "occurrence": 0,
+          "line": 674,
+          "direct": true
+        },
+        {
+          "title": "should process expired and past-due subscriptions",
+          "path": "SubscriptionService > handleExpiration — runs lifecycle checks > should process expired and past-due subscriptions",
+          "occurrence": 0,
+          "line": 696,
+          "direct": true
+        },
+        {
+          "title": "BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant",
+          "path": "SubscriptionService > cancellation > BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant",
+          "occurrence": 0,
+          "line": 741,
+          "direct": true
+        },
+        {
+          "title": "BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history",
+          "path": "SubscriptionService > reactivation > BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history",
+          "occurrence": 0,
+          "line": 889,
+          "direct": true
+        },
+        {
+          "title": "BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals",
+          "path": "SubscriptionService > BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals",
+          "occurrence": 0,
+          "line": 973,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should return \"none\" when tenant has no subscription",
+          "path": "SubscriptionService > checkSubscriptionStatus > should return \"none\" when tenant has no subscription",
+          "occurrence": 0,
+          "line": 87,
+          "direct": true
+        },
+        {
+          "title": "should return active status with zero days past due",
+          "path": "SubscriptionService > checkSubscriptionStatus > should return active status with zero days past due",
+          "occurrence": 0,
+          "line": 97,
+          "direct": true
+        },
+        {
+          "title": "should calculate days past due correctly",
+          "path": "SubscriptionService > checkSubscriptionStatus > should calculate days past due correctly",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "should report trial subscription status",
+          "path": "SubscriptionService > checkSubscriptionStatus > should report trial subscription status",
+          "occurrence": 0,
+          "line": 130,
+          "direct": true
+        },
+        {
+          "title": "FR-009 never marks active subscriptions past_due by clock alone",
+          "path": "SubscriptionService > handleExpiration > FR-009 never marks active subscriptions past_due by clock alone",
+          "occurrence": 0,
+          "line": 154,
+          "direct": true
+        },
+        {
+          "title": "should mark expired trials",
+          "path": "SubscriptionService > handleExpiration > should mark expired trials",
+          "occurrence": 0,
+          "line": 173,
+          "direct": true
+        },
+        {
+          "title": "FR-010 never suspends tenants past due for 14+ days",
+          "path": "SubscriptionService > handleExpiration > FR-010 never suspends tenants past due for 14+ days",
+          "occurrence": 0,
+          "line": 196,
+          "direct": true
+        },
+        {
+          "title": "should not suspend tenants past due for less than 14 days",
+          "path": "SubscriptionService > handleExpiration > should not suspend tenants past due for less than 14 days",
+          "occurrence": 0,
+          "line": 212,
+          "direct": true
+        },
+        {
+          "title": "cursor-pages the full past-due set (no take:500 tail starvation)",
+          "path": "SubscriptionService > handleExpiration > cursor-pages the full past-due set (no take:500 tail starvation)",
+          "occurrence": 0,
+          "line": 227,
+          "direct": true
+        },
+        {
+          "title": "should delete Redis cache key when Redis is available",
+          "path": "SubscriptionService > invalidateTenantCache > should delete Redis cache key when Redis is available",
+          "occurrence": 0,
+          "line": 262,
+          "direct": true
+        },
+        {
+          "title": "should not throw when Redis is unavailable",
+          "path": "SubscriptionService > invalidateTenantCache > should not throw when Redis is unavailable",
+          "occurrence": 0,
+          "line": 270,
+          "direct": true
+        },
+        {
+          "title": "should expire cancelled subscriptions past period end",
+          "path": "SubscriptionService > handleExpiration — cancelled subscriptions past period end > should expire cancelled subscriptions past period end",
+          "occurrence": 0,
+          "line": 284,
+          "direct": true
+        },
+        {
+          "title": "should send reminder notification at 3 days past due",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > should send reminder notification at 3 days past due",
+          "occurrence": 0,
+          "line": 298,
+          "direct": true
+        },
+        {
+          "title": "skips subscriptions with null current_period_end",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > skips subscriptions with null current_period_end",
+          "occurrence": 0,
+          "line": 318,
+          "direct": true
+        },
+        {
+          "title": "sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "skips an admin who already got today’s dunning notice (idempotent) [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > skips an admin who already got today’s dunning notice (idempotent) [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+          "occurrence": 0,
+          "line": 373,
+          "direct": true
+        },
+        {
+          "title": "should log warning at 7+ days past due",
+          "path": "SubscriptionService > handleExpiration — dunning warning at 7 days > should log warning at 7+ days past due",
+          "occurrence": 0,
+          "line": 409,
+          "direct": true
+        },
+        {
+          "title": "honours a tenant that disabled dunning (no notify, no suspend)",
+          "path": "SubscriptionService > processDunning — per-tenant persisted settings > honours a tenant that disabled dunning (no notify, no suspend)",
+          "occurrence": 0,
+          "line": 430,
+          "direct": true
+        },
+        {
+          "title": "FR-010 a tenant-customised auto-suspend threshold still suspends nothing",
+          "path": "SubscriptionService > processDunning — per-tenant persisted settings > FR-010 a tenant-customised auto-suspend threshold still suspends nothing",
+          "occurrence": 0,
+          "line": 463,
+          "direct": true
+        },
+        {
+          "title": "should handle non-Error thrown in expiration check (L175)",
+          "path": "SubscriptionService > handleExpiration — error handling > should handle non-Error thrown in expiration check (L175)",
+          "occurrence": 0,
+          "line": 507,
+          "direct": true
+        },
+        {
+          "title": "R76: RETHROWS a total-run failure so the cron 500s (dead billing loop must be visible)",
+          "path": "SubscriptionService > handleExpiration — error handling > R76: RETHROWS a total-run failure so the cron 500s (dead billing loop must be visible)",
+          "occurrence": 0,
+          "line": 532,
+          "direct": true
+        },
+        {
+          "title": "should silently swallow Redis errors",
+          "path": "SubscriptionService > invalidateTenantCache — Redis error handling > should silently swallow Redis errors",
+          "occurrence": 0,
+          "line": 544,
+          "direct": true
+        },
+        {
+          "title": "should return cancelAtPeriodEnd from subscription",
+          "path": "SubscriptionService > checkSubscriptionStatus — cancel_at_period_end > should return cancelAtPeriodEnd from subscription",
+          "occurrence": 0,
+          "line": 555,
+          "direct": true
+        },
+        {
+          "title": "logs String(error) and rethrows the same non-Error value",
+          "path": "SubscriptionService > handleExpiration — non-Error total-run failure > logs String(error) and rethrows the same non-Error value",
+          "occurrence": 0,
+          "line": 572,
+          "direct": true
+        },
+        {
+          "title": "should default cancel_at_period_end to false when null",
+          "path": "SubscriptionService > checkSubscriptionStatus branch: null cancel_at_period_end > should default cancel_at_period_end to false when null",
+          "occurrence": 0,
+          "line": 589,
+          "direct": true
+        },
+        {
+          "title": "should skip dunning when past_due is only 1 day",
+          "path": "SubscriptionService > handleExpiration branch: past_due but below reminder days > should skip dunning when past_due is only 1 day",
+          "occurrence": 0,
+          "line": 604,
+          "direct": true
+        },
+        {
+          "title": "logs \"Dunning failed for tenant\" and still finishes the run",
+          "path": "SubscriptionService > handleExpiration branch: per-tenant non-Error fault is contained > logs \"Dunning failed for tenant\" and still finishes the run",
+          "occurrence": 0,
+          "line": 621,
+          "direct": true
+        },
+        {
+          "title": "FR-009 counts expired active subscriptions without marking them past_due",
+          "path": "SubscriptionService > handleExpiration branch: active subs expire > FR-009 counts expired active subscriptions without marking them past_due",
+          "occurrence": 0,
+          "line": 643,
+          "direct": true
+        },
+        {
+          "title": "expires lapsed trials and period-ended cancellations, then pages PAST_DUE tenants",
+          "path": "SubscriptionService > handleExpiration — full lifecycle > expires lapsed trials and period-ended cancellations, then pages PAST_DUE tenants",
+          "occurrence": 0,
+          "line": 653,
+          "direct": true
+        },
+        {
+          "title": "logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+          "path": "SubscriptionService > sendDunningNotification — non-Error thrown > logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+          "occurrence": 0,
+          "line": 699,
+          "direct": true
+        },
+        {
+          "title": "should process expired and past-due subscriptions",
+          "path": "SubscriptionService > handleExpiration — runs lifecycle checks > should process expired and past-due subscriptions",
+          "occurrence": 0,
+          "line": 721,
+          "direct": true
+        },
+        {
+          "title": "BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant",
+          "path": "SubscriptionService > cancellation > BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant",
+          "occurrence": 0,
+          "line": 766,
+          "direct": true
+        },
+        {
+          "title": "BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history",
+          "path": "SubscriptionService > reactivation > BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history",
+          "occurrence": 0,
+          "line": 914,
+          "direct": true
+        },
+        {
+          "title": "BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals",
+          "path": "SubscriptionService > BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals",
+          "occurrence": 0,
+          "line": 998,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "old_line": 85,
+          "old_title": "should be defined",
+          "old_path": "SubscriptionService > should be defined",
+          "disposition": "DELETED WITH REASON",
+          "reason": "Construction-only checking is subsumed by a successful facade invocation asserting the none status.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "should return \"none\" when tenant has no subscription",
+            "path": "SubscriptionService > checkSubscriptionStatus > should return \"none\" when tenant has no subscription",
+            "line": 87,
+            "calls": [
+              "service.checkSubscriptionStatus('tenant-1')"
+            ],
+            "assertions": [
+              "expect(result.status).toBe('none')",
+              "expect(result.planId).toBeNull()",
+              "expect(result.daysPastDue).toBe(0)"
+            ]
+          }
+        },
+        {
+          "old_line": 549,
+          "old_title": "getSubscription with null cancel_at_period_end (L93 ?? arm)",
+          "old_path": "SubscriptionService > branch coverage — fallback arms > getSubscription with null cancel_at_period_end (L93 ?? arm)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The nonexistent optional getSubscription call is replaced by a canonical status read asserting the intended null cancellation fallback.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "should default cancel_at_period_end to false when null",
+            "path": "SubscriptionService > checkSubscriptionStatus branch: null cancel_at_period_end > should default cancel_at_period_end to false when null",
+            "line": 589,
+            "calls": [
+              "service.checkSubscriptionStatus('t1')"
+            ],
+            "assertions": [
+              "expect(result.cancelAtPeriodEnd).toBe(false)"
+            ]
+          }
+        },
+        {
+          "old_line": 559,
+          "old_title": "handleExpiration catches non-Error stack (L175 arm1)",
+          "old_path": "SubscriptionService > branch coverage — fallback arms > handleExpiration catches non-Error stack (L175 arm1)",
+          "disposition": "FOLDED",
+          "reason": "The same no-argument expiration invocation now asserts both expiry writes and the past-due query.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "expires lapsed trials and period-ended cancellations, then pages PAST_DUE tenants",
+            "path": "SubscriptionService > handleExpiration — full lifecycle > expires lapsed trials and period-ended cancellations, then pages PAST_DUE tenants",
+            "line": 653,
+            "calls": [
+              "service.handleExpiration()"
+            ],
+            "assertions": [
+              "expect(trial).toEqual({\n        where: {\n          status: {\n            in: [SubscriptionStatus.TRIAL, SubscriptionStatus.TRIALING],\n          },\n          trial_ends_at: { lt: expect.any(Date) },\n        },\n        data: {\n          status: SubscriptionStatus.EXPIRED,\n          updated_at: expect.any(Date),\n        },\n      })",
+              "expect(cancelled).toEqual({\n        where: {\n          status: SubscriptionStatus.CANCELLED,\n          cancel_at_period_end: true,\n          current_period_end: { lt: expect.any(Date) },\n        },\n        data: {\n          status: SubscriptionStatus.EXPIRED,\n          updated_at: expect.any(Date),\n        },\n      })",
+              "expect(prisma.tenant_subscription.findMany).toHaveBeenCalledWith(\n        expect.objectContaining({\n          where: { status: SubscriptionStatus.PAST_DUE },\n          orderBy: { tenant_id: 'asc' },\n        }),\n      )",
+              "expect(prisma.tenant_subscription.update).not.toHaveBeenCalled()"
+            ]
+          }
+        },
+        {
+          "old_line": 565,
+          "old_title": "dunning at REMINDER_DAYS level (L226 else-if arm1)",
+          "old_path": "SubscriptionService > branch coverage — fallback arms > dunning at REMINDER_DAYS level (L226 else-if arm1)",
+          "disposition": "FOLDED",
+          "reason": "The same expiration invocation now drives reminder-age subscriptions and asserts exact per-admin notifications.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+            "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+            "line": 337,
+            "calls": [
+              "service.handleExpiration()"
+            ],
+            "assertions": [
+              "expect((prisma as any).user_roles.findMany).toHaveBeenCalled()",
+              "expect(sendNotification).toHaveBeenCalledTimes(2)",
+              "expect(sendNotification).toHaveBeenCalledWith(\n        expect.objectContaining({ tenantId: 't1', userId: 'admin-1' }),\n      )",
+              "expect(sendNotification).toHaveBeenCalledWith(\n        expect.objectContaining({ tenantId: 't1', userId: 'admin-2' }),\n      )"
+            ]
+          }
+        },
+        {
+          "old_line": 571,
+          "old_title": "sendDunningNotification catches non-Error (L276 arm1)",
+          "old_path": "SubscriptionService > branch coverage — fallback arms > sendDunningNotification catches non-Error (L276 arm1)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The nonexistent private facade dispatch is replaced by real lifecycle dispatch with asserted non-Error logging.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+            "path": "SubscriptionService > sendDunningNotification — non-Error thrown > logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+            "line": 699,
+            "calls": [
+              "service.handleExpiration()"
+            ],
+            "assertions": [
+              "expect(service.handleExpiration()).resolves.toBeUndefined()",
+              "expect(logError).toHaveBeenCalledWith(\n        expect.stringMatching(\n          /^Failed to send dunning \\w+ for tenant t1: string-error$/,\n        ),\n      )"
+            ]
+          }
+        },
+        {
+          "old_line": 581,
+          "old_title": "getSubscriptionDetails with null cancel_at_period_end (L93)",
+          "old_path": "SubscriptionService > null subscription fields > getSubscriptionDetails with null cancel_at_period_end (L93)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The nonexistent optional getSubscriptionDetails call is replaced by the canonical null-to-false status assertion.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "should default cancel_at_period_end to false when null",
+            "path": "SubscriptionService > checkSubscriptionStatus branch: null cancel_at_period_end > should default cancel_at_period_end to false when null",
+            "line": 589,
+            "calls": [
+              "service.checkSubscriptionStatus('t1')"
+            ],
+            "assertions": [
+              "expect(result.cancelAtPeriodEnd).toBe(false)"
+            ]
+          }
+        },
+        {
+          "old_line": 596,
+          "old_title": "should use false when cancel_at_period_end is null (L93)",
+          "old_path": "SubscriptionService > getStatus — null cancel_at_period_end > should use false when cancel_at_period_end is null (L93)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The nonexistent getStatus call is replaced by checkSubscriptionStatus asserting false for a null flag.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "should default cancel_at_period_end to false when null",
+            "path": "SubscriptionService > checkSubscriptionStatus branch: null cancel_at_period_end > should default cancel_at_period_end to false when null",
+            "line": 589,
+            "calls": [
+              "service.checkSubscriptionStatus('t1')"
+            ],
+            "assertions": [
+              "expect(result.cancelAtPeriodEnd).toBe(false)"
+            ]
+          }
+        },
+        {
+          "old_line": 615,
+          "old_title": "should handle non-Error thrown in expiration check (L175)",
+          "old_path": "SubscriptionService > handleExpiration — non-Error catch > should handle non-Error thrown in expiration check (L175)",
+          "disposition": "DELETED WITHOUT REASON",
+          "reason": "Restored because the surviving total-run non-Error test faults count, not the original findMany stage; now asserts the exact rethrow, log and query.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "should handle non-Error thrown in expiration check (L175)",
+            "path": "SubscriptionService > handleExpiration — error handling > should handle non-Error thrown in expiration check (L175)",
+            "line": 507,
+            "calls": [
+              "service.handleExpiration()"
+            ],
+            "assertions": [
+              "expect(service.handleExpiration()).rejects.toBe('string error')",
+              "expect(logError).toHaveBeenCalledWith(\n          'Subscription expiration check failed',\n          'string error',\n        )",
+              "expect(prisma.tenant_subscription.findMany).toHaveBeenCalledWith({\n          where: { status: SubscriptionStatus.PAST_DUE },\n          select: { tenant_id: true, current_period_end: true },\n          orderBy: { tenant_id: 'asc' },\n          take: 500,\n        })",
+              "expect(prisma.user_roles.findMany).not.toHaveBeenCalled()"
+            ]
+          }
+        },
+        {
+          "old_line": 629,
+          "old_title": "should send reminder when days past due >= 3 (L226)",
+          "old_path": "SubscriptionService > processDunning — reminder days > should send reminder when days past due >= 3 (L226)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The private facade processDunning call is replaced by the real expiration path with four-day overdue subscriptions and asserted reminders.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+            "path": "SubscriptionService > handleExpiration — dunning reminder at 3 days > sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+            "line": 337,
+            "calls": [
+              "service.handleExpiration()"
+            ],
+            "assertions": [
+              "expect((prisma as any).user_roles.findMany).toHaveBeenCalled()",
+              "expect(sendNotification).toHaveBeenCalledTimes(2)",
+              "expect(sendNotification).toHaveBeenCalledWith(\n        expect.objectContaining({ tenantId: 't1', userId: 'admin-1' }),\n      )",
+              "expect(sendNotification).toHaveBeenCalledWith(\n        expect.objectContaining({ tenantId: 't1', userId: 'admin-2' }),\n      )"
+            ]
+          }
+        },
+        {
+          "old_line": 649,
+          "old_title": "should handle non-Error thrown (L276)",
+          "old_path": "SubscriptionService > sendDunningNotification — non-Error catch > should handle non-Error thrown (L276)",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The missing private facade method is replaced by real dispatch fault injection and a stringified-log assertion.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+            "path": "SubscriptionService > sendDunningNotification — non-Error thrown > logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+            "line": 699,
+            "calls": [
+              "service.handleExpiration()"
+            ],
+            "assertions": [
+              "expect(service.handleExpiration()).resolves.toBeUndefined()",
+              "expect(logError).toHaveBeenCalledWith(\n        expect.stringMatching(\n          /^Failed to send dunning \\w+ for tenant t1: string-error$/,\n        ),\n      )"
+            ]
+          }
+        },
+        {
+          "old_line": 699,
+          "old_title": "should handle non-Error thrown during dunning notification",
+          "old_path": "SubscriptionService > handleExpiration branch: dunning non-Error thrown > should handle non-Error thrown during dunning notification",
+          "disposition": "RENAMED",
+          "reason": "The same per-tenant settings-read fault now asserts logging, containment and no dispatch.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "logs \"Dunning failed for tenant\" and still finishes the run",
+            "path": "SubscriptionService > handleExpiration branch: per-tenant non-Error fault is contained > logs \"Dunning failed for tenant\" and still finishes the run",
+            "line": 621,
+            "calls": [
+              "service.handleExpiration()"
+            ],
+            "assertions": [
+              "expect(service.handleExpiration()).resolves.toBeUndefined()",
+              "expect(logError).toHaveBeenCalledWith(\n        'Dunning failed for tenant tn1: string error',\n      )",
+              "expect(prisma.dunning_dispatches.create).not.toHaveBeenCalled()",
+              "expect(prisma.tenant_subscription.update).not.toHaveBeenCalled()"
+            ]
+          }
+        },
+        {
+          "old_line": 730,
+          "old_title": "should process all subscription states",
+          "old_path": "SubscriptionService > handleExpiration — full lifecycle > should process all subscription states",
+          "disposition": "RENAMED",
+          "reason": "The full lifecycle call now asserts exact trial/cancellation expiry payloads and the past-due scan.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "expires lapsed trials and period-ended cancellations, then pages PAST_DUE tenants",
+            "path": "SubscriptionService > handleExpiration — full lifecycle > expires lapsed trials and period-ended cancellations, then pages PAST_DUE tenants",
+            "line": 653,
+            "calls": [
+              "service.handleExpiration()"
+            ],
+            "assertions": [
+              "expect(trial).toEqual({\n        where: {\n          status: {\n            in: [SubscriptionStatus.TRIAL, SubscriptionStatus.TRIALING],\n          },\n          trial_ends_at: { lt: expect.any(Date) },\n        },\n        data: {\n          status: SubscriptionStatus.EXPIRED,\n          updated_at: expect.any(Date),\n        },\n      })",
+              "expect(cancelled).toEqual({\n        where: {\n          status: SubscriptionStatus.CANCELLED,\n          cancel_at_period_end: true,\n          current_period_end: { lt: expect.any(Date) },\n        },\n        data: {\n          status: SubscriptionStatus.EXPIRED,\n          updated_at: expect.any(Date),\n        },\n      })",
+              "expect(prisma.tenant_subscription.findMany).toHaveBeenCalledWith(\n        expect.objectContaining({\n          where: { status: SubscriptionStatus.PAST_DUE },\n          orderBy: { tenant_id: 'asc' },\n        }),\n      )",
+              "expect(prisma.tenant_subscription.update).not.toHaveBeenCalled()"
+            ]
+          }
+        },
+        {
+          "old_line": 751,
+          "old_title": "should handle non-Error thrown during dunning notification",
+          "old_path": "SubscriptionService > sendDunning — non-Error in catch > should handle non-Error thrown during dunning notification",
+          "disposition": "DELETED WITH REASON",
+          "reason": "The isolated String expression is subsumed by an actual dispatch failure whose log asserts the non-Error text.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+            "path": "SubscriptionService > sendDunningNotification — non-Error thrown > logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+            "line": 699,
+            "calls": [
+              "service.handleExpiration()"
+            ],
+            "assertions": [
+              "expect(service.handleExpiration()).resolves.toBeUndefined()",
+              "expect(logError).toHaveBeenCalledWith(\n        expect.stringMatching(\n          /^Failed to send dunning \\w+ for tenant t1: string-error$/,\n        ),\n      )"
+            ]
+          }
+        },
+        {
+          "old_line": 762,
+          "old_title": "should stringify non-Error in dunning failure log",
+          "old_path": "SubscriptionService > sendDunningNotification — non-Error thrown > should stringify non-Error in dunning failure log",
+          "disposition": "RENAMED",
+          "reason": "The invalid facade spy is replaced by actual dispatch failure injection and an asserted stringified log.",
+          "target": {
+            "file": "backend/src/subscriptions/subscription.service.spec.ts",
+            "title": "logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+            "path": "SubscriptionService > sendDunningNotification — non-Error thrown > logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+            "line": 699,
+            "calls": [
+              "service.handleExpiration()"
+            ],
+            "assertions": [
+              "expect(service.handleExpiration()).resolves.toBeUndefined()",
+              "expect(logError).toHaveBeenCalledWith(\n        expect.stringMatching(\n          /^Failed to send dunning \\w+ for tenant t1: string-error$/,\n        ),\n      )"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "file": "backend/src/subscriptions/subscription.service.spec.ts",
+      "command": "nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/subscriptions/subscription.service.spec.ts --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-c02-subscriptions-jest.json",
+      "last_line": "Tests:       34 passed, 34 total",
+      "passed": 34,
+      "executed": [
+        "SubscriptionService checkSubscriptionStatus should return \"none\" when tenant has no subscription",
+        "SubscriptionService checkSubscriptionStatus should return active status with zero days past due",
+        "SubscriptionService checkSubscriptionStatus should calculate days past due correctly",
+        "SubscriptionService checkSubscriptionStatus should report trial subscription status",
+        "SubscriptionService handleExpiration FR-009 never marks active subscriptions past_due by clock alone",
+        "SubscriptionService handleExpiration should mark expired trials",
+        "SubscriptionService handleExpiration FR-010 never suspends tenants past due for 14+ days",
+        "SubscriptionService handleExpiration should not suspend tenants past due for less than 14 days",
+        "SubscriptionService handleExpiration cursor-pages the full past-due set (no take:500 tail starvation)",
+        "SubscriptionService invalidateTenantCache should delete Redis cache key when Redis is available",
+        "SubscriptionService invalidateTenantCache should not throw when Redis is unavailable",
+        "SubscriptionService handleExpiration — cancelled subscriptions past period end should expire cancelled subscriptions past period end",
+        "SubscriptionService handleExpiration — dunning reminder at 3 days should send reminder notification at 3 days past due",
+        "SubscriptionService handleExpiration — dunning reminder at 3 days skips subscriptions with null current_period_end",
+        "SubscriptionService handleExpiration — dunning reminder at 3 days sends a notification to each admin in the tenant [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+        "SubscriptionService handleExpiration — dunning reminder at 3 days skips an admin who already got today’s dunning notice (idempotent) [PENDING MIGRATION — NOT DEPLOYED: dunning_dispatches]",
+        "SubscriptionService handleExpiration — dunning warning at 7 days should log warning at 7+ days past due",
+        "SubscriptionService processDunning — per-tenant persisted settings honours a tenant that disabled dunning (no notify, no suspend)",
+        "SubscriptionService processDunning — per-tenant persisted settings FR-010 a tenant-customised auto-suspend threshold still suspends nothing",
+        "SubscriptionService handleExpiration — error handling should handle non-Error thrown in expiration check (L175)",
+        "SubscriptionService handleExpiration — error handling R76: RETHROWS a total-run failure so the cron 500s (dead billing loop must be visible)",
+        "SubscriptionService invalidateTenantCache — Redis error handling should silently swallow Redis errors",
+        "SubscriptionService checkSubscriptionStatus — cancel_at_period_end should return cancelAtPeriodEnd from subscription",
+        "SubscriptionService handleExpiration — non-Error total-run failure logs String(error) and rethrows the same non-Error value",
+        "SubscriptionService checkSubscriptionStatus branch: null cancel_at_period_end should default cancel_at_period_end to false when null",
+        "SubscriptionService handleExpiration branch: past_due but below reminder days should skip dunning when past_due is only 1 day",
+        "SubscriptionService handleExpiration branch: per-tenant non-Error fault is contained logs \"Dunning failed for tenant\" and still finishes the run",
+        "SubscriptionService handleExpiration branch: active subs expire FR-009 counts expired active subscriptions without marking them past_due",
+        "SubscriptionService handleExpiration — full lifecycle expires lapsed trials and period-ended cancellations, then pages PAST_DUE tenants",
+        "SubscriptionService sendDunningNotification — non-Error thrown logs \"Failed to send dunning <level>\" with String(error) and does not abort",
+        "SubscriptionService handleExpiration — runs lifecycle checks should process expired and past-due subscriptions",
+        "SubscriptionService cancellation BP-SAAS-CANCEL-AC-001 conserves exact money on concurrent renewal pending effect and lost response without deleting the tenant",
+        "SubscriptionService reactivation BP-SAAS-REACTIVATE-AC-001 blocks reactivation on stale profile or indeterminate effects without rewriting history",
+        "SubscriptionService BP-SAAS-RENEW-AC-001 creates at most one term and one reconcilable collection intent under concurrent renewals"
+      ]
+    }
+  ],
+  "commits": [],
+  "follow_ups": [],
+  "unrun": [
+    "Whole backend, Docker, hosted services and generation prohibited",
+    "Whole-module coverage batteries prohibited by single-spec scope; no production source changed"
+  ],
+  "folded_sample": {
+    "held": 0,
+    "of": 20,
+    "rule": "First twenty FOLDED removed rows in assigned file order then original line; frozen before mutation execution",
+    "rows": []
+  },
+  "folded": 2,
+  "renamed": 3,
+  "deleted_with_reason": 8,
+  "deleted_without_reason": 1,
+  "restored": {
+    "count": 1,
+    "files": [
+      "backend/src/subscriptions/subscription.service.spec.ts"
+    ],
+    "cases": [
+      {
+        "file": "backend/src/subscriptions/subscription.service.spec.ts",
+        "old_line": 615,
+        "old_title": "should handle non-Error thrown in expiration check (L175)",
+        "old_path": "SubscriptionService > handleExpiration — non-Error catch > should handle non-Error thrown in expiration check (L175)",
+        "disposition": "DELETED WITHOUT REASON",
+        "reason": "Restored because the surviving total-run non-Error test faults count, not the original findMany stage; now asserts the exact rethrow, log and query.",
+        "target": {
+          "file": "backend/src/subscriptions/subscription.service.spec.ts",
+          "title": "should handle non-Error thrown in expiration check (L175)",
+          "path": "SubscriptionService > handleExpiration — error handling > should handle non-Error thrown in expiration check (L175)",
+          "line": 507,
+          "calls": [
+            "service.handleExpiration()"
+          ],
+          "assertions": [
+            "expect(service.handleExpiration()).rejects.toBe('string error')",
+            "expect(logError).toHaveBeenCalledWith(\n          'Subscription expiration check failed',\n          'string error',\n        )",
+            "expect(prisma.tenant_subscription.findMany).toHaveBeenCalledWith({\n          where: { status: SubscriptionStatus.PAST_DUE },\n          select: { tenant_id: true, current_period_end: true },\n          orderBy: { tenant_id: 'asc' },\n          take: 500,\n        })",
+            "expect(prisma.user_roles.findMany).not.toHaveBeenCalled()"
+          ]
+        }
+      }
+    ]
+  },
+  "deleted_without_reason_remaining": 0
+}

@@ -1,0 +1,144 @@
+{
+  "verdict": "DONE",
+  "base": "63fd42fbbc",
+  "earlier_ref": "refs/earlier/pr-884",
+  "files": [
+    "backend/src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts",
+    "backend/src/communication/outbox/comm-outbox-worker-death.spec-helper.ts",
+    "backend/src/communication/outbox/fr-023-gate-recheck.spec.ts",
+    "docs/evidence/comm-fr023-worker-death-postgres-20261222.json"
+  ],
+  "reconciled": [
+    "Imported only the two worker-death files from refs/earlier/pr-884. Removed the earlier double cast: PrismaClient structurally satisfies the transition helpers' narrow client interfaces on this base.",
+    "Added an exact IPC claim-field assertion, including message_id and recipient_operation_id, and asserted every concurrent child exits successfully. These bind the separate-process handoff to the current production claim projection.",
+    "Preserved the reference-dispatch fixture's NULL body and recipient-operation linkage, and the legacy raw-SMS fixture's body. No acceptance, recheck, authority, provider or product behavior was replaced with the earlier branch's code.",
+    "Retained current gate-recheck assertions and only changed its title/comments to pair its in-memory gate evidence with the new PostgreSQL/process-death proof. Unlike the earlier PR, the route-shape-only title remains NOT_PROVEN.",
+    "The requested .claude/skills/row-proof/SKILL.md is absent from both HEAD and the earlier ref. Used the existing feature 09 FR-023 register row proof vocabulary and both acceptance identifiers, as the repository's docs/evidence/comm-fr022-024-20261130.md:65-73 already documents for this missing skill."
+  ],
+  "database": {
+    "container": "bp-job-fr023-pg",
+    "image": "postgres:17-alpine",
+    "address": "127.0.0.1:59643",
+    "database": "brightpath_guarded_history_fr023",
+    "authentication": "Trust authentication only on the disposable loopback-published test container; no application environment or credentials used.",
+    "bootstrap": "supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql",
+    "migrations": "All supabase/migrations/*.sql in lexical order, using the canonical PostgreSQL runner's bootstrap and psql ON_ERROR_STOP replay path.",
+    "evidence_command": "nice -n 10 bash -c 'set -e; export LC_ALL=C; count=0; for ddl in supabase/migrations/*.sql; do if [[ \"$ddl\" < \"supabase/migrations/20260402000001_add_tenant_feature_overrides.sql\" ]]; then continue; fi; docker exec -i --env PGOPTIONS=\"-c client_min_messages=warning\" bp-job-fr023-pg psql -q -v ON_ERROR_STOP=1 -U fr023 -d brightpath_guarded_history_fr023 < \"$ddl\" >/dev/null || { printf \"MIGRATION_FAILED=%s\\n\" \"$ddl\"; exit 1; }; count=$((count+1)); done; printf \"FR023_WHOLE_CHAIN_REPLAY_PASS resumed_files=%s earlier_files=47\\n\" \"$count\"'",
+    "evidence_log_line": "FR023_WHOLE_CHAIN_REPLAY_PASS resumed_files=687 earlier_files=47"
+  },
+  "tests": [
+    {
+      "kind": "mutation",
+      "change": "Temporarily removed only AND lease_expires_at < ${now} from the dispatching-row reclamation predicate in comm-outbox-transition.helper.ts. The first real-process death case failed at at(59): an unexpired lease became indeterminate. Restored the exact original predicate immediately afterward.",
+      "evidence_command": "BP_GUARDED_HISTORY_POSTGRES_URL=postgresql://fr023@127.0.0.1:59643/brightpath_guarded_history_fr023 nice -n 10 pnpm --filter backend exec jest src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts --config test/jest-integration.json --maxWorkers=2 --colors=false",
+      "last_lines": [
+        "Tests:       1 failed, 2 passed, 3 total",
+        "Snapshots:   0 total",
+        "Time:        2.824 s",
+        "Ran all test suites matching src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts.",
+        "FR023_MUTATION_EXIT=1"
+      ],
+      "evidence_log_line": "Tests:       1 failed, 2 passed, 3 total"
+    },
+    {
+      "kind": "pass",
+      "scope": "Restored production source: SIGKILL after marker yields durable indeterminate operation/audit, no fresh claim and stale completion loses CAS; SIGKILL before marker yields exactly one fresh claim and stale marker loses CAS; four processes drain 400 rows exactly once. Provider effect is represented by the production effect marker, not a live provider call.",
+      "evidence_command": "BP_GUARDED_HISTORY_POSTGRES_URL=postgresql://fr023@127.0.0.1:59643/brightpath_guarded_history_fr023 nice -n 10 pnpm --filter backend exec jest src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts --config test/jest-integration.json --maxWorkers=2 --colors=false --verbose",
+      "last_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       3 passed, 3 total",
+        "Snapshots:   0 total",
+        "Time:        2.908 s, estimated 3 s",
+        "Ran all test suites matching src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts.",
+        "FR023_RESTORED_EXIT=0"
+      ],
+      "evidence_log_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "kind": "pass",
+      "evidence_command": "nice -n 10 pnpm --filter backend exec jest src/communication/outbox/fr-023-gate-recheck.spec.ts --maxWorkers=2 --colors=false",
+      "last_lines": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       2 passed, 2 total",
+        "Snapshots:   0 total",
+        "Time:        1.747 s",
+        "Ran all test suites matching src/communication/outbox/fr-023-gate-recheck.spec.ts.",
+        "FR023_GATE_RECHECK_EXIT=0"
+      ],
+      "evidence_log_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "kind": "pass",
+      "evidence_command": "node scripts/check-backend-jest-mount-scope.mjs",
+      "evidence_log_line": "PASS: 7057 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    {
+      "kind": "pass",
+      "evidence_command": "node --test scripts/script-tests-registered.test.mjs",
+      "last_lines": ["ℹ tests 15", "ℹ pass 15", "ℹ fail 0", "ℹ skipped 0", "ℹ todo 0", "ℹ duration_ms 120.418625"],
+      "evidence_log_line": "ℹ pass 15"
+    },
+    {
+      "kind": "pass",
+      "evidence_command": "pnpm --filter backend exec eslint src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts src/communication/outbox/comm-outbox-worker-death.spec-helper.ts src/communication/outbox/fr-023-gate-recheck.spec.ts --max-warnings=0 && printf 'FR023_CHANGED_BACKEND_ESLINT_PASS\\n'",
+      "evidence_log_line": "FR023_CHANGED_BACKEND_ESLINT_PASS"
+    },
+    {
+      "kind": "pass",
+      "evidence_command": "NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 pnpm --filter backend exec tsc --noEmit --incremental false; result=$?; printf 'FR023_BACKEND_TSC_EXIT=%s\\n' \"$result\"; exit \"$result\"",
+      "evidence_log_line": "FR023_BACKEND_TSC_EXIT=0"
+    },
+    {
+      "kind": "fact",
+      "evidence_command": "git diff --exit-code -- backend/src/communication/outbox/comm-outbox-transition.helper.ts && printf 'FR023_PRODUCT_RESTORED_NO_DIFF\\n'",
+      "evidence_log_line": "FR023_PRODUCT_RESTORED_NO_DIFF"
+    }
+  ],
+  "titles_changed": [
+    {
+      "path": "backend/src/communication/outbox/fr-023-gate-recheck.spec.ts",
+      "change": "Removed NOT_PROVEN (real PostgreSQL and separate-process worker-death evidence not run) only from the behavioural acceptance/lease/CAS/reconciliation/gates case; added an explicit companion real-PostgreSQL proof qualifier. The route-shape case retains NOT_PROVEN and now points to companion behavioural specs instead of claiming the database evidence has not run."
+    },
+    {
+      "path": "backend/src/communication/outbox/comm-outbox-worker-death.postgres.integration.spec.ts",
+      "change": "Added feature 09, register row proof, BP-BLUEPRINT-0301-R02-AC-001 and BP-BLUEPRINT-0478-R04-AC-001 to the imported suite title."
+    }
+  ],
+  "stack_removed": {
+    "evidence_command": "nice -n 10 docker rm --force --volumes bp-job-fr023-pg && nice -n 10 docker ps -a --filter name=bp-job-fr023 && printf 'FR023_STACK_REMAINING=' && nice -n 10 docker ps -a --filter name=bp-job-fr023 --format '{{.Names}}' | wc -l",
+    "docker_ps_line": "CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES",
+    "evidence_log_line": "FR023_STACK_REMAINING=       0"
+  },
+  "follow_ups": [
+    {
+      "path": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+      "earlier_change": "7b25757cc0 added the worker-death spec to INV-TENANCY-030's shared PostgreSQL evidence list and INV-CONC-014's communication crash/lease/CAS evidence. Owner must reconcile citations with actual gate wiring; not imported in this lane."
+    },
+    {
+      "path": "features/feature-09-communication-moderation.md",
+      "earlier_change": "7b25757cc0 replaced the real-database NOT_PROVEN paragraph with a dated worker-death evidence section. The earlier tip also changed FR-024 relationship-only appeal/acknowledgement wording and a FR-022/FR-024 capability plan; those are excluded. Owner may cite this bounded run without asserting live provider, release or gate admission."
+    },
+    {
+      "path": "scripts/run-r124-finance-postgres-regression.sh",
+      "earlier_change": "7b25757cc0 added this spec to GUARDED_HISTORY_JEST_TEST_FILES and raised its exact test-count floor from 241 to 244. Not imported: the script owner must register the new three cases and reconcile the current floor."
+    },
+    {
+      "path": "scripts/r122-verification-wiring.test.mjs",
+      "earlier_change": "7b25757cc0 added this spec to the runner-wiring required-file assertion. Not imported: its owner must pair the assertion with actual runner registration."
+    },
+    {
+      "path": ".claude/skills/row-proof/SKILL.md",
+      "earlier_change": "Missing reference, also documented missing in the existing FR-023 evidence. Owner should repair the brief/reference; no skill file was invented."
+    }
+  ],
+  "LESSONS": [
+    "Migration replay exceeded execute_code's 50-tool-call budget | resumed at the first unexecuted migration, after printing its exact index and tool refusal | functions.execute_code per-call budget | fail on missing exit_code instead of assuming replay success | final replay line accounts separately for resumed_files=687 and earlier_files=47.",
+    "Earlier proof used a prohibited double cast | use PrismaClient directly | earlier spec beforeAll | integration ts-jest and full backend non-incremental tsc | restored integration 3/3 and FR023_BACKEND_TSC_EXIT=0."
+  ],
+  "unrun": [
+    "Canonical whole-backend receipt, module-wide coverage comparison and whole suites: this job explicitly permits only single spec files and delegates whole-backend coverage to the orchestrator. No production source changed; new helper is a spec-helper excluded by the standard coverage selector.",
+    "Full r124 multi-spec PostgreSQL runner: would start additional databases/proofs outside this bounded one-spec task. Used its exact image, bootstrap and whole migration path for the owned stack instead.",
+    "Gate [17] registration/conformance is a follow-up, not established by this run.",
+    "No live provider, graph admission, code convergence, release readiness, hosted Supabase, deployment or production claim. FR-022 and FR-024 are unchanged."
+  ]
+}

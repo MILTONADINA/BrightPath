@@ -3,7 +3,8 @@ import {
   resolveCeremonyContext,
   type CeremonyContext,
 } from '../web-ceremonies/ceremony-context.helper';
-import { WEB_CEREMONIES_RUNTIME } from '../web-ceremonies/web-ceremonies.runtime';
+// The token module: the runtime itself imports from role-grants.
+import { WEB_CEREMONIES_RUNTIME } from '../web-ceremonies/web-ceremonies.token';
 import type { PurposeElevationRuntime } from '../web-credentials/purpose-elevation.helper';
 import type {
   ActingSession,

@@ -17,7 +17,10 @@ describe.each([
   ['airtel', checkAirtelConfigured],
   ['mtn', checkMtnConfigured],
 ])('PB-14 %s status reads the published provider operation', (provider, check) => {
-  beforeEach(() => get.mockReset());
+  // A block body: a returned mock would be run by vitest as a teardown hook.
+  beforeEach(() => {
+    get.mockReset();
+  });
 
   it('PB-14 reports an active integration as configured', async () => {
     get.mockResolvedValue({ data: { provider, is_active: true } });

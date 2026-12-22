@@ -10,7 +10,7 @@ export function FirstRunAction({ action, canOpen }: {
   const target = FIRST_RUN_ACTIONS[action];
   return canOpen(target.href)
     ? <Button component={Link} to={target.href} variant="outlined">{target.label}</Button>
-    : <Typography color="text.secondary">{target.label}: not available yet for your current access.</Typography>;
+    : <Typography color="text.secondary">{target.label}: your current access does not include this.</Typography>;
 }
 
 export function FirstRunReadStatus({ state, label, retry }: {
@@ -21,10 +21,12 @@ export function FirstRunReadStatus({ state, label, retry }: {
     <Stack spacing={1}>
       {state.status === 'loading'
         ? <Typography role="status">Loading {label}…</Typography>
-        : <Alert severity={state.status === 'refused' ? 'info' : 'error'}>
-          {state.status === 'refused'
-            ? `${label}: not available yet. No result has been assumed.`
-            : `Could not verify ${label}. Connect and retry; no result has been assumed.`}
+        : <Alert severity={state.status === 'error' ? 'error' : 'info'}>
+          {state.status === 'refused' && `${label}: not available yet. No result has been assumed.`}
+          {state.status === 'denied' &&
+            `${label}: your current access does not include this. Ask your school administrator to review your access.`}
+          {state.status === 'error' &&
+            `Could not verify ${label}. Connect and retry; no result has been assumed.`}
         </Alert>}
       {state.status !== 'loading' && <Button onClick={retry}>Retry {label}</Button>}
     </Stack>

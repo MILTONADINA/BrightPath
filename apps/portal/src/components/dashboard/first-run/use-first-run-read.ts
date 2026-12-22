@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { isFirstRunRefusal, type FirstRunScope } from './first-run-port';
+import { isFirstRunDenial, isFirstRunRefusal, type FirstRunScope } from './first-run-port';
 
 export type FirstRunRead<T> =
-  | { status: 'loading' | 'error' | 'refused' }
+  | { status: 'loading' | 'error' | 'refused' | 'denied' }
   | { status: 'ready'; data: T };
 export const FIRST_RUN_READ_TIMEOUT_MS = 15_000;
 
@@ -32,7 +32,7 @@ export function useFirstRunRead<T>(
       (data) => { clearTimeout(deadline); finish({ status: 'ready', data }); },
       (error: unknown) => {
         clearTimeout(deadline);
-        finish({ status: isFirstRunRefusal(error) ? 'refused' : 'error' });
+        finish({ status: isFirstRunDenial(error) ? 'denied' : isFirstRunRefusal(error) ? 'refused' : 'error' });
       },
     );
     return () => { active = false; clearTimeout(deadline); controller.abort(); };

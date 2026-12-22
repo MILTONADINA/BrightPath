@@ -75,10 +75,23 @@ export const firstRunPort: FirstRunPort = {
   },
 };
 
-export function isFirstRunRefusal(error: unknown): boolean {
-  if (error instanceof FirstRunUnavailable) return true;
-  if (!record(error) || !record(error.response) || !record(error.response.data)) return false;
+const RELEASE_REFUSALS = ['RELEASE.OPERATION.DISABLED', 'RELEASE_AUTHORITY_UNAVAILABLE',
+  'RELEASE.AUTHORITY.UNAVAILABLE'];
+/** The operation exists; this caller may not use it. Role guards answer OPERATION.NOT_PERMITTED. */
+const AUTHORITY_REFUSALS = ['OPERATION.NOT_PERMITTED', 'ACCESS.AUTHORITY.DENIED',
+  'AUTHORIZATION_DENIED', 'FORBIDDEN'];
+
+function refusalCode(error: unknown): string {
+  if (!record(error) || !record(error.response) || !record(error.response.data)) return '';
   const envelope = error.response.data.error;
-  return record(envelope) && ['RELEASE.OPERATION.DISABLED', 'RELEASE_AUTHORITY_UNAVAILABLE',
-    'ACCESS.AUTHORITY.DENIED', 'AUTHORIZATION_DENIED', 'FORBIDDEN'].includes(String(envelope.code));
+  return record(envelope) ? String(envelope.code) : '';
+}
+
+export function isFirstRunDenial(error: unknown): boolean {
+  return AUTHORITY_REFUSALS.includes(refusalCode(error));
+}
+
+export function isFirstRunRefusal(error: unknown): boolean {
+  return error instanceof FirstRunUnavailable || isFirstRunDenial(error) ||
+    RELEASE_REFUSALS.includes(refusalCode(error));
 }

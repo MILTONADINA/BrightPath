@@ -69,6 +69,12 @@ describe('first-run generated operation boundary', () => {
     expect(() => decodeProgress({}, scope)).toThrow('Invalid setup progress.');
   });
 
+  it('does not borrow another persona’s saved steps', () => {
+    const saved = progress(['org_basics']);
+    Object.assign(saved.data[0], { persona: 'teacher' });
+    expect(decodeProgress(saved, scope)).toEqual([]);
+  });
+
   it('distinguishes exact release/authority refusals from ordinary failures, never prints response payloads', () => {
     for (const code of ['RELEASE.OPERATION.DISABLED', 'RELEASE_AUTHORITY_UNAVAILABLE', 'ACCESS.AUTHORITY.DENIED']) {
       expect(isFirstRunRefusal({ response: { data: { error: { code } } } })).toBe(true);

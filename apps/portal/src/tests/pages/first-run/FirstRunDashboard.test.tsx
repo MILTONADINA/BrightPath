@@ -82,7 +82,7 @@ describe('first-school honest states, axe and keyboard', () => {
     await screen.findByText('No learners recorded yet.');
     expect(screen.queryByRole('link', { name: /Invite/ })).not.toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Add your first learners' })).toHaveLength(2);
-    expect(screen.getByText(/Review school details: not available yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Review school details: your current access does not include this/)).toBeInTheDocument();
   });
 
   it('keeps checklist and actions usable when the statistics read fails, and retries only that read', async () => {

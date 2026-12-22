@@ -609,7 +609,7 @@
    "mutation": "browser role granted read (disposable db)",
    "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
    "test": "billing-persistence.repo-contract.test.ts :: replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff",
-   "red": "practice period persistence on the complete migration chain > replays every migration ... :: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal :: Tests: 1 failed, 1 total",
+   "red": "\u25cf practice period persistence on the complete migration chain \u203a replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff :: AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal: :: Tests:       1 failed, 1 total",
    "green": "passed billing-persistence.repo-contract.test.ts :: replays every migration and exercises real writes, constraints, RLS and the lifecycle handoff",
    "code": "billing-persistence-runner.mjs (disposable database grant)"
   },
@@ -619,9 +619,79 @@
    "mutation": "adapter renews an unknown subscription",
    "clause": "FR-005, FR-006 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
    "test": "billing-adapters.spec.ts :: passes exact frozen wire fields to existing renewal and collection services",
-   "red": "existing lifecycle and PostgreSQL adapters > passes exact frozen wire fields ... :: Received promise resolved instead of rejected :: Tests: 1 failed, 1 skipped, 2 total",
+   "red": "\u25cf existing lifecycle and PostgreSQL adapters \u203a passes exact frozen wire fields to existing renewal and collection services :: Received promise resolved instead of rejected :: Tests:       1 failed, 1 skipped, 2 total",
    "green": "passed billing-adapters.spec.ts :: passes exact frozen wire fields to existing renewal and collection services",
    "code": "saas-billing-lifecycle.adapter.ts"
+  },
+  {
+   "criterion": "AC1",
+   "clause": "PROPOSED-F93-BP-01..09 and the existing FRs cited (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "none: document criterion",
+   "red": "not applicable: document criterion",
+   "green": "not applicable: document criterion; see docs/evidence/platform-billing-periods-20261222.md, Round 2 clauses and \"Where built behaviour differs\"",
+   "code": "docs/evidence/platform-billing-periods-20261222.md"
+  },
+  {
+   "criterion": "AC2",
+   "clause": "PROPOSED-F93-BP-01..09 and the existing FRs cited (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "none: document criterion",
+   "red": "not applicable: document criterion",
+   "green": "not applicable: document criterion; see docs/evidence/platform-billing-periods-20261222.md, Round 2 \"Numbered criteria\" and \"Criteria to named tests\"",
+   "code": "docs/evidence/platform-billing-periods-20261222.md"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: opens the first paid period at the trial end, not at the payment time",
+   "red": "BILLING_PERIOD_NOT_DUE :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: opens the first paid period at the trial end, not at the payment time",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: replaying the payment during and after the trial opens no second period",
+   "red": "BILLING_PERIOD_NOT_DUE :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: replaying the payment during and after the trial opens no second period",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: writes no payment for unverified or mismatched evidence",
+   "red": "BILLING_PERIOD_NOT_DUE :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: writes no payment for unverified or mismatched evidence",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: gives a prepared but unpaid period no access past the trial end and no grace",
+   "red": "BILLING_PERIOD_NOT_DUE :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: gives a prepared but unpaid period no access past the trial end and no grace",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: keeps a school with no period full until the trial end, then read-only",
+   "red": "- Expected  - 2 / + Received  + 2 :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: keeps a school with no period full until the trial end, then read-only",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
+  },
+  {
+   "criterion": "AC6",
+   "behaviour": "test-first run before the code (pass-through stub)",
+   "clause": "PROPOSED-F93-BP-08; PROPOSED-F93-BP-09 (features/feature-93-workflow-account-release-recovery.md; PROPOSED ids are in the evidence file only)",
+   "test": "billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only",
+   "red": "Received promise resolved instead of rejected :: Tests:       6 failed, 6 total",
+   "green": "passed billing-trial-payment.spec.ts :: refuses early payment outside a trial and keeps the ordinary path due-only",
+   "code": "billing-period.service.ts, billing-period-freeze.helper.ts, billing-standing.helper.ts"
   }
  ],
  "tests": {
@@ -662,7 +732,11 @@
   "Owner: do periods keep opening for a lapsed trial school that never paid",
   "Owner: does a first payment after the trial end buy the period from trial end (built) or from payment",
   "Owner: term calendar publisher per country; legal invoice series",
-  "Integration: a tenant_subscription row is needed during the trial (TenantTrialService creates none)"
+  "Integration: a tenant_subscription row is needed during the trial (TenantTrialService creates none)",
+  "Owner (money): a prepared early period pins the count and price version of the day it was prepared and cannot be re-frozen; a school could prepare on day 1 and pay at trial end on that count",
+  "CTO (sibling class, outside the lane, not checked): other PGlite-replay tests that assert /permission denied/ under SET ROLE authenticated may pass on the schema USAGE denial and prove no table revoke",
+  "No mutant for the accounts SELECT predicate on tenant or the standing-revision upsert; they rest on the foreign keys and the before/after state diff of the isolation runner",
+  "Audit jobs J108, J111-J115, J201: untouched and not built; round-1 dispositions in the evidence file stand"
  ],
  "lessons": [
   "per-test jest lines are hidden in this agent shell | used --json --outputFile | agent reporter prints summaries only | read per-test status from the JSON | 34 titles with status passed",

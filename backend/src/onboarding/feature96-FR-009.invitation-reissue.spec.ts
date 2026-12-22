@@ -95,7 +95,11 @@ function reissuePrisma(opts: Options = {}) {
   const email = {
     sendEmail: jest.fn().mockResolvedValue({ success: opts.delivered ?? true }),
   };
-  const config = { get: jest.fn().mockReturnValue(undefined) };
+  const config = {
+    get: jest.fn((key: string) =>
+      key === 'FRONTEND_URL' ? 'https://portal.school.test' : undefined,
+    ),
+  };
   const service = new InvitationReissueService(
     prisma as never,
     email as never,

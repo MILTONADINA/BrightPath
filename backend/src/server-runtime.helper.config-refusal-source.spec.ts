@@ -19,6 +19,7 @@ const FILES = [
   'communication/email/email-sender.service.ts',
   'communication/email/system-email/resolvers/onboarding-verification-code.provider.ts',
   'communication/email/system-email/resolvers/signup-resume-link.provider.ts',
+  'communication/email/system-email/resolvers/signup-resume-link.template.ts',
   'communication/email/system-email/resolvers/signup-verification-code.provider.ts',
   'communication/sms/sms-provider-adapter.ts',
   'communication/sms/sms-sender-dispatch.helper.ts',
@@ -26,6 +27,8 @@ const FILES = [
   'finance/payment-provider-query-http.helper.ts',
   'finance/payment-provider-query.service.ts',
   'financial/financial-mpesa-status.service.ts',
+  'onboarding/invitation-reissue-delivery.helper.ts',
+  'onboarding/onboarding.service.ts',
   'search/search.service.ts',
   'server-runtime.helper.ts',
   'supabase/supabase.service.ts',
@@ -74,8 +77,6 @@ it('leaves no product consumer of the built-in portal address', () => {
     .filter((path) =>
       readFileSync(path, 'utf8').includes('DEFAULT_PORTAL_BASE'),
     )
-    .map((path) => relative(__dirname, path))
-    // The unused declaration is outside this change; it may be deleted.
-    .filter((path) => !path.endsWith('signup-resume-link.template.ts'));
+    .map((path) => relative(__dirname, path));
   expect(consumers).toEqual([]);
 });

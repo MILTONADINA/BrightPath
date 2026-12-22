@@ -933,6 +933,9 @@ rule-based output.
 `backend/src/app-version/app-version.helpers.config-refusal.spec.ts`,
 `backend/src/server-runtime.helper.config-refusal-source.spec.ts` and
 `backend/src/finance/payment-provider-query.service.spec.ts`.
+Invitation links:
+`backend/src/onboarding/onboarding.service.spec.ts` and
+`backend/src/onboarding/invitation-reissue-delivery.helper.config-refusal.spec.ts`.
 
 ### INV-TRUTH-026 — Integer measurements MUST remain exact
 

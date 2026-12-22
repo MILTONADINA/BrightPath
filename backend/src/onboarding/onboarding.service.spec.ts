@@ -103,6 +103,8 @@ describe('OnboardingService', () => {
     }).compile();
 
     service = module.get<OnboardingService>(OnboardingService);
+    mockConfigService.get.mockReset();
+    mockConfigService.get.mockReturnValue('https://app.brightpath.edu');
     mockPrismaService.user_roles.findMany.mockReset();
     mockPrismaService.user_roles.findMany.mockResolvedValue([
       { role: 'owner', organization_id: null },
@@ -636,30 +638,34 @@ describe('OnboardingService', () => {
     });
   });
 
-  describe('createInvitation with FRONTEND_URL null (L92 arm=1)', () => {
-    it('should fallback to default URL when FRONTEND_URL is not set', async () => {
-      mockConfigService.get.mockReturnValue(null);
-      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
-      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
-        id: 'inv-3',
-      });
-      mockEmailService.sendEmail.mockResolvedValue({ success: true });
+  describe('createInvitation without a portal address', () => {
+    it.each([null, '', '   '])(
+      'refuses FRONTEND_URL %p before any write or mail',
+      async (missing) => {
+        mockConfigService.get.mockReturnValue(missing);
 
-      await service.createInvitation('tenant-1', 'admin-1', {
-        email: 'teacher3@school.edu',
-        role: 'org_admin',
-      });
-
-      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(1);
-      const email = mockEmailService.sendEmail.mock.calls[0][0];
-      expect(email.to).toBe('teacher3@school.edu');
-      expect(email.html).toContain('https://bright-path-ten.vercel.app/accept');
-    });
+        await expect(
+          service.createInvitation('tenant-1', 'admin-1', {
+            email: 'teacher3@school.edu',
+            role: 'org_admin',
+          }),
+        ).rejects.toMatchObject({
+          status: 503,
+          message: 'FRONTEND_NOT_CONFIGURED',
+        });
+        expect(
+          mockPrismaService.user_invitations_v2.create,
+        ).not.toHaveBeenCalled();
+        expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('createInvitation with SCHOOL_NAME null (L134 arm=1)', () => {
     it('should fallback to BrightPath when SCHOOL_NAME is not set', async () => {
-      mockConfigService.get.mockReturnValue(null);
+      mockConfigService.get.mockImplementation((key: string) =>
+        key === 'FRONTEND_URL' ? 'https://app.brightpath.edu' : null,
+      );
       mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
       mockPrismaService.user_invitations_v2.create.mockResolvedValue({
         id: 'inv-4',

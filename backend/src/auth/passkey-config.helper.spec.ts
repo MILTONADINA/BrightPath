@@ -54,6 +54,8 @@ describe('resolvePasskeyRelyingParty', () => {
       NODE_ENV: 'test',
       FRONTEND_URL: 'http://localhost:8080',
       WEBAUTHN_RP_ID: 'localhost',
+      WEBAUTHN_RP_NAME: 'Test school',
+      WEBAUTHN_ORIGIN: 'http://localhost:8080,http://localhost:5173',
     });
     expect(config.origins).toEqual([
       'http://localhost:5173',

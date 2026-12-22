@@ -20,6 +20,7 @@ const settings = {
   BFF_ABSOLUTE_TIMEOUT_SECONDS: '3600',
   BFF_PORTAL_ORIGIN: 'https://portal.example.test',
   SUPABASE_URL: 'https://identity.example.test',
+  SUPABASE_INTERNAL_URL: 'https://identity.example.test',
   SUPABASE_ANON_KEY: 'test-key-1',
   BFF_LOGIN_ATTEMPT_SECONDS: '45',
   BFF_REFRESH_ATTEMPT_SECONDS: '20',

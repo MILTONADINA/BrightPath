@@ -85,6 +85,10 @@ describe('ADR-007 §7 subject reference (TRUST-R4, CTO choice 2)', () => {
       BFF_IDLE_TIMEOUT_SECONDS: '900',
       BFF_ABSOLUTE_TIMEOUT_SECONDS: '3600',
       BFF_PORTAL_ORIGIN: 'https://portal.brightpath.example',
+      BFF_LOGIN_ATTEMPT_SECONDS: '30',
+      BFF_REFRESH_ATTEMPT_SECONDS: '30',
+      BFF_PROVIDER_TIMEOUT_MS: '10000',
+      SUPABASE_INTERNAL_URL: 'https://identity.brightpath.example',
       SUPABASE_URL: 'https://identity.brightpath.example',
       SUPABASE_ANON_KEY: key(3),
     };

@@ -1,4 +1,16 @@
 import request from 'supertest';
+
+let configurationEnv: NodeJS.ProcessEnv;
+beforeAll(() => {
+  configurationEnv = { ...process.env };
+  Object.assign(process.env, {
+    TRUST_PROXY_HOPS: '0',
+    API_PUBLIC_URL: 'https://api.example.test',
+  });
+});
+afterAll(() => {
+  process.env = configurationEnv;
+});
 import { BFF_COOKIE } from './bff-http-policy.helper';
 import {
   buildApp,

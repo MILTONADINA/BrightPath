@@ -1,4 +1,16 @@
 import { Logger } from '@nestjs/common';
+
+let configurationEnv: NodeJS.ProcessEnv;
+beforeEach(() => {
+  configurationEnv = { ...process.env };
+  Object.assign(process.env, {
+    TRUST_PROXY_HOPS: '0',
+    API_PUBLIC_URL: 'https://api.example.test',
+  });
+});
+afterEach(() => {
+  process.env = configurationEnv;
+});
 import {
   ACCOUNT_ID,
   EMAIL,

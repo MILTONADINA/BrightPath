@@ -64,12 +64,14 @@ describe('AuthModule', () => {
 
   it('should create SUPABASE_CLIENT via useFactory (line 21)', () => {
     process.env.SUPABASE_URL = 'https://test.supabase.co';
+    process.env.SUPABASE_INTERNAL_URL = 'https://test.supabase.co';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
     const client: unknown = supabaseClientProvider().useFactory();
     expect(client).toHaveProperty('auth');
     expect(createClient).toHaveBeenCalledWith(
       'https://test.supabase.co',
       'test-key',
+      { auth: { autoRefreshToken: false, persistSession: false } },
     );
   });
 
@@ -81,39 +83,39 @@ describe('AuthModule', () => {
     expect(createClient).toHaveBeenCalledWith(
       'http://supabase-kong:8000',
       'test-key',
+      { auth: { autoRefreshToken: false, persistSession: false } },
     );
   });
 
-  describe('AuthModule branch: VITE_SUPABASE_URL fallback', () => {
-    it('should use VITE_SUPABASE_URL when SUPABASE_URL missing', () => {
+  describe('AuthModule public build aliases are not server configuration', () => {
+    it('refuses VITE_SUPABASE_URL when SUPABASE_URL is missing', () => {
       process.env.VITE_SUPABASE_URL = 'https://vite-fallback.supabase.co';
       process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
-      expect(supabaseClientProvider().useFactory()).toBe(lastClient());
-      expect(createClient).toHaveBeenCalledWith(
-        'https://vite-fallback.supabase.co',
-        'test-key',
+      expect(() => supabaseClientProvider().useFactory()).toThrow(
+        'SUPABASE_NOT_CONFIGURED: SUPABASE_URL',
       );
+      expect(createClient).not.toHaveBeenCalled();
     });
   });
 
   describe('AuthModule branch: service role key missing', () => {
-    it('should use empty string when service role key is missing', () => {
+    it('refuses before SDK construction when the service role key is missing', () => {
       process.env.SUPABASE_URL = 'https://test.supabase.co';
-      // The empty key reaches createClient, which refuses it at construction.
+      process.env.SUPABASE_INTERNAL_URL = 'https://test.supabase.co';
       expect(() => supabaseClientProvider().useFactory()).toThrow(
-        'supabaseKey is required.',
+        'SUPABASE_NOT_CONFIGURED: SUPABASE_SERVICE_ROLE_KEY',
       );
-      expect(createClient).toHaveBeenCalledWith('https://test.supabase.co', '');
+      expect(createClient).not.toHaveBeenCalled();
     });
   });
 
   describe('SUPABASE_CLIENT factory — all URLs falsy', () => {
-    it('should use empty string when both SUPABASE_URL and VITE_SUPABASE_URL are missing', () => {
+    it('refuses before SDK construction when both URLs are missing', () => {
       process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
       expect(() => supabaseClientProvider().useFactory()).toThrow(
-        'supabaseUrl is required.',
+        'SUPABASE_NOT_CONFIGURED: SUPABASE_URL',
       );
-      expect(createClient).toHaveBeenCalledWith('', 'test-key');
+      expect(createClient).not.toHaveBeenCalled();
     });
   });
 });

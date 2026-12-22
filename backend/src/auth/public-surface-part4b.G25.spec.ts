@@ -207,6 +207,9 @@ const ORIGIN = 'https://portal.example.test';
 
 describe('G2.5 part 4b public surface boundary proofs', () => {
   const saved = {
+    relyingPartyId: process.env.WEBAUTHN_RP_ID,
+    relyingPartyName: process.env.WEBAUTHN_RP_NAME,
+    relyingPartyOrigin: process.env.WEBAUTHN_ORIGIN,
     flags: process.env.BFF_WEB_SESSION_ENABLED,
     ceremonies: process.env.BFF_CEREMONIES_ENABLED,
     hook: process.env.AUTH_HOOK_SECRET,
@@ -217,6 +220,9 @@ describe('G2.5 part 4b public surface boundary proofs', () => {
 
   beforeAll(() => {
     process.env.FRONTEND_URL = ORIGIN;
+    process.env.WEBAUTHN_RP_ID = 'example.test';
+    process.env.WEBAUTHN_RP_NAME = 'Test school';
+    process.env.WEBAUTHN_ORIGIN = ORIGIN;
     process.env.AUTH_HOOK_SECRET = 'g25-synthetic-hook-secret-not-a-credential';
     process.env.ENCRYPTION_KEY = 'g25-synthetic-root-not-a-provider-secret';
     // Issuer only: a malformed bearer is refused before any JWKS lookup.
@@ -232,6 +238,9 @@ describe('G2.5 part 4b public surface boundary proofs', () => {
     restore('BFF_CEREMONIES_ENABLED', saved.ceremonies);
     restore('AUTH_HOOK_SECRET', saved.hook);
     restore('FRONTEND_URL', saved.frontend);
+    restore('WEBAUTHN_RP_ID', saved.relyingPartyId);
+    restore('WEBAUTHN_RP_NAME', saved.relyingPartyName);
+    restore('WEBAUTHN_ORIGIN', saved.relyingPartyOrigin);
     restore('ENCRYPTION_KEY', saved.encryption);
     restore('SUPABASE_URL', saved.supabaseUrl);
   });

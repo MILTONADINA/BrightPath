@@ -18,6 +18,7 @@ const enabled = (patch: Record<string, string | undefined> = {}) => ({
   BFF_PROVIDER_TIMEOUT_MS: '10000',
   BFF_PORTAL_ORIGIN: 'https://portal.brightpath.example',
   SUPABASE_URL: 'https://identity.brightpath.example',
+  SUPABASE_INTERNAL_URL: 'https://identity.brightpath.example',
   SUPABASE_ANON_KEY: key(3),
   ...patch,
 });

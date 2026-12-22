@@ -3444,6 +3444,49 @@ describe('EnrollmentsService', () => {
     await expectFailsClosedBeforePrisma(() => service.getStats(), TypeError);
   });
 
+  it('batchWithdraw — omitted arguments rejects before any enrollment query or write', async () => {
+    await expect(
+      Reflect.apply(service.batchWithdraw, service, []),
+    ).rejects.toThrow(TypeError);
+    expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+    expect(
+      mockPrismaService.student_enrollments.findMany,
+    ).not.toHaveBeenCalled();
+    expect(
+      mockPrismaService.student_enrollments.updateManyAndReturn,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('bulkEnroll — propagates a non-Error target lookup rejection without inserting', async () => {
+    const failure = 'string error';
+    mockPrismaService.students.findMany.mockRejectedValueOnce(failure);
+
+    await expect(
+      service.bulkEnroll([
+        {
+          student_id: 'student-1',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        },
+      ]),
+    ).rejects.toBe(failure);
+    expect(mockPrismaService.students.findMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ['student-1'] },
+        tenant_id: 'tenant-1',
+        deleted_at: null,
+      },
+      select: { id: true },
+      take: 1,
+    });
+    expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    expect(
+      mockPrismaService.student_enrollments.createMany,
+    ).not.toHaveBeenCalled();
+  });
+
   // ====================================================================
   // BRANCH COVERAGE: batchWithdraw — per-id failure reporting
   // (enrollment-batch-withdraw.helper.ts; bulkWithdraw no longer exists)

@@ -9,10 +9,10 @@
     "backend/src/students/students.service.spec.ts",
     "backend/src/export/export.service.spec.ts",
     "backend/src/users/users.controller.spec.ts",
-    "backend/src/activities/activities.service.spec.ts"
+    "backend/src/activities/activities.service.spec.ts",
+    "backend/src/enrollments/enrollments.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/enrollments/enrollments.service.spec.ts",
     "backend/src/common/guards/subscription.guard.spec.ts",
     "backend/src/alumni/alumni.service.spec.ts",
     "backend/src/institution/services/jss.service.spec.ts",
@@ -28,15 +28,16 @@
   ],
   "folded": 21,
   "renamed": 1,
-  "deleted_with_reason": 28,
-  "deleted_without_reason": 13,
+  "deleted_with_reason": 30,
+  "deleted_without_reason": 15,
   "restored": {
-    "count": 13,
+    "count": 15,
     "files": [
       "backend/src/analytics/advanced-analytics.service.spec.ts",
       "backend/src/students/students.service.spec.ts",
       "backend/src/export/export.service.spec.ts",
-      "backend/src/users/users.controller.spec.ts"
+      "backend/src/users/users.controller.spec.ts",
+      "backend/src/enrollments/enrollments.service.spec.ts"
     ]
   },
   "detector_count_after": null,
@@ -51,7 +52,8 @@
     "76026b863b",
     "61d0e076cc",
     "f7a9fc63c5",
-    "658ed3f0e7"
+    "658ed3f0e7",
+    "63fdd513e3"
   ],
   "tests": [
     {
@@ -97,6 +99,14 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/activities/activities.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-7.json",
       "last_line": "Tests:       74 passed, 74 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/enrollments/enrollments.service.spec.ts --max-warnings=0",
+      "last_line": "G11 ESLINT enrollments.service.spec.ts PASS"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/enrollments/enrollments.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-8.json",
+      "last_line": "Tests:       123 passed, 123 total"
     }
   ],
   "follow_ups": [],
@@ -8777,6 +8787,2663 @@
             "line": 1171
           },
           "reason": "The same findSessions fromDate-only behavior is asserted with the exact session_date.gte filter in the named retained test; only placeholder tenant/date values differ."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/enrollments/enrollments.service.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "EnrollmentsService > should be defined",
+          "occurrence": 0,
+          "line": 179,
+          "direct": true
+        },
+        {
+          "title": "should return enrollments for a tenant",
+          "path": "EnrollmentsService > findAll > should return enrollments for a tenant",
+          "occurrence": 0,
+          "line": 184,
+          "direct": true
+        },
+        {
+          "title": "should apply class section filter when provided",
+          "path": "EnrollmentsService > findAll > should apply class section filter when provided",
+          "occurrence": 0,
+          "line": 226,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter when provided",
+          "path": "EnrollmentsService > findAll > should apply status filter when provided",
+          "occurrence": 0,
+          "line": 247,
+          "direct": true
+        },
+        {
+          "title": "should apply academicYearId filter when provided",
+          "path": "EnrollmentsService > findAll > should apply academicYearId filter when provided",
+          "occurrence": 0,
+          "line": 266,
+          "direct": true
+        },
+        {
+          "title": "should clamp limit to a maximum of 100 to prevent unbounded rows",
+          "path": "EnrollmentsService > findAll > should clamp limit to a maximum of 100 to prevent unbounded rows",
+          "occurrence": 0,
+          "line": 287,
+          "direct": true
+        },
+        {
+          "title": "should floor limit at 1 when a non-positive limit is supplied",
+          "path": "EnrollmentsService > findAll > should floor limit at 1 when a non-positive limit is supplied",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "should honour an in-range limit and compute skip from page",
+          "path": "EnrollmentsService > findAll > should honour an in-range limit and compute skip from page",
+          "occurrence": 0,
+          "line": 312,
+          "direct": true
+        },
+        {
+          "title": "should floor page at 1 when a non-positive page is supplied",
+          "path": "EnrollmentsService > findAll > should floor page at 1 when a non-positive page is supplied",
+          "occurrence": 0,
+          "line": 323,
+          "direct": true
+        },
+        {
+          "title": "should return an enrollment by id and tenant",
+          "path": "EnrollmentsService > findOne > should return an enrollment by id and tenant",
+          "occurrence": 0,
+          "line": 336,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when enrollment not found",
+          "path": "EnrollmentsService > findOne > should throw NotFoundException when enrollment not found",
+          "occurrence": 0,
+          "line": 364,
+          "direct": true
+        },
+        {
+          "title": "should create a new enrollment with status enrolled",
+          "path": "EnrollmentsService > create > should create a new enrollment with status enrolled",
+          "occurrence": 0,
+          "line": 374,
+          "direct": true
+        },
+        {
+          "title": "returns the winner row when a concurrent create loses the unique race (P2002)",
+          "path": "EnrollmentsService > create > returns the winner row when a concurrent create loses the unique race (P2002)",
+          "occurrence": 0,
+          "line": 414,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign student_id without creating the enrollment",
+          "path": "EnrollmentsService > create > rejects a foreign student_id without creating the enrollment",
+          "occurrence": 0,
+          "line": 441,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign class_section_id without creating the enrollment",
+          "path": "EnrollmentsService > create > rejects a foreign class_section_id without creating the enrollment",
+          "occurrence": 0,
+          "line": 459,
+          "direct": true
+        },
+        {
+          "title": "rejects a section paired with another in-tenant grade level",
+          "path": "EnrollmentsService > create > rejects a section paired with another in-tenant grade level",
+          "occurrence": 0,
+          "line": 476,
+          "direct": true
+        },
+        {
+          "title": "rejects enrolling into a section that is at full capacity",
+          "path": "EnrollmentsService > create > rejects enrolling into a section that is at full capacity",
+          "occurrence": 0,
+          "line": 502,
+          "direct": true
+        },
+        {
+          "title": "allows enrolling when the section still has a free seat",
+          "path": "EnrollmentsService > create > allows enrolling when the section still has a free seat",
+          "occurrence": 0,
+          "line": 524,
+          "direct": true
+        },
+        {
+          "title": "treats a null section capacity as unlimited",
+          "path": "EnrollmentsService > create > treats a null section capacity as unlimited",
+          "occurrence": 0,
+          "line": 548,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign academic_year_id without creating the enrollment",
+          "path": "EnrollmentsService > create > rejects a foreign academic_year_id without creating the enrollment",
+          "occurrence": 0,
+          "line": 576,
+          "direct": true
+        },
+        {
+          "title": "routes a status change through the guarded compare-and-set",
+          "path": "EnrollmentsService > update > routes a status change through the guarded compare-and-set",
+          "occurrence": 0,
+          "line": 595,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when reviving a terminal enrolment to active",
+          "path": "EnrollmentsService > update > throws Conflict when reviving a terminal enrolment to active",
+          "occurrence": 0,
+          "line": 638,
+          "direct": true
+        },
+        {
+          "title": "persists withdrawal reason and date from the generic PATCH",
+          "path": "EnrollmentsService > update > persists withdrawal reason and date from the generic PATCH",
+          "occurrence": 0,
+          "line": 656,
+          "direct": true
+        },
+        {
+          "title": "stores an offset withdrawal input under the tenant calendar day",
+          "path": "EnrollmentsService > update > stores an offset withdrawal input under the tenant calendar day",
+          "occurrence": 0,
+          "line": 689,
+          "direct": true
+        },
+        {
+          "title": "stamps completion_date when generic PATCH completes an enrollment",
+          "path": "EnrollmentsService > update > stamps completion_date when generic PATCH completes an enrollment",
+          "occurrence": 0,
+          "line": 719,
+          "direct": true
+        },
+        {
+          "title": "rejects generic transferred status because it has no target enrollment",
+          "path": "EnrollmentsService > update > rejects generic transferred status because it has no target enrollment",
+          "occurrence": 0,
+          "line": 745,
+          "direct": true
+        },
+        {
+          "title": "rejects withdrawal details without a withdrawn status",
+          "path": "EnrollmentsService > update > rejects withdrawal details without a withdrawn status",
+          "occurrence": 0,
+          "line": 760,
+          "direct": true
+        },
+        {
+          "title": "rejects withdrawal details paired with completed status",
+          "path": "EnrollmentsService > update > rejects withdrawal details paired with completed status",
+          "occurrence": 0,
+          "line": 777,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when updating enrollment from different tenant",
+          "path": "EnrollmentsService > update > should throw NotFoundException when updating enrollment from different tenant",
+          "occurrence": 0,
+          "line": 795,
+          "direct": true
+        },
+        {
+          "title": "soft-deletes an enrollment after verifying ownership (BDB-4)",
+          "path": "EnrollmentsService > delete > soft-deletes an enrollment after verifying ownership (BDB-4)",
+          "occurrence": 0,
+          "line": 805,
+          "direct": true
+        },
+        {
+          "title": "should set status to withdrawn with reason via a guarded compare-and-set",
+          "path": "EnrollmentsService > withdraw > should set status to withdrawn with reason via a guarded compare-and-set",
+          "occurrence": 0,
+          "line": 839,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when the enrolment is no longer active (terminal state)",
+          "path": "EnrollmentsService > withdraw > throws Conflict when the enrolment is no longer active (terminal state)",
+          "occurrence": 0,
+          "line": 882,
+          "direct": true
+        },
+        {
+          "title": "should return enrollment stats for a tenant",
+          "path": "EnrollmentsService > getStats > should return enrollment stats for a tenant",
+          "occurrence": 0,
+          "line": 899,
+          "direct": true
+        },
+        {
+          "title": "should filter stats by academic year when provided",
+          "path": "EnrollmentsService > getStats > should filter stats by academic year when provided",
+          "occurrence": 0,
+          "line": 910,
+          "direct": true
+        },
+        {
+          "title": "should create multiple enrollments at once",
+          "path": "EnrollmentsService > bulkEnroll > should create multiple enrollments at once",
+          "occurrence": 0,
+          "line": 924,
+          "direct": true
+        },
+        {
+          "title": "R17-03: uses skipDuplicates so a re-submit is idempotent",
+          "path": "EnrollmentsService > bulkEnroll > R17-03: uses skipDuplicates so a re-submit is idempotent",
+          "occurrence": 0,
+          "line": 965,
+          "direct": true
+        },
+        {
+          "title": "R17-03: skips students already enrolled for the same year (no duplicate insert)",
+          "path": "EnrollmentsService > bulkEnroll > R17-03: skips students already enrolled for the same year (no duplicate insert)",
+          "occurrence": 0,
+          "line": 990,
+          "direct": true
+        },
+        {
+          "title": "R17-03: inserts only the not-yet-enrolled students in a mixed batch",
+          "path": "EnrollmentsService > bulkEnroll > R17-03: inserts only the not-yet-enrolled students in a mixed batch",
+          "occurrence": 0,
+          "line": 1014,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose class section is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose class section is outside the tenant",
+          "occurrence": 0,
+          "line": 1061,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose grade level is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose grade level is outside the tenant",
+          "occurrence": 0,
+          "line": 1079,
+          "direct": true
+        },
+        {
+          "title": "no-ops on an empty bulk enroll list (no target lookups)",
+          "path": "EnrollmentsService > bulkEnroll > no-ops on an empty bulk enroll list (no target lookups)",
+          "occurrence": 0,
+          "line": 1097,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose student is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose student is outside the tenant",
+          "occurrence": 0,
+          "line": 1107,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose academic year is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose academic year is outside the tenant",
+          "occurrence": 0,
+          "line": 1136,
+          "direct": true
+        },
+        {
+          "title": "rejects promoting a section into itself without changing history",
+          "path": "EnrollmentsService > promote > rejects promoting a section into itself without changing history",
+          "occurrence": 0,
+          "line": 1156,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion into a class section outside the tenant",
+          "path": "EnrollmentsService > promote > rejects a promotion into a class section outside the tenant",
+          "occurrence": 0,
+          "line": 1169,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion into a grade level outside the tenant",
+          "path": "EnrollmentsService > promote > rejects a promotion into a grade level outside the tenant",
+          "occurrence": 0,
+          "line": 1179,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion whose target section belongs to another grade",
+          "path": "EnrollmentsService > promote > rejects a promotion whose target section belongs to another grade",
+          "occurrence": 0,
+          "line": 1186,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion using an academic year outside the tenant",
+          "path": "EnrollmentsService > promote > rejects a promotion using an academic year outside the tenant",
+          "occurrence": 0,
+          "line": 1208,
+          "direct": true
+        },
+        {
+          "title": "should promote all enrolled students from one class to another",
+          "path": "EnrollmentsService > promote > should promote all enrolled students from one class to another",
+          "occurrence": 0,
+          "line": 1218,
+          "direct": true
+        },
+        {
+          "title": "should return 0 promoted when no enrolled students exist",
+          "path": "EnrollmentsService > promote > should return 0 promoted when no enrolled students exist",
+          "occurrence": 0,
+          "line": 1268,
+          "direct": true
+        },
+        {
+          "title": "bails (no createMany) when the source roster was claimed concurrently",
+          "path": "EnrollmentsService > promote > bails (no createMany) when the source roster was claimed concurrently",
+          "occurrence": 0,
+          "line": 1282,
+          "direct": true
+        },
+        {
+          "title": "should promote every enrolled student without a take cap (over 100)",
+          "path": "EnrollmentsService > promote > should promote every enrolled student without a take cap (over 100)",
+          "occurrence": 0,
+          "line": 1334,
+          "direct": true
+        },
+        {
+          "title": "skips a student who already holds an active target enrollment",
+          "path": "EnrollmentsService > promote > skips a student who already holds an active target enrollment",
+          "occurrence": 0,
+          "line": 1396,
+          "direct": true
+        },
+        {
+          "title": "writes only the subset the claim actually won",
+          "path": "EnrollmentsService > promote > writes only the subset the claim actually won",
+          "occurrence": 0,
+          "line": 1443,
+          "direct": true
+        },
+        {
+          "title": "rolls back promotion when the target section is at capacity",
+          "path": "EnrollmentsService > promote > rolls back promotion when the target section is at capacity",
+          "occurrence": 0,
+          "line": 1491,
+          "direct": true
+        },
+        {
+          "title": "should promote specific enrollment IDs",
+          "path": "EnrollmentsService > batchPromote > should promote specific enrollment IDs",
+          "occurrence": 0,
+          "line": 1536,
+          "direct": true
+        },
+        {
+          "title": "writes only rows returned by a partial atomic claim",
+          "path": "EnrollmentsService > batchPromote > writes only rows returned by a partial atomic claim",
+          "occurrence": 0,
+          "line": 1608,
+          "direct": true
+        },
+        {
+          "title": "creates one target row when requested source ids share a student",
+          "path": "EnrollmentsService > batchPromote > creates one target row when requested source ids share a student",
+          "occurrence": 0,
+          "line": 1676,
+          "direct": true
+        },
+        {
+          "title": "does not complete an enrollment already in the target section",
+          "path": "EnrollmentsService > batchPromote > does not complete an enrollment already in the target section",
+          "occurrence": 0,
+          "line": 1728,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no enrollment IDs provided",
+          "path": "EnrollmentsService > batchPromote > should return empty array when no enrollment IDs provided",
+          "occurrence": 0,
+          "line": 1769,
+          "direct": true
+        },
+        {
+          "title": "should mark not-found enrollments as failed",
+          "path": "EnrollmentsService > batchPromote > should mark not-found enrollments as failed",
+          "occurrence": 0,
+          "line": 1783,
+          "direct": true
+        },
+        {
+          "title": "reports a withdrawn enrollment ineligible and writes no new row",
+          "path": "EnrollmentsService > batchPromote > reports a withdrawn enrollment ineligible and writes no new row",
+          "occurrence": 0,
+          "line": 1818,
+          "direct": true
+        },
+        {
+          "title": "promotes a legacy active enrollment and never reports it ineligible",
+          "path": "EnrollmentsService > batchPromote > promotes a legacy active enrollment and never reports it ineligible",
+          "occurrence": 0,
+          "line": 1868,
+          "direct": true
+        },
+        {
+          "title": "should promote every requested id without a take cap (over 100)",
+          "path": "EnrollmentsService > batchPromote > should promote every requested id without a take cap (over 100)",
+          "occurrence": 0,
+          "line": 1925,
+          "direct": true
+        },
+        {
+          "title": "replayed batchPromote with the same ids creates 0 new rows",
+          "path": "EnrollmentsService > batchPromote > replayed batchPromote with the same ids creates 0 new rows",
+          "occurrence": 0,
+          "line": 1987,
+          "direct": true
+        },
+        {
+          "title": "skips students already holding an active target enrollment",
+          "path": "EnrollmentsService > batchPromote > skips students already holding an active target enrollment",
+          "occurrence": 0,
+          "line": 2058,
+          "direct": true
+        },
+        {
+          "title": "rejects a batch promotion using an academic year outside the tenant",
+          "path": "EnrollmentsService > batchPromote > rejects a batch promotion using an academic year outside the tenant",
+          "occurrence": 0,
+          "line": 2132,
+          "direct": true
+        },
+        {
+          "title": "should batch enroll students and return enrolled/failed lists",
+          "path": "EnrollmentsService > bulkEnrollStudents > should batch enroll students and return enrolled/failed lists",
+          "occurrence": 0,
+          "line": 2154,
+          "direct": true
+        },
+        {
+          "title": "should report students that failed to enroll",
+          "path": "EnrollmentsService > bulkEnrollStudents > should report students that failed to enroll",
+          "occurrence": 0,
+          "line": 2189,
+          "direct": true
+        },
+        {
+          "title": "should use skipDuplicates option",
+          "path": "EnrollmentsService > bulkEnrollStudents > should use skipDuplicates option",
+          "occurrence": 0,
+          "line": 2220,
+          "direct": true
+        },
+        {
+          "title": "R17-03: does not re-insert students already enrolled this year",
+          "path": "EnrollmentsService > bulkEnrollStudents > R17-03: does not re-insert students already enrolled this year",
+          "occurrence": 0,
+          "line": 2252,
+          "direct": true
+        },
+        {
+          "title": "should not misreport students past the 100th as failed",
+          "path": "EnrollmentsService > bulkEnrollStudents > should not misreport students past the 100th as failed",
+          "occurrence": 0,
+          "line": 2298,
+          "direct": true
+        },
+        {
+          "title": "rejects when the destination class section is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when the destination class section is outside the tenant",
+          "occurrence": 0,
+          "line": 2342,
+          "direct": true
+        },
+        {
+          "title": "rejects when the destination grade level is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when the destination grade level is outside the tenant",
+          "occurrence": 0,
+          "line": 2360,
+          "direct": true
+        },
+        {
+          "title": "rejects when a student is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when a student is outside the tenant",
+          "occurrence": 0,
+          "line": 2381,
+          "direct": true
+        },
+        {
+          "title": "rejects when the academic year is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when the academic year is outside the tenant",
+          "occurrence": 0,
+          "line": 2403,
+          "direct": true
+        },
+        {
+          "title": "should use provided enrollment_date when specified",
+          "path": "EnrollmentsService > create - additional edge cases > should use provided enrollment_date when specified",
+          "occurrence": 0,
+          "line": 2423,
+          "direct": true
+        },
+        {
+          "title": "should default enrollment_date to now when not provided",
+          "path": "EnrollmentsService > create - additional edge cases > should default enrollment_date to now when not provided",
+          "occurrence": 0,
+          "line": 2451,
+          "direct": true
+        },
+        {
+          "title": "R70-01: returns the existing active enrolment idempotently (no duplicate create)",
+          "path": "EnrollmentsService > create - additional edge cases > R70-01: returns the existing active enrolment idempotently (no duplicate create)",
+          "occurrence": 0,
+          "line": 2476,
+          "direct": true
+        },
+        {
+          "title": "should use default page=1, limit=25 when not specified",
+          "path": "EnrollmentsService > findAll - pagination > should use default page=1, limit=25 when not specified",
+          "occurrence": 0,
+          "line": 2507,
+          "direct": true
+        },
+        {
+          "title": "should apply custom pagination",
+          "path": "EnrollmentsService > findAll - pagination > should apply custom pagination",
+          "occurrence": 0,
+          "line": 2520,
+          "direct": true
+        },
+        {
+          "title": "should set hasMore=false when on last page",
+          "path": "EnrollmentsService > findAll - pagination > should set hasMore=false when on last page",
+          "occurrence": 0,
+          "line": 2537,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException with descriptive message",
+          "path": "EnrollmentsService > findOne - not found > should throw NotFoundException with descriptive message",
+          "occurrence": 0,
+          "line": 2551,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when deleting enrollment from wrong tenant",
+          "path": "EnrollmentsService > delete - ownership verification > should throw NotFoundException when deleting enrollment from wrong tenant",
+          "occurrence": 0,
+          "line": 2561,
+          "direct": true
+        },
+        {
+          "title": "should return enrollments for a specific student",
+          "path": "EnrollmentsService > findByStudent > should return enrollments for a specific student",
+          "occurrence": 0,
+          "line": 2571,
+          "direct": true
+        },
+        {
+          "title": "should return enrollments for a class section",
+          "path": "EnrollmentsService > findByClass > should return enrollments for a class section",
+          "occurrence": 0,
+          "line": 2599,
+          "direct": true
+        },
+        {
+          "title": "should return class enrollment statistics",
+          "path": "EnrollmentsService > getClassStats > should return class enrollment statistics",
+          "occurrence": 0,
+          "line": 2623,
+          "direct": true
+        },
+        {
+          "title": "should return count of enrolled students",
+          "path": "EnrollmentsService > getActiveCount > should return count of enrolled students",
+          "occurrence": 0,
+          "line": 2650,
+          "direct": true
+        },
+        {
+          "title": "should set status to completed with completion_date via a guarded compare-and-set",
+          "path": "EnrollmentsService > complete > should set status to completed with completion_date via a guarded compare-and-set",
+          "occurrence": 0,
+          "line": 2664,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when the enrolment is no longer active",
+          "path": "EnrollmentsService > complete > throws Conflict when the enrolment is no longer active",
+          "occurrence": 0,
+          "line": 2697,
+          "direct": true
+        },
+        {
+          "title": "should return enrollment when it exists",
+          "path": "EnrollmentsService > checkExisting > should return enrollment when it exists",
+          "occurrence": 0,
+          "line": 2714,
+          "direct": true
+        },
+        {
+          "title": "should return null when no matching enrollment",
+          "path": "EnrollmentsService > checkExisting > should return null when no matching enrollment",
+          "occurrence": 0,
+          "line": 2730,
+          "direct": true
+        },
+        {
+          "title": "verifies ownership with one tenant-scoped findMany then updateMany inside a transaction; reports unmatched ids as failed",
+          "path": "EnrollmentsService > batchWithdraw > verifies ownership with one tenant-scoped findMany then updateMany inside a transaction; reports unmatched ids as failed",
+          "occurrence": 0,
+          "line": 2755,
+          "direct": true
+        },
+        {
+          "title": "skips updateMany entirely when no ids are owned by the tenant",
+          "path": "EnrollmentsService > batchWithdraw > skips updateMany entirely when no ids are owned by the tenant",
+          "occurrence": 0,
+          "line": 2812,
+          "direct": true
+        },
+        {
+          "title": "does not overwrite a completed or transferred enrollment",
+          "path": "EnrollmentsService > batchWithdraw > does not overwrite a completed or transferred enrollment",
+          "occurrence": 0,
+          "line": 2827,
+          "direct": true
+        },
+        {
+          "title": "should demote the old class (guarded) and enroll in the new class",
+          "path": "EnrollmentsService > transfer > should demote the old class (guarded) and enroll in the new class",
+          "occurrence": 0,
+          "line": 2869,
+          "direct": true
+        },
+        {
+          "title": "returns the existing target enrolment idempotently (no second insert)",
+          "path": "EnrollmentsService > transfer > returns the existing target enrolment idempotently (no second insert)",
+          "occurrence": 0,
+          "line": 2925,
+          "direct": true
+        },
+        {
+          "title": "closes an active source when the requested target row already exists",
+          "path": "EnrollmentsService > transfer > closes an active source when the requested target row already exists",
+          "occurrence": 0,
+          "line": 2959,
+          "direct": true
+        },
+        {
+          "title": "does not report an unrelated target as success for a withdrawn source",
+          "path": "EnrollmentsService > transfer > does not report an unrelated target as success for a withdrawn source",
+          "occurrence": 0,
+          "line": 3009,
+          "direct": true
+        },
+        {
+          "title": "does not close the source when the pre-read target disappears",
+          "path": "EnrollmentsService > transfer > does not close the source when the pre-read target disappears",
+          "occurrence": 0,
+          "line": 3043,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when the source enrolment is no longer active",
+          "path": "EnrollmentsService > transfer > throws Conflict when the source enrolment is no longer active",
+          "occurrence": 0,
+          "line": 3082,
+          "direct": true
+        },
+        {
+          "title": "rejects a transfer into a section that is at full capacity",
+          "path": "EnrollmentsService > transfer > rejects a transfer into a section that is at full capacity",
+          "occurrence": 0,
+          "line": 3110,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign newClassSectionId without touching enrollments",
+          "path": "EnrollmentsService > transfer > rejects a foreign newClassSectionId without touching enrollments",
+          "occurrence": 0,
+          "line": 3145,
+          "direct": true
+        },
+        {
+          "title": "should return detailed enrollments for a student",
+          "path": "EnrollmentsService > findByStudentDetailed > should return detailed enrollments for a student",
+          "occurrence": 0,
+          "line": 3173,
+          "direct": true
+        },
+        {
+          "title": "should return detailed enrollments for a class section",
+          "path": "EnrollmentsService > findByClassDetailed > should return detailed enrollments for a class section",
+          "occurrence": 0,
+          "line": 3198,
+          "direct": true
+        },
+        {
+          "title": "findByClass default roster matches BOTH enrolled statuses (active + enrolled)",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClass default roster matches BOTH enrolled statuses (active + enrolled)",
+          "occurrence": 0,
+          "line": 3241,
+          "direct": true
+        },
+        {
+          "title": "findByClass maps the legacy \"active\" alias to BOTH enrolled statuses",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClass maps the legacy \"active\" alias to BOTH enrolled statuses",
+          "occurrence": 0,
+          "line": 3255,
+          "direct": true
+        },
+        {
+          "title": "findByClass keeps an explicit non-enrolled status as an exact filter",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClass keeps an explicit non-enrolled status as an exact filter",
+          "occurrence": 0,
+          "line": 3269,
+          "direct": true
+        },
+        {
+          "title": "findByClassDetailed default roster matches BOTH enrolled statuses",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClassDetailed default roster matches BOTH enrolled statuses",
+          "occurrence": 0,
+          "line": 3281,
+          "direct": true
+        },
+        {
+          "title": "findByClassDetailed keeps an explicit non-enrolled status as an exact filter",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClassDetailed keeps an explicit non-enrolled status as an exact filter",
+          "occurrence": 0,
+          "line": 3295,
+          "direct": true
+        },
+        {
+          "title": "checkExisting defaults to BOTH enrolled statuses (active + enrolled) when omitted",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > checkExisting defaults to BOTH enrolled statuses (active + enrolled) when omitted",
+          "occurrence": 0,
+          "line": 3312,
+          "direct": true
+        },
+        {
+          "title": "should skip promoted_to update when new enrollment not found for a student",
+          "path": "EnrollmentsService > promote - no newId for some students (line 474) > should skip promoted_to update when new enrollment not found for a student",
+          "occurrence": 0,
+          "line": 3328,
+          "direct": true
+        },
+        {
+          "title": "should skip promoted_to update when new enrollment not found",
+          "path": "EnrollmentsService > batchPromote - no newId for some students (line 559) > should skip promoted_to update when new enrollment not found",
+          "occurrence": 0,
+          "line": 3362,
+          "direct": true
+        },
+        {
+          "title": "findAll — branch edge cases",
+          "path": "EnrollmentsService > findAll — branch edge cases",
+          "occurrence": 0,
+          "line": 3406,
+          "direct": true
+        },
+        {
+          "title": "transfer — branch edge cases",
+          "path": "EnrollmentsService > transfer — branch edge cases",
+          "occurrence": 0,
+          "line": 3412,
+          "direct": true
+        },
+        {
+          "title": "batchWithdraw — branch edge cases",
+          "path": "EnrollmentsService > batchWithdraw — branch edge cases",
+          "occurrence": 0,
+          "line": 3418,
+          "direct": true
+        },
+        {
+          "title": "getStats — branch edge cases",
+          "path": "EnrollmentsService > getStats — branch edge cases",
+          "occurrence": 0,
+          "line": 3424,
+          "direct": true
+        },
+        {
+          "title": "bulkEnroll catches non-Error (L596 arm1)",
+          "path": "EnrollmentsService > branch coverage — fallback arms > bulkEnroll catches non-Error (L596 arm1)",
+          "occurrence": 0,
+          "line": 3432,
+          "direct": true
+        },
+        {
+          "title": "reports an owned non-active enrollment as not active and an unowned id as not found",
+          "path": "EnrollmentsService > batchWithdraw — per-id failure reporting > reports an owned non-active enrollment as not active and an unowned id as not found",
+          "occurrence": 0,
+          "line": 3448,
+          "direct": true
+        },
+        {
+          "title": "should handle non-Error during bulk enrollment",
+          "path": "EnrollmentsService > bulkEnroll branch: non-Error thrown > should handle non-Error during bulk enrollment",
+          "occurrence": 0,
+          "line": 3475,
+          "direct": true
+        },
+        {
+          "title": "marks an id absent from the ownership findMany as not found",
+          "path": "EnrollmentsService > batchWithdraw — unmatched id reported as failed > marks an id absent from the ownership findMany as not found",
+          "occurrence": 0,
+          "line": 3491,
+          "direct": true
+        },
+        {
+          "title": "buildPromotionInserts writes the passed tenant-local date, not now()",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > buildPromotionInserts writes the passed tenant-local date, not now()",
+          "occurrence": 0,
+          "line": 3517,
+          "direct": true
+        },
+        {
+          "title": "bulkEnroll stores the tenant-local calendar date",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > bulkEnroll stores the tenant-local calendar date",
+          "occurrence": 0,
+          "line": 3532,
+          "direct": true
+        },
+        {
+          "title": "single create defaults to the tenant-local calendar date",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > single create defaults to the tenant-local calendar date",
+          "occurrence": 0,
+          "line": 3551,
+          "direct": true
+        },
+        {
+          "title": "batchPromote stores the tenant-local calendar date",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > batchPromote stores the tenant-local calendar date",
+          "occurrence": 0,
+          "line": 3572,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should return enrollments for a tenant",
+          "path": "EnrollmentsService > findAll > should return enrollments for a tenant",
+          "occurrence": 0,
+          "line": 181,
+          "direct": true
+        },
+        {
+          "title": "should apply class section filter when provided",
+          "path": "EnrollmentsService > findAll > should apply class section filter when provided",
+          "occurrence": 0,
+          "line": 223,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter when provided",
+          "path": "EnrollmentsService > findAll > should apply status filter when provided",
+          "occurrence": 0,
+          "line": 244,
+          "direct": true
+        },
+        {
+          "title": "should apply academicYearId filter when provided",
+          "path": "EnrollmentsService > findAll > should apply academicYearId filter when provided",
+          "occurrence": 0,
+          "line": 263,
+          "direct": true
+        },
+        {
+          "title": "should clamp limit to a maximum of 100 to prevent unbounded rows",
+          "path": "EnrollmentsService > findAll > should clamp limit to a maximum of 100 to prevent unbounded rows",
+          "occurrence": 0,
+          "line": 284,
+          "direct": true
+        },
+        {
+          "title": "should floor limit at 1 when a non-positive limit is supplied",
+          "path": "EnrollmentsService > findAll > should floor limit at 1 when a non-positive limit is supplied",
+          "occurrence": 0,
+          "line": 298,
+          "direct": true
+        },
+        {
+          "title": "should honour an in-range limit and compute skip from page",
+          "path": "EnrollmentsService > findAll > should honour an in-range limit and compute skip from page",
+          "occurrence": 0,
+          "line": 309,
+          "direct": true
+        },
+        {
+          "title": "should floor page at 1 when a non-positive page is supplied",
+          "path": "EnrollmentsService > findAll > should floor page at 1 when a non-positive page is supplied",
+          "occurrence": 0,
+          "line": 320,
+          "direct": true
+        },
+        {
+          "title": "should return an enrollment by id and tenant",
+          "path": "EnrollmentsService > findOne > should return an enrollment by id and tenant",
+          "occurrence": 0,
+          "line": 333,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when enrollment not found",
+          "path": "EnrollmentsService > findOne > should throw NotFoundException when enrollment not found",
+          "occurrence": 0,
+          "line": 361,
+          "direct": true
+        },
+        {
+          "title": "should create a new enrollment with status enrolled",
+          "path": "EnrollmentsService > create > should create a new enrollment with status enrolled",
+          "occurrence": 0,
+          "line": 371,
+          "direct": true
+        },
+        {
+          "title": "returns the winner row when a concurrent create loses the unique race (P2002)",
+          "path": "EnrollmentsService > create > returns the winner row when a concurrent create loses the unique race (P2002)",
+          "occurrence": 0,
+          "line": 411,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign student_id without creating the enrollment",
+          "path": "EnrollmentsService > create > rejects a foreign student_id without creating the enrollment",
+          "occurrence": 0,
+          "line": 438,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign class_section_id without creating the enrollment",
+          "path": "EnrollmentsService > create > rejects a foreign class_section_id without creating the enrollment",
+          "occurrence": 0,
+          "line": 456,
+          "direct": true
+        },
+        {
+          "title": "rejects a section paired with another in-tenant grade level",
+          "path": "EnrollmentsService > create > rejects a section paired with another in-tenant grade level",
+          "occurrence": 0,
+          "line": 473,
+          "direct": true
+        },
+        {
+          "title": "rejects enrolling into a section that is at full capacity",
+          "path": "EnrollmentsService > create > rejects enrolling into a section that is at full capacity",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "allows enrolling when the section still has a free seat",
+          "path": "EnrollmentsService > create > allows enrolling when the section still has a free seat",
+          "occurrence": 0,
+          "line": 521,
+          "direct": true
+        },
+        {
+          "title": "treats a null section capacity as unlimited",
+          "path": "EnrollmentsService > create > treats a null section capacity as unlimited",
+          "occurrence": 0,
+          "line": 545,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign academic_year_id without creating the enrollment",
+          "path": "EnrollmentsService > create > rejects a foreign academic_year_id without creating the enrollment",
+          "occurrence": 0,
+          "line": 573,
+          "direct": true
+        },
+        {
+          "title": "routes a status change through the guarded compare-and-set",
+          "path": "EnrollmentsService > update > routes a status change through the guarded compare-and-set",
+          "occurrence": 0,
+          "line": 592,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when reviving a terminal enrolment to active",
+          "path": "EnrollmentsService > update > throws Conflict when reviving a terminal enrolment to active",
+          "occurrence": 0,
+          "line": 635,
+          "direct": true
+        },
+        {
+          "title": "persists withdrawal reason and date from the generic PATCH",
+          "path": "EnrollmentsService > update > persists withdrawal reason and date from the generic PATCH",
+          "occurrence": 0,
+          "line": 653,
+          "direct": true
+        },
+        {
+          "title": "stores an offset withdrawal input under the tenant calendar day",
+          "path": "EnrollmentsService > update > stores an offset withdrawal input under the tenant calendar day",
+          "occurrence": 0,
+          "line": 686,
+          "direct": true
+        },
+        {
+          "title": "stamps completion_date when generic PATCH completes an enrollment",
+          "path": "EnrollmentsService > update > stamps completion_date when generic PATCH completes an enrollment",
+          "occurrence": 0,
+          "line": 716,
+          "direct": true
+        },
+        {
+          "title": "rejects generic transferred status because it has no target enrollment",
+          "path": "EnrollmentsService > update > rejects generic transferred status because it has no target enrollment",
+          "occurrence": 0,
+          "line": 742,
+          "direct": true
+        },
+        {
+          "title": "rejects withdrawal details without a withdrawn status",
+          "path": "EnrollmentsService > update > rejects withdrawal details without a withdrawn status",
+          "occurrence": 0,
+          "line": 757,
+          "direct": true
+        },
+        {
+          "title": "rejects withdrawal details paired with completed status",
+          "path": "EnrollmentsService > update > rejects withdrawal details paired with completed status",
+          "occurrence": 0,
+          "line": 774,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when updating enrollment from different tenant",
+          "path": "EnrollmentsService > update > should throw NotFoundException when updating enrollment from different tenant",
+          "occurrence": 0,
+          "line": 792,
+          "direct": true
+        },
+        {
+          "title": "soft-deletes an enrollment after verifying ownership (BDB-4)",
+          "path": "EnrollmentsService > delete > soft-deletes an enrollment after verifying ownership (BDB-4)",
+          "occurrence": 0,
+          "line": 802,
+          "direct": true
+        },
+        {
+          "title": "should set status to withdrawn with reason via a guarded compare-and-set",
+          "path": "EnrollmentsService > withdraw > should set status to withdrawn with reason via a guarded compare-and-set",
+          "occurrence": 0,
+          "line": 836,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when the enrolment is no longer active (terminal state)",
+          "path": "EnrollmentsService > withdraw > throws Conflict when the enrolment is no longer active (terminal state)",
+          "occurrence": 0,
+          "line": 879,
+          "direct": true
+        },
+        {
+          "title": "should return enrollment stats for a tenant",
+          "path": "EnrollmentsService > getStats > should return enrollment stats for a tenant",
+          "occurrence": 0,
+          "line": 896,
+          "direct": true
+        },
+        {
+          "title": "should filter stats by academic year when provided",
+          "path": "EnrollmentsService > getStats > should filter stats by academic year when provided",
+          "occurrence": 0,
+          "line": 907,
+          "direct": true
+        },
+        {
+          "title": "should create multiple enrollments at once",
+          "path": "EnrollmentsService > bulkEnroll > should create multiple enrollments at once",
+          "occurrence": 0,
+          "line": 921,
+          "direct": true
+        },
+        {
+          "title": "R17-03: uses skipDuplicates so a re-submit is idempotent",
+          "path": "EnrollmentsService > bulkEnroll > R17-03: uses skipDuplicates so a re-submit is idempotent",
+          "occurrence": 0,
+          "line": 962,
+          "direct": true
+        },
+        {
+          "title": "R17-03: skips students already enrolled for the same year (no duplicate insert)",
+          "path": "EnrollmentsService > bulkEnroll > R17-03: skips students already enrolled for the same year (no duplicate insert)",
+          "occurrence": 0,
+          "line": 987,
+          "direct": true
+        },
+        {
+          "title": "R17-03: inserts only the not-yet-enrolled students in a mixed batch",
+          "path": "EnrollmentsService > bulkEnroll > R17-03: inserts only the not-yet-enrolled students in a mixed batch",
+          "occurrence": 0,
+          "line": 1011,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose class section is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose class section is outside the tenant",
+          "occurrence": 0,
+          "line": 1058,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose grade level is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose grade level is outside the tenant",
+          "occurrence": 0,
+          "line": 1076,
+          "direct": true
+        },
+        {
+          "title": "no-ops on an empty bulk enroll list (no target lookups)",
+          "path": "EnrollmentsService > bulkEnroll > no-ops on an empty bulk enroll list (no target lookups)",
+          "occurrence": 0,
+          "line": 1094,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose student is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose student is outside the tenant",
+          "occurrence": 0,
+          "line": 1104,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose academic year is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose academic year is outside the tenant",
+          "occurrence": 0,
+          "line": 1133,
+          "direct": true
+        },
+        {
+          "title": "rejects promoting a section into itself without changing history",
+          "path": "EnrollmentsService > promote > rejects promoting a section into itself without changing history",
+          "occurrence": 0,
+          "line": 1153,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion into a class section outside the tenant",
+          "path": "EnrollmentsService > promote > rejects a promotion into a class section outside the tenant",
+          "occurrence": 0,
+          "line": 1166,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion into a grade level outside the tenant",
+          "path": "EnrollmentsService > promote > rejects a promotion into a grade level outside the tenant",
+          "occurrence": 0,
+          "line": 1176,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion whose target section belongs to another grade",
+          "path": "EnrollmentsService > promote > rejects a promotion whose target section belongs to another grade",
+          "occurrence": 0,
+          "line": 1183,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion using an academic year outside the tenant",
+          "path": "EnrollmentsService > promote > rejects a promotion using an academic year outside the tenant",
+          "occurrence": 0,
+          "line": 1205,
+          "direct": true
+        },
+        {
+          "title": "should promote all enrolled students from one class to another",
+          "path": "EnrollmentsService > promote > should promote all enrolled students from one class to another",
+          "occurrence": 0,
+          "line": 1215,
+          "direct": true
+        },
+        {
+          "title": "should return 0 promoted when no enrolled students exist",
+          "path": "EnrollmentsService > promote > should return 0 promoted when no enrolled students exist",
+          "occurrence": 0,
+          "line": 1265,
+          "direct": true
+        },
+        {
+          "title": "bails (no createMany) when the source roster was claimed concurrently",
+          "path": "EnrollmentsService > promote > bails (no createMany) when the source roster was claimed concurrently",
+          "occurrence": 0,
+          "line": 1279,
+          "direct": true
+        },
+        {
+          "title": "should promote every enrolled student without a take cap (over 100)",
+          "path": "EnrollmentsService > promote > should promote every enrolled student without a take cap (over 100)",
+          "occurrence": 0,
+          "line": 1331,
+          "direct": true
+        },
+        {
+          "title": "skips a student who already holds an active target enrollment",
+          "path": "EnrollmentsService > promote > skips a student who already holds an active target enrollment",
+          "occurrence": 0,
+          "line": 1393,
+          "direct": true
+        },
+        {
+          "title": "writes only the subset the claim actually won",
+          "path": "EnrollmentsService > promote > writes only the subset the claim actually won",
+          "occurrence": 0,
+          "line": 1440,
+          "direct": true
+        },
+        {
+          "title": "rolls back promotion when the target section is at capacity",
+          "path": "EnrollmentsService > promote > rolls back promotion when the target section is at capacity",
+          "occurrence": 0,
+          "line": 1488,
+          "direct": true
+        },
+        {
+          "title": "should promote specific enrollment IDs",
+          "path": "EnrollmentsService > batchPromote > should promote specific enrollment IDs",
+          "occurrence": 0,
+          "line": 1533,
+          "direct": true
+        },
+        {
+          "title": "writes only rows returned by a partial atomic claim",
+          "path": "EnrollmentsService > batchPromote > writes only rows returned by a partial atomic claim",
+          "occurrence": 0,
+          "line": 1605,
+          "direct": true
+        },
+        {
+          "title": "creates one target row when requested source ids share a student",
+          "path": "EnrollmentsService > batchPromote > creates one target row when requested source ids share a student",
+          "occurrence": 0,
+          "line": 1673,
+          "direct": true
+        },
+        {
+          "title": "does not complete an enrollment already in the target section",
+          "path": "EnrollmentsService > batchPromote > does not complete an enrollment already in the target section",
+          "occurrence": 0,
+          "line": 1725,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no enrollment IDs provided",
+          "path": "EnrollmentsService > batchPromote > should return empty array when no enrollment IDs provided",
+          "occurrence": 0,
+          "line": 1766,
+          "direct": true
+        },
+        {
+          "title": "should mark not-found enrollments as failed",
+          "path": "EnrollmentsService > batchPromote > should mark not-found enrollments as failed",
+          "occurrence": 0,
+          "line": 1780,
+          "direct": true
+        },
+        {
+          "title": "reports a withdrawn enrollment ineligible and writes no new row",
+          "path": "EnrollmentsService > batchPromote > reports a withdrawn enrollment ineligible and writes no new row",
+          "occurrence": 0,
+          "line": 1815,
+          "direct": true
+        },
+        {
+          "title": "promotes a legacy active enrollment and never reports it ineligible",
+          "path": "EnrollmentsService > batchPromote > promotes a legacy active enrollment and never reports it ineligible",
+          "occurrence": 0,
+          "line": 1865,
+          "direct": true
+        },
+        {
+          "title": "should promote every requested id without a take cap (over 100)",
+          "path": "EnrollmentsService > batchPromote > should promote every requested id without a take cap (over 100)",
+          "occurrence": 0,
+          "line": 1922,
+          "direct": true
+        },
+        {
+          "title": "replayed batchPromote with the same ids creates 0 new rows",
+          "path": "EnrollmentsService > batchPromote > replayed batchPromote with the same ids creates 0 new rows",
+          "occurrence": 0,
+          "line": 1984,
+          "direct": true
+        },
+        {
+          "title": "skips students already holding an active target enrollment",
+          "path": "EnrollmentsService > batchPromote > skips students already holding an active target enrollment",
+          "occurrence": 0,
+          "line": 2055,
+          "direct": true
+        },
+        {
+          "title": "rejects a batch promotion using an academic year outside the tenant",
+          "path": "EnrollmentsService > batchPromote > rejects a batch promotion using an academic year outside the tenant",
+          "occurrence": 0,
+          "line": 2129,
+          "direct": true
+        },
+        {
+          "title": "should batch enroll students and return enrolled/failed lists",
+          "path": "EnrollmentsService > bulkEnrollStudents > should batch enroll students and return enrolled/failed lists",
+          "occurrence": 0,
+          "line": 2151,
+          "direct": true
+        },
+        {
+          "title": "should report students that failed to enroll",
+          "path": "EnrollmentsService > bulkEnrollStudents > should report students that failed to enroll",
+          "occurrence": 0,
+          "line": 2186,
+          "direct": true
+        },
+        {
+          "title": "should use skipDuplicates option",
+          "path": "EnrollmentsService > bulkEnrollStudents > should use skipDuplicates option",
+          "occurrence": 0,
+          "line": 2217,
+          "direct": true
+        },
+        {
+          "title": "R17-03: does not re-insert students already enrolled this year",
+          "path": "EnrollmentsService > bulkEnrollStudents > R17-03: does not re-insert students already enrolled this year",
+          "occurrence": 0,
+          "line": 2249,
+          "direct": true
+        },
+        {
+          "title": "should not misreport students past the 100th as failed",
+          "path": "EnrollmentsService > bulkEnrollStudents > should not misreport students past the 100th as failed",
+          "occurrence": 0,
+          "line": 2295,
+          "direct": true
+        },
+        {
+          "title": "rejects when the destination class section is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when the destination class section is outside the tenant",
+          "occurrence": 0,
+          "line": 2339,
+          "direct": true
+        },
+        {
+          "title": "rejects when the destination grade level is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when the destination grade level is outside the tenant",
+          "occurrence": 0,
+          "line": 2357,
+          "direct": true
+        },
+        {
+          "title": "rejects when a student is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when a student is outside the tenant",
+          "occurrence": 0,
+          "line": 2378,
+          "direct": true
+        },
+        {
+          "title": "rejects when the academic year is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when the academic year is outside the tenant",
+          "occurrence": 0,
+          "line": 2400,
+          "direct": true
+        },
+        {
+          "title": "should use provided enrollment_date when specified",
+          "path": "EnrollmentsService > create - additional edge cases > should use provided enrollment_date when specified",
+          "occurrence": 0,
+          "line": 2420,
+          "direct": true
+        },
+        {
+          "title": "should default enrollment_date to now when not provided",
+          "path": "EnrollmentsService > create - additional edge cases > should default enrollment_date to now when not provided",
+          "occurrence": 0,
+          "line": 2448,
+          "direct": true
+        },
+        {
+          "title": "R70-01: returns the existing active enrolment idempotently (no duplicate create)",
+          "path": "EnrollmentsService > create - additional edge cases > R70-01: returns the existing active enrolment idempotently (no duplicate create)",
+          "occurrence": 0,
+          "line": 2473,
+          "direct": true
+        },
+        {
+          "title": "should use default page=1, limit=25 when not specified",
+          "path": "EnrollmentsService > findAll - pagination > should use default page=1, limit=25 when not specified",
+          "occurrence": 0,
+          "line": 2504,
+          "direct": true
+        },
+        {
+          "title": "should apply custom pagination",
+          "path": "EnrollmentsService > findAll - pagination > should apply custom pagination",
+          "occurrence": 0,
+          "line": 2517,
+          "direct": true
+        },
+        {
+          "title": "should set hasMore=false when on last page",
+          "path": "EnrollmentsService > findAll - pagination > should set hasMore=false when on last page",
+          "occurrence": 0,
+          "line": 2534,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException with descriptive message",
+          "path": "EnrollmentsService > findOne - not found > should throw NotFoundException with descriptive message",
+          "occurrence": 0,
+          "line": 2548,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when deleting enrollment from wrong tenant",
+          "path": "EnrollmentsService > delete - ownership verification > should throw NotFoundException when deleting enrollment from wrong tenant",
+          "occurrence": 0,
+          "line": 2558,
+          "direct": true
+        },
+        {
+          "title": "should return enrollments for a specific student",
+          "path": "EnrollmentsService > findByStudent > should return enrollments for a specific student",
+          "occurrence": 0,
+          "line": 2568,
+          "direct": true
+        },
+        {
+          "title": "should return enrollments for a class section",
+          "path": "EnrollmentsService > findByClass > should return enrollments for a class section",
+          "occurrence": 0,
+          "line": 2596,
+          "direct": true
+        },
+        {
+          "title": "should return class enrollment statistics",
+          "path": "EnrollmentsService > getClassStats > should return class enrollment statistics",
+          "occurrence": 0,
+          "line": 2620,
+          "direct": true
+        },
+        {
+          "title": "should return count of enrolled students",
+          "path": "EnrollmentsService > getActiveCount > should return count of enrolled students",
+          "occurrence": 0,
+          "line": 2647,
+          "direct": true
+        },
+        {
+          "title": "should set status to completed with completion_date via a guarded compare-and-set",
+          "path": "EnrollmentsService > complete > should set status to completed with completion_date via a guarded compare-and-set",
+          "occurrence": 0,
+          "line": 2661,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when the enrolment is no longer active",
+          "path": "EnrollmentsService > complete > throws Conflict when the enrolment is no longer active",
+          "occurrence": 0,
+          "line": 2694,
+          "direct": true
+        },
+        {
+          "title": "should return enrollment when it exists",
+          "path": "EnrollmentsService > checkExisting > should return enrollment when it exists",
+          "occurrence": 0,
+          "line": 2711,
+          "direct": true
+        },
+        {
+          "title": "should return null when no matching enrollment",
+          "path": "EnrollmentsService > checkExisting > should return null when no matching enrollment",
+          "occurrence": 0,
+          "line": 2727,
+          "direct": true
+        },
+        {
+          "title": "verifies ownership with one tenant-scoped findMany then updateMany inside a transaction; reports unmatched ids as failed",
+          "path": "EnrollmentsService > batchWithdraw > verifies ownership with one tenant-scoped findMany then updateMany inside a transaction; reports unmatched ids as failed",
+          "occurrence": 0,
+          "line": 2752,
+          "direct": true
+        },
+        {
+          "title": "skips updateMany entirely when no ids are owned by the tenant",
+          "path": "EnrollmentsService > batchWithdraw > skips updateMany entirely when no ids are owned by the tenant",
+          "occurrence": 0,
+          "line": 2809,
+          "direct": true
+        },
+        {
+          "title": "does not overwrite a completed or transferred enrollment",
+          "path": "EnrollmentsService > batchWithdraw > does not overwrite a completed or transferred enrollment",
+          "occurrence": 0,
+          "line": 2824,
+          "direct": true
+        },
+        {
+          "title": "should demote the old class (guarded) and enroll in the new class",
+          "path": "EnrollmentsService > transfer > should demote the old class (guarded) and enroll in the new class",
+          "occurrence": 0,
+          "line": 2866,
+          "direct": true
+        },
+        {
+          "title": "returns the existing target enrolment idempotently (no second insert)",
+          "path": "EnrollmentsService > transfer > returns the existing target enrolment idempotently (no second insert)",
+          "occurrence": 0,
+          "line": 2922,
+          "direct": true
+        },
+        {
+          "title": "closes an active source when the requested target row already exists",
+          "path": "EnrollmentsService > transfer > closes an active source when the requested target row already exists",
+          "occurrence": 0,
+          "line": 2956,
+          "direct": true
+        },
+        {
+          "title": "does not report an unrelated target as success for a withdrawn source",
+          "path": "EnrollmentsService > transfer > does not report an unrelated target as success for a withdrawn source",
+          "occurrence": 0,
+          "line": 3006,
+          "direct": true
+        },
+        {
+          "title": "does not close the source when the pre-read target disappears",
+          "path": "EnrollmentsService > transfer > does not close the source when the pre-read target disappears",
+          "occurrence": 0,
+          "line": 3040,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when the source enrolment is no longer active",
+          "path": "EnrollmentsService > transfer > throws Conflict when the source enrolment is no longer active",
+          "occurrence": 0,
+          "line": 3079,
+          "direct": true
+        },
+        {
+          "title": "rejects a transfer into a section that is at full capacity",
+          "path": "EnrollmentsService > transfer > rejects a transfer into a section that is at full capacity",
+          "occurrence": 0,
+          "line": 3107,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign newClassSectionId without touching enrollments",
+          "path": "EnrollmentsService > transfer > rejects a foreign newClassSectionId without touching enrollments",
+          "occurrence": 0,
+          "line": 3142,
+          "direct": true
+        },
+        {
+          "title": "should return detailed enrollments for a student",
+          "path": "EnrollmentsService > findByStudentDetailed > should return detailed enrollments for a student",
+          "occurrence": 0,
+          "line": 3170,
+          "direct": true
+        },
+        {
+          "title": "should return detailed enrollments for a class section",
+          "path": "EnrollmentsService > findByClassDetailed > should return detailed enrollments for a class section",
+          "occurrence": 0,
+          "line": 3195,
+          "direct": true
+        },
+        {
+          "title": "findByClass default roster matches BOTH enrolled statuses (active + enrolled)",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClass default roster matches BOTH enrolled statuses (active + enrolled)",
+          "occurrence": 0,
+          "line": 3238,
+          "direct": true
+        },
+        {
+          "title": "findByClass maps the legacy \"active\" alias to BOTH enrolled statuses",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClass maps the legacy \"active\" alias to BOTH enrolled statuses",
+          "occurrence": 0,
+          "line": 3252,
+          "direct": true
+        },
+        {
+          "title": "findByClass keeps an explicit non-enrolled status as an exact filter",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClass keeps an explicit non-enrolled status as an exact filter",
+          "occurrence": 0,
+          "line": 3266,
+          "direct": true
+        },
+        {
+          "title": "findByClassDetailed default roster matches BOTH enrolled statuses",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClassDetailed default roster matches BOTH enrolled statuses",
+          "occurrence": 0,
+          "line": 3278,
+          "direct": true
+        },
+        {
+          "title": "findByClassDetailed keeps an explicit non-enrolled status as an exact filter",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClassDetailed keeps an explicit non-enrolled status as an exact filter",
+          "occurrence": 0,
+          "line": 3292,
+          "direct": true
+        },
+        {
+          "title": "checkExisting defaults to BOTH enrolled statuses (active + enrolled) when omitted",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > checkExisting defaults to BOTH enrolled statuses (active + enrolled) when omitted",
+          "occurrence": 0,
+          "line": 3309,
+          "direct": true
+        },
+        {
+          "title": "should skip promoted_to update when new enrollment not found for a student",
+          "path": "EnrollmentsService > promote - no newId for some students (line 474) > should skip promoted_to update when new enrollment not found for a student",
+          "occurrence": 0,
+          "line": 3325,
+          "direct": true
+        },
+        {
+          "title": "should skip promoted_to update when new enrollment not found",
+          "path": "EnrollmentsService > batchPromote - no newId for some students (line 559) > should skip promoted_to update when new enrollment not found",
+          "occurrence": 0,
+          "line": 3359,
+          "direct": true
+        },
+        {
+          "title": "findAll — branch edge cases",
+          "path": "EnrollmentsService > findAll — branch edge cases",
+          "occurrence": 0,
+          "line": 3423,
+          "direct": true
+        },
+        {
+          "title": "transfer — branch edge cases",
+          "path": "EnrollmentsService > transfer — branch edge cases",
+          "occurrence": 0,
+          "line": 3427,
+          "direct": true
+        },
+        {
+          "title": "getStats — branch edge cases",
+          "path": "EnrollmentsService > getStats — branch edge cases",
+          "occurrence": 0,
+          "line": 3443,
+          "direct": true
+        },
+        {
+          "title": "reports an owned non-active enrollment as not active and an unowned id as not found",
+          "path": "EnrollmentsService > batchWithdraw — per-id failure reporting > reports an owned non-active enrollment as not active and an unowned id as not found",
+          "occurrence": 0,
+          "line": 3452,
+          "direct": true
+        },
+        {
+          "title": "marks an id absent from the ownership findMany as not found",
+          "path": "EnrollmentsService > batchWithdraw — unmatched id reported as failed > marks an id absent from the ownership findMany as not found",
+          "occurrence": 0,
+          "line": 3480,
+          "direct": true
+        },
+        {
+          "title": "buildPromotionInserts writes the passed tenant-local date, not now()",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > buildPromotionInserts writes the passed tenant-local date, not now()",
+          "occurrence": 0,
+          "line": 3506,
+          "direct": true
+        },
+        {
+          "title": "bulkEnroll stores the tenant-local calendar date",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > bulkEnroll stores the tenant-local calendar date",
+          "occurrence": 0,
+          "line": 3521,
+          "direct": true
+        },
+        {
+          "title": "single create defaults to the tenant-local calendar date",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > single create defaults to the tenant-local calendar date",
+          "occurrence": 0,
+          "line": 3540,
+          "direct": true
+        },
+        {
+          "title": "batchPromote stores the tenant-local calendar date",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > batchPromote stores the tenant-local calendar date",
+          "occurrence": 0,
+          "line": 3561,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should return enrollments for a tenant",
+          "path": "EnrollmentsService > findAll > should return enrollments for a tenant",
+          "occurrence": 0,
+          "line": 181,
+          "direct": true
+        },
+        {
+          "title": "should apply class section filter when provided",
+          "path": "EnrollmentsService > findAll > should apply class section filter when provided",
+          "occurrence": 0,
+          "line": 223,
+          "direct": true
+        },
+        {
+          "title": "should apply status filter when provided",
+          "path": "EnrollmentsService > findAll > should apply status filter when provided",
+          "occurrence": 0,
+          "line": 244,
+          "direct": true
+        },
+        {
+          "title": "should apply academicYearId filter when provided",
+          "path": "EnrollmentsService > findAll > should apply academicYearId filter when provided",
+          "occurrence": 0,
+          "line": 263,
+          "direct": true
+        },
+        {
+          "title": "should clamp limit to a maximum of 100 to prevent unbounded rows",
+          "path": "EnrollmentsService > findAll > should clamp limit to a maximum of 100 to prevent unbounded rows",
+          "occurrence": 0,
+          "line": 284,
+          "direct": true
+        },
+        {
+          "title": "should floor limit at 1 when a non-positive limit is supplied",
+          "path": "EnrollmentsService > findAll > should floor limit at 1 when a non-positive limit is supplied",
+          "occurrence": 0,
+          "line": 298,
+          "direct": true
+        },
+        {
+          "title": "should honour an in-range limit and compute skip from page",
+          "path": "EnrollmentsService > findAll > should honour an in-range limit and compute skip from page",
+          "occurrence": 0,
+          "line": 309,
+          "direct": true
+        },
+        {
+          "title": "should floor page at 1 when a non-positive page is supplied",
+          "path": "EnrollmentsService > findAll > should floor page at 1 when a non-positive page is supplied",
+          "occurrence": 0,
+          "line": 320,
+          "direct": true
+        },
+        {
+          "title": "should return an enrollment by id and tenant",
+          "path": "EnrollmentsService > findOne > should return an enrollment by id and tenant",
+          "occurrence": 0,
+          "line": 333,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when enrollment not found",
+          "path": "EnrollmentsService > findOne > should throw NotFoundException when enrollment not found",
+          "occurrence": 0,
+          "line": 361,
+          "direct": true
+        },
+        {
+          "title": "should create a new enrollment with status enrolled",
+          "path": "EnrollmentsService > create > should create a new enrollment with status enrolled",
+          "occurrence": 0,
+          "line": 371,
+          "direct": true
+        },
+        {
+          "title": "returns the winner row when a concurrent create loses the unique race (P2002)",
+          "path": "EnrollmentsService > create > returns the winner row when a concurrent create loses the unique race (P2002)",
+          "occurrence": 0,
+          "line": 411,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign student_id without creating the enrollment",
+          "path": "EnrollmentsService > create > rejects a foreign student_id without creating the enrollment",
+          "occurrence": 0,
+          "line": 438,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign class_section_id without creating the enrollment",
+          "path": "EnrollmentsService > create > rejects a foreign class_section_id without creating the enrollment",
+          "occurrence": 0,
+          "line": 456,
+          "direct": true
+        },
+        {
+          "title": "rejects a section paired with another in-tenant grade level",
+          "path": "EnrollmentsService > create > rejects a section paired with another in-tenant grade level",
+          "occurrence": 0,
+          "line": 473,
+          "direct": true
+        },
+        {
+          "title": "rejects enrolling into a section that is at full capacity",
+          "path": "EnrollmentsService > create > rejects enrolling into a section that is at full capacity",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "allows enrolling when the section still has a free seat",
+          "path": "EnrollmentsService > create > allows enrolling when the section still has a free seat",
+          "occurrence": 0,
+          "line": 521,
+          "direct": true
+        },
+        {
+          "title": "treats a null section capacity as unlimited",
+          "path": "EnrollmentsService > create > treats a null section capacity as unlimited",
+          "occurrence": 0,
+          "line": 545,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign academic_year_id without creating the enrollment",
+          "path": "EnrollmentsService > create > rejects a foreign academic_year_id without creating the enrollment",
+          "occurrence": 0,
+          "line": 573,
+          "direct": true
+        },
+        {
+          "title": "routes a status change through the guarded compare-and-set",
+          "path": "EnrollmentsService > update > routes a status change through the guarded compare-and-set",
+          "occurrence": 0,
+          "line": 592,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when reviving a terminal enrolment to active",
+          "path": "EnrollmentsService > update > throws Conflict when reviving a terminal enrolment to active",
+          "occurrence": 0,
+          "line": 635,
+          "direct": true
+        },
+        {
+          "title": "persists withdrawal reason and date from the generic PATCH",
+          "path": "EnrollmentsService > update > persists withdrawal reason and date from the generic PATCH",
+          "occurrence": 0,
+          "line": 653,
+          "direct": true
+        },
+        {
+          "title": "stores an offset withdrawal input under the tenant calendar day",
+          "path": "EnrollmentsService > update > stores an offset withdrawal input under the tenant calendar day",
+          "occurrence": 0,
+          "line": 686,
+          "direct": true
+        },
+        {
+          "title": "stamps completion_date when generic PATCH completes an enrollment",
+          "path": "EnrollmentsService > update > stamps completion_date when generic PATCH completes an enrollment",
+          "occurrence": 0,
+          "line": 716,
+          "direct": true
+        },
+        {
+          "title": "rejects generic transferred status because it has no target enrollment",
+          "path": "EnrollmentsService > update > rejects generic transferred status because it has no target enrollment",
+          "occurrence": 0,
+          "line": 742,
+          "direct": true
+        },
+        {
+          "title": "rejects withdrawal details without a withdrawn status",
+          "path": "EnrollmentsService > update > rejects withdrawal details without a withdrawn status",
+          "occurrence": 0,
+          "line": 757,
+          "direct": true
+        },
+        {
+          "title": "rejects withdrawal details paired with completed status",
+          "path": "EnrollmentsService > update > rejects withdrawal details paired with completed status",
+          "occurrence": 0,
+          "line": 774,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when updating enrollment from different tenant",
+          "path": "EnrollmentsService > update > should throw NotFoundException when updating enrollment from different tenant",
+          "occurrence": 0,
+          "line": 792,
+          "direct": true
+        },
+        {
+          "title": "soft-deletes an enrollment after verifying ownership (BDB-4)",
+          "path": "EnrollmentsService > delete > soft-deletes an enrollment after verifying ownership (BDB-4)",
+          "occurrence": 0,
+          "line": 802,
+          "direct": true
+        },
+        {
+          "title": "should set status to withdrawn with reason via a guarded compare-and-set",
+          "path": "EnrollmentsService > withdraw > should set status to withdrawn with reason via a guarded compare-and-set",
+          "occurrence": 0,
+          "line": 836,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when the enrolment is no longer active (terminal state)",
+          "path": "EnrollmentsService > withdraw > throws Conflict when the enrolment is no longer active (terminal state)",
+          "occurrence": 0,
+          "line": 879,
+          "direct": true
+        },
+        {
+          "title": "should return enrollment stats for a tenant",
+          "path": "EnrollmentsService > getStats > should return enrollment stats for a tenant",
+          "occurrence": 0,
+          "line": 896,
+          "direct": true
+        },
+        {
+          "title": "should filter stats by academic year when provided",
+          "path": "EnrollmentsService > getStats > should filter stats by academic year when provided",
+          "occurrence": 0,
+          "line": 907,
+          "direct": true
+        },
+        {
+          "title": "should create multiple enrollments at once",
+          "path": "EnrollmentsService > bulkEnroll > should create multiple enrollments at once",
+          "occurrence": 0,
+          "line": 921,
+          "direct": true
+        },
+        {
+          "title": "R17-03: uses skipDuplicates so a re-submit is idempotent",
+          "path": "EnrollmentsService > bulkEnroll > R17-03: uses skipDuplicates so a re-submit is idempotent",
+          "occurrence": 0,
+          "line": 962,
+          "direct": true
+        },
+        {
+          "title": "R17-03: skips students already enrolled for the same year (no duplicate insert)",
+          "path": "EnrollmentsService > bulkEnroll > R17-03: skips students already enrolled for the same year (no duplicate insert)",
+          "occurrence": 0,
+          "line": 987,
+          "direct": true
+        },
+        {
+          "title": "R17-03: inserts only the not-yet-enrolled students in a mixed batch",
+          "path": "EnrollmentsService > bulkEnroll > R17-03: inserts only the not-yet-enrolled students in a mixed batch",
+          "occurrence": 0,
+          "line": 1011,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose class section is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose class section is outside the tenant",
+          "occurrence": 0,
+          "line": 1058,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose grade level is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose grade level is outside the tenant",
+          "occurrence": 0,
+          "line": 1076,
+          "direct": true
+        },
+        {
+          "title": "no-ops on an empty bulk enroll list (no target lookups)",
+          "path": "EnrollmentsService > bulkEnroll > no-ops on an empty bulk enroll list (no target lookups)",
+          "occurrence": 0,
+          "line": 1094,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose student is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose student is outside the tenant",
+          "occurrence": 0,
+          "line": 1104,
+          "direct": true
+        },
+        {
+          "title": "rejects a bulk enroll whose academic year is outside the tenant",
+          "path": "EnrollmentsService > bulkEnroll > rejects a bulk enroll whose academic year is outside the tenant",
+          "occurrence": 0,
+          "line": 1133,
+          "direct": true
+        },
+        {
+          "title": "rejects promoting a section into itself without changing history",
+          "path": "EnrollmentsService > promote > rejects promoting a section into itself without changing history",
+          "occurrence": 0,
+          "line": 1153,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion into a class section outside the tenant",
+          "path": "EnrollmentsService > promote > rejects a promotion into a class section outside the tenant",
+          "occurrence": 0,
+          "line": 1166,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion into a grade level outside the tenant",
+          "path": "EnrollmentsService > promote > rejects a promotion into a grade level outside the tenant",
+          "occurrence": 0,
+          "line": 1176,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion whose target section belongs to another grade",
+          "path": "EnrollmentsService > promote > rejects a promotion whose target section belongs to another grade",
+          "occurrence": 0,
+          "line": 1183,
+          "direct": true
+        },
+        {
+          "title": "rejects a promotion using an academic year outside the tenant",
+          "path": "EnrollmentsService > promote > rejects a promotion using an academic year outside the tenant",
+          "occurrence": 0,
+          "line": 1205,
+          "direct": true
+        },
+        {
+          "title": "should promote all enrolled students from one class to another",
+          "path": "EnrollmentsService > promote > should promote all enrolled students from one class to another",
+          "occurrence": 0,
+          "line": 1215,
+          "direct": true
+        },
+        {
+          "title": "should return 0 promoted when no enrolled students exist",
+          "path": "EnrollmentsService > promote > should return 0 promoted when no enrolled students exist",
+          "occurrence": 0,
+          "line": 1265,
+          "direct": true
+        },
+        {
+          "title": "bails (no createMany) when the source roster was claimed concurrently",
+          "path": "EnrollmentsService > promote > bails (no createMany) when the source roster was claimed concurrently",
+          "occurrence": 0,
+          "line": 1279,
+          "direct": true
+        },
+        {
+          "title": "should promote every enrolled student without a take cap (over 100)",
+          "path": "EnrollmentsService > promote > should promote every enrolled student without a take cap (over 100)",
+          "occurrence": 0,
+          "line": 1331,
+          "direct": true
+        },
+        {
+          "title": "skips a student who already holds an active target enrollment",
+          "path": "EnrollmentsService > promote > skips a student who already holds an active target enrollment",
+          "occurrence": 0,
+          "line": 1393,
+          "direct": true
+        },
+        {
+          "title": "writes only the subset the claim actually won",
+          "path": "EnrollmentsService > promote > writes only the subset the claim actually won",
+          "occurrence": 0,
+          "line": 1440,
+          "direct": true
+        },
+        {
+          "title": "rolls back promotion when the target section is at capacity",
+          "path": "EnrollmentsService > promote > rolls back promotion when the target section is at capacity",
+          "occurrence": 0,
+          "line": 1488,
+          "direct": true
+        },
+        {
+          "title": "should promote specific enrollment IDs",
+          "path": "EnrollmentsService > batchPromote > should promote specific enrollment IDs",
+          "occurrence": 0,
+          "line": 1533,
+          "direct": true
+        },
+        {
+          "title": "writes only rows returned by a partial atomic claim",
+          "path": "EnrollmentsService > batchPromote > writes only rows returned by a partial atomic claim",
+          "occurrence": 0,
+          "line": 1605,
+          "direct": true
+        },
+        {
+          "title": "creates one target row when requested source ids share a student",
+          "path": "EnrollmentsService > batchPromote > creates one target row when requested source ids share a student",
+          "occurrence": 0,
+          "line": 1673,
+          "direct": true
+        },
+        {
+          "title": "does not complete an enrollment already in the target section",
+          "path": "EnrollmentsService > batchPromote > does not complete an enrollment already in the target section",
+          "occurrence": 0,
+          "line": 1725,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no enrollment IDs provided",
+          "path": "EnrollmentsService > batchPromote > should return empty array when no enrollment IDs provided",
+          "occurrence": 0,
+          "line": 1766,
+          "direct": true
+        },
+        {
+          "title": "should mark not-found enrollments as failed",
+          "path": "EnrollmentsService > batchPromote > should mark not-found enrollments as failed",
+          "occurrence": 0,
+          "line": 1780,
+          "direct": true
+        },
+        {
+          "title": "reports a withdrawn enrollment ineligible and writes no new row",
+          "path": "EnrollmentsService > batchPromote > reports a withdrawn enrollment ineligible and writes no new row",
+          "occurrence": 0,
+          "line": 1815,
+          "direct": true
+        },
+        {
+          "title": "promotes a legacy active enrollment and never reports it ineligible",
+          "path": "EnrollmentsService > batchPromote > promotes a legacy active enrollment and never reports it ineligible",
+          "occurrence": 0,
+          "line": 1865,
+          "direct": true
+        },
+        {
+          "title": "should promote every requested id without a take cap (over 100)",
+          "path": "EnrollmentsService > batchPromote > should promote every requested id without a take cap (over 100)",
+          "occurrence": 0,
+          "line": 1922,
+          "direct": true
+        },
+        {
+          "title": "replayed batchPromote with the same ids creates 0 new rows",
+          "path": "EnrollmentsService > batchPromote > replayed batchPromote with the same ids creates 0 new rows",
+          "occurrence": 0,
+          "line": 1984,
+          "direct": true
+        },
+        {
+          "title": "skips students already holding an active target enrollment",
+          "path": "EnrollmentsService > batchPromote > skips students already holding an active target enrollment",
+          "occurrence": 0,
+          "line": 2055,
+          "direct": true
+        },
+        {
+          "title": "rejects a batch promotion using an academic year outside the tenant",
+          "path": "EnrollmentsService > batchPromote > rejects a batch promotion using an academic year outside the tenant",
+          "occurrence": 0,
+          "line": 2129,
+          "direct": true
+        },
+        {
+          "title": "should batch enroll students and return enrolled/failed lists",
+          "path": "EnrollmentsService > bulkEnrollStudents > should batch enroll students and return enrolled/failed lists",
+          "occurrence": 0,
+          "line": 2151,
+          "direct": true
+        },
+        {
+          "title": "should report students that failed to enroll",
+          "path": "EnrollmentsService > bulkEnrollStudents > should report students that failed to enroll",
+          "occurrence": 0,
+          "line": 2186,
+          "direct": true
+        },
+        {
+          "title": "should use skipDuplicates option",
+          "path": "EnrollmentsService > bulkEnrollStudents > should use skipDuplicates option",
+          "occurrence": 0,
+          "line": 2217,
+          "direct": true
+        },
+        {
+          "title": "R17-03: does not re-insert students already enrolled this year",
+          "path": "EnrollmentsService > bulkEnrollStudents > R17-03: does not re-insert students already enrolled this year",
+          "occurrence": 0,
+          "line": 2249,
+          "direct": true
+        },
+        {
+          "title": "should not misreport students past the 100th as failed",
+          "path": "EnrollmentsService > bulkEnrollStudents > should not misreport students past the 100th as failed",
+          "occurrence": 0,
+          "line": 2295,
+          "direct": true
+        },
+        {
+          "title": "rejects when the destination class section is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when the destination class section is outside the tenant",
+          "occurrence": 0,
+          "line": 2339,
+          "direct": true
+        },
+        {
+          "title": "rejects when the destination grade level is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when the destination grade level is outside the tenant",
+          "occurrence": 0,
+          "line": 2357,
+          "direct": true
+        },
+        {
+          "title": "rejects when a student is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when a student is outside the tenant",
+          "occurrence": 0,
+          "line": 2378,
+          "direct": true
+        },
+        {
+          "title": "rejects when the academic year is outside the tenant",
+          "path": "EnrollmentsService > bulkEnrollStudents > rejects when the academic year is outside the tenant",
+          "occurrence": 0,
+          "line": 2400,
+          "direct": true
+        },
+        {
+          "title": "should use provided enrollment_date when specified",
+          "path": "EnrollmentsService > create - additional edge cases > should use provided enrollment_date when specified",
+          "occurrence": 0,
+          "line": 2420,
+          "direct": true
+        },
+        {
+          "title": "should default enrollment_date to now when not provided",
+          "path": "EnrollmentsService > create - additional edge cases > should default enrollment_date to now when not provided",
+          "occurrence": 0,
+          "line": 2448,
+          "direct": true
+        },
+        {
+          "title": "R70-01: returns the existing active enrolment idempotently (no duplicate create)",
+          "path": "EnrollmentsService > create - additional edge cases > R70-01: returns the existing active enrolment idempotently (no duplicate create)",
+          "occurrence": 0,
+          "line": 2473,
+          "direct": true
+        },
+        {
+          "title": "should use default page=1, limit=25 when not specified",
+          "path": "EnrollmentsService > findAll - pagination > should use default page=1, limit=25 when not specified",
+          "occurrence": 0,
+          "line": 2504,
+          "direct": true
+        },
+        {
+          "title": "should apply custom pagination",
+          "path": "EnrollmentsService > findAll - pagination > should apply custom pagination",
+          "occurrence": 0,
+          "line": 2517,
+          "direct": true
+        },
+        {
+          "title": "should set hasMore=false when on last page",
+          "path": "EnrollmentsService > findAll - pagination > should set hasMore=false when on last page",
+          "occurrence": 0,
+          "line": 2534,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException with descriptive message",
+          "path": "EnrollmentsService > findOne - not found > should throw NotFoundException with descriptive message",
+          "occurrence": 0,
+          "line": 2548,
+          "direct": true
+        },
+        {
+          "title": "should throw NotFoundException when deleting enrollment from wrong tenant",
+          "path": "EnrollmentsService > delete - ownership verification > should throw NotFoundException when deleting enrollment from wrong tenant",
+          "occurrence": 0,
+          "line": 2558,
+          "direct": true
+        },
+        {
+          "title": "should return enrollments for a specific student",
+          "path": "EnrollmentsService > findByStudent > should return enrollments for a specific student",
+          "occurrence": 0,
+          "line": 2568,
+          "direct": true
+        },
+        {
+          "title": "should return enrollments for a class section",
+          "path": "EnrollmentsService > findByClass > should return enrollments for a class section",
+          "occurrence": 0,
+          "line": 2596,
+          "direct": true
+        },
+        {
+          "title": "should return class enrollment statistics",
+          "path": "EnrollmentsService > getClassStats > should return class enrollment statistics",
+          "occurrence": 0,
+          "line": 2620,
+          "direct": true
+        },
+        {
+          "title": "should return count of enrolled students",
+          "path": "EnrollmentsService > getActiveCount > should return count of enrolled students",
+          "occurrence": 0,
+          "line": 2647,
+          "direct": true
+        },
+        {
+          "title": "should set status to completed with completion_date via a guarded compare-and-set",
+          "path": "EnrollmentsService > complete > should set status to completed with completion_date via a guarded compare-and-set",
+          "occurrence": 0,
+          "line": 2661,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when the enrolment is no longer active",
+          "path": "EnrollmentsService > complete > throws Conflict when the enrolment is no longer active",
+          "occurrence": 0,
+          "line": 2694,
+          "direct": true
+        },
+        {
+          "title": "should return enrollment when it exists",
+          "path": "EnrollmentsService > checkExisting > should return enrollment when it exists",
+          "occurrence": 0,
+          "line": 2711,
+          "direct": true
+        },
+        {
+          "title": "should return null when no matching enrollment",
+          "path": "EnrollmentsService > checkExisting > should return null when no matching enrollment",
+          "occurrence": 0,
+          "line": 2727,
+          "direct": true
+        },
+        {
+          "title": "verifies ownership with one tenant-scoped findMany then updateMany inside a transaction; reports unmatched ids as failed",
+          "path": "EnrollmentsService > batchWithdraw > verifies ownership with one tenant-scoped findMany then updateMany inside a transaction; reports unmatched ids as failed",
+          "occurrence": 0,
+          "line": 2752,
+          "direct": true
+        },
+        {
+          "title": "skips updateMany entirely when no ids are owned by the tenant",
+          "path": "EnrollmentsService > batchWithdraw > skips updateMany entirely when no ids are owned by the tenant",
+          "occurrence": 0,
+          "line": 2809,
+          "direct": true
+        },
+        {
+          "title": "does not overwrite a completed or transferred enrollment",
+          "path": "EnrollmentsService > batchWithdraw > does not overwrite a completed or transferred enrollment",
+          "occurrence": 0,
+          "line": 2824,
+          "direct": true
+        },
+        {
+          "title": "should demote the old class (guarded) and enroll in the new class",
+          "path": "EnrollmentsService > transfer > should demote the old class (guarded) and enroll in the new class",
+          "occurrence": 0,
+          "line": 2866,
+          "direct": true
+        },
+        {
+          "title": "returns the existing target enrolment idempotently (no second insert)",
+          "path": "EnrollmentsService > transfer > returns the existing target enrolment idempotently (no second insert)",
+          "occurrence": 0,
+          "line": 2922,
+          "direct": true
+        },
+        {
+          "title": "closes an active source when the requested target row already exists",
+          "path": "EnrollmentsService > transfer > closes an active source when the requested target row already exists",
+          "occurrence": 0,
+          "line": 2956,
+          "direct": true
+        },
+        {
+          "title": "does not report an unrelated target as success for a withdrawn source",
+          "path": "EnrollmentsService > transfer > does not report an unrelated target as success for a withdrawn source",
+          "occurrence": 0,
+          "line": 3006,
+          "direct": true
+        },
+        {
+          "title": "does not close the source when the pre-read target disappears",
+          "path": "EnrollmentsService > transfer > does not close the source when the pre-read target disappears",
+          "occurrence": 0,
+          "line": 3040,
+          "direct": true
+        },
+        {
+          "title": "throws Conflict when the source enrolment is no longer active",
+          "path": "EnrollmentsService > transfer > throws Conflict when the source enrolment is no longer active",
+          "occurrence": 0,
+          "line": 3079,
+          "direct": true
+        },
+        {
+          "title": "rejects a transfer into a section that is at full capacity",
+          "path": "EnrollmentsService > transfer > rejects a transfer into a section that is at full capacity",
+          "occurrence": 0,
+          "line": 3107,
+          "direct": true
+        },
+        {
+          "title": "rejects a foreign newClassSectionId without touching enrollments",
+          "path": "EnrollmentsService > transfer > rejects a foreign newClassSectionId without touching enrollments",
+          "occurrence": 0,
+          "line": 3142,
+          "direct": true
+        },
+        {
+          "title": "should return detailed enrollments for a student",
+          "path": "EnrollmentsService > findByStudentDetailed > should return detailed enrollments for a student",
+          "occurrence": 0,
+          "line": 3170,
+          "direct": true
+        },
+        {
+          "title": "should return detailed enrollments for a class section",
+          "path": "EnrollmentsService > findByClassDetailed > should return detailed enrollments for a class section",
+          "occurrence": 0,
+          "line": 3195,
+          "direct": true
+        },
+        {
+          "title": "findByClass default roster matches BOTH enrolled statuses (active + enrolled)",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClass default roster matches BOTH enrolled statuses (active + enrolled)",
+          "occurrence": 0,
+          "line": 3238,
+          "direct": true
+        },
+        {
+          "title": "findByClass maps the legacy \"active\" alias to BOTH enrolled statuses",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClass maps the legacy \"active\" alias to BOTH enrolled statuses",
+          "occurrence": 0,
+          "line": 3252,
+          "direct": true
+        },
+        {
+          "title": "findByClass keeps an explicit non-enrolled status as an exact filter",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClass keeps an explicit non-enrolled status as an exact filter",
+          "occurrence": 0,
+          "line": 3266,
+          "direct": true
+        },
+        {
+          "title": "findByClassDetailed default roster matches BOTH enrolled statuses",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClassDetailed default roster matches BOTH enrolled statuses",
+          "occurrence": 0,
+          "line": 3278,
+          "direct": true
+        },
+        {
+          "title": "findByClassDetailed keeps an explicit non-enrolled status as an exact filter",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > findByClassDetailed keeps an explicit non-enrolled status as an exact filter",
+          "occurrence": 0,
+          "line": 3292,
+          "direct": true
+        },
+        {
+          "title": "checkExisting defaults to BOTH enrolled statuses (active + enrolled) when omitted",
+          "path": "EnrollmentsService > Lists + Query default-arg branches > checkExisting defaults to BOTH enrolled statuses (active + enrolled) when omitted",
+          "occurrence": 0,
+          "line": 3309,
+          "direct": true
+        },
+        {
+          "title": "should skip promoted_to update when new enrollment not found for a student",
+          "path": "EnrollmentsService > promote - no newId for some students (line 474) > should skip promoted_to update when new enrollment not found for a student",
+          "occurrence": 0,
+          "line": 3325,
+          "direct": true
+        },
+        {
+          "title": "should skip promoted_to update when new enrollment not found",
+          "path": "EnrollmentsService > batchPromote - no newId for some students (line 559) > should skip promoted_to update when new enrollment not found",
+          "occurrence": 0,
+          "line": 3359,
+          "direct": true
+        },
+        {
+          "title": "findAll — branch edge cases",
+          "path": "EnrollmentsService > findAll — branch edge cases",
+          "occurrence": 0,
+          "line": 3423,
+          "direct": true
+        },
+        {
+          "title": "transfer — branch edge cases",
+          "path": "EnrollmentsService > transfer — branch edge cases",
+          "occurrence": 0,
+          "line": 3427,
+          "direct": true
+        },
+        {
+          "title": "getStats — branch edge cases",
+          "path": "EnrollmentsService > getStats — branch edge cases",
+          "occurrence": 0,
+          "line": 3443,
+          "direct": true
+        },
+        {
+          "title": "batchWithdraw — omitted arguments rejects before any enrollment query or write",
+          "path": "EnrollmentsService > batchWithdraw — omitted arguments rejects before any enrollment query or write",
+          "occurrence": 0,
+          "line": 3447,
+          "direct": true
+        },
+        {
+          "title": "bulkEnroll — propagates a non-Error target lookup rejection without inserting",
+          "path": "EnrollmentsService > bulkEnroll — propagates a non-Error target lookup rejection without inserting",
+          "occurrence": 0,
+          "line": 3460,
+          "direct": true
+        },
+        {
+          "title": "reports an owned non-active enrollment as not active and an unowned id as not found",
+          "path": "EnrollmentsService > batchWithdraw — per-id failure reporting > reports an owned non-active enrollment as not active and an unowned id as not found",
+          "occurrence": 0,
+          "line": 3495,
+          "direct": true
+        },
+        {
+          "title": "marks an id absent from the ownership findMany as not found",
+          "path": "EnrollmentsService > batchWithdraw — unmatched id reported as failed > marks an id absent from the ownership findMany as not found",
+          "occurrence": 0,
+          "line": 3523,
+          "direct": true
+        },
+        {
+          "title": "buildPromotionInserts writes the passed tenant-local date, not now()",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > buildPromotionInserts writes the passed tenant-local date, not now()",
+          "occurrence": 0,
+          "line": 3549,
+          "direct": true
+        },
+        {
+          "title": "bulkEnroll stores the tenant-local calendar date",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > bulkEnroll stores the tenant-local calendar date",
+          "occurrence": 0,
+          "line": 3564,
+          "direct": true
+        },
+        {
+          "title": "single create defaults to the tenant-local calendar date",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > single create defaults to the tenant-local calendar date",
+          "occurrence": 0,
+          "line": 3583,
+          "direct": true
+        },
+        {
+          "title": "batchPromote stores the tenant-local calendar date",
+          "path": "EnrollmentsService > enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one) > batchPromote stores the tenant-local calendar date",
+          "occurrence": 0,
+          "line": 3604,
+          "direct": true
+        }
+      ],
+      "rewritten": 3,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "EnrollmentsService > should be defined",
+          "occurrence": 0,
+          "line": 179,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/enrollments/enrollments.service.spec.ts",
+            "title": "should return enrollments for a tenant",
+            "path": "EnrollmentsService > findAll > should return enrollments for a tenant",
+            "line": 181
+          },
+          "reason": "Construction-only check is superseded by the actual scoped enrollment list and exact result assertions."
+        },
+        {
+          "title": "batchWithdraw — branch edge cases",
+          "path": "EnrollmentsService > batchWithdraw — branch edge cases",
+          "occurrence": 0,
+          "line": 3418,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/enrollments/enrollments.service.spec.ts",
+            "title": "batchWithdraw — omitted arguments rejects before any enrollment query or write",
+            "path": "EnrollmentsService > batchWithdraw — omitted arguments rejects before any enrollment query or write",
+            "line": 3447
+          },
+          "reason": "Restored the omitted-arguments batchWithdraw call and assert typed rejection, transaction entry and no enrollment query/update.",
+          "restored": true
+        },
+        {
+          "title": "bulkEnroll catches non-Error (L596 arm1)",
+          "path": "EnrollmentsService > branch coverage — fallback arms > bulkEnroll catches non-Error (L596 arm1)",
+          "occurrence": 0,
+          "line": 3432,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/enrollments/enrollments.service.spec.ts",
+            "title": "bulkEnroll — propagates a non-Error target lookup rejection without inserting",
+            "path": "EnrollmentsService > bulkEnroll — propagates a non-Error target lookup rejection without inserting",
+            "line": 3460
+          },
+          "reason": "The legacy minimal row/extra arguments do not exercise a catch branch: bulkEnroll takes complete enrollment rows and propagates errors. The named restored real-signature test asserts the intended non-Error propagation with no transaction/write."
+        },
+        {
+          "title": "should handle non-Error during bulk enrollment",
+          "path": "EnrollmentsService > bulkEnroll branch: non-Error thrown > should handle non-Error during bulk enrollment",
+          "occurrence": 0,
+          "line": 3475,
+          "direct": true,
+          "classification": "DELETED WITHOUT REASON",
+          "target": {
+            "file": "backend/src/enrollments/enrollments.service.spec.ts",
+            "title": "bulkEnroll — propagates a non-Error target lookup rejection without inserting",
+            "path": "EnrollmentsService > bulkEnroll — propagates a non-Error target lookup rejection without inserting",
+            "line": 3460
+          },
+          "reason": "The removed class_enrollments double did not drive the real student_enrollments bulk path. Restored the intended non-Error case at an actual scoped lookup, asserting rejected-value identity and no insert.",
+          "restored": true
         }
       ]
     }

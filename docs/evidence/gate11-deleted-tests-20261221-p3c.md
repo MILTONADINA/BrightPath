@@ -1,10 +1,10 @@
 # Gate [11] deleted declarations — p3c
 
-Status: PARTIAL. Reviewed 7 of 20 assigned files. No gate-pass, release or code-convergence claim.
+Status: PARTIAL. Reviewed 8 of 20 assigned files. No gate-pass, release or code-convergence claim.
 
 Audit base: 6743a871c1499c1cf7385fac111bff9083cc9f2e. Launch: e0d561a051. The supplied p3c order overrides older partition lists.
 
-FOLDED 21; RENAMED 1; DELETED WITH REASON 28; DELETED WITHOUT REASON 13; restored scenarios 13.
+FOLDED 21; RENAMED 1; DELETED WITH REASON 30; DELETED WITHOUT REASON 15; restored scenarios 15.
 
 The JSON inventories every declaration at base, launch and reviewed head. Rewrite counts compare retained callback text; they are not behavior-equivalence counts. Identity folds preserve the handler, exact request identity shape and refusal before delegation, not irrelevant placeholder DTO/id values. Deleted presence tests are justified only by named behavioral or route-verb assertions. No test count is a coverage proof.
 
@@ -157,6 +157,17 @@ Declarations base / launch / after: 78 / 74 / 74; rewritten retained callbacks: 
 - Base :2053 ActivitiesService > getSessions — fromDate filter [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should apply fromDate filter when provided (L234) (occurrence 0): DELETED WITH REASON. The same findSessions fromDate-only behavior is asserted with the exact session_date.gte filter in the named retained test; only placeholder tenant/date values differ.
   Current backend/src/activities/activities.service.spec.ts:1171: ActivitiesService > findSessions [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance] > should filter by fromDate only.
 
+### backend/src/enrollments/enrollments.service.spec.ts
+Declarations base / launch / after: 125 / 121 / 123; rewritten retained callbacks: 3.
+- Base :179 EnrollmentsService > should be defined (occurrence 0): DELETED WITH REASON. Construction-only check is superseded by the actual scoped enrollment list and exact result assertions.
+  Current backend/src/enrollments/enrollments.service.spec.ts:181: EnrollmentsService > findAll > should return enrollments for a tenant.
+- Base :3418 EnrollmentsService > batchWithdraw — branch edge cases (occurrence 0): DELETED WITHOUT REASON → RESTORED. Restored the omitted-arguments batchWithdraw call and assert typed rejection, transaction entry and no enrollment query/update.
+  Current backend/src/enrollments/enrollments.service.spec.ts:3447: EnrollmentsService > batchWithdraw — omitted arguments rejects before any enrollment query or write.
+- Base :3432 EnrollmentsService > branch coverage — fallback arms > bulkEnroll catches non-Error (L596 arm1) (occurrence 0): DELETED WITH REASON. The legacy minimal row/extra arguments do not exercise a catch branch: bulkEnroll takes complete enrollment rows and propagates errors. The named restored real-signature test asserts the intended non-Error propagation with no transaction/write.
+  Current backend/src/enrollments/enrollments.service.spec.ts:3460: EnrollmentsService > bulkEnroll — propagates a non-Error target lookup rejection without inserting.
+- Base :3475 EnrollmentsService > bulkEnroll branch: non-Error thrown > should handle non-Error during bulk enrollment (occurrence 0): DELETED WITHOUT REASON → RESTORED. The removed class_enrollments double did not drive the real student_enrollments bulk path. Restored the intended non-Error case at an actual scoped lookup, asserting rejected-value identity and no insert.
+  Current backend/src/enrollments/enrollments.service.spec.ts:3460: EnrollmentsService > bulkEnroll — propagates a non-Error target lookup rejection without inserting.
+
 ## Verification
 Detector count after: None (ceiling 175; floor unchanged).
 
@@ -193,12 +204,17 @@ Detector count after: None (ceiling 175; floor unchanged).
     nice -n 10 pnpm --filter backend exec jest src/activities/activities.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-7.json
     Tests:       74 passed, 74 total
 
+    nice -n 10 pnpm --filter backend exec eslint src/enrollments/enrollments.service.spec.ts --max-warnings=0
+    G11 ESLINT enrollments.service.spec.ts PASS
+
+    nice -n 10 pnpm --filter backend exec jest src/enrollments/enrollments.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-8.json
+    Tests:       123 passed, 123 total
+
 ## Folded mutation sample
 First twenty FOLDED declarations, in the supplied p3c file order then original declaration line; repeated folds that reference the same runtime row are retained as declaration mappings, not independent runtime scenarios.
 Held: 0/20.
 
 ## Files left
-backend/src/enrollments/enrollments.service.spec.ts
 backend/src/common/guards/subscription.guard.spec.ts
 backend/src/alumni/alumni.service.spec.ts
 backend/src/institution/services/jss.service.spec.ts

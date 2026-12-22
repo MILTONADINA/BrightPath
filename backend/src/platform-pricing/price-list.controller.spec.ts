@@ -16,6 +16,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
+import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { routeContext } from '../common/testing/app-module-routes.spec-helper';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { RESPONSE_DTO_KEY } from '../common/validation/response-projection';
@@ -97,6 +98,7 @@ describe('price list routes (FR-031, FR-032)', () => {
     id: ID,
     kind: 'price_list',
     state: 'draft',
+    payload: { KENYA: { unit_minor: '1' } },
     secret_column: 'must not leave',
   };
   const lists = {
@@ -133,6 +135,7 @@ describe('price list routes (FR-031, FR-032)', () => {
       .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new BrightPathValidationPipe());
+    app.useGlobalInterceptors(new ResponseInterceptor());
     await app.init();
   });
   afterAll(async () => app.close());
@@ -254,14 +257,34 @@ describe('price list routes (FR-031, FR-032)', () => {
   it('projects a version onto its declared fields only', async () => {
     const response = await http()
       .post('/platform/pricing/versions')
-      .send(priceDraft);
-    expect(
-      Reflect.getMetadata(
+      .send(priceDraft)
+      .expect(201);
+    expect(response.body).toMatchObject({
+      data: {
+        id: ID,
+        state: 'draft',
+        payload: { KENYA: { unit_minor: '1' } },
+      },
+    });
+    expect(JSON.stringify(response.body)).not.toContain('secret_column');
+  });
+
+  it('every route declares its own response type', () => {
+    const declared = ROUTES.map(([controller, name]) => {
+      const dto = Reflect.getMetadata(
         RESPONSE_DTO_KEY,
-        handlerOf(PriceListController, 'draft'),
-      ),
-    ).toBeDefined();
-    expect(response.status).toBe(201);
+        handlerOf(controller, name),
+      ) as { name: string };
+      return dto.name;
+    });
+    expect(declared).toEqual([
+      'PriceListPageDto',
+      'PriceListInForceDto',
+      'PriceListVersionDto',
+      'PriceListVersionDto',
+      'SchoolOfferViewDto',
+      'SchoolOfferViewDto',
+    ]);
   });
 
   it('documents every route', () => {
@@ -303,30 +326,40 @@ describe('price list routes (FR-031, FR-032)', () => {
       const env = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';
       try {
-        const guard = new ReleaseOperationGuard(
-          new Reflector(),
-          {
-            isDisabled: () => Promise.resolve(false),
-            isDisabledFresh: () => Promise.resolve(false),
-          } as Partial<ReleaseDisableStateService> as ReleaseDisableStateService,
-          new ReleaseCatalogueGateService(
-            RELEASE_CATALOGUE_ENTRIES,
-            {} as ReleaseCatalogueAdmissionService,
-          ),
-        );
-        const caught: unknown = await guard
-          .canActivate(
-            routeContext({
-              binding: `${method} /api/v1${path}`,
-              controller,
-              handler: handlerOf(controller, name),
-            }),
-          )
+        const guardOver = (entries: typeof RELEASE_CATALOGUE_ENTRIES) =>
+          new ReleaseOperationGuard(
+            new Reflector(),
+            {
+              isDisabled: () => Promise.resolve(false),
+              isDisabledFresh: () => Promise.resolve(false),
+            } as Partial<ReleaseDisableStateService> as ReleaseDisableStateService,
+            new ReleaseCatalogueGateService(
+              entries,
+              {} as ReleaseCatalogueAdmissionService,
+            ),
+          );
+        const binding = `${method} /api/v1${path}`;
+        const context = () =>
+          routeContext({
+            binding,
+            controller,
+            handler: handlerOf(controller, name),
+          });
+        const caught: unknown = await guardOver(RELEASE_CATALOGUE_ENTRIES)
+          .canActivate(context())
           .catch((e: unknown) => e);
         expect(caught).toBeInstanceOf(DomainException);
         expect((caught as DomainException).code).toBe(
           ErrorCode.RELEASE_OPERATION_DISABLED,
         );
+        // Control: a typed entry for exactly this binding is what admits it,
+        // so the binding listed for the catalogue owner is the served one.
+        const typed = RELEASE_CATALOGUE_ENTRIES.find(
+          (e) => e.deny_only !== true && e.operation_class !== 'GENERIC_SYNC',
+        );
+        await expect(
+          guardOver([{ ...typed!, binding }]).canActivate(context()),
+        ).resolves.toBe(true);
       } finally {
         process.env.NODE_ENV = env;
         warn.mockRestore();

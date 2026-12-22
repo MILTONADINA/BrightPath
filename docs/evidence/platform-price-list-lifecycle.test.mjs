@@ -224,6 +224,7 @@ async function applyMutation() {
     self_approval: ['platform_price_approve(uuid,uuid,text)', 'draft.drafted_by = p_actor', 'false'],
     draft_key_ignored: ['platform_price_draft(text,timestamptz,jsonb,uuid,text)', 'WHERE intent_id = p_intent;', 'WHERE false;'],
     draft_key_loose: ['platform_price_draft(text,timestamptz,jsonb,uuid,text)', 'prior.drafted_by <> p_actor OR', 'false AND'],
+    approve_key_loose: ['platform_price_approve(uuid,uuid,text)', 'prior.draft_id <> p_draft OR prior.approved_by <> p_actor', 'false'],
     offer_self_approval: ['platform_school_offer_approve(uuid,uuid,text)', 'link.drafted_by = p_actor OR offer.authored_by = p_actor', 'false'],
     offer_superseded: ['platform_school_offer_approve(uuid,uuid,text)', 'IF (prices->\'price_list\'->>\'id\')::uuid <> link.price_list_version_id', 'IF false'],
     offer_group_tenant: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', 'AND o.archived_at IS NULL) THEN', 'AND false) THEN'],
@@ -232,8 +233,16 @@ async function applyMutation() {
     offer_counts_withdrawn: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', "AND e.status = 'enrolled'", ''],
     offer_no_approved: ['platform_school_offer_draft(uuid,uuid,text,jsonb)', 'prices := public.platform_price_in_force();', "prices := public.platform_pricing_public_prices(now());"],
   };
-  if (name === 'second_person_constraint') {
-    await db.exec('ALTER TABLE public.platform_price_approvals DROP CONSTRAINT platform_price_approvals_second_person');
+  const statements = {
+    second_person_constraint: 'ALTER TABLE public.platform_price_approvals DROP CONSTRAINT platform_price_approvals_second_person',
+    drafts_rewritable: 'DROP TRIGGER pricing_no_rewrite ON public.platform_price_drafts',
+    school_offers_rewritable: 'DROP TRIGGER pricing_no_rewrite ON public.platform_school_offers',
+    offer_approvals_truncatable: 'DROP TRIGGER pricing_no_truncate ON public.platform_school_offer_approvals',
+    browser_reads_offers: 'GRANT SELECT ON public.platform_school_offers TO authenticated',
+    browser_runs_approve: 'GRANT EXECUTE ON FUNCTION public.platform_price_approve(uuid,uuid,text) TO authenticated',
+  };
+  if (statements[name]) {
+    await db.exec(statements[name]);
   } else {
     const [signature, from, to] = edits[name];
     const { rows } = await db.query('SELECT pg_get_functiondef($1::regprocedure) AS d', [`public.${signature}`]);
@@ -263,6 +272,18 @@ test('with no approved version nothing is in force, the reader refuses and no sc
     refused(UNAVAILABLE, 'no_approved_price_version')
   );
   assert.equal((await db.query('SELECT count(*)::int AS n FROM public.commercial_offers')).rows[0].n, 0);
+  // The activation side of the same state: nothing to choose, nothing to activate.
+  assert.deepEqual((await choices.listForActivation(kenya.tenantId)).items, []);
+  await assert.rejects(
+    activation.activate(kenya.tenantId, operatorA, {
+      offer_id: randomUUID(),
+      offer_version: 1,
+      terms_digest: '0'.repeat(64),
+      intent_id: randomUUID(),
+      evidence_ref: 'TEST-EVIDENCE',
+    }),
+    refused(UNAVAILABLE, 'missing')
+  );
 });
 
 test('a principal without a live platform operator grant cannot draft, approve, list or offer', async () => {
@@ -277,7 +298,8 @@ test('a principal without a live platform operator grant cannot draft, approve, 
 });
 
 test('draft then second-operator approval: each write applies once and the drafter cannot approve', async () => {
-  const effective = new Date(Date.now() + 2_500);
+  // Wide enough for three drafts and approvals on a loaded machine.
+  const effective = new Date(Date.now() + 8_000);
   const ids = {};
   for (const [kind, payload] of Object.entries(payloads)) {
     const input = draftInput(kind, payload, effective);
@@ -299,6 +321,11 @@ test('draft then second-operator approval: each write applies once and the draft
     await assert.rejects(list.approve(operatorA, draft.id, intent), refused(INTENT));
     await assert.rejects(list.approve(operatorB, draft.id, randomUUID()), refused(CONFLICT, 'already_approved'));
     ids[kind] = draft.id;
+    const fact = await db.query(
+      'SELECT published_by FROM public.platform_pricing_publications WHERE kind = $1 AND version_id = $2',
+      [kind, approved.version_id]
+    );
+    assert.deepEqual(fact.rows, [{ published_by: operatorB }], 'the publication fact names the approver');
   }
   assert.deepEqual(await versions(), { drafts: 3, approvals: 3 });
   assert.equal((await list.inForce(operatorA)).status, 'unavailable', 'approved but not yet effective');
@@ -364,6 +391,19 @@ test('a school offer is priced from the approved version, needs a second operato
   const { items } = await choices.listForActivation(kenya.tenantId);
   assert.equal(items.length, 1);
   assert.equal(items[0].id, draft.offer_id);
+  // Another tenant neither sees nor activates this school's offer.
+  const other = await tenant('KE', 'KES');
+  assert.deepEqual((await choices.listForActivation(other.tenantId)).items, []);
+  await assert.rejects(
+    activation.activate(other.tenantId, operatorA, {
+      offer_id: items[0].id,
+      offer_version: items[0].version,
+      terms_digest: items[0].terms_digest,
+      intent_id: randomUUID(),
+      evidence_ref: 'TEST-EVIDENCE',
+    }),
+    refused(UNAVAILABLE, 'missing')
+  );
   const terms = await activation.activate(kenya.tenantId, operatorA, {
     offer_id: items[0].id,
     offer_version: items[0].version,
@@ -410,14 +450,14 @@ test('refusals: unknown school, group tenant, currency mismatch, unmapped countr
 test('a newer unapproved or not yet effective version is never read, and supersession refuses a stale offer', async () => {
   const stale = await tenant('KE', 'KES');
   const staleDraft = await offers.draft(operatorA, stale.schoolId, offerInput());
-  const soon = new Date(Date.now() + 1_500);
+  const soon = new Date(Date.now() + 3_000);
   await db.query("SELECT public.platform_pricing_publish('price_list',$1,$2::jsonb,'unapproved-actor')", [
     soon,
     JSON.stringify({ ...payloads.price_list, KENYA: price('KES', 'term', '99999', '999999') }),
   ]);
   await delay(soon.getTime() - Date.now() + 300);
   assert.equal((await reader.require()).price_list.prices.KENYA.unit_minor, '12345', 'unapproved publication');
-  const next = new Date(Date.now() + 2_000);
+  const next = new Date(Date.now() + 5_000);
   const second = await list.draft(operatorB, draftInput('price_list', { ...payloads.price_list, KENYA: price('KES', 'term', '13000', '700000') }, next));
   await list.approve(operatorA, second.id, randomUUID());
   assert.equal((await reader.require()).price_list.prices.KENYA.unit_minor, '12345', 'not yet effective');
@@ -451,7 +491,11 @@ test('the list is keyset paginated and bounded; unapproved publications are mark
 
 test('drafts, approvals and school offers are append-only and closed to browser roles', async () => {
   for (const table of newTables) {
-    await assert.rejects(db.query(`DELETE FROM public.${table}`), /immutable|violates/, table);
+    const held = await db.query(`SELECT count(*)::int AS n FROM public.${table}`);
+    assert.ok(held.rows[0].n > 0, `row triggers need a row: ${table}`);
+    const column = table.startsWith('platform_school') ? 'intent_id' : 'drafted_by';
+    await assert.rejects(db.query(`UPDATE public.${table} SET ${column} = ${column}`), /immutable/, table);
+    await assert.rejects(db.query(`DELETE FROM public.${table}`), /immutable/, table);
     await assert.rejects(db.query(`TRUNCATE public.${table} CASCADE`), /immutable/, table);
     const { rows } = await db.query(
       `SELECT c.relrowsecurity AS rls,

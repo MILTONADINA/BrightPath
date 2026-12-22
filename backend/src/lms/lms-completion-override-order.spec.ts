@@ -282,6 +282,29 @@ describe('FR-014 order of completion, revocation and override events', () => {
     await expect(f.unlocked()).resolves.toBe(false);
   });
 
+  it('a prerequisite override corrects an erroneous edge set and is not read as a completion', async () => {
+    const f = fixture();
+    f.db.tables.lms_prerequisite_graph_versions.push({
+      id: 'graph-0',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      course_id: course,
+      version: 0,
+      edges: [],
+    });
+    await expect(f.unlocked()).resolves.toBe(false);
+    await f.service.override(actorOf(teacher), course, {
+      intent_id: uuid(),
+      organization_id: SCHOOL,
+      kind: 'prerequisite',
+      module_id: A,
+      corrected_version: 0,
+      reason: 'synthetic prerequisite correction',
+    });
+    await expect(f.unlocked()).resolves.toBe(true);
+    expect(f.db.count('lms_prerequisite_graph_versions')).toBe(2);
+  });
+
   it('refuses, and unlocks nothing, when a stored edge set is unreadable', async () => {
     const f = fixture();
     for (const edges of ['broken', [{ module_id: A }]]) {

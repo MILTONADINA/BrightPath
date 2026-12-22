@@ -1,0 +1,70 @@
+import type { SignupSql } from './signup-safeguards.ports';
+
+export const SIGNUP_DIMENSIONS = [
+  'address',
+  'mailbox',
+  'device',
+  'global',
+] as const;
+export type SignupDimension = (typeof SIGNUP_DIMENSIONS)[number];
+export interface SignupPolicy {
+  version: string;
+  windowSeconds: number;
+  limits: Record<SignupDimension, number>;
+  unconfirmedSeconds: number;
+  confirmedWithoutSchoolSeconds: number;
+  continuationSeconds: number;
+  trialSmsAllowance: number;
+}
+
+export function validateSignupPolicy(policy: SignupPolicy): void {
+  const positive = [
+    policy.windowSeconds,
+    policy.unconfirmedSeconds,
+    policy.confirmedWithoutSchoolSeconds,
+    policy.continuationSeconds,
+    ...SIGNUP_DIMENSIONS.map((dimension) => policy.limits[dimension]),
+  ];
+  if (
+    !/^[a-z0-9-]{1,80}$/.test(policy.version) ||
+    positive.some(
+      (value) =>
+        !Number.isSafeInteger(value) || value < 1 || value > 2147483647,
+    ) ||
+    !Number.isSafeInteger(policy.trialSmsAllowance) ||
+    policy.trialSmsAllowance < 0 ||
+    policy.trialSmsAllowance > 2147483647
+  ) {
+    throw new Error('SIGNUP_POLICY_INVALID');
+  }
+}
+export async function readSignupPolicy(
+  sql: SignupSql,
+  version: string,
+): Promise<SignupPolicy> {
+  const { rows } = await sql.query<{ data: SignupPolicy }>(
+    'SELECT data FROM signup_safeguards.policies WHERE version = $1',
+    [version],
+  );
+  if (!rows[0]) throw new Error('SIGNUP_POLICY_UNAVAILABLE');
+  validateSignupPolicy(rows[0].data);
+  return rows[0].data;
+}
+export async function signupNow(sql: SignupSql): Promise<Date> {
+  const { rows } = await sql.query<{ now: Date }>(
+    'SELECT clock_timestamp() AS now',
+  );
+  return rows[0].now;
+}
+export async function signupAudit(
+  sql: SignupSql,
+  action: string,
+  registrationId: string | null,
+  details: Record<string, unknown> = {},
+): Promise<void> {
+  await sql.query(
+    `INSERT INTO signup_safeguards.audit (action, registration_id, details)
+     VALUES ($1, $2, $3)`,
+    [action, registrationId, JSON.stringify(details)],
+  );
+}

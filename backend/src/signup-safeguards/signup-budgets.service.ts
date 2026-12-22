@@ -1,0 +1,118 @@
+import { ceremonyDigest } from '../auth/web-ceremonies/ceremony-digest.helper';
+import {
+  assertSignupPractice,
+  type SignupDatabase,
+  type SignupIdentityPort,
+  type SignupPractice,
+} from './signup-safeguards.ports';
+import {
+  readSignupPolicy,
+  SIGNUP_DIMENSIONS,
+  signupNow,
+  validateSignupPolicy,
+  type SignupPolicy,
+} from './signup-policy.helper';
+
+/** Reserve before creating provider users, sending mail or provisioning schools. */
+export class SignupBudgetsService {
+  constructor(
+    private readonly database: SignupDatabase,
+    private readonly identities: SignupIdentityPort,
+    private readonly runtime: SignupPractice,
+  ) {}
+
+  async publish(policy: SignupPolicy): Promise<void> {
+    assertSignupPractice(this.runtime);
+    validateSignupPolicy(policy);
+    await this.database.transaction(async (sql) => {
+      await sql.query(
+        'INSERT INTO signup_safeguards.policies (version, data) VALUES ($1, $2)',
+        [policy.version, JSON.stringify(policy)],
+      );
+    });
+  }
+
+  async reserve(input: {
+    requestId: string;
+    purpose: 'registration' | 'continuation';
+    policyVersion: string;
+    address: string;
+    mailbox: string;
+    deviceHandle: string;
+  }): Promise<{ admitted: boolean }> {
+    assertSignupPractice(this.runtime);
+    const device = await this.identities.device(input.deviceHandle);
+    if (
+      !input.address ||
+      !input.mailbox.trim() ||
+      !device ||
+      !['registration', 'continuation'].includes(input.purpose)
+    ) {
+      throw new Error('SIGNUP_BUDGET_IDENTITY_REQUIRED');
+    }
+    const subjects = {
+      address: this.identities.digest('address', input.address),
+      mailbox: this.identities.digest(
+        'mailbox',
+        input.mailbox.trim().toLowerCase(),
+      ),
+      device: this.identities.digest('device', device),
+      global: 'platform',
+    };
+    const fingerprint = ceremonyDigest(
+      'signup-budget-reservation',
+      JSON.stringify([input.policyVersion, input.purpose, subjects]),
+    );
+    return this.database.transaction(async (sql) => {
+      // A global budget already serializes admissions. Lock before loading clock
+      // and counters so independent instances cannot oversubscribe any dimension.
+      await sql.query('SELECT pg_advisory_xact_lock(22133001)');
+      const policy = await readSignupPolicy(sql, input.policyVersion);
+      const replay = await sql.query<{ fingerprint: string; expires_at: Date }>(
+        'SELECT fingerprint, expires_at FROM signup_safeguards.reservations WHERE id = $1',
+        [input.requestId],
+      );
+      if (replay.rows[0]) {
+        if (replay.rows[0].fingerprint !== fingerprint) {
+          throw new Error('SIGNUP_RESERVATION_CONFLICT');
+        }
+        return { admitted: replay.rows[0].expires_at > (await signupNow(sql)) };
+      }
+      const now = await signupNow(sql);
+      const bucket = Math.floor(now.getTime() / (policy.windowSeconds * 1000));
+      for (const dimension of SIGNUP_DIMENSIONS) {
+        const counter = await sql.query<{ used: number }>(
+          `SELECT used FROM signup_safeguards.budgets
+           WHERE version = $1 AND dimension = $2 AND identity_digest = $3 AND bucket = $4`,
+          [policy.version, dimension, subjects[dimension], bucket],
+        );
+        if ((counter.rows[0]?.used ?? 0) >= policy.limits[dimension]) {
+          return { admitted: false };
+        }
+      }
+      for (const dimension of SIGNUP_DIMENSIONS) {
+        await sql.query(
+          `INSERT INTO signup_safeguards.budgets
+           (version, dimension, identity_digest, bucket, used) VALUES ($1,$2,$3,$4,1)
+           ON CONFLICT (version, dimension, identity_digest, bucket)
+           DO UPDATE SET used = signup_safeguards.budgets.used + 1`,
+          [policy.version, dimension, subjects[dimension], bucket],
+        );
+      }
+      await sql.query(
+        `INSERT INTO signup_safeguards.reservations
+         (id, fingerprint, policy_version, mailbox_digest, purpose, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          input.requestId,
+          fingerprint,
+          policy.version,
+          subjects.mailbox,
+          input.purpose,
+          new Date((bucket + 1) * policy.windowSeconds * 1000),
+        ],
+      );
+      return { admitted: true };
+    });
+  }
+}

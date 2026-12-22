@@ -1,0 +1,245 @@
+import type {
+  PlatformPaymentBinding,
+  PlatformPaymentExpected,
+  PlatformPaymentHint,
+  PlatformPaymentLedger,
+  PlatformPaymentObservation,
+  PlatformPaymentRecord,
+  PlatformPaymentRuntime,
+  PlatformPaymentScope,
+} from './platform-payment-contract';
+import { refuse, validateExpected } from './platform-payment-helper';
+
+export type PlatformPaymentJournalEntry = {
+  at: string;
+  actor: 'server' | 'provider';
+} & (
+  | { kind: 'reserved'; record: PlatformPaymentRecord }
+  | { kind: 'claimed' }
+  | { kind: 'bound'; binding: PlatformPaymentBinding }
+  | { kind: 'observed'; observation: PlatformPaymentObservation }
+  | { kind: 'contradicted'; eventId: string; fingerprint: string }
+);
+
+/**
+ * Persistence integration boundary: transact serializes by tenant/school/payment
+ * and atomically appends entries with the audit facts, never replaces history.
+ * locate is a closed provider-control-plane lookup of a durably bound reference.
+ * The persistent writer must additionally serialize provider/account/event ids
+ * across payment scopes and atomically dispute both in-scope intents on a
+ * re-pointed event (INV-MONEY-027); per-payment memory tests cannot prove that.
+ * No production implementation is supplied until a valid migration block exists.
+ */
+export interface PlatformPaymentJournalPort {
+  transact<T>(
+    scope: PlatformPaymentScope,
+    change: (events: readonly PlatformPaymentJournalEntry[]) => {
+      entries: PlatformPaymentJournalEntry[];
+      value: T;
+    },
+  ): Promise<T>;
+  locate(
+    provider: string,
+    merchant: string,
+    binding: PlatformPaymentBinding,
+  ): Promise<PlatformPaymentScope>;
+}
+
+/** Append-only ledger semantics; storage is required, never silently ephemeral. */
+export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
+  constructor(
+    private readonly journal: PlatformPaymentJournalPort,
+    private readonly runtime: PlatformPaymentRuntime,
+  ) {}
+
+  reserve(
+    expected: PlatformPaymentExpected,
+    provider: string,
+    merchant: string,
+  ) {
+    validateExpected(expected);
+    return this.journal.transact(expected, (events) => {
+      const record: PlatformPaymentRecord = {
+        expected: structuredClone(expected),
+        provider,
+        merchant,
+        binding: null,
+        status: 'pending',
+      };
+      if (events.length) {
+        const existing = this.fold(expected, events);
+        const original = events[0];
+        const fields: readonly (keyof PlatformPaymentExpected)[] = [
+          'tenantId',
+          'schoolId',
+          'paymentId',
+          'invoiceId',
+          'quoteId',
+          'country',
+          'currency',
+          'amountMinor',
+        ];
+        if (
+          original.kind !== 'reserved' ||
+          original.record.provider !== provider ||
+          original.record.merchant !== merchant ||
+          !fields.every(
+            (field) => original.record.expected[field] === expected[field],
+          )
+        )
+          refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+        return { entries: [], value: existing };
+      }
+      return {
+        entries: [{ ...this.audit('server'), kind: 'reserved', record }],
+        value: structuredClone(record),
+      };
+    });
+  }
+
+  get(scope: PlatformPaymentScope) {
+    return this.journal.transact(scope, (events) => ({
+      entries: [],
+      value: this.fold(scope, events),
+    }));
+  }
+
+  async locate(provider: string, merchant: string, hint: PlatformPaymentHint) {
+    const scope = await this.journal.locate(provider, merchant, hint);
+    const row = await this.get(scope);
+    if (
+      row.provider !== provider ||
+      row.merchant !== merchant ||
+      row.binding?.providerRef !== hint.providerRef ||
+      row.binding.merchantRequestId !== hint.merchantRequestId
+    )
+      refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+    return row;
+  }
+
+  claim(scope: PlatformPaymentScope) {
+    return this.journal.transact(scope, (events) => {
+      this.fold(scope, events);
+      if (events.some((e) => e.kind === 'claimed'))
+        return { entries: [], value: false };
+      return {
+        entries: [{ ...this.audit('server'), kind: 'claimed' }],
+        value: true,
+      };
+    });
+  }
+
+  bind(scope: PlatformPaymentScope, binding: PlatformPaymentBinding) {
+    return this.journal.transact(scope, (events) => {
+      const row = this.fold(scope, events);
+      if (!events.some((e) => e.kind === 'claimed') || !binding.providerRef)
+        refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+      if (row.binding) {
+        if (
+          row.binding.providerRef !== binding.providerRef ||
+          row.binding.merchantRequestId !== binding.merchantRequestId
+        )
+          refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+        return { entries: [], value: undefined };
+      }
+      return {
+        entries: [
+          {
+            ...this.audit('server'),
+            kind: 'bound',
+            binding: structuredClone(binding),
+          },
+        ],
+        value: undefined,
+      };
+    });
+  }
+
+  async append(
+    scope: PlatformPaymentScope,
+    observation: PlatformPaymentObservation,
+  ) {
+    const conflict = await this.journal.transact(scope, (events) => {
+      const row = this.fold(scope, events);
+      if (!row.binding && observation.status !== 'indeterminate')
+        refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+      const prior = events.filter(
+        (e) =>
+          e.kind === 'observed' &&
+          e.observation.eventId === observation.eventId,
+      );
+      if (
+        prior.some(
+          (e) =>
+            e.kind === 'observed' &&
+            e.observation.fingerprint !== observation.fingerprint,
+        )
+      )
+        return {
+          entries: [
+            {
+              ...this.audit('provider'),
+              kind: 'contradicted',
+              eventId: observation.eventId,
+              fingerprint: observation.fingerprint,
+            },
+          ],
+          value: true,
+        };
+      if (
+        prior.some(
+          (e) =>
+            e.kind === 'observed' &&
+            e.observation.status === observation.status,
+        )
+      )
+        return { entries: [], value: false };
+      return {
+        entries: [
+          {
+            ...this.audit(
+              observation.eventId === 'initiation:unknown'
+                ? 'server'
+                : 'provider',
+            ),
+            kind: 'observed',
+            observation: structuredClone(observation),
+          },
+        ],
+        value: false,
+      };
+    });
+    if (conflict) refuse('PLATFORM_PAYMENT_REPLAY_CONFLICT');
+  }
+
+  private audit(actor: 'server' | 'provider') {
+    return { actor, at: this.runtime.now().toISOString() };
+  }
+
+  private fold(
+    scope: PlatformPaymentScope,
+    events: readonly PlatformPaymentJournalEntry[],
+  ) {
+    const first = events[0];
+    if (!first || first.kind !== 'reserved')
+      return refuse('PLATFORM_PAYMENT_NOT_FOUND');
+    const row = structuredClone(first.record);
+    if (
+      row.expected.tenantId !== scope.tenantId ||
+      row.expected.schoolId !== scope.schoolId ||
+      row.expected.paymentId !== scope.paymentId
+    )
+      refuse('PLATFORM_PAYMENT_EXPECTATION_MISMATCH');
+    for (const event of events.slice(1)) {
+      if (event.kind === 'contradicted') row.status = 'quarantined';
+      if (event.kind === 'bound') row.binding = structuredClone(event.binding);
+      if (event.kind !== 'observed' || row.status === 'quarantined') continue;
+      const status = event.observation.status;
+      if (row.status === 'paid') continue;
+      if (row.status === 'failed' && status === 'paid')
+        row.status = 'quarantined';
+      else if (row.status !== 'failed') row.status = status;
+    }
+    return row;
+  }
+}

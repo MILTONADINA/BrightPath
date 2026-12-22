@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false
+  },
+  "files": [
+    "platform-payment-contract.ts",
+    "platform-payment-helper.ts",
+    "platform-payment-ledger.ts",
+    "platform-payment.service.ts",
+    "stripe-platform-payment.adapter.ts",
+    "mpesa-platform-payment.adapter.ts"
+  ],
+  "include": []
+}

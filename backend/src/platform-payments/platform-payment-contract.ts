@@ -1,0 +1,155 @@
+import type { SubscriptionStripePaymentService } from '../finance/subscription-stripe-payment.service';
+import type { SubscriptionMpesaPaymentService } from '../finance/subscription-mpesa-payment.service';
+
+export type PlatformPaymentStatus =
+  'pending' | 'paid' | 'failed' | 'indeterminate' | 'quarantined';
+
+/** Obtained from the server's quote/invoice/reservation store, never a browser. */
+export interface PlatformPaymentExpected {
+  paymentId: string;
+  tenantId: string;
+  schoolId: string;
+  invoiceId: string;
+  quoteId: string;
+  country: string;
+  currency: 'USD' | 'KES';
+  amountMinor: string;
+}
+
+export interface PlatformPaymentScope {
+  paymentId: string;
+  tenantId: string;
+  schoolId: string;
+}
+
+/** Re-read the immutable school quote and existing subscription reservation. */
+export interface PlatformPaymentQuotePort {
+  load(scope: PlatformPaymentScope): Promise<PlatformPaymentExpected>;
+}
+
+export interface PlatformPaymentBinding {
+  providerRef: string;
+  merchantRequestId: string;
+}
+
+export interface PlatformPaymentHint extends PlatformPaymentBinding {
+  evidence: 'signed_callback' | 'query_only';
+  eventId: string;
+  fingerprint: string;
+}
+
+export interface PlatformPaymentObservation {
+  status: PlatformPaymentStatus;
+  eventId: string;
+  fingerprint: string;
+}
+
+export interface PlatformPaymentRecord {
+  expected: PlatformPaymentExpected;
+  provider: string;
+  merchant: string;
+  binding: PlatformPaymentBinding | null;
+  status: PlatformPaymentStatus;
+}
+
+export interface PlatformPaymentProvider {
+  readonly id: string;
+  readonly merchant: string;
+  assertConfigured(): void;
+  create(
+    expected: PlatformPaymentExpected,
+    phone?: string,
+  ): Promise<PlatformPaymentBinding>;
+  callback(raw: Buffer, signature?: string): PlatformPaymentHint;
+  reconcile(
+    expected: PlatformPaymentExpected,
+    binding: PlatformPaymentBinding,
+  ): Promise<PlatformPaymentObservation>;
+}
+
+/**
+ * Integration-owned durable port. No in-memory production fallback.
+ * reserve compares ALL immutable fields; claim is a persistent single winner.
+ * append atomically deduplicates event/body/outcome and appends the audit fact;
+ * paid never regresses, and captured money after failure is quarantined.
+ * A repeated event id with a changed fingerprint must be refused, not replaced.
+ * Reads and writes require tenant + school + payment predicates. locate is a
+ * provider-control-plane read after authentication, never a tenant-facing read.
+ */
+export interface PlatformPaymentLedger {
+  reserve(
+    expected: PlatformPaymentExpected,
+    provider: string,
+    merchant: string,
+  ): Promise<PlatformPaymentRecord>;
+  get(scope: PlatformPaymentScope): Promise<PlatformPaymentRecord>;
+  locate(
+    provider: string,
+    merchant: string,
+    hint: PlatformPaymentHint,
+  ): Promise<PlatformPaymentRecord>;
+  claim(scope: PlatformPaymentScope): Promise<boolean>;
+  bind(
+    scope: PlatformPaymentScope,
+    binding: PlatformPaymentBinding,
+  ): Promise<void>;
+  append(
+    scope: PlatformPaymentScope,
+    observation: PlatformPaymentObservation,
+  ): Promise<void>;
+}
+
+/** Host must enforce an absolute deadline including response-body consumption. */
+export interface PlatformPaymentTransport {
+  request(input: {
+    method: 'GET' | 'POST';
+    url: string;
+    headers: Record<string, string>;
+    body?: string;
+    timeoutMs: number;
+  }): Promise<{ status: number; body: unknown }>;
+}
+
+export interface PlatformPaymentRuntime {
+  mode: 'practice' | 'release';
+  now(): Date;
+}
+
+// Reuse the existing durable collection/reservation services, not fee gateways.
+export type StripePlatformInitiation = Pick<
+  SubscriptionStripePaymentService,
+  'initiate'
+> & {
+  /** Must bind the real service to this exact immutable sandbox custody. */
+  assertSandbox(custody: { merchant: string; secretKey: string }): boolean;
+};
+export type MpesaPlatformInitiation = Pick<
+  SubscriptionMpesaPaymentService,
+  'initiate'
+> & {
+  /** Generic school-fee environment credentials must never satisfy this port. */
+  assertSandbox(custody: {
+    shortcode: string;
+    consumerKey: string;
+    consumerSecret: string;
+    passkey: string;
+  }): boolean;
+};
+
+/**
+ * STK query alone has no authenticated captured amount. The integration must
+ * supply independent provider-established financial evidence, never callback
+ * metadata. null means unresolved, not a successful collection.
+ */
+export interface MpesaPlatformConfirmation {
+  read(binding: PlatformPaymentBinding): Promise<{
+    providerRef: string;
+    merchantRequestId: string;
+    merchant: string;
+    amountMinor: string;
+    currency: string;
+    invoiceId: string;
+    paymentId: string;
+    receipt: string;
+  } | null>;
+}

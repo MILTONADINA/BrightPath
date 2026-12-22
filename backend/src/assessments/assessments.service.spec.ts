@@ -1477,6 +1477,55 @@ describe('AssessmentsService', () => {
     ).rejects.toThrow(BadRequestException);
   });
 
+  describe('restored no-argument boundaries', () => {
+    it('create with no arguments rejects the missing DTO before any lookup or write', async () => {
+      await expect(Reflect.apply(service.create, service, [])).rejects.toThrow(
+        TypeError,
+      );
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
+    });
+
+    it('getStatistics with no arguments projects an empty aggregate without inventing a pass threshold', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await expect(
+        Reflect.apply(service.getStatistics, service, []),
+      ).resolves.toEqual({
+        count: 0,
+        average: 0,
+        highest: 0,
+        lowest: 0,
+        passed: null,
+        failed: null,
+        passRate: null,
+        failRate: null,
+        passThreshold: null,
+        passThresholdConfigured: false,
+      });
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+      const query: Prisma.Sql = mockPrisma.$queryRaw.mock.calls[0][0];
+      expect(query.values).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+    });
+
+    it('updateStatus with no arguments rejects a missing assessment without a write', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue(null);
+
+      await expect(
+        Reflect.apply(service.updateStatus, service, []),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.assessments.findFirst).toHaveBeenCalledWith({
+        where: { id: undefined, tenant_id: undefined },
+      });
+      expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
   // The former no-argument "branch edge cases" blocks and the four due_date
   // blocks asserted nothing reachable (each swallowed its outcome, one
   // replaced prisma.assessments for the rest of the file). The due_date write

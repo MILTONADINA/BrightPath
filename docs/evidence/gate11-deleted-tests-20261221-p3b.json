@@ -5,10 +5,10 @@
   "files_done": [
     "backend/src/finance/payments.service.spec.ts",
     "backend/src/medical-records/medical-records.controller.spec.ts",
-    "backend/src/finance/invoices.service.spec.ts"
+    "backend/src/finance/invoices.service.spec.ts",
+    "backend/src/assessments/assessments.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/assessments/assessments.service.spec.ts",
     "backend/src/staff/staff.service.spec.ts",
     "backend/src/timetable/timetable-entries.controller.spec.ts",
     "backend/src/institution/services/primary.service.spec.ts",
@@ -28,13 +28,14 @@
   ],
   "folded": 5,
   "renamed": 5,
-  "deleted_with_reason": 25,
-  "deleted_without_reason": 3,
+  "deleted_with_reason": 30,
+  "deleted_without_reason": 6,
   "restored": {
-    "count": 3,
-    "runtime_cases": 4,
+    "count": 6,
+    "runtime_cases": 7,
     "files": [
-      "backend/src/finance/invoices.service.spec.ts"
+      "backend/src/finance/invoices.service.spec.ts",
+      "backend/src/assessments/assessments.service.spec.ts"
     ],
     "definition": "Count is original unexplained declarations repaired; runtime_cases separately counts parameterized test cases."
   },
@@ -105,6 +106,38 @@
         "Ran all test suites within paths \"src/finance/invoices.service.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-2.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/assessments/assessments.service.spec.ts\".",
+      "summary": [
+        "Statements   : 53.86% ( 1442/2677 )",
+        "Branches     : 40.17% ( 605/1506 )",
+        "Functions    : 50.74% ( 205/404 )",
+        "Lines        : 56.07% ( 1375/2452 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       80 passed, 80 total",
+        "Time:        5.573 s",
+        "Ran all test suites within paths \"src/assessments/assessments.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-3.log"
+    },
+    {
+      "command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/assessments/assessments.service.spec.ts\".",
+      "summary": [
+        "Statements   : 53.6% ( 1435/2677 )",
+        "Branches     : 39.17% ( 590/1506 )",
+        "Functions    : 50.49% ( 204/404 )",
+        "Lines        : 55.87% ( 1370/2452 )",
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       77 passed, 77 total",
+        "Time:        5.536 s",
+        "Ran all test suites within paths \"src/assessments/assessments.service.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base-3.log"
     }
   ],
   "checks": [
@@ -112,6 +145,11 @@
       "command": "pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\\n'",
       "exit": 0,
       "last_line": "G11_ESLINT invoices.service.spec.ts PASS"
+    },
+    {
+      "command": "pnpm --filter backend exec eslint src/assessments/assessments.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT assessments.service.spec.ts PASS\\n'",
+      "exit": 0,
+      "last_line": "G11_ESLINT assessments.service.spec.ts PASS"
     }
   ],
   "follow_ups": [],
@@ -4594,6 +4632,1878 @@
           }
         }
       ]
+    },
+    {
+      "rank": 4,
+      "file": "backend/src/assessments/assessments.service.spec.ts",
+      "status": "DONE",
+      "base_declarations": 85,
+      "launch_declarations": 77,
+      "after_declarations": 80,
+      "retained_unchanged": 77,
+      "retained_changed": 0,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "AssessmentsService > should be defined",
+          "occurrence": 0,
+          "line": 209,
+          "direct": true
+        },
+        {
+          "title": "findAll scopes to tenant",
+          "path": "AssessmentsService > findAll scopes to tenant",
+          "occurrence": 0,
+          "line": 214,
+          "direct": true
+        },
+        {
+          "title": "findAll applies filters",
+          "path": "AssessmentsService > findAll applies filters",
+          "occurrence": 0,
+          "line": 224,
+          "direct": true
+        },
+        {
+          "title": "findAll returns empty array when none exist",
+          "path": "AssessmentsService > findAll returns empty array when none exist",
+          "occurrence": 0,
+          "line": 238,
+          "direct": true
+        },
+        {
+          "title": "findAll applies termId and subjectId filters when supplied",
+          "path": "AssessmentsService > findAll applies termId and subjectId filters when supplied",
+          "occurrence": 0,
+          "line": 244,
+          "direct": true
+        },
+        {
+          "title": "findAll applies the type filter when supplied",
+          "path": "AssessmentsService > findAll applies the type filter when supplied",
+          "occurrence": 0,
+          "line": 258,
+          "direct": true
+        },
+        {
+          "title": "findOne returns assessment scoped to tenant",
+          "path": "AssessmentsService > findOne returns assessment scoped to tenant",
+          "occurrence": 0,
+          "line": 272,
+          "direct": true
+        },
+        {
+          "title": "findOne throws NotFoundException for missing assessment",
+          "path": "AssessmentsService > findOne throws NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 282,
+          "direct": true
+        },
+        {
+          "title": "getStatistics returns zeros for assessment with no grades",
+          "path": "AssessmentsService > getStatistics returns zeros for assessment with no grades",
+          "occurrence": 0,
+          "line": 290,
+          "direct": true
+        },
+        {
+          "title": "getStatistics calculates correct pass/fail rates",
+          "path": "AssessmentsService > getStatistics calculates correct pass/fail rates",
+          "occurrence": 0,
+          "line": 318,
+          "direct": true
+        },
+        {
+          "title": "getStatistics aggregates the FULL set uncapped (no take:500)",
+          "path": "AssessmentsService > getStatistics aggregates the FULL set uncapped (no take:500)",
+          "occurrence": 0,
+          "line": 341,
+          "direct": true
+        },
+        {
+          "title": "update throws NotFoundException for missing assessment",
+          "path": "AssessmentsService > update throws NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 379,
+          "direct": true
+        },
+        {
+          "title": "update throws BadRequestException for released assessment",
+          "path": "AssessmentsService > update throws BadRequestException for released assessment",
+          "occurrence": 0,
+          "line": 386,
+          "direct": true
+        },
+        {
+          "title": "update succeeds for draft assessment",
+          "path": "AssessmentsService > update succeeds for draft assessment",
+          "occurrence": 0,
+          "line": 396,
+          "direct": true
+        },
+        {
+          "title": "update routes a status change through the state machine and blocks a teacher self-release",
+          "path": "AssessmentsService > update routes a status change through the state machine and blocks a teacher self-release",
+          "occurrence": 0,
+          "line": 416,
+          "direct": true
+        },
+        {
+          "title": "update applies a valid status transition atomically with the field edits",
+          "path": "AssessmentsService > update applies a valid status transition atomically with the field edits",
+          "occurrence": 0,
+          "line": 442,
+          "direct": true
+        },
+        {
+          "title": "update does not invoke the state machine when status is unchanged",
+          "path": "AssessmentsService > update does not invoke the state machine when status is unchanged",
+          "occurrence": 0,
+          "line": 467,
+          "direct": true
+        },
+        {
+          "title": "update validates re-pointed subject/class FKs against the caller tenant",
+          "path": "AssessmentsService > update validates re-pointed subject/class FKs against the caller tenant",
+          "occurrence": 0,
+          "line": 481,
+          "direct": true
+        },
+        {
+          "title": "update rejects a cross-tenant subject_id and never writes",
+          "path": "AssessmentsService > update rejects a cross-tenant subject_id and never writes",
+          "occurrence": 0,
+          "line": 503,
+          "direct": true
+        },
+        {
+          "title": "update rejects a cross-tenant class_section_id and never writes",
+          "path": "AssessmentsService > update rejects a cross-tenant class_section_id and never writes",
+          "occurrence": 0,
+          "line": 516,
+          "direct": true
+        },
+        {
+          "title": "update persists the resolved parent class_id, not the raw class_section_id",
+          "path": "AssessmentsService > update persists the resolved parent class_id, not the raw class_section_id",
+          "occurrence": 0,
+          "line": 533,
+          "direct": true
+        },
+        {
+          "title": "update rejects lowering max_marks below an existing recorded grade",
+          "path": "AssessmentsService > update rejects lowering max_marks below an existing recorded grade",
+          "occurrence": 0,
+          "line": 552,
+          "direct": true
+        },
+        {
+          "title": "update allows lowering max_marks when no grade exceeds the new value",
+          "path": "AssessmentsService > update allows lowering max_marks when no grade exceeds the new value",
+          "occurrence": 0,
+          "line": 574,
+          "direct": true
+        },
+        {
+          "title": "delete throws NotFoundException for missing assessment",
+          "path": "AssessmentsService > delete throws NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 587,
+          "direct": true
+        },
+        {
+          "title": "delete throws BadRequestException when grades exist",
+          "path": "AssessmentsService > delete throws BadRequestException when grades exist",
+          "occurrence": 0,
+          "line": 594,
+          "direct": true
+        },
+        {
+          "title": "delete succeeds when no grades exist",
+          "path": "AssessmentsService > delete succeeds when no grades exist",
+          "occurrence": 0,
+          "line": 602,
+          "direct": true
+        },
+        {
+          "title": "delete counts grades INCLUDING tombstoned (no deleted_at filter)",
+          "path": "AssessmentsService > delete counts grades INCLUDING tombstoned (no deleted_at filter)",
+          "occurrence": 0,
+          "line": 614,
+          "direct": true
+        },
+        {
+          "title": "delete is blocked when ONLY tombstoned grades remain",
+          "path": "AssessmentsService > delete is blocked when ONLY tombstoned grades remain",
+          "occurrence": 0,
+          "line": 626,
+          "direct": true
+        },
+        {
+          "title": "update forbids a teacher not assigned to the class/subject (no write)",
+          "path": "AssessmentsService > object-level teacher authorization > update forbids a teacher not assigned to the class/subject (no write)",
+          "occurrence": 0,
+          "line": 650,
+          "direct": true
+        },
+        {
+          "title": "update succeeds for the assigned teacher",
+          "path": "AssessmentsService > object-level teacher authorization > update succeeds for the assigned teacher",
+          "occurrence": 0,
+          "line": 662,
+          "direct": true
+        },
+        {
+          "title": "rejects a teacher retargeting an owned assessment to an untaught pair",
+          "path": "AssessmentsService > object-level teacher authorization > rejects a teacher retargeting an owned assessment to an untaught pair",
+          "occurrence": 0,
+          "line": 686,
+          "direct": true
+        },
+        {
+          "title": "preserves a teacher retargeting to another pair they teach",
+          "path": "AssessmentsService > object-level teacher authorization > preserves a teacher retargeting to another pair they teach",
+          "occurrence": 0,
+          "line": 717,
+          "direct": true
+        },
+        {
+          "title": "preserves an HOD retarget inside their department",
+          "path": "AssessmentsService > object-level teacher authorization > preserves an HOD retarget inside their department",
+          "occurrence": 0,
+          "line": 759,
+          "direct": true
+        },
+        {
+          "title": "update lets a privileged (admin) caller bypass the ownership check",
+          "path": "AssessmentsService > object-level teacher authorization > update lets a privileged (admin) caller bypass the ownership check",
+          "occurrence": 0,
+          "line": 781,
+          "direct": true
+        },
+        {
+          "title": "delete forbids an unassigned teacher (no write)",
+          "path": "AssessmentsService > object-level teacher authorization > delete forbids an unassigned teacher (no write)",
+          "occurrence": 0,
+          "line": 792,
+          "direct": true
+        },
+        {
+          "title": "delete succeeds for the assigned teacher with no grades",
+          "path": "AssessmentsService > object-level teacher authorization > delete succeeds for the assigned teacher with no grades",
+          "occurrence": 0,
+          "line": 805,
+          "direct": true
+        },
+        {
+          "title": "forbids a teacher when the assessment has no class/subject (fail closed)",
+          "path": "AssessmentsService > object-level teacher authorization > forbids a teacher when the assessment has no class/subject (fail closed)",
+          "occurrence": 0,
+          "line": 819,
+          "direct": true
+        },
+        {
+          "title": "create rejects an unrelated teacher before deduplication or insertion",
+          "path": "AssessmentsService > create rejects an unrelated teacher before deduplication or insertion",
+          "occurrence": 0,
+          "line": 840,
+          "direct": true
+        },
+        {
+          "title": "create preserves an assigned teacher and the published initial state",
+          "path": "AssessmentsService > create preserves an assigned teacher and the published initial state",
+          "occurrence": 0,
+          "line": 871,
+          "direct": true
+        },
+        {
+          "title": "create preserves an admin creating a generic unscoped assessment",
+          "path": "AssessmentsService > create preserves an admin creating a generic unscoped assessment",
+          "occurrence": 0,
+          "line": 914,
+          "direct": true
+        },
+        {
+          "title": "create validates and persists course, passing mark, and assessment date",
+          "path": "AssessmentsService > create validates and persists course, passing mark, and assessment date",
+          "occurrence": 0,
+          "line": 934,
+          "direct": true
+        },
+        {
+          "title": "create rejects a cross-tenant course before inserting",
+          "path": "AssessmentsService > create rejects a cross-tenant course before inserting",
+          "occurrence": 0,
+          "line": 964,
+          "direct": true
+        },
+        {
+          "title": "create preserves an HOD assessment inside their department",
+          "path": "AssessmentsService > create preserves an HOD assessment inside their department",
+          "occurrence": 0,
+          "line": 976,
+          "direct": true
+        },
+        {
+          "title": "create retains the HOD department boundary",
+          "path": "AssessmentsService > create retains the HOD department boundary",
+          "occurrence": 0,
+          "line": 1001,
+          "direct": true
+        },
+        {
+          "title": "create is idempotent: returns the prior row on a duplicate natural key",
+          "path": "AssessmentsService > create is idempotent: returns the prior row on a duplicate natural key",
+          "occurrence": 0,
+          "line": 1021,
+          "direct": true
+        },
+        {
+          "title": "create should use default max_marks and status when not provided",
+          "path": "AssessmentsService > create should use default max_marks and status when not provided",
+          "occurrence": 0,
+          "line": 1069,
+          "direct": true
+        },
+        {
+          "title": "create clamps a client status of released to draft",
+          "path": "AssessmentsService > create clamps a client status of released to draft",
+          "occurrence": 0,
+          "line": 1083,
+          "direct": true
+        },
+        {
+          "title": "create clamps a client status of verified to draft",
+          "path": "AssessmentsService > create clamps a client status of verified to draft",
+          "occurrence": 0,
+          "line": 1096,
+          "direct": true
+        },
+        {
+          "title": "create preserves an allowed status of published",
+          "path": "AssessmentsService > create preserves an allowed status of published",
+          "occurrence": 0,
+          "line": 1109,
+          "direct": true
+        },
+        {
+          "title": "create preserves an allowed status of draft",
+          "path": "AssessmentsService > create preserves an allowed status of draft",
+          "occurrence": 0,
+          "line": 1122,
+          "direct": true
+        },
+        {
+          "title": "create stamps the caller tenant, never the body tenant_id",
+          "path": "AssessmentsService > create stamps the caller tenant, never the body tenant_id",
+          "occurrence": 0,
+          "line": 1137,
+          "direct": true
+        },
+        {
+          "title": "create throws when the caller has no tenant context",
+          "path": "AssessmentsService > create throws when the caller has no tenant context",
+          "occurrence": 0,
+          "line": 1153,
+          "direct": true
+        },
+        {
+          "title": "create rejects a subject_id outside the caller tenant",
+          "path": "AssessmentsService > create rejects a subject_id outside the caller tenant",
+          "occurrence": 0,
+          "line": 1161,
+          "direct": true
+        },
+        {
+          "title": "create rejects a class_section_id outside the caller tenant",
+          "path": "AssessmentsService > create rejects a class_section_id outside the caller tenant",
+          "occurrence": 0,
+          "line": 1172,
+          "direct": true
+        },
+        {
+          "title": "create resolves the class_section_id to its parent classes.id before insert",
+          "path": "AssessmentsService > create resolves the class_section_id to its parent classes.id before insert",
+          "occurrence": 0,
+          "line": 1186,
+          "direct": true
+        },
+        {
+          "title": "create persists a null class link when the section has no parent class",
+          "path": "AssessmentsService > create persists a null class link when the section has no parent class",
+          "occurrence": 0,
+          "line": 1208,
+          "direct": true
+        },
+        {
+          "title": "create rejects a term_id outside the caller tenant",
+          "path": "AssessmentsService > create rejects a term_id outside the caller tenant",
+          "occurrence": 0,
+          "line": 1222,
+          "direct": true
+        },
+        {
+          "title": "findGrades should query grades by assessment and tenant",
+          "path": "AssessmentsService > findGrades should query grades by assessment and tenant",
+          "occurrence": 0,
+          "line": 1230,
+          "direct": true
+        },
+        {
+          "title": "updateStatus should throw NotFoundException for missing assessment",
+          "path": "AssessmentsService > updateStatus should throw NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 1240,
+          "direct": true
+        },
+        {
+          "title": "updateStatus should set workflow_status for verified status (compare-and-set)",
+          "path": "AssessmentsService > updateStatus should set workflow_status for verified status (compare-and-set)",
+          "occurrence": 0,
+          "line": 1247,
+          "direct": true
+        },
+        {
+          "title": "R66: updateStatus sets workflow_status for submitted (buckets as inReview, not pending)",
+          "path": "AssessmentsService > R66: updateStatus sets workflow_status for submitted (buckets as inReview, not pending)",
+          "occurrence": 0,
+          "line": 1271,
+          "direct": true
+        },
+        {
+          "title": "updateStatus throws 409 when the status was flipped concurrently",
+          "path": "AssessmentsService > updateStatus throws 409 when the status was flipped concurrently",
+          "occurrence": 0,
+          "line": 1290,
+          "direct": true
+        },
+        {
+          "title": "updateStatus forbids a non-owner teacher (object-level auth)",
+          "path": "AssessmentsService > updateStatus forbids a non-owner teacher (object-level auth)",
+          "occurrence": 0,
+          "line": 1301,
+          "direct": true
+        },
+        {
+          "title": "updateStatus allows the owning teacher a non-privileged transition (published → draft)",
+          "path": "AssessmentsService > updateStatus allows the owning teacher a non-privileged transition (published → draft)",
+          "occurrence": 0,
+          "line": 1318,
+          "direct": true
+        },
+        {
+          "title": "updateStatus forbids an owning teacher from self-verifying (published → verified)",
+          "path": "AssessmentsService > updateStatus forbids an owning teacher from self-verifying (published → verified)",
+          "occurrence": 0,
+          "line": 1340,
+          "direct": true
+        },
+        {
+          "title": "updateStatus forbids an owning teacher from self-releasing (verified → released)",
+          "path": "AssessmentsService > updateStatus forbids an owning teacher from self-releasing (verified → released)",
+          "occurrence": 0,
+          "line": 1361,
+          "direct": true
+        },
+        {
+          "title": "updateStatus allows a privileged HOD to verify (submitted → verified)",
+          "path": "AssessmentsService > updateStatus allows a privileged HOD to verify (submitted → verified)",
+          "occurrence": 0,
+          "line": 1382,
+          "direct": true
+        },
+        {
+          "title": "updateStatus dept-binds an HOD on the generic transition (R75 side door)",
+          "path": "AssessmentsService > updateStatus dept-binds an HOD on the generic transition (R75 side door)",
+          "occurrence": 0,
+          "line": 1405,
+          "direct": true
+        },
+        {
+          "title": "updateStatus rejects an invalid transition (draft → released)",
+          "path": "AssessmentsService > updateStatus rejects an invalid transition (draft → released)",
+          "occurrence": 0,
+          "line": 1424,
+          "direct": true
+        },
+        {
+          "title": "updateStatus rejects changing a released (terminal) assessment",
+          "path": "AssessmentsService > updateStatus rejects changing a released (terminal) assessment",
+          "occurrence": 0,
+          "line": 1435,
+          "direct": true
+        },
+        {
+          "title": "updateStatus keeps workflow_status aligned when a submitted assessment is recalled to draft",
+          "path": "AssessmentsService > updateStatus keeps workflow_status aligned when a submitted assessment is recalled to draft",
+          "occurrence": 0,
+          "line": 1445,
+          "direct": true
+        },
+        {
+          "title": "updateStatus keeps workflow_status aligned when a draft is published",
+          "path": "AssessmentsService > updateStatus keeps workflow_status aligned when a draft is published",
+          "occurrence": 0,
+          "line": 1457,
+          "direct": true
+        },
+        {
+          "title": "update should throw BadRequestException for verified assessment",
+          "path": "AssessmentsService > update should throw BadRequestException for verified assessment",
+          "occurrence": 0,
+          "line": 1474,
+          "direct": true
+        },
+        {
+          "title": "create — branch edge cases",
+          "path": "AssessmentsService > create — branch edge cases",
+          "occurrence": 0,
+          "line": 1486,
+          "direct": true
+        },
+        {
+          "title": "getStatistics — branch edge cases",
+          "path": "AssessmentsService > getStatistics — branch edge cases",
+          "occurrence": 0,
+          "line": 1492,
+          "direct": true
+        },
+        {
+          "title": "updateStatus — branch edge cases",
+          "path": "AssessmentsService > updateStatus — branch edge cases",
+          "occurrence": 0,
+          "line": 1498,
+          "direct": true
+        },
+        {
+          "title": "create with due_date provided (L27 arm0)",
+          "path": "AssessmentsService > branch coverage — fallback arms > create with due_date provided (L27 arm0)",
+          "occurrence": 0,
+          "line": 1506,
+          "direct": true
+        },
+        {
+          "title": "getStatistics with max_marks=0 excluded from pass count (arm1)",
+          "path": "AssessmentsService > branch coverage — fallback arms > getStatistics with max_marks=0 excluded from pass count (arm1)",
+          "occurrence": 0,
+          "line": 1519,
+          "direct": true
+        },
+        {
+          "title": "update with due_date provided (L184 arm0)",
+          "path": "AssessmentsService > branch coverage — fallback arms > update with due_date provided (L184 arm0)",
+          "occurrence": 0,
+          "line": 1541,
+          "direct": true
+        },
+        {
+          "title": "should convert due_date to Date when provided (L184 arm=0)",
+          "path": "AssessmentsService > update — due_date truthy > should convert due_date to Date when provided (L184 arm=0)",
+          "occurrence": 0,
+          "line": 1554,
+          "direct": true
+        },
+        {
+          "title": "should use provided due_date in update",
+          "path": "AssessmentsService > update: due_date provided (L184 arm=0) > should use provided due_date in update",
+          "occurrence": 0,
+          "line": 1576,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject",
+          "path": "BPB-LMS-QUIZ-MODEL D3 server primitives > BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject",
+          "occurrence": 0,
+          "line": 1594,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz",
+          "path": "BPB-LMS-QUIZ-MODEL D3 server primitives > BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz",
+          "occurrence": 0,
+          "line": 1596,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline",
+          "path": "BPB-LMS-QUIZ-MODEL D3 server primitives > BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline",
+          "occurrence": 0,
+          "line": 1598,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy",
+          "path": "BPB-LMS-QUIZ-JOURNEY D3 server primitives > BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy",
+          "occurrence": 0,
+          "line": 1668,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "findAll scopes to tenant",
+          "path": "AssessmentsService > findAll scopes to tenant",
+          "occurrence": 0,
+          "line": 210,
+          "direct": true
+        },
+        {
+          "title": "findAll applies filters",
+          "path": "AssessmentsService > findAll applies filters",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        },
+        {
+          "title": "findAll returns empty array when none exist",
+          "path": "AssessmentsService > findAll returns empty array when none exist",
+          "occurrence": 0,
+          "line": 234,
+          "direct": true
+        },
+        {
+          "title": "findAll applies termId and subjectId filters when supplied",
+          "path": "AssessmentsService > findAll applies termId and subjectId filters when supplied",
+          "occurrence": 0,
+          "line": 240,
+          "direct": true
+        },
+        {
+          "title": "findAll applies the type filter when supplied",
+          "path": "AssessmentsService > findAll applies the type filter when supplied",
+          "occurrence": 0,
+          "line": 254,
+          "direct": true
+        },
+        {
+          "title": "findOne returns assessment scoped to tenant",
+          "path": "AssessmentsService > findOne returns assessment scoped to tenant",
+          "occurrence": 0,
+          "line": 268,
+          "direct": true
+        },
+        {
+          "title": "findOne throws NotFoundException for missing assessment",
+          "path": "AssessmentsService > findOne throws NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "getStatistics returns zeros for assessment with no grades",
+          "path": "AssessmentsService > getStatistics returns zeros for assessment with no grades",
+          "occurrence": 0,
+          "line": 286,
+          "direct": true
+        },
+        {
+          "title": "getStatistics calculates correct pass/fail rates",
+          "path": "AssessmentsService > getStatistics calculates correct pass/fail rates",
+          "occurrence": 0,
+          "line": 314,
+          "direct": true
+        },
+        {
+          "title": "getStatistics aggregates the FULL set uncapped (no take:500)",
+          "path": "AssessmentsService > getStatistics aggregates the FULL set uncapped (no take:500)",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "update throws NotFoundException for missing assessment",
+          "path": "AssessmentsService > update throws NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 375,
+          "direct": true
+        },
+        {
+          "title": "update throws BadRequestException for released assessment",
+          "path": "AssessmentsService > update throws BadRequestException for released assessment",
+          "occurrence": 0,
+          "line": 382,
+          "direct": true
+        },
+        {
+          "title": "update succeeds for draft assessment",
+          "path": "AssessmentsService > update succeeds for draft assessment",
+          "occurrence": 0,
+          "line": 392,
+          "direct": true
+        },
+        {
+          "title": "update routes a status change through the state machine and blocks a teacher self-release",
+          "path": "AssessmentsService > update routes a status change through the state machine and blocks a teacher self-release",
+          "occurrence": 0,
+          "line": 412,
+          "direct": true
+        },
+        {
+          "title": "update applies a valid status transition atomically with the field edits",
+          "path": "AssessmentsService > update applies a valid status transition atomically with the field edits",
+          "occurrence": 0,
+          "line": 438,
+          "direct": true
+        },
+        {
+          "title": "update does not invoke the state machine when status is unchanged",
+          "path": "AssessmentsService > update does not invoke the state machine when status is unchanged",
+          "occurrence": 0,
+          "line": 463,
+          "direct": true
+        },
+        {
+          "title": "update validates re-pointed subject/class FKs against the caller tenant",
+          "path": "AssessmentsService > update validates re-pointed subject/class FKs against the caller tenant",
+          "occurrence": 0,
+          "line": 477,
+          "direct": true
+        },
+        {
+          "title": "update rejects a cross-tenant subject_id and never writes",
+          "path": "AssessmentsService > update rejects a cross-tenant subject_id and never writes",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "update rejects a cross-tenant class_section_id and never writes",
+          "path": "AssessmentsService > update rejects a cross-tenant class_section_id and never writes",
+          "occurrence": 0,
+          "line": 512,
+          "direct": true
+        },
+        {
+          "title": "update persists the resolved parent class_id, not the raw class_section_id",
+          "path": "AssessmentsService > update persists the resolved parent class_id, not the raw class_section_id",
+          "occurrence": 0,
+          "line": 529,
+          "direct": true
+        },
+        {
+          "title": "update rejects lowering max_marks below an existing recorded grade",
+          "path": "AssessmentsService > update rejects lowering max_marks below an existing recorded grade",
+          "occurrence": 0,
+          "line": 548,
+          "direct": true
+        },
+        {
+          "title": "update allows lowering max_marks when no grade exceeds the new value",
+          "path": "AssessmentsService > update allows lowering max_marks when no grade exceeds the new value",
+          "occurrence": 0,
+          "line": 570,
+          "direct": true
+        },
+        {
+          "title": "delete throws NotFoundException for missing assessment",
+          "path": "AssessmentsService > delete throws NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 583,
+          "direct": true
+        },
+        {
+          "title": "delete throws BadRequestException when grades exist",
+          "path": "AssessmentsService > delete throws BadRequestException when grades exist",
+          "occurrence": 0,
+          "line": 590,
+          "direct": true
+        },
+        {
+          "title": "delete succeeds when no grades exist",
+          "path": "AssessmentsService > delete succeeds when no grades exist",
+          "occurrence": 0,
+          "line": 598,
+          "direct": true
+        },
+        {
+          "title": "delete counts grades INCLUDING tombstoned (no deleted_at filter)",
+          "path": "AssessmentsService > delete counts grades INCLUDING tombstoned (no deleted_at filter)",
+          "occurrence": 0,
+          "line": 610,
+          "direct": true
+        },
+        {
+          "title": "delete is blocked when ONLY tombstoned grades remain",
+          "path": "AssessmentsService > delete is blocked when ONLY tombstoned grades remain",
+          "occurrence": 0,
+          "line": 622,
+          "direct": true
+        },
+        {
+          "title": "update forbids a teacher not assigned to the class/subject (no write)",
+          "path": "AssessmentsService > object-level teacher authorization > update forbids a teacher not assigned to the class/subject (no write)",
+          "occurrence": 0,
+          "line": 646,
+          "direct": true
+        },
+        {
+          "title": "update succeeds for the assigned teacher",
+          "path": "AssessmentsService > object-level teacher authorization > update succeeds for the assigned teacher",
+          "occurrence": 0,
+          "line": 658,
+          "direct": true
+        },
+        {
+          "title": "rejects a teacher retargeting an owned assessment to an untaught pair",
+          "path": "AssessmentsService > object-level teacher authorization > rejects a teacher retargeting an owned assessment to an untaught pair",
+          "occurrence": 0,
+          "line": 682,
+          "direct": true
+        },
+        {
+          "title": "preserves a teacher retargeting to another pair they teach",
+          "path": "AssessmentsService > object-level teacher authorization > preserves a teacher retargeting to another pair they teach",
+          "occurrence": 0,
+          "line": 713,
+          "direct": true
+        },
+        {
+          "title": "preserves an HOD retarget inside their department",
+          "path": "AssessmentsService > object-level teacher authorization > preserves an HOD retarget inside their department",
+          "occurrence": 0,
+          "line": 755,
+          "direct": true
+        },
+        {
+          "title": "update lets a privileged (admin) caller bypass the ownership check",
+          "path": "AssessmentsService > object-level teacher authorization > update lets a privileged (admin) caller bypass the ownership check",
+          "occurrence": 0,
+          "line": 777,
+          "direct": true
+        },
+        {
+          "title": "delete forbids an unassigned teacher (no write)",
+          "path": "AssessmentsService > object-level teacher authorization > delete forbids an unassigned teacher (no write)",
+          "occurrence": 0,
+          "line": 788,
+          "direct": true
+        },
+        {
+          "title": "delete succeeds for the assigned teacher with no grades",
+          "path": "AssessmentsService > object-level teacher authorization > delete succeeds for the assigned teacher with no grades",
+          "occurrence": 0,
+          "line": 801,
+          "direct": true
+        },
+        {
+          "title": "forbids a teacher when the assessment has no class/subject (fail closed)",
+          "path": "AssessmentsService > object-level teacher authorization > forbids a teacher when the assessment has no class/subject (fail closed)",
+          "occurrence": 0,
+          "line": 815,
+          "direct": true
+        },
+        {
+          "title": "create rejects an unrelated teacher before deduplication or insertion",
+          "path": "AssessmentsService > create rejects an unrelated teacher before deduplication or insertion",
+          "occurrence": 0,
+          "line": 836,
+          "direct": true
+        },
+        {
+          "title": "create preserves an assigned teacher and the published initial state",
+          "path": "AssessmentsService > create preserves an assigned teacher and the published initial state",
+          "occurrence": 0,
+          "line": 867,
+          "direct": true
+        },
+        {
+          "title": "create preserves an admin creating a generic unscoped assessment",
+          "path": "AssessmentsService > create preserves an admin creating a generic unscoped assessment",
+          "occurrence": 0,
+          "line": 910,
+          "direct": true
+        },
+        {
+          "title": "create validates and persists course, passing mark, and assessment date",
+          "path": "AssessmentsService > create validates and persists course, passing mark, and assessment date",
+          "occurrence": 0,
+          "line": 930,
+          "direct": true
+        },
+        {
+          "title": "create rejects a cross-tenant course before inserting",
+          "path": "AssessmentsService > create rejects a cross-tenant course before inserting",
+          "occurrence": 0,
+          "line": 960,
+          "direct": true
+        },
+        {
+          "title": "create preserves an HOD assessment inside their department",
+          "path": "AssessmentsService > create preserves an HOD assessment inside their department",
+          "occurrence": 0,
+          "line": 972,
+          "direct": true
+        },
+        {
+          "title": "create retains the HOD department boundary",
+          "path": "AssessmentsService > create retains the HOD department boundary",
+          "occurrence": 0,
+          "line": 997,
+          "direct": true
+        },
+        {
+          "title": "create is idempotent: returns the prior row on a duplicate natural key",
+          "path": "AssessmentsService > create is idempotent: returns the prior row on a duplicate natural key",
+          "occurrence": 0,
+          "line": 1017,
+          "direct": true
+        },
+        {
+          "title": "create should use default max_marks and status when not provided",
+          "path": "AssessmentsService > create should use default max_marks and status when not provided",
+          "occurrence": 0,
+          "line": 1065,
+          "direct": true
+        },
+        {
+          "title": "create clamps a client status of released to draft",
+          "path": "AssessmentsService > create clamps a client status of released to draft",
+          "occurrence": 0,
+          "line": 1079,
+          "direct": true
+        },
+        {
+          "title": "create clamps a client status of verified to draft",
+          "path": "AssessmentsService > create clamps a client status of verified to draft",
+          "occurrence": 0,
+          "line": 1092,
+          "direct": true
+        },
+        {
+          "title": "create preserves an allowed status of published",
+          "path": "AssessmentsService > create preserves an allowed status of published",
+          "occurrence": 0,
+          "line": 1105,
+          "direct": true
+        },
+        {
+          "title": "create preserves an allowed status of draft",
+          "path": "AssessmentsService > create preserves an allowed status of draft",
+          "occurrence": 0,
+          "line": 1118,
+          "direct": true
+        },
+        {
+          "title": "create stamps the caller tenant, never the body tenant_id",
+          "path": "AssessmentsService > create stamps the caller tenant, never the body tenant_id",
+          "occurrence": 0,
+          "line": 1133,
+          "direct": true
+        },
+        {
+          "title": "create throws when the caller has no tenant context",
+          "path": "AssessmentsService > create throws when the caller has no tenant context",
+          "occurrence": 0,
+          "line": 1149,
+          "direct": true
+        },
+        {
+          "title": "create rejects a subject_id outside the caller tenant",
+          "path": "AssessmentsService > create rejects a subject_id outside the caller tenant",
+          "occurrence": 0,
+          "line": 1157,
+          "direct": true
+        },
+        {
+          "title": "create rejects a class_section_id outside the caller tenant",
+          "path": "AssessmentsService > create rejects a class_section_id outside the caller tenant",
+          "occurrence": 0,
+          "line": 1168,
+          "direct": true
+        },
+        {
+          "title": "create resolves the class_section_id to its parent classes.id before insert",
+          "path": "AssessmentsService > create resolves the class_section_id to its parent classes.id before insert",
+          "occurrence": 0,
+          "line": 1182,
+          "direct": true
+        },
+        {
+          "title": "create persists a null class link when the section has no parent class",
+          "path": "AssessmentsService > create persists a null class link when the section has no parent class",
+          "occurrence": 0,
+          "line": 1204,
+          "direct": true
+        },
+        {
+          "title": "create rejects a term_id outside the caller tenant",
+          "path": "AssessmentsService > create rejects a term_id outside the caller tenant",
+          "occurrence": 0,
+          "line": 1218,
+          "direct": true
+        },
+        {
+          "title": "findGrades should query grades by assessment and tenant",
+          "path": "AssessmentsService > findGrades should query grades by assessment and tenant",
+          "occurrence": 0,
+          "line": 1226,
+          "direct": true
+        },
+        {
+          "title": "updateStatus should throw NotFoundException for missing assessment",
+          "path": "AssessmentsService > updateStatus should throw NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 1236,
+          "direct": true
+        },
+        {
+          "title": "updateStatus should set workflow_status for verified status (compare-and-set)",
+          "path": "AssessmentsService > updateStatus should set workflow_status for verified status (compare-and-set)",
+          "occurrence": 0,
+          "line": 1243,
+          "direct": true
+        },
+        {
+          "title": "R66: updateStatus sets workflow_status for submitted (buckets as inReview, not pending)",
+          "path": "AssessmentsService > R66: updateStatus sets workflow_status for submitted (buckets as inReview, not pending)",
+          "occurrence": 0,
+          "line": 1267,
+          "direct": true
+        },
+        {
+          "title": "updateStatus throws 409 when the status was flipped concurrently",
+          "path": "AssessmentsService > updateStatus throws 409 when the status was flipped concurrently",
+          "occurrence": 0,
+          "line": 1286,
+          "direct": true
+        },
+        {
+          "title": "updateStatus forbids a non-owner teacher (object-level auth)",
+          "path": "AssessmentsService > updateStatus forbids a non-owner teacher (object-level auth)",
+          "occurrence": 0,
+          "line": 1297,
+          "direct": true
+        },
+        {
+          "title": "updateStatus allows the owning teacher a non-privileged transition (published → draft)",
+          "path": "AssessmentsService > updateStatus allows the owning teacher a non-privileged transition (published → draft)",
+          "occurrence": 0,
+          "line": 1314,
+          "direct": true
+        },
+        {
+          "title": "updateStatus forbids an owning teacher from self-verifying (published → verified)",
+          "path": "AssessmentsService > updateStatus forbids an owning teacher from self-verifying (published → verified)",
+          "occurrence": 0,
+          "line": 1336,
+          "direct": true
+        },
+        {
+          "title": "updateStatus forbids an owning teacher from self-releasing (verified → released)",
+          "path": "AssessmentsService > updateStatus forbids an owning teacher from self-releasing (verified → released)",
+          "occurrence": 0,
+          "line": 1357,
+          "direct": true
+        },
+        {
+          "title": "updateStatus allows a privileged HOD to verify (submitted → verified)",
+          "path": "AssessmentsService > updateStatus allows a privileged HOD to verify (submitted → verified)",
+          "occurrence": 0,
+          "line": 1378,
+          "direct": true
+        },
+        {
+          "title": "updateStatus dept-binds an HOD on the generic transition (R75 side door)",
+          "path": "AssessmentsService > updateStatus dept-binds an HOD on the generic transition (R75 side door)",
+          "occurrence": 0,
+          "line": 1401,
+          "direct": true
+        },
+        {
+          "title": "updateStatus rejects an invalid transition (draft → released)",
+          "path": "AssessmentsService > updateStatus rejects an invalid transition (draft → released)",
+          "occurrence": 0,
+          "line": 1420,
+          "direct": true
+        },
+        {
+          "title": "updateStatus rejects changing a released (terminal) assessment",
+          "path": "AssessmentsService > updateStatus rejects changing a released (terminal) assessment",
+          "occurrence": 0,
+          "line": 1431,
+          "direct": true
+        },
+        {
+          "title": "updateStatus keeps workflow_status aligned when a submitted assessment is recalled to draft",
+          "path": "AssessmentsService > updateStatus keeps workflow_status aligned when a submitted assessment is recalled to draft",
+          "occurrence": 0,
+          "line": 1441,
+          "direct": true
+        },
+        {
+          "title": "updateStatus keeps workflow_status aligned when a draft is published",
+          "path": "AssessmentsService > updateStatus keeps workflow_status aligned when a draft is published",
+          "occurrence": 0,
+          "line": 1453,
+          "direct": true
+        },
+        {
+          "title": "update should throw BadRequestException for verified assessment",
+          "path": "AssessmentsService > update should throw BadRequestException for verified assessment",
+          "occurrence": 0,
+          "line": 1470,
+          "direct": true
+        },
+        {
+          "title": "getStatistics with max_marks=0 excluded from pass count (arm1)",
+          "path": "AssessmentsService > getStatistics pass-rate arms > getStatistics with max_marks=0 excluded from pass count (arm1)",
+          "occurrence": 0,
+          "line": 1487,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject",
+          "path": "BPB-LMS-QUIZ-MODEL D3 server primitives > BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject",
+          "occurrence": 0,
+          "line": 1517,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz",
+          "path": "BPB-LMS-QUIZ-MODEL D3 server primitives > BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz",
+          "occurrence": 0,
+          "line": 1519,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline",
+          "path": "BPB-LMS-QUIZ-MODEL D3 server primitives > BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline",
+          "occurrence": 0,
+          "line": 1521,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy",
+          "path": "BPB-LMS-QUIZ-JOURNEY D3 server primitives > BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy",
+          "occurrence": 0,
+          "line": 1591,
+          "direct": true
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "findAll scopes to tenant",
+          "path": "AssessmentsService > findAll scopes to tenant",
+          "occurrence": 0,
+          "line": 210,
+          "direct": true
+        },
+        {
+          "title": "findAll applies filters",
+          "path": "AssessmentsService > findAll applies filters",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        },
+        {
+          "title": "findAll returns empty array when none exist",
+          "path": "AssessmentsService > findAll returns empty array when none exist",
+          "occurrence": 0,
+          "line": 234,
+          "direct": true
+        },
+        {
+          "title": "findAll applies termId and subjectId filters when supplied",
+          "path": "AssessmentsService > findAll applies termId and subjectId filters when supplied",
+          "occurrence": 0,
+          "line": 240,
+          "direct": true
+        },
+        {
+          "title": "findAll applies the type filter when supplied",
+          "path": "AssessmentsService > findAll applies the type filter when supplied",
+          "occurrence": 0,
+          "line": 254,
+          "direct": true
+        },
+        {
+          "title": "findOne returns assessment scoped to tenant",
+          "path": "AssessmentsService > findOne returns assessment scoped to tenant",
+          "occurrence": 0,
+          "line": 268,
+          "direct": true
+        },
+        {
+          "title": "findOne throws NotFoundException for missing assessment",
+          "path": "AssessmentsService > findOne throws NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 278,
+          "direct": true
+        },
+        {
+          "title": "getStatistics returns zeros for assessment with no grades",
+          "path": "AssessmentsService > getStatistics returns zeros for assessment with no grades",
+          "occurrence": 0,
+          "line": 286,
+          "direct": true
+        },
+        {
+          "title": "getStatistics calculates correct pass/fail rates",
+          "path": "AssessmentsService > getStatistics calculates correct pass/fail rates",
+          "occurrence": 0,
+          "line": 314,
+          "direct": true
+        },
+        {
+          "title": "getStatistics aggregates the FULL set uncapped (no take:500)",
+          "path": "AssessmentsService > getStatistics aggregates the FULL set uncapped (no take:500)",
+          "occurrence": 0,
+          "line": 337,
+          "direct": true
+        },
+        {
+          "title": "update throws NotFoundException for missing assessment",
+          "path": "AssessmentsService > update throws NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 375,
+          "direct": true
+        },
+        {
+          "title": "update throws BadRequestException for released assessment",
+          "path": "AssessmentsService > update throws BadRequestException for released assessment",
+          "occurrence": 0,
+          "line": 382,
+          "direct": true
+        },
+        {
+          "title": "update succeeds for draft assessment",
+          "path": "AssessmentsService > update succeeds for draft assessment",
+          "occurrence": 0,
+          "line": 392,
+          "direct": true
+        },
+        {
+          "title": "update routes a status change through the state machine and blocks a teacher self-release",
+          "path": "AssessmentsService > update routes a status change through the state machine and blocks a teacher self-release",
+          "occurrence": 0,
+          "line": 412,
+          "direct": true
+        },
+        {
+          "title": "update applies a valid status transition atomically with the field edits",
+          "path": "AssessmentsService > update applies a valid status transition atomically with the field edits",
+          "occurrence": 0,
+          "line": 438,
+          "direct": true
+        },
+        {
+          "title": "update does not invoke the state machine when status is unchanged",
+          "path": "AssessmentsService > update does not invoke the state machine when status is unchanged",
+          "occurrence": 0,
+          "line": 463,
+          "direct": true
+        },
+        {
+          "title": "update validates re-pointed subject/class FKs against the caller tenant",
+          "path": "AssessmentsService > update validates re-pointed subject/class FKs against the caller tenant",
+          "occurrence": 0,
+          "line": 477,
+          "direct": true
+        },
+        {
+          "title": "update rejects a cross-tenant subject_id and never writes",
+          "path": "AssessmentsService > update rejects a cross-tenant subject_id and never writes",
+          "occurrence": 0,
+          "line": 499,
+          "direct": true
+        },
+        {
+          "title": "update rejects a cross-tenant class_section_id and never writes",
+          "path": "AssessmentsService > update rejects a cross-tenant class_section_id and never writes",
+          "occurrence": 0,
+          "line": 512,
+          "direct": true
+        },
+        {
+          "title": "update persists the resolved parent class_id, not the raw class_section_id",
+          "path": "AssessmentsService > update persists the resolved parent class_id, not the raw class_section_id",
+          "occurrence": 0,
+          "line": 529,
+          "direct": true
+        },
+        {
+          "title": "update rejects lowering max_marks below an existing recorded grade",
+          "path": "AssessmentsService > update rejects lowering max_marks below an existing recorded grade",
+          "occurrence": 0,
+          "line": 548,
+          "direct": true
+        },
+        {
+          "title": "update allows lowering max_marks when no grade exceeds the new value",
+          "path": "AssessmentsService > update allows lowering max_marks when no grade exceeds the new value",
+          "occurrence": 0,
+          "line": 570,
+          "direct": true
+        },
+        {
+          "title": "delete throws NotFoundException for missing assessment",
+          "path": "AssessmentsService > delete throws NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 583,
+          "direct": true
+        },
+        {
+          "title": "delete throws BadRequestException when grades exist",
+          "path": "AssessmentsService > delete throws BadRequestException when grades exist",
+          "occurrence": 0,
+          "line": 590,
+          "direct": true
+        },
+        {
+          "title": "delete succeeds when no grades exist",
+          "path": "AssessmentsService > delete succeeds when no grades exist",
+          "occurrence": 0,
+          "line": 598,
+          "direct": true
+        },
+        {
+          "title": "delete counts grades INCLUDING tombstoned (no deleted_at filter)",
+          "path": "AssessmentsService > delete counts grades INCLUDING tombstoned (no deleted_at filter)",
+          "occurrence": 0,
+          "line": 610,
+          "direct": true
+        },
+        {
+          "title": "delete is blocked when ONLY tombstoned grades remain",
+          "path": "AssessmentsService > delete is blocked when ONLY tombstoned grades remain",
+          "occurrence": 0,
+          "line": 622,
+          "direct": true
+        },
+        {
+          "title": "update forbids a teacher not assigned to the class/subject (no write)",
+          "path": "AssessmentsService > object-level teacher authorization > update forbids a teacher not assigned to the class/subject (no write)",
+          "occurrence": 0,
+          "line": 646,
+          "direct": true
+        },
+        {
+          "title": "update succeeds for the assigned teacher",
+          "path": "AssessmentsService > object-level teacher authorization > update succeeds for the assigned teacher",
+          "occurrence": 0,
+          "line": 658,
+          "direct": true
+        },
+        {
+          "title": "rejects a teacher retargeting an owned assessment to an untaught pair",
+          "path": "AssessmentsService > object-level teacher authorization > rejects a teacher retargeting an owned assessment to an untaught pair",
+          "occurrence": 0,
+          "line": 682,
+          "direct": true
+        },
+        {
+          "title": "preserves a teacher retargeting to another pair they teach",
+          "path": "AssessmentsService > object-level teacher authorization > preserves a teacher retargeting to another pair they teach",
+          "occurrence": 0,
+          "line": 713,
+          "direct": true
+        },
+        {
+          "title": "preserves an HOD retarget inside their department",
+          "path": "AssessmentsService > object-level teacher authorization > preserves an HOD retarget inside their department",
+          "occurrence": 0,
+          "line": 755,
+          "direct": true
+        },
+        {
+          "title": "update lets a privileged (admin) caller bypass the ownership check",
+          "path": "AssessmentsService > object-level teacher authorization > update lets a privileged (admin) caller bypass the ownership check",
+          "occurrence": 0,
+          "line": 777,
+          "direct": true
+        },
+        {
+          "title": "delete forbids an unassigned teacher (no write)",
+          "path": "AssessmentsService > object-level teacher authorization > delete forbids an unassigned teacher (no write)",
+          "occurrence": 0,
+          "line": 788,
+          "direct": true
+        },
+        {
+          "title": "delete succeeds for the assigned teacher with no grades",
+          "path": "AssessmentsService > object-level teacher authorization > delete succeeds for the assigned teacher with no grades",
+          "occurrence": 0,
+          "line": 801,
+          "direct": true
+        },
+        {
+          "title": "forbids a teacher when the assessment has no class/subject (fail closed)",
+          "path": "AssessmentsService > object-level teacher authorization > forbids a teacher when the assessment has no class/subject (fail closed)",
+          "occurrence": 0,
+          "line": 815,
+          "direct": true
+        },
+        {
+          "title": "create rejects an unrelated teacher before deduplication or insertion",
+          "path": "AssessmentsService > create rejects an unrelated teacher before deduplication or insertion",
+          "occurrence": 0,
+          "line": 836,
+          "direct": true
+        },
+        {
+          "title": "create preserves an assigned teacher and the published initial state",
+          "path": "AssessmentsService > create preserves an assigned teacher and the published initial state",
+          "occurrence": 0,
+          "line": 867,
+          "direct": true
+        },
+        {
+          "title": "create preserves an admin creating a generic unscoped assessment",
+          "path": "AssessmentsService > create preserves an admin creating a generic unscoped assessment",
+          "occurrence": 0,
+          "line": 910,
+          "direct": true
+        },
+        {
+          "title": "create validates and persists course, passing mark, and assessment date",
+          "path": "AssessmentsService > create validates and persists course, passing mark, and assessment date",
+          "occurrence": 0,
+          "line": 930,
+          "direct": true
+        },
+        {
+          "title": "create rejects a cross-tenant course before inserting",
+          "path": "AssessmentsService > create rejects a cross-tenant course before inserting",
+          "occurrence": 0,
+          "line": 960,
+          "direct": true
+        },
+        {
+          "title": "create preserves an HOD assessment inside their department",
+          "path": "AssessmentsService > create preserves an HOD assessment inside their department",
+          "occurrence": 0,
+          "line": 972,
+          "direct": true
+        },
+        {
+          "title": "create retains the HOD department boundary",
+          "path": "AssessmentsService > create retains the HOD department boundary",
+          "occurrence": 0,
+          "line": 997,
+          "direct": true
+        },
+        {
+          "title": "create is idempotent: returns the prior row on a duplicate natural key",
+          "path": "AssessmentsService > create is idempotent: returns the prior row on a duplicate natural key",
+          "occurrence": 0,
+          "line": 1017,
+          "direct": true
+        },
+        {
+          "title": "create should use default max_marks and status when not provided",
+          "path": "AssessmentsService > create should use default max_marks and status when not provided",
+          "occurrence": 0,
+          "line": 1065,
+          "direct": true
+        },
+        {
+          "title": "create clamps a client status of released to draft",
+          "path": "AssessmentsService > create clamps a client status of released to draft",
+          "occurrence": 0,
+          "line": 1079,
+          "direct": true
+        },
+        {
+          "title": "create clamps a client status of verified to draft",
+          "path": "AssessmentsService > create clamps a client status of verified to draft",
+          "occurrence": 0,
+          "line": 1092,
+          "direct": true
+        },
+        {
+          "title": "create preserves an allowed status of published",
+          "path": "AssessmentsService > create preserves an allowed status of published",
+          "occurrence": 0,
+          "line": 1105,
+          "direct": true
+        },
+        {
+          "title": "create preserves an allowed status of draft",
+          "path": "AssessmentsService > create preserves an allowed status of draft",
+          "occurrence": 0,
+          "line": 1118,
+          "direct": true
+        },
+        {
+          "title": "create stamps the caller tenant, never the body tenant_id",
+          "path": "AssessmentsService > create stamps the caller tenant, never the body tenant_id",
+          "occurrence": 0,
+          "line": 1133,
+          "direct": true
+        },
+        {
+          "title": "create throws when the caller has no tenant context",
+          "path": "AssessmentsService > create throws when the caller has no tenant context",
+          "occurrence": 0,
+          "line": 1149,
+          "direct": true
+        },
+        {
+          "title": "create rejects a subject_id outside the caller tenant",
+          "path": "AssessmentsService > create rejects a subject_id outside the caller tenant",
+          "occurrence": 0,
+          "line": 1157,
+          "direct": true
+        },
+        {
+          "title": "create rejects a class_section_id outside the caller tenant",
+          "path": "AssessmentsService > create rejects a class_section_id outside the caller tenant",
+          "occurrence": 0,
+          "line": 1168,
+          "direct": true
+        },
+        {
+          "title": "create resolves the class_section_id to its parent classes.id before insert",
+          "path": "AssessmentsService > create resolves the class_section_id to its parent classes.id before insert",
+          "occurrence": 0,
+          "line": 1182,
+          "direct": true
+        },
+        {
+          "title": "create persists a null class link when the section has no parent class",
+          "path": "AssessmentsService > create persists a null class link when the section has no parent class",
+          "occurrence": 0,
+          "line": 1204,
+          "direct": true
+        },
+        {
+          "title": "create rejects a term_id outside the caller tenant",
+          "path": "AssessmentsService > create rejects a term_id outside the caller tenant",
+          "occurrence": 0,
+          "line": 1218,
+          "direct": true
+        },
+        {
+          "title": "findGrades should query grades by assessment and tenant",
+          "path": "AssessmentsService > findGrades should query grades by assessment and tenant",
+          "occurrence": 0,
+          "line": 1226,
+          "direct": true
+        },
+        {
+          "title": "updateStatus should throw NotFoundException for missing assessment",
+          "path": "AssessmentsService > updateStatus should throw NotFoundException for missing assessment",
+          "occurrence": 0,
+          "line": 1236,
+          "direct": true
+        },
+        {
+          "title": "updateStatus should set workflow_status for verified status (compare-and-set)",
+          "path": "AssessmentsService > updateStatus should set workflow_status for verified status (compare-and-set)",
+          "occurrence": 0,
+          "line": 1243,
+          "direct": true
+        },
+        {
+          "title": "R66: updateStatus sets workflow_status for submitted (buckets as inReview, not pending)",
+          "path": "AssessmentsService > R66: updateStatus sets workflow_status for submitted (buckets as inReview, not pending)",
+          "occurrence": 0,
+          "line": 1267,
+          "direct": true
+        },
+        {
+          "title": "updateStatus throws 409 when the status was flipped concurrently",
+          "path": "AssessmentsService > updateStatus throws 409 when the status was flipped concurrently",
+          "occurrence": 0,
+          "line": 1286,
+          "direct": true
+        },
+        {
+          "title": "updateStatus forbids a non-owner teacher (object-level auth)",
+          "path": "AssessmentsService > updateStatus forbids a non-owner teacher (object-level auth)",
+          "occurrence": 0,
+          "line": 1297,
+          "direct": true
+        },
+        {
+          "title": "updateStatus allows the owning teacher a non-privileged transition (published → draft)",
+          "path": "AssessmentsService > updateStatus allows the owning teacher a non-privileged transition (published → draft)",
+          "occurrence": 0,
+          "line": 1314,
+          "direct": true
+        },
+        {
+          "title": "updateStatus forbids an owning teacher from self-verifying (published → verified)",
+          "path": "AssessmentsService > updateStatus forbids an owning teacher from self-verifying (published → verified)",
+          "occurrence": 0,
+          "line": 1336,
+          "direct": true
+        },
+        {
+          "title": "updateStatus forbids an owning teacher from self-releasing (verified → released)",
+          "path": "AssessmentsService > updateStatus forbids an owning teacher from self-releasing (verified → released)",
+          "occurrence": 0,
+          "line": 1357,
+          "direct": true
+        },
+        {
+          "title": "updateStatus allows a privileged HOD to verify (submitted → verified)",
+          "path": "AssessmentsService > updateStatus allows a privileged HOD to verify (submitted → verified)",
+          "occurrence": 0,
+          "line": 1378,
+          "direct": true
+        },
+        {
+          "title": "updateStatus dept-binds an HOD on the generic transition (R75 side door)",
+          "path": "AssessmentsService > updateStatus dept-binds an HOD on the generic transition (R75 side door)",
+          "occurrence": 0,
+          "line": 1401,
+          "direct": true
+        },
+        {
+          "title": "updateStatus rejects an invalid transition (draft → released)",
+          "path": "AssessmentsService > updateStatus rejects an invalid transition (draft → released)",
+          "occurrence": 0,
+          "line": 1420,
+          "direct": true
+        },
+        {
+          "title": "updateStatus rejects changing a released (terminal) assessment",
+          "path": "AssessmentsService > updateStatus rejects changing a released (terminal) assessment",
+          "occurrence": 0,
+          "line": 1431,
+          "direct": true
+        },
+        {
+          "title": "updateStatus keeps workflow_status aligned when a submitted assessment is recalled to draft",
+          "path": "AssessmentsService > updateStatus keeps workflow_status aligned when a submitted assessment is recalled to draft",
+          "occurrence": 0,
+          "line": 1441,
+          "direct": true
+        },
+        {
+          "title": "updateStatus keeps workflow_status aligned when a draft is published",
+          "path": "AssessmentsService > updateStatus keeps workflow_status aligned when a draft is published",
+          "occurrence": 0,
+          "line": 1453,
+          "direct": true
+        },
+        {
+          "title": "update should throw BadRequestException for verified assessment",
+          "path": "AssessmentsService > update should throw BadRequestException for verified assessment",
+          "occurrence": 0,
+          "line": 1470,
+          "direct": true
+        },
+        {
+          "title": "create with no arguments rejects the missing DTO before any lookup or write",
+          "path": "AssessmentsService > restored no-argument boundaries > create with no arguments rejects the missing DTO before any lookup or write",
+          "occurrence": 0,
+          "line": 1481,
+          "direct": true
+        },
+        {
+          "title": "getStatistics with no arguments projects an empty aggregate without inventing a pass threshold",
+          "path": "AssessmentsService > restored no-argument boundaries > getStatistics with no arguments projects an empty aggregate without inventing a pass threshold",
+          "occurrence": 0,
+          "line": 1489,
+          "direct": true
+        },
+        {
+          "title": "updateStatus with no arguments rejects a missing assessment without a write",
+          "path": "AssessmentsService > restored no-argument boundaries > updateStatus with no arguments rejects a missing assessment without a write",
+          "occurrence": 0,
+          "line": 1516,
+          "direct": true
+        },
+        {
+          "title": "getStatistics with max_marks=0 excluded from pass count (arm1)",
+          "path": "AssessmentsService > getStatistics pass-rate arms > getStatistics with max_marks=0 excluded from pass count (arm1)",
+          "occurrence": 0,
+          "line": 1536,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject",
+          "path": "BPB-LMS-QUIZ-MODEL D3 server primitives > BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject",
+          "occurrence": 0,
+          "line": 1566,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz",
+          "path": "BPB-LMS-QUIZ-MODEL D3 server primitives > BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz",
+          "occurrence": 0,
+          "line": 1568,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline",
+          "path": "BPB-LMS-QUIZ-MODEL D3 server primitives > BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline",
+          "occurrence": 0,
+          "line": 1570,
+          "direct": true
+        },
+        {
+          "title": "BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy",
+          "path": "BPB-LMS-QUIZ-JOURNEY D3 server primitives > BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy",
+          "occurrence": 0,
+          "line": 1640,
+          "direct": true
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "findAll scopes to tenant",
+          "reason": "Construction-only presence is subsumed by an actual tenant-predicated assessment query.",
+          "old": {
+            "title": "should be defined",
+            "path": "AssessmentsService > should be defined",
+            "occurrence": 0,
+            "line": 209,
+            "direct": true
+          },
+          "target": {
+            "title": "findAll scopes to tenant",
+            "path": "AssessmentsService > findAll scopes to tenant",
+            "occurrence": 0,
+            "line": 210,
+            "direct": true,
+            "file": "backend/src/assessments/assessments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITHOUT REASON",
+          "target_title": "create with no arguments rejects the missing DTO before any lookup or write",
+          "reason": "RESTORED the omitted-argument invocation with an observable typed rejection or exact aggregate projection and exact query/no-write assertions. The SQL mock result is not proof that PostgreSQL admits undefined UUID parameters.",
+          "old": {
+            "title": "create — branch edge cases",
+            "path": "AssessmentsService > create — branch edge cases",
+            "occurrence": 0,
+            "line": 1486,
+            "direct": true
+          },
+          "target": {
+            "title": "create with no arguments rejects the missing DTO before any lookup or write",
+            "path": "AssessmentsService > restored no-argument boundaries > create with no arguments rejects the missing DTO before any lookup or write",
+            "occurrence": 0,
+            "line": 1481,
+            "direct": true,
+            "file": "backend/src/assessments/assessments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITHOUT REASON",
+          "target_title": "getStatistics with no arguments projects an empty aggregate without inventing a pass threshold",
+          "reason": "RESTORED the omitted-argument invocation with an observable typed rejection or exact aggregate projection and exact query/no-write assertions. The SQL mock result is not proof that PostgreSQL admits undefined UUID parameters.",
+          "old": {
+            "title": "getStatistics — branch edge cases",
+            "path": "AssessmentsService > getStatistics — branch edge cases",
+            "occurrence": 0,
+            "line": 1492,
+            "direct": true
+          },
+          "target": {
+            "title": "getStatistics with no arguments projects an empty aggregate without inventing a pass threshold",
+            "path": "AssessmentsService > restored no-argument boundaries > getStatistics with no arguments projects an empty aggregate without inventing a pass threshold",
+            "occurrence": 0,
+            "line": 1489,
+            "direct": true,
+            "file": "backend/src/assessments/assessments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITHOUT REASON",
+          "target_title": "updateStatus with no arguments rejects a missing assessment without a write",
+          "reason": "RESTORED the omitted-argument invocation with an observable typed rejection or exact aggregate projection and exact query/no-write assertions. The SQL mock result is not proof that PostgreSQL admits undefined UUID parameters.",
+          "old": {
+            "title": "updateStatus — branch edge cases",
+            "path": "AssessmentsService > updateStatus — branch edge cases",
+            "occurrence": 0,
+            "line": 1498,
+            "direct": true
+          },
+          "target": {
+            "title": "updateStatus with no arguments rejects a missing assessment without a write",
+            "path": "AssessmentsService > restored no-argument boundaries > updateStatus with no arguments rejects a missing assessment without a write",
+            "occurrence": 0,
+            "line": 1516,
+            "direct": true,
+            "file": "backend/src/assessments/assessments.service.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "update succeeds for draft assessment",
+          "reason": "The intended due_date behavior is asserted directly at the canonical write path by assessment-calendar-date-paths.spec.ts. The old create fixture omitted required fields and two update fixtures reversed the tenant/DTO parameters; the replacement asserts a concrete Nairobi calendar day in the write, not those malformed signatures.",
+          "old": {
+            "title": "create with due_date provided (L27 arm0)",
+            "path": "AssessmentsService > branch coverage — fallback arms > create with due_date provided (L27 arm0)",
+            "occurrence": 0,
+            "line": 1506,
+            "direct": true
+          },
+          "target": {
+            "file": "backend/src/assessments/assessment-calendar-date-paths.spec.ts",
+            "line": 49,
+            "title": "create stores the Nairobi due day, not the prior UTC day",
+            "path": "assessment calendar-date write paths > create stores the Nairobi due day, not the prior UTC day",
+            "occurrence": 0,
+            "direct": true
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "update succeeds for draft assessment",
+          "reason": "The intended due_date behavior is asserted directly at the canonical write path by assessment-calendar-date-paths.spec.ts. The old create fixture omitted required fields and two update fixtures reversed the tenant/DTO parameters; the replacement asserts a concrete Nairobi calendar day in the write, not those malformed signatures.",
+          "old": {
+            "title": "update with due_date provided (L184 arm0)",
+            "path": "AssessmentsService > branch coverage — fallback arms > update with due_date provided (L184 arm0)",
+            "occurrence": 0,
+            "line": 1541,
+            "direct": true
+          },
+          "target": {
+            "file": "backend/src/assessments/assessment-calendar-date-paths.spec.ts",
+            "line": 64,
+            "title": "update carries the resolved Nairobi due day into the locked write",
+            "path": "assessment calendar-date write paths > update carries the resolved Nairobi due day into the locked write",
+            "occurrence": 0,
+            "direct": true
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "update succeeds for draft assessment",
+          "reason": "The intended due_date behavior is asserted directly at the canonical write path by assessment-calendar-date-paths.spec.ts. The old create fixture omitted required fields and two update fixtures reversed the tenant/DTO parameters; the replacement asserts a concrete Nairobi calendar day in the write, not those malformed signatures.",
+          "old": {
+            "title": "should convert due_date to Date when provided (L184 arm=0)",
+            "path": "AssessmentsService > update — due_date truthy > should convert due_date to Date when provided (L184 arm=0)",
+            "occurrence": 0,
+            "line": 1554,
+            "direct": true
+          },
+          "target": {
+            "file": "backend/src/assessments/assessment-calendar-date-paths.spec.ts",
+            "line": 64,
+            "title": "update carries the resolved Nairobi due day into the locked write",
+            "path": "assessment calendar-date write paths > update carries the resolved Nairobi due day into the locked write",
+            "occurrence": 0,
+            "direct": true
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "update succeeds for draft assessment",
+          "reason": "The intended due_date behavior is asserted directly at the canonical write path by assessment-calendar-date-paths.spec.ts. The old create fixture omitted required fields and two update fixtures reversed the tenant/DTO parameters; the replacement asserts a concrete Nairobi calendar day in the write, not those malformed signatures.",
+          "old": {
+            "title": "should use provided due_date in update",
+            "path": "AssessmentsService > update: due_date provided (L184 arm=0) > should use provided due_date in update",
+            "occurrence": 0,
+            "line": 1576,
+            "direct": true
+          },
+          "target": {
+            "file": "backend/src/assessments/assessment-calendar-date-paths.spec.ts",
+            "line": 64,
+            "title": "update carries the resolved Nairobi due day into the locked write",
+            "path": "assessment calendar-date write paths > update carries the resolved Nairobi due day into the locked write",
+            "occurrence": 0,
+            "direct": true
+          }
+        }
+      ]
     }
   ],
   "lessons": [
@@ -4689,6 +6599,77 @@
       },
       "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "uncovered_changed_non_test_lines": []
+    },
+    {
+      "spec": "backend/src/assessments/assessments.service.spec.ts",
+      "selection": "Identical single-spec selector at launch and current; assessments/**/*.ts collected. Diagnostic only; no non-test source changed.",
+      "base": {
+        "lines": {
+          "total": 2452,
+          "covered": 1370,
+          "skipped": 0,
+          "pct": 55.87
+        },
+        "statements": {
+          "total": 2677,
+          "covered": 1435,
+          "skipped": 0,
+          "pct": 53.6
+        },
+        "functions": {
+          "total": 404,
+          "covered": 204,
+          "skipped": 0,
+          "pct": 50.49
+        },
+        "branches": {
+          "total": 1506,
+          "covered": 590,
+          "skipped": 0,
+          "pct": 39.17
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "current": {
+        "lines": {
+          "total": 2452,
+          "covered": 1375,
+          "skipped": 0,
+          "pct": 56.07
+        },
+        "statements": {
+          "total": 2677,
+          "covered": 1442,
+          "skipped": 0,
+          "pct": 53.86
+        },
+        "functions": {
+          "total": 404,
+          "covered": 205,
+          "skipped": 0,
+          "pct": 50.74
+        },
+        "branches": {
+          "total": 1506,
+          "covered": 605,
+          "skipped": 0,
+          "pct": 40.17
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": 100
+        }
+      },
+      "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
       "uncovered_changed_non_test_lines": []
     }
   ]

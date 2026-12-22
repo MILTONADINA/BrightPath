@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 3 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 4 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 5; RENAMED 5; DELETED WITH REASON 25; DELETED WITHOUT REASON 3; restored declarations 3. Detector after: None.
+Totals: FOLDED 5; RENAMED 5; DELETED WITH REASON 30; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -135,6 +135,35 @@ Base → launch → after declarations: 72 → 63 → 66; retained unchanged/cha
   DELETED WITH REASON. The old findMany/gradeMap fixture does not feed the SQL aggregate API at the audit base. The named test checks the intended Unknown grade with its currency and exact money projection, not obsolete client-side accumulation.
   Current backend/src/finance/invoices.service.spec.ts:1705: InvoicesService > getCollectionByGrade > should group collections by grade name.
 
+## 4. backend/src/assessments/assessments.service.spec.ts
+
+Base → launch → after declarations: 85 → 77 → 80; retained unchanged/changed 77/0.
+
+- Base :209 AssessmentsService > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by an actual tenant-predicated assessment query.
+  Current backend/src/assessments/assessments.service.spec.ts:210: AssessmentsService > findAll scopes to tenant.
+- Base :1486 AssessmentsService > create — branch edge cases (occurrence 0)
+  DELETED WITHOUT REASON. RESTORED the omitted-argument invocation with an observable typed rejection or exact aggregate projection and exact query/no-write assertions. The SQL mock result is not proof that PostgreSQL admits undefined UUID parameters.
+  Current backend/src/assessments/assessments.service.spec.ts:1481: AssessmentsService > restored no-argument boundaries > create with no arguments rejects the missing DTO before any lookup or write.
+- Base :1492 AssessmentsService > getStatistics — branch edge cases (occurrence 0)
+  DELETED WITHOUT REASON. RESTORED the omitted-argument invocation with an observable typed rejection or exact aggregate projection and exact query/no-write assertions. The SQL mock result is not proof that PostgreSQL admits undefined UUID parameters.
+  Current backend/src/assessments/assessments.service.spec.ts:1489: AssessmentsService > restored no-argument boundaries > getStatistics with no arguments projects an empty aggregate without inventing a pass threshold.
+- Base :1498 AssessmentsService > updateStatus — branch edge cases (occurrence 0)
+  DELETED WITHOUT REASON. RESTORED the omitted-argument invocation with an observable typed rejection or exact aggregate projection and exact query/no-write assertions. The SQL mock result is not proof that PostgreSQL admits undefined UUID parameters.
+  Current backend/src/assessments/assessments.service.spec.ts:1516: AssessmentsService > restored no-argument boundaries > updateStatus with no arguments rejects a missing assessment without a write.
+- Base :1506 AssessmentsService > branch coverage — fallback arms > create with due_date provided (L27 arm0) (occurrence 0)
+  DELETED WITH REASON. The intended due_date behavior is asserted directly at the canonical write path by assessment-calendar-date-paths.spec.ts. The old create fixture omitted required fields and two update fixtures reversed the tenant/DTO parameters; the replacement asserts a concrete Nairobi calendar day in the write, not those malformed signatures.
+  Current backend/src/assessments/assessment-calendar-date-paths.spec.ts:49: assessment calendar-date write paths > create stores the Nairobi due day, not the prior UTC day.
+- Base :1541 AssessmentsService > branch coverage — fallback arms > update with due_date provided (L184 arm0) (occurrence 0)
+  DELETED WITH REASON. The intended due_date behavior is asserted directly at the canonical write path by assessment-calendar-date-paths.spec.ts. The old create fixture omitted required fields and two update fixtures reversed the tenant/DTO parameters; the replacement asserts a concrete Nairobi calendar day in the write, not those malformed signatures.
+  Current backend/src/assessments/assessment-calendar-date-paths.spec.ts:64: assessment calendar-date write paths > update carries the resolved Nairobi due day into the locked write.
+- Base :1554 AssessmentsService > update — due_date truthy > should convert due_date to Date when provided (L184 arm=0) (occurrence 0)
+  DELETED WITH REASON. The intended due_date behavior is asserted directly at the canonical write path by assessment-calendar-date-paths.spec.ts. The old create fixture omitted required fields and two update fixtures reversed the tenant/DTO parameters; the replacement asserts a concrete Nairobi calendar day in the write, not those malformed signatures.
+  Current backend/src/assessments/assessment-calendar-date-paths.spec.ts:64: assessment calendar-date write paths > update carries the resolved Nairobi due day into the locked write.
+- Base :1576 AssessmentsService > update: due_date provided (L184 arm=0) > should use provided due_date in update (occurrence 0)
+  DELETED WITH REASON. The intended due_date behavior is asserted directly at the canonical write path by assessment-calendar-date-paths.spec.ts. The old create fixture omitted required fields and two update fixtures reversed the tenant/DTO parameters; the replacement asserts a concrete Nairobi calendar day in the write, not those malformed signatures.
+  Current backend/src/assessments/assessment-calendar-date-paths.spec.ts:64: assessment calendar-date write paths > update carries the resolved Nairobi due day into the locked write.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -161,8 +190,27 @@ Functions    : 6.53% ( 146/2233 )
 Lines        : 5.75% ( 794/13789 )
 Tests:       64 passed, 64 total
 
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/assessments/assessments.service.spec.ts" "--maxWorkers=2" "--colors=false" "--coverage" "--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-3" "--coverageReporters=json" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=assessments/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+Exit 0; Ran all test suites within paths "src/assessments/assessments.service.spec.ts".
+Statements   : 53.86% ( 1442/2677 )
+Branches     : 40.17% ( 605/1506 )
+Functions    : 50.74% ( 205/404 )
+Lines        : 56.07% ( 1375/2452 )
+Tests:       80 passed, 80 total
+
+Command: cd "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/assessments/assessments.service.spec.ts" "--maxWorkers=2" "--colors=false" "--coverage" "--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-3" "--coverageReporters=json" "--coverageReporters=json-summary" "--coverageReporters=text-summary" "--collectCoverageFrom=assessments/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"
+Exit 0; Ran all test suites within paths "src/assessments/assessments.service.spec.ts".
+Statements   : 53.6% ( 1435/2677 )
+Branches     : 39.17% ( 590/1506 )
+Functions    : 50.49% ( 204/404 )
+Lines        : 55.87% ( 1370/2452 )
+Tests:       77 passed, 77 total
+
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
+
+Command: pnpm --filter backend exec eslint src/assessments/assessments.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT assessments.service.spec.ts PASS\n'
+Exit 0; G11_ESLINT assessments.service.spec.ts PASS
 
 ## Coverage (diagnostic selection)
 
@@ -237,6 +285,77 @@ Exit 0; G11_ESLINT invoices.service.spec.ts PASS
     "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
     "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/finance/invoices.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-2\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=finance/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
     "uncovered_changed_non_test_lines": []
+  },
+  {
+    "spec": "backend/src/assessments/assessments.service.spec.ts",
+    "selection": "Identical single-spec selector at launch and current; assessments/**/*.ts collected. Diagnostic only; no non-test source changed.",
+    "base": {
+      "lines": {
+        "total": 2452,
+        "covered": 1370,
+        "skipped": 0,
+        "pct": 55.87
+      },
+      "statements": {
+        "total": 2677,
+        "covered": 1435,
+        "skipped": 0,
+        "pct": 53.6
+      },
+      "functions": {
+        "total": 404,
+        "covered": 204,
+        "skipped": 0,
+        "pct": 50.49
+      },
+      "branches": {
+        "total": 1506,
+        "covered": 590,
+        "skipped": 0,
+        "pct": 39.17
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "current": {
+      "lines": {
+        "total": 2452,
+        "covered": 1375,
+        "skipped": 0,
+        "pct": 56.07
+      },
+      "statements": {
+        "total": 2677,
+        "covered": 1442,
+        "skipped": 0,
+        "pct": 53.86
+      },
+      "functions": {
+        "total": 404,
+        "covered": 205,
+        "skipped": 0,
+        "pct": 50.74
+      },
+      "branches": {
+        "total": 1506,
+        "covered": 605,
+        "skipped": 0,
+        "pct": 40.17
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "base_command": "cd \"/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/base/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-base-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+    "current_command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/assessments/assessments.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--coverage\" \"--coverageDirectory=/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/coverage-current-3\" \"--coverageReporters=json\" \"--coverageReporters=json-summary\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=assessments/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+    "uncovered_changed_non_test_lines": []
   }
 ]
 
@@ -246,7 +365,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/assessments/assessments.service.spec.ts
 - backend/src/staff/staff.service.spec.ts
 - backend/src/timetable/timetable-entries.controller.spec.ts
 - backend/src/institution/services/primary.service.spec.ts

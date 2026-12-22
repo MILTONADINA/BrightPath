@@ -6,7 +6,7 @@ import {
 } from './duty-rule-authority.port';
 import {
   assertMayActOnDutyRules,
-  holdsDutyRuleAuthority,
+  assertMayPublish,
   type DutyRuleStep,
 } from './duty-rules-access.helper';
 import { createPlatformDutyRuleRepository } from './duty-rules-platform.repository';
@@ -124,21 +124,16 @@ export class DutyRulesService {
     const prior = await repo.findPublicationByIntent(input.intent_id);
     if (prior) return replay(prior, digest);
     const draft = (await repo.findDraft(draftId)) ?? notFound();
-    if (draft.drafted_by === actor.principalId) denied('OWN_DRAFT');
     const approval =
       (await repo.findApproval(draftId)) ?? stale('NOT_APPROVED');
-    const approver = { ...actor, principalId: approval.approved_by };
-    if (
-      !(await holdsDutyRuleAuthority(this.authority, approver, scope, 'decide'))
-    ) {
-      denied('APPROVER_AUTHORITY_ENDED');
-    }
+    await assertMayPublish(this.authority, actor, scope, draft, approval);
     if (draft.base_version !== (await repo.latestVersionNo())) {
       stale('BASE_VERSION');
     }
     const row = await repo.insertPublication({
       draft_id: draftId,
       drafted_by: draft.drafted_by,
+      approved_by: approval.approved_by,
       version_no: draft.base_version + 1,
       published_by: actor.principalId,
       effective_from: input.effective_from
@@ -176,6 +171,15 @@ export class DutyRulesService {
       items,
       next_cursor: rows.length > take ? page[page.length - 1].id : null,
     };
+  }
+
+  /** The same refusal a write would give, for the guard before the step-up. */
+  async assertStanding(
+    actor: DutyRuleActor,
+    scope: DutyRuleScope,
+    step: DutyRuleStep,
+  ): Promise<void> {
+    await this.authorized(actor, scope, step);
   }
 
   private async authorized(

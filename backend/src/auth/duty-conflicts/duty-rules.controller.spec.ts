@@ -1,4 +1,8 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  ForbiddenException,
+  INestApplication,
+  ValidationPipe,
+} from '@nestjs/common';
 import {
   GUARDS_METADATA,
   METHOD_METADATA,
@@ -22,6 +26,7 @@ import { DUTY_RULE_AUTHORITY } from './duty-rule-authority.port';
 import { DutyConflictsModule } from './duty-conflicts.module';
 import { PlatformDutyRulesController } from './duty-rules-platform.controller';
 import { SchoolDutyRulesController } from './duty-rules-school.controller';
+import { SchoolDutyRuleStandingGuard } from './duty-rules-standing.guard';
 import { DutyRulesService } from './duty-rules.service';
 import {
   DRAFTER,
@@ -107,7 +112,9 @@ describe('J168 AC2 duty-rule HTTP handoff', () => {
     draft: jest.fn().mockResolvedValue({ id: 'd' }),
     approve: jest.fn().mockResolvedValue({}),
     publish: jest.fn().mockResolvedValue({}),
+    assertStanding: jest.fn().mockResolvedValue(undefined),
   };
+  const stepUp = jest.fn(() => true);
   const draftId = randomUUID();
   const intent_id = randomUUID();
   const actor = {
@@ -138,7 +145,7 @@ describe('J168 AC2 duty-rule HTTP handoff', () => {
         },
       })
       .overrideGuard(RecentReauthGuard)
-      .useValue({ canActivate: () => true })
+      .useValue({ canActivate: stepUp })
       .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(
@@ -285,13 +292,43 @@ describe('J168 AC2 duty-rule HTTP handoff', () => {
     }
   });
 
-  it('J168 AC2 school writes require a fresh step-up', () => {
+  it('J168 AC2 school writes check standing before asking for a step-up', () => {
     for (const handler of handlersOf(SchoolDutyRulesController)) {
       const guards: unknown[] =
         Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
       const isWrite = Reflect.getMetadata(METHOD_METADATA, handler) !== 0;
-      expect(guards.includes(RecentReauthGuard)).toBe(isWrite);
+      expect(guards).toEqual(
+        isWrite ? [SchoolDutyRuleStandingGuard, RecentReauthGuard] : [],
+      );
     }
+  });
+
+  it.each([
+    ['draft', 'drafts', 'draft'],
+    ['approve', `drafts/${draftId}/approvals`, 'decide'],
+    ['publish', `drafts/${draftId}/publications`, 'decide'],
+  ])(
+    'J168 AC2 an unnamed person calling %s is refused without being asked to step up',
+    async (_name, path, step) => {
+      service.assertStanding.mockRejectedValueOnce(
+        new ForbiddenException({ code: 'ACCESS.AUTHORITY.DENIED' }),
+      );
+      const response = await http()
+        .post(`/access/duty-rules/school/${path}`)
+        .send({ organization_id: SCHOOL })
+        .expect(403);
+      expect(response.body.code).toBe('ACCESS.AUTHORITY.DENIED');
+      expect(service.assertStanding).toHaveBeenCalledWith(actor, school, step);
+      expect(stepUp).not.toHaveBeenCalled();
+    },
+  );
+
+  it('J168 AC2 a school write without a school id is refused at the guard', async () => {
+    await http()
+      .post('/access/duty-rules/school/drafts')
+      .send({ organization_id: 'x' })
+      .expect(403);
+    expect(service.assertStanding).not.toHaveBeenCalled();
   });
 
   it('J168 AC2 the module binds the refusing authority by default', async () => {

@@ -5,6 +5,7 @@ import {
 } from './duty-rule-authority.port';
 import { PlatformDutyRulesController } from './duty-rules-platform.controller';
 import { SchoolDutyRulesController } from './duty-rules-school.controller';
+import { SchoolDutyRuleStandingGuard } from './duty-rules-standing.guard';
 import { DutyRulesService } from './duty-rules.service';
 
 /**
@@ -16,6 +17,7 @@ import { DutyRulesService } from './duty-rules.service';
   controllers: [PlatformDutyRulesController, SchoolDutyRulesController],
   providers: [
     DutyRulesService,
+    SchoolDutyRuleStandingGuard,
     { provide: DUTY_RULE_AUTHORITY, useClass: RefusingDutyRuleAuthority },
   ],
 })

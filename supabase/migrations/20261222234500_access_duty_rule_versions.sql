@@ -13,8 +13,9 @@
 -- access_duty_school_rule_* are SCHOOL tables with composite same-scope keys.
 -- A version is a draft (the complete pair list of its scope), one approval and
 -- one publication, each a separate row. The database refuses the drafter as
--- approver or publisher, a publication without an approval, a back-dated
--- effective instant, and every UPDATE, DELETE and TRUNCATE.
+-- approver, the approver as platform publisher, the drafter as school
+-- publisher, a publication without an approval, a back-dated effective instant,
+-- and every UPDATE, DELETE and TRUNCATE.
 --
 -- Additive only: no existing table, row, policy or grant changes, and
 -- public.access_duty_conflicts is neither rewritten nor imported. No rule is
@@ -48,7 +49,7 @@ CREATE TABLE IF NOT EXISTS public.access_duty_platform_rule_approvals (
   request_digest varchar(64) NOT NULL,
   CONSTRAINT access_duty_platform_rule_approvals_pkey PRIMARY KEY (draft_id),
   CONSTRAINT access_duty_platform_rule_approvals_intent_key UNIQUE (intent_id),
-  CONSTRAINT access_duty_platform_rule_approvals_author_key UNIQUE (draft_id, drafted_by),
+  CONSTRAINT access_duty_platform_rule_approvals_approver_key UNIQUE (draft_id, approved_by),
   CONSTRAINT access_duty_platform_rule_approvals_draft_fkey FOREIGN KEY (draft_id, drafted_by)
     REFERENCES public.access_duty_platform_rule_drafts (id, drafted_by),
   CONSTRAINT access_duty_platform_rule_approvals_not_drafter CHECK (approved_by <> drafted_by)
@@ -56,7 +57,7 @@ CREATE TABLE IF NOT EXISTS public.access_duty_platform_rule_approvals (
 
 CREATE TABLE IF NOT EXISTS public.access_duty_platform_rule_publications (
   draft_id uuid NOT NULL,
-  drafted_by uuid NOT NULL,
+  approved_by uuid NOT NULL,
   version_no integer NOT NULL CHECK (version_no > 0),
   published_by uuid NOT NULL,
   published_at timestamptz NOT NULL DEFAULT now(),
@@ -66,9 +67,9 @@ CREATE TABLE IF NOT EXISTS public.access_duty_platform_rule_publications (
   CONSTRAINT access_duty_platform_rule_publications_pkey PRIMARY KEY (draft_id),
   CONSTRAINT access_duty_platform_rule_publications_intent_key UNIQUE (intent_id),
   CONSTRAINT access_duty_platform_rule_publications_version_key UNIQUE (version_no),
-  CONSTRAINT access_duty_platform_rule_publications_approval_fkey FOREIGN KEY (draft_id, drafted_by)
-    REFERENCES public.access_duty_platform_rule_approvals (draft_id, drafted_by),
-  CONSTRAINT access_duty_platform_rule_publications_not_drafter CHECK (published_by <> drafted_by),
+  CONSTRAINT access_duty_platform_rule_publications_approval_fkey FOREIGN KEY (draft_id, approved_by)
+    REFERENCES public.access_duty_platform_rule_approvals (draft_id, approved_by),
+  CONSTRAINT access_duty_platform_rule_publications_not_approver CHECK (published_by <> approved_by),
   CONSTRAINT access_duty_platform_rule_publications_not_backdated CHECK (effective_from >= published_at)
 );
 

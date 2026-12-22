@@ -29,6 +29,7 @@ import {
   dutyRuleActorOf,
   dutyRuleSchoolOf,
 } from './duty-rules-http.helper';
+import { SchoolDutyRuleStandingGuard } from './duty-rules-standing.guard';
 import { DutyRulesService } from './duty-rules.service';
 
 /** One school's added duty-conflict rules (feature 82 FR-015). */
@@ -53,7 +54,7 @@ export class SchoolDutyRulesController {
 
   @Post('drafts')
   @ProjectedResponse(Out.DutyRuleDraftResponseDto, { created: true })
-  @UseGuards(RecentReauthGuard)
+  @UseGuards(SchoolDutyRuleStandingGuard, RecentReauthGuard)
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Draft a school duty-rule version' })
   @ApiResponse(DUTY_RULE_REFUSED)
@@ -71,7 +72,7 @@ export class SchoolDutyRulesController {
 
   @Post('drafts/:id/approvals')
   @ProjectedResponse(Out.DutyRuleApprovalResponseDto, { created: true })
-  @UseGuards(RecentReauthGuard)
+  @UseGuards(SchoolDutyRuleStandingGuard, RecentReauthGuard)
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Approve a school draft, as a named approver' })
   @ApiResponse(DUTY_RULE_REFUSED)
@@ -87,7 +88,7 @@ export class SchoolDutyRulesController {
 
   @Post('drafts/:id/publications')
   @ProjectedResponse(Out.DutyRulePublicationResponseDto, { created: true })
-  @UseGuards(RecentReauthGuard)
+  @UseGuards(SchoolDutyRuleStandingGuard, RecentReauthGuard)
   @Throttle(DUTY_RULE_WRITE_LIMIT)
   @ApiOperation({ summary: 'Publish an approved school draft' })
   @ApiResponse(DUTY_RULE_REFUSED)

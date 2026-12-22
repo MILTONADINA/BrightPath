@@ -50,7 +50,12 @@ export type NewApproval = Omit<ApprovalRecord, 'approved_at'> & {
 export type NewPublication = Omit<
   PublicationRecord,
   'published_at' | 'effective_from'
-> & { drafted_by: string; effective_from: Date | null };
+> & {
+  drafted_by: string;
+  /** Kept on the platform publication, whose publisher must differ from it. */
+  approved_by: string;
+  effective_from: Date | null;
+};
 
 /**
  * One scope's rule facts. Every method is bound to that scope, so a caller

@@ -42,7 +42,7 @@ describe('J168 AC2 duty-rule lifecycle', () => {
   );
 
   it.each(SCOPES)(
-    'J168 AC2 the drafter can neither approve nor publish their own draft (%s scope)',
+    'J168 AC2 the drafter cannot approve their own draft (%s scope)',
     async (_name, scope) => {
       const { service, draft, repo } = serviceHarness();
       const d = await draft(scope);
@@ -50,13 +50,18 @@ describe('J168 AC2 duty-rule lifecycle', () => {
         service.approve(ruleActor(DRAFTER), scope, d.id, intent()),
       ).rejects.toMatchObject({ ...DENIED, details: { reason: 'OWN_DRAFT' } });
       expect(repo.approvals).toHaveLength(0);
-      await service.approve(ruleActor(APPROVER), scope, d.id, intent());
-      await expect(
-        service.publish(ruleActor(DRAFTER), scope, d.id, intent()),
-      ).rejects.toMatchObject({ ...DENIED, details: { reason: 'OWN_DRAFT' } });
-      expect(repo.publications).toHaveLength(0);
     },
   );
+
+  it('J168 AC2 a school drafter never publishes their own draft', async () => {
+    const { service, draft, repo } = serviceHarness();
+    const d = await draft();
+    await service.approve(ruleActor(APPROVER), SCHOOL_SCOPE, d.id, intent());
+    await expect(
+      service.publish(ruleActor(DRAFTER), SCHOOL_SCOPE, d.id, intent()),
+    ).rejects.toMatchObject({ ...DENIED, details: { reason: 'OWN_DRAFT' } });
+    expect(repo.publications).toHaveLength(0);
+  });
 
   it.each(SCOPES)(
     'J168 AC2 an unnamed person is refused before any draft is read (%s scope)',
@@ -78,6 +83,35 @@ describe('J168 AC2 duty-rule lifecycle', () => {
       expect(repo.drafts).toHaveLength(1);
     },
   );
+
+  it('J168 AC2 a platform write needs a step-up of the acting session only', async () => {
+    const { service, draft, repo, authority } = serviceHarness();
+    const d = await draft(PLATFORM_SCOPE);
+    authority.steppedUp.delete(`${APPROVER}/session-${APPROVER}`);
+    await expect(
+      service.approve(ruleActor(APPROVER), PLATFORM_SCOPE, d.id, intent()),
+    ).rejects.toMatchObject({ details: { reason: 'STEP_UP_REQUIRED' } });
+    await expect(
+      service.list(ruleActor(APPROVER), PLATFORM_SCOPE, {}),
+    ).resolves.toBeDefined();
+    expect(repo.approvals).toHaveLength(0);
+    authority.steppedUp.add(`${APPROVER}/session-${APPROVER}`);
+    await service.approve(ruleActor(APPROVER), PLATFORM_SCOPE, d.id, intent());
+    // The approver's standing is re-checked, not the publisher's session.
+    await expect(
+      service.publish(ruleActor(DRAFTER), PLATFORM_SCOPE, d.id, intent()),
+    ).resolves.toMatchObject({ version_no: 1 });
+  });
+
+  it('J168 AC2 a platform approver never publishes what they approved', async () => {
+    const { service, draft, repo } = serviceHarness();
+    const d = await draft(PLATFORM_SCOPE);
+    await service.approve(ruleActor(APPROVER), PLATFORM_SCOPE, d.id, intent());
+    await expect(
+      service.publish(ruleActor(APPROVER), PLATFORM_SCOPE, d.id, intent()),
+    ).rejects.toMatchObject({ details: { reason: 'OWN_APPROVAL' } });
+    expect(repo.publications).toHaveLength(0);
+  });
 
   it('J168 AC2 the default authority refuses every person, so nothing is written', async () => {
     const { repo } = serviceHarness();

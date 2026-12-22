@@ -41,6 +41,7 @@ const APPROVAL = {
 const PUBLICATION = {
   draft_id: ID,
   drafted_by: ID,
+  approved_by: ID,
   version_no: 1,
   published_by: ID,
   effective_from: null,

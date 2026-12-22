@@ -76,6 +76,7 @@ async function main() {
     const yes = () => Promise.resolve(true);
     const service = new DutyRulesService(adapter(db), {
       isPlatformOperator: yes,
+      hasFreshStepUp: yes,
       mayDraftSchoolRules: yes,
       isNamedApprover: yes,
     });
@@ -94,8 +95,10 @@ async function main() {
       await service.approve(actor(approver), scope, draft.id, {
         intent_id: randomUUID(),
       });
+      // A platform publisher differs from the approver, a school one from the
+      // drafter.
       const publication = await service.publish(
-        actor(approver),
+        actor(scope.kind === 'PLATFORM' ? drafter : approver),
         scope,
         draft.id,
         { intent_id: randomUUID(), effective_from },
@@ -190,6 +193,23 @@ async function main() {
         [tenant, foreign, drafter],
       ),
     };
+    const pending = await service.draft(actor(drafter), platform, {
+      intent_id: randomUUID(),
+      base_version: 3,
+      reason: 'fixture',
+      pairs: [],
+    });
+    await service.approve(actor(approver), platform, pending.id, {
+      intent_id: randomUUID(),
+    });
+    direct.approverPublishes = await refused(
+      `INSERT INTO public.access_duty_platform_rule_publications
+        (draft_id, approved_by, published_by, version_no, effective_from,
+         intent_id, request_digest)
+        VALUES ($1, $2, $2, 4, '2999-01-01T00:00:00Z', gen_random_uuid(),
+          repeat('a', 64))`,
+      [pending.id, approver],
+    );
     let foreignScope = 'ACCEPTED';
     try {
       await service.list(

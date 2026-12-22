@@ -92,9 +92,9 @@ export function createPlatformDutyRuleRepository(
       return first(
         await db.$queryRaw<PublicationRecord[]>`
           INSERT INTO public.access_duty_platform_rule_publications
-            (draft_id, drafted_by, version_no, published_by, effective_from,
+            (draft_id, approved_by, version_no, published_by, effective_from,
              intent_id, request_digest)
-          VALUES (${p.draft_id}::uuid, ${p.drafted_by}::uuid,
+          VALUES (${p.draft_id}::uuid, ${p.approved_by}::uuid,
             ${p.version_no}::int, ${p.published_by}::uuid,
             GREATEST(COALESCE(${p.effective_from}::timestamptz, now()), now()),
             ${p.intent_id}::uuid, ${p.request_digest})

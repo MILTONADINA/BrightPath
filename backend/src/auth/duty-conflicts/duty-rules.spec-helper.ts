@@ -30,7 +30,7 @@ export function ruleActor(
 ): DutyRuleActor {
   return {
     principalId,
-    sessionId: 'session',
+    sessionId: `session-${principalId}`,
     impersonated: false,
     ...overrides,
   };
@@ -41,8 +41,15 @@ export class FakeAuthority implements DutyRuleAuthority {
   operators = new Set([DRAFTER, APPROVER, PUBLISHER]);
   drafters = new Set([DRAFTER]);
   approvers = new Set([DRAFTER, APPROVER, PUBLISHER]);
-  isPlatformOperator = jest.fn((a: DutyRuleActor) =>
-    Promise.resolve(this.operators.has(a.principalId)),
+  /** The session each person has stepped up; a session is never shared. */
+  steppedUp = new Set(
+    [DRAFTER, APPROVER, PUBLISHER].map((id) => `${id}/session-${id}`),
+  );
+  isPlatformOperator = jest.fn((person: string) =>
+    Promise.resolve(this.operators.has(person)),
+  );
+  hasFreshStepUp = jest.fn((a: DutyRuleActor) =>
+    Promise.resolve(this.steppedUp.has(`${a.principalId}/${a.sessionId}`)),
   );
   mayDraftSchoolRules = jest.fn((_school: string, person: string) =>
     Promise.resolve(this.drafters.has(person)),

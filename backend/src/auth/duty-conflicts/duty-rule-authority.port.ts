@@ -11,12 +11,13 @@ export const DUTY_RULE_APPROVER_FAMILY = 'access.duty_conflicts';
  * No role label or administrator status implies any of these.
  */
 export interface DutyRuleAuthority {
+  /** Standing only: a live platform operator. Never looks at a session. */
+  isPlatformOperator(personId: string): Promise<boolean>;
   /**
-   * A live platform operator. The binding MUST also require a fresh step-up of
-   * this session: the platform routes are tenantless, so the tenant step-up
-   * guard cannot do it for them.
+   * A fresh step-up of the ACTING session, asked for platform writes: those
+   * routes are tenantless, so the tenant step-up guard cannot cover them.
    */
-  isPlatformOperator(actor: DutyRuleActor): Promise<boolean>;
+  hasFreshStepUp(actor: DutyRuleActor): Promise<boolean>;
   /** Authority to draft a rule for this school. */
   mayDraftSchoolRules(
     organizationId: string,
@@ -34,6 +35,9 @@ export interface DutyRuleAuthority {
 @Injectable()
 export class RefusingDutyRuleAuthority implements DutyRuleAuthority {
   isPlatformOperator(): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+  hasFreshStepUp(): Promise<boolean> {
     return Promise.resolve(false);
   }
   mayDraftSchoolRules(): Promise<boolean> {

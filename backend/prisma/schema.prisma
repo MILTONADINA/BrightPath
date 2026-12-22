@@ -21765,14 +21765,14 @@ model access_duty_platform_rule_approvals {
   intent_id      String   @unique(map: "access_duty_platform_rule_approvals_intent_key") @db.Uuid
   request_digest String   @db.VarChar(64)
 
-  @@unique([draft_id, drafted_by], map: "access_duty_platform_rule_approvals_author_key")
+  @@unique([draft_id, approved_by], map: "access_duty_platform_rule_approvals_approver_key")
   @@schema("public")
 }
 
 /// Feature 82 FR-016 platform-wide duty-rule publications (CONTROL_PLANE).
 model access_duty_platform_rule_publications {
   draft_id       String   @id(map: "access_duty_platform_rule_publications_pkey") @db.Uuid
-  drafted_by     String   @db.Uuid
+  approved_by    String   @db.Uuid
   version_no     Int      @unique(map: "access_duty_platform_rule_publications_version_key")
   published_by   String   @db.Uuid
   published_at   DateTime @default(now()) @db.Timestamptz(6)

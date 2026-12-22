@@ -69,6 +69,7 @@ describe('J168 duty-rule versions against the migration schema', () => {
       withoutApproval: 'access_duty_school_rule_publications_approval_fkey',
       crossSchool: 'access_duty_school_rule_approvals_draft_fkey',
       schoolOfOtherTenant: 'access_duty_school_rule_drafts_school_fkey',
+      approverPublishes: 'access_duty_platform_rule_publications_not_approver',
     });
   });
 

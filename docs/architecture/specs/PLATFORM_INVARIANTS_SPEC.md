@@ -897,7 +897,9 @@ sender address, sandbox endpoint, public build alias or rule-based answer
 presented as the provider's MUST stand in. A sandbox is used only when a setting
 says so explicitly; declarations of the environment that disagree MUST refuse. A
 release-restricted runtime MUST NOT simulate a delivery or fall back to a
-simulator.
+simulator. When a configured AI provider's call fails, the read MUST refuse with
+a stable code and MUST NOT answer from rules; an earlier answer of that provider
+is served only while its cache is valid, or marked stale with its time.
 
 **Falsified by:** a provider query going to a sandbox host because the environment
 was omitted; a mail sent from a compiled-in address; a preview deployment
@@ -913,6 +915,7 @@ rule-based output.
 `backend/src/finance/finance-reminder-delivery.helper.config-refusal.spec.ts`,
 `backend/src/financial/financial-mpesa-status.service.config-refusal.spec.ts`,
 `backend/src/analytics/insights.service.config-refusal.spec.ts`,
+`backend/src/analytics/insights.service.spec.ts`,
 `backend/src/auth/auth.module.config-refusal.spec.ts`,
 `backend/src/auth/provider-internal-transport.helper.config-refusal.spec.ts`,
 `backend/src/auth/signup-intents.service.config-refusal.spec.ts`,

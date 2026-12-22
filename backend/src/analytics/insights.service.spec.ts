@@ -243,19 +243,67 @@ describe('InsightsService', () => {
       expect(result).toEqual([]);
     });
 
-    it('should return fallback insights when callGemini throws and no cache', async () => {
+    it('refuses with GEMINI_UNAVAILABLE when callGemini throws and no cache', async () => {
       seedGatherMocks({ studentCount: 50, present: 1, absent: 1 });
+      jest.spyOn(service['logger'], 'error').mockImplementation();
+      const fallback = jest.spyOn(service, 'getFallbackInsights');
 
-      // Force callGemini to throw by providing a key but making import fail
-      mockConfigService.get.mockReturnValue('fake-key');
+      await expect(service.getInsights('tenant-2')).rejects.toMatchObject({
+        status: 503,
+        message: 'GEMINI_UNAVAILABLE',
+      });
+      expect(fallback).not.toHaveBeenCalled();
+    });
 
-      // The dynamic import of @google/generative-ai will fail
-      jest.spyOn((service as any).logger, 'error').mockImplementation();
+    it('refuses rather than serving an expired answer unmarked when the call fails', async () => {
+      seedGatherMocks({ studentCount: 50 });
+      jest.spyOn(service['logger'], 'error').mockImplementation();
+      service['cache'].set('tenant-old', {
+        insights: [],
+        expiresAt: Date.now() - 1000,
+      });
 
-      const result = await service.getInsights('tenant-2');
+      await expect(service.getInsights('tenant-old')).rejects.toThrow(
+        'GEMINI_UNAVAILABLE',
+      );
+    });
 
-      // Should return fallback insights (from getFallbackInsights)
-      expect(result.length).toBeGreaterThan(0);
+    it('keeps refusing at the hourly limit while the provider is failing, for that tenant only', async () => {
+      seedGatherMocks({ studentCount: 50 });
+      jest.spyOn(service['logger'], 'error').mockImplementation();
+      for (let call = 0; call < 10; call++) {
+        await expect(service.getInsights('tenant-down')).rejects.toThrow(
+          'GEMINI_UNAVAILABLE',
+        );
+      }
+
+      await expect(service.getInsights('tenant-down')).rejects.toThrow(
+        'GEMINI_UNAVAILABLE',
+      );
+      service['callCounts'].set('tenant-other', {
+        count: 10,
+        resetAt: Date.now() + 3600_000,
+      });
+      await expect(service.getInsights('tenant-other')).resolves.toEqual([]);
+    });
+
+    it('stops refusing at the hourly limit once a later call succeeds', async () => {
+      seedGatherMocks({ studentCount: 50 });
+      jest.spyOn(service['logger'], 'error').mockImplementation();
+      await expect(service.getInsights('tenant-back')).rejects.toThrow(
+        'GEMINI_UNAVAILABLE',
+      );
+      jest
+        .spyOn(service['geminiService'], 'callGemini')
+        .mockResolvedValueOnce([]);
+      await service.getInsights('tenant-back');
+      service.clearCache('tenant-back');
+      service['callCounts'].set('tenant-back', {
+        count: 10,
+        resetAt: Date.now() + 3600_000,
+      });
+
+      await expect(service.getInsights('tenant-back')).resolves.toEqual([]);
     });
 
     it('should cache results after successful generation', async () => {
@@ -706,6 +754,7 @@ describe('InsightsService', () => {
         getGenerativeModel: jest.fn().mockReturnValue(mockModel),
       };
 
+      jest.resetModules();
       jest.doMock('@google/generative-ai', () => ({
         GoogleGenerativeAI: jest.fn().mockImplementation(() => mockGenAI),
       }));
@@ -782,6 +831,9 @@ describe('InsightsService', () => {
   }
 
   it('getInsights — branch edge cases', async () => {
+    jest
+      .spyOn(service['geminiService'], 'callGemini')
+      .mockResolvedValueOnce([]);
     await expectEveryQueryScopedToTenant(() => service.getInsights('tenant-1'));
   });
 

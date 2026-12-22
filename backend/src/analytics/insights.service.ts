@@ -26,6 +26,8 @@ export class InsightsService {
     string,
     { insights: Insight[]; expiresAt: number }
   >();
+  /** Tenants whose last provider call failed. */
+  private readonly failing = new Set<string>();
   private readonly CACHE_TTL = 3600_000;
   private readonly MAX_CALLS_PER_HOUR = 10;
   private readonly callCounts = new Map<
@@ -54,13 +56,17 @@ export class InsightsService {
 
     if (!this.checkRateLimit(tenantId)) {
       this.logger.warn(`Rate limit exceeded for tenant ${tenantId}`);
+      if (this.failing.has(tenantId)) {
+        throw new ServiceUnavailableException('GEMINI_UNAVAILABLE');
+      }
       return cached?.insights ?? [];
     }
 
+    const data = await this.geminiService.gatherTenantData(tenantId);
     try {
-      const data = await this.geminiService.gatherTenantData(tenantId);
       const insights = await this.geminiService.callGemini(data);
 
+      this.failing.delete(tenantId);
       this.cache.set(tenantId, {
         insights,
         expiresAt: Date.now() + this.CACHE_TTL,
@@ -75,7 +81,9 @@ export class InsightsService {
       this.logger.error(
         `Failed to generate insights for tenant ${tenantId}: ${String(error)}`,
       );
-      return cached?.insights ?? (await this.getFallbackInsights(tenantId));
+      // The response cannot mark an expired answer as stale, so none is served.
+      this.failing.add(tenantId);
+      throw new ServiceUnavailableException('GEMINI_UNAVAILABLE');
     }
   }
 

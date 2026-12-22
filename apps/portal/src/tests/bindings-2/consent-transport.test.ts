@@ -76,4 +76,20 @@ describe('J074 generated consent operation through cookie/CSRF transport', () =>
     answer = [{ user_id: users[0], opted_in: false }, { user_id: users[0], opted_in: false }];
     expect(await service.bulkCheckConsent([users[0], users[0]], 'sms')).toEqual(new Map([[users[0], false]]));
   });
+
+  // Each answer below is complete in size, so only the named check can refuse it.
+  it('refuses a record for a user outside the request even when the answer count matches', async () => {
+    answer = [{ user_id: users[0], opted_in: true }, { user_id: 'other-school-user', opted_in: true }];
+    await expect(service.bulkCheckConsent(users, 'email')).rejects.toThrow('Consent status is not available.');
+  });
+
+  it('refuses a non-boolean opt-in inside an otherwise complete answer', async () => {
+    answer = [{ user_id: users[0], opted_in: 'true' }, { user_id: users[1], opted_in: false }];
+    await expect(service.bulkCheckConsent(users, 'email')).rejects.toThrow('Consent status is not available.');
+  });
+
+  it('refuses conflicting answers for one repeated requested ID', async () => {
+    answer = [{ user_id: users[0], opted_in: true }, { user_id: users[0], opted_in: false }];
+    await expect(service.bulkCheckConsent([users[0], users[0]], 'sms')).rejects.toThrow('Consent status is not available.');
+  });
 });

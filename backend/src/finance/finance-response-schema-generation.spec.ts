@@ -129,11 +129,19 @@ describe('generated finance response schemas', () => {
   it('publishes bounded pagination and explicit nullable cursor fields', () => {
     expect(schemas.InvoiceListPageMetaResponseDto.properties).toMatchObject({
       limit: { minimum: 1, maximum: 100 },
-      has_more: { type: 'boolean' },
-      next_cursor: { type: 'string', nullable: true },
+      hasMore: { type: 'boolean' },
+      nextCursor: { type: 'string', nullable: true },
       prev_cursor: { type: 'string', nullable: true },
       timestamp: { type: 'string', format: 'date-time' },
     });
+    const invoiceMeta = schemas.InvoiceListPageMetaResponseDto;
+    expect(invoiceMeta.properties).not.toHaveProperty('has_more');
+    expect(invoiceMeta.properties).not.toHaveProperty('next_cursor');
+    expect(invoiceMeta.properties?.hasMore).not.toHaveProperty('deprecated');
+    expect(invoiceMeta.properties?.nextCursor).not.toHaveProperty('deprecated');
+    expect(invoiceMeta.required).toEqual(
+      expect.arrayContaining(['hasMore', 'nextCursor']),
+    );
     expect(
       schemas.InvoiceListPageMetaResponseDto.properties,
     ).not.toHaveProperty('total');

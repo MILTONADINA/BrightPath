@@ -194,6 +194,10 @@ describe('BackupRestoreConsole', () => {
     state.restoreBackup.mockResolvedValue({ restored: { students: 1 } });
     render(<BackupRestoreConsole />);
     selectRestoreFile(JSON.stringify(exported));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Confirmation phrase' }), {
+      target: { value: 'RESTORE_TENANT_DATA' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore data' }));
     await waitFor(() =>
       expect(state.toast).toHaveBeenCalledWith({
         title: 'Restore complete',
@@ -221,6 +225,10 @@ describe('BackupRestoreConsole', () => {
     state.restoreBackup.mockRejectedValue(disabledError);
     render(<BackupRestoreConsole />);
     selectRestoreFile(JSON.stringify(exported));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Confirmation phrase' }), {
+      target: { value: 'RESTORE_TENANT_DATA' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore data' }));
     await waitFor(() =>
       expect(state.toast).toHaveBeenCalledWith({ title: 'Backup and restore are not available in this release.' }),
     );

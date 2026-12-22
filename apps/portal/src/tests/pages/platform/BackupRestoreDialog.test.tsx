@@ -45,7 +45,7 @@ describe('BackupRestoreDialog', () => {
       within(dialog).getByText('Are you sure you want to restore from this backup? This will replace current data.'),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByText('This operation cannot be undone. A new backup will be created before restoring.'),
+      within(dialog).getByText('This operation cannot be undone. Verify that you have a recovery backup before restoring.'),
     ).toBeInTheDocument();
   });
 
@@ -62,12 +62,15 @@ describe('BackupRestoreDialog', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).queryByText('Backup Date:')).toBeNull();
     expect(within(dialog).queryByText('Size:')).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'Restore' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Restore data' })).toBeInTheDocument();
   });
 
   it('calls onRestore exactly once, and does not close itself, when Restore is confirmed', () => {
     renderDialog();
-    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Confirmation phrase' }), {
+      target: { value: 'RESTORE_TENANT_DATA' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore data' }));
     expect(onRestore).toHaveBeenCalledTimes(1);
     expect(onOpenChange).not.toHaveBeenCalled();
   });

@@ -21,6 +21,12 @@ import {
   SecurityOperationsIncidentsHelper,
 } from './security-operations-incidents.helper';
 import { familyControllersInBuild } from '../common/department-family-release.helper';
+import { SecurityGovernedController } from './security-governed.controller';
+import { SecurityRoundAssignmentsController } from './security-round-assignments.controller';
+import { FacilitySafetyDecisionsController } from './facility-safety-decisions.controller';
+import { SecurityGovernedConfigurationService } from './security-governed-configuration.service';
+import { FacilitySafetyDecisionService } from './facility-safety-decision.service';
+import { SecurityRoundAssignmentLifecycleService } from './security-round-assignment-lifecycle.service';
 
 /**
  * Feature 13 FR-003 (LB-06-F15): the security family (BP-DEPT-SECURITY-001) is
@@ -35,6 +41,9 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityRoundObservationsController,
     SecurityIncidentRecordsController,
     FacilityWorkOrdersController,
+    SecurityGovernedController,
+    FacilitySafetyDecisionsController,
+    SecurityRoundAssignmentsController,
   ],
 );
 
@@ -66,6 +75,11 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityOperationsIncidentsHelper,
     PrivacyIncidentCapabilitySource,
     PrivacyIncidentProfileGuard,
+    // Feature 33 FR-016 and FR-019: SECURITY_LIFECYCLE_AUTHORITY and
+    // SECURITY_ROUND_APPROVERS are deliberately unbound, so both refuse.
+    SecurityGovernedConfigurationService,
+    FacilitySafetyDecisionService,
+    SecurityRoundAssignmentLifecycleService,
   ],
   exports: [SecurityRoundsService, SecurityIncidentsService],
 })

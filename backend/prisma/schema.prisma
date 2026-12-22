@@ -14577,6 +14577,7 @@ model security_round_assignments {
   completion_rule      Json
   created_by           String?  @db.Uuid
   created_at           DateTime @default(now()) @db.Timestamptz(6)
+  revocation           security_round_assignment_revocations?
 
   @@unique([tenant_id, round_id, officer_id], map: "security_round_assignments_round_officer_key")
   @@index([tenant_id, organization_id, officer_id, created_at(sort: Desc)], map: "idx_security_round_assignments_officer")
@@ -15762,6 +15763,7 @@ model operation_evidence_links {
   reference               String   @db.VarChar(255)
   artifact_digest         String?  @db.Char(64)
   recorded_at             DateTime @default(now()) @db.Timestamptz(6)
+  publication             operation_evidence_publications?
 
   @@index([operation_id, link_kind], map: "idx_operation_evidence_links_operation")
   @@schema("public")
@@ -29676,5 +29678,43 @@ model webhook_deliveries_legacy {
 
   @@index([endpoint_id], map: "idx_webhook_deliveries_legacy_endpoint")
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
+  @@schema("public")
+}
+
+model security_round_assignment_revocations {
+  id                 String   @id @db.Uuid
+  tenant_id          String   @db.Uuid
+  organization_id    String   @db.Uuid
+  assignment_id      String   @unique @db.Uuid
+  revoked_by         String   @db.Uuid
+  effective_at       DateTime @db.Timestamptz(6)
+  reason_reference   String   @db.VarChar(160)
+  evidence_reference String   @db.VarChar(160)
+  request_digest     String   @db.VarChar(64)
+  assignment         security_round_assignments @relation(fields: [assignment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tenant_id, organization_id, assignment_id], map: "idx_round_assignment_revocations_scope")
+  @@schema("public")
+}
+
+model operation_evidence_publications {
+  id                   String   @id @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  collector_id         String   @db.Uuid
+  producer_id          String   @db.Uuid
+  supersedes_id        String?  @unique @db.Uuid
+  result               String   @db.VarChar(10)
+  reason_reference     String   @db.VarChar(160)
+  provenance_reference String   @db.VarChar(160)
+  link_digest          String   @db.VarChar(64)
+  effective_from       DateTime @db.Timestamptz(6)
+  effective_to         DateTime @db.Timestamptz(6)
+  request_digest       String   @db.VarChar(64)
+  link                 operation_evidence_links @relation(fields: [id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  predecessor          operation_evidence_publications? @relation("OperationEvidenceCorrection", fields: [supersedes_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  successor            operation_evidence_publications? @relation("OperationEvidenceCorrection")
+
+  @@index([tenant_id, organization_id], map: "idx_operation_evidence_publications_scope")
   @@schema("public")
 }

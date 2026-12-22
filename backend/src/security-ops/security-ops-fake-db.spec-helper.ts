@@ -56,6 +56,12 @@ function matchValue(value: unknown, cond: unknown): boolean {
     return value instanceof Date && value.getTime() === cond.getTime();
   if (typeof cond === 'object' && !Array.isArray(cond)) {
     const c = cond as Record<string, unknown>;
+    if ('is' in c)
+      return c.is === null
+        ? value == null
+        : value != null &&
+            typeof value === 'object' &&
+            matches(value as Row, c.is as Where);
     if ('in' in c) return (c.in as unknown[]).includes(value);
     const v = value instanceof Date ? value.getTime() : (value as number);
     const n = (x: unknown) => (x instanceof Date ? x.getTime() : (x as number));
@@ -102,15 +108,20 @@ export interface FakeCall {
 }
 
 export class SecurityOpsFakeDb {
+  readonly $executeRaw = jest.fn().mockResolvedValue(1);
   readonly tables: Record<string, Row[]> = {};
   readonly calls: FakeCall[] = [];
   private seq = 0;
+  private readonly delegates: Record<
+    string,
+    ReturnType<SecurityOpsFakeDb['delegate']>
+  > = {};
 
   constructor() {
     return new Proxy(this, {
       get: (target, prop: string) => {
         if (prop in target) return (target as never)[prop];
-        return target.delegate(prop);
+        return (target.delegates[prop] ??= target.delegate(prop));
       },
     });
   }
@@ -161,7 +172,7 @@ export class SecurityOpsFakeDb {
       findFirst: (args: Record<string, unknown> = {}) => {
         log('findFirst', args);
         const found = sortRows(
-          this.rows(table).filter((r) => matches(r, args.where as Where)),
+          this.readRows(table).filter((r) => matches(r, args.where as Where)),
           args.orderBy,
         );
         return Promise.resolve(found[0] ? { ...found[0] } : null);
@@ -176,11 +187,20 @@ export class SecurityOpsFakeDb {
       findMany: (args: Record<string, unknown> = {}) => {
         log('findMany', args);
         const found = sortRows(
-          this.rows(table).filter((r) => matches(r, args.where as Where)),
+          this.readRows(table).filter((r) => matches(r, args.where as Where)),
           args.orderBy,
         );
+        const distinct = args.distinct as string[] | undefined;
+        const unique = distinct
+          ? found.filter(
+              (row, index) =>
+                found.findIndex((other) =>
+                  distinct.every((field) => other[field] === row[field]),
+                ) === index,
+            )
+          : found;
         return Promise.resolve(
-          found
+          unique
             .slice(0, (args.take as number) ?? found.length)
             .map((r) => ({ ...r })),
         );
@@ -213,6 +233,37 @@ export class SecurityOpsFakeDb {
         return Promise.resolve({ count: hits.length });
       },
     };
+  }
+
+  private readRows(table: string): Row[] {
+    return this.rows(table).map((row) => {
+      if (table === 'security_round_assignments')
+        return {
+          ...row,
+          revocation:
+            this.rows('security_round_assignment_revocations').find(
+              (r) => r.assignment_id === row.id,
+            ) ?? null,
+        };
+      if (table === 'operation_evidence_links') {
+        const publication = this.rows('operation_evidence_publications').find(
+          (r) => r.id === row.id,
+        );
+        return {
+          ...row,
+          publication: publication
+            ? {
+                ...publication,
+                successor:
+                  this.rows('operation_evidence_publications').find(
+                    (r) => r.supersedes_id === row.id,
+                  ) ?? null,
+              }
+            : null,
+        };
+      }
+      return row;
+    });
   }
 }
 

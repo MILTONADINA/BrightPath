@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  currentEvidencePublication,
+  evidenceLinkDigest,
+} from './operation-evidence-publication.helper';
 import { ProductionSignalService } from './production-signal.service';
 import {
   ABUSE_BUDGET_CONFIG,
@@ -39,7 +43,10 @@ export class ApiProviderObservabilityService {
     return currentArtifactBindingFromEnv(process.env);
   }
 
-  async listOperationEvidence(query: ApiProviderObservabilityEvidenceQueryDto) {
+  async listOperationEvidence(
+    query: ApiProviderObservabilityEvidenceQueryDto,
+    now = new Date(),
+  ) {
     const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
     const operations = await this.prisma.operation_evidence_links.findMany({
       where: query.after ? { operation_id: { gt: query.after } } : {},
@@ -51,8 +58,13 @@ export class ApiProviderObservabilityService {
     const page = operations.slice(0, limit).map((o) => o.operation_id);
     const rows = page.length
       ? await this.prisma.operation_evidence_links.findMany({
-          where: { operation_id: { in: page } },
+          where: {
+            operation_id: { in: page },
+            publication: { is: currentEvidencePublication(now) },
+          },
           select: {
+            id: true,
+            publication: { select: { link_digest: true } },
             operation_id: true,
             link_kind: true,
             evidence_kind: true,
@@ -69,6 +81,7 @@ export class ApiProviderObservabilityService {
       const own = rows.filter((r) => r.operation_id === operationId);
       const links: EvidenceLink[] = own
         .slice(0, MAX_LINKS_PER_OPERATION)
+        .filter((r) => r.publication?.link_digest === evidenceLinkDigest(r))
         .map((r) => ({
           operationId: r.operation_id,
           linkKind: r.link_kind as ChainLinkKind,

@@ -109,9 +109,12 @@ export function isUniqueViolation(error: unknown): boolean {
 export type SecurityAuditResource =
   | 'SecurityVisitorEntry'
   | 'SecurityRoundObservation'
+  | 'SecurityRoundAssignment'
   | 'SecurityIncident'
   | 'SecurityIncidentActor'
   | 'SecurityIncidentEvidence'
+  | 'FacilityWorkOrderType'
+  | 'FacilitySafetyDecision'
   | 'FacilityWorkOrder';
 
 /**

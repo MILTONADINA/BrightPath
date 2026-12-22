@@ -1,6 +1,9 @@
 import { Module, Global } from '@nestjs/common';
 import { AuditService } from './audit.service';
 import { AuditSearchService } from './audit-search.service';
+import { OperationEvidencePublicationsController } from './operation-evidence-publications.controller';
+import { OperationEvidencePublicationService } from './operation-evidence-publication.service';
+import { OperationEvidencePublicationReader } from './operation-evidence-publication-reader.service';
 import { AuditController } from './audit.controller';
 import { AuditEventsService } from './integrity/audit-events.service';
 import { AuditIntegrityService } from './integrity/audit-integrity.service';
@@ -51,8 +54,12 @@ import {
     AuditAccessGrantsController,
     // FR-008 scheduled integrity pass (Vercel Cron, CRON_SECRET).
     AuditIntegrityCronController,
+    OperationEvidencePublicationsController,
   ],
   providers: [
+    // Feature 55 FR-014: OPERATION_EVIDENCE_COLLECTORS is deliberately unbound.
+    OperationEvidencePublicationService,
+    OperationEvidencePublicationReader,
     AuditService,
     AuditSearchService,
     ProductionSignalService,

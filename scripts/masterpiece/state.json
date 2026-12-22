@@ -4003,8 +4003,8 @@
       "artifact": "backend/src/academic/terms.service.ts:42 [47e674db8] Terms list capped at 100 ordered ascending, so the newest terms are silently dropped. | pre-fix reproducing evidence: backend/src/academic/academic-convergence-pagination.repro.spec.ts 'terms findAll: 101 rows': Expected length: 101 / Received length: 100 | fixed by merged PR #494",
       "regression_test": {
         "path": "backend/src/academic/terms.service.spec.ts",
-        "body_sha256": "6754797b98ee3ac7a3e49d0a2204cfdb31193f359b936df062fb9208689e052c",
-        "revert_proof": "PR #494 body revert->fail->restore->pass evidence (Each fix: revert \u2192 1 failed, restore \u2192 passed (exact jest lines in ba1803c7e's message).). Pinned spec: academic/terms.service.spec.ts."
+        "body_sha256": "476fb1d4812ba84570e5e7eea019f0c935dd51899f9aa0cd12d3741bcfaa0435",
+        "revert_proof": "PR #494 body revert->fail->restore->pass evidence (Each fix: revert \u2192 1 failed, restore \u2192 passed (exact jest lines in ba1803c7e's message).). Pinned spec: academic/terms.service.spec.ts. | re-pinned 2026-12-22 (batch 85, 3aa88825ab + 0f63eafdc0 + fc453315c4: vacuous blocks removed or replaced by typed-refusal assertions, expect 43 -> 46). Revert proof replayed on beb703c6ec: terms findAll returns the ascending take:100 array (pre-ba1803c7e7 shape) -> Tests: 2 failed, 27 passed, 29 total; restored -> Tests: 29 passed, 29 total."
       },
       "owner_decision_id": null
     },

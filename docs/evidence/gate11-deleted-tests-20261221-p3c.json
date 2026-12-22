@@ -20,15 +20,15 @@
     "backend/src/financial/financial.controller.spec.ts",
     "backend/src/logs/logs.controller.spec.ts",
     "backend/src/parents/parents.controller.spec.ts",
-    "backend/src/settings/settings.service.spec.ts"
+    "backend/src/settings/settings.service.spec.ts",
+    "backend/src/transport/transport-routes.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/transport/transport-routes.controller.spec.ts",
     "backend/src/library/library-fines.controller.spec.ts"
   ],
   "folded": 17,
   "renamed": 9,
-  "deleted_with_reason": 49,
+  "deleted_with_reason": 50,
   "deleted_without_reason": 15,
   "restored": {
     "count": 15,
@@ -63,7 +63,8 @@
     "619f4dd73f",
     "d960d6deb3",
     "925e1b5d23",
-    "58b2021f35"
+    "58b2021f35",
+    "0e5ec39336"
   ],
   "tests": [
     {
@@ -157,6 +158,10 @@
     {
       "command": "nice -n 10 pnpm --filter backend exec jest src/settings/settings.service.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-18.json",
       "last_line": "Tests:       61 passed, 61 total"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/transport/transport-routes.controller.spec.ts --runTestsByPath --maxWorkers=2 --colors=false --json --outputFile=/Users/milton/.hermes/cache/scratch/g11-p3c.JqUnbH/test-19.json",
+      "last_line": "Tests:       27 passed, 27 total"
     }
   ],
   "follow_ups": [],
@@ -21339,6 +21344,607 @@
             "line": 115
           },
           "reason": "The construction-only check is superseded by a tenant-scoped AI settings read asserting the returned list length and tenant predicate."
+        }
+      ]
+    },
+    {
+      "file": "backend/src/transport/transport-routes.controller.spec.ts",
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "TransportRoutesController > should be defined",
+          "occurrence": 0,
+          "line": 69,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id + server-resolved organization_id",
+          "path": "TransportRoutesController > createRoute > should call service with tenant_id + server-resolved organization_id",
+          "occurrence": 0,
+          "line": 74,
+          "direct": true
+        },
+        {
+          "title": "should use a client-supplied organization_id when present",
+          "path": "TransportRoutesController > createRoute > should use a client-supplied organization_id when present",
+          "occurrence": 0,
+          "line": 83,
+          "direct": true
+        },
+        {
+          "title": "should refuse 403 when tenant_id is empty",
+          "path": "TransportRoutesController > createRoute > should refuse 403 when tenant_id is empty",
+          "occurrence": 0,
+          "line": 93,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and filters",
+          "path": "TransportRoutesController > findAllRoutes > should call service with tenant_id and filters",
+          "occurrence": 0,
+          "line": 102,
+          "direct": true
+        },
+        {
+          "title": "should parse active=false correctly",
+          "path": "TransportRoutesController > findAllRoutes > should parse active=false correctly",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined for active when not true/false",
+          "path": "TransportRoutesController > findAllRoutes > should pass undefined for active when not true/false",
+          "occurrence": 0,
+          "line": 123,
+          "direct": true
+        },
+        {
+          "title": "returns only a DRIVER caller’s assigned routes without a roster",
+          "path": "TransportRoutesController > findAllRoutes > returns only a DRIVER caller’s assigned routes without a roster",
+          "occurrence": 0,
+          "line": 132,
+          "direct": true
+        },
+        {
+          "title": "declares TRANSPORT_OFFICER and DRIVER on route reads only",
+          "path": "TransportRoutesController > declares TRANSPORT_OFFICER and DRIVER on route reads only",
+          "occurrence": 0,
+          "line": 158,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id (staff → roster included)",
+          "path": "TransportRoutesController > findRoute > should call service with id and tenant_id (staff → roster included)",
+          "occurrence": 0,
+          "line": 175,
+          "direct": true
+        },
+        {
+          "title": "excludes the roster for a parent-only caller (includeRoster=false)",
+          "path": "TransportRoutesController > findRoute > excludes the roster for a parent-only caller (includeRoster=false)",
+          "occurrence": 0,
+          "line": 188,
+          "direct": true
+        },
+        {
+          "title": "includes the roster for a teacher caller",
+          "path": "TransportRoutesController > findRoute > includes the roster for a teacher caller",
+          "occurrence": 0,
+          "line": 202,
+          "direct": true
+        },
+        {
+          "title": "reads a route the driver is assigned to",
+          "path": "TransportRoutesController > findRoute — driver-only caller > reads a route the driver is assigned to",
+          "occurrence": 0,
+          "line": 234,
+          "direct": true
+        },
+        {
+          "title": "refuses a route outside the driver assignment before any read",
+          "path": "TransportRoutesController > findRoute — driver-only caller > refuses a route outside the driver assignment before any read",
+          "occurrence": 0,
+          "line": 245,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, tenant_id, and data",
+          "path": "TransportRoutesController > updateRoute > should call service with id, tenant_id, and data",
+          "occurrence": 0,
+          "line": 255,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id",
+          "path": "TransportRoutesController > deleteRoute > should call service with id and tenant_id",
+          "occurrence": 0,
+          "line": 268,
+          "direct": true
+        },
+        {
+          "title": "createRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > createRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 281,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findAllRoutes with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 286,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes with active=true",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findAllRoutes with active=true",
+          "occurrence": 0,
+          "line": 293,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes passes the validated query object",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findAllRoutes passes the validated query object",
+          "occurrence": 0,
+          "line": 301,
+          "direct": true
+        },
+        {
+          "title": "findRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 309,
+          "direct": true
+        },
+        {
+          "title": "updateRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > updateRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 316,
+          "direct": true
+        },
+        {
+          "title": "deleteRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > deleteRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 323,
+          "direct": true
+        },
+        {
+          "title": "createRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > createRoute null user",
+          "occurrence": 0,
+          "line": 333,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes null user",
+          "path": "TransportRoutesController > null/empty user coverage > findAllRoutes null user",
+          "occurrence": 0,
+          "line": 338,
+          "direct": true
+        },
+        {
+          "title": "findRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > findRoute null user",
+          "occurrence": 0,
+          "line": 343,
+          "direct": true
+        },
+        {
+          "title": "updateRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > updateRoute null user",
+          "occurrence": 0,
+          "line": 348,
+          "direct": true
+        },
+        {
+          "title": "deleteRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > deleteRoute null user",
+          "occurrence": 0,
+          "line": 353,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "should call service with tenant_id + server-resolved organization_id",
+          "path": "TransportRoutesController > createRoute > should call service with tenant_id + server-resolved organization_id",
+          "occurrence": 0,
+          "line": 70,
+          "direct": true
+        },
+        {
+          "title": "should use a client-supplied organization_id when present",
+          "path": "TransportRoutesController > createRoute > should use a client-supplied organization_id when present",
+          "occurrence": 0,
+          "line": 79,
+          "direct": true
+        },
+        {
+          "title": "should refuse 403 when tenant_id is empty",
+          "path": "TransportRoutesController > createRoute > should refuse 403 when tenant_id is empty",
+          "occurrence": 0,
+          "line": 89,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and filters",
+          "path": "TransportRoutesController > findAllRoutes > should call service with tenant_id and filters",
+          "occurrence": 0,
+          "line": 98,
+          "direct": true
+        },
+        {
+          "title": "should parse active=false correctly",
+          "path": "TransportRoutesController > findAllRoutes > should parse active=false correctly",
+          "occurrence": 0,
+          "line": 110,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined for active when not true/false",
+          "path": "TransportRoutesController > findAllRoutes > should pass undefined for active when not true/false",
+          "occurrence": 0,
+          "line": 119,
+          "direct": true
+        },
+        {
+          "title": "returns only a DRIVER caller’s assigned routes without a roster",
+          "path": "TransportRoutesController > findAllRoutes > returns only a DRIVER caller’s assigned routes without a roster",
+          "occurrence": 0,
+          "line": 128,
+          "direct": true
+        },
+        {
+          "title": "declares TRANSPORT_OFFICER and DRIVER on route reads only",
+          "path": "TransportRoutesController > declares TRANSPORT_OFFICER and DRIVER on route reads only",
+          "occurrence": 0,
+          "line": 154,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id (staff → roster included)",
+          "path": "TransportRoutesController > findRoute > should call service with id and tenant_id (staff → roster included)",
+          "occurrence": 0,
+          "line": 171,
+          "direct": true
+        },
+        {
+          "title": "excludes the roster for a parent-only caller (includeRoster=false)",
+          "path": "TransportRoutesController > findRoute > excludes the roster for a parent-only caller (includeRoster=false)",
+          "occurrence": 0,
+          "line": 184,
+          "direct": true
+        },
+        {
+          "title": "includes the roster for a teacher caller",
+          "path": "TransportRoutesController > findRoute > includes the roster for a teacher caller",
+          "occurrence": 0,
+          "line": 198,
+          "direct": true
+        },
+        {
+          "title": "reads a route the driver is assigned to",
+          "path": "TransportRoutesController > findRoute — driver-only caller > reads a route the driver is assigned to",
+          "occurrence": 0,
+          "line": 230,
+          "direct": true
+        },
+        {
+          "title": "refuses a route outside the driver assignment before any read",
+          "path": "TransportRoutesController > findRoute — driver-only caller > refuses a route outside the driver assignment before any read",
+          "occurrence": 0,
+          "line": 241,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, tenant_id, and data",
+          "path": "TransportRoutesController > updateRoute > should call service with id, tenant_id, and data",
+          "occurrence": 0,
+          "line": 251,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id",
+          "path": "TransportRoutesController > deleteRoute > should call service with id and tenant_id",
+          "occurrence": 0,
+          "line": 264,
+          "direct": true
+        },
+        {
+          "title": "createRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > createRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 277,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findAllRoutes with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 282,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes with active=true",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findAllRoutes with active=true",
+          "occurrence": 0,
+          "line": 289,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes passes the validated query object",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findAllRoutes passes the validated query object",
+          "occurrence": 0,
+          "line": 297,
+          "direct": true
+        },
+        {
+          "title": "findRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 305,
+          "direct": true
+        },
+        {
+          "title": "updateRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > updateRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 312,
+          "direct": true
+        },
+        {
+          "title": "deleteRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > deleteRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "createRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > createRoute null user",
+          "occurrence": 0,
+          "line": 346,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes null user",
+          "path": "TransportRoutesController > null/empty user coverage > findAllRoutes null user",
+          "occurrence": 0,
+          "line": 351,
+          "direct": true
+        },
+        {
+          "title": "findRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > findRoute null user",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "updateRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > updateRoute null user",
+          "occurrence": 0,
+          "line": 361,
+          "direct": true
+        },
+        {
+          "title": "deleteRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > deleteRoute null user",
+          "occurrence": 0,
+          "line": 366,
+          "direct": true
+        }
+      ],
+      "after": [
+        {
+          "title": "should call service with tenant_id + server-resolved organization_id",
+          "path": "TransportRoutesController > createRoute > should call service with tenant_id + server-resolved organization_id",
+          "occurrence": 0,
+          "line": 70,
+          "direct": true
+        },
+        {
+          "title": "should use a client-supplied organization_id when present",
+          "path": "TransportRoutesController > createRoute > should use a client-supplied organization_id when present",
+          "occurrence": 0,
+          "line": 79,
+          "direct": true
+        },
+        {
+          "title": "should refuse 403 when tenant_id is empty",
+          "path": "TransportRoutesController > createRoute > should refuse 403 when tenant_id is empty",
+          "occurrence": 0,
+          "line": 89,
+          "direct": true
+        },
+        {
+          "title": "should call service with tenant_id and filters",
+          "path": "TransportRoutesController > findAllRoutes > should call service with tenant_id and filters",
+          "occurrence": 0,
+          "line": 98,
+          "direct": true
+        },
+        {
+          "title": "should parse active=false correctly",
+          "path": "TransportRoutesController > findAllRoutes > should parse active=false correctly",
+          "occurrence": 0,
+          "line": 110,
+          "direct": true
+        },
+        {
+          "title": "should pass undefined for active when not true/false",
+          "path": "TransportRoutesController > findAllRoutes > should pass undefined for active when not true/false",
+          "occurrence": 0,
+          "line": 119,
+          "direct": true
+        },
+        {
+          "title": "returns only a DRIVER caller’s assigned routes without a roster",
+          "path": "TransportRoutesController > findAllRoutes > returns only a DRIVER caller’s assigned routes without a roster",
+          "occurrence": 0,
+          "line": 128,
+          "direct": true
+        },
+        {
+          "title": "declares TRANSPORT_OFFICER and DRIVER on route reads only",
+          "path": "TransportRoutesController > declares TRANSPORT_OFFICER and DRIVER on route reads only",
+          "occurrence": 0,
+          "line": 154,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id (staff → roster included)",
+          "path": "TransportRoutesController > findRoute > should call service with id and tenant_id (staff → roster included)",
+          "occurrence": 0,
+          "line": 171,
+          "direct": true
+        },
+        {
+          "title": "excludes the roster for a parent-only caller (includeRoster=false)",
+          "path": "TransportRoutesController > findRoute > excludes the roster for a parent-only caller (includeRoster=false)",
+          "occurrence": 0,
+          "line": 184,
+          "direct": true
+        },
+        {
+          "title": "includes the roster for a teacher caller",
+          "path": "TransportRoutesController > findRoute > includes the roster for a teacher caller",
+          "occurrence": 0,
+          "line": 198,
+          "direct": true
+        },
+        {
+          "title": "reads a route the driver is assigned to",
+          "path": "TransportRoutesController > findRoute — driver-only caller > reads a route the driver is assigned to",
+          "occurrence": 0,
+          "line": 230,
+          "direct": true
+        },
+        {
+          "title": "refuses a route outside the driver assignment before any read",
+          "path": "TransportRoutesController > findRoute — driver-only caller > refuses a route outside the driver assignment before any read",
+          "occurrence": 0,
+          "line": 241,
+          "direct": true
+        },
+        {
+          "title": "should call service with id, tenant_id, and data",
+          "path": "TransportRoutesController > updateRoute > should call service with id, tenant_id, and data",
+          "occurrence": 0,
+          "line": 251,
+          "direct": true
+        },
+        {
+          "title": "should call service with id and tenant_id",
+          "path": "TransportRoutesController > deleteRoute > should call service with id and tenant_id",
+          "occurrence": 0,
+          "line": 264,
+          "direct": true
+        },
+        {
+          "title": "createRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > createRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 277,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findAllRoutes with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 282,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes with active=true",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findAllRoutes with active=true",
+          "occurrence": 0,
+          "line": 289,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes passes the validated query object",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findAllRoutes passes the validated query object",
+          "occurrence": 0,
+          "line": 297,
+          "direct": true
+        },
+        {
+          "title": "findRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > findRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 305,
+          "direct": true
+        },
+        {
+          "title": "updateRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > updateRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 312,
+          "direct": true
+        },
+        {
+          "title": "deleteRoute with missing tenant_id is a 403",
+          "path": "TransportRoutesController > branch coverage — missing tenant_id > deleteRoute with missing tenant_id is a 403",
+          "occurrence": 0,
+          "line": 319,
+          "direct": true
+        },
+        {
+          "title": "createRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > createRoute null user",
+          "occurrence": 0,
+          "line": 346,
+          "direct": true
+        },
+        {
+          "title": "findAllRoutes null user",
+          "path": "TransportRoutesController > null/empty user coverage > findAllRoutes null user",
+          "occurrence": 0,
+          "line": 351,
+          "direct": true
+        },
+        {
+          "title": "findRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > findRoute null user",
+          "occurrence": 0,
+          "line": 356,
+          "direct": true
+        },
+        {
+          "title": "updateRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > updateRoute null user",
+          "occurrence": 0,
+          "line": 361,
+          "direct": true
+        },
+        {
+          "title": "deleteRoute null user",
+          "path": "TransportRoutesController > null/empty user coverage > deleteRoute null user",
+          "occurrence": 0,
+          "line": 366,
+          "direct": true
+        }
+      ],
+      "rewritten": 5,
+      "dispositions": [
+        {
+          "title": "should be defined",
+          "path": "TransportRoutesController > should be defined",
+          "occurrence": 0,
+          "line": 69,
+          "direct": true,
+          "classification": "DELETED WITH REASON",
+          "target": {
+            "file": "backend/src/transport/transport-routes.controller.spec.ts",
+            "title": "should call service with tenant_id + server-resolved organization_id",
+            "path": "TransportRoutesController > createRoute > should call service with tenant_id + server-resolved organization_id",
+            "line": 70
+          },
+          "reason": "The construction-only check is superseded by a real route create asserting the complete server-stamped organization/tenant payload and actor id."
         }
       ]
     }

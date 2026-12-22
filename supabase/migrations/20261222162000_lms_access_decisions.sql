@@ -2,6 +2,11 @@
 -- Additive only: no backfill, replacement or mutation of existing grants/partitions.
 -- These are protected decision stores. The request receipt may contain sensitive
 -- accommodation input and MUST NOT be projected into ordinary LMS reads or audit.
+-- Restore path: additive. Reversal is a new migration that drops, in this order,
+--   the tables public.lms_accommodation_decisions, public.lms_guardian_grant_decisions
+--   and public.lms_access_policy_versions (their triggers go with them), then the
+--   function public.lms_access_decision_immutable(). Rows written since apply are
+--   lost by the removal, so export them first if they must be kept.
 CREATE FUNCTION public.lms_access_decision_immutable() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN

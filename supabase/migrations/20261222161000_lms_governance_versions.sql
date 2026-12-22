@@ -1,5 +1,9 @@
 -- Feature 66 FR-001/002/004/007; feature 69 FR-005; A1-A4 (2026-12-22).
 -- Additive version store only. No legacy projection is rewritten or imported.
+-- Restore path: additive. Reversal is a new migration that drops the table
+--   public.lms_governance_versions (its triggers go with it), then the function
+--   public.lms_governance_history_guard(). Rows written since apply are lost by the
+--   removal, so export them first if they must be kept.
 BEGIN;
 CREATE TABLE public.lms_governance_versions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -33,11 +33,7 @@ export async function lockTrialSchool(
     WHERE t.id = ${scope.tenantId}::uuid AND s.id = ${scope.schoolId}::uuid FOR UPDATE OF t`);
   if (rows.length !== 1) throw new Error('TRIAL_SCOPE_UNAVAILABLE');
 }
-export async function readTrialAccount(
-  db: TrialSql,
-  scope: TrialScope,
-): Promise<TrialAccount | null> {
-  const rows = await db.query<TrialAccount>(Prisma.sql`
+const accountSelect = Prisma.sql`
     SELECT a.tenant_id AS "tenantId", a.school_id AS "schoolId", a.trial_id AS "trialId",
       a.owner_id AS "ownerId", a.owner_digest AS "ownerDigest", a.policy,
       a.sms_used AS "smsUsed", r.starts_at AS "startsAt", r.ends_at AS "endsAt",
@@ -45,9 +41,21 @@ export async function readTrialAccount(
       s.status AS "subscriptionStatus", s.current_period_start AS "paidStartsAt", s.current_period_end AS "paidEndsAt"
     FROM public.school_trial_lifecycle a JOIN public.tenant_trials r ON r.id = a.trial_id AND r.tenant_id = a.tenant_id
     JOIN public.tenants t ON t.id = a.tenant_id
-    LEFT JOIN public.tenant_subscription s ON s.tenant_id = a.tenant_id
+    LEFT JOIN public.tenant_subscription s ON s.tenant_id = a.tenant_id`;
+
+export async function readTrialAccount(
+  db: TrialSql,
+  scope: TrialScope,
+): Promise<TrialAccount | null> {
+  const rows = await db.query<TrialAccount>(Prisma.sql`${accountSelect}
     WHERE a.tenant_id = ${scope.tenantId}::uuid AND a.school_id = ${scope.schoolId}::uuid`);
   return rows[0] ?? null;
+}
+
+/** Every self sign-up trial account. Platform read for the unattended senders;
+ * it returns standing facts only and is never exposed by a route. */
+export function readTrialAccounts(db: TrialSql): Promise<TrialAccount[]> {
+  return db.query<TrialAccount>(accountSelect);
 }
 export interface TrialOffer {
   id: string;

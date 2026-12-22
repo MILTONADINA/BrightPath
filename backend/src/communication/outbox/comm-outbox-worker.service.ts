@@ -1,4 +1,8 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  SCHOOL_STANDING,
+  type SchoolStanding,
+} from '../../school-standing/school-standing.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { SmsProviderAdapter } from '../sms/sms-provider-adapter';
 import {
@@ -80,6 +84,9 @@ export class CommOutboxWorkerService {
     private readonly adapters: CommSmsOutboxAdapterSource,
     @Inject(COMM_CAPABILITY_GRANTS)
     private readonly grants: CommCapabilityGrantSource = new DenyAllCommCapabilityGrants(),
+    @Optional()
+    @Inject(SCHOOL_STANDING)
+    private readonly standing?: SchoolStanding,
   ) {}
 
   async drain(limit = 50): Promise<OutboxDrainResult> {
@@ -87,7 +94,9 @@ export class CommOutboxWorkerService {
     if (!adapter) return { ...EMPTY };
     const size = Math.min(Math.max(limit, 1), 100);
     await reclaimExpiredLeases(this.prisma, size, new Date());
-    const rows = await claimOutboxRows(this.prisma, size, new Date());
+    // INV-AUTHZ-563: a held school's rows stay queued, unselected.
+    const held = (await this.standing?.writeBlockedTenants()) ?? [];
+    const rows = await claimOutboxRows(this.prisma, size, new Date(), held);
     const result: OutboxDrainResult = {
       ...EMPTY,
       providerConfigured: true,

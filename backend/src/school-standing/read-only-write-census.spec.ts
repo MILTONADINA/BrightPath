@@ -1,6 +1,7 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { RequestMethod } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { readModuleGraph } from '../release-artifact/release-artifact-graph';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
@@ -18,6 +19,8 @@ import {
   account,
   scope,
 } from '../tenancy-lifecycle/trial-lifecycle.spec-helper';
+import { SchoolReadOnlyGuard } from './school-read-only.guard';
+import { ALLOW_WHILE_READ_ONLY_KEY } from './school-standing.decorator';
 import { SchoolStanding } from './school-standing.service';
 
 // The mounted module graph, as machine-routes.http.spec.ts reads it: a walk of
@@ -68,6 +71,8 @@ function controllers(): object[] {
   });
 }
 
+const handlers = new Map<string, { controller: object; handler: object }>();
+
 /** Routes the standing guard cannot judge from a signed-in principal. */
 function discover(): { unsigned: string[]; exempt: string[] } {
   const unsigned: string[] = [];
@@ -95,12 +100,15 @@ function discover(): { unsigned: string[]; exempt: string[] } {
       const writes = !['GET', 'HEAD', 'OPTIONS'].includes(
         RequestMethod[method],
       );
+      handlers.set(route, { controller: exported, handler });
       if (machine) unsigned.push(route);
       else if (marked(IS_PUBLIC_KEY)) {
         if (writes) unsigned.push(route);
       } else if (
         writes &&
-        (marked(ALLOW_WITHOUT_MFA_KEY) || marked(ALLOW_PASSWORD_CHANGE_KEY))
+        (marked(ALLOW_WITHOUT_MFA_KEY) ||
+          marked(ALLOW_PASSWORD_CHANGE_KEY) ||
+          marked(ALLOW_WHILE_READ_ONLY_KEY))
       )
         exempt.push(route);
     }
@@ -108,8 +116,9 @@ function discover(): { unsigned: string[]; exempt: string[] } {
   return { unsigned: unsigned.sort(), exempt: exempt.sort() };
 }
 
-/** Refused for a read-only school; each is proved below. */
-const REFUSED = [
+/** Stopped for a read-only school: refused after provider authentication here,
+ * or held by the unattended sender (read-only-notices.spec.ts). */
+const STOPPED = [
   // Attendance check-in evidence: refused after provider authentication.
   'POST /integrations/:provider/attendance',
   // Participation evidence: refused after the signature, before the write.
@@ -117,7 +126,41 @@ const REFUSED = [
   // A tenant job without a paid subscription is blocked by the job gate
   // (proved below); a trial school holds no paid subscription.
   'GET /internal/jobs/drain',
+  // Outbound school notices: the held school's rows are not selected.
+  'GET /internal/cron/admissions-notice-relay',
+  'GET /internal/cron/comm-outbox',
+  'GET /internal/cron/tertiary-notice-dispatch',
+  // New scheduled school work.
+  'GET /internal/cron/asset-stock-advisories',
 ];
+
+const MONEY = 'records a payment or settlement already made';
+const EFFECT = "records a provider's report about an effect already sent";
+
+/** Keeps running for a read-only school (INV-AUTHZ-563), with the reason. */
+const KEPT: Readonly<Record<string, string>> = {
+  'POST /internal/mobile-money/settle': MONEY,
+  'POST /internal/stripe/apply-financial-effect': MONEY,
+  'POST /payments/providers/:operationId/callbacks': MONEY,
+  'POST /integrations/callbacks/:providerOperation': EFFECT,
+  'POST /internal/communication/provider-callback/:provider': EFFECT,
+  'POST /internal/files/:id/scan-result': 'accepts a file-scan result',
+  'GET /internal/cron/principal-exit-fence': 'security: ends access of leavers',
+  'GET /internal/cron/file-purge': 'retention',
+  'GET /internal/cron/comm-evidence-expiry': 'retention',
+  'GET /internal/jobs/retention-purge': 'retention',
+  'POST /internal/files/cleanup': 'cleanup',
+  'GET /internal/cron/payment-cleanup': 'cleanup',
+  'GET /internal/cron/admissions-offer-expiry': 'expiry of lapsed offers',
+  'GET /internal/cron/alumni-invitation-expiry': 'expiry of lapsed links',
+  'GET /internal/jobs/effect-reconcile': 'reconciliation',
+  'GET /internal/jobs/schedule-tick': 'platform schedules only, no school',
+  'GET /internal/webhooks/drain':
+    "delivers events that already happened to the school's own systems",
+  'POST /auth/setup/complete': 'completes an earlier invitation (ceremony)',
+  'POST /auth/web-session/setup/complete':
+    'completes an earlier invitation (ceremony)',
+};
 
 const ACCOUNT_CEREMONY =
   "acts on the caller's own credential or session, not on a school record";
@@ -172,42 +215,6 @@ const NO_SCHOOL_DATA: Readonly<Record<string, string>> = {
   'POST /practice/signup/school': PRE_TENANT,
 };
 
-/** NOT refused today and able to change school records. Each needs a decision. */
-const OPEN_DECISION: Readonly<Record<string, string>> = {
-  'GET /internal/cron/admissions-notice-relay':
-    'sends and marks admission notices',
-  'GET /internal/cron/admissions-offer-expiry': 'expires admission offers',
-  'GET /internal/cron/alumni-invitation-expiry': 'expires alumni invitations',
-  'GET /internal/cron/asset-stock-advisories': 'records stock advisories',
-  'GET /internal/cron/principal-exit-fence':
-    'ends the access of staff who left',
-  'POST /internal/files/:id/scan-result':
-    'records the verdict on a stored file',
-  'POST /auth/setup/complete': 'completes an invitation, which joins a person',
-  'POST /auth/web-session/setup/complete':
-    'completes an invitation, which joins a person',
-  'GET /internal/cron/comm-evidence-expiry': 'ends evidence holds',
-  'GET /internal/cron/comm-outbox': 'delivers and marks queued messages',
-  'GET /internal/cron/file-purge': 'deletes files past retention',
-  'GET /internal/cron/payment-cleanup': 'expires pending payment records',
-  'GET /internal/cron/tertiary-notice-dispatch': 'sends attendance notices',
-  'GET /internal/jobs/effect-reconcile': 'records outcomes of sent effects',
-  'GET /internal/jobs/retention-purge': 'purges rows past retention',
-  'GET /internal/jobs/schedule-tick': 'creates scheduled work',
-  'GET /internal/webhooks/drain': 'delivers and marks outbound webhooks',
-  'POST /internal/files/cleanup': 'deletes abandoned file records',
-  'POST /integrations/callbacks/:providerOperation':
-    'records provider outcomes for a school integration',
-  'POST /internal/communication/provider-callback/:provider':
-    'records delivery state of a message already sent',
-  'POST /internal/mobile-money/settle':
-    'records money already moved; refusing it would lose the payment',
-  'POST /internal/stripe/apply-financial-effect':
-    'records money already moved; refusing it would lose the payment',
-  'POST /payments/providers/:operationId/callbacks':
-    'records money already moved; refusing it would lose the payment',
-};
-
 /** Signed-in writes the guard lets a read-only school make: the account's own
  * session, factor and password ceremonies, and one permission read. */
 const EXEMPT_CEREMONIES: readonly string[] = [
@@ -226,20 +233,109 @@ const EXEMPT_CEREMONIES: readonly string[] = [
   'POST /auth/web-session/mfa/enroll',
   'POST /auth/web-session/mfa/replace',
   'POST /auth/web-session/mfa/verify',
+  'POST /gdpr/me/data-export',
+  'POST /identity/invitations/accept',
   'POST /security/2fa/verify',
   'POST /security/mfa/:userId/verify',
   'POST /security/sessions/me/terminate-all',
   'POST /users/me/password-changed',
 ];
 
+/** A standing for which the school named by `scope` is past its trial. */
+function pastTrial() {
+  return new SchoolStanding(
+    {
+      $queryRaw: ((statement: { text?: string }) =>
+        Promise.resolve(
+          String(statement.text).includes('SELECT school_id')
+            ? [{ school_id: scope.schoolId }]
+            : [account()],
+        )) as never,
+    },
+    { assertPractice: () => undefined },
+    { now: () => account().endsAt },
+  );
+}
+
+function guarded(route: string, user?: { tenant_id: string }) {
+  const found = handlers.get(route);
+  if (!found) throw new Error(`unknown route ${route}`);
+  const method = route.split(' ')[0];
+  const request = { method, user, headers: {} };
+  return new SchoolReadOnlyGuard(
+    new Reflector(),
+    {} as never,
+    pastTrial(),
+  ).canActivate({
+    getHandler: () => found.handler,
+    getClass: () => found.controller,
+    switchToHttp: () => ({ getRequest: () => request }),
+  } as never);
+}
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return sources(full);
+    return /(?<!\.spec|\.spec-helper)\.ts$/.test(entry.name) ? [full] : [];
+  });
+}
+
+/** Every file outside the standing's own folders that consults the standing. */
+const CONSULTS_STANDING = [
+  'admissions/admissions-outbox-relay.service.ts',
+  'assets/journeys/asj-advisories.job.ts',
+  'attendance/tertiary-feature-phone.service.ts',
+  'attendance/tertiary-notice-dispatch.service.ts',
+  'communication/outbox/comm-outbox-worker.service.ts',
+  'integrations/lms-video-webhook.service.ts',
+  // Creating a school opens its trial; it holds nothing back.
+  'school-signup/school-signup-trial.helper.ts',
+];
+
+describe('INV-AUTHZ-563 routes that keep working for a read-only school', () => {
+  discover();
+
+  it.each(Object.keys(KEPT))(
+    'admits %s past the global boundary',
+    async (r) => {
+      await expect(guarded(r)).resolves.toBe(true);
+    },
+  );
+
+  it('lets no retention, money, scan or ceremony path read the standing', () => {
+    const own = /^(school-standing|signup-integration|tenancy-lifecycle)\//;
+    const found = sources(SRC)
+      .filter((file) =>
+        /school-standing\.service|writeBlockedTenants|requireSystemWrite|requireTrialWrite|trial-lifecycle/.test(
+          readFileSync(file, 'utf8'),
+        ),
+      )
+      .map((file) => relative(SRC, file))
+      .filter((file) => !own.test(file))
+      .sort();
+    expect(found).toEqual(CONSULTS_STANDING);
+  });
+
+  it('accepts an invitation and refuses issuing one', async () => {
+    const user = { tenant_id: scope.tenantId };
+    await expect(
+      guarded('POST /identity/invitations/accept', user),
+    ).resolves.toBe(true);
+    await expect(
+      guarded('POST /identity/invitations', user),
+    ).rejects.toMatchObject({ response: { code: 'SUBSCRIPTION.INACTIVE' } });
+  });
+});
+
 describe('INV-AUTHZ-559 census of writes without a signed-in user', () => {
   const found = discover();
 
   it('names every such route exactly once', () => {
     const listed = [
-      ...REFUSED,
+      ...STOPPED,
+      ...Object.keys(KEPT),
       ...Object.keys(NO_SCHOOL_DATA),
-      ...Object.keys(OPEN_DECISION),
     ].sort();
     expect(listed).toEqual(found.unsigned);
   });

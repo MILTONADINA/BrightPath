@@ -1,7 +1,10 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { TrialLifecycleAccess } from '../tenancy-lifecycle/trial-lifecycle-access.helper';
-import { readTrialAccount } from '../tenancy-lifecycle/trial-lifecycle-sql.helper';
+import {
+  readTrialAccount,
+  readTrialAccounts,
+} from '../tenancy-lifecycle/trial-lifecycle-sql.helper';
 import {
   requireTrialWrite,
   trialAccessAt,
@@ -74,6 +77,19 @@ export class SchoolStanding {
     if (!this.active()) return;
     const access = await this.snapshot({}, tenantId);
     if (access) requireTrialWrite(access, this.clock.now());
+  }
+
+  /** INV-AUTHZ-563: the tenants whose outbound notices and new scheduled work
+   * are held. Empty where practice sign-up is not admitted. */
+  async writeBlockedTenants(): Promise<string[]> {
+    if (!this.active()) return [];
+    const now = this.clock.now();
+    return (await readTrialAccounts(this.sql))
+      .filter((account) => {
+        const access = trialAccessAt(account, now);
+        return !access.mayWrite || now.getTime() >= access.validUntilMs;
+      })
+      .map((account) => account.tenantId);
   }
 
   private async scope(tenantId: string): Promise<TrialScope | null> {

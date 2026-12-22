@@ -25,13 +25,18 @@ export async function claimOutboxRows(
   prisma: Pick<PrismaService, '$queryRaw'>,
   limit: number,
   now: Date,
+  held: readonly string[] = [],
 ): Promise<ClaimedOutboxRow[]> {
   const leaseUntil = new Date(now.getTime() + OUTBOX_LEASE_MS);
+  const notHeld = held.length
+    ? Prisma.sql`AND tenant_id <> ALL(${[...held]}::uuid[])`
+    : Prisma.empty;
   return prisma.$queryRaw<ClaimedOutboxRow[]>(Prisma.sql`
     WITH picked AS (
       SELECT id FROM public.comm_outbox
        WHERE state = ${OUTBOX_QUEUED}
          AND (not_before IS NULL OR not_before <= ${now})
+         ${notHeld}
        ORDER BY created_at ASC
        LIMIT ${limit}
        FOR UPDATE SKIP LOCKED

@@ -1,4 +1,8 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import {
+  SCHOOL_STANDING,
+  type SchoolStanding,
+} from '../school-standing/school-standing.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -47,6 +51,9 @@ export class AdmissionsOutboxRelayService {
     private readonly prisma: PrismaService,
     @Inject(ADMISSIONS_NOTIFICATION_CHANNELS)
     private readonly channels: readonly AdmissionsNotificationChannelAdapter[],
+    @Optional()
+    @Inject(SCHOOL_STANDING)
+    private readonly standing?: SchoolStanding,
   ) {}
 
   /**
@@ -57,8 +64,12 @@ export class AdmissionsOutboxRelayService {
     now: Date = new Date(),
     limit = RELAY_BATCH,
   ): Promise<RelaySummary> {
+    // INV-AUTHZ-563: excluded in the selection, so a held school never
+    // fills the batch and its rows are not touched.
+    const held = (await this.standing?.writeBlockedTenants()) ?? [];
     const rows = (await this.prisma.admission_outbox.findMany({
       where: {
+        ...(held.length ? { tenant_id: { notIn: held } } : {}),
         delivery_state: { in: RETRYABLE_STATES },
         event_type: { in: NOTICE_EVENT_TYPES },
         attempts: { lt: MAX_ATTEMPTS },

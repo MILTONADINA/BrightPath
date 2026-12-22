@@ -5675,16 +5675,16 @@ cancel, revoke or restore succeeding after the trial end.
 **Applies to:** every public non-safe route, every machine-credential route of any method, and every
 non-safe route the standing guard exempts as a session, factor or password ceremony
 
-**Normative:** Each such route MUST appear in exactly one closed list: refused for a read-only school,
-with the test that proves it; unable to change a school's records, with the reason; or an open decision
-that states what it can still change. A provider attendance check-in and a video participation callback
-for a read-only school MUST be refused with `SUBSCRIPTION.INACTIVE` after the provider is authenticated
-and before any write, with tenant taken only from the authenticated provider account. A queued job of
-such a school other than its report export stays blocked for the missing subscription. The open list
-MUST NOT grow without an edit to this requirement's census.
+**Normative:** Each such route MUST appear in exactly one closed list: stopped for a read-only school,
+with the test that proves it; kept running under INV-AUTHZ-563, with its reason; or unable to change a
+school's records, with the reason. No route may be left undecided. A provider attendance check-in and a
+video participation callback for a read-only school MUST be refused with `SUBSCRIPTION.INACTIVE` after
+the provider is authenticated and before any write, with tenant taken only from the authenticated
+provider account. A queued job of such a school stays blocked for the missing subscription; the report
+export queue is closed for every school (OWNER-EXPORT-001).
 
-**Falsified by:** a new such route that the census does not name; a listed refusal that writes; a route
-listed as unable to change school records that changes one.
+**Falsified by:** a new such route that the census does not name; a listed stop that writes or sends; a
+route listed as unable to change school records that changes one.
 
 **Why:** The global boundary sees a tenant only on a signed-in request, so these routes pass it.
 
@@ -5741,6 +5741,33 @@ without the way to sign in and enrol; a new MFA exemption added for this path.
 
 **Enforced by:** `deploy/selfhost/practice/signup-integration/served-journey.test.mjs` and
 `apps/portal/src/pages/signup/PracticeFounderEnrolment.test.tsx`.
+
+### INV-AUTHZ-563 — A read-only school keeps its records of fact and platform duties, and sends and creates nothing new
+
+**Applies to:** every write or send that no signed-in user makes, and invitation acceptance
+
+**Normative:** For a school whose trial record does not allow writing:
+(a) a callback that records a payment or settlement already made MUST always be recorded;
+(b) a file-scan result and a provider's report about an effect already sent MUST be accepted;
+(c) retention, security, expiry, cleanup and reconciliation jobs MUST keep running, MUST NOT read the
+school standing, and this requirement adds no deletion to any of them;
+(d) outbound notices of the school to applicants, parents, learners and staff MUST be held: the queued
+row is not selected, not changed and not failed, so another school's work is not delayed and nothing is
+lost. The platform's billing and standing notices are not held;
+(e) scheduled creation of new school work (stock advisories) MUST skip the school;
+(f) accepting an invitation MUST stay possible, because no invitation can be issued after the school
+becomes read-only; issuing one is a write and is refused.
+A runtime that does not admit the practice sign-up, and a tenant with no trial record, MUST behave as
+before. The set of code that consults the standing outside the standing and sign-up folders is closed.
+
+**Falsified by:** a payment callback or scan result refused for standing; a purge, cleanup or
+reconciliation path reading the standing; a held notice sent, failed or deleted; another school's notice
+held; an invitation issued by a read-only school.
+
+**Why:** Read-only protects the school's records and money already moved; it only stops new activity.
+
+**Enforced by:** `backend/src/school-standing/read-only-write-census.spec.ts` and
+`backend/src/school-standing/read-only-notices.spec.ts`.
 
 ## INV-CONTRACT — agreement between two surfaces
 

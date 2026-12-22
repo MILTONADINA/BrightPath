@@ -2478,6 +2478,23 @@ describe('ExamsService', () => {
     });
   });
 
+  describe('generatePdfReport — non-Error lookup failure', () => {
+    it('propagates the rejected lookup value without returning a PDF', async () => {
+      mockPrismaService.terms.findFirst
+        .mockResolvedValueOnce({ id: 'term-1' })
+        .mockRejectedValueOnce('string error');
+
+      await expect(
+        service.generatePdfReport('tn1', TENANT_WIDE, 'term-1'),
+      ).rejects.toBe('string error');
+      expect(mockPrismaService.terms.findFirst).toHaveBeenLastCalledWith({
+        where: { id: 'term-1', tenant_id: 'tn1' },
+        select: { id: true, name: true },
+      });
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+    });
+  });
+
   // Explicit missing terms are uniformly not found, even without assessments.
   describe('generatePdfReport — missing term with no assessments', () => {
     it('rejects with 404 instead of returning empty success', async () => {

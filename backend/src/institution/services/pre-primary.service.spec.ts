@@ -1117,6 +1117,66 @@ describe('PrePrimaryService', () => {
     ]);
   });
 
+  describe('restored omitted-argument calls', () => {
+    it('getMilestones forwards an omitted caller lookup and returns its tenant milestones', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const milestones = [{ id: 'milestone-1' }];
+      mockPrismaService.developmental_milestones.findMany.mockResolvedValue(
+        milestones,
+      );
+
+      await expect(
+        Reflect.apply(service.getMilestones, service, []),
+      ).resolves.toEqual(milestones);
+      expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+        where: { id: undefined },
+      });
+      expect(
+        mockPrismaService.developmental_milestones.findMany,
+      ).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', domain: undefined },
+        orderBy: { age_range_months_min: 'asc' },
+        take: 100,
+      });
+    });
+
+    it.each([
+      'recordMilestoneProgress',
+      'createDailyReport',
+      'recordFeedingLog',
+      'recordNapLog',
+      'recordToiletLog',
+    ] as const)(
+      '%s rejects an omitted body without writing',
+      async (method) => {
+        mockPrismaService.profiles.findUnique.mockResolvedValue({
+          tenant_id: 'tenant-1',
+        });
+        const progress = { create: jest.fn(), update: jest.fn() };
+        const reports = { create: jest.fn() };
+        const toilet = { create: jest.fn() };
+        Object.assign(mockPrismaService, {
+          child_milestone_progress: progress,
+          daily_activity_reports: reports,
+          toilet_training_logs: toilet,
+        });
+
+        await expect(
+          Reflect.apply(service[method], service, []),
+        ).rejects.toThrow(TypeError);
+        expect(mockPrismaService.students.findFirst).not.toHaveBeenCalled();
+        expect(progress.create).not.toHaveBeenCalled();
+        expect(progress.update).not.toHaveBeenCalled();
+        expect(reports.create).not.toHaveBeenCalled();
+        expect(mockPrismaService.feeding_logs.create).not.toHaveBeenCalled();
+        expect(mockPrismaService.nap_logs.create).not.toHaveBeenCalled();
+        expect(toilet.create).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
     it('createDailyReport with staff=null stores created_by null and empty summaries', async () => {

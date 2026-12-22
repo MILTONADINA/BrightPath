@@ -165,6 +165,13 @@ describe('FeatureFlagsService', () => {
       expect(result).toBeDefined();
       expect(result?.key).toBe('new-flag');
       expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.$executeRaw.mock.calls[0].slice(1)).toEqual([
+        'new-flag',
+        'New Flag',
+        null,
+        false,
+        false,
+      ]);
     });
 
     it('should throw ConflictException for duplicate key', async () => {
@@ -455,6 +462,14 @@ describe('FeatureFlagsService', () => {
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
+
+  it('createFlag — branch edge cases', async () => {
+    await expect(
+      Reflect.apply(service.createFlag, service, []),
+    ).rejects.toThrow(TypeError);
+    expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+    expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+  });
 
   // ====================================================================
   // BRANCH COVERAGE: getAllFlags — default_enabled ?? is_enabled (L116)

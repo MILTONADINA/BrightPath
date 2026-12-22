@@ -826,6 +826,28 @@ describe('InsightsService', () => {
     });
   });
 
+  describe('getInsights branch: no insights in parsed response', () => {
+    it('should return empty array when insights key is missing', async () => {
+      seedGatherMocks({ studentCount: 10 });
+      const generateContent = jest.fn().mockResolvedValue({
+        response: { text: () => '{"summary":"no insights"}' },
+      });
+      jest.resetModules();
+      jest.doMock('@google/generative-ai', () => ({
+        GoogleGenerativeAI: jest.fn().mockImplementation(() => ({
+          getGenerativeModel: jest.fn().mockReturnValue({ generateContent }),
+        })),
+      }));
+      mockConfigService.get.mockImplementation((key: string) =>
+        key === 'GEMINI_API_KEY' ? 'test-key' : null,
+      );
+
+      await expect(service.getInsights('t1')).resolves.toEqual([]);
+      await expect(service.getInsights('t1')).resolves.toEqual([]);
+      expect(generateContent).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // L166 arm=1 — parsed.insights is falsy (null/undefined)
   describe('generateAIInsights — null insights in response', () => {
     it('should return empty array when parsed.insights is falsy', async () => {

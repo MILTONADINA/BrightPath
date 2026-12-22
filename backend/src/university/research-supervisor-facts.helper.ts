@@ -6,6 +6,7 @@ import {
 } from './research-supervision-eligibility.helper';
 import { toSupervisionRule } from './research-supervisor.helper';
 import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
+import { publicationInForce } from './examination-policies/published-policy.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -30,17 +31,21 @@ export async function supervisionVerdict(
     { valid_from: { lte: new Date(now) } },
     { OR: [{ valid_to: null }, { valid_to: { gt: new Date(now) } }] },
   ];
-  const ruleRow = await tx.supervision_rules.findFirst({
-    where: {
-      ...scope,
-      programme_id: project.programId,
-      AND: [
-        { valid_from: { lte: new Date(now) } },
-        { OR: [{ valid_to: null }, { valid_to: { gt: new Date(now) } }] },
-      ],
-    },
-    orderBy: { version: 'desc' },
-  });
+  const publication = await publicationInForce(
+    tx,
+    project,
+    'supervision_rules',
+    new Date(now),
+  );
+  const ruleRow = publication
+    ? await tx.supervision_rules.findFirst({
+        where: {
+          ...scope,
+          programme_id: project.programId,
+          id: publication.id,
+        },
+      })
+    : null;
   const qualifications = await tx.staff_research_qualifications.findMany({
     where: { ...scope, staff_id: dto.supervisor_id },
     take: 100,

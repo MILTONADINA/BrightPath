@@ -9,10 +9,8 @@ import {
   type ExaminerRule,
   type ReviewState,
 } from './research-examination.helper';
-import {
-  toExaminerRule,
-  type ExaminerRuleRow,
-} from './university-research-examiner.helper';
+import { toExaminerRule } from './university-research-examiner.helper';
+import { recordedPublication } from './examination-policies/published-policy.helper';
 import type { ResearchReviewReceiptDto } from './dto/university-research-review-receipt.dto';
 
 /** Row shape of research_review_receipts as read by the service. */
@@ -57,36 +55,51 @@ export async function loadAppointment(
       organization_id: project.organizationId,
       project_id: project.id,
     },
-    select: { id: true, examiner_id: true, external: true },
+    select: {
+      id: true,
+      examiner_id: true,
+      external: true,
+      rule_version: true,
+    },
   });
   if (!appointment)
     throw new NotFoundException('Examiner appointment not found');
   return appointment;
 }
 
-/** The programme's current examiner rule, or null: the state then stays pending. */
-export async function currentExaminerRule(
-  prisma: Pick<PrismaService, 'examiner_rules'>,
+/**
+ * The examiner rule the appointment was made under, or null: the state then
+ * stays pending. A later publication or withdrawal does not move the
+ * examination to another rule.
+ */
+export async function appointedExaminerRule(
+  prisma: Pick<PrismaService, 'examiner_rules' | 'research_policy_events'>,
   tenantId: string,
   project: ResearchProjectInScope,
-  now: Date,
-): Promise<{ rule: ExaminerRule | null; version: number | null }> {
-  const row: ExaminerRuleRow | null = await prisma.examiner_rules.findFirst({
+  ruleVersion: number,
+): Promise<ExaminerRule | null> {
+  const row = await prisma.examiner_rules.findFirst({
     where: {
       tenant_id: tenantId,
       organization_id: project.organizationId,
       programme_id: project.programId,
-      valid_from: { lte: now },
-      OR: [{ valid_to: null }, { valid_to: { gt: now } }],
+      version: ruleVersion,
     },
-    orderBy: { version: 'desc' },
     select: {
+      id: true,
       version: true,
       external_examiner_required: true,
       viva_required: true,
     },
   });
-  return { rule: toExaminerRule(row), version: row ? row.version : null };
+  if (!row) return null;
+  const publication = await recordedPublication(
+    prisma,
+    { ...project, tenantId },
+    'examiner_rules',
+    row.id,
+  );
+  return publication ? toExaminerRule(row) : null;
 }
 
 /**

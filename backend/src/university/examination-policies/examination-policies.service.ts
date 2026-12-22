@@ -17,6 +17,10 @@ import {
   writePolicyAudit,
 } from './policy-lifecycle.helper';
 import { requirePolicyProposer } from '../university-governance-roles';
+import {
+  publicationInForce,
+  recordedPublication,
+} from './published-policy.helper';
 
 /** A1-A4: reviewed append-only publication, no role inference or historical rewrite. */
 @Injectable()
@@ -129,22 +133,17 @@ export class ExaminationPoliciesService {
     now = new Date(),
   ) {
     assertPolicyScope(context, organizationId);
-    const row = await this.prisma.research_policy_events.findFirst({
-      where: {
-        tenant_id: context.tenantId,
-        organization_id: organizationId,
-        programme_id: programmeId,
-        family,
-        transition: { not: 'draft' },
-        valid_from: { lte: now },
+    const row = await publicationInForce(
+      this.prisma,
+      {
+        tenantId: context.tenantId,
+        organizationId,
+        programId: programmeId,
       },
-      orderBy: { revision: 'desc' },
-    });
-    if (
-      !row ||
-      row.transition !== 'publish' ||
-      (row.valid_to !== null && row.valid_to <= now)
-    )
+      family,
+      now,
+    );
+    if (!row)
       policyRefusal(
         'RESEARCH.POLICY.NOT_AVAILABLE',
         'Not available until the institution publishes its policy',
@@ -161,16 +160,16 @@ export class ExaminationPoliciesService {
     publicationId: string,
   ) {
     assertPolicyScope(context, organizationId);
-    const row = await this.prisma.research_policy_events.findFirst({
-      where: {
-        tenant_id: context.tenantId,
-        organization_id: organizationId,
-        programme_id: programmeId,
-        family,
-        id: publicationId,
-        transition: 'publish',
+    const row = await recordedPublication(
+      this.prisma,
+      {
+        tenantId: context.tenantId,
+        organizationId,
+        programId: programmeId,
       },
-    });
+      family,
+      publicationId,
+    );
     if (!row)
       policyRefusal(
         'RESEARCH.POLICY.NOT_FOUND',

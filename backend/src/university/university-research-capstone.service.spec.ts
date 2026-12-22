@@ -1,4 +1,7 @@
-import { governedResearchFixture } from './university-governance-readers.spec-helper';
+import {
+  governedResearchFixture,
+  publishedResearchPolicies,
+} from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -65,6 +68,7 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
   const mockTx = {
     $queryRaw: jest.fn(),
     ...counts,
+    ...publishedResearchPolicies(),
     capstone_rules: { findFirst: jest.fn(), count: jest.fn() },
     research_defence_records: { count: jest.fn(), create: jest.fn() },
     research_calendar_intervals: { findFirst: jest.fn() },
@@ -307,9 +311,14 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
     expect(mockTx.research_defence_records.create).not.toHaveBeenCalled();
   });
 
-  it('FR-020 refuses when capstone rule rows exist but none is current (a lapsed rule is not a default)', async () => {
-    mockTx.capstone_rules.findFirst.mockResolvedValue(null);
-    mockTx.capstone_rules.count.mockResolvedValue(2);
+  it('FR-020 refuses when no capstone publication is in force (absence is not a non-capstone programme)', async () => {
+    mockTx.research_policy_events.findFirst.mockResolvedValueOnce({
+      id: 'vocabulary-publication',
+      transition: 'publish',
+      valid_to: null,
+      payload: {},
+    });
+    mockTx.research_policy_events.findFirst.mockResolvedValueOnce(null);
 
     await expect(
       defences.record(REGISTRAR, PROJECT, defenceDto()),
@@ -327,13 +336,24 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
     expect(mockTx.research_defence_records.create).toHaveBeenCalledTimes(1);
   });
 
-  it('FR-020 does not gate a programme that has no capstone rule row at all', async () => {
-    mockTx.capstone_rules.findFirst.mockResolvedValue(null);
-    mockTx.capstone_rules.count.mockResolvedValue(0);
+  it('FR-020 does not gate a programme published as non-capstone', async () => {
+    mockTx.research_policy_events.findFirst.mockResolvedValueOnce({
+      id: 'vocabulary-publication',
+      transition: 'publish',
+      valid_to: null,
+      payload: {},
+    });
+    mockTx.research_policy_events.findFirst.mockResolvedValueOnce({
+      id: 'capstone-publication',
+      transition: 'publish',
+      valid_to: null,
+      payload: { classification: 'non_capstone' },
+    });
     steps([]);
 
     const view = await defences.record(REGISTRAR, PROJECT, defenceDto());
 
     expect(view).toMatchObject({ attendance: 'attended' });
+    expect(mockTx.capstone_rules.findFirst).not.toHaveBeenCalled();
   });
 });

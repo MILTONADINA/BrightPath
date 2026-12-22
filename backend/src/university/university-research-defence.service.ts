@@ -19,6 +19,7 @@ import {
   toSchoolInterval,
   type DefenceRecordRow,
 } from './university-research-defence.helper';
+import { publicationInForce } from './examination-policies/published-policy.helper';
 import type { RecordDefenceDto } from './dto/university-research-defence.dto';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
@@ -96,17 +97,25 @@ export class UniversityResearchDefenceService {
         kind: 'defence',
       },
     });
-    const vocabulary = await tx.decision_vocabularies.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: project.organizationId,
-        programme_id: project.programId,
-        version: dto.vocabulary_version.trim(),
-        valid_from: { lte: now },
-        OR: [{ valid_to: null }, { valid_to: { gt: now } }],
-      },
-      select: { version: true },
-    });
+    // A new record uses the vocabulary in force, never an older or unpublished one.
+    const publication = await publicationInForce(
+      tx,
+      project,
+      'decision_vocabularies',
+      now,
+    );
+    const vocabulary = publication
+      ? await tx.decision_vocabularies.findFirst({
+          where: {
+            tenant_id: tenantId,
+            organization_id: project.organizationId,
+            programme_id: project.programId,
+            id: publication.id,
+            version: dto.vocabulary_version.trim(),
+          },
+          select: { version: true },
+        })
+      : null;
     if (!interval) {
       await this.auditDenied(tx, project, userId, 'DEFENCE_INTERVAL_INVALID');
       return { kind: 'denied', code: 'DEFENCE_INTERVAL_INVALID' };

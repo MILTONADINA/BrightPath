@@ -16,6 +16,7 @@ import {
   decisionView,
   isAttended,
 } from './university-research-defence.helper';
+import { recordedPublication } from './examination-policies/published-policy.helper';
 import type { IssueDecisionDto } from './dto/university-research-defence.dto';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
@@ -106,7 +107,9 @@ export class UniversityResearchDecisionService {
       await this.auditDenied(tx, project, userId, 'OUTCOME_NOT_ISSUED');
       return { kind: 'denied', code: 'OUTCOME_NOT_ISSUED' };
     }
-    const vocabulary = await tx.decision_vocabularies.findFirst({
+    // The decision stays on the vocabulary the defence was recorded under,
+    // which must have been published.
+    const recorded = await tx.decision_vocabularies.findFirst({
       where: {
         tenant_id: tenantId,
         organization_id: project.organizationId,
@@ -115,8 +118,18 @@ export class UniversityResearchDecisionService {
         valid_from: { lte: now },
         OR: [{ valid_to: null }, { valid_to: { gt: now } }],
       },
-      select: { version: true, labels: true },
+      select: { id: true, version: true, labels: true },
     });
+    const vocabulary =
+      recorded &&
+      (await recordedPublication(
+        tx,
+        project,
+        'decision_vocabularies',
+        recorded.id,
+      ))
+        ? recorded
+        : null;
     const verdict = evaluateDefenceDecision({
       label: dto.label.trim(),
       vocabulary,

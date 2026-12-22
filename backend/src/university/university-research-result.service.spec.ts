@@ -1,4 +1,7 @@
-import { governedResearchFixture } from './university-governance-readers.spec-helper';
+import {
+  governedResearchFixture,
+  publishedResearchPolicies,
+} from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -74,6 +77,7 @@ describe('FR-016 / US-77.9 research result (UniversityResearchResultService)', (
     research_proposal_versions: { findFirst: jest.fn(), count: jest.fn() },
     ...auditFactsFake(),
     audit_logs: { create: jest.fn() },
+    ...publishedResearchPolicies(),
     capstone_rules: { findFirst: jest.fn() },
     supervisor_assignments: { count: jest.fn() },
     research_progress_records: { count: jest.fn() },

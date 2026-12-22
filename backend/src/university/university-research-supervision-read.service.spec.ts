@@ -118,10 +118,17 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
             tenant_id: TENANT,
             organization_id: ORG,
             programme_id: PROGRAMME,
+            id: 'publication-1',
           }),
-          orderBy: { version: 'desc' },
         }),
       );
+    });
+
+    it('reports RULE_MISSING when the rule has no publication in force', async () => {
+      mockPrisma.research_policy_events.findFirst.mockResolvedValueOnce(null);
+      const view = await service.capacity(CONTEXT, PROJECT, {});
+      expect(view.state).toBe('RULE_MISSING');
+      expect(mockPrisma.supervision_rules.findFirst).not.toHaveBeenCalled();
     });
 
     it('reports RULE_MISSING with no capacity number when no current rule exists (no default)', async () => {

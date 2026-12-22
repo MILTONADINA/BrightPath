@@ -1,4 +1,7 @@
-import { governedResearchFixture } from './university-governance-readers.spec-helper';
+import {
+  governedResearchFixture,
+  publishedResearchPolicies,
+} from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -69,6 +72,7 @@ describe('FR-004 / FR-018 / US-77.2 supervisor assignment (UniversityResearchSup
   const mockTx = {
     $queryRaw: jest.fn(),
     staff: { findFirst: jest.fn() },
+    ...publishedResearchPolicies(),
     supervision_rules: { findFirst: jest.fn() },
     staff_research_qualifications: { findMany: jest.fn() },
     supervisor_conflict_declarations: { findMany: jest.fn() },

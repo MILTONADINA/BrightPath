@@ -1,4 +1,7 @@
-import { governedResearchFixture } from './university-governance-readers.spec-helper';
+import {
+  governedResearchFixture,
+  publishedResearchPolicies,
+} from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -117,6 +120,7 @@ describe('FR-014 / US-77.7 defence and decision', () => {
   const mockTx = {
     $queryRaw: jest.fn(),
     research_calendar_intervals: { findFirst: jest.fn() },
+    ...publishedResearchPolicies(),
     decision_vocabularies: { findFirst: jest.fn() },
     research_defence_records: { findFirst: jest.fn(), create: jest.fn() },
     research_examination_decisions: { create: jest.fn() },
@@ -165,9 +169,13 @@ describe('FR-014 / US-77.7 defence and decision', () => {
       async (fn: (tx: unknown) => unknown) => fn(mockTx),
     );
     mockTx.$queryRaw.mockResolvedValue([{ id: PROJECT }]);
-    // Not a capstone programme: no capstone rule row exists, so the gate does not apply.
-    mockTx.capstone_rules.findFirst.mockResolvedValue(null);
-    mockTx.capstone_rules.count.mockResolvedValue(0);
+    // Published as not a capstone programme, so the gate does not apply.
+    mockTx.research_policy_events.findFirst.mockResolvedValue({
+      id: 'publication-1',
+      transition: 'publish',
+      valid_to: null,
+      payload: { classification: 'non_capstone' },
+    });
     mockTx.research_calendar_intervals.findFirst.mockResolvedValue(interval);
     mockTx.decision_vocabularies.findFirst.mockResolvedValue(vocabularyRow);
     mockTx.research_defence_records.findFirst.mockResolvedValue(defenceRow());
@@ -188,6 +196,17 @@ describe('FR-014 / US-77.7 defence and decision', () => {
   });
 
   describe('FR-014 defence record', () => {
+    it('refuses a vocabulary that has no publication in force', async () => {
+      mockTx.research_policy_events.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        defences.record(REGISTRAR, PROJECT, defenceDto()),
+      ).rejects.toMatchObject({
+        response: { code: ErrorCode.RESEARCH_RULE_NOT_CONFIGURED },
+      });
+      expect(mockTx.decision_vocabularies.findFirst).not.toHaveBeenCalled();
+      expect(mockTx.research_defence_records.create).not.toHaveBeenCalled();
+    });
+
     it('FR-014 records an attended defence against its school-local interval, bound to the vocabulary version', async () => {
       const view = await defences.record(REGISTRAR, PROJECT, defenceDto());
 

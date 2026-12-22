@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { loadProjectForCaller } from './university-research-project-scope.helper';
+import { publicationInForce } from './examination-policies/published-policy.helper';
 import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import {
@@ -81,21 +82,28 @@ export class UniversityResearchSupervisionReadService {
     });
     if (!supervisor) throw new NotFoundException('Supervisor not found');
 
-    const ruleRow = await this.prisma.supervision_rules.findFirst({
-      where: {
-        ...scope,
-        programme_id: project.programId,
-        AND: effectiveAt(now),
-      },
-      orderBy: { version: 'desc' },
-      select: {
-        id: true,
-        version: true,
-        capacity: true,
-        valid_from: true,
-        valid_to: true,
-      },
-    });
+    const publication = await publicationInForce(
+      this.prisma,
+      project,
+      'supervision_rules',
+      now,
+    );
+    const ruleRow = publication
+      ? await this.prisma.supervision_rules.findFirst({
+          where: {
+            ...scope,
+            programme_id: project.programId,
+            id: publication.id,
+          },
+          select: {
+            id: true,
+            version: true,
+            capacity: true,
+            valid_from: true,
+            valid_to: true,
+          },
+        })
+      : null;
     const activeCount = await this.prisma.supervisor_assignments.count({
       where: { ...scope, supervisor_id: supervisorId, AND: effectiveAt(now) },
     });

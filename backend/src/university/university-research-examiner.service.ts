@@ -18,6 +18,7 @@ import {
   toExaminerRule,
   type ExaminerRuleRow,
 } from './university-research-examiner.helper';
+import { publicationInForce } from './examination-policies/published-policy.helper';
 import type { AppointExaminerDto } from './dto/university-research-examiner.dto';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
@@ -95,21 +96,27 @@ export class UniversityResearchExaminerService {
     const { tenantId, userId } = context;
     const now = new Date();
     await tx.$queryRaw`SELECT id FROM research_projects WHERE id = ${project.id}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`;
-    const ruleRow: ExaminerRuleRow | null = await tx.examiner_rules.findFirst({
-      where: {
-        tenant_id: tenantId,
-        organization_id: project.organizationId,
-        programme_id: project.programId,
-        valid_from: { lte: now },
-        OR: [{ valid_to: null }, { valid_to: { gt: now } }],
-      },
-      orderBy: { version: 'desc' },
-      select: {
-        version: true,
-        external_examiner_required: true,
-        viva_required: true,
-      },
-    });
+    const publication = await publicationInForce(
+      tx,
+      project,
+      'examiner_rules',
+      now,
+    );
+    const ruleRow: ExaminerRuleRow | null = publication
+      ? await tx.examiner_rules.findFirst({
+          where: {
+            tenant_id: tenantId,
+            organization_id: project.organizationId,
+            programme_id: project.programId,
+            id: publication.id,
+          },
+          select: {
+            version: true,
+            external_examiner_required: true,
+            viva_required: true,
+          },
+        })
+      : null;
     const declarations = await tx.supervisor_conflict_declarations.findMany({
       where: {
         tenant_id: tenantId,

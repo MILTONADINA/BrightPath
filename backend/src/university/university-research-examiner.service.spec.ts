@@ -1,4 +1,7 @@
-import { governedResearchFixture } from './university-governance-readers.spec-helper';
+import {
+  governedResearchFixture,
+  publishedResearchPolicies,
+} from './university-governance-readers.spec-helper';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { validate } from 'class-validator';
@@ -62,6 +65,7 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
 
   const mockTx = {
     $queryRaw: jest.fn(),
+    ...publishedResearchPolicies(),
     examiner_rules: { findFirst: jest.fn() },
     supervisor_conflict_declarations: { findMany: jest.fn() },
     examiner_appointments: { create: jest.fn() },
@@ -140,7 +144,7 @@ describe('FR-012 / FR-013 examiner appointment (UniversityResearchExaminerServic
   });
 
   it('FR-012 refuses with RULE_NOT_CONFIGURED when no current rule exists (no default), writing no row', async () => {
-    mockTx.examiner_rules.findFirst.mockResolvedValue(null);
+    mockTx.research_policy_events.findFirst.mockResolvedValueOnce(null);
 
     await expect(
       service.appoint(CONTEXT, PROJECT, dto()),

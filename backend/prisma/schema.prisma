@@ -29541,3 +29541,53 @@ model webhook_deliveries_legacy {
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }
+
+/// Platform PRE_PRINCIPAL/PUBLICATION practice policy; immutable versions.
+model self_signup_policies {
+  version                      String @id
+  challenge_ttl_seconds        Int
+  registration_ttl_seconds     Int
+  attempt_limit                Int
+  resend_cooldown_seconds      Int
+  window_seconds               Int
+  register_address             Int
+  register_mailbox             Int
+  register_global              Int
+  confirm_address              Int
+  confirm_mailbox              Int
+  confirm_global               Int
+
+  @@schema("public")
+}
+
+/// No tenant, membership, profile or grant: a reserved pre-school identity only.
+model self_signup_registrations {
+  id                 String    @id @db.Uuid
+  email              String    @unique
+  subject_id         String    @unique @db.Uuid
+  state              String    @default("creating")
+  policy_version     String
+  creation_digest    String?
+  expires_at         DateTime  @db.Timestamptz(6)
+  challenge_id       String?   @unique @db.Uuid
+  code_digest        String?
+  code_expires_at    DateTime? @db.Timestamptz(6)
+  issued_at          DateTime? @db.Timestamptz(6)
+  attempts           Int       @default(0)
+  verified_at        DateTime? @db.Timestamptz(6)
+  created_at         DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Platform abuse counters; only keyed address/mailbox/global identifiers.
+model self_signup_budgets {
+  action          String
+  dimension       String
+  subject_digest  String
+  window_start    DateTime @db.Timestamptz(6)
+  count           Int
+
+  @@id([action, dimension, subject_digest, window_start])
+  @@schema("public")
+}

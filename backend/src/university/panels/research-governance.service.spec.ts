@@ -229,8 +229,8 @@ describe('J016/J017 independent research governance under A2/A3', () => {
         where: {
           tenant_id: 'tenant-1',
           organization_id: 'school-1',
+          // Any committed revocation counts, whatever its date (feature-30 FR-026).
           grant_id: { in: ['approver-1'] },
-          revoked_at: { lte: now },
         },
         select: { grant_id: true },
         take: 201,

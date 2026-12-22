@@ -140,13 +140,12 @@ it.each(families)(
         await named.isNamedApprover(ids.sibling, family, ids.publisher),
       ).toBe(false);
       await expect(
-        named.requireNamedApprover(
+        qualification.isNamedApprover(
           ids.school,
           family,
           ids.publisher,
-          new Date(),
-          tx,
           ids.foreign,
+          tx,
         ),
       ).rejects.toMatchObject({ response: { code: 'APPROVER_NOT_NAMED' } });
       const grant = db.tables.access_grants[0];
@@ -185,10 +184,9 @@ it('the request-scoped binding uses the provided transaction, not a stale root s
   const current = lifecycleDatabase();
   const stale = lifecycleDatabase();
   stale.nominate('staff_research_qualification');
-  const service = new NamedApproverService(stale.prisma, {
+  const adapter = new QualificationNamedApprover(stale.prisma, {
     user: { tenant_id: ids.tenant },
   });
-  const adapter = new QualificationNamedApprover(service);
   await expect(
     adapter.isNamedApprover(
       ids.school,

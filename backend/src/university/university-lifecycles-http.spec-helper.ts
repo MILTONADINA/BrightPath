@@ -78,6 +78,13 @@ export function lifecycleDatabase() {
       status: 'active',
       archived_at: null,
     })),
+    // The approver adapter requires membership of exactly this school (FR-022).
+    user_roles: [ids.author, ids.publisher, ids.issuer].map((user_id) => ({
+      id: randomUUID(),
+      tenant_id: ids.tenant,
+      organization_id: ids.school,
+      user_id,
+    })),
     programs: [
       {
         id: ids.programme,
@@ -130,19 +137,24 @@ export function lifecycleDatabase() {
   };
   const query = jest.fn(
     (
-      _strings: TemplateStringsArray,
-      tenant: string,
-      school: string,
-      programme: string,
+      statement: TemplateStringsArray | { sql: string },
+      tenant?: string,
+      school?: string,
+      programme?: string,
     ) =>
-      Promise.resolve(
-        tables.programs.filter(
-          (row) =>
-            row.tenant_id === tenant &&
-            row.organization_id === school &&
-            row.id === programme,
-        ),
-      ),
+      // A composed statement is the approver adapter's database clock read.
+      'sql' in statement
+        ? Promise.resolve([
+            { epoch_ms: Date.now(), isolation: 'read committed' },
+          ])
+        : Promise.resolve(
+            tables.programs.filter(
+              (row) =>
+                row.tenant_id === tenant &&
+                row.organization_id === school &&
+                row.id === programme,
+            ),
+          ),
   );
   const db = new Proxy(
     {},

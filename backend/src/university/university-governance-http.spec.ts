@@ -57,7 +57,8 @@ async function harness(release = false) {
     status: 'active',
     archived_at: null,
   });
-  f.db.tables.user_roles = [{ id: 'member-one', user_id: subject, ...scope }];
+  // Appended: the named approvers must stay members of the school (FR-022).
+  f.db.tables.user_roles.push({ id: 'member-one', user_id: subject, ...scope });
   f.db.tables.staff = [
     {
       id: staffId,

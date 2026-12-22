@@ -87,6 +87,7 @@ async function build() {
   const tx = {
     ...financeFenceFixture(ADMITTED),
     ledger_settlements: { create },
+    staff: { findMany: jest.fn().mockResolvedValue([{ id: 'holder-1' }]) },
   };
   const prisma = {
     ledger_settlements: { findFirst },

@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "first_line": "OUT-OF-LANE: shared pins, registries, module registration and generated files must be updated before the batch gates pass (see pins_to_move)",
+  "first_line": "OUT-OF-LANE: backend/src/app.module.ts, backend/src/release-catalogue/release-catalogue.entries.ts, backend/src/common/errors/error-codes.ts, backend/operation-catalogue.json, backend/openapi.json, scripts/migration-rls-control-plane-allowlist.json, scripts/check-migration-rls.mjs, supabase/migrations/tests/preflight-g3-4.helper.mjs, scripts/run-preflight-g3-4-postgres.mjs, backend/src/common/domain-persistence-contract/ (see pins_to_move and module_registration_needed)",
   "items": {
     "J129": "FULLY CODED in lane (storage, service, HTTP routes, tests); not registered in app.module",
     "J131": "FULLY CODED in lane; no period seeded; not registered in app.module",
@@ -23,6 +23,7 @@
     { "criterion": "AC6", "clause": "FR-016", "test": "backend/src/security-ops/security-governance-persistence.repo-contract.test.ts", "red": "Expected pattern /append-only/ Received \"accepted\" (entry trigger narrowed to DELETE)", "green": "Tests: 25 passed, 25 total", "code": "supabase/migrations/20261223002000..002003" }
   ],
   "tdd_order_note": "Service specs failed first with Cannot find module. Migrations and Prisma models were written before any test, and the HTTP specs after their controllers; their red lines come from mutations. The release-runtime refusal is the existing global guard and was not mutated.",
+  "final_tree_run": "jest src/security-ops src/common/session-custody src/common/security-content src/security: 170 suites, 1707 tests passed (this supersedes the 'green' counts in spec_map); persistence proof 25/25; tsc exit 0; 28 suites / 286 tests of RedirectAllowlistService consumers and common/errors passed; controller-dto-bindings, endpoint-dto-binding, dto-column-bounds, applied-schema-deps, vendored-baseline-freshness, migration-order, spec-traceability PASS",
   "checks": {
     "tsc_noEmit_16GB": "exit 0 on the final source",
     "jest_security_ops_session_custody_security_content_and_projection": "102 suites, 1061 tests passed",
@@ -42,7 +43,7 @@
     "node scripts/check-domain-persistence-contract.mjs: FR-008 security_profile_version_drafts.parameters unregistered JSON; FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED for 4 tables",
     "supabase/migrations/tests/preflight_g3_4_*.test.mjs: unclassified redirect_allowlist_version_drafts"
   ],
-  "commits": ["d2f5516429", "ba574783b3", "d114724ad6", "3ec96941ae", "6a2bdf0ad2", "bf1a2acfdd", "ee8d70b451", "29a47c5f78", "plus the pool-of-one test commit and this report"],
+  "commits": ["d2f5516429", "ba574783b3", "d114724ad6", "3ec96941ae", "6a2bdf0ad2", "bf1a2acfdd", "ee8d70b451", "29a47c5f78", "5c3cd5bb01", "af3aff41ec", "27e44faee4", "plus the commit of this final report"],
   "migrations": [
     "20261223002000_security_entry_procedure_lifecycle.sql (also the shared reject function; append-only trigger added to security_entry_procedures)",
     "20261223002001_security_retention_policy_lifecycle.sql (append-only trigger added to security_retention_policies)",
@@ -70,6 +71,8 @@
     "the same five under /api/v1/platform/redirect-allowlist"
   ],
   "module_registration_needed": ["SecurityGovernanceModule", "SecurityProfileLifecycleModule", "RedirectAllowlistLifecycleModule"],
+  "grant_source_trap": "SecurityGovernanceModule is its own injection scope: a SECURITY_CAPABILITY_GRANTS provider bound only in SecurityOpsModule never reaches it, so drafting would refuse forever. Bind it (and SECURITY_SCHOOL_APPROVERS) in security-governance.module.ts or a global module.",
+  "error_detail_keys_to_allow": "When the SECURITY.VERSION codes are registered, redactDetails must allow: family, next_step, weakened_settings, errors, field, count. They are unregistered now (message_key error.unregistered).",
   "registration_note": "Re-run the census and catalogue checks after registering: they were run with the three modules absent from app.module.",
   "error_codes_needed": [
     "SECURITY.VERSION.APPROVER_REQUIRED 403",
@@ -92,7 +95,8 @@
   "not_done": [
     "Everything under pins_to_move, module registration and the release catalogue (out of lane).",
     "No portal or Flutter screens: the brief's lane is backend only.",
-    "Feature 33 API Requirements table and RBAC/ROUTE_CLASSIFICATION rows were not extended with the new routes.",
+    "RBAC and ROUTE_CLASSIFICATION documents were not extended with the new routes (outside lane).",
+    "TRUNCATE on security_entry_procedures, security_retention_policies and security_profile_versions is not guarded by a trigger of this branch; referencing foreign keys refuse a plain TRUNCATE.",
     "The response interceptor will log response_contract_extra_fields (names only) for these routes, because services return whole rows that the projection trims.",
     "Gate 73 migration review passed; review-declaration comment blocks were not generated (outside lane)."
   ],

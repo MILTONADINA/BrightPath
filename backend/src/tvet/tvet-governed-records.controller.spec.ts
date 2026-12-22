@@ -1,10 +1,14 @@
-import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
-import type { TvetGovernedProducersService } from './competency/tvet-governed-producers.service';
+import { ROLES_KEY } from '../auth/roles.decorator';
+import { makeTvetPrisma } from './competency/tvet-competency-prisma-mock.spec-helper';
+import { TvetGovernedProducersService } from './competency/tvet-governed-producers.service';
+import type { ProducerSubmissionRow } from './competency/tvet-producer-submission.types';
+import { ATTACHMENT_MANAGE_ROLES } from './tvet-attachment-access';
 import {
   TvetAssessorQualificationRequestDto,
   TvetGovernedQueryDto,
@@ -22,7 +26,7 @@ const request = {
     roles: ['admin'],
     organizationScope: { tenantWide: true, organizationIds: [] },
   },
-} as unknown as AuthenticatedRequest;
+} as AuthenticatedRequest;
 const base = {
   intent_id: ID,
   organization_id: ID,
@@ -32,22 +36,35 @@ const base = {
 };
 
 describe('J161 and J085 governed record routes (FR-022, feature 92 FR-018)', () => {
-  const service = {
-    submit: jest.fn().mockResolvedValue({ id: ID, request_digest: 'd' }),
-    review: jest.fn().mockResolvedValue({ id: ID, request_digest: 'd' }),
-    requests: jest.fn().mockResolvedValue({
-      data: [{ id: ID, request_digest: 'd' }],
-      next_cursor: null,
-    }),
+  const real = new TvetGovernedProducersService(makeTvetPrisma());
+  const row: ProducerSubmissionRow = {
+    id: ID,
+    family: 'placement_records',
+    author_id: ID,
+    payload: {},
+    request_digest: 'd',
+    decision: null,
+    review_id: null,
   };
-  const qualification = new TvetAssessorQualificationController(
-    service as unknown as TvetGovernedProducersService,
-  );
-  const placement = new TvetPlacementRecordController(
-    service as unknown as TvetGovernedProducersService,
-  );
+  const service = {
+    submit: jest.spyOn(real, 'submit'),
+    review: jest.spyOn(real, 'review'),
+    requests: jest.spyOn(real, 'requests'),
+  };
+  const qualification = new TvetAssessorQualificationController(real);
+  const placement = new TvetPlacementRecordController(real);
   const environment = { ...process.env };
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    service.submit.mockResolvedValue(row);
+    service.review.mockResolvedValue({
+      id: ID,
+      submission_id: ID,
+      decision: 'approve',
+      request_digest: 'd',
+    });
+    service.requests.mockResolvedValue({ data: [row], next_cursor: null });
+  });
   afterEach(() => {
     process.env = { ...environment };
   });
@@ -62,12 +79,22 @@ describe('J161 and J085 governed record routes (FR-022, feature 92 FR-018)', () 
   ])('AC5: %p %s is refused in a release runtime', (controller, method) => {
     process.env.NODE_ENV = 'production';
     const guard = new ReleaseAdmissionGuard(new Reflector());
-    const context = {
-      getHandler: () =>
-        Object.getOwnPropertyDescriptor(controller.prototype, method)?.value,
-      getClass: () => controller,
-    } as unknown as ExecutionContext;
+    const handler = Object.getOwnPropertyDescriptor(
+      controller.prototype,
+      method,
+    )?.value as () => void;
+    const context = new ExecutionContextHost([], controller, handler);
     expect(() => guard.canActivate(context)).toThrow();
+  });
+
+  it('AC2: only the placement desk managers may draft a placement record', () => {
+    const handler = Object.getOwnPropertyDescriptor(
+      TvetPlacementRecordController.prototype,
+      'submit',
+    )?.value as () => void;
+    expect(new Reflector().get(ROLES_KEY, handler)).toEqual([
+      ...ATTACHMENT_MANAGE_ROLES,
+    ]);
   });
 
   it('AC2: the author and tenant come from the principal, and no value is defaulted', async () => {
@@ -147,7 +174,11 @@ describe('J161 and J085 governed record routes (FR-022, feature 92 FR-018)', () 
       [qualification, 'competency_assessor_qualifications'],
       [placement, 'placement_records'],
     ] as const) {
-      expect(await controller.review(ID, review, request)).toEqual({ id: ID });
+      expect(await controller.review(ID, review, request)).toEqual({
+        id: ID,
+        submission_id: ID,
+        decision: 'approve',
+      });
       expect(service.review).toHaveBeenLastCalledWith(
         'tenant-1',
         ID,
@@ -163,7 +194,10 @@ describe('J161 and J085 governed record routes (FR-022, feature 92 FR-018)', () 
       );
       expect(
         await controller.list({ organization_id: ID, own: 'true' }, request),
-      ).toEqual({ data: [{ id: ID }], next_cursor: null });
+      ).toEqual({
+        data: [expect.not.objectContaining({ request_digest: 'd' })],
+        next_cursor: null,
+      });
       expect(service.requests).toHaveBeenLastCalledWith(
         'tenant-1',
         ID,

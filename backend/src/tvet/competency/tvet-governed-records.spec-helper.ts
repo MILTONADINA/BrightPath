@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import type { PrismaService } from '../../prisma/prisma.service';
+import { makeTvetPrisma } from './tvet-competency-prisma-mock.spec-helper';
 import type { ProducerContext } from './tvet-producer-governance.helper';
 import {
   approveAll,
@@ -107,30 +107,38 @@ export function startRecordsDatabase() {
     base.send(sql, values) as Promise<Record<string, unknown>[]>;
 
   /** The reader's two model calls, answered from the same database. */
-  const prisma = {
-    $queryRaw: (query: Prisma.Sql) => base.send(query.text, query.values),
-    competency_assessor_qualifications: {
-      findMany: async ({ where }: { where: Record<string, string> }) => {
-        const keys = Object.keys(where);
-        const found = await rows(
-          `SELECT * FROM public.competency_assessor_qualifications WHERE ${keys
-            .map((key, i) => `${key}=$${i + 1}`)
-            .join(' AND ')} ORDER BY valid_from DESC`,
-          keys.map((key) => where[key]),
-        );
-        return found.map((row) => ({
-          ...row,
-          valid_from: new Date(row.valid_from as string),
-          valid_until: row.valid_until
-            ? new Date(row.valid_until as string)
-            : null,
-        }));
-      },
+  const prisma = Object.assign(makeTvetPrisma(), {
+    $queryRaw: jest
+      .fn()
+      .mockImplementation((query: Prisma.Sql) =>
+        base.send(query.text, query.values),
+      ),
+  });
+  prisma.tvet_unit_instructor_assignments.findFirst.mockResolvedValue(null);
+  prisma.competency_assessor_qualifications.findMany.mockImplementation(
+    async ({
+      where,
+      take,
+    }: {
+      where: Record<string, string>;
+      take: number;
+    }) => {
+      const keys = Object.keys(where);
+      const found = await rows(
+        `SELECT * FROM public.competency_assessor_qualifications WHERE ${keys
+          .map((key, i) => `${key}=$${i + 1}`)
+          .join(' AND ')} ORDER BY valid_from DESC LIMIT ${take}`,
+        keys.map((key) => where[key]),
+      );
+      return found.map((row) => ({
+        ...row,
+        valid_from: new Date(row.valid_from as string),
+        valid_until: row.valid_until
+          ? new Date(row.valid_until as string)
+          : null,
+      }));
     },
-    tvet_unit_instructor_assignments: {
-      findFirst: () => Promise.resolve(null),
-    },
-  } as unknown as PrismaService;
+  );
 
   const as = (actorId: string): ProducerContext => ({ ...HOME, actorId });
   const submit = (submission: ProducerSubmission) =>

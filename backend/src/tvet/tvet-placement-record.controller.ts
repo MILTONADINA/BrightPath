@@ -40,6 +40,7 @@ import {
   TvetGovernedReviewView,
   TvetPlacementRecordRequestDto,
 } from './dto/tvet-governed-records.dto';
+import { ATTACHMENT_MANAGE_ROLES } from './tvet-attachment-access';
 import { TVET_PLACEMENT_READ_ROLES } from './tvet-industry-roles';
 
 /** Feature 92 FR-018: publish a placement record through request and review. */
@@ -55,7 +56,7 @@ export class TvetPlacementRecordController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...TVET_PLACEMENT_READ_ROLES)
+  @Roles(...ATTACHMENT_MANAGE_ROLES)
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({ summary: 'Draft a placement record version' })
   @ProjectedResponse(TvetGovernedRequestView, { created: true })

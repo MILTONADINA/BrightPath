@@ -11,7 +11,6 @@ import {
 } from './competency/tvet-governed-records.spec-helper';
 import { refusingProducerApprovers } from './competency/tvet-producer-governance.helper';
 import { reviewProducerRequest } from './competency/tvet-producer-submission.helper';
-import type { PrismaService } from '../prisma/prisma.service';
 import { listTvetPlacements } from './tvet-placement-list.helper';
 
 jest.setTimeout(120000);
@@ -36,10 +35,7 @@ describe('J085 governed placement records (feature 92 FR-018, FR-019)', () => {
     extra: { status?: string; after?: string; limit?: number; at?: Date } = {},
   ) =>
     listTvetPlacements(
-      {
-        ...db.prisma,
-        attachment_placements: { findMany },
-      } as unknown as PrismaService,
+      Object.assign(db.prisma, { attachment_placements: { findMany } }),
       HOME.tenantId,
       extra.status,
       { limit: extra.limit, after: extra.after },

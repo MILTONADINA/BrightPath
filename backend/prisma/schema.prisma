@@ -29541,3 +29541,43 @@ model webhook_deliveries_legacy {
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }
+
+/// feature-62 SR-001: immutable version of a governed school record.
+model school_record_versions {
+  id              String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String                      @db.Uuid
+  organization_id String                      @db.Uuid
+  family          String                      @db.VarChar(40)
+  record_key      String                      @db.VarChar(200)
+  version_no      Int
+  payload         Json
+  subject_user_id String?                     @db.Uuid
+  ends            Boolean                     @default(false)
+  effective_from  DateTime                    @db.Timestamptz(6)
+  reason          String
+  drafted_by      String                      @db.Uuid
+  drafted_at      DateTime                    @default(now()) @db.Timestamptz(6)
+  intent_id       String                      @db.Uuid
+  intent_digest   String                      @db.VarChar(64)
+  publication     school_record_publications?
+
+  @@unique([tenant_id, intent_id], map: "school_record_versions_intent_key")
+  @@unique([tenant_id, organization_id, family, record_key, version_no], map: "school_record_versions_series_key")
+  @@unique([tenant_id, organization_id, id], map: "school_record_versions_scope_key")
+  @@schema("public")
+}
+
+/// feature-62 SR-001: the immutable publication fact of one version.
+model school_record_publications {
+  version_id      String                 @id @db.Uuid
+  tenant_id       String                 @db.Uuid
+  organization_id String                 @db.Uuid
+  published_by    String                 @db.Uuid
+  published_at    DateTime               @default(now()) @db.Timestamptz(6)
+  intent_id       String                 @db.Uuid
+  version         school_record_versions @relation(fields: [tenant_id, organization_id, version_id], references: [tenant_id, organization_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, intent_id], map: "school_record_publications_intent_key")
+  @@unique([tenant_id, organization_id, version_id], map: "school_record_publications_scope_key")
+  @@schema("public")
+}

@@ -1,0 +1,153 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import type { PrismaService } from '../../prisma/prisma.service';
+
+/**
+ * feature-62 SR-001..SR-007: the governed school records. All are school data:
+ * every row carries `tenant_id` and the school-leaf `organization_id`.
+ */
+export type SchoolRecordFamily =
+  'staff_department' | 'staff_subject_assignment' | 'developmental_milestone';
+
+export const SCHOOL_RECORD_APPROVERS = 'SCHOOL_RECORD_APPROVERS';
+
+/** SR-003: who the school named to publish a family. */
+export interface SchoolRecordApprovers {
+  isNamedApprover(
+    schoolId: string,
+    family: SchoolRecordFamily,
+    personId: string,
+  ): Promise<boolean>;
+}
+
+/** Default binding until a school-named approver grant source exists. */
+export class DenyAllSchoolRecordApprovers implements SchoolRecordApprovers {
+  isNamedApprover(): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+}
+
+/** SR-002: the schools at which a person holds the drafting capability. */
+export interface SchoolRecordDrafters {
+  draftingSchools(
+    tenantId: string,
+    actorUserId: string,
+  ): Promise<readonly string[]>;
+}
+
+/** Default drafting port for a family with no existing capability. */
+export class DenyAllSchoolRecordDrafters implements SchoolRecordDrafters {
+  draftingSchools(): Promise<readonly string[]> {
+    return Promise.resolve([]);
+  }
+}
+
+export interface SchoolRecordActor {
+  tenantId: string;
+  userId: string;
+}
+
+export interface SchoolRecordScope {
+  tenantId: string;
+  schoolId: string;
+}
+
+/** The fields every draft carries, whatever the family. */
+export interface SchoolRecordDraftInput {
+  school_id: string;
+  intent_id: string;
+  effective_from: string;
+  reason: string;
+  ends?: boolean;
+}
+
+/** What one family adds to the shared lifecycle. */
+export interface SchoolRecordRules<Input extends SchoolRecordDraftInput> {
+  family: SchoolRecordFamily;
+  key(input: Input): string;
+  /** SR-005: true when an existing, unversioned row already holds this key. */
+  existingRow(
+    prisma: PrismaService,
+    scope: SchoolRecordScope,
+    input: Input,
+  ): Promise<boolean>;
+  /** Validates references inside the school; 404 when one is outside it. */
+  check(
+    prisma: PrismaService,
+    scope: SchoolRecordScope,
+    input: Input,
+  ): Promise<{
+    subjectUserId: string | null;
+    payload: Prisma.InputJsonObject;
+  }>;
+  /** Runs in the publication transaction of a series' first publication. */
+  onFirstPublication?(
+    tx: Prisma.TransactionClient,
+    version: {
+      tenant_id: string;
+      organization_id: string;
+      record_key: string;
+      payload: Prisma.JsonValue;
+    },
+  ): Promise<void>;
+}
+
+const REFUSALS = {
+  DRAFT_NOT_ALLOWED: [
+    HttpStatus.FORBIDDEN,
+    'You may not draft this record for that school',
+  ],
+  READ_NOT_ALLOWED: [
+    HttpStatus.FORBIDDEN,
+    'You may not read these records for that school',
+  ],
+  NOT_SCHOOL_STAFF: [
+    HttpStatus.FORBIDDEN,
+    'Only an active staff member of that school may draft this record',
+  ],
+  APPROVER_NOT_NAMED: [
+    HttpStatus.FORBIDDEN,
+    'Publishing needs a person the school named as approver. Invite a colleague and name them as approver.',
+  ],
+  SELF_PUBLISH: [
+    HttpStatus.FORBIDDEN,
+    'The drafter and the staff member concerned may not publish this version',
+  ],
+  SELF_ASSIGNMENT: [
+    HttpStatus.FORBIDDEN,
+    'A staff member may not assign themselves',
+  ],
+  NOT_FOUND: [HttpStatus.NOT_FOUND, 'Record not found in that school'],
+  INTENT_REUSED: [
+    HttpStatus.CONFLICT,
+    'This intent_id was already used for a different request',
+  ],
+  EXISTING_ROW_UNRECONCILED: [
+    HttpStatus.CONFLICT,
+    'An existing record already holds this; it cannot be versioned yet',
+  ],
+  ALREADY_PUBLISHED: [HttpStatus.CONFLICT, 'This version is already published'],
+  STALE_VERSION: [HttpStatus.CONFLICT, 'A newer version is already published'],
+  VERSION_CONFLICT: [
+    HttpStatus.CONFLICT,
+    'Another version was drafted at the same time; read and retry',
+  ],
+} as const;
+
+export type SchoolRecordRefusal = keyof typeof REFUSALS;
+
+/** A stable `SCHOOL_RECORD.*` refusal; the error filter keeps the code. */
+export function refuse(reason: SchoolRecordRefusal): HttpException {
+  const [status, message] = REFUSALS[reason];
+  return new HttpException(
+    {
+      code: `SCHOOL_RECORD.${reason}`,
+      message,
+      details:
+        reason === 'APPROVER_NOT_NAMED'
+          ? { prompt: 'INVITE_AND_NAME_APPROVER' }
+          : null,
+    },
+    status,
+  );
+}

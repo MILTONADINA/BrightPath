@@ -14,6 +14,7 @@ export async function grantSignupFounder(
   scope: SignupScope,
   subject: string,
   grantorSubject: string,
+  requireMfa = false,
 ): Promise<string> {
   if (!grantorSubject || grantorSubject === subject) {
     throw new ForbiddenException('SCHOOL_SIGNUP_GRANT_AUTHORITY_REQUIRED');
@@ -36,7 +37,7 @@ export async function grantSignupFounder(
       purposes: [],
       forbidden_purposes: [],
       delegable: false,
-      mfa_condition: 'NONE',
+      mfa_condition: requireMfa ? 'REQUIRED' : 'NONE',
       effective_from: now,
       effective_to: null,
       status: 'ACTIVE',

@@ -29594,12 +29594,44 @@ model self_signup_budgets {
 
 /// Practice founder candidate; CONTROL_PLANE versioned, immutable policy data.
 model school_signup_policy_versions {
+  id                     String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  founder_operations     String[] @default(dbgenerated())
   version                Int      @id
   effective_from         DateTime @db.Timestamptz(6)
   max_schools_per_person  Int
   max_schools_per_email   Int
   duplicate_name_action  String
   created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// Tenant-scoped immutable provenance of the policy-issued first-administrator grant.
+model school_signup_founder_authorizations {
+  tenant_id        String @id @db.Uuid
+  school_id        String @unique @db.Uuid
+  organization_id  String @db.Uuid
+  signup_id        String @unique @db.Uuid
+  founder_subject  String @db.Uuid
+  policy_version   Int
+  policy_id        String @db.Uuid
+  grant_id         String @unique @db.Uuid
+  transaction_id   String @default(dbgenerated("pg_current_xact_id()::text"))
+
+  @@schema("public")
+}
+
+/// PRE_PRINCIPAL/PUBLICATION custody; cannot authenticate a school operation.
+model signup_pre_school_sessions {
+  id              String @id @db.Uuid
+  handle_hash     String @unique
+  policy_version  String
+  stage           String
+  challenge_id    String? @db.Uuid
+  subject_id      String? @db.Uuid
+  revision        Int @default(0)
+  expires_at      DateTime @db.Timestamptz(6)
+  created_at      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
 
   @@schema("public")
 }

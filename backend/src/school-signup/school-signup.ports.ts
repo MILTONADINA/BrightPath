@@ -99,3 +99,8 @@ export interface SignupGrantAuthorityPort<Tx> {
     founderSubject: string,
   ): Promise<string>;
 }
+
+/** One-use first-administrator issuer; authority is a published policy, not a person. */
+export interface SignupFounderIssuerPort<Tx> {
+  issue(tx: Tx, scope: SignupScope, founderSubject: string): Promise<string>;
+}

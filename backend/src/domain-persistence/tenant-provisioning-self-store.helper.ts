@@ -12,6 +12,7 @@ import type {
   SignupReplay,
   SignupTransaction,
   SignupGrantAuthorityPort,
+  SignupFounderIssuerPort,
 } from '../school-signup/school-signup.ports';
 
 /** PUBLICATION/PRE_PRINCIPAL candidate: all lookup scope is server-derived.
@@ -25,7 +26,9 @@ export const providerSignupIdentity: SignupIdentityPort<Prisma.TransactionClient
 
 export function prismaSchoolSignupStore(
   prisma: Pick<PrismaService, '$transaction'>,
-  authority: SignupGrantAuthorityPort<Prisma.TransactionClient>,
+  authority:
+    | SignupGrantAuthorityPort<Prisma.TransactionClient>
+    | SignupFounderIssuerPort<Prisma.TransactionClient>,
 ): SchoolSignupStore<Prisma.TransactionClient> {
   return {
     transaction: (work) =>
@@ -35,7 +38,9 @@ export function prismaSchoolSignupStore(
 
 export function signupTransaction(
   tx: Prisma.TransactionClient,
-  authority: SignupGrantAuthorityPort<Prisma.TransactionClient>,
+  authority:
+    | SignupGrantAuthorityPort<Prisma.TransactionClient>
+    | SignupFounderIssuerPort<Prisma.TransactionClient>,
 ): SignupTransaction<Prisma.TransactionClient> {
   return {
     connection: tx,
@@ -182,12 +187,14 @@ export function signupTransaction(
         VALUES (${scope.tenantId}::uuid, ${scope.organizationId}::uuid, ${subject}::uuid)`;
     },
     grantFounder: async (scope, subject) =>
-      grantSignupFounder(
-        tx,
-        scope,
-        subject,
-        await authority.authorize(tx, scope, subject),
-      ),
+      'issue' in authority
+        ? authority.issue(tx, scope, subject)
+        : grantSignupFounder(
+            tx,
+            scope,
+            subject,
+            await authority.authorize(tx, scope, subject),
+          ),
     async finish(input) {
       const r = input.result;
       await tx.$executeRaw`INSERT INTO public.school_signup_commits

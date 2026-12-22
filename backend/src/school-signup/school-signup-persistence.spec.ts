@@ -4,6 +4,7 @@ import {
   providerSignupIdentity,
 } from '../domain-persistence/tenant-provisioning-self-store.helper';
 import { grantSignupFounder } from './school-signup-grant.helper';
+import { PolicySignupFounderIssuer } from './school-signup-policy-issuer.helper';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import { schoolInput } from './school-signup.spec-helper';
 import type { SignupPolicy, SignupScope } from './school-signup.ports';
@@ -232,6 +233,34 @@ it('never reparents an existing profile for an operator-approved additional memb
   await store.transaction((tx) => tx.bindFounder(scope, 'founder-a'));
   expect(mockDb.profiles.updateMany).not.toHaveBeenCalled();
   expect(mockDb.$executeRaw).toHaveBeenCalledTimes(2);
+});
+it('issues the first administrator from an immutable policy identity, with provenance and mandatory MFA', async () => {
+  const { db } = setup();
+  mockDb.$queryRaw
+    .mockResolvedValueOnce([{ id: 'policy-1', version: 1 }])
+    .mockResolvedValueOnce([{ now }]);
+  expect(
+    await new PolicySignupFounderIssuer().issue(db, scope, 'founder-a'),
+  ).toBe('grant-1');
+  expect(mockDb.access_grants.create).toHaveBeenCalledWith({
+    data: expect.objectContaining({
+      granted_by: 'policy-1',
+      mfa_condition: 'REQUIRED',
+    }),
+    select: { id: true },
+  });
+  expect(mockDb.$executeRaw.mock.calls.at(-1)).toContain('policy-1');
+  expect(mockDb.$executeRaw.mock.calls.at(-1)).toContain(1);
+});
+it('refuses missing policy authority and a policy identity masquerading as the founder', async () => {
+  const { db } = setup();
+  for (const rows of [[], [{ id: 'founder-a', version: 1 }]]) {
+    mockDb.$queryRaw.mockResolvedValueOnce(rows);
+    await expect(
+      new PolicySignupFounderIssuer().issue(db, scope, 'founder-a'),
+    ).rejects.toThrow('SCHOOL_SIGNUP_POLICY_ISSUER_REFUSED');
+  }
+  expect(mockDb.access_grants.create).not.toHaveBeenCalled();
 });
 it.each(['', 'founder-a'])(
   'refuses missing/self grant authority before grant writes',

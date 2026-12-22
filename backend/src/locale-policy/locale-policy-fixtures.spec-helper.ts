@@ -37,6 +37,7 @@ export function mockPrisma() {
     tenants: model(),
     organizations: model(),
     institution_schema_variants: model(),
+    institution_schema_variant_publications: model(),
     academic_level_structures: model(),
     academic_levels: model(),
     academic_subject_versions: model(),

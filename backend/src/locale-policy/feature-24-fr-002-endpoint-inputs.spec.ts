@@ -154,7 +154,12 @@ async function variantView(total: number) {
     })),
   );
   const view = await variantsForInstitution(
-    { institution_schema_variants: { findMany } } as never,
+    {
+      institution_schema_variants: { findMany },
+      institution_schema_variant_publications: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    } as never,
     'primary',
   );
   return { view, findMany };

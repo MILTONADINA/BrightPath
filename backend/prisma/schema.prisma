@@ -13763,6 +13763,56 @@ model institution_schema_variants {
   @@schema("public")
 }
 
+/// Append-only draft of a schema variant version (J126). Control-plane class.
+model institution_schema_variant_drafts {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind                  String
+  code                  String   @db.VarChar(50)
+  name                  String   @db.VarChar(255)
+  version               String   @db.VarChar(50)
+  institution_types     String[]
+  availability          String
+  supersedes_variant_id String?  @db.Uuid
+  effective_from        DateTime @db.Timestamptz(6)
+  reason                String   @db.VarChar(500)
+  drafted_by            String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, drafted_by], map: "institution_schema_variant_drafts_author_key")
+  @@schema("public")
+}
+
+/// Who published which draft, from when, and what it replaced. Append-only.
+model institution_schema_variant_publications {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  variant_id            String   @unique(map: "institution_schema_variant_publications_variant_key") @db.Uuid
+  draft_id              String   @unique(map: "institution_schema_variant_publications_draft_key") @db.Uuid
+  kind                  String
+  code                  String   @db.VarChar(50)
+  supersedes_variant_id String?  @unique(map: "institution_schema_variant_publications_supersedes_key") @db.Uuid
+  effective_from        DateTime @db.Timestamptz(6)
+  decision_ref          String   @db.VarChar(200)
+  drafted_by            String   @db.Uuid
+  published_by          String   @db.Uuid
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+/// ZERO_OR_ONE store of the lifecycle writes that have no school.
+model locale_policy_control_intents {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actor_id      String   @db.Uuid
+  operation     String
+  intent_id     String   @db.VarChar(128)
+  effect_digest String   @db.VarChar(64)
+  response      Json
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([actor_id, operation, intent_id], map: "locale_policy_control_intents_key")
+  @@schema("public")
+}
+
 model academic_level_structures {
   id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id         String           @db.Uuid

@@ -113,6 +113,29 @@ export const LOCALE_POLICY_OPERATIONS = [
     idempotency: 'ZERO_OR_ONE',
     admitted: false,
   },
+  // Record lifecycles (LC-006). The control-plane operations carry no school
+  // capability: platform-operator grant plus the family authority port.
+  {
+    id: 'LOCALE_VARIANT_DRAFT',
+    requirement: 'BP-ACADEMIC-LEVEL-001',
+    capability: null,
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'LOCALE_VARIANT_PUBLISH',
+    requirement: 'BP-ACADEMIC-LEVEL-001',
+    capability: null,
+    idempotency: 'ZERO_OR_ONE',
+    admitted: false,
+  },
+  {
+    id: 'LOCALE_VARIANT_VERSION_READ',
+    requirement: 'BP-ACADEMIC-LEVEL-001',
+    capability: null,
+    idempotency: 'NONE',
+    admitted: false,
+  },
 ] as const satisfies readonly LocalePolicyOperation[];
 
 export type LocalePolicyOperationId =

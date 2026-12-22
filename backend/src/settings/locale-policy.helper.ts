@@ -3,10 +3,13 @@ import type {
   LocalePolicyJurisdictionDto,
   LocalePolicyVariantDto,
 } from './dto/locale-policy.dto';
+import { withheldVariantIds } from '../locale-policy/locale-policy-variant-lifecycle.helper';
 
 type Db = Pick<
   Prisma.TransactionClient,
-  'jurisdiction_profiles' | 'institution_schema_variants'
+  | 'jurisdiction_profiles'
+  | 'institution_schema_variants'
+  | 'institution_schema_variant_publications'
 >;
 
 /**
@@ -65,11 +68,19 @@ export const VARIANT_VIEW_LIMIT = 100;
  * type is not listed at all.
  */
 export async function variantsForInstitution(
-  db: Pick<Db, 'institution_schema_variants'>,
+  db: Pick<
+    Db,
+    'institution_schema_variants' | 'institution_schema_variant_publications'
+  >,
   institutionType: string,
 ): Promise<{ variants: LocalePolicyVariantDto[]; truncated: boolean }> {
+  // LC-004: superseded and not-yet-effective publications are not offered.
+  const withheld = await withheldVariantIds(db, new Date());
   const rows = await db.institution_schema_variants.findMany({
-    where: { institution_types: { has: institutionType } },
+    where: {
+      institution_types: { has: institutionType },
+      ...(withheld.length ? { id: { notIn: withheld } } : {}),
+    },
     orderBy: { id: 'asc' },
     take: VARIANT_VIEW_LIMIT + 1,
   });

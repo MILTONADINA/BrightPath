@@ -87,6 +87,33 @@
 - **FR-015** (BP-RIGHTS-INTAKE-001): the system MUST ensure that open/reconcile one identity-opaque rights case. Acceptance obligations: [BP-RIGHTS-INTAKE-AC-001] duplicate, impostor, guardian/agent authority, cross-tenant subject, inaccessible channel and deadline-clock cases expose no subject existence and produce one case identity. [BP-BLUEPRINT-0349-R03-AC-001] Revoked custody removes relevant access despite an old enrollment consent box; rights/deletion preserves lawful immutable history and uses the exact country's approved deadline. [BP-BLUEPRINT-0434-R01-AC-001] Submit a rights request as an unrelated guardian and then as the verified subject with a legal hold; deny the former and return a copy-by-copy completed or lawful-restriction receipt for the latter.
 - **FR-016** (BP-SAFEGUARDING-DOMAIN-BOUNDARY-001): Control prerequisite (never an operation by itself): the system MUST ensure that specialist safeguarding does not become automated punitive inference. Acceptance obligations: [BP-SAFEGUARDING-DOMAIN-BOUNDARY-AC-001] Transport/location, counseling and conduct data cannot combine into a dangerousness label or automatic police report; each emergency/health operation requires its own authority and escalation policy.
 
+### Record lifecycles (audit J126, J127, J128)
+
+Three tables of this feature are read by product code and had no production writer. Each is now written only through the lifecycle below. These clauses refine FR-001..FR-005 and FR-009..FR-014; they select no legal value, country, retention period, hold or curriculum.
+
+**Scope.** `institution_schema_variants` (J126) is platform control-plane data (closed catalogue, no tenant). `jurisdiction_profiles` (J127) is platform control-plane data about one tenant: it carries `tenant_id`, has no school column, and no school or tenant actor writes it. `privacy_legal_holds` (J128) is school data: `tenant_id` and the leaf `organization_id`.
+
+- **LC-001 (versions, append-only).** A record is drafted, then published. A correction is a new draft that names what it supersedes; no draft, publication, published variant, profile or lift is updated or deleted, and the database refuses both. The one update permitted on a hold row is recording its release once. Existing rows are neither rewritten nor imported.
+- **LC-002 (who).** School data is drafted by a staff member of that school who holds `privacy.erasure.approve`, and published by a person the school named for the family `privacy.legal_hold` (port `isNamedApprover`, default: nobody), never by the drafter. Control-plane data is drafted by one platform operator and approved by a different one (ports, default: nobody). A role name or rank grants neither. Nobody drafts, publishes or lifts a hold on themselves. The database also refuses a publication whose publisher is its drafter.
+- **LC-003 (one-person school).** Only the publish step is refused, with `LOCALE.APPROVER.SELF` or `LOCALE.APPROVER.NOT_NAMED` and `details.next_step = "invite_and_name_approver"`. Drafting works.
+- **LC-004 (in force).** A reader uses only the version in force at the transaction time: published, its `effective_from` reached, and not superseded by a publication whose `effective_from` is reached. A draft is never read. With no published version in force a reader behaves as it did before this lifecycle. A publication supersedes the current head of its line (variant: `kind` + `code`; profile: tenant) and takes effect strictly later than it; a stale base is refused.
+- **LC-005 (legal holds).** A hold takes effect when published. Lifting is its own recorded step (actor, reason, evidence reference) by a named approver who is not the person who placed (published) it; superseding a hold releases it and therefore needs the same different person. While a hold is in force, every erasure step that consults it refuses to destroy the copy.
+- **LC-006 (routes).** Every write carries `intent_id` and is applied once; every list is keyset-paginated (at most 100); every operation is refused with `RELEASE.OPERATION.DISABLED` until the release admits it.
+
+| Refusal code | Status | When |
+|---|---|---|
+| `LOCALE.APPROVER.NOT_NAMED` | 403 | school publish or lift by a person nobody named |
+| `LOCALE.APPROVER.SELF` | 403 | the drafter publishes their own school draft |
+| `LOCALE.HOLD.LIFT_BY_PLACER` | 403 | the person who placed a hold lifts or supersedes it |
+| `LOCALE.HOLD.SELF_SUBJECT` | 403 | the actor is the subject of the hold |
+| `LOCALE.HOLD.NOT_ACTIVE` | 409 | the hold is already released or expired |
+| `LOCALE.CONTROL.NOT_AUTHORIZED` | 403 | no drafting or approval authority for the family |
+| `LOCALE.CONTROL.SAME_OPERATOR` | 403 | the drafter approves their own control-plane draft |
+| `LOCALE.LIFECYCLE.ALREADY_PUBLISHED` | 409 | the draft was published before |
+| `LOCALE.LIFECYCLE.STALE_BASE` | 409 | the draft does not supersede the current head |
+| `LOCALE.LIFECYCLE.EFFECTIVE_NOT_AFTER` | 422 | takes effect no later than what it supersedes |
+| `LOCALE.LIFECYCLE.VERSION_EXISTS` | 409 | that version of the line is already published |
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

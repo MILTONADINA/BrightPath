@@ -6,7 +6,7 @@ Base: `6743a871c1499c1cf7385fac111bff9083cc9f2e`. Launch: `0ff3060c915a2bd9f4fa8
 
 Four totals classify declarations absent at launch; restored cases stay in DELETED WITHOUT REASON to preserve the before/after audit trail. Construction-only declarations are not behavioural folds. AST declarations count it.each/loop bodies once, not runtime rows. Unchanged retained declarations are listed separately.
 
-Reviewed files: 4; left in c03: 2; FOLDED 6; RENAMED 2; DELETED WITH REASON 11; DELETED WITHOUT REASON 7; restored 7.
+Reviewed files: 5; left in c03: 1; FOLDED 10; RENAMED 3; DELETED WITH REASON 15; DELETED WITHOUT REASON 8; restored 8.
 
 Detector count after: None. Floor, detector, baselines and ratchets remain outside the edit scope.
 
@@ -767,6 +767,55 @@ Declarations: base 240; launch 235; current 235.
   Surviving test: `backend/src/activities/activities.controller.spec.ts:287` — ActivitiesController > deleteActivity > should call service.deleteActivity with id and tenant.
   Surviving test: `backend/src/activities/activities.controller.spec.ts:318` — ActivitiesController > unenrollStudent > should call service.unenrollStudent with id and tenant.
 
+## backend/src/supabase/supabase.service.spec.ts
+
+Declarations: base 10; launch 5; current 6.
+
+### Base declarations
+
+- L25: SupabaseService > should be defined [occurrence 0]
+- L29: SupabaseService > should initialize client on module init [occurrence 0]
+- L35: SupabaseService > should use SUPABASE_URL when available [occurrence 0]
+- L45: SupabaseService > should NOT warn when service role key is configured (line 27 falsy arm) [occurrence 0]
+- L54: SupabaseService > should warn when service role key missing [occurrence 0]
+- L63: SupabaseService > onModuleInit — branch edge cases [occurrence 0]
+- L71: SupabaseService > branch coverage — fallback arms > init without SUPABASE_SERVICE_ROLE_KEY (L27 if arm1) [occurrence 0]
+- L83: SupabaseService > SupabaseService branch: no supabase key > should handle missing supabase key [occurrence 0]
+- L95: SupabaseService > onModuleInit — empty supabase key > should warn when all key sources return empty [occurrence 0]
+- L106: SupabaseService > constructor — missing service role key > should warn when no Supabase key is configured [occurrence 0]
+
+### Current declarations
+
+- L35: SupabaseService > builds one non-persisting client from SUPABASE_URL and the service role key, and serves it [occurrence 0]
+- L59: SupabaseService > falls back to VITE_SUPABASE_URL and the anon key when the primary keys are absent [occurrence 0]
+- L75: SupabaseService > uses SUPABASE_INTERNAL_URL for server REST calls when set [occurrence 0]
+- L91: SupabaseService > refuses a non-http SUPABASE_INTERNAL_URL before building a client [occurrence 0]
+- L102: SupabaseService > warns and builds a keyless local client when no key and no URL are configured [occurrence 0]
+- L120: SupabaseService > should NOT warn when service role key is configured (line 27 falsy arm) [occurrence 0]
+
+### Absent-at-launch dispositions
+
+- Base L25 `should be defined` — DELETED WITH REASON. The surviving client-construction test initializes a real service instance and asserts exact factory arguments and client identity instead of merely checking the instance exists.
+  Surviving test: `backend/src/supabase/supabase.service.spec.ts:35` — SupabaseService > builds one non-persisting client from SUPABASE_URL and the service role key, and serves it.
+- Base L29 `should initialize client on module init` — FOLDED. The keyless initialization test makes the same no-config onModuleInit call and now asserts exact local URL/empty key/options, the exact warning and served client identity.
+  Surviving test: `backend/src/supabase/supabase.service.spec.ts:102` — SupabaseService > warns and builds a keyless local client when no key and no URL are configured.
+- Base L35 `should use SUPABASE_URL when available` — RENAMED. The replacement title describes the same primary-URL initialization, now checking the exact selected URL/key/options and getClient identity.
+  Surviving test: `backend/src/supabase/supabase.service.spec.ts:35` — SupabaseService > builds one non-persisting client from SUPABASE_URL and the service role key, and serves it.
+- Base L45 `should NOT warn when service role key is configured (line 27 falsy arm)` — DELETED WITHOUT REASON; RESTORED. The surviving primary-key test also supplied a primary URL, leaving the old service-role-key-only/default-local-URL combination unasserted; the original declaration is restored with exact factory arguments and no-warning assertions.
+  Surviving test: `backend/src/supabase/supabase.service.spec.ts:120` — SupabaseService > should NOT warn when service role key is configured (line 27 falsy arm).
+- Base L54 `should warn when service role key missing` — FOLDED. The keyless initialization test makes the same no-config onModuleInit call and now asserts exact local URL/empty key/options, the exact warning and served client identity.
+  Surviving test: `backend/src/supabase/supabase.service.spec.ts:102` — SupabaseService > warns and builds a keyless local client when no key and no URL are configured.
+- Base L63 `onModuleInit — branch edge cases` — FOLDED. The keyless initialization test makes the same no-config onModuleInit call and now asserts exact local URL/empty key/options, the exact warning and served client identity.
+  Surviving test: `backend/src/supabase/supabase.service.spec.ts:102` — SupabaseService > warns and builds a keyless local client when no key and no URL are configured.
+- Base L71 `init without SUPABASE_SERVICE_ROLE_KEY (L27 if arm1)` — DELETED WITH REASON. The old body only constructed or checked a service instance while manipulating unused environment state; the surviving no-config initialization test exercises the intended missing-key behaviour and asserts the exact factory call and warning.
+  Surviving test: `backend/src/supabase/supabase.service.spec.ts:102` — SupabaseService > warns and builds a keyless local client when no key and no URL are configured.
+- Base L83 `should handle missing supabase key` — DELETED WITH REASON. The old body only deleted/read/restored a process environment property without invoking the product; the surviving no-config initialization test asserts the actual empty key passed to the client factory and exact warning without reading environment credentials.
+  Surviving test: `backend/src/supabase/supabase.service.spec.ts:102` — SupabaseService > warns and builds a keyless local client when no key and no URL are configured.
+- Base L95 `should warn when all key sources return empty` — FOLDED. The keyless initialization test makes the same no-config onModuleInit call and now asserts exact local URL/empty key/options, the exact warning and served client identity.
+  Surviving test: `backend/src/supabase/supabase.service.spec.ts:102` — SupabaseService > warns and builds a keyless local client when no key and no URL are configured.
+- Base L106 `should warn when no Supabase key is configured` — DELETED WITH REASON. The old body only constructed or checked a service instance while manipulating unused environment state; the surviving no-config initialization test exercises the intended missing-key behaviour and asserts the exact factory call and warning.
+  Surviving test: `backend/src/supabase/supabase.service.spec.ts:102` — SupabaseService > warns and builds a keyless local client when no key and no URL are configured.
+
 ## Executed verification
 
 Command: `python3 "$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/grades/assessments/assessments.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile="$G11_C03_SCRATCH/grades.json"`
@@ -793,6 +842,14 @@ Command: `python3 "$HOME/Library/Application Support/BrightPath/tools/workers/me
 
     Tests:       235 passed, 235 total
 
+Command: `cd /Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/supabase/supabase.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/supabase-base.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-supabase-base" "--coverageReporters=json-summary" "--coverageReporters=json" "--coverageReporters=text-summary" "--collectCoverageFrom=supabase/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"`
+
+    Tests:       5 passed, 5 total
+
+Command: `cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node "/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/supabase/supabase.service.spec.ts" "--maxWorkers=2" "--colors=false" "--json" "--outputFile" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/supabase-current.json" "--coverage" "--coverageDirectory" "/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-supabase-current" "--coverageReporters=json-summary" "--coverageReporters=json" "--coverageReporters=text-summary" "--collectCoverageFrom=supabase/**/*.ts" "--collectCoverageFrom=!**/*.spec.ts" "--collectCoverageFrom=!**/*.spec-helper.ts" "--collectCoverageFrom=!**/*.test.ts" "--collectCoverageFrom=!**/*.d.ts" "--coverageThreshold={}"`
+
+    Tests:       6 passed, 6 total
+
 Command: `nice -n 10 pnpm --filter backend exec eslint src/parents/parents.service.spec.ts --max-warnings=0 && printf 'G11 LINT parents.service.spec.ts PASS\n'`
 
     G11 LINT parents.service.spec.ts PASS
@@ -809,6 +866,10 @@ Command: `node --test scripts/script-tests-registered.test.mjs`
 
     ℹ pass 15
 
+Command: `nice -n 10 pnpm --filter backend exec eslint src/supabase/supabase.service.spec.ts --max-warnings=0 && printf 'G11 LINT supabase.service.spec.ts PASS\n'`
+
+    G11 LINT supabase.service.spec.ts PASS
+
 ## Module coverage (diagnostic single-spec selectors)
 
 No non-test production statements/functions were added or modified; uncovered changed production lines: none. Whole-backend canonical coverage is not claimed.
@@ -816,6 +877,8 @@ No non-test production statements/functions were added or modified; uncovered ch
 parents: {"base": {"lines": {"total": 379, "covered": 123, "skipped": 0, "pct": 32.45}, "statements": {"total": 432, "covered": 143, "skipped": 0, "pct": 33.1}, "functions": {"total": 85, "covered": 41, "skipped": 0, "pct": 48.23}, "branches": {"total": 306, "covered": 99, "skipped": 0, "pct": 32.35}, "branchesTrue": {"total": 0, "covered": 0, "skipped": 0, "pct": 100}}, "current": {"lines": {"total": 379, "covered": 123, "skipped": 0, "pct": 32.45}, "statements": {"total": 432, "covered": 143, "skipped": 0, "pct": 33.1}, "functions": {"total": 85, "covered": 41, "skipped": 0, "pct": 48.23}, "branches": {"total": 306, "covered": 99, "skipped": 0, "pct": 32.35}, "branchesTrue": {"total": 0, "covered": 0, "skipped": 0, "pct": 100}}, "selector": "src/parents/parents.service.spec.ts on both sides; diagnostic single-spec coverage of parents/**/*.ts", "uncovered_changed_production_lines": []}
 
 messages: {"base": {"lines": {"total": 1262, "covered": 277, "skipped": 0, "pct": 21.94}, "statements": {"total": 1392, "covered": 294, "skipped": 0, "pct": 21.12}, "functions": {"total": 268, "covered": 10, "skipped": 0, "pct": 3.73}, "branches": {"total": 805, "covered": 88, "skipped": 0, "pct": 10.93}, "branchesTrue": {"total": 0, "covered": 0, "skipped": 0, "pct": 100}}, "current": {"lines": {"total": 1262, "covered": 277, "skipped": 0, "pct": 21.94}, "statements": {"total": 1392, "covered": 294, "skipped": 0, "pct": 21.12}, "functions": {"total": 268, "covered": 10, "skipped": 0, "pct": 3.73}, "branches": {"total": 805, "covered": 88, "skipped": 0, "pct": 10.93}, "branchesTrue": {"total": 0, "covered": 0, "skipped": 0, "pct": 100}}, "selector": "src/messages/messages.controller.spec.ts on both sides; diagnostic single-spec coverage of messages/**/*.ts", "uncovered_changed_production_lines": []}
+
+supabase: {"base": {"lines": {"total": 19, "covered": 15, "skipped": 0, "pct": 78.94}, "statements": {"total": 23, "covered": 17, "skipped": 0, "pct": 73.91}, "functions": {"total": 3, "covered": 3, "skipped": 0, "pct": 100}, "branches": {"total": 14, "covered": 13, "skipped": 0, "pct": 92.85}, "branchesTrue": {"total": 0, "covered": 0, "skipped": 0, "pct": "Unknown"}}, "current": {"lines": {"total": 19, "covered": 15, "skipped": 0, "pct": 78.94}, "statements": {"total": 23, "covered": 17, "skipped": 0, "pct": 73.91}, "functions": {"total": 3, "covered": 3, "skipped": 0, "pct": 100}, "branches": {"total": 14, "covered": 13, "skipped": 0, "pct": 92.85}, "branchesTrue": {"total": 0, "covered": 0, "skipped": 0, "pct": "Unknown"}}, "selector": "src/supabase/supabase.service.spec.ts on both sides; diagnostic single-spec coverage of supabase/**/*.ts", "uncovered_changed_production_lines": []}
 
 ## Fixed-rule folded sample
 

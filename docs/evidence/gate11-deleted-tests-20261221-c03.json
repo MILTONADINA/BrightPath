@@ -8,21 +8,22 @@
     "backend/src/grades/assessments/assessments.controller.spec.ts",
     "backend/src/parents/parents.service.spec.ts",
     "backend/src/messages/messages.controller.spec.ts",
-    "backend/src/activities/activities.controller.spec.ts"
+    "backend/src/activities/activities.controller.spec.ts",
+    "backend/src/supabase/supabase.service.spec.ts"
   ],
   "files_left": [
-    "backend/src/supabase/supabase.service.spec.ts",
     "backend/src/assignments/assignments.controller.spec.ts"
   ],
-  "folded": 6,
-  "renamed": 2,
-  "deleted_with_reason": 11,
-  "deleted_without_reason": 7,
+  "folded": 10,
+  "renamed": 3,
+  "deleted_with_reason": 15,
+  "deleted_without_reason": 8,
   "restored": {
-    "count": 7,
+    "count": 8,
     "files": [
       "backend/src/parents/parents.service.spec.ts",
-      "backend/src/messages/messages.controller.spec.ts"
+      "backend/src/messages/messages.controller.spec.ts",
+      "backend/src/supabase/supabase.service.spec.ts"
     ]
   },
   "detector_count_after": null,
@@ -35,7 +36,8 @@
   "commits": [
     "8e7b705d54",
     "026e86ed5e",
-    "ad2d124ceb"
+    "ad2d124ceb",
+    "2f05954b4b"
   ],
   "tests": [
     {
@@ -195,6 +197,80 @@
       "command": "python3 \"$HOME/Library/Application Support/BrightPath/tools/workers/mem-guard.py\" --wait 600 && nice -n 10 pnpm --filter backend exec jest --runTestsByPath src/activities/activities.controller.spec.ts --maxWorkers=2 --colors=false --json --outputFile=\"$G11_C03_SCRATCH/activities.json\"",
       "last_line": "Tests:       235 passed, 235 total",
       "exit": 0
+    },
+    {
+      "command": "cd /Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/base/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/supabase/supabase.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/supabase-base.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-supabase-base\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=supabase/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "last_line": "Tests:       5 passed, 5 total",
+      "exit": 0,
+      "coverage": {
+        "lines": {
+          "total": 19,
+          "covered": 15,
+          "skipped": 0,
+          "pct": 78.94
+        },
+        "statements": {
+          "total": 23,
+          "covered": 17,
+          "skipped": 0,
+          "pct": 73.91
+        },
+        "functions": {
+          "total": 3,
+          "covered": 3,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 14,
+          "covered": 13,
+          "skipped": 0,
+          "pct": 92.85
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": "Unknown"
+        }
+      }
+    },
+    {
+      "command": "cd /Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/backend && nice -n 10 /opt/homebrew/Cellar/node/26.14.0_2/bin/node \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-c03-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/supabase/supabase.service.spec.ts\" \"--maxWorkers=2\" \"--colors=false\" \"--json\" \"--outputFile\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/supabase-current.json\" \"--coverage\" \"--coverageDirectory\" \"/Users/milton/.hermes/cache/scratch/g11-c03-Rz9GON/cov-supabase-current\" \"--coverageReporters=json-summary\" \"--coverageReporters=json\" \"--coverageReporters=text-summary\" \"--collectCoverageFrom=supabase/**/*.ts\" \"--collectCoverageFrom=!**/*.spec.ts\" \"--collectCoverageFrom=!**/*.spec-helper.ts\" \"--collectCoverageFrom=!**/*.test.ts\" \"--collectCoverageFrom=!**/*.d.ts\" \"--coverageThreshold={}\"",
+      "last_line": "Tests:       6 passed, 6 total",
+      "exit": 0,
+      "coverage": {
+        "lines": {
+          "total": 19,
+          "covered": 15,
+          "skipped": 0,
+          "pct": 78.94
+        },
+        "statements": {
+          "total": 23,
+          "covered": 17,
+          "skipped": 0,
+          "pct": 73.91
+        },
+        "functions": {
+          "total": 3,
+          "covered": 3,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 14,
+          "covered": 13,
+          "skipped": 0,
+          "pct": 92.85
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": "Unknown"
+        }
+      }
     }
   ],
   "checks": [
@@ -216,6 +292,11 @@
     {
       "command": "node --test scripts/script-tests-registered.test.mjs",
       "last_line": "\u2139 pass 15",
+      "exit": 0
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec eslint src/supabase/supabase.service.spec.ts --max-warnings=0 && printf 'G11 LINT supabase.service.spec.ts PASS\\n'",
+      "last_line": "G11 LINT supabase.service.spec.ts PASS",
       "exit": 0
     }
   ],
@@ -354,6 +435,74 @@
         }
       },
       "selector": "src/messages/messages.controller.spec.ts on both sides; diagnostic single-spec coverage of messages/**/*.ts",
+      "uncovered_changed_production_lines": []
+    },
+    "supabase": {
+      "base": {
+        "lines": {
+          "total": 19,
+          "covered": 15,
+          "skipped": 0,
+          "pct": 78.94
+        },
+        "statements": {
+          "total": 23,
+          "covered": 17,
+          "skipped": 0,
+          "pct": 73.91
+        },
+        "functions": {
+          "total": 3,
+          "covered": 3,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 14,
+          "covered": 13,
+          "skipped": 0,
+          "pct": 92.85
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": "Unknown"
+        }
+      },
+      "current": {
+        "lines": {
+          "total": 19,
+          "covered": 15,
+          "skipped": 0,
+          "pct": 78.94
+        },
+        "statements": {
+          "total": 23,
+          "covered": 17,
+          "skipped": 0,
+          "pct": 73.91
+        },
+        "functions": {
+          "total": 3,
+          "covered": 3,
+          "skipped": 0,
+          "pct": 100
+        },
+        "branches": {
+          "total": 14,
+          "covered": 13,
+          "skipped": 0,
+          "pct": 92.85
+        },
+        "branchesTrue": {
+          "total": 0,
+          "covered": 0,
+          "skipped": 0,
+          "pct": "Unknown"
+        }
+      },
+      "selector": "src/supabase/supabase.service.spec.ts on both sides; diagnostic single-spec coverage of supabase/**/*.ts",
       "uncovered_changed_production_lines": []
     }
   },
@@ -7695,6 +7844,392 @@
               "title": "ActivitiesController > unenrollStudent > should call service.unenrollStudent with id and tenant"
             }
           ]
+        }
+      ]
+    },
+    {
+      "file": "backend/src/supabase/supabase.service.spec.ts",
+      "counts": {
+        "base": 10,
+        "launch": 5,
+        "current": 6
+      },
+      "before": [
+        {
+          "title": "should be defined",
+          "path": "SupabaseService > should be defined",
+          "occurrence": 0,
+          "line": 25,
+          "direct": true
+        },
+        {
+          "title": "should initialize client on module init",
+          "path": "SupabaseService > should initialize client on module init",
+          "occurrence": 0,
+          "line": 29,
+          "direct": true
+        },
+        {
+          "title": "should use SUPABASE_URL when available",
+          "path": "SupabaseService > should use SUPABASE_URL when available",
+          "occurrence": 0,
+          "line": 35,
+          "direct": true
+        },
+        {
+          "title": "should NOT warn when service role key is configured (line 27 falsy arm)",
+          "path": "SupabaseService > should NOT warn when service role key is configured (line 27 falsy arm)",
+          "occurrence": 0,
+          "line": 45,
+          "direct": true
+        },
+        {
+          "title": "should warn when service role key missing",
+          "path": "SupabaseService > should warn when service role key missing",
+          "occurrence": 0,
+          "line": 54,
+          "direct": true
+        },
+        {
+          "title": "onModuleInit \u2014 branch edge cases",
+          "path": "SupabaseService > onModuleInit \u2014 branch edge cases",
+          "occurrence": 0,
+          "line": 63,
+          "direct": true
+        },
+        {
+          "title": "init without SUPABASE_SERVICE_ROLE_KEY (L27 if arm1)",
+          "path": "SupabaseService > branch coverage \u2014 fallback arms > init without SUPABASE_SERVICE_ROLE_KEY (L27 if arm1)",
+          "occurrence": 0,
+          "line": 71,
+          "direct": true
+        },
+        {
+          "title": "should handle missing supabase key",
+          "path": "SupabaseService > SupabaseService branch: no supabase key > should handle missing supabase key",
+          "occurrence": 0,
+          "line": 83,
+          "direct": true
+        },
+        {
+          "title": "should warn when all key sources return empty",
+          "path": "SupabaseService > onModuleInit \u2014 empty supabase key > should warn when all key sources return empty",
+          "occurrence": 0,
+          "line": 95,
+          "direct": true
+        },
+        {
+          "title": "should warn when no Supabase key is configured",
+          "path": "SupabaseService > constructor \u2014 missing service role key > should warn when no Supabase key is configured",
+          "occurrence": 0,
+          "line": 106,
+          "direct": true
+        }
+      ],
+      "launch": [
+        {
+          "title": "builds one non-persisting client from SUPABASE_URL and the service role key, and serves it",
+          "path": "SupabaseService > builds one non-persisting client from SUPABASE_URL and the service role key, and serves it",
+          "occurrence": 0,
+          "line": 35,
+          "direct": true
+        },
+        {
+          "title": "falls back to VITE_SUPABASE_URL and the anon key when the primary keys are absent",
+          "path": "SupabaseService > falls back to VITE_SUPABASE_URL and the anon key when the primary keys are absent",
+          "occurrence": 0,
+          "line": 59,
+          "direct": true
+        },
+        {
+          "title": "uses SUPABASE_INTERNAL_URL for server REST calls when set",
+          "path": "SupabaseService > uses SUPABASE_INTERNAL_URL for server REST calls when set",
+          "occurrence": 0,
+          "line": 75,
+          "direct": true
+        },
+        {
+          "title": "refuses a non-http SUPABASE_INTERNAL_URL before building a client",
+          "path": "SupabaseService > refuses a non-http SUPABASE_INTERNAL_URL before building a client",
+          "occurrence": 0,
+          "line": 91,
+          "direct": true
+        },
+        {
+          "title": "warns and builds a keyless local client when no key and no URL are configured",
+          "path": "SupabaseService > warns and builds a keyless local client when no key and no URL are configured",
+          "occurrence": 0,
+          "line": 102,
+          "direct": true
+        }
+      ],
+      "current": [
+        {
+          "title": "builds one non-persisting client from SUPABASE_URL and the service role key, and serves it",
+          "path": "SupabaseService > builds one non-persisting client from SUPABASE_URL and the service role key, and serves it",
+          "occurrence": 0,
+          "line": 35,
+          "direct": true
+        },
+        {
+          "title": "falls back to VITE_SUPABASE_URL and the anon key when the primary keys are absent",
+          "path": "SupabaseService > falls back to VITE_SUPABASE_URL and the anon key when the primary keys are absent",
+          "occurrence": 0,
+          "line": 59,
+          "direct": true
+        },
+        {
+          "title": "uses SUPABASE_INTERNAL_URL for server REST calls when set",
+          "path": "SupabaseService > uses SUPABASE_INTERNAL_URL for server REST calls when set",
+          "occurrence": 0,
+          "line": 75,
+          "direct": true
+        },
+        {
+          "title": "refuses a non-http SUPABASE_INTERNAL_URL before building a client",
+          "path": "SupabaseService > refuses a non-http SUPABASE_INTERNAL_URL before building a client",
+          "occurrence": 0,
+          "line": 91,
+          "direct": true
+        },
+        {
+          "title": "warns and builds a keyless local client when no key and no URL are configured",
+          "path": "SupabaseService > warns and builds a keyless local client when no key and no URL are configured",
+          "occurrence": 0,
+          "line": 102,
+          "direct": true
+        },
+        {
+          "title": "should NOT warn when service role key is configured (line 27 falsy arm)",
+          "path": "SupabaseService > should NOT warn when service role key is configured (line 27 falsy arm)",
+          "occurrence": 0,
+          "line": 120,
+          "direct": true
+        }
+      ],
+      "dispositions": [
+        {
+          "old": {
+            "title": "should be defined",
+            "path": "SupabaseService > should be defined",
+            "occurrence": 0,
+            "line": 25,
+            "direct": true,
+            "calls": [],
+            "assertions": [
+              "expect(service).toBeDefined()"
+            ]
+          },
+          "status": "DELETED WITH REASON",
+          "restored": false,
+          "reason": "The surviving client-construction test initializes a real service instance and asserts exact factory arguments and client identity instead of merely checking the instance exists.",
+          "current": {
+            "file": "backend/src/supabase/supabase.service.spec.ts",
+            "line": 35,
+            "title": "SupabaseService > builds one non-persisting client from SUPABASE_URL and the service role key, and serves it"
+          }
+        },
+        {
+          "old": {
+            "title": "should initialize client on module init",
+            "path": "SupabaseService > should initialize client on module init",
+            "occurrence": 0,
+            "line": 29,
+            "direct": true,
+            "calls": [
+              "service.onModuleInit()",
+              "service.getClient()"
+            ],
+            "assertions": [
+              "expect(service.getClient()).toBeDefined()"
+            ]
+          },
+          "status": "FOLDED",
+          "restored": false,
+          "reason": "The keyless initialization test makes the same no-config onModuleInit call and now asserts exact local URL/empty key/options, the exact warning and served client identity.",
+          "current": {
+            "file": "backend/src/supabase/supabase.service.spec.ts",
+            "line": 102,
+            "title": "SupabaseService > warns and builds a keyless local client when no key and no URL are configured"
+          }
+        },
+        {
+          "old": {
+            "title": "should use SUPABASE_URL when available",
+            "path": "SupabaseService > should use SUPABASE_URL when available",
+            "occurrence": 0,
+            "line": 35,
+            "direct": true,
+            "calls": [
+              "service.onModuleInit()",
+              "service.getClient()"
+            ],
+            "assertions": [
+              "expect(service.getClient()).toBeDefined()"
+            ]
+          },
+          "status": "RENAMED",
+          "restored": false,
+          "reason": "The replacement title describes the same primary-URL initialization, now checking the exact selected URL/key/options and getClient identity.",
+          "current": {
+            "file": "backend/src/supabase/supabase.service.spec.ts",
+            "line": 35,
+            "title": "SupabaseService > builds one non-persisting client from SUPABASE_URL and the service role key, and serves it"
+          }
+        },
+        {
+          "old": {
+            "title": "should NOT warn when service role key is configured (line 27 falsy arm)",
+            "path": "SupabaseService > should NOT warn when service role key is configured (line 27 falsy arm)",
+            "occurrence": 0,
+            "line": 45,
+            "direct": true,
+            "calls": [
+              "service.onModuleInit()"
+            ],
+            "assertions": [
+              "expect(warnSpy).not.toHaveBeenCalled()"
+            ]
+          },
+          "status": "DELETED WITHOUT REASON",
+          "restored": true,
+          "reason": "The surviving primary-key test also supplied a primary URL, leaving the old service-role-key-only/default-local-URL combination unasserted; the original declaration is restored with exact factory arguments and no-warning assertions.",
+          "current": {
+            "file": "backend/src/supabase/supabase.service.spec.ts",
+            "line": 120,
+            "title": "SupabaseService > should NOT warn when service role key is configured (line 27 falsy arm)"
+          }
+        },
+        {
+          "old": {
+            "title": "should warn when service role key missing",
+            "path": "SupabaseService > should warn when service role key missing",
+            "occurrence": 0,
+            "line": 54,
+            "direct": true,
+            "calls": [
+              "service.onModuleInit()"
+            ],
+            "assertions": [
+              "expect(warnSpy).toHaveBeenCalled()"
+            ]
+          },
+          "status": "FOLDED",
+          "restored": false,
+          "reason": "The keyless initialization test makes the same no-config onModuleInit call and now asserts exact local URL/empty key/options, the exact warning and served client identity.",
+          "current": {
+            "file": "backend/src/supabase/supabase.service.spec.ts",
+            "line": 102,
+            "title": "SupabaseService > warns and builds a keyless local client when no key and no URL are configured"
+          }
+        },
+        {
+          "old": {
+            "title": "onModuleInit \u2014 branch edge cases",
+            "path": "SupabaseService > onModuleInit \u2014 branch edge cases",
+            "occurrence": 0,
+            "line": 63,
+            "direct": true,
+            "calls": [
+              "service.onModuleInit()"
+            ],
+            "assertions": []
+          },
+          "status": "FOLDED",
+          "restored": false,
+          "reason": "The keyless initialization test makes the same no-config onModuleInit call and now asserts exact local URL/empty key/options, the exact warning and served client identity.",
+          "current": {
+            "file": "backend/src/supabase/supabase.service.spec.ts",
+            "line": 102,
+            "title": "SupabaseService > warns and builds a keyless local client when no key and no URL are configured"
+          }
+        },
+        {
+          "old": {
+            "title": "init without SUPABASE_SERVICE_ROLE_KEY (L27 if arm1)",
+            "path": "SupabaseService > branch coverage \u2014 fallback arms > init without SUPABASE_SERVICE_ROLE_KEY (L27 if arm1)",
+            "occurrence": 0,
+            "line": 71,
+            "direct": true,
+            "calls": [],
+            "assertions": [
+              "expect(service).toBeDefined()"
+            ]
+          },
+          "status": "DELETED WITH REASON",
+          "restored": false,
+          "reason": "The old body only constructed or checked a service instance while manipulating unused environment state; the surviving no-config initialization test exercises the intended missing-key behaviour and asserts the exact factory call and warning.",
+          "current": {
+            "file": "backend/src/supabase/supabase.service.spec.ts",
+            "line": 102,
+            "title": "SupabaseService > warns and builds a keyless local client when no key and no URL are configured"
+          }
+        },
+        {
+          "old": {
+            "title": "should handle missing supabase key",
+            "path": "SupabaseService > SupabaseService branch: no supabase key > should handle missing supabase key",
+            "occurrence": 0,
+            "line": 83,
+            "direct": true,
+            "calls": [],
+            "assertions": [
+              "expect(key).toBeUndefined()"
+            ]
+          },
+          "status": "DELETED WITH REASON",
+          "restored": false,
+          "reason": "The old body only deleted/read/restored a process environment property without invoking the product; the surviving no-config initialization test asserts the actual empty key passed to the client factory and exact warning without reading environment credentials.",
+          "current": {
+            "file": "backend/src/supabase/supabase.service.spec.ts",
+            "line": 102,
+            "title": "SupabaseService > warns and builds a keyless local client when no key and no URL are configured"
+          }
+        },
+        {
+          "old": {
+            "title": "should warn when all key sources return empty",
+            "path": "SupabaseService > onModuleInit \u2014 empty supabase key > should warn when all key sources return empty",
+            "occurrence": 0,
+            "line": 95,
+            "direct": true,
+            "calls": [
+              "service.onModuleInit()",
+              "service.getClient()"
+            ],
+            "assertions": [
+              "expect(service.getClient()).toBeDefined()"
+            ]
+          },
+          "status": "FOLDED",
+          "restored": false,
+          "reason": "The keyless initialization test makes the same no-config onModuleInit call and now asserts exact local URL/empty key/options, the exact warning and served client identity.",
+          "current": {
+            "file": "backend/src/supabase/supabase.service.spec.ts",
+            "line": 102,
+            "title": "SupabaseService > warns and builds a keyless local client when no key and no URL are configured"
+          }
+        },
+        {
+          "old": {
+            "title": "should warn when no Supabase key is configured",
+            "path": "SupabaseService > constructor \u2014 missing service role key > should warn when no Supabase key is configured",
+            "occurrence": 0,
+            "line": 106,
+            "direct": true,
+            "calls": [],
+            "assertions": [
+              "expect(svc).toBeDefined()"
+            ]
+          },
+          "status": "DELETED WITH REASON",
+          "restored": false,
+          "reason": "The old body only constructed or checked a service instance while manipulating unused environment state; the surviving no-config initialization test exercises the intended missing-key behaviour and asserts the exact factory call and warning.",
+          "current": {
+            "file": "backend/src/supabase/supabase.service.spec.ts",
+            "line": 102,
+            "title": "SupabaseService > warns and builds a keyless local client when no key and no URL are configured"
+          }
         }
       ]
     }

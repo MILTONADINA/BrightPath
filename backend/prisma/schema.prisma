@@ -29541,3 +29541,31 @@ model webhook_deliveries_legacy {
   @@index([tenant_id], map: "idx_webhook_deliveries_legacy_tenant_id")
   @@schema("public")
 }
+
+/// Append-only A2/A3 research governance decisions; ending never rewrites a grant.
+model research_governance_decisions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  subject_user_id String   @db.Uuid
+  actor_id        String   @db.Uuid
+  approver_grant_id String  @db.Uuid
+  action          String
+  project_id      String?  @db.Uuid
+  capability      String?
+  resource_id     String   @db.Uuid
+  supersedes_id   String?  @unique @db.Uuid
+  reason          String
+  evidence        String
+  provenance      String
+  valid_from      DateTime @db.Timestamptz(6)
+  valid_to        DateTime @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  request_content String
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id, organization_id])
+  @@index([tenant_id, organization_id, resource_id])
+  @@schema("public")
+}

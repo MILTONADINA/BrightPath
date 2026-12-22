@@ -85,7 +85,8 @@ describe('US-29.1 per-line input errors', () => {
     renderPayroll(<CalculateStep run={RUN} onCalculated={onCalculated} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Calculate exact lines' }));
-    await screen.findByTestId('payroll-error');
+    // INV-VERIFY-191: the lost answer is an unconfirmed save state, not the generic load error.
+    await screen.findByTestId('payroll-unconfirmed');
     fireEvent.click(screen.getByRole('button', { name: 'Calculate exact lines' }));
     await waitFor(() => expect(onCalculated).toHaveBeenCalledTimes(1));
 

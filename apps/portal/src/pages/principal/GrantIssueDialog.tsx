@@ -29,6 +29,7 @@ import {
   operationLabel,
   refusalMessage,
   toIsoInstant,
+  isUnconfirmedChange,
 } from "./accessCapabilities";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,9 +106,10 @@ export function GrantIssueDialog({ open, organizationId, principalId, onClose, o
       setSelected([]);
       onIssued();
     } catch (error) {
-      const lost = !(error as { response?: unknown })?.response;
+      const lost = isUnconfirmedChange(error);
       // A typed refusal created nothing, so a corrected request is a new intent;
-      // a lost response keeps the intent so a resend cannot create a second grant.
+      // no answer, a 408 or an uncoded 5xx keeps the intent so a resend cannot
+      // create a second grant (INV-VERIFY-191).
       if (!lost) setIntentId(crypto.randomUUID());
       setFailure({
         message: lost

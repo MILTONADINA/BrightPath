@@ -14,7 +14,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import { classifyCounselingError, newIntentId } from '@/lib/api/counseling-cases';
+import { classifyCounselingError, newIntentId, counselingSaveText } from '@/lib/api/counseling-cases';
 import { useSaveSupportPlan } from '@/hooks/useCounselingCases';
 import { CounselingDenied, OfflineBanner } from '../CounselingStates';
 import { TOUCH_TARGET, useOnlineStatus } from '../counseling-states.shared';
@@ -95,7 +95,7 @@ export default function SupportPlanTab({ caseId }: { caseId: string }) {
           <Alert severity="error" role="alert">
             {failure.kind === 'conflict'
               ? 'The plan changed since this version. Nothing was saved.'
-              : 'The plan could not be saved. Nothing was changed; please try again.'}
+              : counselingSaveText(save.error, 'The plan could not be saved. Nothing was changed; please try again.')}
           </Alert>
         ) : null}
         <Stack direction="row" spacing={1}>

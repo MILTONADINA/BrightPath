@@ -27,6 +27,7 @@ import {
   classifyCounselingError,
   newIntentId,
   type DisclosureRequestResult,
+  counselingSaveText,
 } from '@/lib/api/counseling-cases';
 import { useRequestDisclosure } from '@/hooks/useCounselingCases';
 import { TOUCH_TARGET } from '../counseling-states.shared';
@@ -112,7 +113,7 @@ export default function DisclosureDialog({
                 {failure.kind === 'denied'
                   ? 'You cannot request a disclosure for this case.'
                   : (failure.code && ERROR_TEXT[failure.code]) ||
-                    'The request could not be sent. Nothing was disclosed.'}
+                    counselingSaveText(request.error, 'The request could not be sent. Nothing was disclosed.')}
               </Alert>
             ) : null}
             <TextField

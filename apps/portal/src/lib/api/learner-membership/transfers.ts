@@ -150,8 +150,8 @@ export function toTransferFailure(error: unknown): TransferFailure {
     kind: (code && KIND_BY_CODE[code]) || 'error',
     code,
     requestId: readHeader(headers, 'X-Request-Id') ?? sent,
-    // Retry safety only: a 5xx may follow a commit, a coded 4xx refusal never does.
-    ambiguous: typeof status !== 'number' || status >= 500,
+    // Retry safety only: a 408 or a 5xx may follow a commit, a coded 4xx refusal never does.
+    ambiguous: typeof status !== 'number' || status === 408 || status >= 500,
   };
 }
 

@@ -19383,14 +19383,18 @@ mutation fixtures) and `scripts/check-v1-preflight-completion.mjs`.
 
 ### INV-VERIFY-191 — A first-school portal save MUST show saved only on the server's 2xx, and MUST treat no answer or a 5xx as an unknown outcome retried under the same intent
 
-**Applies to:** the first-school portal screens that send an effectful write
-under an intent id or `Idempotency-Key` and carry a G5.2 receipt suite:
-configured attendance, grade draft, submit, review, correction and
-publication, learner onboarding, manual settlement, recorded and manual
-payments, finance corrections and allocation (preflight row G5.2); and the
-client classifier each of them uses to turn an HTTP failure into a screen
-state. Other effectful screens (for example role grants and fee policy) are
-not yet covered by a receipt suite and are listed as G5.2 residue.
+**Applies to:** the portal screens that send an effectful write under an
+intent id or `Idempotency-Key` and carry a G5.2 receipt suite: configured
+attendance, grade draft, submit, review, correction and publication, learner
+onboarding, manual settlement, recorded and manual payments, finance
+corrections and allocation, fee policy drafts and publication (preflight row
+G5.2), role grants, admissions, leave, alumni mentorship, success stories and
+jobs, ICT support, clinical encounters, medication and emergency actions,
+tenancy lifecycle, counseling, principal grant changes and staff exits,
+communication safety and message versions, tertiary exam-core decisions,
+payroll steps and learner withdrawal; and the client classifier each of them
+uses to turn an HTTP failure into a screen state. Every other effectful save
+is listed by INV-VERIFY-217 as an exception or as residue.
 
 **Normative:** The screen MUST NOT show a saved, created or recorded state
 before the server's 2xx for that write. When no response arrives, or the
@@ -19413,12 +19417,23 @@ been created, while the attendance, grade and finance clients already treated
 any 5xx as unknown. No clause stated the rule, so each screen chose its own
 classifier.
 
-**Enforced by:** the per-screen `apps/portal/src/tests/pages/**/g52-*.test.tsx`
-and `apps/portal/src/tests/components/fees/g52-*.test.tsx` suites and
+**Enforced by:** the per-screen `apps/portal/src/tests/pages/**/g52-*.test.tsx`,
+`apps/portal/src/tests/components/fees/g52-*.test.tsx` and
+`apps/portal/src/tests/components/communication-safety/g52-*.test.tsx` suites and
 `apps/portal/src/pages/finance/collection/AllocationForm.g52-commit-receipt.test.tsx`,
 run by `apps/portal` vitest; `apps/portal/src/tests/pages/students/g52-learner-onboard-receipt.test.tsx`
 proves pending, 408/500/502/503/504, definitive 4xx and remount cases for
-learner onboarding.
+learner onboarding; `apps/portal/src/tests/pages/admissions/g52-admissions-receipt.test.tsx`,
+`apps/portal/src/tests/pages/admin/role-grants/g52-role-grant-receipt.test.tsx`,
+`apps/portal/src/tests/pages/hr/g52-leave-decision-receipt.test.tsx`,
+`apps/portal/src/tests/pages/alumni/g52-mentorship-concern-receipt.test.tsx`,
+`apps/portal/src/tests/pages/alumni/g52-success-story-receipt.test.tsx`,
+`apps/portal/src/tests/pages/support/g52-ict-ticket-receipt.test.tsx`,
+`apps/portal/src/tests/pages/clinical/g52-encounter-receipt.test.tsx` and the
+later suites under the same globs (tenancy, counseling, principal, tertiary,
+payroll, alumni jobs, communication versions, clinical emergency, learner
+withdrawal, communication safety) prove no answer, abort, 408, 500, 502, 503,
+504 and a coded 409 for those families.
 
 ### INV-VERIFY-211 — A count of register rows stated in a release profile or its owner receipt MUST equal the count derived from the register
 
@@ -19481,6 +19496,52 @@ values that later edits could silently invalidate, and had no check.
 (the real tree reports `CHECK OK` and is unchanged by the check; in a disposable
 copy a changed register cell, a changed catalogue `requirement_id` and a
 hand-edited output are each `CHECK DRIFT`; malformed inputs are refused).
+### INV-VERIFY-217 — Every effectful portal save MUST be censused as covered by a receipt suite, unreachable, a reviewed exception or ratcheted residue
+
+**Applies to:** every portal source file under `apps/portal/src` (tests,
+fixtures and the generated Supabase client excluded) that mints a client
+intent id (`newIntentId(`, `intentFor(` or `randomUUID(`) and names the
+intent or `Idempotency-Key` it sends: the place where a screen decides
+whether a failed save keeps or replaces its intent (an "effectful save
+unit"); and the census `apps/portal/src/tests/receipts/receipt-census.json`.
+
+**Normative:** Every effectful save unit MUST appear in the census exactly
+once, and the census MUST list nothing that is not one. Each entry MUST be
+exactly one of: `suites`, naming INV-VERIFY-191 receipt suites that exist,
+name the G5.2 / INV-VERIFY-191 contract, drive in executable code (not a
+comment, a test label or an unused helper) a 5xx, a 408, a lost answer and a
+coded 4xx refusal, and statically import the unit (suites that predate the
+408 / coded-4xx requirement are an exact, shrink-only list in the census
+test); `unreachable`, only while no module reachable
+from `apps/portal/src/main.tsx` imports the unit; `exception`, with a stated
+reason why INV-VERIFY-191 does not apply (for example an authentication
+ceremony); or `residue`, with a stated reason. The residue count MUST equal
+the ceiling in the census test, so it can only fall: covering a unit lowers
+the ceiling in the same change, and a new effectful screen cannot enter as
+residue without visibly raising it. A portal file that sends a POST, PUT,
+PATCH or DELETE but mints no intent of its own is not a save unit; it MUST be
+named in `apps/portal/src/tests/receipts/intentless-writers.json`, which MUST
+equal the scan exactly. That list is named debt: neither its files nor their
+callers are verified against INV-VERIFY-191 by this clause.
+
+**Falsified by:** a new screen that mints and sends an intent with no census
+entry; a census entry for a file that no longer mints one; a `suites` entry
+whose suite is missing, drives no 5xx, no 408, no lost answer or no coded
+4xx refusal (or names one only in a comment, label or unused helper), or does
+not import the unit; an intent-less writer missing from the named-debt list; an `unreachable` entry for a unit a live route imports; or a
+residue count that differs from the ceiling.
+
+**Why:** INV-VERIFY-191 was proven only for the screens that happened to carry
+a receipt suite. A review on 2026-12-18 found 243 effectful save units, and
+the uncovered families (admissions, role grants, leave, mentorship, success
+stories, ICT support, clinical) each classified a 408 or an uncoded 5xx after
+a save as a refusal or a generic failure and replaced the intent. Without a
+census a screen could join the platform with its own classifier and no
+suite, and nothing would notice.
+
+**Enforced by:** `apps/portal/src/tests/receipts/g52-receipt-census.test.ts`,
+run by `apps/portal` vitest; its planted-source cases prove the scanner and
+the suite-gap check both ways.
 
 ### INV-AUTHZ-160 — The v2 control-plane execution adapter MUST declare only the six literal control routes, without inventing tenant scope or bypassing their guards
 

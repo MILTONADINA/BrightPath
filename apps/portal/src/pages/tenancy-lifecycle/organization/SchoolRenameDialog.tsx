@@ -18,7 +18,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { OFFLINE_COPY, isOnline, newIntentId, refusalCode, type TopologyNode } from '../lifecycle-screen-shared';
+import { OFFLINE_COPY, isOnline, newIntentId, refusalCode, type TopologyNode, saveFailureMessage } from '../lifecycle-screen-shared';
 import { organizationRefusalMessage, postLifecycleMutation, refusalDetails } from './organization-screen-shared';
 
 /** One appended display-name version, as the server returns it. */
@@ -77,7 +77,7 @@ export default function SchoolRenameDialog({ open, school, baseVersion = 0, onCl
       );
       setSaved(version);
     } catch (err) {
-      setError(organizationRefusalMessage(err));
+      setError(saveFailureMessage(err, organizationRefusalMessage));
       const current = refusalDetails(err)?.current_version;
       if (refusalCode(err) === 'SCHOOL.NAME.VERSION_CONFLICT' && typeof current === 'number') {
         // A different base is a different request: it needs a new intent.

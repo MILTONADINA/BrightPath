@@ -89,13 +89,14 @@ describe('G5.2 learner onboarding: created only with the server receipt', () => 
   });
 
   it.each([
-    ['a 408 request timeout', 408],
-    ['a 500 from the backend', 500],
-    ['a 502 from the gateway', 502],
-    ['a 503 while the backend is unavailable', 503],
-    ['a 504 gateway timeout', 504],
-  ])('%s after a save is "we don\'t know", never a refusal, and the retry reuses the intent', async (_label, status) => {
-    http.post.mockResolvedValueOnce(VALID).mockRejectedValueOnce(answered(status)).mockResolvedValueOnce(REPLAYED);
+    ['a network error (no answer)', Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' })],
+    ['a 408 request timeout', answered(408)],
+    ['a 500 from the backend', answered(500)],
+    ['a 502 from the gateway', answered(502)],
+    ['a 503 while the backend is unavailable', answered(503)],
+    ['a 504 gateway timeout', answered(504)],
+  ])('%s after a save is "we don\'t know", never a refusal, and the retry reuses the intent', async (_label, failure) => {
+    http.post.mockResolvedValueOnce(VALID).mockRejectedValueOnce(failure).mockResolvedValueOnce(REPLAYED);
     renderPage();
     await checkDetails();
     fireEvent.click(screen.getByRole('button', { name: 'Save learner' }));

@@ -5,7 +5,7 @@
  */
 
 import { errorCode } from '@/lib/api/comm-safety';
-import { plainErrorMessage } from '@/components/communication-safety/errorMessages';
+import { plainErrorMessage, saveErrorMessage } from '@/components/communication-safety/errorMessages';
 
 const MESSAGES: Record<string, string> = {
   COMM_PREFERENCE_NOT_OWN: 'You can only view or change your own contact preferences.',
@@ -29,4 +29,11 @@ export function preferenceErrorMessage(error: unknown): string {
   const code = errorCode(error);
   if (code && MESSAGES[code]) return MESSAGES[code];
   return plainErrorMessage(error);
+}
+
+/** A failed preference SAVE: unconfirmed after no answer, a 408 or an uncoded 5xx (INV-VERIFY-191). */
+export function preferenceSaveErrorMessage(error: unknown): string {
+  const code = errorCode(error);
+  if (code && MESSAGES[code]) return MESSAGES[code];
+  return saveErrorMessage(error);
 }

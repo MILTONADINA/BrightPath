@@ -389,4 +389,3 @@ A token is listed as issuable only when every cell that names it is AGREE. Every
 ## 9. Record coverage
 
 Every first-record finding (F-01 to F-20) and every K14 finding (K14-F01 to K14-F24) maps to at least one merged item (asserted by the script).
-

@@ -92,7 +92,7 @@ export function MessageHistoryDialog({ open, messageId, onClose }: Props) {
       void history.refetch();
     },
     onError: (err) => {
-      const parsed = versionsError(err);
+      const parsed = versionsError(err, true);
       setError(parsed);
       if (parsed.code && (STALE_BASE_CODES.has(parsed.code) || parsed.code === "MESSAGE.INTENT.CONFLICT")) {
         intent.current = null;

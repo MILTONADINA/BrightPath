@@ -28,7 +28,7 @@ import {
 } from '@/components/ict-support/ict-types';
 import { ICT_CATEGORY_LABEL, ICT_PRIORITY_LABEL } from '@/components/ict-support/ict-format';
 import { useIctIntent } from '@/components/ict-support/ict-intent';
-import { classifyIctError, isIctIndeterminate, type IctErrorInfo } from '@/components/ict-support/ict-errors';
+import { classifyIctWriteError, isIctIndeterminate, type IctErrorInfo } from '@/components/ict-support/ict-errors';
 import { IctErrorAlert } from '@/components/ict-support/IctViewStates';
 import { ICT_TARGET_SX } from '@/components/ict-support/IctViewStates.helpers';
 
@@ -108,7 +108,7 @@ export function TicketDialog({ open, onClose }: TicketDialogProps) {
           else finish();
         },
         onError: (error) => {
-          const info = classifyIctError(error);
+          const info = classifyIctWriteError(error);
           if (!isIctIndeterminate(info.kind)) intent.reset();
           setFailure(info);
         },

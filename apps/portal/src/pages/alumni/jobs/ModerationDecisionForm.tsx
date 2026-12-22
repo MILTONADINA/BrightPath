@@ -17,7 +17,7 @@ import {
   type AlumniJobModerationDecision,
   type AlumniJobModerationResult,
 } from '@/lib/api/alumni-jobs';
-import { classifyAlumniJobsError, type AlumniJobsError } from './jobs-errors';
+import { classifyAlumniJobsSaveError, type AlumniJobsError } from './jobs-errors';
 import { JobsErrorAlert, JOBS_TARGET_SX } from './JobsStateView';
 import { useJobsIntent } from './useJobsIntent';
 
@@ -77,7 +77,7 @@ export function ModerationDecisionForm({
       setReason('');
       onDecided(result);
     } catch (caught) {
-      const classified = classifyAlumniJobsError(caught);
+      const classified = classifyAlumniJobsSaveError(caught);
       setError(classified);
       onError(classified);
     } finally {

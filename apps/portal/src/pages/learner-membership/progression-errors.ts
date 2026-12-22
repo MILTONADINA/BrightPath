@@ -180,7 +180,8 @@ export function classifyProgressionError(error: unknown, options: { mutation: bo
   const status = typeof response.status === 'number' ? response.status : 0;
   const kind = STATUS_KIND[status];
   if (kind) return failure(kind, code, requestId);
-  if (status >= 500 && options.mutation) return failure('unknown_outcome', code, requestId);
+  // INV-VERIFY-191: a 408 timeout after a write leaves the outcome as uncertain as a 5xx.
+  if ((status === 408 || status >= 500) && options.mutation) return failure('unknown_outcome', code, requestId);
   return failure('error', code, requestId);
 }
 

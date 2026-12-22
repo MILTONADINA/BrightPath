@@ -1,4 +1,11 @@
+import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import {
+  PERSON,
+  SCHOOL,
+  TENANT,
+  world,
+} from '../../approver-grants/approver-grants.spec-helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { COMM_SCHOOL_APPROVERS } from './comm-approver.port';
 import type { CommSchoolApprovers } from './comm-approver.port';
@@ -11,13 +18,25 @@ describe('AC6 audience module', () => {
       imports: [CommAudienceModule],
     })
       .overrideProvider(PrismaService)
-      .useValue({})
+      .useValue(world().prisma)
       .compile();
-    expect(moduleRef.get(CommAudienceController)).toBeDefined();
-    const approvers = moduleRef.get<CommSchoolApprovers>(COMM_SCHOOL_APPROVERS);
+    const contextId = ContextIdFactory.create();
+    moduleRef.registerRequestByContextId(
+      { user: { tenant_id: TENANT } },
+      contextId,
+    );
     await expect(
-      approvers.isNamedApprover('school', 'communication.audience', 'person'),
-    ).resolves.toBe(false);
+      moduleRef.resolve(CommAudienceController, contextId, { strict: false }),
+    ).resolves.toBeInstanceOf(CommAudienceController);
+    const approvers = await moduleRef.resolve<CommSchoolApprovers>(
+      COMM_SCHOOL_APPROVERS,
+      contextId,
+      { strict: false },
+    );
+    // The family is not in the approver-grants closed list: the adapter refuses.
+    await expect(
+      approvers.isNamedApprover(SCHOOL, 'communication.audience', PERSON),
+    ).rejects.toMatchObject({ response: { code: 'APPROVER_FAMILY_UNKNOWN' } });
     await moduleRef.close();
   });
 });

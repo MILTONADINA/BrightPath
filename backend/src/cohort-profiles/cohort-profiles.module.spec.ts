@@ -2,8 +2,14 @@ import 'reflect-metadata';
 import { CohortProfilesModule } from './cohort-profiles.module';
 import {
   COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+  type CohortProfileLifecycleAuthorityPort,
   DenyingCohortProfileLifecycleAuthority,
 } from './cohort-profile-lifecycle.port';
+import { Test } from '@nestjs/testing';
+import { PrismaModule } from '../prisma/prisma.module';
+import { PrismaService } from '../prisma/prisma.service';
+import { CohortMembershipsController } from './cohort-memberships.controller';
+import { ProfileCellsController } from './profile-cells.controller';
 import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
 import { AncestryReleaseProvenance } from './release-ancestry.helper';
 import { RELEASE_OPERATION_ADMITTER } from '../common/decorators/release-operation.decorator';
@@ -40,6 +46,29 @@ describe('CohortProfilesModule', () => {
     expect(byToken(RELEASE_OPERATION_ADMITTER)?.useExisting).toBe(
       ReleaseOperationAdmissionGuard,
     );
+  });
+
+  it('wave d: compiles with its real providers and resolves the lifecycle controllers', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [PrismaModule, CohortProfilesModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .compile();
+    expect(moduleRef.get(ProfileCellsController)).toBeInstanceOf(
+      ProfileCellsController,
+    );
+    expect(moduleRef.get(CohortMembershipsController)).toBeInstanceOf(
+      CohortMembershipsController,
+    );
+    await expect(
+      moduleRef
+        .get<CohortProfileLifecycleAuthorityPort>(
+          COHORT_PROFILE_LIFECYCLE_AUTHORITY,
+        )
+        .isNamedApprover('platform', 'release.profile_cells', 'person'),
+    ).resolves.toBe(false);
+    await moduleRef.close();
   });
 
   it('binds the lifecycle authority that refuses everyone', () => {

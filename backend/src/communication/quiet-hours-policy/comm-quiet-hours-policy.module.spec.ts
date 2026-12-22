@@ -1,4 +1,11 @@
+import { ContextIdFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import {
+  PERSON,
+  SCHOOL,
+  TENANT,
+  world,
+} from '../../approver-grants/approver-grants.spec-helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { COMM_SCHOOL_APPROVERS } from '../audiences/comm-approver.port';
 import type { CommSchoolApprovers } from '../audiences/comm-approver.port';
@@ -11,17 +18,27 @@ describe('AC6 quiet-hours module', () => {
       imports: [CommQuietHoursPolicyModule],
     })
       .overrideProvider(PrismaService)
-      .useValue({})
+      .useValue(world().prisma)
       .compile();
-    expect(moduleRef.get(CommQuietHoursPolicyController)).toBeDefined();
-    const approvers = moduleRef.get<CommSchoolApprovers>(COMM_SCHOOL_APPROVERS);
+    const contextId = ContextIdFactory.create();
+    moduleRef.registerRequestByContextId(
+      { user: { tenant_id: TENANT } },
+      contextId,
+    );
     await expect(
-      approvers.isNamedApprover(
-        'school',
-        'communication.quiet_hours',
-        'person',
-      ),
-    ).resolves.toBe(false);
+      moduleRef.resolve(CommQuietHoursPolicyController, contextId, {
+        strict: false,
+      }),
+    ).resolves.toBeInstanceOf(CommQuietHoursPolicyController);
+    const approvers = await moduleRef.resolve<CommSchoolApprovers>(
+      COMM_SCHOOL_APPROVERS,
+      contextId,
+      { strict: false },
+    );
+    // The family is not in the approver-grants closed list: the adapter refuses.
+    await expect(
+      approvers.isNamedApprover(SCHOOL, 'communication.quiet_hours', PERSON),
+    ).rejects.toMatchObject({ response: { code: 'APPROVER_FAMILY_UNKNOWN' } });
     await moduleRef.close();
   });
 });

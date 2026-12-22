@@ -301,6 +301,14 @@ Route paths in this file are relative to the global `/api/v1` prefix (`backend/s
 **States:** loading skeleton; empty ("No scale configured yet" / "No transcript requests"); error with retry; denied; conflict (stale version: reload); not configured; incomplete ("GPA cannot be calculated: repeat treatment is not defined"); source-mismatch with reconcile guidance; offline: online-only for configuration, issuance and decisions; native may show a cached, stale-labelled read-only GPA/transcript summary only under a later approved native profile that names it (see Security, Privacy & Offline).
 **Accessibility:** WCAG 2.2 AA; number-line checker has a table equivalent; chips carry text; PDFs are tagged where the issuer schema allows and a screen-reader friendly HTML view is offered; dialogs trap and restore focus.
 
+### Portal behaviour while mean score and learner transcript-request scope is undecided
+
+Whether the mean-score and learner transcript-request product is enabled, served through the registrar journeys or retired is an owner decision. This section does not decide it and enables nothing. Until the owner decides:
+
+- **PG-90-1** Every HTTP call made by a wrapper under `apps/portal/src/lib/api/grades` MUST name a method and path published in `backend/openapi.json`. A literal path segment MUST NOT be accepted as a value of a published path parameter. A wrapper whose operation is not published MUST refuse with the stable client code `GRADES.OPERATION_NOT_PUBLISHED` without sending a request, and MUST NOT answer with an empty or invented result.
+- **PG-90-2** A portal screen that depends on such a wrapper MUST show an explicit "not available" state. It MUST NOT show an empty result, a zero count, sample figures, a "coming soon" promise or a disabled form, and it MUST NOT send the request. The state carries text (not colour alone) under the screen's heading.
+- **PG-90-3** A published operation is bound in place of an unpublished call only when it serves the same request with the same authority and response contract. The registrar transcript read is registrar authority over registrar records and is not a learner's own request list.
+
 ---
 
 ## Data Model Requirements

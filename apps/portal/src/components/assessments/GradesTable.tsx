@@ -1,5 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import Box from "@mui/material/Box";
+import { GradesOperationNotPublishedError } from "@/lib/api/grades/unpublished";
 import { fetchGradesWithRelations, fetchEffectiveGradeScale } from "@/lib/api/grades";
 import { letterFromScale } from "@/lib/grades/letter-from-scale";
 import EditIcon from "@mui/icons-material/Edit";
@@ -65,6 +68,8 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
       const data = await fetchGradesWithRelations(searchQuery?.trim() || undefined);
       return data as unknown as GradeWithDetails[];
     },
+    // A refusal made in the client cannot change on a second try.
+    retry: false,
   });
 
   // INV-CONTRACT-006: the badge is the SCHOOL'S band label. This used to be a
@@ -95,6 +100,15 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
 
   if (isLoading) {
     return <Box sx={{ textAlign: 'center', py: 4 }}>Loading grades...</Box>;
+  }
+  // PG-90-2: no published operation serves this list.
+  if (error instanceof GradesOperationNotPublishedError) {
+    return (
+      <Alert severity="info">
+        <AlertTitle>This grades list is not available</AlertTitle>
+        Grades for an assessment are on that assessment&apos;s own page.
+      </Alert>
+    );
   }
   if (error) {
     return <ErrorState error={error} title="Grades unavailable" retry={() => void refetch()} />;

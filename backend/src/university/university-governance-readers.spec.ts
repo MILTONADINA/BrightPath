@@ -76,11 +76,11 @@ beforeEach(() => jest.useFakeTimers().setSystemTime(at));
 afterEach(() => jest.useRealTimers());
 
 it.each(['panel', 'capability'] as const)(
-  '%s never treats an ungoverned legacy row as a new grant',
+  '%s keeps a row recorded outside the ledger (OWNER-GRANT-001) until an ending names it',
   async (kind) => {
     const f = fixture();
     f.tables.research_governance_decisions = [];
-    expect(await f[kind]()).toBe(kind === 'panel' ? null : false);
+    expect(Boolean(await f[kind]())).toBe(true);
   },
 );
 it.each(['panel', 'capability'] as const)(
@@ -142,7 +142,7 @@ it('a newly appointed live panel is usable after an older panel ended; no legacy
 });
 it('caps an incomplete panel scan and refuses missing resource scope before querying', async () => {
   const read = jest.fn().mockResolvedValue({ id: 'legacy-one' });
-  const facts = jest.fn().mockResolvedValue(null);
+  const facts = jest.fn().mockResolvedValue({ id: 'ending-one' });
   const prisma = asPrisma({
     research_panel_members: { findFirst: read },
     research_governance_decisions: { findFirst: facts },
@@ -189,7 +189,7 @@ it('caps an incomplete panel scan and refuses missing resource scope before quer
   ).toBe(false);
   expect(facts).toHaveBeenCalledTimes(100);
 });
-it('origin scope is tenant, school, resource and effective window, not a neighbouring grant', async () => {
+it('the ledger current read needs an origin in its tenant, school, resource and window', async () => {
   const f = fixture();
   for (const change of [
     { tenant_id: 'tenant-two' },
@@ -197,14 +197,24 @@ it('origin scope is tenant, school, resource and effective window, not a neighbo
     { resource_id: 'another' },
     { valid_from: new Date('2026-12-24T12:00:00Z') },
   ]) {
-    const origin = {
-      ...f.base,
-      id: 'origin-one',
-      action: 'issue',
-      resource_id: 'capability-one',
-      ...change,
-    };
-    f.tables.research_governance_decisions = [origin];
-    expect(await f.capability()).toBe(false);
+    f.tables.research_governance_decisions = [
+      {
+        ...f.base,
+        id: 'origin-one',
+        action: 'issue',
+        resource_id: 'capability-one',
+        ...change,
+      },
+    ];
+    expect(
+      await currentGovernanceResource(
+        f.prisma,
+        context.tenantId,
+        'school-one',
+        'capability-one',
+        'issue',
+        at,
+      ),
+    ).toBe(false);
   }
 });

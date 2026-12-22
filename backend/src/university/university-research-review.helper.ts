@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { CreateResearchReviewDto } from './dto/university-research-review.dto';
-import { currentGovernanceResource } from './panels/research-governance-read.helper';
+import { governanceResourceEnded } from './panels/research-governance-read.helper';
 
 /** The review as a reader may see it: internal notes are never part of any view. */
 export interface ResearchReviewView {
@@ -117,14 +117,13 @@ export async function findLivePanelRow(
     });
     if (!row) return null;
     if (
-      await currentGovernanceResource(
+      !(await governanceResourceEnded(
         prisma,
         tenantId,
         organizationId,
         row.id,
-        'appoint',
         now,
-      )
+      ))
     )
       return row;
     after = row.id;

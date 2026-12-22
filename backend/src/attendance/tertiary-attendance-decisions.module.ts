@@ -19,6 +19,12 @@ import { FEATURE_PHONE_PROVIDER_ADAPTERS } from './tertiary-feature-phone.adapte
 import { TertiaryNoticeDispatchService } from './tertiary-notice-dispatch.service';
 import { TertiaryNoticeDispatchCronController } from './tertiary-notice-dispatch-cron.controller';
 import { NOTICE_DISPATCH_ADAPTERS } from './tertiary-notice-dispatch.adapter';
+import {
+  AttendanceNamedApprovers,
+  RefusingAttendanceApprovers,
+} from '../tertiary-attendance/tertiary-attendance-policy.helper';
+import { TertiaryCapabilityGrantsController } from './tertiary-capability-grants.controller';
+import { TertiaryGrantLifecycleService } from './tertiary-grant-lifecycle.service';
 
 /**
  * BPB-TERTIARY-ATTENDANCE-DECISIONS (feature 86). Lives beside the school
@@ -36,8 +42,15 @@ import { NOTICE_DISPATCH_ADAPTERS } from './tertiary-notice-dispatch.adapter';
     TertiaryAttendanceNoticesController,
     TertiaryFeaturePhoneController,
     TertiaryNoticeDispatchCronController,
+    TertiaryCapabilityGrantsController,
   ],
   providers: [
+    // No school-named approver grant exists yet: every approval refuses.
+    {
+      provide: AttendanceNamedApprovers,
+      useClass: RefusingAttendanceApprovers,
+    },
+    TertiaryGrantLifecycleService,
     TertiaryEligibilityService,
     TertiaryExamEligibilityService,
     TertiaryLatePolicyService,

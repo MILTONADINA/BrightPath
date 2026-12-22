@@ -13,6 +13,7 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
+import { recheckTertiaryCapability } from './tertiary-grant-recheck.helper';
 import { computeTertiaryProjection } from './tertiary-projection.helper';
 import {
   assertChainBase,
@@ -85,6 +86,11 @@ export function recordEligibilityDecision(
     };
     try {
       const row = await prisma.$transaction(async (tx) => {
+        await recheckTertiaryCapability(
+          tx,
+          actor,
+          'tertiary.attendance.eligibility.decide',
+        );
         const head = await tx.attendance_eligibility_decisions.findFirst({
           where: chain,
           orderBy: { version_no: 'desc' },

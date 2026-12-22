@@ -12,6 +12,7 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
+import { recheckTertiaryCapability } from './tertiary-grant-recheck.helper';
 import { resolveAppealTarget } from './tertiary-appeal-target.helper';
 import {
   APPEAL_SELECT,
@@ -61,6 +62,11 @@ export class TertiaryAppealsService {
       );
       if (target.version !== dto.base_version) throw staleBase(target.version);
       const created = await this.prisma.$transaction(async (tx) => {
+        await recheckTertiaryCapability(
+          tx,
+          actor,
+          'tertiary.attendance.appeal.file',
+        );
         const row = await tx.attendance_decision_appeals.create({
           data: {
             ...scope,

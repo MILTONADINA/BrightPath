@@ -18,8 +18,13 @@ export type AttendancePolicyFamily =
 
 /** An approver family with no policy document: revoking a lost or shared card. */
 export const CARD_REVOCATION_APPROVER_FAMILY = 'attendance_card_revocation';
+/** Approver families of the attendance decision records (features/feature-85). */
+export type AttendanceRecordApproverFamily =
+  'tertiary_attendance_capability_grant' | 'tertiary_attendance_rule';
 export type AttendanceApproverFamily =
-  AttendancePolicyFamily | typeof CARD_REVOCATION_APPROVER_FAMILY;
+  | AttendancePolicyFamily
+  | typeof CARD_REVOCATION_APPROVER_FAMILY
+  | AttendanceRecordApproverFamily;
 
 /** Shared grant builder supplies the real issuer/binding. No role implies a grant. */
 export abstract class AttendanceNamedApprovers {

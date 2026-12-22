@@ -12,6 +12,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -74,7 +75,7 @@ export class LifecycleIdParamsDto {
 }
 export class ResearchDecisionView {
   @ApiProperty() @IsUUID() id!: string;
-  @ApiProperty() @IsString() action!: string;
+  @ApiProperty() @IsString() @MaxLength(16) action!: string;
   @ApiProperty() @IsUUID() organization_id!: string;
   @ApiProperty() @IsUUID() subject_user_id!: string;
   @ApiProperty({ nullable: true, type: String }) project_id!: string | null;
@@ -114,7 +115,8 @@ export class QualificationEvidenceDto {
   recorded_from!: string;
 }
 class QualificationRecordDto extends QualificationProgrammeQueryDto {
-  @ApiProperty() @IsInt() @Min(1) version!: number;
+  // The version columns are PostgreSQL int4.
+  @ApiProperty() @IsInt() @Min(1) @Max(2147483647) version!: number;
   @ApiPropertyOptional({ nullable: true, type: String })
   @IsOptional()
   @IsUUID()
@@ -169,29 +171,29 @@ export class QualificationFactWriteDto extends QualificationRecordDto {
 }
 export class QualificationPolicyView {
   @ApiProperty() @IsUUID() id!: string;
-  @ApiProperty() @IsString() family!: string;
+  @ApiProperty() @IsString() @IsIn(QUALIFICATION_FAMILIES) family!: string;
   @ApiProperty() @IsUUID() programme_id!: string;
-  @ApiProperty() @IsInt() version!: number;
+  @ApiProperty() @IsInt() @Min(1) @Max(2147483647) version!: number;
   @ApiProperty({ type: [String] }) codes!: string[];
   @ApiProperty({ type: String, format: 'date-time' }) effective_from!: Date;
   @ApiProperty({ type: String, format: 'date-time' }) effective_to!: Date;
 }
 export class QualificationFactView {
   @ApiProperty() @IsUUID() id!: string;
-  @ApiProperty() @IsString() family!: string;
+  @ApiProperty() @IsString() @IsIn(QUALIFICATION_FAMILIES) family!: string;
   @ApiProperty() @IsUUID() programme_id!: string;
   @ApiProperty() @IsUUID() subject_id!: string;
-  @ApiProperty() @IsString() criterion!: string;
-  @ApiProperty() @IsString() purpose!: string;
-  @ApiProperty() @IsString() state!: string;
-  @ApiProperty() @IsInt() version!: number;
+  @ApiProperty() @IsString() @MaxLength(128) criterion!: string;
+  @ApiProperty() @IsString() @IsIn(PURPOSES) purpose!: string;
+  @ApiProperty() @IsString() @IsIn(STATES) state!: string;
+  @ApiProperty() @IsInt() @Min(1) @Max(2147483647) version!: number;
   @ApiProperty() @IsUUID() policy_id!: string;
   @ApiProperty({ nullable: true, type: String }) supersedes_id!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) effective_from!: Date;
   @ApiProperty({ type: String, format: 'date-time' }) effective_to!: Date;
 }
 export class QualificationCurrentFactView {
-  @ApiProperty() @IsString() state!: string;
+  @ApiProperty() @IsString() @MaxLength(32) state!: string;
   @ApiProperty({ nullable: true, type: String }) code!: string | null;
   @ApiProperty({ type: () => QualificationFactView, nullable: true })
   fact!: QualificationFactView | null;

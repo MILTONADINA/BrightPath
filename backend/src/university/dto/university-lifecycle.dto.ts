@@ -12,6 +12,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -124,8 +125,8 @@ export class RegistrationPolicyDraftDto extends RegistrationPolicyQueryDto {
 }
 export class UniversityLifecycleView {
   @ApiProperty() @IsUUID() id!: string;
-  @ApiProperty() @IsString() family!: string;
-  @ApiProperty() @IsInt() @Min(1) version!: number;
-  @ApiProperty() @IsString() state!: string;
+  @ApiProperty() @IsString() @MaxLength(64) family!: string;
+  @ApiProperty() @IsInt() @Min(1) @Max(2147483647) version!: number;
+  @ApiProperty() @IsString() @MaxLength(32) state!: string;
   @ApiProperty({ type: 'object', additionalProperties: true }) values!: object;
 }

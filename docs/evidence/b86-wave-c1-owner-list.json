@@ -1,0 +1,95 @@
+{
+  "wave": "c1",
+  "branch": "feature/b86-wave-c1-20261222",
+  "note": "Names only. Nothing here enables, admits or activates an operation; every entry is to be catalogued DISABLED.",
+  "app_module_imports": {
+    "needed": [],
+    "already_imported": [
+      "AlumniOutcomesModule from ./alumni-outcomes/alumni-outcomes.module (keep it before AlumniModule)",
+      "AlumniModule from ./alumni/alumni.module",
+      "TvetModule from ./tvet/tvet.module"
+    ],
+    "optional": "ApproverGrantsModule from ./approver-grants/approver-grants.module is imported by TvetModule and AlumniModule; it has no controller. Its own issuing screen or route is the approver-grants owner's."
+  },
+  "catalogue_entries_disabled": {
+    "tvet": [
+      "POST /api/v1/tvet/assessor-qualification-requests",
+      "GET /api/v1/tvet/assessor-qualification-requests",
+      "POST /api/v1/tvet/assessor-qualification-requests/:requestId/review",
+      "POST /api/v1/tvet/placement-record-requests",
+      "GET /api/v1/tvet/placement-record-requests",
+      "POST /api/v1/tvet/placement-record-requests/:requestId/review"
+    ],
+    "alumni_policies": [
+      "POST /api/v1/alumni/directory-disclosure-policies",
+      "POST /api/v1/alumni/directory-disclosure-policies/:id/publish",
+      "GET /api/v1/alumni/directory-disclosure-policies",
+      "POST /api/v1/alumni/cost-owner-approvals",
+      "POST /api/v1/alumni/cost-owner-approvals/revocations",
+      "POST /api/v1/alumni/cost-owner-approvals/:id/approve",
+      "GET /api/v1/alumni/cost-owner-approvals"
+    ],
+    "alumni_outcomes": [
+      "GET /api/v1/alumni/international/wire-prerequisites",
+      "POST /api/v1/alumni/international/wire-prerequisites",
+      "POST /api/v1/alumni/international/wire-prerequisites/:id/publish"
+    ]
+  },
+  "tables_for_allowlists_and_persistence_contracts": {
+    "approver_grants": ["no new table; access_grants, access_grant_events and access_grant_revocations get the nomination rules"],
+    "tvet": [
+      "tvet_producer_submissions",
+      "tvet_producer_reviews",
+      "competency_assessor_qualification_withdrawals",
+      "tvet_placement_record_versions"
+    ],
+    "alumni_policies": ["alumni_governed_policy_receipts"],
+    "alumni_outcomes": ["alumni_evidence_submissions", "alumni_evidence_publications"]
+  },
+  "json_columns": [
+    "alumni_governed_policy_receipts.payload",
+    "tvet_producer_submissions.payload",
+    "alumni_evidence_publications.projection",
+    "alumni_evidence_submissions.payload (added by supabase/migrations/20261223203000)"
+  ],
+  "approver_families_to_add": {
+    "owner": "approver-grants builder or wiring owner (backend/src/approver-grants/approver-families.ts, outside wave c1)",
+    "after_adding": "map the request family to the new name in the binding file named",
+    "tvet (backend/src/tvet/competency/tvet-producer-approvers.binding.ts)": [
+      "competency_assessor_qualifications",
+      "placement_records"
+    ],
+    "alumni policies (backend/src/alumni/governed-policies/governed-policy-approver.binding.ts)": [
+      "alumni.directory_disclosure",
+      "alumni.cost_owner"
+    ],
+    "alumni outcomes (no binding yet; backend/src/alumni-outcomes/alumni-outcomes.module.ts keeps NoNamedEvidenceApprover)": [
+      "METRIC_VALUES",
+      "GEOGRAPHY",
+      "JOURNEY",
+      "WIRE_PREREQUISITE"
+    ]
+  },
+  "ports_of_other_owners_still_refusing": [
+    "AlumniPolicyPorts.admitted (release admission)",
+    "AlumniPolicyPorts.canPreparePolicy (preparer capability)",
+    "AlumniPolicyPorts.actingOrganizationId (server-resolved school); every alumni policy route refuses until it is bound",
+    "EVIDENCE_RELEASE_ADMISSION (release owner)",
+    "EVIDENCE_RECEIPT_READER (receipt authority)",
+    "ALUMNI_DISPATCH_POLICY_PORTS (dispatch runner; keeps the refusing ports)"
+  ],
+  "error_codes": {
+    "approver_grants": "APPROVER_* codes are not registered here; no wave c1 binding sends one to a client (the bindings answer true or false)",
+    "clients": "new ErrorCode values feed errorUserKeys; client copy for them is the client owner's"
+  },
+  "inventories": [
+    "docs/security/inventories/crypto-inventory.json: kept at the batch head; regenerate with node scripts/security-inventories.mjs --write (adds backend/src/approver-grants/approver-grants-lifecycle.helper.ts, one csprng-uuid)"
+  ],
+  "regenerate_and_measure_once": [
+    "backend/operation-catalogue.json and the release catalogue entries",
+    "G5.5 census counts (16 new compiled bindings) and the G3.4 whole-chain census pin",
+    "backend/openapi.json and the generated TypeScript and Dart clients (two new @Max bounds included)",
+    "DTO authority-field baseline: review organization_id on AlumniWirePrerequisiteDraftDto, AlumniWirePrerequisitePublishDto, TvetGovernedDecisionDto and TvetGovernedQueryDto",
+    "crypto inventory"
+  ]
+}

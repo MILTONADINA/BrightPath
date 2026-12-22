@@ -24,6 +24,10 @@ const SECTIONS = [
   'the finance path never posts a platform reservation',
   'an unclaimed stale reservation gives way to the amount now due',
   'a reservation is made for one tenant and school',
+  'a release as never sent and a dispatch cannot both win',
+  'reconcile never releases an attempt that was dispatched meanwhile',
+  'the database refuses a never-sent release after a dispatch',
+  'a success reported after any release is quarantined',
 ];
 
 /** Host-only repository contract: money flows on the replayed chain. */

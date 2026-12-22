@@ -95,12 +95,9 @@ export class PlatformPaymentService {
     this.assertRecord(scope, row, provider);
     if (!row.binding) {
       if (row.released) return row;
-      // Claimed, never dispatched and nothing recorded: nothing was sent, and
-      // the database refuses a dispatch after the release.
-      if (row.status === 'pending' && row.claimed && !row.dispatchedAt) {
-        await this.ledger.release(scope, 'not_sent');
-        return this.ledger.get(scope);
-      }
+      // The ledger decides again inside its own transaction: this read is old.
+      if (row.status === 'pending' && row.claimed && !row.dispatchedAt)
+        return this.ledger.releaseUndispatched(scope);
       assertNotStranded(row, this.runtime.now());
       const recovered = await provider.recover?.(row.expected);
       if (!recovered) return row;

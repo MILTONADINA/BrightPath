@@ -71,6 +71,7 @@ export interface PlatformPaymentRecord {
 
 /** Why an attempt that collected nothing was given up. */
 export type PlatformPaymentReleaseReason =
+  | 'never_dispatched'
   | 'not_sent'
   | 'rejected'
   | 'stale_quote'
@@ -120,6 +121,13 @@ export interface PlatformPaymentLedger {
     hint: PlatformPaymentHint,
   ): Promise<PlatformPaymentRecord>;
   claim(scope: PlatformPaymentScope): Promise<boolean>;
+  /**
+   * Gives up a claim only if nothing was ever dispatched, bound or observed,
+   * decided and written in one transaction. Returns the row either way.
+   */
+  releaseUndispatched(
+    scope: PlatformPaymentScope,
+  ): Promise<PlatformPaymentRecord>;
   /** Journals the release and retires the reservation in one transaction. */
   release(
     scope: PlatformPaymentScope,

@@ -158,7 +158,8 @@ describe('INV-MONEY-271 platform payment verification', () => {
     await observe('indeterminate', 'review:1', 'callback_query_mismatch');
     await observe('paid', 'query:success');
     await observe('paid', 'query:success');
-    expect((await ledger.get(kenya)).status).toBe('indeterminate');
+    // The failure released the attempt, so the late success is quarantined.
+    expect((await ledger.get(kenya)).status).toBe('quarantined');
     expect(
       journal.events.flatMap((e) =>
         e.kind === 'observed' && e.observation.eventId === 'query:success'

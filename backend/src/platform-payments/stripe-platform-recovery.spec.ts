@@ -206,7 +206,7 @@ describe('R5 Stripe same-key lost initiation reply recovery', () => {
     await f.ledger.claim(expected);
     await expect(
       f.service.reconcile(expected, 'stripe'),
-    ).resolves.toMatchObject({ released: 'not_sent', binding: null });
+    ).resolves.toMatchObject({ released: 'never_dispatched', binding: null });
     expect(f.posts()).toBe(0);
   });
 });

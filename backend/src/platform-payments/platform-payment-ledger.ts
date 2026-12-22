@@ -144,6 +144,24 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
     });
   }
 
+  releaseUndispatched(scope: PlatformPaymentScope) {
+    return this.journal.transact(scope, (events) => {
+      const row = this.fold(scope, events);
+      const untouched =
+        row.claimed &&
+        !row.released &&
+        !events.some((e) =>
+          ['dispatched', 'bound', 'observed'].includes(e.kind),
+        );
+      if (!untouched) return { entries: [], value: row };
+      const entry = this.releaseEntry('never_dispatched');
+      return {
+        entries: [entry],
+        value: this.fold(scope, [...events, entry]),
+      };
+    });
+  }
+
   release(
     scope: PlatformPaymentScope,
     reason: PlatformPaymentReleaseReason,
@@ -332,11 +350,12 @@ export class PlatformPaymentJournalLedger implements PlatformPaymentLedger {
         row.released = event.reason;
         if (row.status !== 'quarantined') row.status = 'failed';
       }
-      // Money reported after an operator gave the attempt up is never hidden.
+      // Money reported for a given-up attempt is held for an operator.
       if (
         event.kind === 'observed' &&
-        row.released === 'operator_no_intent' &&
-        event.observation.reportedStatus === 'paid'
+        row.released &&
+        (event.observation.status === 'paid' ||
+          event.observation.reportedStatus === 'paid')
       )
         row.status = 'quarantined';
       if (event.kind === 'bound') {

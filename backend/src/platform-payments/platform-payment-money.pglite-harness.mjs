@@ -54,12 +54,22 @@ export async function harness() {
   const { db, files, failures } = await replayChain(
     fileURLToPath(new URL('../../../supabase/migrations', import.meta.url)),
   );
+  // PGlite is one session: a connection is exclusive until released, so two
+  // concurrent writers run as two whole transactions, as the journal's global
+  // advisory lock makes them on a server.
+  let free = Promise.resolve();
   const pool = {
     query: (sql, values) => db.query(sql, values),
-    connect: async () => ({
-      query: (sql, values) => db.query(sql, values),
-      release() {},
-    }),
+    connect: async () => {
+      const before = free;
+      let done;
+      free = new Promise((resolve) => (done = resolve));
+      await before;
+      return {
+        query: (sql, values) => db.query(sql, values),
+        release: () => done(),
+      };
+    },
   };
   const clock = { at: new Date('2026-12-22T12:00:00Z') };
   const runtime = { mode: 'practice', now: () => clock.at };

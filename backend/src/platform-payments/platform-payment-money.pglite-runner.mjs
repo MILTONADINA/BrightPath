@@ -206,7 +206,7 @@ try {
       await h.ledger.claim(scope);
       assert.equal(
         (await service.reconcile(scope, 'stripe')).released,
-        'not_sent',
+        'never_dispatched',
       );
       await paidAgain(scope, (retry) => service.collect(retry, 'stripe'));
       assert.equal(transport.posts, 1);
@@ -391,6 +391,152 @@ try {
       );
     assert.equal(await pendingRows(bill), 0);
   });
+  const dispatch = (scope) =>
+    h.journal.transact(scope, () => ({
+      entries: [
+        { kind: 'dispatched', actor: 'server', at: '2026-12-22T12:00:00Z' },
+      ],
+      value: undefined,
+    }));
+  const claimed = async (country = 'GH') => {
+    const scope = await seed(country);
+    const kenya = country === 'KE';
+    await h.ledger.reserve(
+      scope,
+      kenya ? 'mpesa' : 'stripe',
+      kenya ? '174379' : 'acct_test1',
+    );
+    await h.ledger.claim(scope);
+    return scope;
+  };
+  await section(
+    'a release as never sent and a dispatch cannot both win',
+    async () => {
+      // Async, so that a missing method still waits for the other writer.
+      const giveUp = async (scope) => h.ledger.releaseUndispatched(scope);
+      const sent = await claimed();
+      const [, answered] = await Promise.allSettled([
+        dispatch(sent),
+        giveUp(sent),
+      ]);
+      assert.equal(answered.status, 'fulfilled', String(answered.reason));
+      assert.equal(answered.value.released, undefined);
+      assert.deepEqual(await kinds(sent), [
+        'reserved',
+        'claimed',
+        'dispatched',
+      ]);
+      assert.equal((await row(sent)).status, 'pending');
+      const unsent = await claimed();
+      const [release, send] = await Promise.allSettled([
+        giveUp(unsent),
+        dispatch(unsent),
+      ]);
+      assert.equal(release.status, 'fulfilled', String(release.reason));
+      assert.equal(release.value.released, 'never_dispatched');
+      // The retired reservation is what the collection guard sees first.
+      assert.equal(send.reason?.code, 'PLATFORM_PAYMENT_QUOTE_STALE');
+      assert.deepEqual(await kinds(unsent), [
+        'reserved',
+        'claimed',
+        'released:never_dispatched',
+      ]);
+    },
+  );
+  await section(
+    'reconcile never releases an attempt that was dispatched meanwhile',
+    async () => {
+      const scope = await claimed();
+      const { service } = h.stripeService(h.stripeStub());
+      // reconcile reads first; the dispatch commits before it can write.
+      const [answer] = await Promise.all([
+        service.reconcile(scope, 'stripe').catch((error) => error),
+        dispatch(scope),
+      ]);
+      assert.ok(!(await kinds(scope)).some((k) => k.startsWith('released')));
+      assert.equal((await row(scope)).status, 'pending');
+      assert.ok(answer);
+    },
+  );
+  await section(
+    'the database refuses a never-sent release after a dispatch',
+    async () => {
+      const scope = await claimed();
+      await dispatch(scope);
+      await assert.rejects(
+        h.db.query(
+          `INSERT INTO public.platform_payment_journal
+           (tenant_id,school_id,payment_id,sequence,provider,merchant,entry)
+           VALUES ($1,$2,$3,4,'stripe','acct_test1',
+             '{"kind":"released","actor":"server","at":"2026-12-22T12:00:00Z","reason":"never_dispatched"}'::jsonb)`,
+          [scope.tenantId, scope.schoolId, scope.paymentId],
+        ),
+        /PLATFORM_PAYMENT_RELEASE_REFUSED/,
+      );
+      assert.equal((await row(scope)).status, 'pending');
+    },
+  );
+  await section(
+    'a success reported after any release is quarantined',
+    async () => {
+      const late = async (scope, provider) => {
+        if (!(await h.ledger.get(scope)).binding)
+          await h.ledger.bind(
+            scope,
+            {
+              providerRef: `late-${scope.paymentId}`,
+              merchantRequestId: provider === 'mpesa' ? 'm-late' : '',
+            },
+            'callback',
+          );
+        await h.ledger.append(scope, {
+          status: 'paid',
+          eventId: `query:late-${scope.paymentId}`,
+          fingerprint: 'late',
+        });
+        assert.equal((await h.ledger.get(scope)).status, 'quarantined');
+        assert.ok(
+          (await kinds(scope)).includes('observed'),
+          'the report is recorded',
+        );
+      };
+      for (const reason of ['never_dispatched', 'stale_quote', 'not_sent']) {
+        const scope = await claimed('KE');
+        await h.ledger.release(scope, reason);
+        await late(scope, 'mpesa');
+      }
+      const rejected = await claimed('KE');
+      await dispatch(rejected);
+      await h.ledger.release(rejected, 'rejected');
+      await late(rejected, 'mpesa');
+      const failed = await claimed('KE');
+      await dispatch(failed);
+      await h.ledger.bind(failed, {
+        providerRef: `ck-${failed.paymentId}`,
+        merchantRequestId: 'm-f',
+      });
+      await h.ledger.append(failed, {
+        status: 'indeterminate',
+        eventId: 'review:late',
+        fingerprint: 'r',
+        mpesa: { reason: 'duplicate_metadata' },
+      });
+      // Held first, then given up by the database's own proof of failure.
+      const given = await claimed('KE');
+      await dispatch(given);
+      await h.ledger.bind(given, {
+        providerRef: `ck-${given.paymentId}`,
+        merchantRequestId: 'm-g',
+      });
+      await h.ledger.append(given, {
+        status: 'failed',
+        eventId: 'query:failed',
+        fingerprint: 'f',
+      });
+      assert.equal((await h.ledger.get(given)).released, 'terminal_failure');
+      await late(given, 'mpesa');
+    },
+  );
 } finally {
   await h.db.close();
 }

@@ -2059,6 +2059,11 @@ unknown MUST keep the claim. A dispatched attempt with no reference after 24
 hours MUST be answered `PLATFORM_PAYMENT_OPERATOR_ACTION_REQUIRED`, and is
 retired only by a recorded operator decision, never by age alone. A provider's
 terminal failure MUST retire the reservation.
+An attempt MUST NOT be released as not sent from an earlier read: whether it was
+ever dispatched, bound or observed is decided in the same journal transaction
+that appends the release, and the database refuses that release after a
+dispatch. A success the provider reports after any release MUST be quarantined
+with its record, never applied and never dropped.
 A provider reference already held by another reservation row of the same invoice
 MUST be refused with `PLATFORM_PAYMENT_REFERENCE_HELD` and binds nothing.
 A provider reference already bound to another payment MUST be refused with

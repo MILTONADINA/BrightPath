@@ -46,6 +46,24 @@ describe('J168 r2 AC3 the check the role path must call (FR-019)', () => {
     schoolGrant({ operations: [...ROLE_CAPABILITIES.school_administrator] }),
   ];
 
+  it('J168 r2 AC3 a store that cannot read the whole set refuses', async () => {
+    const attempt = assertGrantKeepsDutiesApart(
+      {
+        findLiveGrantSet: () =>
+          Promise.resolve({ grants: [], complete: false }),
+        dutyConflicts: () => Promise.resolve([]),
+      },
+      {
+        tenantId: T1,
+        principalId: TEACHER,
+        organizationId: SCHOOL_A,
+        operations: ROLE_CAPABILITIES.teacher,
+        at: new Date(),
+      },
+    );
+    await expect(attempt).rejects.toMatchObject(CONFLICT);
+  });
+
   it('J168 r2 AC3 refuses a published pair the constant list allows', async () => {
     expect(conflictingRoles('teacher')).not.toContain('school_administrator');
     const data = database({

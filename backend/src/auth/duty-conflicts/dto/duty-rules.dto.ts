@@ -38,6 +38,7 @@ export class DutyRuleDraftDto extends DutyRuleDecisionDto {
   @ApiProperty({ minimum: 0, description: 'Published version drawn from' })
   @IsInt()
   @Min(0)
+  @Max(2147483647) // the column is a 32-bit integer
   base_version!: number;
 
   @ApiProperty({ maxLength: 500 })

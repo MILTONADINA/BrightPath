@@ -7,10 +7,10 @@
     "backend/src/medical-records/medical-records.controller.spec.ts",
     "backend/src/finance/invoices.service.spec.ts",
     "backend/src/assessments/assessments.service.spec.ts",
-    "backend/src/staff/staff.service.spec.ts"
+    "backend/src/staff/staff.service.spec.ts",
+    "backend/src/timetable/timetable-entries.controller.spec.ts"
   ],
   "files_left": [
-    "backend/src/timetable/timetable-entries.controller.spec.ts",
     "backend/src/institution/services/primary.service.spec.ts",
     "backend/src/boarding/boarding.service.spec.ts",
     "backend/src/grades/grades-read.controller.spec.ts",
@@ -26,9 +26,9 @@
     "backend/src/teacher/teacher.controller.spec.ts",
     "backend/src/tvet/tvet.controller.spec.ts"
   ],
-  "folded": 9,
+  "folded": 14,
   "renamed": 5,
-  "deleted_with_reason": 33,
+  "deleted_with_reason": 35,
   "deleted_without_reason": 6,
   "restored": {
     "count": 6,
@@ -150,6 +150,18 @@
         "Ran all test suites within paths \"src/staff/staff.service.spec.ts\"."
       ],
       "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-4.log"
+    },
+    {
+      "command": "cd \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend\" && nice -n 10 \"/opt/homebrew/Cellar/node/26.14.0_2/bin/node\" \"/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js\" \"--runTestsByPath\" \"src/timetable/timetable-entries.controller.spec.ts\" \"--maxWorkers=2\" \"--colors=false\"",
+      "exit": 0,
+      "last_line": "Ran all test suites within paths \"src/timetable/timetable-entries.controller.spec.ts\".",
+      "summary": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       35 passed, 35 total",
+        "Time:        2.006 s",
+        "Ran all test suites within paths \"src/timetable/timetable-entries.controller.spec.ts\"."
+      ],
+      "log": "/Users/milton/.hermes/cache/scratch/g11-p3b.DnhCfg/current-5.log"
     }
   ],
   "checks": [
@@ -7706,6 +7718,591 @@
             "line": 1204,
             "direct": true,
             "file": "backend/src/staff/staff.service.spec.ts"
+          }
+        }
+      ]
+    },
+    {
+      "rank": 6,
+      "file": "backend/src/timetable/timetable-entries.controller.spec.ts",
+      "status": "DONE",
+      "base_declarations": 22,
+      "launch_declarations": 17,
+      "after_declarations": 17,
+      "retained_unchanged": 15,
+      "retained_changed": 0,
+      "declarations_at_base": [
+        {
+          "title": "should be defined",
+          "path": "TimetableEntriesController > should be defined",
+          "occurrence": 0,
+          "line": 30,
+          "direct": true
+        },
+        {
+          "title": "should return teacher schedule",
+          "path": "TimetableEntriesController > getTeacherSchedule > should return teacher schedule",
+          "occurrence": 0,
+          "line": 46,
+          "direct": true
+        },
+        {
+          "title": "should return class schedule",
+          "path": "TimetableEntriesController > getClassSchedule > should return class schedule",
+          "occurrence": 0,
+          "line": 62,
+          "direct": true
+        },
+        {
+          "title": "should check for conflicts",
+          "path": "TimetableEntriesController > checkConflict > should check for conflicts",
+          "occurrence": 0,
+          "line": 78,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no conflict",
+          "path": "TimetableEntriesController > checkSlotConflicts > should return empty array when no conflict",
+          "occurrence": 0,
+          "line": 100,
+          "direct": true
+        },
+        {
+          "title": "should return conflict description when conflict exists",
+          "path": "TimetableEntriesController > checkSlotConflicts > should return conflict description when conflict exists",
+          "occurrence": 0,
+          "line": 115,
+          "direct": true
+        },
+        {
+          "title": "should return available slots",
+          "path": "TimetableEntriesController > getAvailableSlots > should return available slots",
+          "occurrence": 0,
+          "line": 138,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: getTeacherSchedule with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 160,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: getClassSchedule with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 172,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: checkConflict with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 184,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: checkSlotConflicts with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 198,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: getAvailableSlots with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 221,
+          "direct": true
+        },
+        {
+          "title": "getTeacherSchedule with undefined req.user",
+          "path": "TimetableEntriesController > getTeacherSchedule with undefined req.user",
+          "occurrence": 0,
+          "line": 238,
+          "direct": true
+        },
+        {
+          "title": "getClassSchedule with undefined req.user",
+          "path": "TimetableEntriesController > getClassSchedule with undefined req.user",
+          "occurrence": 0,
+          "line": 248,
+          "direct": true
+        },
+        {
+          "title": "checkConflict with undefined req.user",
+          "path": "TimetableEntriesController > checkConflict with undefined req.user",
+          "occurrence": 0,
+          "line": 258,
+          "direct": true
+        },
+        {
+          "title": "getAvailableSlots with undefined req.user",
+          "path": "TimetableEntriesController > getAvailableSlots with undefined req.user",
+          "occurrence": 0,
+          "line": 270,
+          "direct": true
+        },
+        {
+          "title": "checkSlotConflicts — hasConflict true branch",
+          "path": "TimetableEntriesController > checkSlotConflicts — hasConflict true branch",
+          "occurrence": 0,
+          "line": 281,
+          "direct": true
+        },
+        {
+          "title": "getTeacherSchedule — falsy tenant/sub",
+          "path": "TimetableEntriesController > getTeacherSchedule — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 294,
+          "direct": true
+        },
+        {
+          "title": "getClassSchedule — falsy tenant/sub",
+          "path": "TimetableEntriesController > getClassSchedule — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 304,
+          "direct": true
+        },
+        {
+          "title": "checkConflict — falsy tenant/sub",
+          "path": "TimetableEntriesController > checkConflict — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 314,
+          "direct": true
+        },
+        {
+          "title": "checkSlotConflicts — falsy tenant/sub",
+          "path": "TimetableEntriesController > checkSlotConflicts — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 325,
+          "direct": true
+        },
+        {
+          "title": "getAvailableSlots — falsy tenant/sub",
+          "path": "TimetableEntriesController > getAvailableSlots — falsy tenant/sub",
+          "occurrence": 0,
+          "line": 336,
+          "direct": true
+        }
+      ],
+      "declarations_at_launch": [
+        {
+          "title": "should return teacher schedule",
+          "path": "TimetableEntriesController > getTeacherSchedule > should return teacher schedule",
+          "occurrence": 0,
+          "line": 45,
+          "direct": true
+        },
+        {
+          "title": "should return class schedule",
+          "path": "TimetableEntriesController > getClassSchedule > should return class schedule",
+          "occurrence": 0,
+          "line": 61,
+          "direct": true
+        },
+        {
+          "title": "should check for conflicts",
+          "path": "TimetableEntriesController > checkConflict > should check for conflicts",
+          "occurrence": 0,
+          "line": 77,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no conflict",
+          "path": "TimetableEntriesController > checkSlotConflicts > should return empty array when no conflict",
+          "occurrence": 0,
+          "line": 99,
+          "direct": true
+        },
+        {
+          "title": "should return conflict description when conflict exists",
+          "path": "TimetableEntriesController > checkSlotConflicts > should return conflict description when conflict exists",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "should return available slots",
+          "path": "TimetableEntriesController > getAvailableSlots > should return available slots",
+          "occurrence": 0,
+          "line": 137,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: getTeacherSchedule with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: getClassSchedule with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 171,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: checkConflict with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 183,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: checkSlotConflicts with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: getAvailableSlots with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        },
+        {
+          "title": "getTeacherSchedule with undefined req.user",
+          "path": "TimetableEntriesController > getTeacherSchedule with undefined req.user",
+          "occurrence": 0,
+          "line": 237,
+          "direct": true
+        },
+        {
+          "title": "getClassSchedule with undefined req.user",
+          "path": "TimetableEntriesController > getClassSchedule with undefined req.user",
+          "occurrence": 0,
+          "line": 247,
+          "direct": true
+        },
+        {
+          "title": "checkConflict with undefined req.user",
+          "path": "TimetableEntriesController > checkConflict with undefined req.user",
+          "occurrence": 0,
+          "line": 257,
+          "direct": true
+        },
+        {
+          "title": "getAvailableSlots with undefined req.user",
+          "path": "TimetableEntriesController > getAvailableSlots with undefined req.user",
+          "occurrence": 0,
+          "line": 269,
+          "direct": true
+        },
+        {
+          "title": "%s is refused and never reaches the service",
+          "path": "TimetableEntriesController > request with %s > %s is refused and never reaches the service",
+          "occurrence": 0,
+          "line": 350,
+          "direct": false
+        },
+        {
+          "title": "%s is refused with 401 when the tenant is present but the actor is not",
+          "path": "TimetableEntriesController > %s is refused with 401 when the tenant is present but the actor is not",
+          "occurrence": 0,
+          "line": 362,
+          "direct": false
+        }
+      ],
+      "declarations_after": [
+        {
+          "title": "should return teacher schedule",
+          "path": "TimetableEntriesController > getTeacherSchedule > should return teacher schedule",
+          "occurrence": 0,
+          "line": 45,
+          "direct": true
+        },
+        {
+          "title": "should return class schedule",
+          "path": "TimetableEntriesController > getClassSchedule > should return class schedule",
+          "occurrence": 0,
+          "line": 61,
+          "direct": true
+        },
+        {
+          "title": "should check for conflicts",
+          "path": "TimetableEntriesController > checkConflict > should check for conflicts",
+          "occurrence": 0,
+          "line": 77,
+          "direct": true
+        },
+        {
+          "title": "should return empty array when no conflict",
+          "path": "TimetableEntriesController > checkSlotConflicts > should return empty array when no conflict",
+          "occurrence": 0,
+          "line": 99,
+          "direct": true
+        },
+        {
+          "title": "should return conflict description when conflict exists",
+          "path": "TimetableEntriesController > checkSlotConflicts > should return conflict description when conflict exists",
+          "occurrence": 0,
+          "line": 114,
+          "direct": true
+        },
+        {
+          "title": "should return available slots",
+          "path": "TimetableEntriesController > getAvailableSlots > should return available slots",
+          "occurrence": 0,
+          "line": 137,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: getTeacherSchedule with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 159,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: getClassSchedule with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 171,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: checkConflict with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 183,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: checkSlotConflicts with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 197,
+          "direct": true
+        },
+        {
+          "title": "should refuse the request and not call the service",
+          "path": "TimetableEntriesController > branch: getAvailableSlots with no tenant_id > should refuse the request and not call the service",
+          "occurrence": 0,
+          "line": 220,
+          "direct": true
+        },
+        {
+          "title": "getTeacherSchedule with undefined req.user",
+          "path": "TimetableEntriesController > getTeacherSchedule with undefined req.user",
+          "occurrence": 0,
+          "line": 237,
+          "direct": true
+        },
+        {
+          "title": "getClassSchedule with undefined req.user",
+          "path": "TimetableEntriesController > getClassSchedule with undefined req.user",
+          "occurrence": 0,
+          "line": 247,
+          "direct": true
+        },
+        {
+          "title": "checkConflict with undefined req.user",
+          "path": "TimetableEntriesController > checkConflict with undefined req.user",
+          "occurrence": 0,
+          "line": 257,
+          "direct": true
+        },
+        {
+          "title": "getAvailableSlots with undefined req.user",
+          "path": "TimetableEntriesController > getAvailableSlots with undefined req.user",
+          "occurrence": 0,
+          "line": 269,
+          "direct": true
+        },
+        {
+          "title": "%s is refused and never reaches the service",
+          "path": "TimetableEntriesController > request with %s > %s is refused and never reaches the service",
+          "occurrence": 0,
+          "line": 350,
+          "direct": false
+        },
+        {
+          "title": "%s is refused with 401 when the tenant is present but the actor is not",
+          "path": "TimetableEntriesController > %s is refused with 401 when the tenant is present but the actor is not",
+          "occurrence": 0,
+          "line": 362,
+          "direct": false
+        }
+      ],
+      "removed": [
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should return teacher schedule",
+          "reason": "Construction-only presence is subsumed by the exact returned schedule and delegated arguments.",
+          "old": {
+            "title": "should be defined",
+            "path": "TimetableEntriesController > should be defined",
+            "occurrence": 0,
+            "line": 30,
+            "direct": true
+          },
+          "target": {
+            "title": "should return teacher schedule",
+            "path": "TimetableEntriesController > getTeacherSchedule > should return teacher schedule",
+            "occurrence": 0,
+            "line": 45,
+            "direct": true,
+            "file": "backend/src/timetable/timetable-entries.controller.spec.ts"
+          }
+        },
+        {
+          "category": "DELETED WITH REASON",
+          "target_title": "should return conflict description when conflict exists",
+          "reason": "The old purported true-branch request lacked an actor and therefore could not reach conflict projection. The named valid-principal test asserts the true result exactly; the actor-missing matrix separately asserts 401 and no service.",
+          "old": {
+            "title": "checkSlotConflicts — hasConflict true branch",
+            "path": "TimetableEntriesController > checkSlotConflicts — hasConflict true branch",
+            "occurrence": 0,
+            "line": 281,
+            "direct": true
+          },
+          "target": {
+            "title": "should return conflict description when conflict exists",
+            "path": "TimetableEntriesController > checkSlotConflicts > should return conflict description when conflict exists",
+            "occurrence": 0,
+            "line": 114,
+            "direct": true,
+            "file": "backend/src/timetable/timetable-entries.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "%s is refused and never reaches the service",
+          "reason": "Same handler with empty-string tenant/sub is in the CLAIMLESS × identityRoutes matrix. It asserts ForbiddenException and no downstream call. UUIDs are retained; new DTO instances are equivalent empty inputs for this pre-service refusal.",
+          "row": {
+            "method": "getTeacherSchedule",
+            "shape": "falsy tenant/sub",
+            "shape_line": 344,
+            "table_line": 304,
+            "callback_line": 350
+          },
+          "old": {
+            "title": "getTeacherSchedule — falsy tenant/sub",
+            "path": "TimetableEntriesController > getTeacherSchedule — falsy tenant/sub",
+            "occurrence": 0,
+            "line": 294,
+            "direct": true
+          },
+          "target": {
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableEntriesController > request with %s > %s is refused and never reaches the service",
+            "occurrence": 0,
+            "line": 350,
+            "direct": false,
+            "file": "backend/src/timetable/timetable-entries.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "%s is refused and never reaches the service",
+          "reason": "Same handler with empty-string tenant/sub is in the CLAIMLESS × identityRoutes matrix. It asserts ForbiddenException and no downstream call. UUIDs are retained; new DTO instances are equivalent empty inputs for this pre-service refusal.",
+          "row": {
+            "method": "getClassSchedule",
+            "shape": "falsy tenant/sub",
+            "shape_line": 344,
+            "table_line": 311,
+            "callback_line": 350
+          },
+          "old": {
+            "title": "getClassSchedule — falsy tenant/sub",
+            "path": "TimetableEntriesController > getClassSchedule — falsy tenant/sub",
+            "occurrence": 0,
+            "line": 304,
+            "direct": true
+          },
+          "target": {
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableEntriesController > request with %s > %s is refused and never reaches the service",
+            "occurrence": 0,
+            "line": 350,
+            "direct": false,
+            "file": "backend/src/timetable/timetable-entries.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "%s is refused and never reaches the service",
+          "reason": "Same handler with empty-string tenant/sub is in the CLAIMLESS × identityRoutes matrix. It asserts ForbiddenException and no downstream call. UUIDs are retained; new DTO instances are equivalent empty inputs for this pre-service refusal.",
+          "row": {
+            "method": "checkConflict",
+            "shape": "falsy tenant/sub",
+            "shape_line": 344,
+            "table_line": 318,
+            "callback_line": 350
+          },
+          "old": {
+            "title": "checkConflict — falsy tenant/sub",
+            "path": "TimetableEntriesController > checkConflict — falsy tenant/sub",
+            "occurrence": 0,
+            "line": 314,
+            "direct": true
+          },
+          "target": {
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableEntriesController > request with %s > %s is refused and never reaches the service",
+            "occurrence": 0,
+            "line": 350,
+            "direct": false,
+            "file": "backend/src/timetable/timetable-entries.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "%s is refused and never reaches the service",
+          "reason": "Same handler with empty-string tenant/sub is in the CLAIMLESS × identityRoutes matrix. It asserts ForbiddenException and no downstream call. UUIDs are retained; new DTO instances are equivalent empty inputs for this pre-service refusal.",
+          "row": {
+            "method": "checkSlotConflicts",
+            "shape": "falsy tenant/sub",
+            "shape_line": 344,
+            "table_line": 325,
+            "callback_line": 350
+          },
+          "old": {
+            "title": "checkSlotConflicts — falsy tenant/sub",
+            "path": "TimetableEntriesController > checkSlotConflicts — falsy tenant/sub",
+            "occurrence": 0,
+            "line": 325,
+            "direct": true
+          },
+          "target": {
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableEntriesController > request with %s > %s is refused and never reaches the service",
+            "occurrence": 0,
+            "line": 350,
+            "direct": false,
+            "file": "backend/src/timetable/timetable-entries.controller.spec.ts"
+          }
+        },
+        {
+          "category": "FOLDED",
+          "target_title": "%s is refused and never reaches the service",
+          "reason": "Same handler with empty-string tenant/sub is in the CLAIMLESS × identityRoutes matrix. It asserts ForbiddenException and no downstream call. UUIDs are retained; new DTO instances are equivalent empty inputs for this pre-service refusal.",
+          "row": {
+            "method": "getAvailableSlots",
+            "shape": "falsy tenant/sub",
+            "shape_line": 344,
+            "table_line": 332,
+            "callback_line": 350
+          },
+          "old": {
+            "title": "getAvailableSlots — falsy tenant/sub",
+            "path": "TimetableEntriesController > getAvailableSlots — falsy tenant/sub",
+            "occurrence": 0,
+            "line": 336,
+            "direct": true
+          },
+          "target": {
+            "title": "%s is refused and never reaches the service",
+            "path": "TimetableEntriesController > request with %s > %s is refused and never reaches the service",
+            "occurrence": 0,
+            "line": 350,
+            "direct": false,
+            "file": "backend/src/timetable/timetable-entries.controller.spec.ts"
           }
         }
       ]

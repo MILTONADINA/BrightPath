@@ -1,10 +1,10 @@
 # Gate [11] deleted-test ledger — continuation p3b
 
-Status: PARTIAL. 5 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
+Status: PARTIAL. 6 of 20 supplied files reviewed in order. Audit base 6743a871c1499c1cf7385fac111bff9083cc9f2e; launch e0d561a051. No floor, gate-pass, canonical coverage or release claim.
 
 Counts are AST declarations, including loop-generated declarations once, not expanded runtime cases. Retained matching uses full describe/test path plus occurrence, then unique same/extended title, following the earlier probe. Every unmatched declaration receives a manual disposition. Absence of a fictitious method at the audit base is not described as a product retirement. DTO/id differences in refusal rows are disclosed rather than presented as byte-identical calls.
 
-Totals: FOLDED 9; RENAMED 5; DELETED WITH REASON 33; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
+Totals: FOLDED 14; RENAMED 5; DELETED WITH REASON 35; DELETED WITHOUT REASON 6; restored declarations 6. Detector after: None.
 
 ## 1. backend/src/finance/payments.service.spec.ts
 
@@ -190,6 +190,32 @@ Base → launch → after declarations: 53 → 46 → 46; retained unchanged/cha
   DELETED WITH REASON. createStaff is not a StaffService method at audit base or launch. The named real create test proves the intended birthday write; no credit is claimed for a swallowed missing-method TypeError.
   Current backend/src/staff/staff.service.spec.ts:1204: StaffService > create — dateOfBirth and failure mapping > should convert dateOfBirth to Date when provided (L97 arm=0).
 
+## 6. backend/src/timetable/timetable-entries.controller.spec.ts
+
+Base → launch → after declarations: 22 → 17 → 17; retained unchanged/changed 15/0.
+
+- Base :30 TimetableEntriesController > should be defined (occurrence 0)
+  DELETED WITH REASON. Construction-only presence is subsumed by the exact returned schedule and delegated arguments.
+  Current backend/src/timetable/timetable-entries.controller.spec.ts:45: TimetableEntriesController > getTeacherSchedule > should return teacher schedule.
+- Base :281 TimetableEntriesController > checkSlotConflicts — hasConflict true branch (occurrence 0)
+  DELETED WITH REASON. The old purported true-branch request lacked an actor and therefore could not reach conflict projection. The named valid-principal test asserts the true result exactly; the actor-missing matrix separately asserts 401 and no service.
+  Current backend/src/timetable/timetable-entries.controller.spec.ts:114: TimetableEntriesController > checkSlotConflicts > should return conflict description when conflict exists.
+- Base :294 TimetableEntriesController > getTeacherSchedule — falsy tenant/sub (occurrence 0)
+  FOLDED. Same handler with empty-string tenant/sub is in the CLAIMLESS × identityRoutes matrix. It asserts ForbiddenException and no downstream call. UUIDs are retained; new DTO instances are equivalent empty inputs for this pre-service refusal.
+  Current backend/src/timetable/timetable-entries.controller.spec.ts:350: TimetableEntriesController > request with %s > %s is refused and never reaches the service. Row {"method": "getTeacherSchedule", "shape": "falsy tenant/sub", "shape_line": 344, "table_line": 304, "callback_line": 350}.
+- Base :304 TimetableEntriesController > getClassSchedule — falsy tenant/sub (occurrence 0)
+  FOLDED. Same handler with empty-string tenant/sub is in the CLAIMLESS × identityRoutes matrix. It asserts ForbiddenException and no downstream call. UUIDs are retained; new DTO instances are equivalent empty inputs for this pre-service refusal.
+  Current backend/src/timetable/timetable-entries.controller.spec.ts:350: TimetableEntriesController > request with %s > %s is refused and never reaches the service. Row {"method": "getClassSchedule", "shape": "falsy tenant/sub", "shape_line": 344, "table_line": 311, "callback_line": 350}.
+- Base :314 TimetableEntriesController > checkConflict — falsy tenant/sub (occurrence 0)
+  FOLDED. Same handler with empty-string tenant/sub is in the CLAIMLESS × identityRoutes matrix. It asserts ForbiddenException and no downstream call. UUIDs are retained; new DTO instances are equivalent empty inputs for this pre-service refusal.
+  Current backend/src/timetable/timetable-entries.controller.spec.ts:350: TimetableEntriesController > request with %s > %s is refused and never reaches the service. Row {"method": "checkConflict", "shape": "falsy tenant/sub", "shape_line": 344, "table_line": 318, "callback_line": 350}.
+- Base :325 TimetableEntriesController > checkSlotConflicts — falsy tenant/sub (occurrence 0)
+  FOLDED. Same handler with empty-string tenant/sub is in the CLAIMLESS × identityRoutes matrix. It asserts ForbiddenException and no downstream call. UUIDs are retained; new DTO instances are equivalent empty inputs for this pre-service refusal.
+  Current backend/src/timetable/timetable-entries.controller.spec.ts:350: TimetableEntriesController > request with %s > %s is refused and never reaches the service. Row {"method": "checkSlotConflicts", "shape": "falsy tenant/sub", "shape_line": 344, "table_line": 325, "callback_line": 350}.
+- Base :336 TimetableEntriesController > getAvailableSlots — falsy tenant/sub (occurrence 0)
+  FOLDED. Same handler with empty-string tenant/sub is in the CLAIMLESS × identityRoutes matrix. It asserts ForbiddenException and no downstream call. UUIDs are retained; new DTO instances are equivalent empty inputs for this pre-service refusal.
+  Current backend/src/timetable/timetable-entries.controller.spec.ts:350: TimetableEntriesController > request with %s > %s is refused and never reaches the service. Row {"method": "getAvailableSlots", "shape": "falsy tenant/sub", "shape_line": 344, "table_line": 332, "callback_line": 350}.
+
 ## Verification
 
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/finance/payments.service.spec.ts" "--maxWorkers=2" "--colors=false"
@@ -235,6 +261,10 @@ Tests:       77 passed, 77 total
 Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/staff/staff.service.spec.ts" "--maxWorkers=2" "--colors=false"
 Exit 0; Ran all test suites within paths "src/staff/staff.service.spec.ts".
 Tests:       46 passed, 46 total
+
+Command: cd "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/backend" && nice -n 10 "/opt/homebrew/Cellar/node/26.14.0_2/bin/node" "/Users/milton/Projects/BrightPath-runtime/work/w-g11-p3b-1222/node_modules/.pnpm/jest@30.5.2_@types+node@25.9.9_babel-plugin-macros@3.1.0_ts-node@10.9.2_@swc+core@1.16.18_@sw_z2jyg7gvmvdued7gk2bj53juza/node_modules/jest/bin/jest.js" "--runTestsByPath" "src/timetable/timetable-entries.controller.spec.ts" "--maxWorkers=2" "--colors=false"
+Exit 0; Ran all test suites within paths "src/timetable/timetable-entries.controller.spec.ts".
+Tests:       35 passed, 35 total
 
 Command: pnpm --filter backend exec eslint src/finance/invoices.service.spec.ts --max-warnings=0 && printf 'G11_ESLINT invoices.service.spec.ts PASS\n'
 Exit 0; G11_ESLINT invoices.service.spec.ts PASS
@@ -395,7 +425,6 @@ First twenty FOLDED declarations in supplied file order, then original declarati
 
 ## Files left
 
-- backend/src/timetable/timetable-entries.controller.spec.ts
 - backend/src/institution/services/primary.service.spec.ts
 - backend/src/boarding/boarding.service.spec.ts
 - backend/src/grades/grades-read.controller.spec.ts

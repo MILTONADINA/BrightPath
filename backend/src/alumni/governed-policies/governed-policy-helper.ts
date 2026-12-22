@@ -14,17 +14,24 @@ export const scopeOf = (actor: PolicyActor) => ({
   organization_id: actor.organizationId,
 });
 
+/** A refusal decided before any write; the error filter may pass its details on. */
+class PolicyRefusal extends BadRequestException {
+  readonly provenNoEffect = true as const;
+}
+
 export function unavailable(
   code: string,
   message = 'This operation is not available',
+  details?: Record<string, string>,
 ): never {
-  throw new BadRequestException({ code, message });
+  throw new PolicyRefusal({ code, message, ...(details && { details }) });
 }
 
 export async function deny(
   deps: PolicyDeps,
   actor: PolicyActor,
   code: string,
+  details?: Record<string, string>,
 ): Promise<never> {
   await deps.audit.logAwait(
     {
@@ -37,7 +44,7 @@ export async function deny(
     },
     { failClosed: true },
   );
-  return unavailable(code);
+  return unavailable(code, undefined, details);
 }
 
 export async function admitted(

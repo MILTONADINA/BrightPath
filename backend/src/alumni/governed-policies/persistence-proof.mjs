@@ -109,9 +109,19 @@ try {
   const result = await quiet.publish(approver, publish, now);
   assert.equal((await quiet.current(actor, now)).receiptId, result.receipt.id);
   assert.equal((await quiet.publish(approver, publish, now)).replayed, true);
+  // Two publications with one not-yet-effective start: the correction must persist and win.
+  const later = new Date(now.getTime() + 86_400_000);
+  for (const [n, endMinute] of [[1, 400], [2, 420]]) {
+    const next = await quiet.propose(actor, { ...evidence, intentId: `corr-draft-${n}`, timezone: 'Africa/Accra',
+      startMinute: 1320, endMinute, effectiveFrom: later.toISOString(), effectiveUntil: null });
+    await quiet.publish(approver, { ...evidence, intentId: `corr-publish-${n}`, proposalId: next.receipt.id, expectedVersion: n }, now);
+  }
+  assert.equal((await quiet.current(actor, later)).endMinute, 420);
+  assert.equal((await quiet.bound(actor, result.receipt.id)).endMinute, 360);
   const choice = { ...evidence, intentId: 'idem-0003', eventId: id(7), participantId: id(8), audience: 'school-survey', granted: true, expectedVersion: 0 };
   const grant = await feedback.choose(actor, choice, now);
   assert.equal((await feedback.choose(actor, choice, now)).replayed, true);
+  assert.equal((await feedback.currentGrant(actor, choice, new Date())).grantId, grant.receipt.target_id);
   await feedback.withCurrentGrant(actor, choice, async (tx, g) => {
     assert.equal(tx, prisma); assert.equal(g.id, grant.receipt.target_id);
     await insert('alumni_event_feedback_responses', { tenant_id: id(1), organization_id: id(2), grant_id: g.id,

@@ -9,14 +9,12 @@ import {
   unavailable,
 } from './governed-policy-helper';
 import { requireParticipant } from './feedback-participant-helper';
+import { readCurrentGrant, streamOf } from './feedback-read-helper';
 import type {
   FeedbackChoice,
   PolicyActor,
   PolicyDeps,
 } from './governed-policy.ports';
-
-const streamOf = (eventId: string, participantId: string) =>
-  `feedback:${eventId}:${participantId}`;
 
 export class AlumniFeedbackGrantsService {
   constructor(private readonly deps: PolicyDeps) {}
@@ -95,6 +93,14 @@ export class AlumniFeedbackGrantsService {
     );
   }
 
+  currentGrant(
+    actor: PolicyActor,
+    input: { eventId: string; participantId: string },
+    now = new Date(),
+  ) {
+    return readCurrentGrant(this.deps, actor, input, now);
+  }
+
   /** The same lock covers the final grant read AND response write in the supplied callback. */
   async withCurrentGrant<T>(
     actor: PolicyActor,
@@ -105,6 +111,7 @@ export class AlumniFeedbackGrantsService {
     ) => Promise<T>,
     now = new Date(),
   ) {
+    await admitted(this.deps, actor, 'alumni.event.feedback.grant.use');
     await requireParticipant(
       this.deps,
       actor,

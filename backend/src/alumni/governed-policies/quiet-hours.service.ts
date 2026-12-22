@@ -1,4 +1,3 @@
-import type { Prisma } from '@prisma/client';
 import type {
   PolicyActor,
   PolicyDeps,
@@ -12,59 +11,13 @@ import {
   scopeOf,
   unavailable,
 } from './governed-policy-helper';
-
-function quietValues(value: Prisma.JsonValue): QuietValues {
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    Array.isArray(value) ||
-    typeof value.timezone !== 'string' ||
-    typeof value.startMinute !== 'number' ||
-    typeof value.endMinute !== 'number' ||
-    typeof value.effectiveFrom !== 'string' ||
-    (value.effectiveUntil !== null && typeof value.effectiveUntil !== 'string')
-  )
-    unavailable('ALUMNI_POLICY_VALUES_INVALID');
-  return {
-    timezone: value.timezone,
-    startMinute: value.startMinute,
-    endMinute: value.endMinute,
-    effectiveFrom: value.effectiveFrom,
-    effectiveUntil: value.effectiveUntil,
-  };
-}
-
-function validateQuiet(input: QuietValues): QuietValues {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: input.timezone }).format();
-  } catch {
-    unavailable('ALUMNI_POLICY_TIMEZONE_INVALID');
-  }
-  if (
-    !input.timezone.trim() ||
-    !Number.isInteger(input.startMinute) ||
-    !Number.isInteger(input.endMinute) ||
-    input.startMinute < 0 ||
-    input.startMinute > 1439 ||
-    input.endMinute < 0 ||
-    input.endMinute > 1439 ||
-    input.startMinute === input.endMinute
-  )
-    unavailable('ALUMNI_POLICY_VALUES_INVALID');
-  const from = new Date(input.effectiveFrom);
-  const until =
-    input.effectiveUntil === null ? null : new Date(input.effectiveUntil);
-  if (
-    !Number.isFinite(from.getTime()) ||
-    (until && (!Number.isFinite(until.getTime()) || until <= from))
-  )
-    unavailable('ALUMNI_POLICY_WINDOW_INVALID');
-  return {
-    ...input,
-    effectiveFrom: from.toISOString(),
-    effectiveUntil: until?.toISOString() ?? null,
-  };
-}
+import {
+  assertPublishWindow,
+  publishedView,
+  quietValues,
+  requireIndependentApprover,
+  validateQuiet,
+} from './quiet-policy-helper';
 
 /** School supplies every value. No published policy means explicitly unavailable. */
 export class AlumniQuietHoursService {
@@ -108,16 +61,7 @@ export class AlumniQuietHoursService {
         where: { ...scope, id: input.proposalId, operation: 'QUIET_PROPOSE' },
       });
     if (!draft) return deny(this.deps, actor, 'RESOURCE_NOT_FOUND');
-    if (draft.actor_id === actor.userId)
-      return deny(this.deps, actor, 'ALUMNI_POLICY_SELF_APPROVAL');
-    if (
-      !(await this.deps.ports.isNamedApprover(
-        actor.organizationId,
-        'alumni.quiet_hours',
-        actor.userId,
-      ))
-    )
-      return deny(this.deps, actor, 'ALUMNI_POLICY_NAMED_APPROVER_REQUIRED');
+    await requireIndependentApprover(this.deps, actor, draft);
     const values = validateQuiet(quietValues(draft.payload));
     return appendReceipt(
       this.deps,
@@ -131,12 +75,7 @@ export class AlumniQuietHoursService {
       },
       async (tx, previous) => {
         // Never backdate publication or change evaluations retained under an earlier version.
-        if (
-          new Date(values.effectiveFrom) < now ||
-          (previous &&
-            values.effectiveFrom <= quietValues(previous.payload).effectiveFrom)
-        )
-          unavailable('ALUMNI_POLICY_WINDOW_STALE');
+        assertPublishWindow(values, previous, now);
         const row = await tx.alumni_quiet_hours_policies.create({
           data: {
             ...scope,
@@ -154,6 +93,7 @@ export class AlumniQuietHoursService {
 
   /** Durable worker calls this at dispatch, never merely when enqueueing. */
   async current(actor: PolicyActor, now = new Date()) {
+    await admitted(this.deps, actor, 'alumni.quiet_hours.read');
     const receipt =
       await this.deps.prisma.alumni_governed_policy_receipts.findFirst({
         where: {
@@ -169,14 +109,24 @@ export class AlumniQuietHoursService {
         'ALUMNI_QUIET_HOURS_NOT_PUBLISHED',
         'Not available until the institution publishes its quiet-hours policy',
       );
-    const values = quietValues(receipt.payload);
-    if (values.effectiveUntil && now >= new Date(values.effectiveUntil))
+    const view = publishedView(receipt);
+    if (view.effectiveUntil && now >= new Date(view.effectiveUntil))
       unavailable('ALUMNI_QUIET_HOURS_EXPIRED');
-    return {
-      policyId: receipt.target_id,
-      version: receipt.version_no,
-      receiptId: receipt.id,
-      ...values,
-    };
+    return view;
+  }
+
+  /** Work already evaluated re-reads the version it started on, even if superseded. */
+  async bound(actor: PolicyActor, receiptId: string) {
+    await admitted(this.deps, actor, 'alumni.quiet_hours.read');
+    const receipt =
+      await this.deps.prisma.alumni_governed_policy_receipts.findFirst({
+        where: {
+          ...scopeOf(actor),
+          id: receiptId,
+          operation: 'QUIET_PUBLISH',
+        },
+      });
+    if (!receipt) return deny(this.deps, actor, 'RESOURCE_NOT_FOUND');
+    return publishedView(receipt);
   }
 }

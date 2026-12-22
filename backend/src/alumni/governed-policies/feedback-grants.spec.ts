@@ -139,6 +139,13 @@ it('J176 rejects missing, future, withdrawn, wrong-event and wrong-audience gran
     'ALUMNI_FEEDBACK_AUDIENCE_REQUIRED',
   );
   await service.choose(ACTOR, CHOICE, NOW);
+  // Pass the participant gate so the grant query's own predicates are what refuse.
+  f.db.alumni_identity_bindings.findFirst.mockResolvedValue({
+    student_id: 'student-1',
+  });
+  f.db.alumni_event_registrations.findFirst.mockResolvedValue({
+    id: CHOICE.participantId,
+  });
   for (const change of [
     { audience: 'other' },
     { eventId: 'other' },

@@ -35,10 +35,12 @@ export const CHOICE = {
 };
 
 type Row = Record<string, unknown>;
+/** Like the database, an omitted predicate matches every row. */
 function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([name, value]) => {
     if (value && typeof value === 'object' && !Array.isArray(value)) {
       const cond = value as Row;
+      if (cond.is) return matches(row[name] as Row, cond.is as Row);
       if (Array.isArray(cond.path)) {
         const payload = row[name] as Row;
         return String(payload[String(cond.path[0])]) <= String(cond.lte);
@@ -54,6 +56,22 @@ export function fixture() {
   const receipts: Row[] = [],
     quiet: Row[] = [],
     grants: Row[] = [];
+  const school = {
+    tenant_id: ACTOR.tenantId,
+    organization_id: ACTOR.organizationId,
+  };
+  const bindings: Row[] = [
+    { ...school, principal_id: ACTOR.userId, student_id: 'student-1' },
+  ];
+  const registrations: Row[] = [
+    {
+      id: CHOICE.participantId,
+      event_id: CHOICE.eventId,
+      tenant_id: ACTOR.tenantId,
+      alumni_events: school,
+      alumni: { ...school, student_id: 'student-1', students: school },
+    },
+  ];
   const model = (rows: Row[]) => ({
     findFirst: jest.fn(({ where, orderBy }: { where: Row; orderBy?: Row }) => {
       const found = rows.filter((r) => matches(r, where));
@@ -91,15 +109,13 @@ export function fixture() {
     alumni_quiet_hours_policies: model(quiet),
     alumni_event_feedback_grants: model(grants),
     alumni_identity_bindings: {
-      findFirst: jest.fn(
-        (_input: { where: Row }): Promise<{ student_id: string } | null> =>
-          Promise.resolve({ student_id: 'student-1' }),
+      findFirst: jest.fn(({ where }: { where: Row }) =>
+        Promise.resolve(bindings.find((r) => matches(r, where)) ?? null),
       ),
     },
     alumni_event_registrations: {
-      findFirst: jest.fn(
-        (_input: { where: Row }): Promise<{ id: string } | null> =>
-          Promise.resolve({ id: CHOICE.participantId }),
+      findFirst: jest.fn(({ where }: { where: Row }) =>
+        Promise.resolve(registrations.find((r) => matches(r, where)) ?? null),
       ),
     },
     $executeRaw: jest.fn(() => Promise.resolve(1)),
@@ -123,7 +139,7 @@ export function fixture() {
     ),
   );
   const deps: PolicyDeps = { prisma, audit, ports };
-  return { deps, db, audit, ports, receipts, quiet, grants };
+  return { deps, db, audit, ports, receipts, quiet, grants, bindings };
 }
 
 export function raceError(code: string) {

@@ -14,6 +14,8 @@ const SIGNED = [
   'https://files.example.invalid/a.pdf?part=1&signature=abc',
   'https://files.example.invalid/a.pdf?sig=abc',
   'https://files.example.invalid/a.pdf?access_token=abc',
+  // The path alone marks a signed object, whatever the query is called.
+  '/storage/v1/object/sign/reports/b.pdf',
 ];
 const PLAIN = [
   'https://files.example.invalid/a.pdf',
